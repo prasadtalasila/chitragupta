@@ -192,6 +192,12 @@ the `enrich` group, which is why it sits in `chitragupta/` rather than
 axis read the other way: it sits beside the two aids it belongs with, not in
 `scripts/`, which holds dev tooling and no layer entry point at all.
 
+Imports run one way: the CLI and the webapp import the core, and neither
+the core nor the webapp imports the CLI. `tests/test_import_direction_scan.py`
+enforces that as a ratchet, and
+[docs/CODE-STANDARDS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CODE-STANDARDS.md#-build-order)
+lists its rules and how to shrink its allowlist.
+
 ## 📂 The committed sample project is pipeline output, not prose
 
 `docs/examples/sample-project/` is the worked example the user documentation
