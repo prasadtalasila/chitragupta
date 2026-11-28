@@ -6,7 +6,7 @@ The rules about how much room a figure takes, then the advisory size
 reports. [README.md](README.md) explains how to read a report and
 record an exception. Each rule shows a faulty figure, its report line
 and the fixed figure, all real files in [examples/](examples/) that
-`tests/test_figure_check_examples.py` compiles. Listings show the
+`tests/core/figure/test_figure_check_examples.py` compiles. Listings show the
 picture only, unless the defect is outside it.
 
 ## 🧭 Rules on this page

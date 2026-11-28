@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from chitragupta import figure
+from chitragupta.core import figure
 from chitragupta.render_output import _figure_style
 from tests.conftest import MARKED_INPUT, MARKED_MD, TIKZ_FIGURE, figure_pair
 

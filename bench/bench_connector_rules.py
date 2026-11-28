@@ -33,8 +33,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from chitragupta import page  # noqa: E402
-from chitragupta.figure import _check  # noqa: E402
-from chitragupta.figure._connectors import (  # noqa: E402
+from chitragupta.core.figure import _check  # noqa: E402
+from chitragupta.core.figure._connectors import (  # noqa: E402
     LABEL_PREFIX,
     MM,
     connectors,

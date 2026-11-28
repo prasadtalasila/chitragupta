@@ -227,7 +227,7 @@ def _report_looks(draft: Path, pdf: Path, output_dir: str | None) -> None:
     as `[figure-look]` notes, under `output_dir` when given (#1114). Never
     a reason the render fails: see `figure/_look_draft.py`."""
     # Deferred: `figure` imports from this package, so a module-scope import is a cycle.
-    from chitragupta.figure._look_draft import notes, refresh
+    from chitragupta.core.figure._look_draft import notes, refresh
 
     target = None if output_dir is None else Path(output_dir)
     for line in notes(refresh(draft, pdf, target)):

@@ -18,7 +18,7 @@ LEGACY_CLI = frozenset(
         "chitragupta/draft.py",
         "chitragupta/draft_diff/_cli.py",
         "chitragupta/enrich/__main__.py",
-        "chitragupta/figure/__main__.py",
+        "chitragupta/core/figure/__main__.py",
         "chitragupta/help_format.py",
         "chitragupta/ledger_cli.py",
         "chitragupta/registry/_cli.py",

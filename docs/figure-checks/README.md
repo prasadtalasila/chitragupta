@@ -126,8 +126,8 @@ Two objective rules cannot be allowed: `does-not-compile` (nothing
 else can be measured) and `twin-missing` (the `md`, `html` and `docx`
 renders would show nothing). No advisory report can be allowed. The id
 ties together a finding, a `cg-allow` line, this table and the skill's
-`references/check.md`; `chitragupta/figure/_rules.py` is the registry,
-and `tests/test_figure_rule_ids.py` fails if they diverge.
+`references/check.md`; `chitragupta/core/figure/_rules.py` is the registry,
+and `tests/core/figure/test_figure_rule_ids.py` fails if they diverge.
 
 ## 🧪 What needs a compiled figure
 
@@ -208,7 +208,7 @@ draft, then `figure check` on what it flags.
 
 Every faulty and fixed figure on these pages is a real file under
 [examples/](examples/): `examples/<rule-id>/faulty.tex` and
-`fixed.tex`, each with its ASCII twin. `tests/test_figure_check_examples.py`
+`fixed.tex`, each with its ASCII twin. `tests/core/figure/test_figure_check_examples.py`
 compiles them all and fails unless each faulty figure breaks its own
 rule and no other, and each fixed one breaks nothing and leaves nothing
 unmeasured, so a moved threshold fails before a page goes wrong.

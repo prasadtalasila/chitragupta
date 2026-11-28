@@ -8,7 +8,7 @@ An unreadable figure is skipped: an advisory must never stop a render.
 
 from pathlib import Path, PurePosixPath
 
-from chitragupta.figure import finding, load_house
+from chitragupta.core.figure import finding, load_house
 from chitragupta.render_output._figures import _figure_refs, _resolve_sibling
 
 
