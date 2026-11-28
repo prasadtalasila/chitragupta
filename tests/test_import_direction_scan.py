@@ -421,6 +421,9 @@ def test_the_scan_reaches_the_source_tree():
     assert "chitragupta/config.py" in scanned
     assert "chitragupta/webapp/__main__.py" in scanned
     assert "chitragupta/review/citation_provenance.py" in scanned
+    assert "tests/webapp/test_webapp_app.py" in scanned
+    assert "tests/core/test_package_paths.py" in scanned
+    assert "tests/cli/test_python_m_targets.py" in scanned
     assert not any(name.startswith("tests/test_") for name in scanned)
 
 

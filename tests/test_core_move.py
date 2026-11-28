@@ -365,3 +365,12 @@ class TestFormat:
         core_move.format_python(tmp_path, ["a.md"])
         assert calls == [[sys.executable, "-m", "ruff", "format", "--quiet", "a.py", "b.py"]]
 
+
+class TestTheRealMapping:
+    def test_every_s1_move_has_landed(self):
+        moves, plan, skip = core_move.load_slice("s1")
+        assert len(moves) == 33
+        assert [old for old, _ in moves if (REPO_ROOT / old).exists()] == []
+        assert [new for _, new in moves if not (REPO_ROOT / new).is_file()] == []
+        assert plan.modules["tests.test_webapp_app"] == "tests.webapp.test_webapp_app"
+        assert "plans/" in skip
