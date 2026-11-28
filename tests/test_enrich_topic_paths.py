@@ -4,7 +4,7 @@ from pathlib import Path
 from chitragupta.discover import _paths
 from chitragupta.enrich import topic_paths
 
-CASES_PATH = Path(__file__).resolve().parent / "webapp" / "path_cases.json"
+CASES_PATH = Path(__file__).resolve().parent / "topic_app" / "path_cases.json"
 
 
 def cases() -> list:

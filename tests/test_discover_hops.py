@@ -1,14 +1,14 @@
 import json
 from pathlib import Path
 
-from test_discover import prepare
-from test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
+from tests.test_discover import prepare
+from tests.test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
 
 from chitragupta import discover
 from chitragupta.discover import _hops
-from test_discover import write_artefacts
+from tests.test_discover import write_artefacts
 
-CASES_PATH = Path(__file__).resolve().parent / "webapp" / "hop_cases.json"
+CASES_PATH = Path(__file__).resolve().parent / "topic_app" / "hop_cases.json"
 
 
 def cases() -> list:

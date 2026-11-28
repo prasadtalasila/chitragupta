@@ -5,7 +5,7 @@ import sys
 import pytest
 
 from tests.conftest import run_python
-from test_code_standards_scan import REPO_ROOT, _python_files, _relative
+from tests.test_code_standards_scan import REPO_ROOT, _python_files, _relative
 
 WEB_DEPENDENCIES = ("fastapi", "starlette", "uvicorn")
 

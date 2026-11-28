@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from test_discover import GRAPH, TOPIC_SET, write_artefacts
+from tests.test_discover import GRAPH, TOPIC_SET, write_artefacts
 
 from chitragupta import discover
 from chitragupta.discover import _groups
 
-CASES_PATH = Path(__file__).resolve().parent / "webapp" / "cut_cases.json"
+CASES_PATH = Path(__file__).resolve().parent / "topic_app" / "cut_cases.json"
 
 
 def cases() -> list:

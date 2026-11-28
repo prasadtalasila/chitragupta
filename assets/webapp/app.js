@@ -20,7 +20,7 @@
    limit. cy_style.js holds the cytoscape stylesheet as data.
    index.html loads all of them before this file, and everything except
    the DOM wiring is testable without a browser and tested under
-   tests/webapp/. */
+   tests/topic_app/. */
 "use strict";
 (function () {
   var DATA = window.CHITRAGUPTA_TOPICS;

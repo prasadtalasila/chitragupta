@@ -1,7 +1,7 @@
 import json
 
-from test_discover import GRAPH, TOPIC_SET, place_nowhere, prepare, write_artefacts
-from test_webapp_hypergeometric import cases
+from tests.test_discover import GRAPH, TOPIC_SET, place_nowhere, prepare, write_artefacts
+from tests.test_webapp_hypergeometric import cases
 
 from chitragupta import discover
 from chitragupta.discover import _absence

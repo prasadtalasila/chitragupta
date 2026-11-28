@@ -215,7 +215,7 @@ window.CHITRAGUPTA_CANVAS = (function () {
     }
 
     // Click toggles: the same node releases, a different node moves the
-    // latch, and the decision itself is a pure function (tests/webapp/
+    // latch, and the decision itself is a pure function (tests/topic_app/
     // graph.test.js) so the toggle/move/release cases don't depend on a
     // browser to check.
     function setLatch(id) {

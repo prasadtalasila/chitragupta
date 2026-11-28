@@ -1,6 +1,6 @@
 import types
 
-import conftest
+from tests import conftest
 import pytest
 
 from chitragupta.enrich import _docling_crops
