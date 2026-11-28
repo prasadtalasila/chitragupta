@@ -513,6 +513,29 @@ The detectors that extend the enforced half, each at a binary bar.
    pins TECHNICAL-DEBT.md's copy, and fails when that document names a
    function or module as open C1/C2 debt that the register no longer
    lists.
+6. **Import direction between core, CLI and webapp.**
+   `tests/test_import_direction_scan.py` puts each module under
+   `chitragupta/` in a layer by its path, and does the same for
+   `tests/core/`, `tests/cli/`, `tests/webapp/` and
+   `tests/feature-parity/` once they exist. It fails when:
+   - a core module imports `argparse`, the CLI or a web dependency, or
+     calls `print` or `sys.exit`;
+   - a CLI module imports `fastapi`, `starlette` or `uvicorn`, or imports
+     `chitragupta.webapp` outside a function body;
+   - a webapp module imports the CLI;
+   - a shim imports anything but the CLI or does more than delegate;
+   - a test imports a layer its directory does not allow.
+
+   It also runs `chitragupta --help` in a subprocess and fails if that
+   loads `fastapi`, `starlette`, `uvicorn` or `chitragupta.webapp`.
+
+   It is a ratchet like C1/C2. Today's violations are frozen in the
+   test's `ALLOWLIST`, one set per rule. A new violation fails, and a
+   listed file that no longer violates fails until its entry is deleted.
+   To shrink it, fix the module and delete its path from the set the
+   failure names. Moving a module between layers edits `LEGACY_CLI` or
+   `SHIMS` in the same file, never the rules. The allowlist is empty
+   when epic #1278 closes.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is
