@@ -1,11 +1,10 @@
-from pathlib import Path
-
 import pytest
 
 from chitragupta.core.figure import _twin
 from chitragupta.core.figure._twin import Text
+from tests.conftest import REPO_ROOT
 
-FIXTURES = Path(__file__).resolve().parent / "fixtures" / "figure" / "twin"
+FIXTURES = REPO_ROOT / "tests" / "fixtures" / "figure" / "twin"
 
 BLOCK = (
     "% >>> chitragupta figure style v4 -- copy of assets/tikz/cg-figstyle.tex, do not edit <<<\n"

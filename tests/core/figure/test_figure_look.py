@@ -12,9 +12,9 @@ from chitragupta import config, page, pdf_fonts
 from chitragupta.core.figure import _look
 from chitragupta.core.figure import __main__ as cli
 from chitragupta.render_output._errors import MissingBinary
-from tests.conftest import needs_tikz
+from tests.conftest import REPO_ROOT, needs_tikz
 
-FIXTURES = Path(__file__).parent / "fixtures" / "figure" / "check"
+FIXTURES = REPO_ROOT / "tests" / "fixtures" / "figure" / "check"
 NARROW = (FIXTURES / "narrow.tex").read_text(encoding="utf-8")
 WIDE = (FIXTURES / "wide.tex").read_text(encoding="utf-8")
 _PIPELINE = config.shipped("assets", "tikz", "pipeline.tex").read_text(encoding="utf-8")
