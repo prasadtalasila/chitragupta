@@ -15,7 +15,7 @@
 #
 # **`c1js`/`c2js` are the same ratchet for `assets/webapp/`**, read by
 # `scripts/webapp_code_standards.js` and enforced by
-# `tests/webapp/code_standards.test.js` -- added here rather than in a
+# `tests/topic_app/code_standards.test.js` -- added here rather than in a
 # second root-level file, for the same reason: one place a size fact is
 # written. The JS scan's own module docstring has what differs from the
 # Python columns above (a named-function-only C1, and a real C2 line

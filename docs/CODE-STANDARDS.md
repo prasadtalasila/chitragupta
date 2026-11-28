@@ -252,7 +252,7 @@ table's scope is Python-only (`ast` has no notion of a `.js` file), so
 `assets/webapp/` (excluding `vendor/`, the one third-party file there)
 with its own small parser, ratcheted against
 `code-standards-register.toml`'s `c1js`/`c2js` tables and enforced by
-`tests/webapp/code_standards.test.js` under `node --test` rather than
+`tests/topic_app/code_standards.test.js` under `node --test` rather than
 `pytest`. Two things do not carry over from the columns above, and that
 script's own docstring has why: a function is a C1 candidate only when it
 has a real, derivable name (every file here is a UMD module whose
@@ -489,7 +489,7 @@ The detectors that extend the enforced half, each at a binary bar.
 **Enforced today:**
 
 1. **C1 and C2**, by `tests/test_code_standards_scan.py` for Python and
-   `tests/webapp/code_standards.test.js` for `assets/webapp/`, against
+   `tests/topic_app/code_standards.test.js` for `assets/webapp/`, against
    `code-standards-register.toml`.
 2. **A linter and a formatter.** `ci.yml`'s `lint` job runs
    `pylint --rcfile=.pylintrc chitragupta scripts .claude/hooks`,

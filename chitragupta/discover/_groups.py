@@ -2,7 +2,7 @@
 
 The same three functions as `assets/webapp/graph.js` (cutTree,
 groupLabel, thresholdForGroups) on the *stored* tree, so it derives no
-partition. `tests/webapp/cut_cases.json` pins both implementations.
+partition. `tests/topic_app/cut_cases.json` pins both implementations.
 Reads `size` where the app reads `members.length`; the case file
 carries `size` for both.
 """

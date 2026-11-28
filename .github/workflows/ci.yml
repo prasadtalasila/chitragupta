@@ -216,7 +216,7 @@ jobs:
           --test-coverage-include="assets/webapp/*.js"
           --test-coverage-include="assets/webapp/workbench/*.js"
           --test-coverage-lines=100
-          tests/webapp/*.test.js
+          tests/topic_app/*.test.js
 
       - name: Test the OpenCode plugin helpers
         run: node --test tests/opencode/*.test.mjs

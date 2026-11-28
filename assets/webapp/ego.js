@@ -14,7 +14,7 @@
    selection into a reading of the neighbourhood around it. Reads every
    edge through payload.js, and places papers with graph.js's
    placePapers, both of which index.html loads first. Tested
-   without a DOM by tests/webapp/ego.test.js. */
+   without a DOM by tests/topic_app/ego.test.js. */
 "use strict";
 
 (function (root, factory) {
@@ -196,7 +196,7 @@
      four numbers, computed once in the builder and confirmed by
      `--json`, so the panel quotes the corpus rather than the view.
      egoStats stays as the in-browser fallback for a payload from an
-     older run -- tests/webapp/brokerage_cases.json holds the two
+     older run -- tests/topic_app/brokerage_cases.json holds the two
      implementations to the same answers. The `stored` flag rides along
      so the caption can say which one the reader is looking at. */
   function statsFor(data, topic, family) {

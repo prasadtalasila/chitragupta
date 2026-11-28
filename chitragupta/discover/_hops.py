@@ -1,7 +1,7 @@
 """`discover TOPIC --hops N [--family F]`: the ego view's rings, as text.
 
 A port of `assets/webapp/ego.js`'s hopsFrom and reachedVia, pinned to it
-by `tests/webapp/hop_cases.json`. Only ring one is typed by family;
+by `tests/topic_app/hop_cases.json`. Only ring one is typed by family;
 deeper rings are reached by a path, which no one family describes.
 Unreachable topics have no entry and are counted, not drawn far away.
 `families=None` means both.

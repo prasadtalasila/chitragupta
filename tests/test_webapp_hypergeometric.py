@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CASES_PATH = REPO_ROOT / "tests" / "webapp" / "hypergeometric_cases.js"
+CASES_PATH = REPO_ROOT / "tests" / "topic_app" / "hypergeometric_cases.js"
 
 
 def cases() -> list:

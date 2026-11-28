@@ -102,7 +102,7 @@ Read it before a non-trivial change. In brief:
   today's offenders are frozen in a register that may only shrink, so a
   new offender fails and a fixed one must be delisted.
 - **The same two rules bind `assets/webapp/`**, checked separately by
-  `tests/webapp/code_standards.test.js` under `node --test` rather than
+  `tests/topic_app/code_standards.test.js` under `node --test` rather than
   `pytest` (JS has no `ast`). Offenders live in the same
   `code-standards-register.toml`, in its `c1js`/`c2js` tables, and it is
   the same ratchet: a new offender fails, a fixed one must be delisted.
@@ -600,7 +600,7 @@ Before saying so, run, in this repo:
 
   ```bash
   npm ci --ignore-scripts   # once per checkout: acorn, behind the C1/C2 scan below
-  node --test tests/webapp/*.test.js
+  node --test tests/topic_app/*.test.js
   ```
 
   Without `npm ci` the C1/C2 scan's tests skip, with that command as
@@ -614,11 +614,11 @@ Before saying so, run, in this repo:
   22.8 or later:
 
   ```bash
-  node --test --experimental-test-coverage --test-coverage-include="assets/webapp/*.js" --test-coverage-lines=100 tests/webapp/*.test.js
+  node --test --experimental-test-coverage --test-coverage-include="assets/webapp/*.js" --test-coverage-lines=100 tests/topic_app/*.test.js
   ```
 
   Node's report lists only files a test loaded, so
-  `tests/webapp/browser_load.test.js` loads every script `index.html`
+  `tests/topic_app/browser_load.test.js` loads every script `index.html`
   names except the DOM wiring, the way the page does; a new module is
   in the report, and held to the bar, from the commit that adds it to
   the page. `tests/test_discover_app.py` can only pin source-level
@@ -629,7 +629,7 @@ Before saying so, run, in this repo:
   functions; those five are the DOM wiring left over, split out of
   `app.js` so each piece stays under the C2 limit, and the only five
   outside the coverage bar, because node never loads them.
-  `tests/webapp/browser_smoke.test.js` is what tests them, and
+  `tests/topic_app/browser_smoke.test.js` is what tests them, and
   is their whole bar: it exports `fixture.js` through the real exporter
   (`python3` from the repository root, so it needs `config.toml` like
   the rest of the suite), opens it from `file://` in headless Chrome
@@ -644,7 +644,7 @@ Before saying so, run, in this repo:
   those five files needs one, named in the PR's test plan. The command
   rides in the `lint` job, where node is already installed for
   `markdownlint`. Node's runner takes files rather than a directory, so
-  the glob is not decoration. `tests/webapp/code_standards.test.js` rides
+  the glob is not decoration. `tests/topic_app/code_standards.test.js` rides
   the same command: it is `assets/webapp/`'s C1/C2 ratchet (see "Code
   standards" above), not a behavioural test, but there is no separate
   webapp check suite for it to live in instead.

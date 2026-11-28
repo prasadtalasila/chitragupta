@@ -8,7 +8,7 @@
 
    Every row below is `scipy.stats.hypergeom.sf(k - 1, docs, a, b)` --
    the exact call the stage makes -- recorded to full double precision.
-   `tests/webapp/absence.test.js` asserts the JavaScript reproduces
+   `tests/topic_app/absence.test.js` asserts the JavaScript reproduces
    them; `tests/test_webapp_hypergeometric.py` asserts scipy still does.
    Neither suite needs the other's runtime, and neither side can drift
    without one of them going red.

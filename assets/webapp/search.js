@@ -3,7 +3,7 @@
 
    DOM wiring, not pure logic -- `app.candidatesFor`/`suggestionsHtml`
    (graph.js, panel.js) already carry the testable parts, and
-   `tests/webapp/*.test.js` exercises them without a DOM. What is left
+   `tests/topic_app/*.test.js` exercises them without a DOM. What is left
    here is reading the input, walking the suggestion list and building
    chip elements, which is why this file adds no new node test of its
    own.

@@ -13,7 +13,7 @@
    DOM wiring, not pure logic -- `app.originControls`/`familyControls`/
    `nextSelection` (graph.js) and `pickerHtml`/`originsHtml`/
    `familiesHtml` (panel.js) already carry the testable parts, and
-   `tests/webapp/picker.test.js` exercises them without a DOM. What is
+   `tests/topic_app/picker.test.js` exercises them without a DOM. What is
    left here is reading the checkboxes and writing the summary back,
    which is why this file has no pure parts of its own to add a test
    for.

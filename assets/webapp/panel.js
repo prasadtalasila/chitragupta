@@ -1,7 +1,7 @@
 /* The side panel's HTML, built as strings.
 
    Split out of app.js so it can be tested without a DOM
-   (tests/webapp/panel.test.js runs it under `node --test`). Every
+   (tests/topic_app/panel.test.js runs it under `node --test`). Every
    function here interpolates semi-trusted data -- a topic label may
    have ridden in through a PDF's extracted keywords, a title comes
    from the ledger -- so escaping is not incidental to this module, it

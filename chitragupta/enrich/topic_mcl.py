@@ -4,7 +4,7 @@ A numpy port of `assets/webapp/families.js`'s Markov clustering, run per
 edge family at every inflation the app's slider can take, so both
 surfaces read the same partitions. MCL is not in networkx; the pinned
 port won over scipy or driving JS through node (§14), and
-`tests/webapp/mcl_cases.json` holds both implementations to the same
+`tests/topic_app/mcl_cases.json` holds both implementations to the same
 assignments. Stored as one cluster index per topic, in topic order.
 """
 

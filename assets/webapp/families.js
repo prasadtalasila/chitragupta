@@ -19,7 +19,7 @@
    Never fused. One partition over a merged graph, or one path over a
    combined weight, destroys the disagreement this module exists to
    surface. Reads every edge through payload.js, which index.html loads
-   first. Tested without a DOM by tests/webapp/families.test.js. */
+   first. Tested without a DOM by tests/topic_app/families.test.js. */
 "use strict";
 
 (function (root, factory) {
@@ -147,7 +147,7 @@
      and stored one cluster index per topic in payload order, so
      rebuilding the member lists here is a read, not a computation.
      computeCluster stays as the fallback for a payload from an older
-     run, pinned to the builder's port by tests/webapp/mcl_cases.json. */
+     run, pinned to the builder's port by tests/topic_app/mcl_cases.json. */
   function storedCluster(data, family, inflation) {
     var held = (data.communities || {})[family];
     var assignments = held && held.partitions && held.partitions[inflation.toFixed(1)];
@@ -318,7 +318,7 @@
      edge indices, so a path here is a walk over data already on hand,
      not a search. computePath stays as the fallback for a payload from
      an older run, pinned to the builder by
-     tests/webapp/path_cases.json. */
+     tests/topic_app/path_cases.json. */
   function storedPath(data, family, from, to) {
     var held = (data.paths || {})[family];
     if (!held) { return null; }

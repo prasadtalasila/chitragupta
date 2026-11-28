@@ -6,7 +6,7 @@
    reason #857 split search.js and pickers.js: one file holding the
    canvas, the side panel and every control was over the C2 limit.
    What is drawn and where comes from graph.js and ego.js, which
-   `tests/webapp/*.test.js` already exercises without a DOM; what is
+   `tests/topic_app/*.test.js` already exercises without a DOM; what is
    left here is handing it to cytoscape, which is why this file adds no
    node test of its own.
 

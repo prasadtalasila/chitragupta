@@ -278,7 +278,7 @@ describe("the exported topic-graph page in a headless browser", { skip }, () => 
     assert.equal(await evaluate(`${CY}.elements(".faded").length`), 0);
   });
 
-  /* #981's view matrix, end to end: tests/webapp/papers.test.js holds
+  /* #981's view matrix, end to end: tests/topic_app/papers.test.js holds
      every view to it without a browser, and these two are the views
      that went wrong on a real canvas. */
   it("takes a topic's papers off the canvas when its group is collapsed over it", async () => {

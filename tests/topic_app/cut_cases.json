@@ -4,7 +4,7 @@
     "assets/webapp/graph.js (cutTree, groupLabel, thresholdForGroups)",
     "computes the app's grouped view; chitragupta/discover/_groups.py is",
     "the terminal twin behind `discover --groups` (#709). Both suites",
-    "assert every row here -- tests/webapp/groups.test.js from node,",
+    "assert every row here -- tests/topic_app/groups.test.js from node,",
     "tests/test_discover_groups.py from pytest -- so neither",
     "implementation can drift without one of them going red.",
     "`sizes` stands in for each topic's member count: the node side",
