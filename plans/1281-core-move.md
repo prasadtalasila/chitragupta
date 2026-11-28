@@ -1,0 +1,966 @@
+# PL-2: move the core into `chitragupta/core/`, grouped by layer (#1281)
+
+Status: **design, for the owner's review.** Written 2026-11-28 on
+`origin/main` at 5603ea4a7 (#1285, the import-direction ratchet).
+Epic #1278, step 2 of 5: after #1282, before #1279 and #1280.
+
+**Written for** whoever implements #1281, one PR at a time, and for the
+owner reviewing those PRs. It says where each of the 142 entries under
+`chitragupta/` goes, what breaks silently when a module path changes, in
+which order the PRs land, and how each PR proves it changed nothing but
+paths.
+
+**Assumed:** the eight decisions listed below, the layout in #1274's
+owner comment ("Proposed file layout"), and the ratchet as merged in
+`tests/test_import_direction_scan.py`.
+
+**Not covered here:** creating `cli/` (#1279), separating argparse and
+`print` from the core (#1280), `frontend/` (#1283), and the
+"workbench" to "webapp" rename (#1279).
+
+## Intent
+
+Every module sits directly under `chitragupta/` today. After this issue,
+the top level shows the three parts and the public entry points, and
+nothing else. Modules move whole, with their argparse and `print` calls
+still inside; the ratchet's allowlist keeps tracking them for #1280.
+No command changes what it computes, writes, refuses, prints or exits
+with, and every PR is a PATCH bump.
+
+## Decisions this plan builds on
+
+Made by the owner on 2026-11-28 and not reopened here:
+
+1. Order: #1282 (merged) -> #1281 -> #1279 -> #1280.
+2. Internal imports are rewritten in the same PR as the move. No
+   re-export from an old path. Absolute imports only (verified: the
+   package has 0 relative imports).
+3. Every public `python -m` target keeps working: `chitragupta.corpus`,
+   `.draft`, `.review`, `.enrich`, `.figure`, `.sync`, `.doctor`,
+   `.init`. A package that moves into `core/` leaves a top-level `.py`
+   shim, listed in the ratchet's `SHIMS` and held to its shim rule.
+4. Exception to 2: every module path a shipped hook or skill script
+   imports keeps importing, without a second module object.
+5. Tests mirror the package: `tests/core/<layer>/`, `tests/cli/<layer>/`,
+   `tests/webapp/`, `tests/feature-parity/`; the topic app's
+   `node --test` files move to `tests/topic_app/`. A test moves in the
+   PR that moves its subject.
+6. Skill text naming `chitragupta.retrieval` or
+   `chitragupta.ledger_refusals` names the CLI command instead, and a
+   test that scans `.claude/` enforces it.
+7. `config.py`'s three `PACKAGE_ROOT.parent` uses resolve the same paths
+   from a checkout and from an installed wheel, shown by tests.
+8. PATCH bumps only; 100% line and branch coverage on Linux and Windows;
+   `scripts/check_local.sh` green on every PR.
+
+## How this was measured
+
+**Verified by running a script** (all on 5603ea4a7, scripts kept in the
+session scratchpad, not committed):
+
+- The import graph: an `ast` walk over all 376 `.py` files under
+  `chitragupta/`, collapsing each file to its top-level entry, with
+  imports inside functions included and string module names (the
+  `importlib` tables) counted as edges. Each entry's destination comes
+  from which layers import it, as described in section A.
+- The test classification: an `ast` walk over the 322 `.py` files in
+  `tests/`, recording what each imports, its subject, and which of its
+  `chitragupta.*` strings sit in which call.
+- Every count of strings, path lookups and `python -m` targets below,
+  by `ast` or `git grep`, with the command's scope stated beside it.
+- The ratchet's verdict on each proposed shim: the merged
+  `violations()` run on the shim sources with the proposed `LEGACY_CLI`
+  and `SHIMS` (section C, "Shims and the ratchet").
+- The compatibility alias of Decision 4, and `python -m` on a shim and
+  on a submodule of a shim, in a throwaway package.
+- The baseline: 11,006 tests collected; a wheel built with
+  `uv build --wheel` holds 1,190 entries, one of them a data file inside
+  the package (`chitragupta/bib_latex_table.json`).
+
+**Inferred, not run:** the per-PR file counts in section C (computed
+from the graph, but no move was performed), whether `--help` stays
+byte-identical (it should: `prog_for` reads `sys.argv[0]`'s basename,
+which is `review.py` for the shim as it was `__main__.py` for the
+package, and neither is a console-script name), and the runtime cost of
+the wheel test in CI.
+
+## A. Where every entry goes
+
+### The rule
+
+Layer roots: `corpus.py`, `sync.py` and `enrich/` (corpus), `draft.py`
+(draft), `review/` (review), `figure/` (figure), `webapp/`, and the
+package-level commands `__main__.py`, `init.py`, `doctor.py`,
+`install.py` ("pkg" below). Every other entry takes the layers of the
+modules that import it directly. One layer gives that layer's
+directory; two or more give shared `core/`. Where #1274's owner comment
+names a destination, that destination is pinned before propagation, so
+its own imports are placed as the owner's layout implies. "shared" in
+the Basis column means "imported by a module that is itself placed in
+`core/`".
+
+### Result
+
+| Destination | Entries |
+| --- | --- |
+| stays at the top level | 7: `__init__.py`, `__main__.py`, `corpus.py`, `draft.py`, `sync.py`, `command_help.py`, `help_format.py` |
+| `core/` (shared) | 41, including `doctor.py`, `init.py` and `install.py` |
+| `core/corpus/` | 27, including `enrich/`, `discover/`, `pdf_text/` and `bib_latex_table.json` |
+| `core/draft/` | 57, including `dossier/`, `spec/`, `unit/`, `registry/`, `render_output/`, `draft_diff/` |
+| `core/review/` | 8: `review/` and the seven review-only modules |
+| `core/figure/` | 1: `figure/` |
+| `webapp/` | 1, unchanged |
+
+Top level afterwards: the 7 that stay, the new shims `review.py`,
+`enrich.py`, `figure.py`, `doctor.py`, `init.py` (and `install.py` if
+Q3 is accepted), `core/` and `webapp/`. Of the 7, `corpus.py`,
+`draft.py` and `sync.py` are the public dispatchers that #1279 turns
+into one-line shims, and `__main__.py`, `command_help.py` and
+`help_format.py` are what #1279 moves into `cli/`. That is #1281's
+first checklist item read with the issue body's own wording ("beside
+`corpus.py`, `draft.py` and `sync.py`").
+
+`sync.py` stays whole rather than moving to `core/corpus/`: it is in
+`LEGACY_CLI`, it is the module `python -m chitragupta.sync` runs (exit
+64), and #1279 already owns splitting its parsing out. Moving it now
+would add a shim and a second move of the same file in the next issue,
+and buy nothing.
+
+### Where the graph contradicts the owner's layout
+
+The table follows the owner's layout in every case. These pinned
+entries are also imported from another layer, so the graph alone would
+have put them in shared `core/`:
+
+| Entry | Owner | Also imported by |
+| --- | --- | --- |
+| `ledger.py` | corpus | 13 draft modules, 2 review, 5 shared |
+| `passages.py` | draft | corpus: `enrich/`, `ledger_upsert.py`, `pdf_text/`; review |
+| `retrieval.py`, `retrieval_added.py` | draft | corpus: `discover/`; review |
+| `citation_gate.py` | draft | corpus: `enrich/`; review; shared |
+| `dossier/`, `render_output/` | draft | review, shared (and figure, for `render_output/`) |
+| `spec/`, `unit/`, `style_check.py`, `style_exceptions.py` | draft | review |
+| `references.py` | draft | shared (`evidence_appendix.py`) |
+| `bib_collections.py`, `bib_names.py` | corpus | draft (`dossier/`), shared |
+| `review/` | review | draft (`dossier/_archive.py`), figure |
+| `figure/` | figure | draft (`render_output/`) |
+| `enrich/` | corpus | shared (`overlap_chroma.py`) |
+| `install.py` | `cli/` (c1274) | 8 core modules use its install hints; placed in `core/` (Q3) |
+
+Most of these are a later layer reading an earlier one, which the
+layout expects. Three run the other way, from corpus into draft:
+`passages.py` (imported by `pdf_text/`, `ledger_upsert.py` and
+`enrich/`), `retrieval*.py` (by `discover/`) and `citation_gate.py` (by
+`enrich/`). The ratchet has no rule between `core/` subpackages, so
+nothing fails either way; Q4 asks whether to keep them as the owner
+placed them.
+
+### Data files
+
+One data file sits inside the package: `bib_latex_table.json`, read
+only by `bib_latex.py:26` as `Path(__file__).with_name(...)`. It moves
+beside `bib_latex.py` into `core/corpus/` in the same commit, and
+nothing else names it (`git grep`). poetry-core ships every file under
+`chitragupta/` (`packages = [{ include = "chitragupta" }]`), so the
+wheel picks it up at the new path with no config change; the wheel diff
+in section C proves it. `assets/`, `.claude/` and the rest are installed
+beside the package, not in it, and do not move.
+
+### The full table
+
+"pkg" is the package-level commands; "shared" is a module placed in
+`core/`. Notes name what section B handles for that entry.
+
+| # | Entry | Destination | Basis |
+| --- | --- | --- | --- |
+| 1 | `__init__.py` | top level | stays (gains the `__getattr__` alias, see Decision 4) |
+| 2 | `__main__.py` | top level | stays; #1279 moves the command tree to `cli/main.py` |
+| 3 | `_abstract.py` | `core/draft/` | graph: imported by draft |
+| 4 | `_atomic_write.py` | `core/` | owner (c1274) |
+| 5 | `_braced_keys.py` | `core/draft/` | graph: imported by draft |
+| 6 | `_code_regions.py` | `core/` | graph: imported by draft, review |
+| 7 | `_json_cache.py` | `core/draft/` | graph: imported by draft |
+| 8 | `_markdown_inert.py` | `core/draft/` | graph: imported by draft |
+| 9 | `_markdown_inline.py` | `core/draft/` | graph: imported by draft |
+| 10 | `_markdown_lines.py` | `core/draft/` | graph: imported by draft |
+| 11 | `_markdown_marks.py` | `core/draft/` | graph: imported by draft |
+| 12 | `_pandoc_cites.py` | `core/draft/` | graph: imported by draft |
+| 13 | `_passage_records.py` | `core/draft/` | graph: imported by draft |
+| 14 | `_passage_sidecar.py` | `core/draft/` | graph: imported by draft |
+| 15 | `_passage_words.py` | `core/draft/` | graph: imported by draft |
+| 16 | `_private_use.py` | `core/` | graph: imported by review, shared |
+| 17 | `_reference_cut.py` | `core/draft/` | graph: imported by draft |
+| 18 | `_tex_comments.py` | `core/` | graph: imported by draft, figure, review |
+| 19 | `_tokens.py` | `core/draft/` | graph: imported by draft |
+| 20 | `acronyms.py` | `core/draft/` | graph: imported by draft |
+| 21 | `bib_collections.py` | `core/corpus/` | owner (c1274). **Graph contradicts**, also imported by draft: `dossier`; shared: `collection_filter` |
+| 22 | `bib_comments.py` | `core/corpus/` | owner (c1274) |
+| 23 | `bib_escapes.py` | `core/corpus/` | owner (c1274) |
+| 24 | `bib_integrity.py` | `core/corpus/` | owner (c1274) |
+| 25 | `bib_latex.py` | `core/corpus/` | owner (c1274). Reads `bib_latex_table.json` beside it |
+| 26 | `bib_latex_table.json` | `core/corpus/bib_latex_table.json` | data: read only by `bib_latex.py` via `Path(__file__).with_name(...)`; moves beside it |
+| 27 | `bib_names.py` | `core/corpus/` | owner (c1274). **Graph contradicts**, also imported by shared: `references_ieee` |
+| 28 | `bib_parse.py` | `core/corpus/` | owner (c1274). `getLogger(__name__)`: pin the name |
+| 29 | `bib_reader.py` | `core/corpus/` | owner (c1274) |
+| 30 | `bib_tables.py` | `core/corpus/` | owner (c1274) |
+| 31 | `chroma_paging.py` | `core/` | graph: imported by corpus, shared |
+| 32 | `citation_gate.py` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by corpus: `enrich`; review: `review`; shared: `evidence_appendix`, `references_section` |
+| 33 | `citation_gate_report.py` | `core/draft/` | graph: imported by draft |
+| 34 | `citekey_safety.py` | `core/` | graph: imported by corpus, draft, review, shared |
+| 35 | `collection_filter.py` | `core/` | graph: imported by corpus, draft |
+| 36 | `command_help.py` | top level | stays; #1279 moves it to `cli/` |
+| 37 | `config.py` | `core/` | owner (c1274). `PACKAGE_ROOT` from `__file__` |
+| 38 | `config_enrich.py` | `core/` | graph: imported by shared |
+| 39 | `config_load.py` | `core/` | graph: imported by shared |
+| 40 | `config_path.py` | `core/` | graph: imported by figure, shared |
+| 41 | `corpus.py` | top level | stays (dispatcher, LEGACY_CLI); #1279 makes it a shim |
+| 42 | `dedup.py` | `core/corpus/` | owner (c1274) |
+| 43 | `developer_skills.py` | `core/` | graph: imported by pkg. `scripts/release.py:77` loads it by file path |
+| 44 | `discover/` | `core/corpus/` | owner (c1274) |
+| 45 | `doctor.py` | `core/doctor.py` + shim `doctor.py` | graph: only `__main__` (string); `python -m chitragupta.doctor` in docs/WINDOWS.md:99. c1274 puts it in `cli/` (#1280 splits it) |
+| 46 | `dossier/` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by review: `overlap_embed_scope`, `overlap_segments`, `review`; shared: `evidence_appendix` |
+| 47 | `draft.py` | top level | stays (dispatcher, LEGACY_CLI); #1279 makes it a shim |
+| 48 | `draft_diff/` | `core/draft/` | owner (c1274) |
+| 49 | `draft_figures.py` | `core/draft/` | graph: imported by draft |
+| 50 | `enrich/` | `core/corpus/enrich/` + shim `enrich.py` | owner; graph: also imported by shared (`overlap_chroma`) |
+| 51 | `entailment.py` | `core/review/` | graph: imported by review |
+| 52 | `evidence_appendix.py` | `core/` | graph: imported by draft, review |
+| 53 | `figure/` | `core/figure/` + shim `figure.py` | owner; graph: also imported by draft (`render_output`) |
+| 54 | `gate_liveness.py` | `core/draft/` | graph: imported by draft |
+| 55 | `help_format.py` | top level | stays; #1279 moves it to `cli/` |
+| 56 | `hook_launchers.py` | `core/` | graph: imported by draft, shared. Imported by a shipped hook or script: `__getattr__` alias; `__file__` lookup |
+| 57 | `import_probe.py` | `core/` | graph: imported by shared |
+| 58 | `init.py` | `core/init.py` + shim `init.py` | graph: only `__main__` (string); `python -m chitragupta.init` in bench/bench_skill_harnesses.py:221. c1274: `cli/`. `__file__` lookup |
+| 59 | `install.py` | `core/install.py` (+ shim `install.py`, Q3) | graph: imported by corpus, draft, review, pkg (8 core modules use its hints). **Contradicts** c1274's `cli/install.py`. `__file__` lookup |
+| 60 | `launcher_configs.py` | `core/` | graph: imported by draft, pkg. Imported by a shipped hook or script: `__getattr__` alias |
+| 61 | `ledger.py` | `core/corpus/` | owner (c1274). **Graph contradicts**, also imported by draft: 13 modules; review: `overlap_embed_scope`, `review`; shared: 5 modules |
+| 62 | `ledger_bib_fields.py` | `core/corpus/` | graph: imported by corpus |
+| 63 | `ledger_citable.py` | `core/` | graph: imported by corpus, draft |
+| 64 | `ledger_cli.py` | `core/corpus/` | graph: imported by corpus. LEGACY_CLI: #1279 moves it to `cli/` |
+| 65 | `ledger_paths.py` | `core/` | owner (c1274) |
+| 66 | `ledger_refusals.py` | `core/corpus/` | graph: imported by corpus |
+| 67 | `ledger_tables.py` | `core/` | graph: imported by corpus, draft, shared |
+| 68 | `ledger_upsert.py` | `core/corpus/` | graph: imported by corpus |
+| 69 | `logging_setup.py` | `core/corpus/` | graph: imported by corpus |
+| 70 | `overlap_align.py` | `core/review/` | graph: imported by review |
+| 71 | `overlap_chroma.py` | `core/` | graph: imported by corpus, review |
+| 72 | `overlap_embed.py` | `core/review/` | graph: imported by review |
+| 73 | `overlap_embed_scope.py` | `core/review/` | graph: imported by review |
+| 74 | `overlap_index.py` | `core/` | graph: imported by draft, review, shared |
+| 75 | `overlap_index_corpus.py` | `core/` | graph: imported by shared |
+| 76 | `overlap_index_doc.py` | `core/` | graph: imported by shared |
+| 77 | `overlap_index_ledger.py` | `core/` | graph: imported by shared |
+| 78 | `overlap_index_query.py` | `core/` | graph: imported by shared |
+| 79 | `overlap_segments.py` | `core/review/` | graph: imported by review |
+| 80 | `overlap_skipgram.py` | `core/` | graph: imported by draft, review |
+| 81 | `overlap_source_text.py` | `core/review/` | graph: imported by review |
+| 82 | `page.py` | `core/` | graph: imported by draft, figure |
+| 83 | `passage_diff.py` | `core/review/` | graph: imported by review |
+| 84 | `passages.py` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by corpus: `enrich`, `ledger_upsert`, `pdf_text`; review: `overlap_segments`, `review` |
+| 85 | `pdf_fonts.py` | `core/` | graph: imported by draft, figure, pkg, review |
+| 86 | `pdf_text/` | `core/corpus/` | graph: imported by corpus |
+| 87 | `porter_stemmer.py` | `core/` | graph: imported by shared |
+| 88 | `progname.py` | `core/` | graph: imported by corpus, draft, figure, pkg, review, shared, webapp |
+| 89 | `programs.py` | `core/` | graph: imported by corpus, draft, figure, pkg, review, shared |
+| 90 | `quote_spans.py` | `core/` | graph: imported by draft, review |
+| 91 | `reference_entries.py` | `core/` | graph: imported by corpus, draft, shared |
+| 92 | `references.py` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by shared: `evidence_appendix` |
+| 93 | `references_ieee.py` | `core/` | graph: imported by shared |
+| 94 | `references_renumber.py` | `core/draft/` | graph: imported by draft |
+| 95 | `references_section.py` | `core/` | graph: imported by draft, review |
+| 96 | `registry/` | `core/draft/` | owner (c1274) |
+| 97 | `render_output/` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by figure: `figure`; review: `review`; shared: `evidence_appendix` |
+| 98 | `reranker.py` | `core/corpus/` | graph: imported by corpus |
+| 99 | `retrieval.py` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by corpus: `discover`; review: `review` |
+| 100 | `retrieval_added.py` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by corpus: `discover`; review: `review` |
+| 101 | `retrieval_cache.py` | `core/draft/` | owner (c1274) |
+| 102 | `retrieval_cli.py` | `core/draft/` | owner (c1274). LEGACY_CLI: #1279 moves it to `cli/` |
+| 103 | `retrieval_expansion.py` | `core/draft/` | owner (c1274) |
+| 104 | `retrieval_iterative.py` | `core/draft/` | owner (c1274) |
+| 105 | `retrieval_passages.py` | `core/draft/` | owner (c1274) |
+| 106 | `retrieval_passages_cache.py` | `core/draft/` | owner (c1274) |
+| 107 | `retrieval_passages_cli.py` | `core/draft/` | owner (c1274). LEGACY_CLI: #1279 moves it to `cli/` |
+| 108 | `retrieval_scoring.py` | `core/draft/` | owner (c1274) |
+| 109 | `retrieval_spelling.py` | `core/draft/` | owner (c1274) |
+| 110 | `retrieval_tables.py` | `core/draft/` | owner (c1274) |
+| 111 | `review/` | `core/review/` + shim `review.py` | owner; graph: also imported by draft (`dossier/_archive.py`) and figure |
+| 112 | `runlock.py` | `core/` | owner (c1274) |
+| 113 | `seed_topics.py` | `core/corpus/` | graph: imported by corpus |
+| 114 | `sentences.py` | `core/` | graph: imported by corpus, draft, review |
+| 115 | `spec/` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by review: `review` |
+| 116 | `style_acronym_case.py` | `core/draft/` | owner (c1274) |
+| 117 | `style_acronym_drift.py` | `core/draft/` | owner (c1274) |
+| 118 | `style_bare_citekeys.py` | `core/draft/` | owner (c1274) |
+| 119 | `style_check.py` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by review: `review` |
+| 120 | `style_elements.py` | `core/draft/` | owner (c1274) |
+| 121 | `style_equations.py` | `core/draft/` | owner (c1274) |
+| 122 | `style_exceptions.py` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by review: `review` |
+| 123 | `style_figures.py` | `core/draft/` | owner (c1274) |
+| 124 | `style_headings.py` | `core/draft/` | owner (c1274) |
+| 125 | `style_language.py` | `core/draft/` | owner (c1274) |
+| 126 | `style_latex.py` | `core/draft/` | owner (c1274) |
+| 127 | `style_quotes.py` | `core/draft/` | owner (c1274) |
+| 128 | `style_report.py` | `core/draft/` | owner (c1274) |
+| 129 | `style_rules.py` | `core/draft/` | owner (c1274) |
+| 130 | `style_tables.py` | `core/draft/` | owner (c1274) |
+| 131 | `style_typeset.py` | `core/draft/` | owner (c1274) |
+| 132 | `style_vendored.py` | `core/draft/` | owner (c1274) |
+| 133 | `sync.py` | top level | stays (LEGACY_CLI; `python -m chitragupta.sync` refuses with 64); #1279 moves it |
+| 134 | `sync_decide.py` | `core/corpus/` | graph: imported by corpus |
+| 135 | `sync_pool.py` | `core/corpus/` | graph: imported by corpus |
+| 136 | `sync_renames.py` | `core/corpus/` | graph: imported by corpus |
+| 137 | `sync_report.py` | `core/corpus/` | graph: imported by corpus |
+| 138 | `sync_residue.py` | `core/corpus/` | graph: imported by corpus |
+| 139 | `tex_engine.py` | `core/` | graph: imported by draft, figure, review |
+| 140 | `tldr.py` | `core/draft/` | owner (c1274) |
+| 141 | `unit/` | `core/draft/` | owner (c1274). **Graph contradicts**, also imported by review: `review` |
+| 142 | `webapp/` | `webapp/` (unchanged) | - |
+
+## B. Everything that resolves a path or a module name as a string
+
+A rename updates none of these. Each is listed with the PR (section C)
+that changes it.
+
+### `__file__` and package-root lookups in `chitragupta/`
+
+| Where | What | Fix, and in which PR |
+| --- | --- | --- |
+| `config.py:35` | `PACKAGE_ROOT = Path(__file__).resolve().parent` | S6b: `PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent`, so it still names `chitragupta/` from any depth, and #1279 cannot move it again |
+| `config.py:48` | `shipped()` returns `PACKAGE_ROOT.parent.joinpath(...)` | unchanged once `PACKAGE_ROOT` is; pinned by the S1 tests |
+| `config.py:80` | `discover_project_root()`'s beside-the-package fallback | as above |
+| `config.py:87` | `PROJECT_ROOT = discover_project_root() or PACKAGE_ROOT.parent` | as above |
+| `config.py:345-346` | `"chitragupta.config_enrich" in sys.modules` and `importlib.reload(sys.modules[...])` | S6b. **Silent if missed**: the reload stops happening and nothing fails |
+| `hook_launchers.py:33` | `Path(__file__).resolve().parent.parent` as the root fallback | S6a: anchor on `chitragupta.__file__` as for `config.py` |
+| `install.py:27-31` | `PACKAGE_ROOT`, `SOURCE_ROOT`, then `SCRIPT = SOURCE_ROOT / "scripts" / "install_full_pipeline.sh"` | S6a, same anchor |
+| `init.py:27-28` | `PACKAGE_ROOT`, `SOURCE_ROOT` (used at 146, 191, 197, 221, 229, 244, 246, 250) | S6a, same anchor |
+| `bib_latex.py:26` | `Path(__file__).with_name("bib_latex_table.json")` | S5: the JSON moves with it, no edit |
+| `import_probe.py:57` | `Path(__file__).resolve().is_relative_to(root)` | none: still inside the checkout at any depth |
+
+### Module names as strings in `chitragupta/`
+
+| Where | What | Fix |
+| --- | --- | --- |
+| `__main__.py:50-53` | `LAYERS`: `chitragupta.corpus`, `.draft`, `.review.__main__`, `.enrich.__main__` | `.review.__main__` and `.enrich.__main__` follow the move (S3, S5); `corpus`, `draft` stay |
+| `__main__.py:62-66` | `COMMANDS`: `chitragupta.init`, `.doctor`, `.install`, `.figure.__main__`, `.webapp.__main__` | rewritten to the `core/` paths in S2 and S6a; `webapp` stays |
+| `corpus.py:53-56` | `VERBS`: `chitragupta.sync`, `.ledger_cli`, `.seed_topics`, `.discover` | the last three follow S5; `sync` stays |
+| 13 `getLogger("chitragupta.…")` literals | `enrich/` (10), `sync.py`, `sync_pool.py:23`, `ledger_upsert.py:27` | **kept**: logger names appear in the log file through `%(name)s` (`logging_setup.py:161`) |
+| `bib_parse.py:30` | `logging.getLogger(__name__)` | S5: pin to `"chitragupta.bib_parse"`, or the log line's name changes; `tests/test_bib_parse.py:137` names it too |
+| 14 command strings in `review/` | `["python", "-m", "chitragupta.review", …]` | **kept**: public entry point, served by the shim |
+| `retrieval.py:256-262` | PEP 562 `__getattr__` importing `retrieval_cli` lazily | an ordinary import statement; the rewriter handles it in S4a |
+
+### Outside `chitragupta/`
+
+| Where | What | Fix |
+| --- | --- | --- |
+| `.claude/hooks/session_start_hook.py:76` | `from chitragupta import launcher_configs` | S6a: Decision 4's alias keeps old scaffolds working; this file names the new path |
+| `scripts/install_full_pipeline.sh:680` | embedded `from chitragupta import hook_launchers` | S6a. **Silent if missed**: stderr goes to `/dev/null` and the function returns 0, so the hook-launcher warning never appears |
+| `.github/workflows/ci.yml:149` | `from chitragupta import hook_launchers` | S6a |
+| `scripts/release.py:77-78` | loads `chitragupta/developer_skills.py` by file path | S6a |
+| `.claude/agents/deep-research-interviewer.md:46`, `docs/CORPUS-SEARCH.md:349` | `python -c "from chitragupta.enrich import embed_index; …"` | S5, see Q5. Breaks once `chitragupta.enrich` is a module |
+| `.claude/skills/draft-reviser/SKILL.md:217` and its two harness copies, `.claude/agents/deep-research-writer.md:102`, `.claude/agents/peer-reviewer.md:39` | `chitragupta.enrich.embed_index.search()` named as an alternative | S5, see Q5 |
+| five skill descriptions, three copies each; `.claude/agents/deep-research-interviewer.md:82`, `.claude/agents/deep-research-writer.md:129` | `chitragupta.retrieval` / `chitragupta.retrieval.search()` | S4a, Decision 6 |
+| `.claude/hooks/citation_gate_hook.py:75`, `session_start_hook.py:95`, `docs/HOOKS.md:433` | comments naming `chitragupta.ledger_refusals.EXIT_UNREADABLE` | S4a: reworded to "the gate's exit 3", so the `.claude/` scan can land there |
+| `.claude/hooks/session_start_hook.py:79` | comment naming `chitragupta.launcher_configs` | S4a, reworded for the same reason |
+| `tests/webapp/browser_smoke.test.js:54` | spawns Python with `from chitragupta.discover import _app` | S5 |
+| `bench/bench_skill_harnesses.py:221` | `"-m", "chitragupta.init"` | none: served by the `init.py` shim |
+| `docs/WINDOWS.md:99` | `python -m chitragupta.doctor` | none: served by the `doctor.py` shim |
+| 44 of 52 `bench/*.py` | import internal modules (`chitragupta.retrieval`, `.enrich.embed_index`, `.discover._data`, …) | rewritten with the code in each PR; nothing runs them in CI, so a miss fails only on the next bench run |
+| `bench/skill_commands.py:55` | `f"chitragupta.{module}"` after `-m` | none: entry points only |
+
+### Configuration and tooling
+
+| File | Finding |
+| --- | --- |
+| `pyproject.toml:75-76` | console scripts point at `chitragupta.__main__:main`, which stays: no change |
+| `pyproject.toml:79` | `packages = [{ include = "chitragupta" }]` takes subpackages: no change |
+| `pyproject.toml:149-151` | `testpaths = ["tests"]` collects subdirectories; `pythonpath = ["."]` still needed: no change |
+| `pyproject.toml:158-163`, `coveragerc-windows.toml` | `source = ["chitragupta", …]` takes subpackages; `omit = ["*/enrich/__init__.py"]` still matches `core/corpus/enrich/__init__.py` and not the `enrich.py` shim: no change; `tests/test_coverage_configs_agree.py` keeps the two in step |
+| `pyproject.toml:183-184` | ruff's `"__init__.py"` per-file ignore is a basename pattern: no change |
+| `.pylintrc` | three comments name test files; no path-keyed setting: no change |
+| `code-standards-register.toml:45` | `chitragupta/retrieval.py::_windows` (C1 debt): S4a, with `docs/TECHNICAL-DEBT.md`, which `tests/test_technical_debt_scan.py:11` matches against it |
+| `scripts/code_standards.py:57-58` | roots are directory names: no change |
+| `scripts/check_local.sh:138-140` | pylint and ruff take directories: no change |
+| `scripts/check_local.sh:147`, `.github/workflows/ci.yml:215-219` | `tests/webapp/*.test.js`: S1 makes it `tests/topic_app/*.test.js` |
+| `package.json` | names no test path (verified): no change, despite Decision 5's mention |
+| `sonar-project.properties` | `sonar.exclusions=tests/**`, `sonar.tests=tests`: no change |
+| `codecov.yml` | no paths: no change |
+| `mkdocs.yml:89-90` | excludes `/chitragupta/` and `/tests/` whole: no change |
+| `tests/test_import_direction_scan.py` | `LEGACY_CLI` (19 paths), `ALLOWLIST` (4 rules, 134 paths), and example paths in its own tests: edited in every PR |
+
+### Strings in tests
+
+Counted by `ast` over `tests/*.py`, classified by the call they sit in:
+
+| Kind | Count | Action |
+| --- | --- | --- |
+| `monkeypatch.setattr("chitragupta.…")` | 16 in 6 files (`conftest.py` 3, `test_evidence_appendix.py` 3, `test_figure_sync.py` 3, `test_registry_index_cli.py` 3, `test_registry_pages.py` 3, `test_registry_symbols.py` 1) | rewritten with their module; a miss fails loudly at the `setattr` |
+| `monkeypatch.setitem/delitem(sys.modules, "chitragupta.…")` | 3 in 2 files (`test_hook_modules.py:375-376`, `test_package_entrypoint.py:157`) | rewritten; **a miss passes silently** |
+| other module-path strings | 33 in 14 files: `sys.modules` membership checks, import-boundary lists (`test_render_output_math*.py`), `test_layer_imports.py`, `test_help_format.py:67-69` | rewritten; **most pass silently when missed**, see "Guard tests" below |
+| strings naming a module that stays (`__main__`, `webapp`, `help_format`, …) | 14 in 5 files | none |
+| arguments after `"-m"` | 65 in 13 files | kept: entry points |
+| logger names | 4 in 2 files | kept |
+| f-strings building a module name | 6: `test_corpus_entrypoint.py:60`, `test_draft_entrypoint.py:70`, `test_package_entrypoint.py:89` (all after `-m`), `test_render_output_errors.py:35`, `test_review_entrypoint.py:75`, `test_review_formats_help.py:28` | each decided by hand and listed in the PR |
+| Vale rule names (`chitragupta.DefectMarkers`, `chitragupta.Acronyms`, …) | about 100 | **never touched**: they name a Vale style, not a module; the rewriter only rewrites names its mapping holds |
+
+Path strings: 42 `REPO_ROOT / "chitragupta" / …` chains in 24 test
+files, and 196 `"chitragupta/…"` literals in 9 files (182 of them in
+the ratchet's own sets).
+
+### Prose
+
+`chitragupta/<module>` paths are named 341 times in 51 `docs/*.md`
+files, 571 times across all `.md` outside `plans/`, and 405 times in
+comments and docstrings under `chitragupta/`, `scripts/`, `tests/`,
+`.claude/hooks/` and `bench/`. Four Mermaid sources name a module
+(`grobid-stage`, `ladders-pipeline`, `prompts-single-context`,
+`t1-discovery-ladder`) and three of their SVG exports carry the text;
+`tests/test_diagrams_in_sync.py` checks the export against the source.
+`plans/` and `bench/results/` are history and are not rewritten.
+
+### Behaviour that changes for a non-command
+
+`python -m chitragupta.review.<aid>` and
+`python -m chitragupta.enrich.docling_parse` import a module and exit 0
+today (`docs/ARCHITECTURE.md:331`, `chitragupta/review/__main__.py:9`,
+`tests/test_command_depth_scan.py`). Once `chitragupta.review` and
+`chitragupta.enrich` are modules, the same commands exit 1 with
+"`__path__` attribute not found" (verified on a prototype). See Q6.
+
+## C. The PR sequence
+
+### The slices
+
+| PR | Moves | Tests moved | Shims | Config and docs touched | Files, roughly |
+| --- | --- | --- | --- | --- | --- |
+| S1 | nothing in `chitragupta/` | the 27 files of `tests/webapp/` (`node --test` files, case files, fixtures) to `tests/topic_app/`; 6 `test_webapp_*.py` to `tests/webapp/` | none | `ci.yml`, `check_local.sh`, 5 docs, `scripts/webapp_code_standards.js` comments, `code-standards-register.toml` comment | 75 (33 pure renames) |
+| S2 | `figure/` -> `core/figure/` | 28 to `tests/core/figure/`, 5 of them on the allowlist | `figure.py` | ratchet sets; `docs/ARCHITECTURE.md` | 90 |
+| S3 | `review/` and 7 review-only modules -> `core/review/` | 31 to `tests/core/review/`, 1 to `tests/cli/review/` | `review.py` | ratchet sets and examples; `ARCHITECTURE.md:331`; `test_command_depth_scan.py` messages | 200 |
+| S4a | 51 draft modules (retrieval, gate, style, references, markdown helpers) -> `core/draft/` | about 36 | none | skill descriptions (15 lines in 3 trees), 2 agent files, 3 hook comments, `docs/HOOKS.md:433`, the new `.claude/` scan test, C1 register and `TECHNICAL-DEBT.md`, 3 diagrams | 270 |
+| S4b | `dossier/`, `spec/`, `unit/`, `registry/`, `render_output/`, `draft_diff/` -> `core/draft/` | about 61 | none | ratchet sets (`_cli` paths in `LEGACY_CLI`) | 290 |
+| S5 | 27 corpus entries incl. `enrich/`, `discover/`, `pdf_text/`, `ledger*.py`, `bib_*.py`, `sync_*.py` -> `core/corpus/` | about 54 | `enrich.py` | ratchet rule change 1; `bib_parse` logger; embed_index text (Q5); `browser_smoke.test.js:54`; 1 diagram | 380 |
+| S6a | 37 shared modules plus `doctor.py`, `init.py`, `install.py` -> `core/` | about 29 | `doctor.py`, `init.py` (`install.py`, Q3) | ratchet rule change 2; the alias in `__init__.py`; hook, `install_full_pipeline.sh`, `ci.yml:149`, `release.py:77` | 290 |
+| S6b | `config.py`, `config_enrich.py`, `config_load.py`, `config_path.py` -> `core/` | 2 | none | `PACKAGE_ROOT`; the top-level listing test; the layout table in `ARCHITECTURE.md` | 280 |
+
+The file counts add the moved files, the moved tests, the Python files
+whose imports change (in `chitragupta/`, `tests/`, `bench/`, `scripts/`
+and `.claude/hooks/`) and the text files that name a moved path. They
+are computed from the graph, not from a performed move, and the text
+counts are an upper bound.
+
+### Why this order
+
+- **S1 first, and it moves no code.** It lands every guard that later
+  PRs must keep green while the code still sits where it does today:
+  the entry-point collector, the package-path tests of Decision 7, the
+  alias test of Decision 4, and the flat-scan fixes. A guard written
+  after a move can only show what the code does now; written before, it
+  pins what it did. It also frees `tests/webapp/` for the Python tests.
+- **S2 is the pilot.** `figure/` is the smallest entry that exercises
+  every mechanism once: a package move, a shim, a `LEGACY_CLI` path, a
+  test moved to `tests/core/`, a new allowlist rule for tests, the move
+  script and the proofs. Only 3 modules in `chitragupta/` import it.
+- **S3 to S5 move one layer each**, from the layer nothing else depends
+  on towards the one everything reads. Each is reviewable as "this
+  layer's directory now exists".
+- **Draft is split in two** because it is 57 entries and 135 files;
+  the six packages are a natural seam.
+- **The shared core goes last**, and `config` alone in S6b. By then
+  every other module is at its final path, so S6b's diff is one
+  uniform edit per importer (`from chitragupta.core import config`)
+  plus `PACKAGE_ROOT`, and the S1 package-path tests guard exactly
+  that change. Moving `config` first instead would put the largest,
+  riskiest edit before the machinery has been used once.
+
+### What each PR contains, beyond the script's output
+
+| PR | Hand edits |
+| --- | --- |
+| S1 | `tests/__init__.py` and package `__init__.py` files (section D); bare-name test imports; two flat scanners; `CASES_PATH` in 6 tests; three new guard tests; the move script and its tests |
+| S2 | `figure.py` shim; `SHIMS`; the ratchet's example assertions; the new `"tests/core imports cli"` allowlist rule |
+| S3 | `review.py` shim; `test_review_entrypoint.py:27,75,78` (f-string and paths); `target_layer("chitragupta.review")` examples; the non-command docs (Q6) |
+| S4a | skill and hook text; the `.claude/` scan test; register entry; diagrams re-rendered |
+| S4b | none expected beyond the script |
+| S5 | `enrich.py` shim and shim-rule change 1; `bib_parse` logger name; `test_layer_imports.py:26-32` (its `split(".")[2]` index moves with the depth); the Python embedded in `browser_smoke.test.js:54`; Q5 |
+| S6a | `doctor.py`, `init.py` shims and shim-rule change 2; the `__getattr__` alias; the `chitragupta.__file__` anchors; `test_hook_launchers.py`'s expected root; the imports embedded in `install_full_pipeline.sh:680` and `ci.yml:149`; `release.py:77-78` |
+| S6b | `PACKAGE_ROOT`; `config.py:345-346`; the checklist test that the top level holds only the listed entries |
+
+### Shims and the ratchet
+
+A shim is a docstring, one import, and the main guard:
+
+```python
+"""`python -m chitragupta.review`: the entry point skills and hooks invoke."""
+
+from chitragupta.core.review.__main__ import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+Checked with the merged `violations()`, after moving
+`chitragupta/review/__main__.py` to `chitragupta/core/review/__main__.py`
+inside `LEGACY_CLI`, adding `chitragupta/review.py` to `SHIMS` and
+rebuilding `_CLI_MODULES`:
+
+| Shim | Verdict today | Needs |
+| --- | --- | --- |
+| `review.py` -> `core/review/__main__` | clean | nothing: the target stays in `LEGACY_CLI`, so it is CLI-layer |
+| `figure.py` -> `core/figure/__main__` | clean | nothing; `sys.exit(main())` becomes `raise SystemExit(main())`, same exit |
+| `enrich.py` -> `core/corpus/enrich/__main__` | "shim does more than delegate" | rule change 1 |
+| `doctor.py`, `init.py` -> `core/doctor`, `core/init` | "shim imports outside the cli layer" | rule change 2 |
+
+**Rule change 1: a constant keyword argument.** `python -m
+chitragupta.enrich` runs `main(configure_logging=True)`, while
+`chitragupta enrich` runs `main()` (`__main__.py:136`). A shim calling
+`main()` would stop writing the log file under the module form, which
+is a behaviour change. `_delegating_call` today accepts a call with no
+arguments at all. The change: accept keywords whose values are
+`ast.Constant`, and still reject positional arguments, `**kwargs` and
+non-constant values. Verified on the merged code: the relaxed check
+passes `main(configure_logging=True)` and still fails `main(1)`,
+`main(x=y)` and `main(**kw)`. Why: forwarding a literal flag is still
+delegation, and the alternative (a zero-argument wrapper in
+`enrich/__main__.py`) adds a function to a module #1279 is about to
+move anyway. The planted-violation tests gain the three still-rejected
+shapes. `docs/CODE-STANDARDS.md` item 6 says "does more than delegate"
+and needs no edit.
+
+**Rule change 2: a named `core/` target, shrinking to empty.**
+`doctor.py` and `init.py` are argparse modules on the core allowlist
+(they print and import argparse), not `LEGACY_CLI` modules, so their
+shims must import `core/`. Add
+`SHIM_TARGETS = {"chitragupta/doctor.py": "chitragupta.core.doctor",
+"chitragupta/init.py": "chitragupta.core.init"}` and let a shim import
+its own listed target (and that module's attributes) besides `cli/`.
+Verified: with it, the doctor shim imports nothing outside the allowed
+set. Why not list `core/doctor.py` in `LEGACY_CLI` instead: that would
+reclassify both modules as CLI, delete their entries from the
+`print` and `argparse` allowlists, and take them off #1280's worklist,
+which the ratchet must not do. Add a test that `SHIM_TARGETS` holds no
+entry whose target is CLI-layer, and a line in
+`docs/CODE-STANDARDS.md` item 6: like `ALLOWLIST`, it only shrinks and
+is empty when the epic closes (#1279 or #1280 points the two shims at
+`cli/`).
+
+Each shim's import line is executed in-process by the S1 entry-point
+test (it imports every shim), so coverage stays at 100%; the main guard
+is already excluded by `exclude_lines`.
+
+### The alias for shipped hooks (Decision 4)
+
+Every `chitragupta` import a shipped hook, skill script, agent file or
+installer has ever run, found by `git log -p --all -- .claude/hooks/
+.claude/skills/` and a `git grep` of every non-Python file:
+
+| Import | Shipped in | Covered by |
+| --- | --- | --- |
+| `from chitragupta import launcher_configs` | `session_start_hook.py`, since #903 | the alias |
+| `from chitragupta import hook_launchers` | `session_start_hook.py` from #273 to #903; `install_full_pipeline.sh:680` today; `ci.yml:149` | the alias |
+| `from chitragupta.enrich import embed_index` | `.claude/agents/deep-research-interviewer.md:46`, `docs/CORPUS-SEARCH.md:349` | not by the alias: Q5 |
+| `from chitragupta import config, context_budget` | an old skill text (added in 6856b74f2) | already broken: `context_budget` no longer exists |
+
+No skill script (`.claude/skills/*/scripts/`, `.agents/`, `.opencode/`,
+`.codex/`) imports `chitragupta`; they reach it only through
+`python -m chitragupta.<layer>`.
+
+The mechanism, in `chitragupta/__init__.py`:
+
+```python
+import importlib
+
+# Hooks scaffolded by an older version import these from the top level,
+# and session_start_hook re-raises the ImportError. Kept for good.
+_MOVED = {
+    "hook_launchers": "chitragupta.core.hook_launchers",
+    "launcher_configs": "chitragupta.core.launcher_configs",
+}
+
+
+def __getattr__(name):
+    if name in _MOVED:
+        return importlib.import_module(_MOVED[name])
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+```
+
+Verified on a prototype package: `from pkg import launcher_configs`
+returns the very object in `sys.modules["pkg.core.launcher_configs"]`,
+and no `pkg.launcher_configs` entry is created, so there is one module
+object and a `monkeypatch` on it reaches the code. `import
+pkg.launcher_configs` still fails, and no shipped file uses that form.
+Why this and not the alternatives: a `sys.modules` alias set in
+`__init__.py` would import both modules on every `import chitragupta`,
+including the hook's bare `-c "import chitragupta"` probe; a
+meta-path finder would overwrite the real module's `__spec__` on load;
+a top-level `hook_launchers.py` re-export would be a second module and
+a shim the ratchet forbids. The alias is lazy, costs nothing until
+used, and is two names. The ratchet does not see it (it imports by
+string), and it is in `core`, which may import `core`.
+
+### The move script
+
+`scripts/core_move.py` lands in S1 with its tests, and reads one data
+file, `scripts/core_move.toml`: section A's table as `old -> new` module
+pairs per slice, each test file's destination, and a short list of
+hand decisions keyed by `file:line` for strings the script will not
+guess. Run as `python scripts/core_move.py <slice>`:
+
+1. `git mv` each entry, creating empty `__init__.py` files for new
+   packages (`core/`, `core/<layer>/`, the test directories).
+2. Rewrites import statements with `ast` positions and splices text, so
+   untouched lines keep their bytes. `from chitragupta import a, b`
+   splits into one statement per new parent when `a` and `b` land in
+   different packages. The five `import chitragupta.x as y` forms (all
+   in tests) are renamed in place.
+3. Rewrites string constants and f-string literal parts that equal a
+   moved module or start with one plus a dot. It skips the argument
+   after `"-m"`, `getLogger(...)` and `logger=` arguments, and refuses
+   (exit 1, naming the site) any string that equals a public entry
+   point (`chitragupta.review`, `.enrich`, `.figure`, `.doctor`,
+   `.init`) unless the decisions file says what it means there.
+4. Rewrites `"chitragupta/<old>"` path strings and `REPO_ROOT /
+   "chitragupta" / "<old>"` chains in Python, TOML, YAML, shell, JS and
+   Markdown, and dotted `chitragupta.<old>` mentions in prose and
+   comments except after `-m`, outside `plans/` and `bench/results/`.
+   Only names in the mapping are touched, so
+   `.opencode/chitragupta/gate.js` and the Vale rule names are left
+   alone. Python embedded in shell, YAML or JS strings is not parsed;
+   those sites are hand edits, listed per PR above.
+5. Moves each test to its destination, rewriting
+   `Path(__file__).resolve().parent.parent` to `REPO_ROOT` from
+   `tests.conftest` (which already defines it, `conftest.py:345`) and
+   sibling test imports to their new `tests.` path.
+6. Runs `ruff format` on the Python files it touched. They are already
+   formatted (`check_local.sh` checks), so only the edited statements
+   change, typically a long `from chitragupta.core.draft… import` that
+   now wraps.
+7. Prints a report: every edit by category, and every site it refused.
+
+It is deterministic (sorted inputs, no timestamps) and idempotent: a
+second run on its own output changes nothing, which is also the check
+that no old path is left. A reviewer re-runs it on the PR's base and
+compares with the PR's first commit; the hand edits are a second
+commit. Squash-merging loses the split on `main`, so the PR description
+lists the hand edits. The script is deleted in #1279's last PR (Q9).
+
+### Proving a slice changed nothing but paths
+
+Each PR description carries the output of these, run on base and head:
+
+1. **AST equivalence.** For every Python file the PR changes,
+   `ast.dump` of the old file equals that of the new one once module
+   names in imports and strings are mapped through the slice's table.
+   Files that fail are exactly the hand edits, listed with reasons.
+2. **The same tests.** `pytest --collect-only -q` node IDs, with old
+   test paths mapped to new ones, are the same set (11,006 on
+   5603ea4a7), plus any test the PR adds, listed. Pass, fail and skip
+   counts match.
+3. **The same CLI.** stdout, stderr and exit code of `chitragupta
+   --help`, `cg --help`, `python -m chitragupta --help`, every layer's
+   `--help` by both forms, every verb's `--help` from
+   `command_help.HELP`, `python -m chitragupta.sync` (exit 64),
+   `python -m chitragupta.doctor --help` and `python -m chitragupta.init
+   --help`: byte-identical.
+4. **The same wheel, renamed.** `uv build --wheel` on base and head;
+   map the base file list through the table; the only differences are
+   new `__init__.py` files and shims. Today's wheel has 1,190 entries.
+5. **The same ratchet.** Every allowlist rule has the same number of
+   entries before and after, paths renamed one for one, except the new
+   test entries listed in section D.
+6. 100% line and branch coverage on Linux and Windows, and
+   `scripts/check_local.sh` green.
+
+### Guard tests
+
+A check that asserts something is absent passes when its module name
+no longer exists, so a missed rewrite turns it into a test of nothing.
+Each PR lists the guard tests whose strings it rewrote and shows, once,
+locally, that each still fails on a planted violation (DEVELOPER-AGENTS:
+"a guard is tested against the exact shape it was blind to"). The ones
+found:
+
+- `test_package_entrypoint.py:146-157`: `'chitragupta.review.__main__'`,
+  `.enrich.__main__`, `.figure.__main__` "not in" `sys.modules`, and
+  `setitem(sys.modules, "chitragupta.enrich", None)`.
+- `test_layer_imports.py:26-45`: the private-`enrich` rule
+  (`startswith("chitragupta.enrich.")` and `split(".")[2]`) and the
+  `discover` / `references` rule.
+- `test_render_output_math.py:295-303`,
+  `test_render_output_math_symbols.py:267-271`: import-boundary lists.
+- `test_hook_modules.py:375-379`, `test_help_format.py:67-69`,
+  `test_seed_topics.py:188`.
+- `test_corpus_entrypoint.py:51-59`, `test_draft_entrypoint.py:61-71`,
+  `test_review_entrypoint.py:68-80`: "a backing module has no main
+  block", by path and by `python -m`.
+- `test_import_direction_scan.py`, `test_removed_command_scan.py:17-19`,
+  `test_code_standards_scan.py:97-100`, `test_technical_debt_scan.py`.
+
+### New tests, by PR
+
+| PR | Test | Shows |
+| --- | --- | --- |
+| S1 | `tests/cli/test_python_m_targets.py` | collects every `python -m chitragupta…` in `docs/`, `.claude/`, `.agents/`, `.opencode/`, `.codex/`, `bench/` and the hooks (both the prose form and the `["-m", "chitragupta.x"]` list form), runs each with `--help` and asserts exit 0; a named exclusion list holds the placeholders (`chitragupta.x`, `.a.b`, `.layer.sub`) and the documented non-commands; imports each shim in-process |
+| S1 | `tests/core/test_package_paths.py` | `config.shipped()`, `discover_project_root()`'s fallback, `PROJECT_ROOT`, `init.SOURCE_ROOT`, `install.SCRIPT` and `hook_launchers`' fallback from the checkout, and from a wheel built by `uv build --wheel` and installed with `pip install --no-deps --target` into a temporary directory, run in a subprocess from a directory with no `config.toml` (Q8) |
+| S1 | `tests/core/test_moved_module_names.py` | `from chitragupta import launcher_configs` and `hook_launchers` resolve; after S6a, to the same objects as their `core/` modules, and `from chitragupta import nothing` still raises `ImportError` |
+| S4a | `tests/test_skill_module_names.py` | no file under `.claude/`, `.agents/`, `.opencode/` or `.codex/` names `chitragupta.<x>` where `<x>` is `core` or an entry under `chitragupta/` (read from disk at test time) other than an entry point (`corpus`, `draft`, `review`, `enrich`, `figure`, `sync`, `doctor`, `init`), so `chitragupta.py` in `safe_path.py:37` and the Vale style names pass; Q5's one exemption is named; the scan fails on a planted mention |
+| S6b | `tests/core/test_top_level.py` | `chitragupta/` holds exactly the entries section A lists |
+
+## D. Test relocation mechanics
+
+### How pytest finds the moved tests
+
+`rootdir` is the repository (it holds `pyproject.toml`), and
+`testpaths = ["tests"]` collects subdirectories already; neither
+changes. `tests/conftest.py` stays where it is and applies to every
+subdirectory. The move adds no per-layer `conftest.py`: fixtures stay
+where they are, and splitting them is not a path change.
+`pythonpath = ["."]` stays: it is what makes `chitragupta` (from the
+checkout) and `tests` importable.
+
+**`tests/` becomes a package.** S1 adds `tests/__init__.py`, and each
+new directory gets an empty `__init__.py` (`tests/core/`,
+`tests/core/<layer>/`, `tests/cli/`, `tests/cli/<layer>/`,
+`tests/webapp/`). Under pytest's default `prepend` import mode, the
+first directory upward without an `__init__.py` is then the repository
+root, which is already on `sys.path`, so a test file imports as
+`tests.core.draft.test_retrieval`: the same name another test uses to
+import it, so there is one module object. Today `tests/conftest.py` is
+loaded twice, as `conftest` by pytest and as `tests.conftest` by the
+136 files that import helpers from it (verified: two distinct module
+objects after a run); the package unifies them.
+`--import-mode=importlib` was considered and rejected: a test that
+imports another by its `tests.` path would get a second copy of that
+module, the very problem Decision 2 avoids for the code.
+
+`tests/feature-parity/` cannot be a package (a hyphen is not an
+identifier). No test compares the CLI with the webapp today (verified:
+none imports both), so #1281 does not create it; whichever issue adds
+the first such test decides between a package-less directory and a
+rename.
+
+### Test modules that import each other
+
+- **Bare names, 11 files**, which resolve only because `tests/` is on
+  `sys.path` today: `test_annotation_scan.py`,
+  `test_import_direction_scan.py` and `test_technical_debt_scan.py`
+  (`from test_code_standards_scan import …`); `test_discover_brokerage`,
+  `_clusters`, `_compare`, `_groups`, `_hops`, `_path_cli`, `_why`
+  (`from test_discover import …`, and `test_enrich_topic_paths`,
+  `test_webapp_hypergeometric`); and `test_enrich_docling_crops.py`
+  (`import conftest`, then monkeypatches `conftest.FakePdfiumDocument`,
+  which works today only because it is pytest's copy). S1 rewrites all
+  11 to `tests.` paths.
+- **Qualified sibling imports, 32 files** (`from tests.test_discover
+  import …`, `tests.test_registry`, `tests.test_review_units`,
+  `tests.test_citation_gate_hook`, `tests.test_skill_harness_copies`,
+  …): the script rewrites them when either side moves.
+- **Helpers stay in `tests/`:** `conftest.py`, `content_guard.py`,
+  `ledger_faults.py`, `lock_holder.py`, `skill_text.py`,
+  `figure_drawn_fixtures.py`, `unversioned_data_scan.py`, imported by
+  136 files as `tests.<helper>`. They sit outside any layer directory,
+  so the ratchet does not classify them, and none imports a CLI or
+  webapp module.
+
+### Duplicate basenames
+
+None today: all 315 test files share one directory. Moving keeps every
+name, so none arises in #1281. With packages, two `test_retrieval.py`
+files in `tests/core/draft/` and `tests/cli/draft/` (the shape #1280's
+splits produce) are legal.
+
+### Tests that locate files relative to `tests/`
+
+115 test files use `__file__` 128 times. 100 are
+`Path(__file__).resolve().parent.parent` (the repository); the script
+replaces each, in a file it moves, with `REPO_ROOT` from
+`tests.conftest`. The rest are handled by hand:
+
+- `Path(__file__).resolve().parent / "webapp" / "<x>_cases.json"` in
+  `test_discover_groups.py:9`, `test_discover_hops.py:11`,
+  `test_enrich_topic_brokerage.py:6`, `test_enrich_topic_mcl.py:6`,
+  `test_enrich_topic_paths.py:7`, and `REPO_ROOT / "tests" / "webapp"`
+  in `test_webapp_hypergeometric.py:8`: S1, to `tests/topic_app/`.
+- `Path(<module>.__file__)` lookups in `test_style_check.py`,
+  `test_review_agenda.py`, `test_render_output_math*.py`,
+  `test_render_output_errors.py` and `test_draft_figures.py` follow
+  their module and need nothing. `test_hook_launchers.py` expects
+  `Path(hook_launchers.__file__).resolve().parent.parent` to be the
+  repository, which is no longer true after S6a: it becomes
+  `REPO_ROOT`.
+- `tests/fixtures/` is named by path from 8 files
+  (`REPO_ROOT / "tests" / "fixtures" / …`) and does not move.
+
+### Scan tests that enumerate `tests/` flat
+
+Two, and both would silently scan fewer files after each move:
+
+- `test_duplicate_helper_scan.py:4,26`: `TESTS.glob("*.py")`, keyed by
+  basename.
+- `test_subprocess_launch_scan.py:7,149,164`: `TESTS.glob("*.py")` and
+  `TESTS / filename`.
+
+S1 changes both to `rglob`, keyed by the path relative to `tests/`, and
+adds an assertion that the scan saw a file in a subdirectory. Every
+other scanner already uses `rglob` over its root
+(`test_code_standards_scan`, `test_coverage_configs_agree`,
+`test_bare_launch_scan`, `test_citekey_path`, `test_env_path_list_scan`,
+`test_citation_gate_pandoc`, `test_layer_imports`,
+`test_install_remedies`, `test_help_format`). Path-keyed entries that
+name a test file: `test_removed_command_scan.py:17-19`
+(`tests/test_corpus_entrypoint.py` moves) and
+`test_code_standards_hook_modules.py:49` (`tests/test_config.py`
+moves).
+
+### Where the tests go, and which break their directory's rule
+
+Of 315 test files (plus 7 helpers):
+
+| Destination | Files |
+| --- | --- |
+| stays in `tests/`: tests of `scripts/`, `.claude/`, skills, docs and packaging (Q7); 65 import nothing from `chitragupta`, and `test_features_doc` and `test_skill_harness_copies` import a module only to read a table | 67 |
+| `tests/core/` (shared) | 26 |
+| `tests/core/corpus/` | 50 |
+| `tests/core/draft/` | 95 |
+| `tests/core/review/` | 31 |
+| `tests/core/figure/` | 28 |
+| `tests/cli/` and `tests/cli/<layer>/`: tests of `__main__`, `corpus.py`, `draft.py`, `sync.py`, `help_format.py` and the `_cli` modules, plus six whose subject is an entry point (`test_cli_help_is_short`, `test_package_entrypoint`, `test_enrich_script`, `test_review_entrypoint`, `test_render_output_cli`, `test_draft_diff_cli`) | 12 |
+| `tests/webapp/` | 6 |
+
+`test_webapp_hypergeometric.py` tests a `discover/` function against
+the topic app's JavaScript case file and imports nothing from the
+webapp, so it goes to `tests/core/corpus/` despite its name.
+
+**248 test files move. 219 move cleanly. 29 would break the
+`tests/core/` rule today**, all by importing a CLI-layer module (a
+dispatcher, a `__main__`, a `_cli` module or `sync.py`) to drive the
+code they test. None breaks the `tests/cli/` or `tests/webapp/` rule.
+
+| Layer | The 29 |
+| --- | --- |
+| `tests/core/draft/` (10) | `test_dossier_renames`, `test_draft_diff_slow`, `test_draft_figures`, `test_reference_cut`, `test_registry`, `test_render_output_index_terms`, `test_retrieval`, `test_retrieval_expansion`, `test_spec`, `test_unit` |
+| `tests/core/corpus/` (6) | `test_bib_collections`, `test_discover`, `test_ledger_readers`, `test_ledger_relocation`, `test_seed_topics`, `test_sync_renames` |
+| `tests/core/review/` (6) | `test_feature_workflows`, `test_review_claim_support`, `test_review_digest`, `test_review_quotation`, `test_review_synthesis`, `test_review_uncited` |
+| `tests/core/figure/` (5) | `test_figure_check`, `test_figure_look`, `test_figure_look_draft`, `test_figure_new`, `test_figure_sync` |
+| `tests/core/` (2) | `test_ledger_tables`, `test_page` |
+
+Each goes onto the ratchet's allowlist under a new rule key,
+`"tests/core imports cli"`, in the PR that moves it, and #1280 removes
+it when it splits the subject. Splitting them now would mean writing
+the core entry points #1280 exists to design. The alternative of
+parking them in `tests/cli/` would mis-mirror 29 core subjects and move
+each test twice.
+
+## E. Risks and open questions
+
+Each has a recommended answer; the implementer proceeds on it unless
+the owner says otherwise.
+
+**Q1. `doctor.py` and `init.py`: move with a shim, or stay until
+issue #1279?** The checklist allows only shims at the top level, and
+both are full modules. Recommended: move both to `core/` with shims, accepting
+rule change 2 (`SHIM_TARGETS`). The alternative is to keep them whole at
+the top level like `corpus.py`, which needs no rule change but leaves
+two non-shims beside the shims until #1280.
+
+**Q2. The `enrich` shim needs a keyword argument.** Recommended: rule
+change 1 (constant keywords). The alternative adds a zero-argument
+wrapper to `core/corpus/enrich/__main__.py`.
+
+**Q3. `install.py` goes to `core/`, not `cli/`.** Eight core modules
+(`pdf_text/`, `render_output/`, `draft_diff/`, `review/_emit.py`,
+`entailment.py`, `overlap_embed_scope.py`, `style_check.py`,
+`doctor.py`) import its install hints, so in `cli/` it would make the
+core import the CLI. `python -m chitragupta.install` works today (it
+has a main guard) though nothing documents it. Recommended: `core/`,
+plus a three-line `install.py` shim in `SHIM_TARGETS`, so no working
+invocation breaks; #1280 separates the hints from the command.
+
+**Q4. Three owner placements run from corpus into draft.**
+`passages.py` (imported by `pdf_text/`, `ledger_upsert.py`,
+`enrich/`), `retrieval*.py` (by `discover/`) and `citation_gate.py`
+(by `enrich/`). Recommended: keep the owner's placement. Nothing
+enforces a direction between `core/` subpackages; if the owner wants
+one later, `passages.py` is the one to move to shared `core/`.
+
+**Q5. `embed_index.search()` has no CLI command.** It is named in
+`draft-reviser` (three copies), `deep-research-writer` and
+`peer-reviewer`, and run as `python -c "from
+chitragupta.enrich import embed_index; …"` by
+`.claude/agents/deep-research-interviewer.md:46` and
+`docs/CORPUS-SEARCH.md:349`. After S5 that line fails with
+`ModuleNotFoundError`, and the alias cannot help: `chitragupta.enrich`
+becomes the shim module. Old scaffolds keep the old agent file.
+Recommended: in S5 rewrite all of them to
+`chitragupta.core.corpus.enrich`, give the S4a scan a named exemption
+for this one path, and open a follow-up issue for a CLI verb (a new
+verb is MINOR, out of scope here). Old scaffolds' agent file then fails
+loudly, and the interviewer falls back to the CLI search it already
+runs.
+
+**Q6. Non-commands become errors.** `python -m
+chitragupta.review.<aid>` and `python -m
+chitragupta.enrich.docling_parse` go from "exit 0, does nothing" to
+"exit 1, error" (verified). The docs and `test_command_depth_scan.py`
+call the old behaviour a trap. Recommended: accept it as a PATCH (no
+documented command changes), rewrite the existing no-op tests to the
+`core/` paths, and update the three places that describe it.
+
+**Q7. 67 repository-level tests stay in `tests/`.** They test
+`scripts/`, hooks, skills and docs; 65 import nothing from
+`chitragupta`, and the other two import a table to check a document
+against. Recommended: leave them where they are; "mirror the
+package" has nothing for them to mirror, and the ratchet already
+ignores files directly under `tests/`.
+
+**Q8. The wheel test needs a build backend.** `uv build` fetches
+poetry-core into an isolated environment, which needs the network on a
+cold cache; `.venv-full` does not have poetry-core. CI has the network
+and `uv`. Recommended: build once per session in a fixture and fail,
+not skip, with the command to run when the build cannot happen,
+consistent with "zero skips on a complete toolchain". If that is too
+strict for offline `check_local.sh` runs, the fallback is to mark it
+`slow` and add a CI step that runs it.
+
+**Q9. The move script's lifetime.** It lives in `scripts/`, so it is
+under the coverage bar and the C1/C2 limits. Recommended: keep it
+through #1279, which moves modules again, and delete it in #1279's
+last PR.
+
+**Q10. The workbench's node tests.** `tests/webapp/workbench_*.test.js`
+(4 files) test the webapp's placeholder page, not the topic app, and
+the body of #1279 names them at that path. Recommended: move all 27
+files to `tests/topic_app/` in S1, keeping one glob, since the
+workbench files are deleted by #1283; update #1279's body to the new
+path. The alternative is a third directory for four files due to be deleted.
+
+**Q11. Skill descriptions change.** S4a edits five skill descriptions
+(the module path becomes `python -m chitragupta.draft retrieve
+search`). The longest is 967 characters and grows by about 13, under
+`MAX_DESCRIPTION = 1024` in `tests/test_skill_frontmatter.py`.
+Recommended: no `skill-bench` run, because only a parenthetical changes
+and the trigger words do not; the owner's carry-over rule from #1091
+says to bench a skill edit, so this needs the owner's yes.
+
+Risks with no question attached:
+
+- **Silent misses.** A missed rewrite of `config.py:345` (reload),
+  `install_full_pipeline.sh:680` (warning) or a negative test assertion
+  passes. Mitigated by the idempotent script (a second run finds
+  nothing), the AST-equivalence check, and the guard-test list.
+- **Diagrams.** Re-rendering four Mermaid exports needs the mermaid
+  CLI and a headless browser, which remote sessions lack (the
+  `chrome-headless-shell` route in the project notes works).
+  `test_diagrams_in_sync.py` fails if the source changes without the
+  export.
+- **Concurrent work.** Each PR touches 90 to 380 files, so any branch
+  open at the same time conflicts on import lines. The epic finishes
+  before #1260 starts; merging slices back to back keeps the window
+  small, and re-running the script on a rebased branch reproduces its
+  part of the diff.
+- **Windows.** `prog_for` strips `.exe` and reads the basename, and
+  the shims change no path the Windows leg sees differently; the
+  Windows coverage run is the check.
+
+## Outcome
+
+To be filled in when the last PR merges: which PR closed #1281 and what
+changed on the way.
