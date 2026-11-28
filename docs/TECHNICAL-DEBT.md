@@ -200,9 +200,9 @@ deletes its entry, in the PR that pays it.
   code lines:** `status` (23), `_cmd_status` (23) and
   `_print_status_drift` (24). *Refactor:* split computing the status
   from printing it.
-- **R20.** **`core/figure/__main__.py` is at 250 code lines with `_look_in_draft` (25)
-  and `_look` (23).** *Refactor:* move the `look` command into
-  `core/figure/_look.py`, beside its model.
+- **R20.** **`core/figure/__main__.py` is at 250 code lines with
+  `_look_in_draft` (25) and `_look` (23).** *Refactor:* move the `look`
+  command into `core/figure/_look.py`, beside its model.
 
 ### Signatures that thread state
 

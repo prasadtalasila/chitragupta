@@ -103,11 +103,12 @@ block still compiles and renders, and `figure sync` fixes it in one
 command. Nothing in CI fails on a draft's figure, so blocking would make
 the hook stricter than the build. (A stale scaffold under `assets/tikz/`
 does fail CI, in `tests/core/figure/test_figure_sync.py` and
-`tests/core/figure/test_tikz_scaffolds.py`.) The hook prints what `--check` found and
-the command to run, and the commit goes ahead. When the interpreter it
-finds (`CHITRAGUPTA_PYTHON`, else the checkout's `.venv/bin/python`, else
-`python3`) cannot run the check, or crashes without printing sync's
-summary line, it says once that figures were not checked.
+`tests/core/figure/test_tikz_scaffolds.py`.) The hook prints what
+`--check` found and the command to run, and the commit goes ahead.
+When the interpreter it finds (`CHITRAGUPTA_PYTHON`, else the checkout's
+`.venv/bin/python`, else `python3`) cannot run the check, or crashes
+without printing sync's summary line, it says once that figures were not
+checked.
 
 `core.hooksPath` is per-clone config that cannot be committed, and a
 hook directory git has not been pointed at runs nothing. That is why

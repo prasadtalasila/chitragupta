@@ -287,10 +287,10 @@ explained, with a faulty and a fixed figure, on the page linked.
   does it) so a float, table cell or `\small` group cannot lower it.
   Shrinking type is never the fix for a box with too many words. The two
   exceptions are TeX's own script-style sub- and superscripts and the
-  document's `\caption`. `tests/core/figure/test_tikz_scaffolds.py` holds every file
-  in `assets/tikz/` to this by reading each glyph's printed size out of
-  the compiled PDF. `figure check` reports text below the body size as
-  [`type-below-floor`](figure-checks/COLOUR-AND-TYPE.md).
+  document's `\caption`. `tests/core/figure/test_tikz_scaffolds.py` holds
+  every file in `assets/tikz/` to this by reading each glyph's printed
+  size out of the compiled PDF. `figure check` reports text below the
+  body size as [`type-below-floor`](figure-checks/COLOUR-AND-TYPE.md).
 - **Lines are drawn `thick`** (0.8pt, double TikZ's 0.4pt default), set
   as a picture option, which the house block's `[cg]` includes. **Do
   not** write `\tikzset{every node/.style={thick}}`: `/.style=`
@@ -479,8 +479,8 @@ fixed-size (10mm), named node that the `pic` is drawn into:
 \pic[cg pic colour=cgFlow] at (isync) {cgstore};
 ```
 
-`tests/core/figure/test_tikz_scaffolds.py` measures that every house `pic` fits its
-well. `pipeline.tex` shows the idiom. `cg pic colour` takes a palette
+`tests/core/figure/test_tikz_scaffolds.py` measures that every house
+`pic` fits its well. `pipeline.tex` shows the idiom. `cg pic colour` takes a palette
 name for that one `\pic`; give it the hue of the zone the shape sits in.
 
 **This is not an icon set, and it should not become one by accretion.**
