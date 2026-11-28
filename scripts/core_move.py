@@ -66,7 +66,9 @@ def load_slice(name, mapping=MAPPING):
 
 
 def _git(root, *args):
-    done = subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True)
+    done = subprocess.run(
+        ["git", *args], cwd=root, check=True, capture_output=True, encoding="utf-8"
+    )
     return done.stdout
 
 

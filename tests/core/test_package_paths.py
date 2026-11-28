@@ -59,7 +59,7 @@ def _uv(*args):
     uv = shutil.which("uv")
     if uv is None:
         pytest.fail(f"`uv` is not on PATH; this test needs it to run `{BUILD}`")
-    result = subprocess.run([uv, *args], capture_output=True, text=True)
+    result = subprocess.run([uv, *args], capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode:
         pytest.fail(f"`uv {' '.join(args)}` failed; run `{BUILD}` by hand:\n{result.stderr}")
 
