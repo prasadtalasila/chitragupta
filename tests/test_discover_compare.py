@@ -1,7 +1,7 @@
 import json
 
-from test_discover import make_ledger, place_nowhere, write_artefacts
-from test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
+from tests.test_discover import make_ledger, place_nowhere, write_artefacts
+from tests.test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
 
 from chitragupta import config, discover
 from chitragupta.discover import _compare, _resolve

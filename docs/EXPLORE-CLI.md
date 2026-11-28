@@ -201,4 +201,4 @@ writes the one-file static page and `--app` the interactive app
 
 Every one of the app's analytical views has a terminal twin here,
 pinned to the app's arithmetic by a shared case file under
-`tests/webapp/`.
+`tests/topic_app/`.

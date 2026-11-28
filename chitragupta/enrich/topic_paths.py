@@ -4,7 +4,7 @@ Dijkstra over `1 - strength` per edge family, as `assets/webapp/families.js`
 path() walks it, stored as a next-hop matrix: `next[i][j]` indexes that
 family's edge list, `-1` where no path exists. Indices, not inlined
 citekeys, keep it affordable. Never a fused-family matrix: that distance
-means nothing. `tests/webapp/path_cases.json` pins it to families.js.
+means nothing. `tests/topic_app/path_cases.json` pins it to families.js.
 """
 
 _WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}

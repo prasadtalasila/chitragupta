@@ -1,6 +1,6 @@
 import ast
 
-from test_code_standards_scan import _python_files, _relative
+from tests.test_code_standards_scan import _python_files, _relative
 
 ANNOTATION_ROOTS = ("chitragupta",)
 

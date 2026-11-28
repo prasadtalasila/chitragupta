@@ -22,7 +22,7 @@ Four constraints govern every change to the graph views.
    only.
 2. **The surfaces agree.** Any number the app or the terminal shows must
    be derivable by the other from the same artefact, and a shared case
-   file under `tests/webapp/` pins every runtime that computes it to the
+   file under `tests/topic_app/` pins every runtime that computes it to the
    same answers.
 3. **The two edge families are never merged.** Overlap edges (shared
    papers) and semantic edges (cosine nearness) answer different

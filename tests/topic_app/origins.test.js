@@ -1,7 +1,7 @@
 /* Filtering the canvas by topic origin: the class vocabulary, and
    every consumer of the label universe that has to move with it. The
    control itself is a picker row now rather than a loose checkbox, and
-   tests/webapp/picker.test.js covers the widget; what is here is the
+   tests/topic_app/picker.test.js covers the widget; what is here is the
    filtering the widget drives.
 
    The properties under test are the ones a reader would notice if they

@@ -80,7 +80,7 @@ def test_an_older_artefact_yields_none_not_a_computation():
 
 class TestClustersCli:
     def prepare(self, cfg):
-        from test_discover import write_artefacts
+        from tests.test_discover import write_artefacts
 
         full = dict(graph(), n_docs=9, hierarchy=[])
         write_artefacts(cfg, graph=full, topic_set=dict(topic_set(), n_docs=9))
@@ -113,7 +113,7 @@ class TestClustersCli:
 
     def test_an_older_artefact_names_the_stage(self, isolated_config, capsys):
         from chitragupta import discover
-        from test_discover import write_artefacts
+        from tests.test_discover import write_artefacts
 
         old = {k: v for k, v in dict(graph(), n_docs=9, hierarchy=[]).items() if k != "communities"}
         write_artefacts(isolated_config, graph=old, topic_set=dict(topic_set(), n_docs=9))

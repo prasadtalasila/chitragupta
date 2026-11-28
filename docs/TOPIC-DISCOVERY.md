@@ -460,7 +460,7 @@ equivalent, and [which computations run in the pipeline and which in the
 browser](EXPLORE-WEB.md#-what-the-pipeline-computes-and-what-the-app-computes).
 The app shows the four stored analyses, so it and `--json` cannot
 disagree. For an artefact lacking a stored field, the app computes it
-itself, pinned to the stage by the case files under `tests/webapp/`.
+itself, pinned to the stage by the case files under `tests/topic_app/`.
 
 ## 🚫 Alternatives considered
 

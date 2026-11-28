@@ -22,9 +22,19 @@ def duplicates(sources: "dict[str, str]") -> "list[list[str]]":
     return [sorted(where) for where in seen.values() if len({w.split("::")[0] for w in where}) > 1]
 
 
+def _test_sources():
+    return {
+        p.relative_to(TESTS).as_posix(): p.read_text(encoding="utf-8")
+        for p in sorted(TESTS.rglob("*.py"))
+    }
+
+
+def test_the_scan_reaches_tests_in_subdirectories():
+    assert "webapp/test_webapp_app.py" in _test_sources()
+
+
 def test_no_helper_body_is_defined_in_two_test_modules():
-    sources = {p.name: p.read_text(encoding="utf-8") for p in sorted(TESTS.glob("*.py"))}
-    found = duplicates(sources)
+    found = duplicates(_test_sources())
     assert not found, "move the shared body to tests/conftest.py and import it:\n  " + "\n  ".join(
         ", ".join(group) for group in found
     )

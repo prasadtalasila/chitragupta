@@ -3,7 +3,7 @@ from pathlib import Path
 
 from chitragupta.enrich import topic_mcl
 
-CASES_PATH = Path(__file__).resolve().parent / "webapp" / "mcl_cases.json"
+CASES_PATH = Path(__file__).resolve().parent / "topic_app" / "mcl_cases.json"
 
 
 def cases() -> list:

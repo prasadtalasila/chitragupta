@@ -28,7 +28,7 @@ and nothing you do in the app writes anything back.
 Almost all the analytics are computed once, in Python, by the
 `topic-graph` enrichment stage and stored in `content/topic_graph.json`,
 which the app and the terminal both read, so the two agree to the
-digit. Shared case files under `tests/webapp/` pin every runtime that
+digit. Shared case files under `tests/topic_app/` pin every runtime that
 computes or consumes it to the same answers.
 
 **Stored in the artefact:**

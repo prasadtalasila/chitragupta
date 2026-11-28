@@ -2,7 +2,7 @@
    cytoscape is handed, and what the type-ahead offers.
 
    Split out of app.js so it can be tested without a DOM and without
-   cytoscape (tests/webapp/graph.test.js runs it under `node --test`).
+   cytoscape (tests/topic_app/graph.test.js runs it under `node --test`).
    Nothing here derives an edge or a membership -- every number it reads
    was computed once by `chitragupta enrich` -- so the app still cannot
    disagree with the terminal views.

@@ -49,7 +49,7 @@ EXEMPT = {
         "which specifically needs run_python's always-appended PYTHONPATH "
         "absent to simulate that state."
     ),
-    "test_webapp_server.py::test_sigterm_stops_cleanly_and_removes_the_runtime_files": (
+    "webapp/test_webapp_server.py::test_sigterm_stops_cleanly_and_removes_the_runtime_files": (
         "Needs a long-running `chitragupta webapp` child to signal mid-run; "
         "run_python waits for the child to exit. It puts this checkout on the "
         "child's PYTHONPATH itself, as run_python would."
@@ -144,14 +144,22 @@ def direct_launches(source: str) -> "list[tuple[str, int]]":
     return sorted(((name, line) for line, name in found.items()), key=lambda item: item[1])
 
 
+def _test_files():
+    return {p.relative_to(TESTS).as_posix(): p for p in sorted(TESTS.rglob("*.py"))}
+
+
+def test_the_scan_reaches_tests_in_subdirectories():
+    assert "webapp/test_webapp_server.py" in _test_files()
+
+
 def test_every_package_launch_goes_through_run_python():
     offenders = []
-    for path in sorted(TESTS.glob("*.py")):
-        if path.name == "conftest.py":  # run_python itself
+    for name, path in _test_files().items():
+        if name == "conftest.py":  # run_python itself
             continue
         for function, line in direct_launches(path.read_text(encoding="utf-8")):
-            if f"{path.name}::{function}" not in EXEMPT:
-                offenders.append(f"{path.name}:{line} in {function}()")
+            if f"{name}::{function}" not in EXEMPT:
+                offenders.append(f"{name}:{line} in {function}()")
     assert not offenders, (
         "launch the package through tests.conftest.run_python, which puts "
         "this checkout on the child's PYTHONPATH:\n  " + "\n  ".join(offenders)

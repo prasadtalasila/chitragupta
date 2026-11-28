@@ -5,12 +5,12 @@
  * ratchet (`code-standards-register.toml`'s `c1js`/`c2js` tables, added
  * alongside `c1`/`c2` rather than in a second root-level file -- see that
  * file's own header for why it lives at the root and why counts are real
- * values). `tests/webapp/code_standards.test.js` is what enforces this and
+ * values). `tests/topic_app/code_standards.test.js` is what enforces this and
  * is still the authority, exactly as `tests/test_code_standards_scan.py` is
  * for the Python side; this module is only the scan the test and a hand run
  * share.
  *
- * CommonJS, not `.mjs`: `tests/webapp/*.test.js` already `require()`s its
+ * CommonJS, not `.mjs`: `tests/topic_app/*.test.js` already `require()`s its
  * sibling modules, and a plain `.js` file with no package.json `"type"`
  * field is CommonJS by Node's own default -- matching that is what let this
  * land with no change to how the existing tests load anything.
@@ -364,7 +364,7 @@ module.exports = {
 };
 
 // Always exits 0, like scripts/code_standards.py's own `main()`: this
-// reports, and tests/webapp/code_standards.test.js is what fails a build.
+// reports, and tests/topic_app/code_standards.test.js is what fails a build.
 if (require.main === module) {
   const found = findings();
   if (process.argv.includes("--json")) {

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from test_code_standards_scan import LEGACY_LONG_FILES, LEGACY_LONG_FUNCTIONS
+from tests.test_code_standards_scan import LEGACY_LONG_FILES, LEGACY_LONG_FUNCTIONS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEBT_DOC = REPO_ROOT / "docs" / "TECHNICAL-DEBT.md"

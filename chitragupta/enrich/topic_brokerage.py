@@ -2,7 +2,7 @@
 
 The four per-edge-family numbers the app's topic panel shows
 (`assets/webapp/ego.js` egoStats), computed here so `--json` can confirm
-them. `tests/webapp/brokerage_cases.json` keeps both sides equal. Per
+them. `tests/topic_app/brokerage_cases.json` keeps both sides equal. Per
 family, never pooled: brokering over papers and over vocabulary differ.
 """
 

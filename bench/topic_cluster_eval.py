@@ -23,7 +23,7 @@ trustworthy than generating them.
 
 **The partition scored is the one the reader is shown.** This script does
 not implement MCL: it drives `assets/webapp/families.js` through `node`,
-the same module `node --test tests/webapp/families.test.js` exercises. A
+the same module `node --test tests/topic_app/families.test.js` exercises. A
 Python re-implementation would be a second version of the numbers in the
 browser, free to disagree with it -- the exact hazard that module's own
 docstring cites when it declines cytoscape's `markovClustering`.

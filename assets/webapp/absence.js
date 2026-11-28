@@ -18,11 +18,11 @@
    which calls `scipy.stats.hypergeom.sf(k - 1, n_docs, |A|, |B|)`. A
    browser-side p-value that disagreed with the stage that drew the
    edges would be worse than showing none, so
-   `tests/webapp/hypergeometric_cases.js` holds scipy's own answers and
+   `tests/topic_app/hypergeometric_cases.js` holds scipy's own answers and
    both suites check against it -- node that this code matches, pytest
    that scipy still does.
 
-   Tested without a DOM by tests/webapp/absence.test.js. */
+   Tested without a DOM by tests/topic_app/absence.test.js. */
 "use strict";
 
 (function (root, factory) {

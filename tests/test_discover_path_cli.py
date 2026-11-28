@@ -1,7 +1,7 @@
 import json
 
-from test_discover import place_nowhere, write_artefacts
-from test_enrich_topic_paths import cases, graph_for
+from tests.test_discover import place_nowhere, write_artefacts
+from tests.test_enrich_topic_paths import cases, graph_for
 
 from chitragupta import discover
 

@@ -1,0 +1,55 @@
+# Read by scripts/core_move.py; plans/1281-core-move.md, "The move script".
+# Each slice lists its moves as [old, new] repository paths; a .py file or
+# a package directory also maps its module name. `paths` adds path strings
+# to rewrite beyond the moved files. A `decisions` key is "file:line" on
+# the post-move path, and its value is "keep" or the replacement string.
+
+entry_points = [
+    "chitragupta.corpus",
+    "chitragupta.doctor",
+    "chitragupta.draft",
+    "chitragupta.enrich",
+    "chitragupta.figure",
+    "chitragupta.init",
+    "chitragupta.review",
+    "chitragupta.sync",
+]
+skip = ["plans/", "bench/results/", "scripts/core_move", "tests/test_core_move.py"]
+
+[slices.s1]
+paths = [["tests/webapp/*.test.js", "tests/topic_app/*.test.js"]]
+moves = [
+    ["tests/webapp/absence.test.js", "tests/topic_app/absence.test.js"],
+    ["tests/webapp/brokerage_cases.json", "tests/topic_app/brokerage_cases.json"],
+    ["tests/webapp/browser_load.test.js", "tests/topic_app/browser_load.test.js"],
+    ["tests/webapp/browser_smoke.test.js", "tests/topic_app/browser_smoke.test.js"],
+    ["tests/webapp/code_standards.test.js", "tests/topic_app/code_standards.test.js"],
+    ["tests/webapp/cut_cases.json", "tests/topic_app/cut_cases.json"],
+    ["tests/webapp/cy_style.test.js", "tests/topic_app/cy_style.test.js"],
+    ["tests/webapp/ego.test.js", "tests/topic_app/ego.test.js"],
+    ["tests/webapp/families.test.js", "tests/topic_app/families.test.js"],
+    ["tests/webapp/fixture.js", "tests/topic_app/fixture.js"],
+    ["tests/webapp/graph.test.js", "tests/topic_app/graph.test.js"],
+    ["tests/webapp/groups.test.js", "tests/topic_app/groups.test.js"],
+    ["tests/webapp/headless.js", "tests/topic_app/headless.js"],
+    ["tests/webapp/hop_cases.json", "tests/topic_app/hop_cases.json"],
+    ["tests/webapp/hypergeometric_cases.js", "tests/topic_app/hypergeometric_cases.js"],
+    ["tests/webapp/mcl_cases.json", "tests/topic_app/mcl_cases.json"],
+    ["tests/webapp/origins.test.js", "tests/topic_app/origins.test.js"],
+    ["tests/webapp/page_template.test.js", "tests/topic_app/page_template.test.js"],
+    ["tests/webapp/panel.test.js", "tests/topic_app/panel.test.js"],
+    ["tests/webapp/papers.test.js", "tests/topic_app/papers.test.js"],
+    ["tests/webapp/path_cases.json", "tests/topic_app/path_cases.json"],
+    ["tests/webapp/payload.test.js", "tests/topic_app/payload.test.js"],
+    ["tests/webapp/picker.test.js", "tests/topic_app/picker.test.js"],
+    ["tests/webapp/workbench_page.test.js", "tests/topic_app/workbench_page.test.js"],
+    ["tests/webapp/workbench_smoke.test.js", "tests/topic_app/workbench_smoke.test.js"],
+    ["tests/webapp/workbench_status.test.js", "tests/topic_app/workbench_status.test.js"],
+    ["tests/webapp/workbench_token.test.js", "tests/topic_app/workbench_token.test.js"],
+    ["tests/test_webapp_app.py", "tests/webapp/test_webapp_app.py"],
+    ["tests/test_webapp_cli.py", "tests/webapp/test_webapp_cli.py"],
+    ["tests/test_webapp_guards.py", "tests/webapp/test_webapp_guards.py"],
+    ["tests/test_webapp_launch.py", "tests/webapp/test_webapp_launch.py"],
+    ["tests/test_webapp_middleware.py", "tests/webapp/test_webapp_middleware.py"],
+    ["tests/test_webapp_server.py", "tests/webapp/test_webapp_server.py"],
+]

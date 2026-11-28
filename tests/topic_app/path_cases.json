@@ -5,7 +5,7 @@
     "over 1 - strength; chitragupta/enrich/topic_paths.py stores the",
     "same trees as next-hop edge-index matrices and",
     "chitragupta/discover/_paths.py walks them (#714). Node asserts the",
-    "browser reproduces every row (tests/webapp/families.test.js),",
+    "browser reproduces every row (tests/topic_app/families.test.js),",
     "pytest asserts the stored walk does (tests/test_enrich_topic_paths",
     ".py), so neither can drift alone. Expected values are the path's",
     "label sequence, null where the family holds no path -- an answer,",

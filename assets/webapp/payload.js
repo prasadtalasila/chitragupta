@@ -15,7 +15,7 @@
    The accessors were three copies, in ego.js, families.js and graph.js,
    one of them with a `|| []` the others lacked (#860). Loaded ahead of
    every module that reads an edge, and tested without a DOM by
-   tests/webapp/payload.test.js. */
+   tests/topic_app/payload.test.js. */
 "use strict";
 
 (function (root, factory) {

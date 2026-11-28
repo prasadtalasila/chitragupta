@@ -1,7 +1,7 @@
 """Routes never authenticate: GuardMiddleware wraps the whole app.
 
 Never add `Depends(...)` auth, and keep every route under /api/
-(tests/test_webapp_app.py::test_route_census). The generated docs are
+(tests/webapp/test_webapp_app.py::test_route_census). The generated docs are
 off because they would sit outside /api/ and so outside the token.
 """
 

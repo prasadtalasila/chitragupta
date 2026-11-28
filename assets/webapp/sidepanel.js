@@ -4,7 +4,7 @@
 
    DOM wiring, not pure logic, split out of app.js beside canvas.js for
    the same C2 reason #857 split search.js and pickers.js. The HTML
-   itself is panel.js's, which `tests/webapp/panel.test.js` exercises
+   itself is panel.js's, which `tests/topic_app/panel.test.js` exercises
    without a DOM; what is left here is choosing which string goes into
    `#detail` and keeping track of what the panel is showing, which is
    why this file adds no node test of its own.

@@ -1,6 +1,6 @@
 import json
 
-from test_discover import GRAPH, TOPIC_SET, prepare
+from tests.test_discover import GRAPH, TOPIC_SET, prepare
 
 from chitragupta import discover
 from chitragupta.discover import _render
