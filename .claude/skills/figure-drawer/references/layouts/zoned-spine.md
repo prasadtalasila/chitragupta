@@ -26,7 +26,7 @@ are gated, an architecture with a single entrance and a single exit.
 What a typical figure of this layout contains, measured from its
 scaffold and its exemplars by the `review figure` probe. This is a
 reference for "is mine far from typical?", never a cap.
-`tests/test_tikz_scaffolds.py` re-measures every number, so a row moves
+`tests/core/figure/test_tikz_scaffolds.py` re-measures every number, so a row moves
 only when its source file, or the probe, does; when it fails it prints
 the row to paste back.
 

@@ -1027,3 +1027,81 @@ the six renamed files are mapped (166 IDs), and the 49 added are this
 PR's new tests. 11,046 passed and 9 skipped, the same 9 as before;
 coverage 100% line and branch. The node suite at `tests/topic_app/`
 runs the same 316 tests by name, with Chrome present.
+
+### S2, figure (7.3.4)
+
+Landed as planned in five commits: the `s2` table alone, the script's
+output alone (`core_move s2: 25 moved, 76 files rewritten`, nothing
+refused, a second run `0 moved, 0 files rewritten`), then three hand
+commits (shim and ratchet, docs, line wraps) and the bump. Differences,
+each the smallest change that worked:
+
+- **`core_move.toml` holds one slice at a time.** The `s2` table
+  replaces `s1` rather than sitting beside it, and
+  `TestTheRealMapping` pins `s2`'s 25 moves instead. A package moves
+  as one `[old_dir, new_dir]` pair; the script maps its module and
+  path from that single line and creates `chitragupta/core/__init__.py`.
+- **24 tests moved, not 28.** The 28 counted
+  `test_figure_drawn`, `test_figure_layout`, `test_figure_stray_width`
+  and `test_figure_tips` by name; they import only
+  `chitragupta.review.figure_layout`, so they move with `review/` in
+  S3 to `tests/core/review/`. The 24 are the 23 `test_figure_*` files
+  that import `chitragupta.figure` plus `test_tikz_scaffolds`.
+  `test_render_output_figure_style` (subject `render_output/`, S4b),
+  `test_package_entrypoint` (`tests/cli/`, with `__main__`) and the two
+  `test_skill_figure_*` (Q7) stay. The 5 on the new
+  `"tests/core imports cli"` rule are exactly the 5 section D names.
+- **Two fixture lookups the script cannot see.**
+  `Path(__file__).parent / "fixtures"` in `test_figure_look.py` and
+  `Path(__file__).resolve().parent / "fixtures"` in
+  `test_figure_twin.py` became `REPO_ROOT / "tests" / "fixtures"` by
+  hand. The script only rewrites `.parent.parent`. Before S3, run
+  `git grep -n '__file__' -- <the slice's tests>` and fix any
+  single-`.parent` lookup in the hand commit.
+- **Paths the script does not reach**, found by the docs sweep:
+  `.tex` is not in `TEXT_SUFFIXES` (one comment in
+  `assets/tikz/exemplars/figure-check.tex`); package-relative paths
+  with no `chitragupta/` prefix (`figure/_check.py`) in
+  `docs/TECHNICAL-DEBT.md` and two docstrings, now `core/figure/...`;
+  and a dotted name equal to an entry point used as a package name in
+  a comment (`render_output/_tikz_libraries.py`), which the script
+  rightly skips. For S3, grep `` `review/`` and `` `chitragupta.review` ``
+  by hand: both forms are far more common there.
+- **The script makes prose lines too long.** A `tests/core/figure/`
+  path pushed four lines in three docs past markdownlint's 80
+  columns; `check_local.sh` failed at markdownlint until they were
+  rewrapped (a separate commit). Later slices: run
+  `markdownlint-cli2` on the script's output before the full
+  `check_local.sh`, and expect a wrap commit.
+- **`docs/CODE-STANDARDS.md` item 6** now says how a moved test that
+  still imports the CLI joins `"tests/core imports cli"`; it said only
+  that the allowlist shrinks.
+- **A non-command became an error, as Q6 decided for the others.**
+  `python -m chitragupta.figure._check` (and every other submodule)
+  imported and exited 0; it now fails because `chitragupta.figure` is a
+  module. Nothing documents those forms, so no doc changed.
+- **The script has no AST-equality check.** A scratchpad script did
+  it: for each changed `.py` file, canonicalise imports to one
+  fully-qualified name per alias, map module names and paths in
+  strings through the slice (keeping exact entry points), apply the
+  `REPO_ROOT` anchor to moved tests only, and compare `ast.dump`. 54
+  files were equal; the 6 that differ are the hand edits; 3 are new.
+  Worth adding to `core_move.py` as a `--verify <base>` mode before
+  S3's 200 files.
+
+Proof, on 5e64d51df and the branch head: all 11,055 test IDs still
+exist once the 24 renamed files are mapped (1,180 IDs), less one
+renamed test (`test_every_s1_move_has_landed` is now `..._s2_...`).
+11,046 passed and 9 skipped on both; coverage 100% line and branch.
+84 `--help` invocations (every layer and verb by both forms, `cg`,
+`python -m chitragupta`, `sync`'s exit 64, `doctor`, `init`) were
+byte-identical, as were real `figure check`, `new`, `sync` and a usage
+error by both forms. The wheel went from 1,190 to 1,192 entries: the
+same files renamed, plus `chitragupta/core/__init__.py` and the shim.
+Every existing allowlist rule kept its entries and count (74, 29, 29,
+2); `LEGACY_CLI` kept 19 with one path renamed; `SHIMS` gained the
+shim. The planted-violation check: importing
+`chitragupta.core.figure.__main__` in `chitragupta/__main__.py`
+failed `test_help_does_not_import_any_layer`, and a `print` in
+`core/figure/_check.py` plus a core import in the shim failed the
+ratchet.

@@ -534,7 +534,10 @@ The detectors that extend the enforced half, each at a binary bar.
    listed file that no longer violates fails until its entry is deleted.
    To shrink it, fix the module and delete its path from the set the
    failure names. Moving a module between layers edits `LEGACY_CLI` or
-   `SHIMS` in the same file, never the rules. The allowlist is empty
+   `SHIMS` in the same file, never the rules. A test that moves into
+   `tests/core/` while it still drives its subject through a CLI module
+   is listed under `"tests/core imports cli"` in the PR that moves it,
+   and leaves it when #1280 splits that subject. The allowlist is empty
    when epic #1278 closes.
 
 **Not built, and not a backlog item:** a detector for free-standing

@@ -199,7 +199,7 @@ vocabulary underneath them.
 
 Each subsection below is one new row in `TIKZ-STYLE.md`'s metaphor table
 plus one scaffold in `assets/tikz/`, and each is independently
-fileable. `tests/test_tikz_scaffolds.py` already enforces that the table,
+fileable. `tests/core/figure/test_tikz_scaffolds.py` already enforces that the table,
 the directory and the per-layout reference files agree, so a row cannot
 ship without a scaffold and a reference file.
 
@@ -214,7 +214,7 @@ Common requirements for all of them:
   the `tikzpicture`, which is where the renderer reads it from (#781)
   and what makes the scaffold compile standalone.
 - A new layout that exempts a connector rule says so in
-  `chitragupta/figure/_rules.py`, with the reason.
+  `chitragupta/core/figure/_rules.py`, with the reason.
 
 ### II.1 State sequence (algorithm trace)
 
@@ -643,7 +643,7 @@ becomes the target. The reference ranges VI.3 reports are measured from
 the scaffold and its exemplars, so each new exemplar also widens its
 layout's range.
 
-**It needs no new code.** `tests/test_tikz_scaffolds.py` already keeps
+**It needs no new code.** `tests/core/figure/test_tikz_scaffolds.py` already keeps
 the exemplars compiling and fitting the render's width.
 
 ---

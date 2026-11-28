@@ -2,7 +2,7 @@
 (#1112): a brace group, a node's declaration, a path statement.
 
 Inside a label `;` and `(` are ordinary text: `node {a;\\\\b}` does not
-end its path. Shared by `_source.py` and `figure/_labels.py` (#1056) so
+end its path. Shared by `_source.py` and `core/figure/_labels.py` (#1056) so
 node names and labels agree.
 """
 

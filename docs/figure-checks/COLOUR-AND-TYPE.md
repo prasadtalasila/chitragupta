@@ -5,7 +5,7 @@ Status: **reference.**
 The rules about how a figure is coloured and set. [README.md](README.md)
 explains how to read a report and record an exception. Each rule shows
 a faulty figure, its report line and the fixed figure, all real files
-in [examples/](examples/) that `tests/test_figure_check_examples.py`
+in [examples/](examples/) that `tests/core/figure/test_figure_check_examples.py`
 compiles. Listings show the picture only.
 
 ## 🖌️ The house palette

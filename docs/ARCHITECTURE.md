@@ -112,7 +112,9 @@ Two properties carry the safety argument:
 sync|check|new|look` sit on the package rather than in a layer. None of
 them reads or writes the ledger or takes the write lock. `figure` works on
 one figure file rather than a draft, so it is not a `draft` verb
-([figure-checks/README.md](figure-checks/README.md)).
+([figure-checks/README.md](figure-checks/README.md)). Its code lives in
+`chitragupta/core/figure/`; `chitragupta/figure.py` is a shim that only
+delegates to it, so `python -m chitragupta.figure` keeps working.
 
 ## 📚 Layer 1: the corpus layer
 

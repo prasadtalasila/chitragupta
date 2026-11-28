@@ -19,7 +19,7 @@ fit. Whether the arrows join the same boxes is yours to check by eye.
 
 Each rule shows a faulty figure, its report line and the fixed one, all
 real files in [examples/](examples/) that
-`tests/test_figure_check_examples.py` compiles. TikZ listings show the
+`tests/core/figure/test_figure_check_examples.py` compiles. TikZ listings show the
 picture only. A pair's renders look the same, so this page shows the
 twins instead of images.
 

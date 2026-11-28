@@ -149,7 +149,7 @@ class TestTheHelpTree:
             "chitragupta.corpus",
             "chitragupta.review.__main__",
             "chitragupta.enrich.__main__",
-            "chitragupta.figure.__main__",
+            "chitragupta.core.figure.__main__",
         ):
             assert f"'{layer}'" not in loaded
 
@@ -161,7 +161,7 @@ class TestTheHelpTree:
         import argparse
 
         from chitragupta import command_help
-        from chitragupta.figure.__main__ import build_parser
+        from chitragupta.core.figure.__main__ import build_parser
         from chitragupta.review._registry import AIDS
 
         assert {aid: text for aid, (_, text) in AIDS.items()} == command_help.verbs("review")

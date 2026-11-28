@@ -33,7 +33,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from bench.bench_connector_rules import figure_files  # noqa: E402
 from chitragupta import page  # noqa: E402
-from chitragupta.figure import _check  # noqa: E402
+from chitragupta.core.figure import _check  # noqa: E402
 
 OBJECTIVE = ("k1-stroke", "k2-text", "w4-pictograph")
 ADVISORY = ("w1-case", "w2-tag", "w3-gloss")

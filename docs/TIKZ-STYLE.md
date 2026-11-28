@@ -287,10 +287,10 @@ explained, with a faulty and a fixed figure, on the page linked.
   does it) so a float, table cell or `\small` group cannot lower it.
   Shrinking type is never the fix for a box with too many words. The two
   exceptions are TeX's own script-style sub- and superscripts and the
-  document's `\caption`. `tests/test_tikz_scaffolds.py` holds every file
-  in `assets/tikz/` to this by reading each glyph's printed size out of
-  the compiled PDF. `figure check` reports text below the body size as
-  [`type-below-floor`](figure-checks/COLOUR-AND-TYPE.md).
+  document's `\caption`. `tests/core/figure/test_tikz_scaffolds.py` holds
+  every file in `assets/tikz/` to this by reading each glyph's printed
+  size out of the compiled PDF. `figure check` reports text below the
+  body size as [`type-below-floor`](figure-checks/COLOUR-AND-TYPE.md).
 - **Lines are drawn `thick`** (0.8pt, double TikZ's 0.4pt default), set
   as a picture option, which the house block's `[cg]` includes. **Do
   not** write `\tikzset{every node/.style={thick}}`: `/.style=`
@@ -355,7 +355,7 @@ asks 3:1) and only `cgFlow` reaches the 4.5:1 text needs. Each hue, and
 Each percentage is the hue's share of the mix: the largest multiple of 5
 that clears the threshold over white, `cgPaper` and every tint the block
 fills with, since an edge can cross another zone.
-`tests/test_figure_contrast.py` recomputes them from the hex values
+`tests/core/figure/test_figure_contrast.py` recomputes them from the hex values
 above. Every house style already draws this way, so the rule binds only
 what you write yourself: `draw=cgAltLine`, not `draw=cgAlt`. A style that
 takes a colour argument (`cgzone=cgAlt`) takes the palette name and
@@ -439,10 +439,10 @@ need is a pull request against `cg-figstyle.tex`.
 **Changing the block means a new version.** Bump the `v<N>` in its first
 line and add that version's digest to
 `assets/tikz/cg-figstyle.versions.toml`, never editing an existing line;
-`tests/test_figure_block.py` fails when the two disagree. Then run
+`tests/core/figure/test_figure_block.py` fails when the two disagree. Then run
 `python -m chitragupta figure sync assets/tikz/*.tex
 assets/tikz/exemplars/*.tex` to refresh every scaffold and exemplar,
-which `tests/test_tikz_scaffolds.py` checks byte for byte.
+which `tests/core/figure/test_tikz_scaffolds.py` checks byte for byte.
 
 **Repeating it once per figure is safe.** `\tikzset` re-defines the same
 keys to the same values and every macro is `\providecommand`, so N
@@ -479,8 +479,8 @@ fixed-size (10mm), named node that the `pic` is drawn into:
 \pic[cg pic colour=cgFlow] at (isync) {cgstore};
 ```
 
-`tests/test_tikz_scaffolds.py` measures that every house `pic` fits its
-well. `pipeline.tex` shows the idiom. `cg pic colour` takes a palette
+`tests/core/figure/test_tikz_scaffolds.py` measures that every house
+`pic` fits its well. `pipeline.tex` shows the idiom. `cg pic colour` takes a palette
 name for that one `\pic`; give it the hue of the zone the shape sits in.
 
 **This is not an icon set, and it should not become one by accretion.**
@@ -489,7 +489,7 @@ A shape is added only when a metaphor in the
 and only when the node's own label already carries the proposition.
 Five is the ceiling for now. A sixth needs the argument made again, in
 writing, in its pull request, and a row in the table above;
-`tests/test_tikz_scaffolds.py` fails if the block and the table name
+`tests/core/figure/test_tikz_scaffolds.py` fails if the block and the table name
 different shapes.
 
 ## 📏 Draw for the width it will be printed at

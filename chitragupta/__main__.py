@@ -62,7 +62,7 @@ COMMANDS = {
         "init": "chitragupta.init",
         "doctor": "chitragupta.doctor",
         "install": "chitragupta.install",
-        "figure": "chitragupta.figure.__main__",
+        "figure": "chitragupta.core.figure.__main__",
         "webapp": "chitragupta.webapp.__main__",
     }.items()
 }

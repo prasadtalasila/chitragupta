@@ -6,7 +6,7 @@ The rules about the lines between boxes. [README.md](README.md)
 explains how to read a report and record a deliberate exception. Each
 rule shows a faulty figure, the line `figure check` prints for it, and
 the fixed figure, all real files in [examples/](examples/) that
-`tests/test_figure_check_examples.py` compiles. Listings show the
+`tests/core/figure/test_figure_check_examples.py` compiles. Listings show the
 picture only; every file also carries the house style block.
 
 ## 📏 What a connector is

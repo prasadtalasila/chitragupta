@@ -96,7 +96,7 @@ marker for your draft's language. Every scaffold and exemplar here ships
 as such a pair: copy its `.txt` beside the `.tex` and edit both.
 `chitragupta figure check` reports a twin that is missing or that lacks a
 name, tag or panel letter the TikZ has (`twin-missing`, `t1-labels`,
-`t2-tags`, `t3-panels`), and `tests/test_tikz_scaffolds.py` holds every
+`t2-tags`, `t3-panels`), and `tests/core/figure/test_tikz_scaffolds.py` holds every
 pair here clean under those rules. A twin is the clearest 7-bit form
 of what the figure says, not necessarily a tracing of it:
 `state-machine.txt` is a transition table, because a self-loop and a
@@ -136,15 +136,15 @@ chitragupta figure check assets/tikz/pipeline.tex
 ```
 
 The tests hold parts of that on every run, so a scaffold cannot quietly
-rot. `tests/test_tikz_scaffolds.py` checks that no scaffold has a node
+rot. `tests/core/figure/test_tikz_scaffolds.py` checks that no scaffold has a node
 overlap, a protrusion or node text past 15 words, and reads the metaphor
 table in `docs/TIKZ-STYLE.md`, so adding a row there without adding a
-file here fails. `tests/test_figure_check.py` checks that each scaffold
+file here fails. `tests/core/figure/test_figure_check.py` checks that each scaffold
 compiles, accents one node, sets no stray space and fits the width.
 What each rule means is in
 [docs/figure-checks/README.md](../../docs/figure-checks/README.md).
 
-`tests/test_tikz_scaffolds.py` also checks four more things, for the
+`tests/core/figure/test_tikz_scaffolds.py` also checks four more things, for the
 scaffolds and the exemplars alike:
 
 - every copy of the block is byte-identical to `cg-figstyle.tex`. After
