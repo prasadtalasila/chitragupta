@@ -851,8 +851,9 @@ each test twice.
 
 ## E. Risks and open questions
 
-Each has a recommended answer; the implementer proceeds on it unless
-the owner says otherwise.
+Each had a recommended answer. Q1 to Q10 were decided on 2026-11-28,
+for the owner, before S1: the recommendation as written. Q11 is still
+open.
 
 **Q1. `doctor.py` and `init.py`: move with a shim, or stay until
 issue #1279?** The checklist allows only shims at the top level, and
@@ -860,10 +861,13 @@ both are full modules. Recommended: move both to `core/` with shims, accepting
 rule change 2 (`SHIM_TARGETS`). The alternative is to keep them whole at
 the top level like `corpus.py`, which needs no rule change but leaves
 two non-shims beside the shims until #1280.
+**Decided 2026-11-28**, for the owner: both move with shims, and rule
+change 2 is accepted.
 
 **Q2. The `enrich` shim needs a keyword argument.** Recommended: rule
 change 1 (constant keywords). The alternative adds a zero-argument
 wrapper to `core/corpus/enrich/__main__.py`.
+**Decided 2026-11-28**, for the owner: rule change 1.
 
 **Q3. `install.py` goes to `core/`, not `cli/`.** Eight core modules
 (`pdf_text/`, `render_output/`, `draft_diff/`, `review/_emit.py`,
@@ -873,6 +877,8 @@ core import the CLI. `python -m chitragupta.install` works today (it
 has a main guard) though nothing documents it. Recommended: `core/`,
 plus a three-line `install.py` shim in `SHIM_TARGETS`, so no working
 invocation breaks; #1280 separates the hints from the command.
+**Decided 2026-11-28**, for the owner: `core/install.py` with an
+`install.py` shim in `SHIM_TARGETS`.
 
 **Q4. Three owner placements run from corpus into draft.**
 `passages.py` (imported by `pdf_text/`, `ledger_upsert.py`,
@@ -880,6 +886,7 @@ invocation breaks; #1280 separates the hints from the command.
 (by `enrich/`). Recommended: keep the owner's placement. Nothing
 enforces a direction between `core/` subpackages; if the owner wants
 one later, `passages.py` is the one to move to shared `core/`.
+**Decided 2026-11-28**, for the owner: the owner's placement stands.
 
 **Q5. `embed_index.search()` has no CLI command.** It is named in
 `draft-reviser` (three copies), `deep-research-writer` and
@@ -895,6 +902,8 @@ for this one path, and open a follow-up issue for a CLI verb (a new
 verb is MINOR, out of scope here). Old scaffolds' agent file then fails
 loudly, and the interviewer falls back to the CLI search it already
 runs.
+**Decided 2026-11-28**, for the owner: as recommended, in S5, with the
+follow-up issue for a CLI verb.
 
 **Q6. Non-commands become errors.** `python -m
 chitragupta.review.<aid>` and `python -m
@@ -903,6 +912,10 @@ chitragupta.enrich.docling_parse` go from "exit 0, does nothing" to
 call the old behaviour a trap. Recommended: accept it as a PATCH (no
 documented command changes), rewrite the existing no-op tests to the
 `core/` paths, and update the three places that describe it.
+**Decided 2026-11-28**, for the owner: accepted as a PATCH. `python -m
+chitragupta.review.<aid>` and `python -m
+chitragupta.enrich.docling_parse` go from a silent exit 0 to an error,
+and those forms are documented as doing nothing.
 
 **Q7. 67 repository-level tests stay in `tests/`.** They test
 `scripts/`, hooks, skills and docs; 65 import nothing from
@@ -910,6 +923,7 @@ documented command changes), rewrite the existing no-op tests to the
 against. Recommended: leave them where they are; "mirror the
 package" has nothing for them to mirror, and the ratchet already
 ignores files directly under `tests/`.
+**Decided 2026-11-28**, for the owner: they stay in `tests/`.
 
 **Q8. The wheel test needs a build backend.** `uv build` fetches
 poetry-core into an isolated environment, which needs the network on a
@@ -919,11 +933,14 @@ not skip, with the command to run when the build cannot happen,
 consistent with "zero skips on a complete toolchain". If that is too
 strict for offline `check_local.sh` runs, the fallback is to mark it
 `slow` and add a CI step that runs it.
+**Decided 2026-11-28**, for the owner: build once per session in a
+fixture, and fail with the command to run when the build cannot happen.
 
 **Q9. The move script's lifetime.** It lives in `scripts/`, so it is
 under the coverage bar and the C1/C2 limits. Recommended: keep it
 through #1279, which moves modules again, and delete it in #1279's
 last PR.
+**Decided 2026-11-28**, for the owner: as recommended.
 
 **Q10. The workbench's node tests.** `tests/webapp/workbench_*.test.js`
 (4 files) test the webapp's placeholder page, not the topic app, and
@@ -931,6 +948,8 @@ the body of #1279 names them at that path. Recommended: move all 27
 files to `tests/topic_app/` in S1, keeping one glob, since the
 workbench files are deleted by #1283; update #1279's body to the new
 path. The alternative is a third directory for four files due to be deleted.
+**Decided 2026-11-28**, for the owner: all 27 files move to
+`tests/topic_app/` in S1.
 
 **Q11. Skill descriptions change.** S4a edits five skill descriptions
 (the module path becomes `python -m chitragupta.draft retrieve
@@ -939,6 +958,8 @@ search`). The longest is 967 characters and grows by about 13, under
 Recommended: no `skill-bench` run, because only a parenthetical changes
 and the trigger words do not; the owner's carry-over rule from #1091
 says to bench a skill edit, so this needs the owner's yes.
+**Open**: the owner decides before S4a. Nothing in S1 to S3 depends on
+it.
 
 Risks with no question attached:
 
@@ -964,3 +985,45 @@ Risks with no question attached:
 
 To be filled in when the last PR merges: which PR closed #1281 and what
 changed on the way.
+
+### S1, groundwork (7.3.3)
+
+Landed as planned, with these differences, each the smallest change
+that worked:
+
+- **The script derives module pairs from the moves** instead of
+  holding them as a second list: a moved `.py` file or package
+  directory maps its module name, so the two cannot disagree.
+  `core_move.toml` holds slice `s1` only; each later slice adds its
+  own table. The script is split into `core_move.py` and
+  `core_move_rewrite.py` to stay under C2.
+- **The wheel is installed with `uv pip install --no-deps --target`**,
+  not `pip install`: a uv-built venv need not carry pip, and CI
+  already has uv on both legs.
+- **The entry-point guard scans more than section C names**: root
+  `*.md` and `scripts/` as well, and always checks Decision 3's eight
+  public targets, so `chitragupta.sync` (invoked only under
+  `bench/results/`) is held to its exit 64. Its named exceptions are
+  three documented non-commands: `chitragupta.citation_gate`
+  (`docs/CLI.md`), `chitragupta.enrich.docling_parse`
+  (`docs/ARCHITECTURE.md`) and `chitragupta.dossier` (a removed
+  command quoted in `bench/RESULTS.md`). No placeholder appears in
+  those roots, so none is listed.
+- **The alias guard also checks that `faults` is defined in the module
+  it gets**, so a re-export shim, which is a second module object,
+  fails it as well as a missing name does.
+- **The script rewrote comments and docstrings in `chitragupta/`**
+  (seven files) and `assets/webapp/` (eleven) that named a moved case
+  file. No code under `chitragupta/` moved or changed.
+- **93 files rather than about 75**: 33 renames (25 byte-identical),
+  11 new files, 49 edited. The difference is those comments, the
+  eleven bare-import files and the hand-edited directory mentions.
+- **Not done here:** Q10's edit to #1279's body, which names the four
+  `workbench_*.test.js` files at their old path; it needs the owner's
+  GitHub access.
+
+Proof: every one of the 11,006 test IDs on 5603ea4a7 still exists once
+the six renamed files are mapped (166 IDs), and the 49 added are this
+PR's new tests. 11,046 passed and 9 skipped, the same 9 as before;
+coverage 100% line and branch. The node suite at `tests/topic_app/`
+runs the same 316 tests by name, with Chrome present.
