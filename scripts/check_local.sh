@@ -45,8 +45,7 @@
 # What it cannot reproduce: CI lints under Python 3.13, and pylint's
 # inference can differ across interpreters on an unchanged line, so
 # a pylint run under another version is weaker evidence, not equal.
-# And it needs node 22.8 or later: the webapp step's coverage flags do not
-# exist before it, and an older node refuses them as bad options.
+# And it needs the node version frontend/.nvmrc names, which CI reads too.
 
 set -euo pipefail
 

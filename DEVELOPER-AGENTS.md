@@ -585,13 +585,15 @@ Before saying so, run, in this repo:
   at the first failure: the version-bump check (off `main` only, as in
   CI), pylint, `ruff check`, `ruff format --check`, shellcheck,
   actionlint, markdownlint, `npm ci` and the webapp and OpenCode node
-  tests, and the Vale exemptions check. CI's install steps become
+  tests, and the Vale exemptions check. It then runs every step of the
+  `frontend` job: `npm ci` in `frontend/`, `vue-tsc`, ESLint, vitest at
+  100% coverage and the Vite build. CI's install steps become
   checks that the tool is installed, with a warning when a pip or npm
   tool's version is not CI's pin (actionlint and Vale are pinned inside
   `install_full_pipeline.sh` instead). `npm ci` is the exception and
   runs as in CI: it writes only this checkout's `node_modules/`.
   `tests/test_check_local.py` reads both files and fails
-  when they part, so a step added to the job reaches the script in the
+  when they part, so a step added to either job reaches the script in the
   same change. None of it is optional or CI's job alone:
   `markdownlint` in particular fails on prose that no test touches, so
   a green suite says nothing about it. "The linters, which are

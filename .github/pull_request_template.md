@@ -54,8 +54,9 @@ What was actually run, not what was intended (see DEVELOPER-AGENTS.md,
       CI skips the `slow` (TeX compile) tests, so this is their only run
 - [ ] CI's whole `lint` job: `bash scripts/check_local.sh` -- the
       version-bump check, pylint, both ruff checks, shellcheck,
-      actionlint, markdownlint, the node tests and the Vale check, in
-      CI's order; read its own exit code, not a pipeline's
+      actionlint, markdownlint, the node tests and the Vale check, then
+      the `frontend` job's type-check, lint, tests and build, in CI's
+      order; read its own exit code, not a pipeline's
 - [ ] `uv lock --check`
 - [ ] At least one real end-to-end smoke test against real dependencies,
       not only mocked unit tests -- [name it here]. For an
