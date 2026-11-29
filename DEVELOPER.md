@@ -244,7 +244,9 @@ chitragupta/              the package: the public entry points at the top level,
       sync.py                   orchestrates a sync over core/corpus/ -- the corpus layer's `sync` verb;
                           --remove-stale opts into deleting stale ledger rows (default: report only,
                           see docs/ZOTERO.md)
-      ledger.py                 the read-only `ledger` verb; no __main__ block, like sync.py
+      ledger.py                 the read-only `ledger` verb's parser and text; its views are
+                          core/corpus/ledger_view.py's. No __main__ block, like sync.py
+      topics.py                 the read-only `topics` verb's parser and text, over core/corpus/seed_topics.py
     draft/                    the drafting layer's single entry point; one module per verb with its own
                           parser (dossier, retrieve, render, spec, unit, registry, diff), plus the
                           private _registry_index.py and _retrieve_passages.py helpers; the other
@@ -285,6 +287,7 @@ chitragupta/              the package: the public entry points at the top level,
                           detect/remove rows for citekeys no longer in the bib file. Also persists each
                           entry's formatting-relevant BibTeX fields (bib_fields, JSON), so references.py
                           can build a full bibliography entry without reading the bib file itself
+      ledger_view.py            `corpus ledger`'s five views of the ledger, as data; read-only, no lock
       pdf_text/                 PDF text extraction, dispatched to pdftotext/docling by config.PARSER; also the parse-quality guard
       dedup.py                  advisory near-duplicate citekey detection (shared DOI/title), called from sync
       reranker.py               the cross-encoder loader, cached per model id; shared by enrich's search rerank

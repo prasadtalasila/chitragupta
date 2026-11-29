@@ -136,7 +136,7 @@ if it is a command's front end.
 | `doctor.py`, `init.py`, `install.py` | shims: each delegates to its module in `core/`, so `python -m chitragupta.<name>` keeps working |
 | `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
 | `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
-| `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync` and `ledger` verbs |
+| `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger` and `topics` verbs |
 | `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser from `core/review/` off one parser |
 | `cli/enrich.py` | the enrichment layer's parser, which runs the stages in `core/corpus/enrich/` |
@@ -149,7 +149,7 @@ if it is a command's front end.
 | `webapp/` | the loopback-only webapp: `serve.py` refuses or starts the server, the rest is the server and its app |
 
 Every argparse front end that is a module of its own is in `cli/`. The
-parsers of the verbs that have none yet (`corpus topics` and `discover`;
+parsers of the verbs that have none yet (`corpus discover`;
 `draft gate`, `references`, `evidence`, `style`, `tldr` and `figures`;
 the eleven review aids; `init`, `doctor` and `install`) still sit beside
 their code in `core/` until #1280 separates them.
