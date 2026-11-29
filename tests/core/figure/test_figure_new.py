@@ -3,7 +3,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import figure
 from chitragupta.core.figure import _new
-from chitragupta.core.figure import __main__ as cli
+from chitragupta.cli import figure as cli
 from chitragupta.core.figure._layout import declared_layout
 
 SHIPPED = config.shipped("assets", "tikz")

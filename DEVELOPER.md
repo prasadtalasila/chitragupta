@@ -115,7 +115,7 @@ if __name__ == "__main__":
 ```
 
 Without it, every worker re-runs the script on startup and the pool dies
-with `BrokenProcessPool`. `chitragupta/core/corpus/enrich/__main__.py` and
+with `BrokenProcessPool`. `chitragupta/cli/enrich.py` and
 the `chitragupta/corpus.py` shim are both guarded already; this only bites
 ad-hoc scripts, and it bites immediately rather than subtly.
 

@@ -13,10 +13,10 @@ LEGACY_CLI = frozenset(
     {
         "chitragupta/__main__.py",
         "chitragupta/command_help.py",
-        "chitragupta/core/corpus/enrich/__main__.py",
-        "chitragupta/core/figure/__main__.py",
+        "chitragupta/cli/enrich.py",
+        "chitragupta/cli/figure/__init__.py",
         "chitragupta/help_format.py",
-        "chitragupta/core/review/__main__.py",
+        "chitragupta/cli/review/__init__.py",
     }
 )
 
@@ -510,13 +510,13 @@ def test_a_file_is_classified_by_its_path():
     assert file_layer("chitragupta/core/ledger.py") == "core"
     assert file_layer("chitragupta/core/corpus/ledger.py") == "core"
     assert file_layer("chitragupta/figure.py") == "shim"
-    assert file_layer("chitragupta/core/figure/__main__.py") == "cli"
+    assert file_layer("chitragupta/cli/figure/__init__.py") == "cli"
     assert file_layer("chitragupta/core/figure/_check.py") == "core"
     assert file_layer("chitragupta/review.py") == "shim"
     assert file_layer("chitragupta/enrich.py") == "shim"
-    assert file_layer("chitragupta/core/corpus/enrich/__main__.py") == "cli"
+    assert file_layer("chitragupta/cli/enrich.py") == "cli"
     assert file_layer("chitragupta/core/corpus/enrich/stages.py") == "core"
-    assert file_layer("chitragupta/core/review/__main__.py") == "cli"
+    assert file_layer("chitragupta/cli/review/__init__.py") == "cli"
     assert file_layer("chitragupta/core/review/_emit.py") == "core"
     assert file_layer("tests/core/test_ledger.py") == "tests/core"
     assert file_layer("tests/feature-parity/test_census.py") == "tests/feature-parity"
@@ -555,14 +555,14 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("chitragupta.cli.draft") == "cli"
     assert target_layer("chitragupta.draft") == "cli"
     assert target_layer("chitragupta.draft_diff") == "core"
-    assert target_layer("chitragupta.core.review.__main__") == "cli"
+    assert target_layer("chitragupta.cli.review") == "cli"
     assert target_layer("chitragupta.core.review") == "core"
     assert target_layer("chitragupta.review") == "cli"
     assert target_layer("chitragupta.figure") == "cli"
     assert target_layer("chitragupta.enrich") == "cli"
-    assert target_layer("chitragupta.core.corpus.enrich.__main__") == "cli"
+    assert target_layer("chitragupta.cli.enrich") == "cli"
     assert target_layer("chitragupta.core.corpus.enrich") == "core"
-    assert target_layer("chitragupta.core.figure.__main__") == "cli"
+    assert target_layer("chitragupta.cli.figure") == "cli"
     assert target_layer("chitragupta.core.figure._check") == "core"
     assert target_layer("chitragupta") == "core"
     assert target_layer("starlette.responses") == "web"
@@ -746,7 +746,7 @@ def test_no_shim_target_is_outside_core():
 
 def test_a_shim_target_in_the_cli_layer_is_reported():
     planted = {
-        "chitragupta/core/doctor.py": "chitragupta.core.review.__main__",
+        "chitragupta/core/doctor.py": "chitragupta.cli.review",
         "chitragupta/core/init.py": "chitragupta.cli.init",
         "chitragupta/core/install.py": "chitragupta.draft",
         "chitragupta/x.py": "chitragupta.webapp.x",

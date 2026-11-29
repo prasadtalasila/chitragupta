@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import review
-from chitragupta.core.review import __main__ as entrypoint
+from chitragupta.cli import review as entrypoint
 from chitragupta.core.review import _registry
 from tests.conftest import run_python
 from tests.conftest import REPO_ROOT

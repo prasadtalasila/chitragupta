@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import figure
-from chitragupta.core.figure import __main__ as cli
+from chitragupta.cli import figure as cli
 from tests.conftest import needs_tikz, run_python
 from tests.conftest import REPO_ROOT
 

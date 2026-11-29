@@ -211,7 +211,7 @@ Every command above and its flags are in [docs/CLI.md](CLI.md).
 papers a draft happens to cite.** One flag changes that, for one of the
 seven stages.
 
-`chitragupta/core/corpus/enrich/__main__.py` calls `corpus.build_corpus()`, which
+`chitragupta/cli/enrich.py` calls `corpus.build_corpus()`, which
 returns **every row in the ledger, and nothing else** (`ledger.all_items()`
 is a bare `SELECT * FROM items`): every citekey your BibTeX export
 produced, including entries with no PDF attached.

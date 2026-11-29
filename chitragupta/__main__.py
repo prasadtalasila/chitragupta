@@ -49,8 +49,8 @@ LAYERS = {
     for name, module in {
         "corpus": "chitragupta.corpus",
         "draft": "chitragupta.draft",
-        "review": "chitragupta.core.review.__main__",
-        "enrich": "chitragupta.core.corpus.enrich.__main__",
+        "review": "chitragupta.cli.review",
+        "enrich": "chitragupta.cli.enrich",
     }.items()
 }
 
@@ -62,7 +62,7 @@ COMMANDS = {
         "init": "chitragupta.core.init",
         "doctor": "chitragupta.core.doctor",
         "install": "chitragupta.core.install",
-        "figure": "chitragupta.core.figure.__main__",
+        "figure": "chitragupta.cli.figure",
         "webapp": "chitragupta.webapp.__main__",
     }.items()
 }

@@ -205,7 +205,7 @@ teaching genres ask whether to continue uncited.
 This layer extends the corpus layer. Nothing in it is generative, no
 skill runs it, and it takes the *same write lock* as `sync`. Its one entry
 point is `python -m chitragupta.enrich`, a shim that only delegates to
-`chitragupta/core/corpus/enrich/__main__.py`:
+`chitragupta/cli/enrich.py`:
 
 ```bash
 .venv-full/bin/python -m chitragupta.enrich --stages docling,embed

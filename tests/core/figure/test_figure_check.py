@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.figure import __main__ as cli
+from chitragupta.cli import figure as cli
 from chitragupta.core.figure import _advisory, _check, _check_report, _connector_check, _house
 from chitragupta.core import page
 from chitragupta.core.figure._focal import cgkey_nodes

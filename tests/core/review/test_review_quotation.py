@@ -7,7 +7,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core import review
-from chitragupta.core.review import __main__ as review_main
+from chitragupta.cli import review as review_main
 from chitragupta.core.review import _quotation_match as match
 from chitragupta.core.review import _quotation_render, quotation
 from tests.conftest import add_item

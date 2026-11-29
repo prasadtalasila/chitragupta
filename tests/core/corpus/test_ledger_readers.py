@@ -13,8 +13,8 @@ from chitragupta.core.corpus import ledger
 from chitragupta.cli.corpus import ledger as ledger_cli
 from chitragupta.core.draft import dossier, render_output
 from chitragupta.core.corpus.discover import _data as discover_data
-from chitragupta.core.corpus.enrich import __main__ as enrich_script
-from chitragupta.core.review import __main__ as review_main
+from chitragupta.cli import enrich as enrich_script
+from chitragupta.cli import review as review_main
 
 from tests.conftest import content_draft
 from tests.ledger_faults import damage_past_the_header, leave_hot_journal

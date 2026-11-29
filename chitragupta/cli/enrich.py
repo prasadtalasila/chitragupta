@@ -24,7 +24,7 @@ import logging
 from chitragupta.core.corpus.enrich import corpus
 from chitragupta.core.corpus.enrich._scope import SCOPE_REFUSED, resolve_scope, scope_corpus
 
-# Re-exported for tests/cli/corpus/test_enrich_script.py.
+# Re-exported for tests/cli/test_enrich_script.py.
 # pylint: disable=unused-import
 from chitragupta.core.corpus.enrich._scope import (  # noqa: F401
     CORPUS_STAGES,
@@ -34,7 +34,7 @@ from chitragupta.core.corpus.enrich._scope import (  # noqa: F401
 
 # pylint: enable=unused-import
 
-# Re-exported: tests/cli/corpus/test_enrich_script.py reaches the wrappers. pylint
+# Re-exported: tests/cli/test_enrich_script.py reaches the wrappers. pylint
 # ignores a flake8 noqa, hence its own disable.
 # pylint: disable=unused-import
 from chitragupta.core.corpus.enrich.stages import (  # noqa: F401

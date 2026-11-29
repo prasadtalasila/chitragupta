@@ -16,7 +16,7 @@ class TestDispatch:
         assert entry.CHOICES == {**entry.LAYERS, **entry.COMMANDS}
 
     def test_the_review_line_counts_the_aids_the_registry_holds(self):
-        from chitragupta.core.review import __main__ as review_main
+        from chitragupta.cli import review as review_main
         from chitragupta.core.review._registry import AIDS
 
         words = "zero one two three four five six seven eight nine ten eleven twelve thirteen"
@@ -153,9 +153,9 @@ class TestTheHelpTree:
         for layer in (
             "chitragupta.draft",
             "chitragupta.corpus",
-            "chitragupta.core.review.__main__",
-            "chitragupta.core.corpus.enrich.__main__",
-            "chitragupta.core.figure.__main__",
+            "chitragupta.cli.review",
+            "chitragupta.cli.enrich",
+            "chitragupta.cli.figure",
         ):
             assert f"'{layer}'" not in loaded
 
@@ -167,7 +167,7 @@ class TestTheHelpTree:
         import argparse
 
         from chitragupta import command_help
-        from chitragupta.core.figure.__main__ import build_parser
+        from chitragupta.cli.figure import build_parser
         from chitragupta.core.review._registry import AIDS
 
         assert {aid: text for aid, (_, text) in AIDS.items()} == command_help.verbs("review")

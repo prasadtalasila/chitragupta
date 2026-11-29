@@ -111,7 +111,7 @@ def _command(assembled: Path, as_json: bool, write: bool) -> str:
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/core/review/__main__.py."""
+    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
     if parser is None:
         parser = ClickParser(
             description="Report whether an assembled book carries every citekey its units do.",

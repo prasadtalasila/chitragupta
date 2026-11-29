@@ -19,7 +19,7 @@ markers and emits fenced divs that render as literal punctuation elsewhere.
 the draft's place under `content/drafts/` into `content/rendered/`.
 
 Runs under bare `python` (stdlib plus config/citation_gate/references),
-independent of `chitragupta/core/corpus/enrich/__main__.py`; genre skills call it directly.
+independent of `chitragupta/cli/enrich.py`; genre skills call it directly.
 """
 
 import os

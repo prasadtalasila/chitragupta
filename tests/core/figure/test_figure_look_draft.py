@@ -328,7 +328,7 @@ def test_a_real_render_into_output_dir_leaves_rendered_alone(isolated_config, ca
 class TestLookDraftCli:
     @pytest.fixture
     def figure_cli(self, draft, monkeypatch):
-        from chitragupta.core.figure import __main__ as cli
+        from chitragupta.cli import figure as cli
 
         monkeypatch.setattr(cli, "_require", lambda binary: None)
         monkeypatch.setattr(cli, "_require_tikz", lambda: None)
@@ -431,7 +431,7 @@ class TestLookDraftCli:
         assert (len(out) == 2) == (fields["look"] is None)
 
     def test_no_pandoc_exits_two(self, draft, monkeypatch, capsys):
-        from chitragupta.core.figure import __main__ as cli
+        from chitragupta.cli import figure as cli
 
         def missing(binary):
             if binary == "pandoc":
