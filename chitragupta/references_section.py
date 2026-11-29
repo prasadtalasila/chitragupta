@@ -17,7 +17,7 @@ from chitragupta import citation_gate
 # a 15-chapter book were shared titles, none reuse. The trailing separator
 # stays optional for that form.
 #
-# `REFERENCE_TITLE` is shared with `review/_claims.py` and
+# `REFERENCE_TITLE` is shared with `core/review/_claims.py` and
 # `style_typeset.py` so all three agree on which words open a
 # bibliography (#951); a string, since each matches a different shape.
 # Anchored at both ends by every caller, as their actions are destructive.

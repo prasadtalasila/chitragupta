@@ -2,7 +2,7 @@
 
 One compile through `review figure`'s boxed probe, then every rule in
 `_rules.RULES`, then the figure's `% cg-allow:` lines settled (`_allow.py`).
-**It measures; it never places** (see `review/figure_layout/__init__.py`).
+**It measures; it never places** (see `core/review/figure_layout/__init__.py`).
 Thresholds: TeX's `\\hfuzz` for width, and half a point for stray space
 (rounding; an interword space at 12pt is ~4pt).
 """

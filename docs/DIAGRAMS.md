@@ -1290,9 +1290,10 @@ paper figure share one palette with no hex written twice. GitHub renders
 a fenced block as it stands and cannot include a shared file, so the
 text has to be repeated in every block. Restamping replaces it rather
 than adding a second copy, so after a palette change, `--sync` and a
-re-render are the whole job. `tests/core/review/test_diagrams_in_sync.py` fails on
-a block carrying an older theme, on a `classDef` of a diagram's own, and
-on any hex the theme does not hold.
+re-render are the whole job.
+`tests/core/review/test_diagrams_in_sync.py` fails on a block carrying
+an older theme, on a `classDef` of a diagram's own, and on any hex the
+theme does not hold.
 
 A node takes one of four roles, the same four the TikZ palette gives:
 

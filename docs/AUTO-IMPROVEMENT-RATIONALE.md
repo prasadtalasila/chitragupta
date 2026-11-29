@@ -104,7 +104,7 @@ re-opens it in the other direction.
 The edge that matters is the artefact edge, not the import. Review
 already imports drafting-layer code (`citation_provenance` imports
 `citation_gate` and `ledger`, `citation_coverage` imports `retrieval`, and
-`review/__init__.py` imports `render_output`), and that is fine, because
+`core/review/__init__.py` imports `render_output`), and that is fine, because
 those are tier-1 modules being *called*, downhill, by the layer that reads
 their output. The acyclicity ARCHITECTURE.md claims is of the artefact
 graph: who writes a file that whom reads. `content/review/*.json` is a

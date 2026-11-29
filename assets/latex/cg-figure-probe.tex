@@ -4,14 +4,14 @@
 %
 % Inlined into figure check's probe document after \usepackage{tikz}
 % (never \input: the probe runs behind the openin_any=p read fence),
-% and never into review figure's. chitragupta/review/figure_layout/
+% and never into review figure's. chitragupta/core/review/figure_layout/
 % _drawn.py documents the log grammar and reads it.
 %
 % It wraps three pgf internals, \pgfusepath, \pgfmultipartnode and
 % \pgf@arrows@rigid@hull (#1113), and
 % reads three TikZ ones, \tikz@strokecolor, \tikz@fillcolor and
 % \tikz@textcolor (#1055). A pgf release that renames any of them breaks
-% it; tests/test_figure_drawn.py compiles against the installed TeX Live
+% it; tests/core/review/test_figure_drawn.py compiles against the installed TeX Live
 % and fails if so, and the hull wrap stops the compile with a message
 % rather than go quiet. A tip pgf keeps no hull for (a core `->` drawn
 % without `arrows.meta`, as #1113's review found) logs no `CGTIP`, and

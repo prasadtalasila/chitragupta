@@ -129,7 +129,7 @@ them. Four are easy to breach by accident:
   `review._registry.AIDS`, has its help line in
   `chitragupta/command_help.py` (whose absence is a `KeyError` at
   import), and appears in AGENTS.md, CLI.md, the README
-  tables and `mkdocs.yml`. `review/_registry.py` raises `RuntimeError`
+  tables and `mkdocs.yml`. `core/review/_registry.py` raises `RuntimeError`
   when the two dicts disagree, so a half-registered aid fails at import.
   A missing `mkdocs.yml` entry is the silent one: missing nav is INFO,
   not a `--strict` failure.

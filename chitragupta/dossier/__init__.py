@@ -23,7 +23,7 @@ SCOPE_MD = "scope.md"
 
 # The genres `dossier init --genre` names, one per genre skill. Not
 # validated (a refusal would block a draft over a label), but named so
-# `review/_units.py`'s genre-to-unit table can be checked against it;
+# `core/review/_units.py`'s genre-to-unit table can be checked against it;
 # otherwise a new genre is silently measured at the fallback.
 GENRES = (
     "survey",

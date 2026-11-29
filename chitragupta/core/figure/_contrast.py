@@ -2,7 +2,7 @@
 seen against what lies behind them (#1055).
 
 WCAG 2 thresholds (`_colour.py`), on the colours the probe measured
-(`review/figure_layout/_paint.py`), however they were reached. The fix is
+(`core/review/figure_layout/_paint.py`), however they were reached. The fix is
 nearly always a rename: `cg<Hue>Line`, `cg<Hue>Text`.
 
 The ground is a box's own fill, else the innermost filled box containing it

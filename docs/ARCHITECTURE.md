@@ -213,7 +213,10 @@ to read its report; this section is the layer's boundary only:
 - **None of them gates anything, and none may be promoted to one.**
 
 Output lands in `content/review/`, mirroring the draft's path, with
-`chitragupta/core/review/__init__.py` owning that contract. The layer is
+`chitragupta/core/review/__init__.py` owning that contract. The layer's
+code, and the seven modules only it imports, live in
+`chitragupta/core/review/`; `chitragupta/review.py` is a shim that only
+delegates to it, so `python -m chitragupta.review` keeps working. The layer is
 called *review*, not *verification*, because the gate is the
 verification and lives in the drafting layer.
 
@@ -332,7 +335,10 @@ layer's code may nest as deep as it likes; its command surface does not.
 The submodules inside `chitragupta/enrich/` and `chitragupta/core/review/`
 carry no `__main__` block, so `python -m chitragupta.enrich.docling_parse`
 imports the module and exits 0 having done nothing, a silent trap for
-which the price is exactly one `--help` per layer. The drafting layer's
+which the price is exactly one `--help` per layer. Under the review
+layer's own name the same spelling is an error instead:
+`chitragupta/review.py` is a one-file shim, not a package, so
+`python -m chitragupta.review.<aid>` exits 1. The drafting layer's
 modules sit flat in `chitragupta/` behind `chitragupta/draft.py` and
 carry no `__main__` block either. The one module that refuses instead is
 `chitragupta/sync.py`, because it is the spelling that sits in a

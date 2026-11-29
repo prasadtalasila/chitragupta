@@ -1670,7 +1670,7 @@ high by default, so a detector has to compare something smaller than a
 topic. It is why `chitragupta/core/review/overlap_segments.py` windows both sides, and it is
 the single change without which none of the results below happen.
 
-It is also why `chitragupta/overlap_embed.report` ranks rather than thresholds.
+It is also why `chitragupta/core/review/overlap_embed.report` ranks rather than thresholds.
 Even windowed, no cutoff separates the classes: in that same section of
 chapter 1 the true pair's window scores 0.62 against the source sentence
 it restates while the *opening clause of the same draft sentence* scores
@@ -7507,7 +7507,7 @@ Record:
 ## 2026-10-29 (#1054): the connector rules, benched before their thresholds were fixed
 
 **The question.** `figure check`'s connector rules `c1` to `c7` measure
-the lines TikZ drew (the probe hook, `review/figure_layout/_drawn.py`).
+the lines TikZ drew (the probe hook, `core/review/figure_layout/_drawn.py`).
 The v3 plan set starting thresholds and said to run them over the house
 figures and the drafted ones first, because a rule that fires on sound
 figures teaches an author to allow it rather than read it. This is that
