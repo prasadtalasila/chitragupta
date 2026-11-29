@@ -223,8 +223,8 @@ def self_check() -> None:
     today. They are **constants in this file**, so they cannot notice
     `sync` rewording those lines tomorrow: both would then agree with
     each other and disagree with reality. Deriving them by importing
-    `chitragupta.sync` would close that, and would tie this harness to
-    the stack being importable in *its* interpreter rather than in
+    `chitragupta.cli.corpus.sync` would close that, and would tie this
+    harness to the stack being importable in *its* interpreter rather than in
     `--python`'s, which is the one thing `--python` exists to keep
     separate. So this guards the reader, not the wording, and the wording
     stays a thing to re-check by hand when `sync`'s output changes.
@@ -530,8 +530,8 @@ def _run_status(rec) -> str:
     bibliography note beside it rather than flagged.
 
     A literal, not an import: this file deliberately does not import
-    `chitragupta.sync` (see `self_check`'s docstring -- doing so would
-    tie the harness to the stack being importable in *its* interpreter
+    `chitragupta.cli.corpus.sync` (see `self_check`'s docstring -- doing so
+    would tie the harness to the stack being importable in *its* interpreter
     rather than in `--python`'s). Same trade as the copied output
     patterns above, and the same obligation to re-check by hand.
     """

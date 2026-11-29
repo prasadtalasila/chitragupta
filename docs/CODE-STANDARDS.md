@@ -175,8 +175,9 @@ physical lines and 246 lines of code, the difference being
 non-comment) for the same reason.
 
 **This is a re-expression, not a relaxation.** One outlier got stricter
-under it, not looser: at 5.7.1, `chitragupta/cli/corpus/sync.py::run` was 322 physical lines
-but **117 statements**, 4.7× the next worst function in the repository.
+under it, not looser: at 5.7.1, `chitragupta/sync.py::run` (now
+`chitragupta/cli/corpus/sync.py::run`) was 322 physical lines but **117
+statements**, 4.7× the next worst function in the repository.
 Physical lines ranked it 2.4× the next worst and understated how far out
 it was.
 
@@ -544,9 +545,9 @@ The detectors that extend the enforced half, each at a binary bar.
 
    `tests/core/test_top_level.py` holds the other end: the top level of
    `chitragupta/` is `__init__.py`, `__main__.py`, the shims, the
-   `LEGACY_CLI` dispatchers and help modules, `core/` and `webapp/`, and
-   nothing else. A new module goes into `core/`, or into `cli/` once
-   #1279 creates it, never beside the entry points.
+   `LEGACY_CLI` dispatcher and help modules, `cli/`, `core/` and
+   `webapp/`, and nothing else. A new module goes into `core/` or `cli/`,
+   never beside the entry points.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is
