@@ -107,7 +107,6 @@ ALLOWLIST = {
             "chitragupta/core/review/verbatim_check/_recheck.py",
             "chitragupta/core/review/verbatim_check/_scan_cmd.py",
             "chitragupta/core/review/verbatim_digest.py",
-            "chitragupta/core/corpus/seed_topics.py",
             "chitragupta/core/draft/spec/_align.py",
             "chitragupta/core/draft/spec/_read.py",
             "chitragupta/core/draft/spec/_seed.py",
@@ -148,7 +147,6 @@ ALLOWLIST = {
             "chitragupta/core/review/uncited_prose.py",
             "chitragupta/core/review/verbatim_check/__init__.py",
             "chitragupta/core/review/verbatim_digest.py",
-            "chitragupta/core/corpus/seed_topics.py",
         }
     ),
     "core imports the cli layer": frozenset(
@@ -176,7 +174,6 @@ ALLOWLIST = {
             "chitragupta/core/review/uncited_prose.py",
             "chitragupta/core/review/verbatim_check/__init__.py",
             "chitragupta/core/review/verbatim_digest.py",
-            "chitragupta/core/corpus/seed_topics.py",
             "chitragupta/core/draft/spec/__init__.py",
             "chitragupta/core/draft/style_check.py",
             "chitragupta/core/draft/tldr.py",
@@ -201,7 +198,6 @@ ALLOWLIST = {
             "tests/core/corpus/test_discover.py",
             "tests/core/corpus/test_ledger_readers.py",
             "tests/core/corpus/test_ledger_relocation.py",
-            "tests/core/corpus/test_seed_topics.py",
             "tests/core/corpus/test_sync_renames.py",
             "tests/core/draft/test_dossier_renames.py",
             "tests/core/draft/test_draft_diff_slow.py",

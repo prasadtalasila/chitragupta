@@ -1565,3 +1565,94 @@ Lessons for S1:
   check; call it from each split command's tests.
 - The sample harness is `s0/smoke/` (`runall.sh`, `sample0.py`,
   `compare.py`), the CLI harness `s0/cap.sh`.
+
+### S1, corpus readers (7.3.22)
+
+Landed in six commits: `corpus ledger` split, `corpus topics` split,
+the module maps, the bump, one conftest fixture the two halves of the
+ledger tests share, and this outcome. `core/corpus/ledger_view.py` holds B7's
+payload as written; `core/corpus/seed_topics.py` keeps `load` and
+`load_report` and gains `build_topics`; `cli/corpus/ledger.py` and the
+new `cli/corpus/topics.py` hold the parsers and `render_text`. Both
+verbs are in `VERDICTS` and out of `NOT_YET_SPLIT`. Differences from
+the plan, each the smallest change that worked:
+
+- **`corpus topics` does not end in `cli/_run.run`.** A malformed
+  `topic_seeds.json` raises `SeedTopicsError`, a `Refusal` since S0, and
+  the runner would print it as one stderr line where today it is a
+  traceback (exit 1 either way). Its `main` builds, writes
+  `render_text` and returns `exit_code(...)` itself, so the traceback
+  stays; making it a refusal is an output change for its own PR.
+- **`UnreadableLedger` from `read_connection` is re-raised with
+  `exit_code = 3` set on the instance**; the mid-read `sqlite3.Error`
+  raises a new `UnreadableLedger(..., exit_code=3)` as B7 says.
+- **The topics payload**, which B7 does not spell out: `seed_topics`
+  (the path the hint names), `topic` (as given), `recorded`, `known`
+  (every recorded phrase, for the unknown-topic line), `topics` (the
+  shown ones, each with `considered` resolved), `n_docs`, `unmatched`.
+  `prog_for('enrich')` is read in `render_text`.
+- **`ROW_FIELDS`** joins `STATUSES` in the core, so the renderer prints
+  an item's fields in a fixed order rather than the payload's key order.
+- **One edge no longer prints before it refuses.** A summary whose
+  `failure_counts` query hits damage the count query missed printed the
+  header and counts, then the refusal; now stdout is empty. No test or
+  harness run reaches it.
+- **`test_seed_topics` is split, not moved whole**: `load`,
+  `load_report` and the new builder tests stay in `tests/core/`; the
+  report, `main` and dispatch tests move to
+  `tests/cli/corpus/test_topics.py`.
+- **`BUILD = build_<verb>` needs `# pylint: disable=invalid-name`**:
+  pylint names a module-level alias of a function a variable.
+- **`tests/test_duplicate_helper_scan.py`** refused the ledger fixture
+  copied into both test files; it is `ledger_corpus` in
+  `tests/conftest.py`.
+- **`--help` loads one module more**: `corpus ledger --help` loads
+  `core.corpus.ledger_view` (the census needs `BUILD` and the payload
+  type at module level), and `corpus topics --help` loads
+  `cli.corpus.topics`. `chitragupta --help` is unchanged.
+
+Proof, on 2e4ea338a and 60816c7b3: 11,252 test IDs before and 11,303
+after; 25 removed, every one a move (18 topics tests to
+`tests/cli/corpus/test_topics.py`, four ledger tests to
+`tests/core/corpus/test_ledger_view.py`, two parameter IDs
+`[seed_topics]` to `[topics]`, and `test_verdicts`' empty-table test
+renamed for its literal pin), and 51 new. 11,243 passed and 9 skipped
+before, 11,294 and 9 after, 100% line and branch on both; for
+`-m "not slow"` with `coveragerc-windows.toml`, 10,838 and 10,889, 100%
+on both. The parser dump (149 paths) is byte-identical. The 380
+invocations plus 14 new ones (`ledger` in five modes and `topics` in
+two, by both forms, with no ledger and no report) are byte-identical
+from one checkout path; from one install of each wheel, all but the six
+`--version` forms. C5: the suite's 35 calls of the two `main`s, keyed
+by mapped node ID, are identical in stdout, stderr and return code,
+after the noise two base runs show (`tmp_path`, `last_synced`, which
+test the census's module fixture runs under); four base calls came
+from the tests that moved to the core and now call `build_ledger`. On
+copies of the sample project, 50 commands by both forms from a checkout
+and a wheel (`ledger` in 15 flag combinations on a synced ledger and
+with none, deterministic and transient failures, a stale, an empty and
+an unreadable ledger; `topics` with the report, `--topic` known,
+unknown, padded and empty, no report, `{}`, no topics and a malformed
+report) left the same outputs, tree and ledger rows, with the noise two
+base runs show plus the malformed report's traceback, which gains the
+`cli/corpus/topics.py` frame and keeps its last line. The wheel gains
+two modules (1,214 to 1,216). Allowlists 74, 29, 28, 29 become 73, 28,
+27, 28; the standard-stream rule stays 8. `check_local.sh` is green.
+
+Lessons for S2a:
+
+- Put a fixture both halves of a split test file need in
+  `tests/conftest.py` from the start; the duplicate-helper scan fails
+  the copy.
+- Decide, per command, what happens to a `Refusal` subclass that today
+  escapes as a traceback: the runner would turn it into a line.
+- Each split module's `BUILD` (or `BUILDS`/`RENDERS`) line needs the
+  pylint `invalid-name` directive.
+- The harnesses are in the scratchpad's `s1/`: `cap.sh` (with the 14
+  added invocations), `smoke/sample1.py` (a sample run focused on the
+  slice's commands), and `trace/` (C5: `trace_commands.py`, a pytest
+  plugin whose `TARGETS` names each slice's `main` modules, and
+  `compare_trace.py`). Base and head run side by side from detached
+  worktrees in the scratchpad.
+- The local `main` branch can lag `origin/main`; branch from the
+  merged commit.

@@ -2,7 +2,6 @@ import json
 
 import pytest
 
-from chitragupta.core import config
 from chitragupta.core.corpus import seed_topics
 
 
@@ -116,120 +115,81 @@ SAMPLE = {
 }
 
 
-class TestReport:
-    def test_no_artefact_says_what_to_run(self, isolated_config):
-        assert "seed-topics" in seed_topics.report({})
-
-    def test_a_paper_appears_under_every_phrase_it_matched(self, isolated_config):
-        text = seed_topics.report(SAMPLE)
-        assert text.count("alpha_2020") == 2
-
-    def test_counts_and_coverage_are_reported(self, isolated_config):
-        text = seed_topics.report(SAMPLE)
-        assert "digital twin  (2 papers)" in text
-        assert "3 documents, 2 seed topics, 1 documents matched no topic." in text
-        assert "Matched no topic: gamma_2022" in text
-
-    def test_full_coverage_omits_the_unmatched_line(self, isolated_config):
-        data = dict(SAMPLE, unmatched=[])
-        text = seed_topics.report(data)
-        assert "Matched no topic:" not in text
-        assert "0 documents matched no topic." in text
-
-    def test_single_topic_view_filters(self, isolated_config):
-        text = seed_topics.report(SAMPLE, "digital twin")
-        assert "beta_2021" in text
-        assert "structural health monitoring" not in text
-        assert "seed topics," not in text
-
-    def test_single_topic_view_matches_case_and_spacing_insensitively(self, isolated_config):
-        assert "alpha_2020" in seed_topics.report(SAMPLE, "  Digital   Twin ")
-
-    def test_unknown_topic_lists_the_known_ones(self, isolated_config):
-        text = seed_topics.report(SAMPLE, "quantum gravity")
-        assert "No seed topic named" in text
-        assert "digital twin" in text
-
-    def test_unknown_topic_with_no_topics_recorded_says_none(self, isolated_config):
-        text = seed_topics.report({"topics": []}, "anything")
-        assert "none" in text
+def write_report(cfg, data):
+    cfg.TOPIC_SEEDS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    cfg.TOPIC_SEEDS_PATH.write_text(json.dumps(data), encoding="utf-8")
 
 
-class TestMain:
-    def test_reports_every_topic_and_exits_zero(self, isolated_config, capsys):
-        isolated_config.TOPIC_SEEDS_PATH.parent.mkdir(parents=True, exist_ok=True)
-        isolated_config.TOPIC_SEEDS_PATH.write_text(json.dumps(SAMPLE), encoding="utf-8")
-        assert seed_topics.main([]) == 0
-        assert "digital twin" in capsys.readouterr().out
-
-    def test_missing_artefact_exits_one(self, isolated_config, capsys):
-        assert seed_topics.main([]) == 1
-        assert "No seed-topic matches recorded yet" in capsys.readouterr().out
-
-    def test_known_topic_exits_zero(self, isolated_config, capsys):
-        isolated_config.TOPIC_SEEDS_PATH.parent.mkdir(parents=True, exist_ok=True)
-        isolated_config.TOPIC_SEEDS_PATH.write_text(json.dumps(SAMPLE), encoding="utf-8")
-        assert seed_topics.main(["--topic", "digital twin"]) == 0
-        assert "beta_2021" in capsys.readouterr().out
-
-    def test_unknown_topic_exits_one(self, isolated_config, capsys):
-        isolated_config.TOPIC_SEEDS_PATH.parent.mkdir(parents=True, exist_ok=True)
-        isolated_config.TOPIC_SEEDS_PATH.write_text(json.dumps(SAMPLE), encoding="utf-8")
-        assert seed_topics.main(["--topic", "quantum gravity"]) == 1
-
-    def test_help_names_the_console_script_form(self, isolated_config, monkeypatch):
-        monkeypatch.setattr("sys.argv", ["chitragupta"])
-        assert seed_topics.build_parser().prog == "chitragupta corpus topics"
-
-
-class TestDispatch:
-    def test_corpus_layer_routes_topics_here(self):
-        from chitragupta.cli import corpus
-
-        assert corpus.VERBS["topics"][0] == "chitragupta.core.corpus.seed_topics"
-
-    def test_config_defaults_are_the_documented_ones(self):
-        assert config.SEED_TOPICS_PATH.name == "seed_topics.toml"
-        assert config.TOPIC_SEEDS_PATH.name == "topic_seeds.json"
-
-
-class TestTruncationIsVisible:
-    def test_a_truncated_topic_says_how_many_were_considered(self, isolated_config):
-        data = {
-            "n_docs": 300,
-            "topics": [
-                {
-                    "phrase": "digital twin",
-                    "considered": 238,
-                    "matches": [{"citekey": "a_2020", "score": 0.61}],
-                }
-            ],
+class TestBuildTopics:
+    def test_no_artefact_is_not_recorded(self, isolated_config):
+        assert seed_topics.build_topics() == {
+            "seed_topics": str(isolated_config.SEED_TOPICS_PATH),
+            "topic": None,
+            "recorded": False,
+            "known": [],
+            "topics": [],
+            "n_docs": 0,
             "unmatched": [],
         }
-        assert "digital twin  (1 of 238 papers)" in seed_topics.report(data)
 
-    def test_an_untruncated_topic_says_only_the_count(self, isolated_config):
-        data = {
-            "n_docs": 3,
-            "topics": [
-                {
-                    "phrase": "digital twin",
-                    "considered": 1,
-                    "matches": [{"citekey": "a_2020", "score": 0.61}],
-                }
+    def test_every_recorded_topic_is_shown_with_what_it_considered(self, isolated_config):
+        write_report(isolated_config, SAMPLE)
+        payload = seed_topics.build_topics()
+        assert payload["recorded"] is True
+        assert payload["known"] == ["digital twin", "structural health monitoring"]
+        assert payload["topics"][0] == {
+            "phrase": "digital twin",
+            "considered": 2,
+            "matches": [
+                {"citekey": "alpha_2020", "score": 0.81},
+                {"citekey": "beta_2021", "score": 0.62},
             ],
-            "unmatched": [],
         }
-        text = seed_topics.report(data)
-        assert "digital twin  (1 papers)" in text
-        assert " of " not in text
+        assert payload["n_docs"] == 3
+        assert payload["unmatched"] == ["gamma_2022"]
 
-    def test_a_report_without_considered_still_renders(self, isolated_config):
-        data = {
-            "n_docs": 3,
-            "topics": [
-                {"phrase": "digital twin", "matches": [{"citekey": "a_2020", "score": 0.61}]}
-            ],
-            "unmatched": [],
-        }
-        assert "digital twin  (1 papers)" in seed_topics.report(data)
+    def test_a_topic_filter_matches_case_and_spacing_insensitively(self, isolated_config):
+        write_report(isolated_config, SAMPLE)
+        payload = seed_topics.build_topics(topic="  Digital   Twin ")
+        assert payload["topic"] == "  Digital   Twin "
+        assert [t["phrase"] for t in payload["topics"]] == ["digital twin"]
+        assert payload["known"] == ["digital twin", "structural health monitoring"]
+
+    def test_a_recorded_considered_count_is_kept(self, isolated_config):
+        write_report(
+            isolated_config,
+            {
+                "n_docs": 300,
+                "topics": [
+                    {
+                        "phrase": "digital twin",
+                        "considered": 238,
+                        "matches": [{"citekey": "a_2020", "score": 0.61}],
+                    }
+                ],
+            },
+        )
+        assert seed_topics.build_topics()["topics"][0]["considered"] == 238
+
+    def test_a_malformed_report_raises_the_module_s_typed_error(self, isolated_config):
+        isolated_config.TOPIC_SEEDS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        isolated_config.TOPIC_SEEDS_PATH.write_text('{"n_docs": 3, "assig', encoding="utf-8")
+        with pytest.raises(seed_topics.SeedTopicsError, match="not valid JSON"):
+            seed_topics.build_topics()
+
+
+class TestVerdict:
+    @pytest.mark.parametrize(
+        "topic, recorded, shown, code",
+        [
+            (None, False, [], 1),
+            ("digital twin", False, [], 1),
+            (None, True, [], 0),
+            ("quantum gravity", True, [], 1),
+            ("digital twin", True, [{"phrase": "digital twin"}], 0),
+        ],
+        ids=["no-report", "no-report-topic", "every-topic", "unknown-topic", "known-topic"],
+    )
+    def test_a_missing_report_or_topic_exits_1(self, topic, recorded, shown, code):
+        payload = {"topic": topic, "recorded": recorded, "topics": shown}
+        assert seed_topics.topics_verdict(payload) == code

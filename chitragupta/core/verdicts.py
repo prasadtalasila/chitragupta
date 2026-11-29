@@ -9,7 +9,10 @@ from collections.abc import Mapping
 
 # The help-tree path -> "module:function". A row's module is imported only
 # when its verb exits, so `draft gate` never pays for another verb's imports.
-VERDICTS: dict[str, str] = {}
+VERDICTS: dict[str, str] = {
+    "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
+    "corpus topics": "chitragupta.core.corpus.seed_topics:topics_verdict",
+}
 
 
 def exit_code(verb: str, payload: Mapping[str, object]) -> int:

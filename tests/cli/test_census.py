@@ -18,8 +18,6 @@ from tests.cli._census import (
 NOT_YET_SPLIT = frozenset(
     {
         "corpus sync",
-        "corpus ledger",
-        "corpus topics",
         "corpus discover",
         "draft gate",
         "draft dossier init",

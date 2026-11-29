@@ -11,11 +11,11 @@ from tests.conftest import REPO_ROOT
 BACKING_MODULES = {
     "sync": "sync",
     "ledger": "ledger",
-    "topics": "seed_topics",
+    "topics": "topics",
     "discover": "discover",
 }
 
-SILENT_NO_OP_MODULES = ["ledger", "seed_topics"]
+SILENT_NO_OP_MODULES = ["ledger", "topics"]
 
 LOCATED = {module.rsplit(".", 1)[-1]: module for module, _ in entrypoint.VERBS.values()}
 

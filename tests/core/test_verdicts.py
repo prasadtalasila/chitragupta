@@ -8,8 +8,11 @@ def failed_count(payload):
     return 1 if payload["failed"] else 0
 
 
-def test_no_command_has_a_verdict_row_until_its_split():
-    assert verdicts.VERDICTS == {}
+def test_the_table_holds_a_row_for_each_split_command_with_a_verdict():
+    assert verdicts.VERDICTS == {
+        "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
+        "corpus topics": "chitragupta.core.corpus.seed_topics:topics_verdict",
+    }
 
 
 def test_a_command_without_a_row_exits_0():
