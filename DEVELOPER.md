@@ -32,15 +32,14 @@ bash scripts/install_full_pipeline.sh dev-deps
     --cov-fail-under=0
 ```
 
-`tests/` covers both the corpus layer and `chitragupta/core/corpus/enrich/*`. The
-enrich group's dependencies (docling, chromadb, bertopic,
-sentence-transformers) are mocked via `sys.modules` for fast,
-deterministic unit tests, so the `dev-deps` group alone is *not*
-enough: the `enrich` group
-(`bash scripts/install_full_pipeline.sh python-deps`) must already be
-installed too, since
-`tests/core/corpus/test_bib_reader.py` needs `bibtexparser` and the `chitragupta/core/corpus/enrich/` test
-modules need docling/chromadb/bertopic/sentence-transformers.
+`tests/` covers both the corpus layer and `chitragupta/core/corpus/enrich/*`.
+The enrich group's dependencies (docling, chromadb, bertopic,
+sentence-transformers) are mocked via `sys.modules` for fast, deterministic unit
+tests, so the `dev-deps` group alone is *not* enough: the `enrich` group (`bash
+scripts/install_full_pipeline.sh python-deps`) must already be installed too,
+since `tests/core/corpus/test_bib_reader.py` needs `bibtexparser` and the
+`chitragupta/core/corpus/enrich/` test modules need
+docling/chromadb/bertopic/sentence-transformers.
 
 One module is the deliberate exception.
 `tests/core/corpus/test_enrich_real_libraries.py` drives the *real* `chromadb` through
@@ -401,13 +400,11 @@ Full design rationale, including the measurements behind those choices:
 ## ❓ Open questions and unbuilt features
 
 Running this pipeline on a schedule is supported: a rotating
-`logs/pipeline.log`, shared by the
-corpus and enrichment layers (see `chitragupta/core/corpus/logging_setup.py`), a pages/s
-throughput figure, exit codes an unattended caller can branch
-on, and worked cron and systemd units in
+`logs/pipeline.log`, shared by the corpus and enrichment layers (see
+`chitragupta/core/corpus/logging_setup.py`), a pages/s throughput figure, exit
+codes an unattended caller can branch on, and worked cron and systemd units in
 [docs/CLI.md](docs/CLI.md#-running-sync-on-a-schedule), including the
-absolute-interpreter-path detail that cron's minimal environment
-requires.
+absolute-interpreter-path detail that cron's minimal environment requires.
 
 One blocker is left, and it is not a coding task. With no continuous
 auto-export, `bibliography.bib` is a manual, point-in-time snapshot: a
@@ -420,13 +417,13 @@ the export stays a deliberate human step.
 
 ### 🚫 `content/topics.json` has no drafting consumer
 
-`chitragupta/core/corpus/enrich/topic_model.py` writes it. Only `corpus discover`
-(`chitragupta/core/corpus/discover/_data.py`, for its c-TF-IDF terms) and sync's residue
-report read it; no genre skill does. `survey-writer` groups themes by
-judgement and says so explicitly ("With a small corpus there's no BERTopic
-step"). That is defensible today: clustering is whole-corpus, so assignments
-are not stable between runs, and on a small corpus every document legitimately
-lands in the outlier topic. If it is ever wired in, `survey-writer`'s "Cluster
-by judgment" step is the seam, gated on the file existing and on there being
-non-`-1` assignments, the same shape the existing skills use to gate on
-`content/chroma/`.
+`chitragupta/core/corpus/enrich/topic_model.py` writes it. Only `corpus
+discover` (`chitragupta/core/corpus/discover/_data.py`, for its c-TF-IDF terms)
+and sync's residue report read it; no genre skill does. `survey-writer` groups
+themes by judgement and says so explicitly ("With a small corpus there's no
+BERTopic step"). That is defensible today: clustering is whole-corpus, so
+assignments are not stable between runs, and on a small corpus every document
+legitimately lands in the outlier topic. If it is ever wired in,
+`survey-writer`'s "Cluster by judgment" step is the seam, gated on the file
+existing and on there being non-`-1` assignments, the same shape the existing
+skills use to gate on `content/chroma/`.

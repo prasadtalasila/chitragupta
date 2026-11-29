@@ -36,7 +36,7 @@ def _executor_for(workers: int) -> ProcessPoolExecutor | ThreadPoolExecutor:
 
     `pdftotext` is a subprocess that releases the GIL, so threads suffice;
     docling holds the GIL, so it needs processes
-    (`pdf_text.docling_process_pool`, shared with `enrich/docling_parse.py`).
+    (`pdf_text.docling_process_pool`, shared with `core/corpus/enrich/docling_parse.py`).
     """
     if config.PARSER == "docling":
         return pdf_text.docling_process_pool(workers, logger.warning)

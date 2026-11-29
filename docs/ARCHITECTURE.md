@@ -120,6 +120,8 @@ delegates to it, so `python -m chitragupta.figure` keeps working.
 
 One entry point, `python -m chitragupta.corpus`, with four verbs: `sync`
 does the work, and `ledger`, `topics` and `discover` read what it recorded.
+The layer's code lives in `chitragupta/core/corpus/`; `chitragupta/corpus.py`
+dispatches the verbs and `chitragupta/sync.py` keeps the run itself.
 
 `sync` reads `papers/bibliography.bib`, updates one ledger row per
 citekey, resolves each PDF from the entry's `file` field, and extracts
@@ -173,7 +175,8 @@ teaching genres ask whether to continue uncited.
 
 This layer extends the corpus layer. Nothing in it is generative, no
 skill runs it, and it takes the *same write lock* as `sync`. Its one entry
-point is `python -m chitragupta.enrich`:
+point is `python -m chitragupta.enrich`, a shim that only delegates to
+`chitragupta/core/corpus/enrich/__main__.py`:
 
 ```bash
 .venv-full/bin/python -m chitragupta.enrich --stages docling,embed

@@ -26,7 +26,7 @@ needs all of it:
 - Before writing code: [Module boundaries](#-module-boundaries),
   [Environment constraints](#-environment-constraints-on-this-host), and,
   for anything under `chitragupta/core/corpus/enrich/`,
-  [the enrichment layer](#-the-enrichment-layer-chitraguptaenrich-chitraguptaenrich__main__py)
+  [the enrichment layer](#-the-enrichment-layer-chitraguptacorecorpusenrich-chitraguptacorecorpusenrich__main__py)
   and [the stage conventions](#-conventions-a-new-stage-has-to-follow).
 - Before claiming done: [the local
   checks](#-before-claiming-a-task-complete-run-all-local-checks),
@@ -188,9 +188,10 @@ for why `bib_reader` is the sole reader.
 What a part *does* and what it *costs to install* are separate axes:
 `chitragupta/core/draft/render_output/` is drafting-layer code that needs no
 package from the `enrich` group, which is why it sits in `chitragupta/` rather
-than `chitragupta/core/corpus/enrich/`. `chitragupta/core/review/verbatim_check/` is the same
-axis read the other way: it sits beside the two aids it belongs with, not in
-`scripts/`, which holds dev tooling and no layer entry point at all.
+than `chitragupta/core/corpus/enrich/`.
+`chitragupta/core/review/verbatim_check/` is the same axis read the other way:
+it sits beside the two aids it belongs with, not in `scripts/`, which holds dev
+tooling and no layer entry point at all.
 
 Imports run one way: the CLI and the webapp import the core, and neither
 the core nor the webapp imports the CLI. `tests/test_import_direction_scan.py`
@@ -260,11 +261,11 @@ the probe:
   (Docling parsing; Pandoc/TeX Live rendering) work directly on the host,
   not only inside `docker/`; there is nothing docker-exclusive about
   any of them.
-- **When they're absent:** don't hang, stack-trace, or silently skip
-  without saying so. Every `chitragupta/core/corpus/enrich/*` stage already self-probes its
-  own prerequisites and reports honestly (`ok`/`partial`/`skipped`/`error`)
-  via `chitragupta/core/corpus/enrich/__main__.py` rather than assuming the target
-  implies availability. Keep any new stage consistent with that pattern
+- **When they're absent:** don't hang, stack-trace, or silently skip without
+  saying so. Every `chitragupta/core/corpus/enrich/*` stage already self-probes
+  its own prerequisites and reports honestly (`ok`/`partial`/`skipped`/`error`)
+  via `chitragupta/core/corpus/enrich/__main__.py` rather than assuming the
+  target implies availability. Keep any new stage consistent with that pattern
   instead of inventing a new fallback policy.
 
 Install everything with:
@@ -370,12 +371,13 @@ words changes the run's exit code is
 `--target host|docker` is **informational only** for exactly that reason:
 the probes decide, not the flag, so nothing branches on it.
 
-`chitragupta/core/corpus/enrich/embed_index.py`, `chitragupta/core/corpus/enrich/topic_model.py`, and
+`chitragupta/core/corpus/enrich/embed_index.py`,
+`chitragupta/core/corpus/enrich/topic_model.py`, and
 `chitragupta/core/corpus/enrich/docling_parse.py` are all incremental, mirroring
-`chitragupta/core/corpus/ledger.py`'s own skip-what-hasn't-changed logic for the corpus
-layer: a doc whose text hasn't changed since the last run isn't
-re-embedded, and a PDF whose `(size, mtime_ns)` hasn't changed since the
-last run (`config.DOCLING_CACHE_PATH`) isn't re-parsed by Docling.
+`chitragupta/core/corpus/ledger.py`'s own skip-what-hasn't-changed logic for the
+corpus layer: a doc whose text hasn't changed since the last run isn't
+re-embedded, and a PDF whose `(size, mtime_ns)` hasn't changed since the last
+run (`config.DOCLING_CACHE_PATH`) isn't re-parsed by Docling.
 
 That per-document incrementality is what `--for-draft` rests on, so
 don't trade it away. The flag narrows the corpus to the citekeys one
@@ -395,12 +397,12 @@ step are all local/deterministic. Any LLM-backed synthesis happens only
 via the `.claude/skills/` drafting layer, invoked through a Claude Code
 session rather than a standalone API call.
 
-`chitragupta/core/corpus/enrich/corpus.py` sources the enrichment corpus from the ledger and
-nothing else, so every document it yields is citable and keyed by its
-citekey alone. Keep it that way: the enrichment layer must never index a
-document a draft would not be allowed to cite. If a paper is
-worth enriching, it belongs in the reference manager: catalogue it,
-re-export, and re-run `python -m chitragupta.corpus sync`.
+`chitragupta/core/corpus/enrich/corpus.py` sources the enrichment corpus from
+the ledger and nothing else, so every document it yields is citable and keyed by
+its citekey alone. Keep it that way: the enrichment layer must never index a
+document a draft would not be allowed to cite. If a paper is worth enriching, it
+belongs in the reference manager: catalogue it, re-export, and re-run `python -m
+chitragupta.corpus sync`.
 
 ## 🤝 Conventions a new stage has to follow
 

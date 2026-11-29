@@ -87,8 +87,8 @@ unexplained.
 
 ## 🪜 The four stages
 
-`chitragupta/core/corpus/enrich/embed_index.py::search(query, k)` is four stages, of
-which the second is optional and off by default.
+`chitragupta/core/corpus/enrich/embed_index.py::search(query, k)` is four
+stages, of which the second is optional and off by default.
 
 <!-- diagram: corpus-search-stages -->
 ```mermaid

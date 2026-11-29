@@ -78,7 +78,7 @@ def field_deltas() -> list[tuple[str, float]]:
 def weighted_freq(entry: dict, term: str, deltas: list[tuple[str, float]]) -> float:
     """`term`'s frequency in `entry`, tilted by `deltas`.
 
-    An entry with no `field_freqs` scores unweighted: `discover/_resolve.py`
+    An entry with no `field_freqs` scores unweighted: `core/corpus/discover/_resolve.py`
     builds such entries to rank topic labels, which a retrieval weight
     must not re-rank.
     """

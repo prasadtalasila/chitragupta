@@ -629,14 +629,13 @@ All five run the same gate, in the same loop.
 
 **Skills:** `survey-writer`, `deep-research`
 
-The corpus is the content. Nearly every sentence is a cited claim, so
-these are the two skills that pay off the enrichment layer. `docling`
-gives passages good enough to survive review; `embed` gives semantic
-recall, finding the paper that makes your point in words you did not
-search for. The shared genre steps every writer reads
-(`.claude/skills-common/references/genre-steps.md` §1) name
-`chitragupta/core/corpus/enrich/embed_index.py` as the ranker retrieval uses once it
-is built, and these two genres gain the most from it.
+The corpus is the content. Nearly every sentence is a cited claim, so these are
+the two skills that pay off the enrichment layer. `docling` gives passages good
+enough to survive review; `embed` gives semantic recall, finding the paper that
+makes your point in words you did not search for. The shared genre steps every
+writer reads (`.claude/skills-common/references/genre-steps.md` §1) name
+`chitragupta/core/corpus/enrich/embed_index.py` as the ranker retrieval uses
+once it is built, and these two genres gain the most from it.
 
 Both read the same corpus the rest of the pipeline does, and that corpus
 is the bibliography and nothing else, so every document either skill can

@@ -229,7 +229,7 @@ The values in full:
 
   `python -m chitragupta.corpus sync` and `chitragupta/core/corpus/enrich/__main__.py`
   share the file, and each line names its source (`chitragupta.sync`,
-  `chitragupta.enrich`, `chitragupta.core.corpus.enrich.docling_parse`), so
+  `chitragupta.enrich`, `chitragupta.enrich.docling_parse`), so
   `grep 'chitragupta\.sync' logs/pipeline.log` recovers a per-command
   view. One file is safe because these two already exclude each other
   through the pipeline write lock. The `chitragupta.draft` CLIs write to

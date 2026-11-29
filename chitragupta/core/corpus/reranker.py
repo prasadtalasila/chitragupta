@@ -1,6 +1,6 @@
 """The cross-encoder that reranks candidates, loaded once per model id.
 
-Shared by `enrich/_rerank.py` and the corpus-layer `discover` ladder
+Shared by `core/corpus/enrich/_rerank.py` and the corpus-layer `discover` ladder
 (#853), and kept below both so enrich imports the corpus layer, never the
 reverse. Needs the `enrich` extra; the import is inside `load_reranker`,
 which raises `ImportError` or `RuntimeError`, and `discover` treats either

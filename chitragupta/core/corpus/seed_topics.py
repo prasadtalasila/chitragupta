@@ -1,7 +1,7 @@
 """The human's own topic list, and the reader for what it matched.
 
 `load()` parses the hand-authored `content/seed_topics.toml`; `report()`
-formats `content/topic_seeds.json`, which `enrich/topic_seeding.py`
+formats `content/topic_seeds.json`, which `core/corpus/enrich/topic_seeding.py`
 writes. Stdlib-only, so reading back needs no venv, GPU or model (the
 split #204 made for collections).
 

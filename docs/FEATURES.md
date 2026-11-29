@@ -68,9 +68,9 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-- **One entrance.** Citekeys come from your reference manager's export,
-  read by exactly one module (`chitragupta/core/corpus/bib_reader.py`). Nothing in
-  the pipeline fetches a paper, invents a citekey, or renames one.
+- **One entrance.** Citekeys come from your reference manager's export, read by
+  exactly one module (`chitragupta/core/corpus/bib_reader.py`). Nothing in the
+  pipeline fetches a paper, invents a citekey, or renames one.
 - **One exit.** `chitragupta draft gate` sits on the single path between
   a draft and a rendered document, and a `FAIL` is treated like a
   failing test. A `PostToolUse` hook also runs it on every write to a

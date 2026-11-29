@@ -39,7 +39,7 @@ _HEADING = re.compile(r"^(\d+\s*[.)]?\s*)?abstract\s*[:.—-]?$", re.I)
 _INLINE = re.compile(r"^abstract\s*[:.—-]?\s+(\S)", re.I)
 
 # What ends an abstract when no `section_header` does. Not shared with
-# enrich/keyword_extract.py's `_MARKER`: opposite purpose, and importing
+# core/corpus/enrich/keyword_extract.py's `_MARKER`: opposite purpose, and importing
 # enrich would break this module's stdlib-only boundary.
 _STOP = re.compile(r"^(keywords?|key words|index terms|\d*\s*\.?\s*introduction)\b", re.I)
 

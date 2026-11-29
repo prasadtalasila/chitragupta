@@ -49,10 +49,10 @@ Two entry points reach it, sharing the same machinery:
    process_pool_context · prestart_pool · init_worker · usable_devices
 ```
 
-`chitragupta/core/corpus/enrich/_docling_pool.py` keeps its own `_executor_for` so
-that `chitragupta/core/corpus/enrich/` never depends on the core entry point. Both
-delegate every *policy* decision to `pdf_text`, so "how many workers,
-which start method, which GPU" is answered in one place.
+`chitragupta/core/corpus/enrich/_docling_pool.py` keeps its own `_executor_for`
+so that `chitragupta/core/corpus/enrich/` never depends on the core entry point.
+Both delegate every *policy* decision to `pdf_text`, so "how many workers, which
+start method, which GPU" is answered in one place.
 
 **The two entry points disagree on what `[parser].backend` means.**
 `chitragupta/sync.py` follows it; `chitragupta/core/corpus/enrich/` always runs
@@ -280,14 +280,14 @@ narrowing the affinity mask, so set `[parser].workers` explicitly there.
 | The pool goes silent | Watchdog warns at half `stall_timeout`, then abandons the outstanding documents as **transient** failures, retried next run |
 | Ctrl+C | `interrupt_guard` terminates workers (SIGTERM, grace period, then kill) and `os._exit`s |
 
-These rows are the corpus layer's. **The enrichment pool answers a dead
-worker differently:** `chitragupta/core/corpus/enrich/_docling_pool.py` rebuilds the
-pool up to `_MAX_POOL_REBUILDS` (2) more times, halving `workers` each
-time (memory pressure is the realistic cause) and resubmitting
-smallest-first (the unidentifiable culprit was likely submitted early by
-biggest-first). A rebuilt pool that lands nothing ends the loop early. `sync_pool.py`
-deliberately does not do this: its unfinished documents are retried next
-run, and each costs seconds where a docling parse costs minutes.
+These rows are the corpus layer's. **The enrichment pool answers a dead worker
+differently:** `chitragupta/core/corpus/enrich/_docling_pool.py` rebuilds the
+pool up to `_MAX_POOL_REBUILDS` (2) more times, halving `workers` each time
+(memory pressure is the realistic cause) and resubmitting smallest-first (the
+unidentifiable culprit was likely submitted early by biggest-first). A rebuilt
+pool that lands nothing ends the loop early. `sync_pool.py` deliberately does
+not do this: its unfinished documents are retried next run, and each costs
+seconds where a docling parse costs minutes.
 
 Ctrl+C needs an explicit SIGINT handler because `except KeyboardInterrupt`
 around the result loop **does not work**: the loop stops consuming and

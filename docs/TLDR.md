@@ -44,7 +44,7 @@ never cached. It answers with one of four `source` values:
 | `unknown` | nobody did, and there is no passage sidecar, so nothing can tell |
 
 `none` is about the paper; `unknown` is about how it was parsed. The
-pdftotext backend (`_extract_pdftotext` in `pdf_text/_backends.py`)
+pdftotext backend (`_extract_pdftotext` in `core/corpus/pdf_text/_backends.py`)
 resolves no reading order and writes no passage sidecar;
 `[parser].backend = "docling"` fixes it. Merging the two would report
 "no abstract" for a document nothing had read, which is worse than no

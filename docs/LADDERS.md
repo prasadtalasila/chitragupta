@@ -443,10 +443,10 @@ worked. A `.pdf` you asked for and did not get is a fact you need to see.
 
 Two near-misses, listed so they aren't mistaken for rungs:
 
-- **The ledger's change detection** (`chitragupta/core/corpus/ledger.py`) checks size
-  and mtime before hashing a PDF. That is an *optimisation* with one
-  answer: hashing is the fallback stat merely defers, and both agree. A
-  ladder's rungs disagree; these don't.
+- **The ledger's change detection** (`chitragupta/core/corpus/ledger.py`) checks
+  size and mtime before hashing a PDF. That is an *optimisation* with one
+  answer: hashing is the fallback stat merely defers, and both agree. A ladder's
+  rungs disagree; these don't.
 - **The enrichment layer's Docling cache** re-parses when a PDF's
   `(size, mtime_ns)` changes, when `_CACHE_VERSION` moves, or when an
   expected output file is missing. Also one answer, reached three ways.
