@@ -143,7 +143,9 @@ describe("the built webapp, served by chitragupta webapp, in headless Chrome", (
   it("serves the third-party licence notices without the token", async () => {
     const response = await fetch(new URL("/THIRD-PARTY-LICENSES.txt", url));
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("Name: @vue/runtime-core");
+    const text = await response.text();
+    expect(text).toContain("Name: @vue/runtime-core");
+    expect(text).toContain("Name: tailwindcss");
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

@@ -14,6 +14,7 @@ offline. `chitragupta/discover/_app.py` copies this file (and the rest
 of `assets/webapp/`) into the output directory unchanged.
 
 To upgrade: replace the file with the new pinned version, update the
-version in this README and in `docs/TOPIC-DISCOVERY.md`, and re-run the
+version in this README, in `docs/TOPIC-DISCOVERY.md` and in
+`THIRD-PARTY-NOTICES.md`, and re-run the
 `tests/test_discover_app.py` suite -- the copy is asserted byte-identical
 there, so a stale copy in an output directory is detectable by size.

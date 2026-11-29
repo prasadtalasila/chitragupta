@@ -15,9 +15,15 @@ STUBS = {
     "chitragupta/__init__.py": "",
 }
 
-COPIED = ["pyproject.toml", ".gitignore", "README.md"]
+COPIED = ["pyproject.toml", ".gitignore", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"]
 
 TOPIC_APP = ["assets/webapp/index.html", "assets/webapp/app.js", "assets/webapp/vendor/"]
+
+LICENCE_FILES = [
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    *sorted(f"licenses/{p.name}" for p in (REPO_ROOT / "licenses").glob("*")),
+]
 
 
 def _git(source, *args):
@@ -26,7 +32,7 @@ def _git(source, *args):
 
 def _isolated_source(source):
     tracked = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "ls-files", "-z", "assets"],
+        ["git", "-C", str(REPO_ROOT), "ls-files", "-z", "assets", "licenses"],
         capture_output=True,
         check=True,
     ).stdout.decode()
@@ -42,9 +48,10 @@ def _isolated_source(source):
 def _names(dist):
     with zipfile.ZipFile(next(dist.glob("*.whl"))) as wheel:
         wheel_names = wheel.namelist()
+        metadata = wheel.read(next(n for n in wheel_names if n.endswith(".dist-info/METADATA")))
     with tarfile.open(next(dist.glob("*.tar.gz"))) as sdist:
         sdist_names = [name.split("/", 1)[1] for name in sdist.getnames() if "/" in name]
-    return {"wheel": wheel_names, "sdist": sdist_names}
+    return {"wheel": wheel_names, "sdist": sdist_names, "metadata": metadata.decode()}
 
 
 @pytest.fixture(scope="module")
@@ -88,3 +95,20 @@ def test_the_topic_app_is_still_inside(built, kind):
     names = built[kind]
     for path in TOPIC_APP:
         assert any(n.startswith(path) for n in names), path
+
+
+def test_the_wheel_carries_the_licence_and_the_notices_as_licence_files(built):
+    marker = ".dist-info/licenses/"
+    found = {n.split(marker, 1)[1] for n in built["wheel"] if marker in n}
+    assert set(LICENCE_FILES) - found == set()
+
+
+def test_the_sdist_carries_the_licence_and_the_notices(built):
+    assert set(LICENCE_FILES) - set(built["sdist"]) == set()
+
+
+def test_the_metadata_declares_the_licence_as_an_spdx_expression(built):
+    lines = built["metadata"].splitlines()
+    assert "License-Expression: MIT" in lines
+    assert [line for line in lines if line.startswith(("License:", "Classifier: License ::"))] == []
+    assert {f"License-File: {f}" for f in LICENCE_FILES} - set(lines) == set()
