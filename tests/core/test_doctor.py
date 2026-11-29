@@ -1,6 +1,5 @@
 import importlib.metadata
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
