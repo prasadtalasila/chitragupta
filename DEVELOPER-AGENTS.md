@@ -654,6 +654,16 @@ Before saying so, run, in this repo:
   standards" above), not a behavioural test, but there is no separate
   webapp check suite for it to live in instead.
 
+  The webapp that `chitragupta webapp` serves, built from `frontend/`,
+  has its own end-to-end test, `frontend/e2e/app.test.ts`. CI's `e2e`
+  job runs it and `check_local.sh` does not. To run it locally, from
+  `frontend/`: `npm run build`, `npm run e2e:browser` once (it installs
+  the chrome-headless-shell build `e2e/chrome-version` pins into the
+  gitignored `.cache/`), then
+  `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`.
+  `CHROME_PATH` overrides the pinned browser, and a missing build or
+  browser fails the run rather than skipping it.
+
 - `uv lock --check` (uv.lock still matches pyproject.toml).
 - At least one real end-to-end smoke test that exercises the actual
   change against real dependencies, not only its mocked unit tests:

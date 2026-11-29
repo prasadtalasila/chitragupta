@@ -74,9 +74,10 @@ env/
 # reproducing CI's exact pytest invocation locally generates one.
 coverage.xml
 htmlcov/
-# `npm run build` and `npm test` in frontend/ write these.
+# `npm run build`, `npm test` and `npm run e2e:browser` in frontend/ write these.
 assets/webapp/app/
 frontend/coverage/
+frontend/.cache/
 *.egg-info/
 *.log
 *.tmp

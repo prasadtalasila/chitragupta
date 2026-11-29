@@ -10,7 +10,9 @@
     "build": "vite build",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "e2e:browser": "browsers install chrome-headless-shell@$(cat e2e/chrome-version) --path .cache/puppeteer",
+    "e2e": "vitest run --config vitest.e2e.config.ts"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",
@@ -22,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@puppeteer/browsers": "3.3.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.11",
     "@vitejs/plugin-vue": "6.0.11",
@@ -31,6 +34,7 @@
     "eslint-plugin-vue": "10.12.1",
     "globals": "17.14.0",
     "jsdom": "31.0.1",
+    "puppeteer-core": "25.19.0",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
