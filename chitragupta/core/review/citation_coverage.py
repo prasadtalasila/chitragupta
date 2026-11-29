@@ -145,7 +145,7 @@ def coverage_payload(
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser `__main__` created."""
+    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
         parser = ClickParser(

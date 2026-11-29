@@ -151,8 +151,8 @@ class TestTheHelpTree:
         )
         loaded = result.stdout.splitlines()[-1]
         for layer in (
-            "chitragupta.draft",
-            "chitragupta.corpus",
+            "chitragupta.cli.draft",
+            "chitragupta.cli.corpus",
             "chitragupta.cli.review",
             "chitragupta.cli.enrich",
             "chitragupta.cli.figure",

@@ -2,8 +2,8 @@
 refuse to be narrowed, and the corpus filter itself.
 
 Runs before the pipeline lock is taken. `scope_corpus` takes `_say` as a
-parameter, because importing back from `__main__.py` (run as
-`__main__`) would create a circular import.
+parameter, because importing back from `chitragupta/cli/enrich.py`
+would create a circular import.
 """
 
 from __future__ import annotations

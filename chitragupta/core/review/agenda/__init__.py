@@ -109,7 +109,7 @@ def _command(draft_path: Path, as_json: bool) -> str:
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser `__main__` created."""
+    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="One ranked, deduplicated worklist merged across every other aid.",

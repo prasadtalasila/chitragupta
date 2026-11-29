@@ -13,10 +13,7 @@ LEGACY_CLI = frozenset(
     {
         "chitragupta/__main__.py",
         "chitragupta/command_help.py",
-        "chitragupta/cli/enrich.py",
-        "chitragupta/cli/figure/__init__.py",
         "chitragupta/help_format.py",
-        "chitragupta/cli/review/__init__.py",
     }
 )
 
@@ -500,6 +497,18 @@ def test_every_cli_module_on_disk_is_classified_as_cli():
     expected = {p for p in on_disk if p.endswith("_cli.py") or p.endswith("/__main__.py")}
     expected -= {"chitragupta/webapp/__main__.py"}
     assert {p for p in expected if file_layer(p) != "cli"} == set()
+
+
+def test_no_module_under_cli_has_a_main_block():
+    scanned = _python_files(("chitragupta/cli",))
+    assert "chitragupta/cli/enrich.py" in {_relative(path) for path in scanned}
+    found = sorted(
+        _relative(path)
+        for path in scanned
+        for stmt in ast.parse(path.read_text(encoding="utf-8")).body
+        if isinstance(stmt, ast.If) and ast.unparse(stmt.test) == "__name__ == '__main__'"
+    )
+    assert found == []
 
 
 def test_a_file_is_classified_by_its_path():

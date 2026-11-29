@@ -145,7 +145,7 @@ def write_report(
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser `__main__` created."""
+    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report what in each cited source supports the claim citing it.",

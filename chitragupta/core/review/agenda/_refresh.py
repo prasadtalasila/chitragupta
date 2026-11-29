@@ -6,7 +6,7 @@ reads pre-edit `.json` and silently reports unresolved findings resolved.
 `support` is included despite its ~21-60 s model-load floor
 (docs/REVIEW.md), or `claim-support` goes stale. Aid modules are looked up
 in `review._registry.AIDS` at call time (#850): a top-level import would
-be a cycle through `review/__main__.py`.
+be a cycle through `cli/review/__init__.py`.
 """
 
 import contextlib
@@ -97,7 +97,7 @@ def _restore(path: Path, snapshot: tuple[int | None, bytes | None]) -> None:
 # `--baseline`'s one up-front ledger check (#893), so a missing ledger is
 # not caught aid by aid in `refresh_aids` (that is the mid-run fallback).
 # `read_connection`, so a ledger needing a sync is refused too; the
-# `[error]` line and exit 1 match `review/__main__.py`.
+# `[error]` line and exit 1 match `cli/review/__init__.py`.
 def ledger_refusal() -> int | None:
     """`1`, with the sync instruction on stderr, when there is no
     ledger to read or it needs a sync; `None` when there is one."""
