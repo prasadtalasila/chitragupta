@@ -68,10 +68,13 @@ class Host:
     def npm_after_nvm_use(self, directory="node-bin"):
         _stub(self.nvm_dir / directory, "npm", f'echo "$PWD: $*" >> "{self.tmp}/npm-calls"')
 
-    def run(self, *, sha=None):
+    def run(self, *, sha=None, nvm_sh_sha=None):
+        fake_nvm_sha = hashlib.sha256(FAKE_NVM.encode()).hexdigest()
         snippet = (
             f'NVM_VERSION="{_pin("NVM_VERSION")}"\n'
             f'NVM_INSTALL_SHA256="{sha or self.sha}"\n'
+            f'NVM_SH_SHA256="{nvm_sh_sha or fake_nvm_sha}"\n'
+            + _function("sha256_of")
             + _function("install_nvm")
             + _function("install_frontend_deps")
             + "install_frontend_deps"
@@ -100,6 +103,7 @@ class TestThePins:
     def test_nvm_is_pinned_to_a_release_and_its_installer_to_a_checksum(self):
         assert re.fullmatch(r"\d+\.\d+\.\d+", _pin("NVM_VERSION"))
         assert re.fullmatch(r"[0-9a-f]{64}", _pin("NVM_INSTALL_SHA256"))
+        assert re.fullmatch(r"[0-9a-f]{64}", _pin("NVM_SH_SHA256"))
 
     def test_the_node_tarball_is_gone(self):
         for name in ("NODE_VERSION", "NODE_SHA256_X64", "NODE_SHA256_ARM64", "NODE_PREFIX"):
@@ -116,6 +120,16 @@ class TestNodeComesFromNvm:
         assert result.returncode == 0, result.stderr
         assert not (tmp_path / "urls").exists()
         assert host.nvm_calls() == [f"install {NVMRC}", f"alias default {NVMRC}", f"use {NVMRC}"]
+
+    def test_an_nvm_sh_that_is_not_the_pinned_one_is_never_sourced(self, tmp_path):
+        host = Host(tmp_path)
+        host.npm_after_nvm_use()
+        result = host.run(nvm_sh_sha="0" * 64)
+        assert result.returncode == 1
+        assert "nvm.sh checksum mismatch" in result.stderr
+        assert (host.nvm_dir / "installer-ran").exists()
+        assert host.nvm_calls() == []
+        assert host.npm_calls() == []
 
     def test_the_major_is_the_one_nvmrc_names(self, tmp_path):
         host = Host(tmp_path)

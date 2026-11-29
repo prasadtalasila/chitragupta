@@ -342,9 +342,12 @@ ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a
 
 # nvm installs the Node that builds and tests frontend/ and runs the topic
 # app's node tests, at the major version frontend/.nvmrc names (CI reads it
-# too). The checksum is of the release's install.sh, which pins its own tag.
+# too). Two checksums: the release's install.sh, checked before it runs, and
+# the nvm.sh it fetches by tag, checked before it is sourced, because a tag
+# can be moved and a checksum cannot.
 NVM_VERSION="0.41.0"
 NVM_INSTALL_SHA256="045932fe05f0d4247c946f2ec0ec4026dbfd8ce88a5f67ea28d8ea833227f48b"
+NVM_SH_SHA256="e7ffd3d192735da61e5eb04e68f1aca4a293af4cd0000864568d6de7aa8f6fc4"
 
 VALE_VERSION="3.26.0"
 VALE_SHA256="22aa69a556558e4a9dfc63c17030777383d8d3c48dcdfad655fa98e839d666ed"
@@ -543,6 +546,14 @@ install_actionlint() {
     rm -rf "$actionlint_tmp"
 }
 
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d' ' -f1
+    else
+        shasum -a 256 "$1" | cut -d' ' -f1
+    fi
+}
+
 install_nvm() {
     local url="https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh" tmp digest
     tmp="$(mktemp -d)"
@@ -552,11 +563,7 @@ install_nvm() {
         return 1
     fi
     # Verified before it runs, not after.
-    if command -v sha256sum >/dev/null 2>&1; then
-        digest="$(sha256sum "${tmp}/install.sh" | cut -d' ' -f1)"
-    else
-        digest="$(shasum -a 256 "${tmp}/install.sh" | cut -d' ' -f1)"
-    fi
+    digest="$(sha256_of "${tmp}/install.sh")"
     if [[ "$digest" != "$NVM_INSTALL_SHA256" ]]; then
         echo "ERROR: nvm installer checksum mismatch -- refusing to run it." >&2
         echo "       expected ${NVM_INSTALL_SHA256}" >&2
@@ -570,7 +577,14 @@ install_nvm() {
     bash "${tmp}/install.sh"
     local status=$?
     rm -rf "$tmp"
-    return "$status"
+    [[ "$status" == 0 ]] || return "$status"
+    digest="$(sha256_of "${NVM_DIR}/nvm.sh")"
+    if [[ "$digest" != "$NVM_SH_SHA256" ]]; then
+        echo "ERROR: nvm.sh checksum mismatch in ${NVM_DIR} -- refusing to source it." >&2
+        echo "       expected ${NVM_SH_SHA256}" >&2
+        echo "       got      ${digest}" >&2
+        return 1
+    fi
 }
 
 install_frontend_deps() {
