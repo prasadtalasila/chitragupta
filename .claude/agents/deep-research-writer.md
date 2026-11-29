@@ -99,11 +99,11 @@ what you were given:
 python -m chitragupta.draft retrieve search "<query>" --k 15 --log <the draft path you were given>
 ```
 
-(or `chitragupta.enrich.embed_index.search()` if `content/chroma/` exists). Filter
-what comes back the same way the interviewers do -- read the snippet and
-judge relevance yourself, don't just take the top hit. Where a snippet is
-not enough to decide on a source you mean to cite, read more of that one
-document with:
+(or `chitragupta.core.corpus.enrich.embed_index.search()` if `content/chroma/`
+exists). Filter what comes back the same way the interviewers do -- read the
+snippet and judge relevance yourself, don't just take the top hit. Where a
+snippet is not enough to decide on a source you mean to cite, read more of that
+one document with:
 
 ```bash
 python -m chitragupta.draft retrieve evidence "<query>" --citekey <key> \
@@ -123,7 +123,7 @@ so. If you didn't re-search, omit both blocks.
 ## The corpus is read-only, and you don't own any file
 
 Never run `python -m chitragupta.corpus sync`, `python -m chitragupta.enrich`,
-or any `chitragupta/enrich/*`
+or any `chitragupta/core/corpus/enrich/*`
 build stage. Both take the pipeline's write lock and can run for tens of
 minutes, and several of you run in parallel. Use `content/chroma/` only if
 it already exists; if it doesn't, fall back to

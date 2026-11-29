@@ -14,6 +14,7 @@ EXEMPT = {
     ),
 }
 DOTTED = re.compile(r"(?<![\w.])chitragupta((?:\.\w+)+)")
+FROM_IMPORT = re.compile(r"\bfrom\s+(chitragupta(?:\.\w+)+)\s+import\s+(\w+)")
 
 
 def internal_names():
@@ -25,9 +26,12 @@ def internal_names():
 
 def named_modules(text, internal):
     found = []
-    for match in DOTTED.finditer(text):
+    for match in DOTTED.finditer(FROM_IMPORT.sub(r"\1.\2", text)):
         parts = match.group(1)[1:].split(".")
-        if parts[0] in internal:
+        exempt = [name for name in EXEMPT if f"{match.group(0)}.".startswith(f"{name}.")]
+        if exempt:
+            found += exempt
+        elif parts[0] in internal:
             found.append(f"chitragupta.{parts[0]}")
         elif parts[0] in ENTRY_POINTS and len(parts) > 1 and parts[1] in internal:
             found.append(f"chitragupta.{parts[0]}.{parts[1]}")
@@ -84,12 +88,12 @@ def test_a_planted_module_name_is_found_and_the_allowed_forms_are_not():
     internal = internal_names()
     planted = (
         "via chitragupta.retrieval.search(), chitragupta.core.draft.retrieval, "
-        "chitragupta.core.corpus.ledger_refusals.EXIT_UNREADABLE and chitragupta.review.figure_layout"
+        "chitragupta.ledger_refusals.EXIT_UNREADABLE and chitragupta.review.figure_layout"
     )
     assert named_modules(planted, internal) == [
         "chitragupta.retrieval",
         "chitragupta.core",
-        "chitragupta.core.corpus.ledger_refusals",
+        "chitragupta.ledger_refusals",
         "chitragupta.review.figure_layout",
     ]
     allowed = (
@@ -97,3 +101,20 @@ def test_a_planted_module_name_is_found_and_the_allowed_forms_are_not():
         "chitragupta.DefectMarkers is a Vale rule and `chitragupta.py` a file name."
     )
     assert named_modules(allowed, internal) == []
+
+
+def test_an_exempt_name_is_found_by_its_whole_path_and_its_old_path_is_not_exempt():
+    internal = internal_names()
+    text = (
+        "chitragupta.core.corpus.enrich.embed_index.search(), "
+        "from chitragupta.core.corpus.enrich import embed_index; "
+        "chitragupta.core.corpus.enrich.embed_text and chitragupta.enrich.embed_index.search(); "
+        "from chitragupta.enrich import embed_index; from chitragupta import launcher_configs"
+    )
+    assert named_modules(text, internal) == [
+        "chitragupta.core.corpus.enrich.embed_index",
+        "chitragupta.core.corpus.enrich.embed_index",
+        "chitragupta.core",
+        "chitragupta.enrich.embed_index",
+        "chitragupta.enrich.embed_index",
+    ]

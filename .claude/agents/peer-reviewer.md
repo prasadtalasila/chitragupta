@@ -36,8 +36,8 @@ more than one self-critique pass.
     `content/docling/<citekey>.md` if it exists, or a fresh
     `python -m chitragupta.draft retrieve search "<query>" --k 15 --log <DRAFT
     PATH>` /
-    `chitragupta.enrich.embed_index.search()` call -- pass `--log` on every
-    retrieval call, same as every other dispatch site, so this role's
+    `chitragupta.core.corpus.enrich.embed_index.search()` call -- pass `--log`
+    on every retrieval call, same as every other dispatch site, so this role's
     reads are measured too) and check whether the source actually supports
     what's claimed. **This is
     the one check neither this project's `citation_gate.py` nor
@@ -79,7 +79,7 @@ more than one self-critique pass.
 ## The corpus is read-only, and you don't own any file
 
 Never run `python -m chitragupta.corpus sync`, `python -m chitragupta.enrich`,
-or any `chitragupta/enrich/*`
+or any `chitragupta/core/corpus/enrich/*`
 build stage. Both take the pipeline's write lock and can run for tens of
 minutes, and several of you run in parallel. Use `content/chroma/` only if
 it already exists; if it doesn't, fall back to
