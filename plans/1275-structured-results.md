@@ -1020,6 +1020,13 @@ this issue then 7.5.0. Recommended: move J here as P0. It is the same kind
 of change (fields appearing in `--json`), #1280 stays all PATCH, and one
 release (7.4.0) covers everything since `v7.3.0`, as the brief assumed.
 Alternative: keep J in #1280 and release twice.
+**Decided (owner, 2026-11-29):** J stays in #1280. An issue has one
+MINOR bump however many PRs it makes: every PR of #1280 takes a PATCH
+version and its closing PR makes the one MINOR release, which ships
+the fields J prints. P0 is dropped from this plan. The same rule
+holds here: P1 to P8 are PATCH, and P9 makes this issue's one MINOR
+release, whose notes cover the PATCHes merged since the release that
+closed #1280, not since v7.3.0.
 
 **Q2. `dossier versions`' array.** Recommended B4(a): leave it, exempt
 and documented, and list it for the next MAJOR. Evidence: one test and
