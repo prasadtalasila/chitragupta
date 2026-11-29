@@ -251,7 +251,7 @@ def search(
 # `evidence` and the CLI live in retrieval_cli.py (#441), which imports
 # `_windows`, `_full_text` and `search` from here. `main` is re-exported
 # via PEP 562 `__getattr__`, not a bottom-of-file import: under
-# `python -m chitragupta.retrieval` this file runs as `__main__`, and a
+# `python -m chitragupta.core.draft.retrieval` this file runs as `__main__`, and a
 # plain import would re-import it mid-load and fail with "cannot import
 # name 'main' from partially initialized module". Deferred, a bare `-m`
 # run stays a silent no-op. (A package `__init__.py` never hits this.)

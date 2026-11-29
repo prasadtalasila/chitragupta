@@ -96,7 +96,7 @@ class TestSnippet:
 
     def test_is_the_same_snippet_whatever_the_hash_seed(self):
         program = (
-            "from chitragupta import retrieval;"
+            "from chitragupta.core.draft import retrieval;"
             "text = 'ABSTRACT twin ' + 'x '*400 + ' MIDDLE greenhouse ' "
             "+ 'y '*400 + ' END actuator ';"
             "terms = set(retrieval._tokenize('twin greenhouse actuator'));"

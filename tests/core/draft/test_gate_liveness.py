@@ -6,7 +6,7 @@ from chitragupta.core.draft import gate_liveness
 from tests.conftest import content_draft
 from tests.conftest import REPO_ROOT
 
-HOOK_PATH = gate_liveness.REPO_ROOT / ".claude" / "hooks"
+HOOK_PATH = REPO_ROOT / ".claude" / "hooks"
 
 
 @pytest.fixture(autouse=True)

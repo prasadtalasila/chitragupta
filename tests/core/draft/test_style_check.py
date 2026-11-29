@@ -7,7 +7,7 @@ import pytest
 
 from chitragupta import config, dossier
 from chitragupta.core.draft import style_check, style_language, style_rules
-from tests.conftest import content_draft
+from tests.conftest import REPO_ROOT, content_draft
 
 
 @pytest.fixture
@@ -378,7 +378,7 @@ vale_available = shutil.which("vale") is not None
 
 @pytest.mark.skipif(not vale_available, reason="vale not installed")
 class TestAgainstRealVale:
-    FIXTURES = Path(__file__).resolve().parent / "fixtures" / "style"
+    FIXTURES = REPO_ROOT / "tests" / "fixtures" / "style"
 
     @pytest.mark.parametrize("name", ["exemptions.md", "exemptions.tex"])
     def test_every_marker_inside_an_exemption_is_ignored(self, name):
@@ -483,7 +483,7 @@ class TestTheRuleRegistry:
     def test_every_style_module_with_findings_is_registered(self):
         package = Path(style_check.__file__).parent
         modules = sorted(
-            f"chitragupta.{path.stem}"
+            f"chitragupta.core.draft.{path.stem}"
             for path in package.glob("style_*.py")
             if "\ndef findings(" in path.read_text(encoding="utf-8")
         )

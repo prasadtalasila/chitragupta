@@ -24,6 +24,10 @@ BACKING_MODULES = {
     "diff": "draft_diff",
 }
 
+LOCATED = {
+    module.__name__.rsplit(".", 1)[-1]: module.__name__ for module, _ in entrypoint.VERBS.values()
+}
+
 _MAIN_BLOCK = re.compile(r'^if __name__ == ["\']__main__["\']:', re.MULTILINE)
 
 
@@ -58,17 +62,17 @@ class TestTheVerbsAreTheDraftingCommands:
 class TestTheCommandSurfaceStaysOneLevelDeep:
     @pytest.mark.parametrize("module", sorted(BACKING_MODULES.values()))
     def test_a_backing_module_has_no_main_block(self, module):
-        as_package = REPO_ROOT / "chitragupta" / module / "__init__.py"
-        if as_package.is_file():
-            assert not (REPO_ROOT / "chitragupta" / module / "__main__.py").is_file()
+        base = REPO_ROOT.joinpath(*LOCATED[module].split("."))
+        if (base / "__init__.py").is_file():
+            assert not (base / "__main__.py").is_file()
             return
-        source = (REPO_ROOT / "chitragupta" / f"{module}.py").read_text(encoding="utf-8")
+        source = base.with_suffix(".py").read_text(encoding="utf-8")
         assert not _MAIN_BLOCK.search(source)
 
     @pytest.mark.parametrize("module", sorted(BACKING_MODULES.values()))
     def test_running_a_backing_module_directly_does_nothing(self, module):
-        result = run_python("-m", f"chitragupta.{module}")
-        if (REPO_ROOT / "chitragupta" / module / "__init__.py").is_file():
+        result = run_python("-m", LOCATED[module])
+        if REPO_ROOT.joinpath(*LOCATED[module].split("."), "__init__.py").is_file():
             assert result.returncode == 1
             assert "cannot be directly executed" in result.stderr
             assert result.stdout == ""

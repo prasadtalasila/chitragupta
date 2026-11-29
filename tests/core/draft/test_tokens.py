@@ -114,7 +114,7 @@ class TestTheVocabularyDigest:
 
 _PROBE = (
     "import json\n"
-    "from chitragupta import retrieval_cache, retrieval_passages_cache\n"
+    "from chitragupta.core.draft import retrieval_cache, retrieval_passages_cache\n"
     "print(json.dumps([retrieval_cache._INDEX_SCHEMA_VERSION,"
     " retrieval_passages_cache._INDEX_SCHEMA_VERSION]))\n"
 )

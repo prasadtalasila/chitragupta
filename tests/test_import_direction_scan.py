@@ -197,6 +197,10 @@ ALLOWLIST = {
     ),
     "tests/core imports cli": frozenset(
         {
+            "tests/core/draft/test_draft_figures.py",
+            "tests/core/draft/test_reference_cut.py",
+            "tests/core/draft/test_retrieval.py",
+            "tests/core/draft/test_retrieval_expansion.py",
             "tests/core/figure/test_figure_check.py",
             "tests/core/figure/test_figure_look.py",
             "tests/core/figure/test_figure_look_draft.py",
