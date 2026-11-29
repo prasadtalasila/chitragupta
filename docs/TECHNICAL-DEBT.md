@@ -221,9 +221,9 @@ deletes its entry, in the PR that pays it.
   `_findings_within:89` and `_embed_finding:267`. *Refactor:* the same
   context object as R22.
 - **R24.** **`verbatim_check/_scan_cmd.py`'s `scan_payload` (8) and
-  `build_verbatim_scan` (7), and `_scan_render.render_scan_markdown` (7),** pass the same
-  findings, limits and command trio from hand to hand. *Refactor:* one
-  scan result value.
+  `build_verbatim_scan` (7), and `_scan_render.render_scan_markdown`
+  (7),** pass the same findings, limits and command trio from hand to
+  hand. *Refactor:* one scan result value.
 - **R25.** **`core/draft/dossier/_retrieval.py::log_retrieval` takes 9
   parameters,** one per column of the row it writes. *Refactor:* pass the row.
 - **R26.** **`core/figure/_check.py::apply` takes 7, and so does
