@@ -12,6 +12,7 @@ from chitragupta.core import config
 from chitragupta.core import page, pdf_fonts
 from chitragupta.core.figure import _look
 from chitragupta.cli import figure as cli
+from chitragupta.cli.figure import look as look_cli
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from tests.conftest import REPO_ROOT, needs_tikz
 
@@ -226,8 +227,8 @@ class TestLook:
 class TestCli:
     @pytest.fixture(autouse=True)
     def toolchain(self, monkeypatch):
-        monkeypatch.setattr(cli, "_require", lambda binary: None)
-        monkeypatch.setattr(cli, "_require_tikz", lambda: None)
+        monkeypatch.setattr(look_cli, "_require", lambda binary: None)
+        monkeypatch.setattr(look_cli, "_require_tikz", lambda: None)
 
     def test_it_prints_both_files_and_their_sizes(self, fake, flow, capsys):
         assert cli.main(["look", str(flow)]) == 0
@@ -260,8 +261,8 @@ class TestCli:
             if binary == tool:
                 raise MissingBinary(f"{binary} not found on PATH.")
 
-        monkeypatch.setattr(cli, "_require", missing)
-        monkeypatch.setattr(cli, "_require_tikz", lambda: None)
+        monkeypatch.setattr(look_cli, "_require", missing)
+        monkeypatch.setattr(look_cli, "_require_tikz", lambda: None)
         assert cli.main(["look", str(flow)]) == 2
         assert f"{tool} not found" in capsys.readouterr().err
         assert not config.RENDERED_DIR.exists()
@@ -307,7 +308,7 @@ class TestCli:
 
     def test_an_output_directory_outside_content_exits_two(self, fake, flow, monkeypatch, capsys):
         def outside(_path):
-            raise cli.OutsideContentDir("content/rendered resolves outside content")
+            raise look_cli.OutsideContentDir("content/rendered resolves outside content")
 
         monkeypatch.setattr(_look, "_output_dir", outside)
         assert cli.main(["look", str(flow)]) == 2
