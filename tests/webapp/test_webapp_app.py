@@ -47,7 +47,7 @@ def test_index_served_without_token(client, app_dir):
     response = client.get("/")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert response.text == (app_dir / "index.html").read_text(encoding="utf-8")
+    assert response.content == (app_dir / "index.html").read_bytes()
 
 
 def test_the_static_directory_has_no_default():
