@@ -245,7 +245,7 @@ key but honours a `LOGS_DIR` environment variable.
 | `weak_score` | `PROVENANCE_WEAK_SCORE` | number, a fraction 0.0-1.0 | `0.20` |
 | `good_score` | `PROVENANCE_GOOD_SCORE` | number, a fraction 0.0-1.0 | `0.50` |
 
-`chitragupta/review/citation_provenance.py` bands the share of a citing
+`chitragupta/core/review/citation_provenance.py` bands the share of a citing
 sentence's distinctive words found in the best-matching source passage. Below
 `weak_score` a finding reads "no support found", which means *go look at this
 one first*, never "this citation is wrong". At or above `good_score` it is
@@ -470,7 +470,7 @@ and the three search-sizing settings.
 | `pdftotext` (default) | `poppler-utils` on `PATH` | **Yes**: form feeds between pages | No: reading order is lost | Fastest |
 | `docling` | `docling`, `enrich` group | **Yes**: form feeds between pages | **Yes**: writes a passage sidecar | ~42x slower; see [PERFORMANCE.md](PERFORMANCE.md#-parserbackend----pdftotext-or-docling) |
 
-Both keep page boundaries, which `chitragupta/review/verbatim_check/`
+Both keep page boundaries, which `chitragupta/core/review/verbatim_check/`
 splits on to report a verbatim run's page. What separates them is
 quoting: `pdftotext -layout` loses reading order, so an excerpt can
 splice two columns and the passage ladder refuses to quote from it.
@@ -699,7 +699,7 @@ collection is **not** re-embedded automatically.
 
 ## 🧠 Choosing an entailment model
 
-`chitragupta/entailment.py` scores `(premise, hypothesis)` pairs with
+`chitragupta/core/review/entailment.py` scores `(premise, hypothesis)` pairs with
 `CrossEncoder(config.ENTAILMENT_MODEL).predict(pairs)`: a citing
 sentence's claim against a passage of the cited source (never a
 `section_header`, which asserts nothing). It reads the probability by
@@ -738,7 +738,7 @@ citation-integrity aid. `cross-encoder/nli-deberta-v3-xsmall` publishes
 models** are `transformers.pipeline("zero-shot-classification")` models
 (per their model-card metadata), not `CrossEncoder`-wrapped ones. Using
 one would mean a second ML code path beside the `CrossEncoder` path
-`chitragupta/entailment.py` and `chitragupta/overlap_chroma.py` share.
+`chitragupta/core/review/entailment.py` and `chitragupta/overlap_chroma.py` share.
 This is an API-shape rejection; no claim is made about their accuracy.
 
 ### 🔄 Switching entailment models

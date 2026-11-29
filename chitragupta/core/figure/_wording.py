@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from chitragupta._tex_comments import strip_comments
 from chitragupta.core.figure._focal import declaration
 from chitragupta.core.figure._rules import Finding
-from chitragupta.review.figure_layout._scan import path_spans
+from chitragupta.core.review.figure_layout._scan import path_spans
 
 TAG_WORDS = 3
 GLOSS_WORDS = 6

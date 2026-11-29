@@ -2,14 +2,14 @@ import pytest
 
 from chitragupta import page
 from chitragupta.core.figure import _check
-from chitragupta.review.figure_layout import edge_list
-from chitragupta.review.figure_layout._probe import node_names
-from chitragupta.review.figure_layout._source import (
+from chitragupta.core.review.figure_layout import edge_list
+from chitragupta.core.review.figure_layout._probe import node_names
+from chitragupta.core.review.figure_layout._source import (
     ambiguous_edges,
     overlong_nodes,
     stranded_arrowheads,
 )
-from chitragupta.review.figure_layout._check_one import _expand_loops
+from chitragupta.core.review.figure_layout._check_one import _expand_loops
 from tests.conftest import needs_tikz
 from tests.figure_drawn_fixtures import drawn, node
 

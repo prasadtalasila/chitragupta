@@ -1,4 +1,4 @@
-from chitragupta.review.figure_layout import Drawn, DrawnLine, DrawnNode
+from chitragupta.core.review.figure_layout import Drawn, DrawnLine, DrawnNode
 
 
 def node(

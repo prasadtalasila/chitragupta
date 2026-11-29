@@ -16,7 +16,7 @@ from chitragupta import (
 )
 from chitragupta.discover import _overview
 from chitragupta.enrich import corpus as enrich_corpus
-from chitragupta.review.verbatim_check import _corpus as verbatim_corpus
+from chitragupta.core.review.verbatim_check import _corpus as verbatim_corpus
 
 SECRET = "brahmastra ssh private key material"
 

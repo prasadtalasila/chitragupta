@@ -9,7 +9,7 @@ Runs the commands docs/DIAGRAMS.md documents for each
 `docs/diagrams/<name>.mmd`: `mmdc` to `svg/<name>.svg` at `-w 1900` and
 to `pdf/<name>.pdf` with `--pdfFit`, both on white. Then
 it records the source's fingerprint in
-`docs/diagrams/svg/sources.json`. `tests/test_diagrams_in_sync.py` checks
+`docs/diagrams/svg/sources.json`. `tests/core/review/test_diagrams_in_sync.py` checks
 every export against that manifest, so an `.mmd` edited without a
 re-render fails with a message naming the source to re-render -- where
 before only a stale *aid name* in an SVG was caught, and any other edit

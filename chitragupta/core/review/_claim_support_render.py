@@ -1,0 +1,155 @@
+"""How a claim-support report reads: the Markdown document, the
+plain-text stdout form, and the same findings as a JSON payload.
+
+One paragraph of the report is load-bearing and must not be trimmed: a
+low score is not a fact-check and a high one is not proof, since retrieval
+already selected these passages by similarity (docs/REVIEW.md's "Three
+limits"). An unscoreable finding (`note` set) is never printed with a
+percentage: its `score=0.0` is for sorting, and "0%" would read as
+"checked and scored zero".
+"""
+
+import hashlib
+
+from chitragupta.core import review
+
+_HOW_TO_READ = [
+    "## How to read this",
+    "",
+    "Each entry pairs a citing sentence with the passage of its cited",
+    "source an entailment model scored as the best match, ranked",
+    "**worst first**. There are no bands here, unlike `provenance` --",
+    "retrieval already selected these passages by similarity, so the",
+    "model is discriminating inside a set chosen for being similar,",
+    "and a threshold would claim a precision this corpus does not",
+    "support (see docs/PLAGIARISM-DESIGN.md's tier 3 for the same",
+    "argument made about wording overlap instead of entailment).",
+    "",
+    "**A low score is not a fact-check, and a high score is not proof.**",
+    "A correct paraphrase can score low if it drifts from the source's",
+    "own wording style; a claim that happens to echo its source's",
+    "vocabulary can score high while misrepresenting it. The score is",
+    "where to spend attention, not a verdict.",
+    "",
+    "A citekey whose source has no passage with readable text (a",
+    "page-level scan, or nothing parsed at all) cannot be scored and",
+    'is noted rather than given a score of zero standing for "checked',
+    'and found wanting".',
+    "",
+]
+
+
+def _scored(found: list[dict]) -> list[dict]:
+    """The findings an entailment model actually scored; others still list
+    under Findings, without a percentage."""
+    return [f for f in found if f["note"] is None]
+
+
+def _summary(report, found: list[dict]) -> list[str]:
+    scored = _scored(found)
+    lines = [
+        "## Summary",
+        "",
+        f"**{len(scored)}** citation{'s' if len(scored) != 1 else ''} scored, "
+        f"**{len(report.unscoreable)}** citekey{'s' if len(report.unscoreable) != 1 else ''} "
+        "could not be scored.",
+        "",
+    ]
+    if report.unscoreable:
+        lines += ["### Not scored", ""]
+        for citekey, reason in sorted(report.unscoreable.items()):
+            lines.append(f"- `{citekey}`: {reason}")
+        lines.append("")
+    return lines
+
+
+def _status(finding: dict) -> str:
+    """A real score, or the reason there is none; never a "0%" standing in
+    for "checked and found wanting"."""
+    if finding["note"]:
+        return f"not scored -- {finding['note']}"
+    return f"{finding['score']:.0%}"
+
+
+def _finding_lines(finding: dict) -> list[str]:
+    return [
+        f"- **line {finding['line']}** `[@{finding['citekey']}]` "
+        f"({_status(finding)}) (`{finding['id']}`)",
+        f"  > {finding['claim']}" if finding["claim"] else "  > (no claim text)",
+    ]
+
+
+def render_markdown(report, command: str, found: list[dict]) -> str:
+    lines = review.header(report.draft, "support", command)
+    lines += _HOW_TO_READ
+    lines += _summary(report, found)
+    lines += ["## Findings", ""]
+    if not found:
+        lines += ["No citations found in this draft.", ""]
+    for finding in found:
+        lines += _finding_lines(finding)
+    return "\n".join(lines)
+
+
+def _format_finding(finding: dict) -> str:
+    if finding["note"]:
+        return f"  n/a  line {finding['line']} [@{finding['citekey']}]: {finding['note']}"
+    return (
+        f"  {finding['score']:.0%} line {finding['line']} "
+        f"[@{finding['citekey']}]: {finding['claim']}"
+    )
+
+
+def format_report(report, found: list[dict]) -> str:
+    """A flat list, one line per citation. Unlike `_summary` it does not
+    walk `report.unscoreable`: every unscoreable citekey already has an
+    `n/a` finding line, so a second pass would repeat the reason."""
+    scored = _scored(found)
+    lines = [
+        f"Claim support in {report.draft}",
+        f"{len(scored)} citations scored, {len(report.unscoreable)} not scored",
+    ]
+    for finding in found:
+        lines.append(_format_finding(finding))
+    return "\n".join(lines)
+
+
+def finding_id(citekey: str, claim: str) -> str:
+    """A finding's identity, stable across runs (R2), on the same
+    (citekey, claim) pair as provenance's; defined locally because every
+    aid owns its own finding_id."""
+    digest = hashlib.sha256(f"{citekey}\x00{claim}".encode())
+    return digest.hexdigest()[:12]
+
+
+def findings(report) -> list[dict]:
+    """One object per citation, worst-scoring first (the Report's order)."""
+    return [
+        {
+            "id": finding_id(f.citekey, f.claim),
+            "line": f.line,
+            "citekey": f.citekey,
+            "claim": f.claim,
+            "score": f.score,
+            "note": f.note,
+        }
+        for f in report.findings
+    ]
+
+
+def support_payload(report, command: str) -> dict:
+    """The same findings the report prints, as data.
+
+    `"scored"` counts findings with `note is None`, as `_scored` does, not
+    findings minus `report.unscoreable`: that is keyed by citekey, so a
+    repeated unscoreable citation would overcount. `"unscoreable"` counts
+    citekeys, deliberately, matching `_summary`."""
+    payload = review.envelope(report.draft, "support", command)
+    payload.update(
+        {
+            "scored": len([f for f in report.findings if f.note is None]),
+            "unscoreable": dict(sorted(report.unscoreable.items())),
+            "findings": findings(report),
+        }
+    )
+    return payload

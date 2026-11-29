@@ -31,7 +31,7 @@ does not get done, so a claim that drifted from its source ships.
 
 ### 💡 Why the existing tools don't cover it
 
-`chitragupta/review/citation_coverage.py` asks the inverse: which of
+`chitragupta/core/review/citation_coverage.py` asks the inverse: which of
 the sources retrieval surfaced did the draft cite? It finds sources you
 missed, not whether the ones you cited support what you wrote.
 

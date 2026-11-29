@@ -13,8 +13,13 @@ from dataclasses import dataclass
 
 from chitragupta._tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE
-from chitragupta.review.figure_layout._scan import blank_groups, braced, declaration, path_spans
-from chitragupta.review.figure_layout._source import _NODE_KEYWORD
+from chitragupta.core.review.figure_layout._scan import (
+    blank_groups,
+    braced,
+    declaration,
+    path_spans,
+)
+from chitragupta.core.review.figure_layout._source import _NODE_KEYWORD
 
 _NODE_START_RE = re.compile(_NODE_KEYWORD)
 # Inside a path, `node` after any operator (`to`, `..`, `edge`), which

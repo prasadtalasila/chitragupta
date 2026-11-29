@@ -169,7 +169,7 @@ def scan_all(drafts, references_masked, allowlist=None):
     host -- the real allowlist is per-host and gitignored, so an arm that
     depended on it would measure whatever the operator happened to have.
     """
-    from chitragupta.review import verbatim_check as vc
+    from chitragupta.core.review import verbatim_check as vc
 
     original_section = references_section.section_start
     original_allowlist = config.VERBATIM_ALLOWLIST_PATH

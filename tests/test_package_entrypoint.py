@@ -16,8 +16,8 @@ class TestDispatch:
         assert entry.CHOICES == {**entry.LAYERS, **entry.COMMANDS}
 
     def test_the_review_line_counts_the_aids_the_registry_holds(self):
-        from chitragupta.review import __main__ as review_main
-        from chitragupta.review._registry import AIDS
+        from chitragupta.core.review import __main__ as review_main
+        from chitragupta.core.review._registry import AIDS
 
         words = "zero one two three four five six seven eight nine ten eleven twelve thirteen"
         count = words.split()[len(AIDS)]
@@ -147,7 +147,7 @@ class TestTheHelpTree:
         for layer in (
             "chitragupta.draft",
             "chitragupta.corpus",
-            "chitragupta.review.__main__",
+            "chitragupta.core.review.__main__",
             "chitragupta.enrich.__main__",
             "chitragupta.core.figure.__main__",
         ):
@@ -162,7 +162,7 @@ class TestTheHelpTree:
 
         from chitragupta import command_help
         from chitragupta.core.figure.__main__ import build_parser
-        from chitragupta.review._registry import AIDS
+        from chitragupta.core.review._registry import AIDS
 
         assert {aid: text for aid, (_, text) in AIDS.items()} == command_help.verbs("review")
         subparsers = next(

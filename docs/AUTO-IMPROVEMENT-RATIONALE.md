@@ -112,7 +112,7 @@ layer-4 artefact, and a layer-2 command consuming it is a new edge in that
 graph, which nothing else in the repository has.
 
 The alternative has no such problem. `review.AIDS` is an explicit, guarded
-extension point: `chitragupta/review/_registry.py` raises a `RuntimeError`
+extension point: `chitragupta/core/review/_registry.py` raises a `RuntimeError`
 (deliberately not an assert) if its subcommands drift from that dict,
 which exists so a further aid can be added safely. An agenda is "evidence for a
 human judgement, never a verdict", which is the review layer's charter
@@ -214,7 +214,7 @@ before you edit").
 
 R4 therefore reads both, and the second half costs nothing to add: R2
 already requires every finding to carry an identity stable across runs,
-and `chitragupta/review/agenda/_recheck.py` already emits
+and `chitragupta/core/review/agenda/_recheck.py` already emits
 `resolved`/`persisting`/`new` matched on that id beside the count.
 Keeping the count as well is deliberate, since it is the cross-class
 signal that catches a `verbatim-run` repair raising the `prose` count,

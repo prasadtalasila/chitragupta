@@ -184,7 +184,7 @@ def scan_arm(index, drafts):
     a bibliography's shared titles, where DF is trivially high and says
     nothing about prose.
     """
-    from chitragupta.review import verbatim_check as vc
+    from chitragupta.core.review import verbatim_check as vc
 
     out = []
     for draft in drafts:

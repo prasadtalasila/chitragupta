@@ -6,8 +6,8 @@ from chitragupta import page
 from chitragupta.core.figure import _check, _house
 from chitragupta.core.figure._colour import mix
 from chitragupta.core.figure._connectors import MM
-from chitragupta.review.figure_layout import BBOX_NAME, FigureResult
-from chitragupta.review.figure_layout._paint import Paint, TextRun
+from chitragupta.core.review.figure_layout import BBOX_NAME, FigureResult
+from chitragupta.core.review.figure_layout._paint import Paint, TextRun
 from tests.conftest import needs_tikz
 from tests.figure_drawn_fixtures import drawn, line, node
 from tests.conftest import REPO_ROOT

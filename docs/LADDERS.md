@@ -32,7 +32,7 @@ them and what they may do*.
 | **1. Corpus** | `python -m chitragupta.corpus sync` and its ledger. Deterministic, unattended-safe | On demand or on a schedule |
 | **2. Drafting** | The genre skills in `.claude/skills/` and the gate/references/render chain. Generative, reviewed by you | When you ask for a draft |
 | **3. Enrichment** | `python -m chitragupta.enrich`: Docling, embeddings, topic modelling. Optional; nothing above depends on it | Only if you choose to |
-| **4. Review** | The eleven review aids in `chitragupta/review/` ([REVIEW.md](REVIEW.md)). Advisory over a finished draft; never a gate | When you ask, and at the end of a drafting skill's run |
+| **4. Review** | The eleven review aids in `chitragupta/core/review/` ([REVIEW.md](REVIEW.md)). Advisory over a finished draft; never a gate | When you ask, and at the end of a drafting skill's run |
 
 The numbers are introduction order, not a dependency rank.
 
@@ -384,7 +384,7 @@ finishing slowly. See [docs/PERFORMANCE.md](PERFORMANCE.md).
 
 [ARCHITECTURE.md](ARCHITECTURE.md#-ladders-and-tiers)'s tier-set table
 has a fourth: the **detection tiers** behind
-`chitragupta/review/verbatim_check/`'s `scan`. It has no section here
+`chitragupta/core/review/verbatim_check/`'s `scan`. It has no section here
 because nothing picks one: every available tier runs and the findings
 are unioned. [PLAGIARISM.md](PLAGIARISM.md) treats it for a reader of a
 report, and [PLAGIARISM.md](PLAGIARISM.md#-how-the-tiers-were-chosen)

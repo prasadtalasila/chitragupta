@@ -8,7 +8,7 @@ counts what went unchecked. Coordinates are pt, as the probe reports them.
 import math
 from dataclasses import dataclass
 
-from chitragupta.review.figure_layout import (
+from chitragupta.core.review.figure_layout import (
     Box,
     Drawn,
     DrawnLine,

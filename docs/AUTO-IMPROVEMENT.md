@@ -35,7 +35,7 @@ ledger.
 
 ## ▶ 1. `--json` on every review aid
 
-`chitragupta/review/__init__.py` owns one output contract for the
+`chitragupta/core/review/__init__.py` owns one output contract for the
 layer, with a JSON sibling beside the Markdown, at
 `content/review/<topic>/<stem>.<aid>.json`. The JSON is a second
 serialisation of the same findings, never a second computation; the
@@ -155,7 +155,7 @@ run, and `rejected.md` records turned-down candidates, not considered
 findings.
 
 **Keyed on the identity the item already has**, R2's `item_id` in
-`chitragupta/review/agenda/_identity.py`. Suppressing by citekey or
+`chitragupta/core/review/agenda/_identity.py`. Suppressing by citekey or
 section alone was rejected: it would hide a new defect in an accepted
 section. **Reopening is free**: the id hashes the span, so editing the
 accepted text raises a new id and the item returns. **The agenda still
@@ -168,7 +168,7 @@ code 2. **`misquoted` is deliberately excluded**, for three reasons,
 any one sufficient:
 
 1. It is surfaced for a write-set reason, not a judgement one.
-2. `chitragupta/review/_quotation_match.py`'s residual `absent` findings
+2. `chitragupta/core/review/_quotation_match.py`'s residual `absent` findings
    mix correct quotes the matcher cannot verify with fabricated ones,
    and R3 bars a continuous `near_miss_score` from telling them apart.
 3. Its identity is keyed on the quote in `evidence.md`, so a re-parse or
@@ -221,7 +221,7 @@ says where each comes from.
 **The aid: anyone, at any time.** The bare
 `python -m chitragupta.review agenda <draft>` is free, deterministic,
 read-only and exits 0. Its `--baseline` mode re-runs the eight aids
-first (`chitragupta/review/agenda/_refresh.py`), so that mode alone is
+first (`chitragupta/core/review/agenda/_refresh.py`), so that mode alone is
 neither free nor read-only.
 
 **The skill: only a person, on a draft they consider finished.** Its
@@ -247,7 +247,7 @@ are refused:
   by default, and refusal gets that for free.
 - **Re-locating the span by similarity**, which would authorise an edit
   on a similarity score. A test keeps any fuzzy matcher out of
-  `chitragupta/review/agenda/`.
+  `chitragupta/core/review/agenda/`.
 - **Locking the draft**: a person editing their own draft is the point.
 
 Only exact draft spans are checked (`verbatim`'s `draft_text` and
@@ -262,7 +262,7 @@ is built but not registered is dead code.
 
 | Piece | How it is found | Consequence of omitting it |
 | --- | --- | --- |
-| The `agenda` aid | a key in `review.AIDS` (`chitragupta/review/__init__.py`) **and** in `review._registry.AIDS`, whose help line `chitragupta/command_help.py` holds | `chitragupta/review/_registry.py` raises `RuntimeError` if the two dicts disagree, so a half-registered aid fails loudly at import instead of writing a report nothing can find |
+| The `agenda` aid | a key in `review.AIDS` (`chitragupta/core/review/__init__.py`) **and** in `review._registry.AIDS`, whose help line `chitragupta/command_help.py` holds | `chitragupta/core/review/_registry.py` raises `RuntimeError` if the two dicts disagree, so a half-registered aid fails loudly at import instead of writing a report nothing can find |
 | The `agenda-reviser` skill | its `SKILL.md` frontmatter `name` and `description` | This is the *only* trigger mechanism. A skill whose description does not match how a user phrases the request is never invoked, however correct its body |
 | Both, for an agent working on a draft | [AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md)'s layer bullets, which enumerate the aids (Layer 4) and the skills (Layer 2) | An agent following AGENTS.md would not know either exists |
 | Both, for a human | [CLI.md](CLI.md) for the command and its flags; [GENRE.md](GENRE.md) for which reviser handles what; README's review-aid block | Undiscoverable outside the source |

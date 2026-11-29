@@ -115,7 +115,7 @@ chapter planned only by its brief) is one by itself. Before #1137 that
 last kind produced no unit, so a section-less chapter could never be
 accepted and was silently missing from the book.
 
-A third sense of the word lives in `chitragupta/review/_units.py`: the
+A third sense of the word lives in `chitragupta/core/review/_units.py`: the
 scale the multi-source rule binds at, which is **genre-dependent**
 (paragraph for a thesis chapter, section for a textbook one). That one is
 about evidence and this one about artifacts, so they are not expected to

@@ -12,7 +12,7 @@ changing this one; do not reinvent either convention.
 
 ## The method
 
-1. **Self-check first, always.** `chitragupta/entailment.py`'s real
+1. **Self-check first, always.** `chitragupta/core/review/entailment.py`'s real
    cross-encoder, run over a fabricated entailed pair and a fabricated
    contradicted pair (`bench/fixtures/graded-claim-support.md` plus its two
    source fixtures under `bench/fixtures/graded-claim-support-sources/`),
@@ -20,9 +20,9 @@ changing this one; do not reinvent either convention.
    works; it says nothing about whether the aid is useful on real content
    -- that is what `--extract`/`--crosscheck` measure. Skips, not fails,
    when the `enrich` extras are not installed.
-2. **`--extract`**: runs `chitragupta.review.claim_support.build_report()`
+2. **`--extract`**: runs `chitragupta.core.review.claim_support.build_report()`
    over the four real drafts named explicitly below (matching
-   `chitragupta/review/_claims.py`'s own docstring precedent, not "the
+   `chitragupta/core/review/_claims.py`'s own docstring precedent, not "the
    project's real drafts" as a placeholder), pools every scored finding,
    and writes the `CANDIDATES_PER_END` lowest-scored and highest-scored
    findings to `bench/results/<tag>/candidates.md` for a human to read and
@@ -83,9 +83,10 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, entailment  # noqa: E402
-from chitragupta.review import citation_provenance as cp  # noqa: E402
-from chitragupta.review import _claim_support_render, claim_support  # noqa: E402
+from chitragupta import config
+from chitragupta.core.review import entailment  # noqa: E402
+from chitragupta.core.review import citation_provenance as cp  # noqa: E402
+from chitragupta.core.review import _claim_support_render, claim_support  # noqa: E402
 
 FIXTURE = BENCH_DIR / "fixtures" / "graded-claim-support.md"
 FIXTURE_SOURCES = BENCH_DIR / "fixtures" / "graded-claim-support-sources"
@@ -130,7 +131,7 @@ def self_check():
     fixture says what this script assumes it says) and
     `bench_paraphrase_hunt.py`'s (a filter/scorer really discriminates):
     first that the fixture still carries exactly the two citekeys this
-    script keys on, then that `chitragupta/entailment.py`'s real
+    script keys on, then that `chitragupta/core/review/entailment.py`'s real
     cross-encoder -- not a fake -- scores the entailed pair higher than the
     contradicted one. This validates the scorer's plumbing, not the aid's
     usefulness on real content -- that is what `--extract` measures.

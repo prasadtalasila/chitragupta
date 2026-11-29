@@ -10,7 +10,7 @@ accent reached via a figure-defined style is not seen (a documented limit).
 import re
 
 from chitragupta._tex_comments import strip_comments
-from chitragupta.review.figure_layout._source import _NODE_KEYWORD
+from chitragupta.core.review.figure_layout._source import _NODE_KEYWORD
 
 _NODE_START_RE = re.compile(_NODE_KEYWORD)
 # An accent as a whole style name (not `cgkeyish`). A state cannot take `cgkey`

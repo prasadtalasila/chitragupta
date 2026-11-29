@@ -126,8 +126,8 @@ def entailment_pairs(draft: Path) -> dict:
     """
     from chitragupta import ledger
     from chitragupta.passages import source_passages
-    from chitragupta.review import citation_provenance
-    from chitragupta.review.claim_support import _quotable
+    from chitragupta.core.review import citation_provenance
+    from chitragupta.core.review.claim_support import _quotable
 
     text = draft.read_text(encoding="utf-8", errors="replace")
     cap = config.SUPPORT_PREMISE_TOPK
@@ -204,7 +204,7 @@ def self_check() -> None:
     # tracked citations rather than premises, the two would be
     # indistinguishable again and the column would be decoration.
     from chitragupta.passages import Passage
-    from chitragupta.review.claim_support import _quotable
+    from chitragupta.core.review.claim_support import _quotable
 
     prose = Passage(page=1, words=set(), text="a real sentence")
     assert _quotable([prose]) == [prose], "a prose passage is not being counted as a premise"

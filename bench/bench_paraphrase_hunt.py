@@ -75,7 +75,7 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta import config, ledger, overlap_index, passages  # noqa: E402
-from chitragupta.review import citation_provenance as cp  # noqa: E402
+from chitragupta.core.review import citation_provenance as cp  # noqa: E402
 
 # Claims at or above this lexical support are shortlisted for reading.
 # Not a threshold on anything published -- a reading order, and the cap
@@ -165,13 +165,13 @@ def lexical_findings(drafts_dir):
     well, re-embedding every shortlisted source for a third time to
     recover a population `bench_overlap_embed.py` has already recorded.
     """
-    from chitragupta.review import verbatim_check as vc
+    from chitragupta.core.review import verbatim_check as vc
 
     # The two tier functions live in private submodules and are not
     # re-exported by the package, so `vc._exact_tier_findings` raises
     # AttributeError -- import them from where they actually are.
-    from chitragupta.review.verbatim_check._exact import _exact_tier_findings
-    from chitragupta.review.verbatim_check._skipgram import _skipgram_tier_findings
+    from chitragupta.core.review.verbatim_check._exact import _exact_tier_findings
+    from chitragupta.core.review.verbatim_check._skipgram import _skipgram_tier_findings
 
     out = {}
     for chapter in sorted(Path(drafts_dir).glob("*.md")):

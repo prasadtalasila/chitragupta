@@ -185,7 +185,7 @@ class TestEntriesInsideFieldValues:
 
 class TestVerbatimReadsTheLedgersPdf:
     def test_a_shape_the_old_regex_missed_is_found(self, isolated_config, ledger_con):
-        from chitragupta.review.verbatim_check import _corpus
+        from chitragupta.core.review.verbatim_check import _corpus
 
         bib_dir = ledger_paths.pdf_root()
         pdf = bib_dir / "pdfs" / "x.pdf"
@@ -200,7 +200,7 @@ class TestVerbatimReadsTheLedgersPdf:
         assert _corpus.pdf_path("spaced_2024") == pdf.resolve()
 
     def test_a_missing_ledger_is_no_pdf_not_a_crash(self, isolated_config):
-        from chitragupta.review.verbatim_check import _corpus
+        from chitragupta.core.review.verbatim_check import _corpus
 
         assert _corpus.pdf_path("anything_2024") is None
 

@@ -213,7 +213,7 @@ to read its report; this section is the layer's boundary only:
 - **None of them gates anything, and none may be promoted to one.**
 
 Output lands in `content/review/`, mirroring the draft's path, with
-`chitragupta/review/__init__.py` owning that contract. The layer is
+`chitragupta/core/review/__init__.py` owning that contract. The layer is
 called *review*, not *verification*, because the gate is the
 verification and lives in the drafting layer.
 
@@ -329,7 +329,7 @@ it.
 `chitragupta <layer> <verb>`, with `python -m chitragupta.<layer> <verb>`
 alongside it for the hooks and skills ([PACKAGING.md](PACKAGING.md)). A
 layer's code may nest as deep as it likes; its command surface does not.
-The submodules inside `chitragupta/enrich/` and `chitragupta/review/`
+The submodules inside `chitragupta/enrich/` and `chitragupta/core/review/`
 carry no `__main__` block, so `python -m chitragupta.enrich.docling_parse`
 imports the module and exits 0 having done nothing, a silent trap for
 which the price is exactly one `--help` per layer. The drafting layer's
@@ -337,7 +337,7 @@ modules sit flat in `chitragupta/` behind `chitragupta/draft.py` and
 carry no `__main__` block either. The one module that refuses instead is
 `chitragupta/sync.py`, because it is the spelling that sits in a
 crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.
-`tests/test_review_entrypoint.py`, `tests/test_draft_entrypoint.py`,
+`tests/cli/review/test_review_entrypoint.py`, `tests/test_draft_entrypoint.py`,
 `tests/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
 pin the rule in code and prose.
 

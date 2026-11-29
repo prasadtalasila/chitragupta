@@ -1,7 +1,7 @@
 from chitragupta.core.figure._colour import mix
 from chitragupta.core.figure._connectors import MM
 from chitragupta.core.figure._contrast import colour_names, contrast_rules
-from chitragupta.review.figure_layout._paint import Paint, TextRun
+from chitragupta.core.review.figure_layout._paint import Paint, TextRun
 from tests.figure_drawn_fixtures import drawn, line, node
 
 INK = (0x1A / 255, 0x1A / 255, 0x1A / 255)

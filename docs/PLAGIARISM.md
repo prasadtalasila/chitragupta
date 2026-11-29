@@ -91,7 +91,7 @@ This pipeline draws citekeys from a synced bibliography and gates on
 them (`chitragupta/citation_gate.py`): a draft cannot cite a source that isn't
 real. That answers "is every citation genuine" and says nothing about
 "does the wording around a citation belong to whoever it credits, or to
-someone else". `chitragupta/review/verbatim_check/`'s `overlap` and `scan`
+someone else". `chitragupta/core/review/verbatim_check/`'s `overlap` and `scan`
 modes answer the second question mechanically, over what is currently checked:
 verbatim word n-grams (tier 1), stemmed skip-grams (tier 2) and, where the
 `enrich` group is installed, embedding similarity (tier 3).
@@ -605,7 +605,7 @@ set to.
 
 The rest of this page is for someone changing
 `chitragupta/overlap_index.py`, `chitragupta/overlap_skipgram.py`,
-`chitragupta/overlap_embed.py` or `chitragupta/review/verbatim_check/`,
+`chitragupta/core/review/overlap_embed.py` or `chitragupta/core/review/verbatim_check/`,
 or deciding whether a fourth tier is worth building. Every figure comes
 from
 [bench/RESULTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/bench/RESULTS.md).
@@ -711,7 +711,7 @@ cumulative tiers:
    same index, `chitragupta/overlap_skipgram.py`. Advisory: over a real
    15-chapter book, 2 of 27 findings were reuse a reviewer would act on,
    and tier 1 had already reported both.
-3. **Embedding.** `chitragupta/overlap_embed.py` and its helpers. Not
+3. **Embedding.** `chitragupta/core/review/overlap_embed.py` and its helpers. Not
    the whole-corpus k-NN-and-threshold design first proposed, which the
    DF result argues against. Instead it compares each section only with
    the citekeys its dossier records; uses ~20-word overlapping windows,

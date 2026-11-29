@@ -44,7 +44,7 @@ import sys
 from pathlib import Path
 
 # The two internals a figure file has no business naming. Kept in step
-# with `chitragupta/review/figure_layout/_source.py`'s `_BY_HAND_RE`,
+# with `chitragupta/core/review/figure_layout/_source.py`'s `_BY_HAND_RE`,
 # which reports the same thing rather than repairing it -- this script
 # is standalone (`scripts/` ships without the package on some paths), so
 # the pattern is restated rather than imported.

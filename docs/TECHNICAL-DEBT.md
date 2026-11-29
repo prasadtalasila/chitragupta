@@ -116,7 +116,7 @@ deletes its entry, in the PR that pays it.
   `--accept` rely on every copy agreeing. *Refactor:* one `review._ids.finding_id(*parts)`.
 - **R5.** **Each aid renders its report its own way.** `render_markdown` is
   defined in 10 modules, `format_report` in 7, `_finding_lines` in 5,
-  `_summary` in 4 and `_how_to_read` in 3, all under `chitragupta/review/`.
+  `_summary` in 4 and `_how_to_read` in 3, all under `chitragupta/core/review/`.
   `review.header` is the only part they share. *Refactor:* a report
   skeleton (header, how-to-read, summary, findings) that each aid fills.
 - **R6.** **Ten aids each rebuild their own `Command:` line, and they disagree.**
@@ -235,7 +235,7 @@ deletes its entry, in the PR that pays it.
   and `dossier/_cli.py` (14). A leading underscore no longer tells a
   reader what is safe to change. *Refactor:* promote the cross-module
   ones, or re-export them through each package's `__init__`.
-- **R28.** **`chitragupta.review._emit` is imported by 13 modules**: it is the
+- **R28.** **`chitragupta.core.review._emit` is imported by 13 modules**: it is the
   review layer's output API under a private name. *Refactor:* make it
   `review.emit`.
 - **R29.** **`render_output._figures` has two de-facto-public helpers.**

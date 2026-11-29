@@ -13,7 +13,7 @@ from chitragupta.core.figure._check import check
 from chitragupta.page import ARTICLE
 from chitragupta.core.figure._layout import LAYOUT_DIR, RangeRow, declared_layout, range_rows
 from chitragupta.core.figure._twin import agree
-from chitragupta.review import figure_layout
+from chitragupta.core.review import figure_layout
 from tests.conftest import needs_tikz
 from tests.conftest import REPO_ROOT
 

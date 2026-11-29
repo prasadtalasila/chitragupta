@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta import config, dossier
 from chitragupta.dossier import PAPER_MD, _outline
-from chitragupta.review import _units
+from chitragupta.core.review import _units
 
 
 @pytest.fixture

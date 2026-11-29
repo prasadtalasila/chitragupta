@@ -1378,7 +1378,7 @@ sweep is not vacuously "caught everything": swapping *every* word
 (stride 1) is asserted to fail, since neither family survives that.
 
 This is the same property `tests/test_overlap_skipgram.py::TestGradedParaphraseDetection`
-and `tests/test_feature_workflows.py::TestVerbatimScanEndToEnd::test_lightly_paraphrased_run_is_reported_by_the_skipgram_tier`
+and `tests/core/review/test_feature_workflows.py::TestVerbatimScanEndToEnd::test_lightly_paraphrased_run_is_reported_by_the_skipgram_tier`
 pin as tests -- this run is the sweep across strides rather than four
 fixed cases, kept here as the reproducible record.
 
@@ -1667,7 +1667,7 @@ This is the concrete, sentence-level form of the warning the
 [2026-08-13b document-frequency section](#2026-08-13b-does-a-grams-corpus-document-frequency-separate-boilerplate-from-reuse)
 records at corpus level: in a single-field corpus, topical similarity is
 high by default, so a detector has to compare something smaller than a
-topic. It is why `chitragupta/overlap_segments.py` windows both sides, and it is
+topic. It is why `chitragupta/core/review/overlap_segments.py` windows both sides, and it is
 the single change without which none of the results below happen.
 
 It is also why `chitragupta/overlap_embed.report` ranks rather than thresholds.
@@ -3904,7 +3904,7 @@ this run surfaces is upstream, in which passage gets handed to the
 scorer, which is exactly the risk
 [`docs/PLAGIARISM-DESIGN.md`](../docs/PLAGIARISM-DESIGN.md)'s tier 3
 argument already names for wording overlap and
-`chitragupta/review/_claim_support_render.py`'s own caveat paragraph
+`chitragupta/core/review/_claim_support_render.py`'s own caveat paragraph
 already states for this aid ("retrieval already selected these passages
 by similarity"). The aid ships as designed — ranked, no verdict, no
 threshold — per that same argument; this result does not change what it
@@ -4102,7 +4102,7 @@ the wrong one to quote.
 ### One bug fixed to get here
 
 `bench_paraphrase_hunt.py` called `vc._exact_tier_findings` and
-`vc._skipgram_tier_findings`. `chitragupta.review.verbatim_check` was
+`vc._skipgram_tier_findings`. `chitragupta.core.review.verbatim_check` was
 refactored from a module into a package and those two functions now live
 in `._exact` / `._skipgram`, which the package does not re-export -- so
 the call raised `AttributeError` and took
@@ -4358,7 +4358,7 @@ rejected on two grounds, the first measured and the second structural:
 - **It costs the full `native` wall time** (273.6 s vs `pdfium`'s
   158.9 s), because layout, table and OCR detection re-run per window.
 - **Merging renumbers pages.** `<stem>.passages.json` carries page
-  numbers into `chitragupta/review/citation_provenance.py` and the verbatim
+  numbers into `chitragupta/core/review/citation_provenance.py` and the verbatim
   checker, so a mislocated quote on exactly the documents that were
   windowed would be invisible to `draft gate`.
 
@@ -5824,7 +5824,7 @@ of these five drafts that still exist, the pair count grew **1.67x** and
 `content/backup/20260901-content/`, on a corpus unchanged at 497 parsed
 documents and 145 without a PDF. That is a floor, not the whole effect:
 the snapshot is 2026-09-01 and the baseline is 2026-08-27. No commit in
-`chitragupta/review/` accounts for it -- #555 is a label lookup, and
+`chitragupta/core/review/` accounts for it -- #555 is a label lookup, and
 #632's tables and formulae are under 1% of the premise units. See
 `docs/PERFORMANCE.md`, "What `support`'s cost actually tracks".
 

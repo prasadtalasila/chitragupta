@@ -25,7 +25,7 @@ from chitragupta.core.figure._overlap import drawn_overlaps
 from chitragupta.core.figure._rules import FIGURE, RULES, Finding
 from chitragupta.core.figure._wording import wording_rules
 from chitragupta.core.figure._twin import agree
-from chitragupta.review.figure_layout import (
+from chitragupta.core.review.figure_layout import (
     BBOX_NAME,
     MAX_NODE_WORDS,
     FigureResult,

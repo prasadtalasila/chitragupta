@@ -77,8 +77,9 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from bench.bench_review_cost import DRAFTS, word_count  # noqa: E402
-from chitragupta import config, entailment  # noqa: E402
-from chitragupta.review import _claim_support_render, claim_support  # noqa: E402
+from chitragupta import config
+from chitragupta.core.review import entailment  # noqa: E402
+from chitragupta.core.review import _claim_support_render, claim_support  # noqa: E402
 
 # None must come first: it is the baseline every other arm is compared
 # against, and it is also the most expensive, so a run that dies partway

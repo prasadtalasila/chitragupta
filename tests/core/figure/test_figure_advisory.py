@@ -6,7 +6,7 @@ from chitragupta import page
 from chitragupta.core.figure import _advisory
 from chitragupta.core.figure._layout import RangeRow
 from chitragupta.core.figure._rules import RULES
-from chitragupta.review.figure_layout import BBOX_NAME, FigureResult
+from chitragupta.core.review.figure_layout import BBOX_NAME, FigureResult
 
 ROWS = [
     RangeRow("assets/tikz/pipeline.tex", 5, 3, 0.68, 0.10, 0.55),

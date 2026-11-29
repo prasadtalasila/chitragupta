@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
 
-from chitragupta import config, review
+from chitragupta import config
+from chitragupta.core import review
 from chitragupta.dossier import DossierError, draft_relpath
 
 # The only top-level directories `restore` unpacks: a whitelist, so a
