@@ -146,6 +146,9 @@ class _PythonPass:
         for match in DOTTED.finditer(value):
             if not AFTER_DASH_M.search(value[max(0, match.start() - 8) : match.start()]):
                 continue
+            if segment.count(match.group(0)) != value.count(match.group(0)):
+                self.protected.append((start, end))
+                return
             at = -1
             for _ in range(value[: match.start()].count(match.group(0)) + 1):
                 at = segment.find(match.group(0), at + 1)

@@ -130,6 +130,10 @@ class TestStrings:
             "see chitragupta.alpha", "see chitragupta.core.alpha"
         )
 
+    def test_an_escaped_module_after_dash_m_keeps_its_whole_literal(self):
+        source = 'X = ("chitragupta\\x2ealpha python -m " "chitragupta.alpha")\n'
+        assert _py(source).text == source
+
     def test_an_undecided_public_entry_point_is_refused(self):
         result = _py('\nNAME = "chitragupta.figure"\n', path="m.py")
         assert result.text == '\nNAME = "chitragupta.figure"\n'
