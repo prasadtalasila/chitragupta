@@ -988,8 +988,42 @@ Risks with no question attached:
 
 ## Outcome
 
-To be filled in when the last PR merges: which PR closed #1281 and what
-changed on the way.
+**#1281 was closed by PR #____ (S6b), merged on ____.** *Placeholder:
+fill in the PR number and date when it merges.*
+
+Eight PRs, each a PATCH: S1 in #1286 (7.3.3), S2 in #1287 (7.3.4),
+S3 in #1288 (7.3.5), S4a in #1289 (7.3.6), S4b in #1290 (7.3.7), S5 in
+PR #1291 (7.3.8), S6a in #1294 (7.3.9) and S6b (7.3.11; #1293, merged
+meanwhile, took 7.3.10).
+The top level of `chitragupta/` now holds `__init__.py`, `__main__.py`,
+six shims, the three dispatchers, the two help modules, `core/` and
+`webapp/`, which `tests/core/test_top_level.py` pins. `core/` holds 365
+Python files; 227 test files sit under `tests/core/`, 10 under
+`tests/cli/`, 6 under `tests/webapp/`, and 80 repository-level tests stay
+in `tests/` (Q7). Every slice was the script's output alone, verified at 0
+differ, plus listed hand edits; every slice kept the test IDs (renamed),
+the `--help` output, the ratchet's counts and 100% coverage.
+
+What changed on the way, against the plan as written:
+
+- **The script grew.** It derives module pairs from the moves (S1),
+  verifies syntax trees with `--verify <base>` (S3), keeps a split
+  import's comments (S4b), protects a module after `-m` split across
+  literals (S4b), and skips skill and agent text, the examples'
+  `content/` and `assets/webapp/` (S3 to S5). It never parsed Python
+  inside strings, shell, YAML or JS; each slice found those by hand.
+- **The ratchet changed twice, as planned** (rule change 1 in S5, rule
+  change 2 with `SHIM_TARGETS` in S6a), and the Decision 4 alias covers
+  exactly `hook_launchers` and `launcher_configs`.
+- **Non-commands became errors** (Q6): `python -m` on a moved module's
+  old dotted path exits 1, in S2, S3, S4a, S4b and S5.
+- **Output keeps old bytes where it named a path**: three printed
+  strings and two LaTeX header comments still name paths that no longer
+  exist, listed below for #1279 and #1280.
+- **Guards went blind or loud on the move**, in every slice from S3: the
+  private-enrich rule, the broken-enrich simulation, the Q5 exemption,
+  the render-output import boundary, the fake checkout. Each was shown
+  red on a planted violation before it was trusted again.
 
 ### S1, groundwork (7.3.3)
 
@@ -1688,3 +1722,132 @@ Lessons for S6b:
   beside it, before comparing; otherwise tracebacks carry the path.
 - `test_top_level.py` should list the six shims (`review`, `enrich`,
   `figure`, `doctor`, `init`, `install`).
+
+### S6b, config (7.3.11)
+
+Landed in eight commits: the `s6b` table alone, the script's output
+alone (`core_move s6b: 6 moved, 286 files rewritten`, nothing refused, a
+second run `0 moved, 0 files rewritten`, `--verify` on that commit `274
+equal, 0 differ`), the `PACKAGE_ROOT` anchor and hand repairs,
+`test_top_level.py`, a sharper skill scan, the docs, the bump, and this
+outcome. 298 files: 6 renames, 1 new, 291 edited. Differences, each the
+smallest change that worked:
+
+- **Rebased once.** #1293 merged while this branch was open and took
+  7.3.10, so the bump is 7.3.11. It names no config module; the script
+  run on the rebased mapping commit gave the same tree as the rebased
+  script commit, and every proof below was rerun against 98e1dd139.
+- **Two tests moved**, as planned: `test_config` and
+  `test_path_confinement` to `tests/core/`. Neither imports the CLI.
+- **No alias for config.** No shipped hook, skill, agent, installer
+  line or CI step has ever imported `config` or a sibling from the top
+  level: `git log -p --all -S` over `.claude/hooks/`, `.claude/skills/`,
+  `.claude/agents/`, `.claude/skills-common/`, `.agents/`, `.opencode/`,
+  `.codex/`, `install_full_pipeline.sh` and `.github/` finds only the
+  already-broken `from chitragupta import config, context_budget` skill
+  line (6856b74f2) and an installer comment; v7.3.0's hooks import
+  `launcher_configs` alone. `test_skill_module_names` now reads `from
+  chitragupta import x` as `chitragupta.x`, outside the two aliased
+  names, so such an import would fail it; before, it read only dotted
+  module paths.
+- **`PACKAGE_ROOT` is anchored on `chitragupta.__file__`.** With
+  `Path(__file__)` kept, `test_package_paths` failed from the checkout
+  and from the wheel (the config refused: it looked for
+  `chitragupta/config.toml`) and with `CONFIG_PATH` set
+  (`shipped` read `chitragupta/assets/csl`, `PROJECT_ROOT` read
+  `chitragupta`). Its probe's embedded `from chitragupta import config`
+  became `from chitragupta.core import ...`; its expectations did not
+  change.
+- **The new anchor showed a fake checkout up.** `plant_package(...,
+  checkout=True)` builds a `chitragupta/` whose `__path__` reaches into
+  the real one; config now resolves beside that `__init__.py`, where the
+  fake checkout had no `config.toml`. The session-start test failed, and
+  the citation-gate hook's checkout test passed only because the gate's
+  traceback also says "Citation gate FAILED". The fake checkout gets the
+  `config.toml` a checkout has, and that test now also requires no
+  traceback (red without the copy). No real layout puts `__init__.py`
+  and `core/config.py` in different trees.
+- **The reload is pinned.** The script rewrote `config.py:345-346` to
+  `"chitragupta.core.config_enrich"`; a new test plants a stale
+  `config_enrich.EMBED_TOP_K` and shows `importlib.reload(config)`
+  refreshes it (red on the old string, `-1 == 7`).
+- **Strings the text pass cannot see**: the `from chitragupta import
+  config` inside `python -c` strings in `test_config`,
+  `test_ledger_relocation`, `test_content_guard` and `test_package_paths`
+  (each failed until edited). `test_import_direction_scan.py:622`'s
+  synthetic clean-core example still says `from chitragupta import
+  config`; it tests that a core import is clean and passes either way.
+  No shell, YAML, JS or Markdown file imports config.
+- **A guard went blind**: `test_render_output_math`'s import-boundary
+  scan expanded only `from chitragupta import x`, so `from
+  chitragupta.core import config` read as `chitragupta.core` and its
+  "found no chitragupta imports" check failed; it now expands
+  `chitragupta.core` too.
+- **Every string the script changed in the four modules** is a
+  docstring, except the reload's two, which had to change. No printed
+  message changed; uncaught config errors print tracebacks whose frames
+  name the moved files (and `config.py`'s line numbers move by one, for
+  the added import), with the same message, stdout and exit code.
+- **`docs/ARCHITECTURE.md` had no layout table**; it now has "Where the
+  code lives". `DEVELOPER.md`'s tree follows the moved layout, and
+  `docs/CONFIG.md` now names the beside-the-package fallback, which it
+  had never documented. Skill and agent text names no config path, so
+  none changed. `.gitignore` was out of the script's reach.
+
+Proof, on 98e1dd139 and the branch head: all 11,095 test IDs still exist
+once the 2 renamed files are mapped (229 IDs), less
+`test_every_s6a_move_has_landed`, now `..._s6b_...`; the reload test,
+four `test_top_level` tests and one skill-scan test are new. 11,086
+passed and 9 skipped before, 11,092 and 9 after; coverage 100% line and
+branch on both. The 189 invocations were byte-identical from one fixed
+path, and from one fixed install dir of each wheel. Configuration, by
+both forms plus a probe of every config constant, from a checkout and
+from the wheel (47 runs each: inside a project, outside one with and
+without a `config.toml` beside the package, `CONFIG_PATH` missing,
+`CHITRAGUPTA_PROJECT` relative and pointing at an empty directory,
+`CONTENT_DIR`, `BIB_FILE` and `EMBED_TOP_K` overrides, bad integer and
+boolean overrides, a missing key, two bad values, no `[enrich]`
+section, and a confined `--output-dir`): 26 byte-identical, 21 differ
+only in traceback frames. `chitragupta init` in 16 variants printed the
+same from a checkout and a wheel, and with the base tree and the head's
+`chitragupta/` wrote byte-identical trees. A no-op `corpus sync`,
+`ledger`, two `draft gate`, two `draft render --format tex`, `review
+uncited` (text and `--json`), `figure check` and `doctor`, by both forms,
+from a checkout and a wheel, left the same project tree and ledger rows;
+the one difference is `uncited --json`'s version field from a checkout.
+`config.shipped()` resolves the CSL style, the Vale rules and the Lua
+filters from the installed wheel as before. The wheel kept its 1,199
+entries, renamed. Every allowlist rule kept its count (74, 29, 29, 2,
+29), `LEGACY_CLI` 19, `SHIMS` 6, `SHIM_TARGETS` 3, `config_path.py`'s
+`print` entry renamed. At the head `--verify` reports 9 differ and 1
+added, exactly the hand edits.
+
+### What is left for #1279 and #1280
+
+- **The allowlist**: `"core calls print"` 74, `"core imports
+  argparse"` 29, `"core imports the cli layer"` 29, `"webapp imports the
+  cli layer"` 2, `"tests/core imports cli"` 29 (the tests section D
+  names). #1280 empties it.
+- **`LEGACY_CLI`** (19 paths: `__main__.py`, `command_help.py`,
+  `help_format.py`, the three dispatchers, the two `__main__` and nine
+  `_cli` modules under `core/`), **`SHIMS`** (6) and **`SHIM_TARGETS`**
+  (`doctor`, `init`, `install` into `core/`): #1279 moves the CLI into
+  `cli/`, turns `corpus.py`, `draft.py` and `sync.py` into shims, and
+  points the shims at `cli/`.
+- **Kept old bytes that name a path that no longer exists**: the
+  provenance report's "see chitragupta/passages.py"
+  (`core/review/_citation_provenance_render.py`), the Docling refusal's
+  `chitragupta/pdf_text/_converter.py`
+  (`core/corpus/pdf_text/_converter.py`), and the `--min-run` refusal's
+  `chitragupta.overlap_index.DEFAULT_N`
+  (`core/review/verbatim_check/_exact.py`). Two verbatim-scan reasons in
+  `core/review/verbatim_check/_embed.py` name the removed `python -m
+  chitragupta.dossier sections` command. `assets/latex/chitragupta-floats.tex`
+  and `chitragupta-lualatex.tex` keep comments naming
+  `chitragupta/render_output/_floats.py` and `chitragupta/pdf_fonts.py`,
+  because render copies those headers into its output. Each is output, so
+  each needs the owner's word and, for the provenance reports, regenerated
+  sample reports.
+- **The move script** stays until #1279's last PR (Q9), with
+  `core_move.toml` holding `s6b`.
+- **Not done here** (from S1): Q10's edit to #1279's body.
