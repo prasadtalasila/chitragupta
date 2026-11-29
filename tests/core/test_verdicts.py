@@ -1,0 +1,37 @@
+import importlib
+import sys
+
+from chitragupta.core import verdicts
+
+
+def failed_count(payload):
+    return 1 if payload["failed"] else 0
+
+
+def test_no_command_has_a_verdict_row_until_its_split():
+    assert verdicts.VERDICTS == {}
+
+
+def test_a_command_without_a_row_exits_0():
+    assert verdicts.exit_code("draft references", {"failed": 3}) == 0
+
+
+def test_a_row_names_the_function_that_reads_the_payload(monkeypatch):
+    monkeypatch.setitem(verdicts.VERDICTS, "corpus ledger", f"{__name__}:failed_count")
+    assert verdicts.exit_code("corpus ledger", {"failed": 2}) == 1
+    assert verdicts.exit_code("corpus ledger", {"failed": 0}) == 0
+
+
+def test_a_rows_module_is_imported_only_when_its_verb_exits(monkeypatch):
+    name = "chitragupta.core.porter_stemmer"
+    monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.setitem(verdicts.VERDICTS, "draft style", f"{name}:stem")
+    monkeypatch.setitem(verdicts.VERDICTS, "corpus ledger", f"{__name__}:failed_count")
+    verdicts.exit_code("corpus ledger", {"failed": 0})
+    assert name not in sys.modules
+
+
+def test_every_row_names_a_function_that_exists():
+    for verb, row in verdicts.VERDICTS.items():
+        module, _, function = row.partition(":")
+        assert callable(getattr(importlib.import_module(module), function)), verb
