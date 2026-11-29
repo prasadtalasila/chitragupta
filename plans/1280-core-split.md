@@ -1469,3 +1469,99 @@ Risks with no question attached:
 - **Concurrent work.** Any open branch touching a split module conflicts;
   a split is hand work, so a rebase redoes it, and the trace (C5) is
   rerun on the rebased head.
+
+## Outcome
+
+### S0, groundwork (7.3.21)
+
+Landed in ten commits: section F's decisions and the corrections after
+issue #1279, the refusals with their bases, the event sink and its
+installation, the verdict table, the runner, the standard-stream rule,
+the census and purity helpers, the docs, the bump, and this outcome. No
+command is split; no allowlist entry was removed, none was added to the
+four existing rules, and the new rule starts with eight. Differences
+from the plan, each the smallest change that worked:
+
+- **Bases on 22 exceptions, not 20**: 19 directly and three by
+  inheritance (`StaleLedger`, `UnreadableLedger`, `RenamesRefused`).
+  The class each takes is in B2. `figure._new.Refused` sets
+  `exit_code = 2` on its class, since all its sites exit 2. `NoLedger`
+  and `UnreadableLedger` take `exit_code` in their own `__init__`.
+- **Why no handler changed.** `tests/core/test_refusals.py` checks, per
+  class, that its MRO without the `core/refusals.py` classes is exactly
+  its MRO before, so `isinstance` and `except` give the same answer for
+  every class that existed; and the only code naming a
+  `core/refusals.py` class is the runner, which no command calls yet.
+  The webapp's `_guards.Refusal` is an unrelated class of the same name.
+- **The sink is imported past each parse**, in every entry point, so
+  `chitragupta --help` loads the nine modules it did. A verb's
+  `--help`, and a console-form layer's, now loads `cli._run`,
+  `core.events`, `core.refusals`, `core.verdicts` and `contextvars`,
+  because it passes through a dispatcher's sink; the module form of a
+  layer's `--help` adds only `core.refusals`, which the ledger's
+  refusals import.
+- **The sink reaches the webapp's request handlers.** `cli/webapp.py`
+  runs the server inside it, and asyncio tasks and Starlette's thread
+  pool copy the context, so a note a route's core call emits prints on
+  the server's terminal, as its `print` does today. #1269 decides
+  whether a route installs its own.
+- **`render_event` refuses an event kind it has no renderer for**, so a
+  slice that emits a typed event before adding its renderer fails
+  loudly rather than dropping the line.
+- **The standard-stream rule** flags any `sys.stdout`/`sys.stderr` (and
+  dunder) reference outside `print`'s `file=`, a `from sys import`, and
+  `contextlib.redirect_stdout`/`redirect_stderr`. Eight offenders, each
+  a real one: `logging_setup` (a `StreamHandler(sys.stderr)`),
+  `pdf_text/_annotate` (assigns both), `render_output/_gate` and
+  `agenda/_refresh` (redirect stdout), `review/_emit`,
+  `agenda/__init__`, `agenda/_accept` and `verbatim_check/_scan_cmd`
+  (pass a stream). `test_clean_core_is_not_a_violation` lost its
+  `sys.stdout.write`, which the rule no longer calls clean.
+- **The census** keys a leaf's verb module off the dispatchers' tables
+  (`cli/main.py`'s `CHOICES`, `corpus.VERBS`, `draft.VERBS`, the review
+  `AIDS`, `cli/figure/<verb>.py`), reads `BUILD` with `render_text`, or
+  `BUILDS` with `RENDERS` keyed alike (by mode for a mode, by the flag's
+  meaning for agenda's two builders), and exempts `webapp` as `SERVES`.
+  The payload-name check of B5 is not built: a union payload
+  (`LedgerPayload`) has no runtime name; the census compares
+  `render_text`'s annotation with the builder's return annotation
+  instead.
+- **The purity helper** also refuses `Path.open` and `Path.read_bytes`,
+  and raises a `BaseException`, so a renderer's `except Exception`
+  cannot hide a reach past its payload.
+
+Proof, on dea351c9f and 034804907: 11,119 test IDs before and 11,252
+after, none removed, 133 added; 11,110 passed and 9 skipped before,
+11,243 and 9 after, 100% line and branch on both; for `-m "not slow"`
+with `coveragerc-windows.toml`, 10,705 and 10,838, 100% on both. The
+parser dump (149 paths) is byte-identical. The 380 invocations are
+byte-identical from one checkout path and from one install of each
+wheel, except `draft gate` on a missing file, whose traceback (#1302)
+moves two line numbers, and `--version`. On copies of the sample
+project, 92 commands by both forms from a checkout and a wheel (refusals
+with no ledger, a clean and a no-op sync, six `ledger` modes, `topics`,
+the gate passing, on the probe key, outside `content/` and on a missing
+file, `references`, `retrieve`, `style`, seven dossier reads, `render`
+to tex with and without `pandoc` on `PATH`, `figure check` and `look`,
+`doctor`, the eleven aids as text, `--json` and filed, the seven enrich
+stages on CPU, `sync` and `enrich` against a held lock, four commands on
+an unreadable ledger, `python -m chitragupta.sync`) left the same
+outputs, project tree, ledger rows and log, with the same named noise
+two base runs show, the version string and that traceback. The wheel
+gains the four new modules (1,210 to 1,214). Allowlists 74, 29, 28, 29
+unchanged; the new rule 8.
+
+Lessons for S1:
+
+- `tests/cli/test_census.py`'s `NOT_YET_SPLIT` loses `corpus ledger`
+  and `corpus topics`; the census then checks `build_ledger` and
+  `build_topics` and their `render_text` annotations.
+- `VERDICTS` gains `"corpus ledger"` and `"corpus topics"`;
+  `test_verdicts.py` pins the table literally, so it changes with them.
+- `UnreadableLedger(..., exit_code=3)` is ready for `corpus ledger`.
+- The runner prints `render_text`'s string as is: return the text with
+  its trailing newline.
+- `tests/cli/_purity.py`'s `assert_renders_from_its_payload` is the C8
+  check; call it from each split command's tests.
+- The sample harness is `s0/smoke/` (`runall.sh`, `sample0.py`,
+  `compare.py`), the CLI harness `s0/cap.sh`.
