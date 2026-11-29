@@ -10,18 +10,11 @@ from tests.conftest import (
     WRITE_LOCK_HOLD,
     make_reference,
     read_under_a_held_write_lock,
-    seed_every_status,
 )
 
 
-@pytest.fixture
-def corpus(isolated_config, ledger_con, tmp_path):
-    seed_every_status(ledger_con, tmp_path)
-    return isolated_config
-
-
 class TestViews:
-    def test_the_summary_counts_every_status_and_the_failures(self, corpus):
+    def test_the_summary_counts_every_status_and_the_failures(self, ledger_corpus):
         assert build_ledger() == {
             "view": "summary",
             "ledger": str(config.LEDGER_PATH),
@@ -42,7 +35,7 @@ class TestViews:
         assert payload["view"] == "no_ledger"
         assert payload["message"] == str(ledger.NoLedger())
 
-    def test_an_item_carries_every_field_by_name(self, corpus):
+    def test_an_item_carries_every_field_by_name(self, ledger_corpus):
         payload = build_ledger(citekey="broken_1")
         assert payload["view"] == "item"
         assert payload["row"]["citekey"] == "broken_1"
@@ -50,14 +43,14 @@ class TestViews:
         assert payload["row"]["failure_kind"] == "deterministic"
         assert payload["row"]["parse_error"] == "cannot read"
 
-    def test_an_unknown_citekey_is_an_item_with_no_row(self, corpus):
+    def test_an_unknown_citekey_is_an_item_with_no_row(self, ledger_corpus):
         assert build_ledger(citekey="nope_2024") == {
             "view": "item",
             "citekey": "nope_2024",
             "row": None,
         }
 
-    def test_a_list_is_in_citekey_order(self, corpus):
+    def test_a_list_is_in_citekey_order(self, ledger_corpus):
         payload = build_ledger(list_all=True)
         assert [row["citekey"] for row in payload["rows"]] == [
             "broken_1",
@@ -69,20 +62,20 @@ class TestViews:
         assert payload["status"] is None
         assert payload["collection"] is None
 
-    def test_a_status_filter_keeps_only_that_status(self, corpus):
+    def test_a_status_filter_keeps_only_that_status(self, ledger_corpus):
         payload = build_ledger(status="parsed")
         assert [row["citekey"] for row in payload["rows"]] == ["key_0", "key_1"]
         assert payload["status"] == "parsed"
 
-    def test_collections_carry_the_listing_lines(self, corpus):
+    def test_collections_carry_the_listing_lines(self, ledger_corpus):
         payload = build_ledger(collections=True)
         assert payload["view"] == "collections"
         assert payload["lines"][0] == "No collections recorded."
 
-    def test_collections_win_over_every_other_flag(self, corpus):
+    def test_collections_win_over_every_other_flag(self, ledger_corpus):
         assert build_ledger(collections=True, citekey="key_0")["view"] == "collections"
 
-    def test_a_citekey_wins_over_a_list(self, corpus):
+    def test_a_citekey_wins_over_a_list(self, ledger_corpus):
         assert build_ledger(citekey="key_0", list_all=True)["view"] == "item"
 
 
@@ -102,12 +95,12 @@ class TestVerdict:
 
 
 class TestRefusals:
-    def test_an_unknown_collection_is_a_usage_refusal(self, corpus):
+    def test_an_unknown_collection_is_a_usage_refusal(self, ledger_corpus):
         with pytest.raises(UsageRefused, match="no collection 'nonexistent'") as caught:
             build_ledger(collection="nonexistent")
         assert caught.value.exit_code == 2
 
-    def test_an_unknown_collection_is_refused_even_when_no_row_matches(self, corpus):
+    def test_an_unknown_collection_is_refused_even_when_no_row_matches(self, ledger_corpus):
         with pytest.raises(UsageRefused):
             build_ledger(status="discovered_typo", collection="nonexistent")
 
@@ -118,7 +111,7 @@ class TestRefusals:
             build_ledger()
         assert caught.value.exit_code == ledger.EXIT_UNREADABLE
 
-    def test_damage_found_mid_read_exits_3(self, corpus, monkeypatch):
+    def test_damage_found_mid_read_exits_3(self, ledger_corpus, monkeypatch):
         def damaged(_con):
             raise sqlite3.DatabaseError("database disk image is malformed")
 
@@ -135,12 +128,12 @@ class TestStdlibOnly:
 
 
 class TestReadOnly:
-    def test_it_does_not_write_to_the_ledger(self, corpus):
+    def test_it_does_not_write_to_the_ledger(self, ledger_corpus):
         before = config.LEDGER_PATH.stat().st_mtime_ns
         build_ledger()
         assert config.LEDGER_PATH.stat().st_mtime_ns == before
 
-    def test_it_waits_out_a_writers_commit_window(self, corpus):
+    def test_it_waits_out_a_writers_commit_window(self, ledger_corpus):
         payload, waited = read_under_a_held_write_lock(build_ledger)
 
         assert payload["total"] == 5

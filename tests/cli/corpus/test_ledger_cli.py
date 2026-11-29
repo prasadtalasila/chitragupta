@@ -5,28 +5,22 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.cli.corpus import ledger as ledger_cli
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import make_reference, parsed_text, run_python, seed_every_status
+from tests.conftest import make_reference, parsed_text, run_python
 
 
 def _run(args=(), cwd=None):
     return run_python("-m", "chitragupta.corpus", "ledger", *args, cwd=cwd)
 
 
-@pytest.fixture
-def corpus(isolated_config, ledger_con, tmp_path):
-    seed_every_status(ledger_con, tmp_path)
-    return isolated_config
-
-
 class TestSummary:
-    def test_it_summarises_rather_than_dumping_every_row(self, corpus, capsys):
+    def test_it_summarises_rather_than_dumping_every_row(self, ledger_corpus, capsys):
         assert ledger_cli.main([]) == 0
         out = capsys.readouterr().out
         assert "2  parsed" in out
         assert "1  no PDF attachment" in out
         assert "citekey" not in out.lower() or "key_0" not in out
 
-    def test_a_deterministic_failure_is_called_out_with_what_to_do(self, corpus, capsys):
+    def test_a_deterministic_failure_is_called_out_with_what_to_do(self, ledger_corpus, capsys):
         ledger_cli.main([])
         out = capsys.readouterr().out
         assert "need attention" in out
@@ -47,23 +41,23 @@ class TestSummary:
 
 
 class TestFilters:
-    def test_status_filter_lists_matching_items(self, corpus, capsys):
+    def test_status_filter_lists_matching_items(self, ledger_corpus, capsys):
         assert ledger_cli.main(["--status", "parse_failed"]) == 0
         out = capsys.readouterr().out
         assert "broken_1" in out
         assert "key_0" not in out
 
-    def test_citekey_shows_one_item_in_full(self, corpus, capsys):
+    def test_citekey_shows_one_item_in_full(self, ledger_corpus, capsys):
         assert ledger_cli.main(["--citekey", "broken_1"]) == 0
         out = capsys.readouterr().out
         assert "broken_1" in out
         assert "cannot read" in out
 
-    def test_an_unknown_citekey_is_reported_not_silent(self, corpus, capsys):
+    def test_an_unknown_citekey_is_reported_not_silent(self, ledger_corpus, capsys):
         assert ledger_cli.main(["--citekey", "nope_2024"]) == 1
         assert "not in the ledger" in capsys.readouterr().out
 
-    def test_list_shows_every_item(self, corpus, capsys):
+    def test_list_shows_every_item(self, ledger_corpus, capsys):
         assert ledger_cli.main(["--list"]) == 0
         out = capsys.readouterr().out
         assert all(f"key_{i}" in out for i in range(4))
@@ -77,7 +71,7 @@ class TestStdlibOnly:
 
 
 class TestEdges:
-    def test_a_status_with_no_matches_says_so(self, corpus, capsys):
+    def test_a_status_with_no_matches_says_so(self, ledger_corpus, capsys):
         assert ledger_cli.main(["--status", "discovered_typo"]) == 0
         assert "No items with status" in capsys.readouterr().out
 
@@ -105,7 +99,7 @@ class TestEdges:
 
 
 class TestRenderText:
-    def test_the_summary_prints_only_the_statuses_it_holds(self, corpus):
+    def test_the_summary_prints_only_the_statuses_it_holds(self, ledger_corpus):
         text = ledger_cli.render_text(build_ledger())
         assert text == (
             f"Ledger: {config.LEDGER_PATH}   (5 item(s) from {config.BIB_FILE_PATH.name})\n\n"
@@ -118,13 +112,13 @@ class TestRenderText:
             "  See which: python -m chitragupta.corpus ledger --status parse_failed\n"
         )
 
-    def test_an_item_prints_only_its_filled_fields(self, corpus):
+    def test_an_item_prints_only_its_filled_fields(self, ledger_corpus):
         text = ledger_cli.render_text(build_ledger(citekey="broken_1"))
         assert text.startswith("  broken_1\n      status        parse_failed\n")
         assert "      parse_error   cannot read\n" in text
         assert "doi" not in text
 
-    def test_a_list_ends_with_its_count(self, corpus):
+    def test_a_list_ends_with_its_count(self, ledger_corpus):
         text = ledger_cli.render_text(build_ledger(status="parse_failed"))
         assert text.startswith("  broken_1\n")
         assert text.endswith("\n\n  1 item(s).\n")
@@ -153,7 +147,9 @@ class TestRenderText:
         ],
         ids=["summary", "item", "unknown-item", "list", "empty-list", "collections"],
     )
-    def test_each_view_renders_from_its_payload_alone(self, corpus, flags, tmp_path, monkeypatch):
+    def test_each_view_renders_from_its_payload_alone(
+        self, ledger_corpus, flags, tmp_path, monkeypatch
+    ):
         payload = build_ledger(**flags)
         assert_renders_from_its_payload(ledger_cli.render_text, payload, tmp_path, monkeypatch)
 
@@ -171,7 +167,7 @@ class TestRenderText:
 
 
 class TestRefusals:
-    def test_an_unknown_collection_exits_2_on_stderr(self, corpus, capsys):
+    def test_an_unknown_collection_exits_2_on_stderr(self, ledger_corpus, capsys):
         assert ledger_cli.main(["--collection", "nonexistent"]) == 2
         captured = capsys.readouterr()
         assert captured.out == ""
