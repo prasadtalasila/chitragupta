@@ -82,6 +82,7 @@ exclude_docs: |
   /bench/
   /content/
   /docker/
+  /frontend/
   /logs/
   /papers/
   /scripts/
