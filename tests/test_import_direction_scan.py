@@ -197,10 +197,16 @@ ALLOWLIST = {
     ),
     "tests/core imports cli": frozenset(
         {
+            "tests/core/draft/test_dossier_renames.py",
+            "tests/core/draft/test_draft_diff_slow.py",
             "tests/core/draft/test_draft_figures.py",
             "tests/core/draft/test_reference_cut.py",
+            "tests/core/draft/test_registry.py",
+            "tests/core/draft/test_render_output_index_terms.py",
             "tests/core/draft/test_retrieval.py",
             "tests/core/draft/test_retrieval_expansion.py",
+            "tests/core/draft/test_spec.py",
+            "tests/core/draft/test_unit.py",
             "tests/core/figure/test_figure_check.py",
             "tests/core/figure/test_figure_look.py",
             "tests/core/figure/test_figure_look_draft.py",
@@ -484,14 +490,14 @@ def test_a_file_is_classified_by_its_path():
 
 def test_a_relative_import_is_resolved_before_it_is_classified():
     tree = ast.parse("from . import _cli\nfrom ..webapp import app\nfrom .x import y\n")
-    names = [name for name, _ in imports(tree, "chitragupta/core/draft/dossier/model.py")]
+    names = [name for name, _ in imports(tree, "chitragupta/dossier/model.py")]
     assert names == [
-        "chitragupta.core.draft.dossier",
-        "chitragupta.core.draft.dossier._cli",
+        "chitragupta.dossier",
+        "chitragupta.dossier._cli",
         "chitragupta.webapp",
         "chitragupta.webapp.app",
-        "chitragupta.core.draft.dossier.x",
-        "chitragupta.core.draft.dossier.x.y",
+        "chitragupta.dossier.x",
+        "chitragupta.dossier.x.y",
     ]
 
 
@@ -512,7 +518,7 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("chitragupta.webapp._launch") == "webapp"
     assert target_layer("chitragupta.cli.draft") == "cli"
     assert target_layer("chitragupta.draft") == "cli"
-    assert target_layer("chitragupta.core.draft.draft_diff") == "core"
+    assert target_layer("chitragupta.draft_diff") == "core"
     assert target_layer("chitragupta.core.review.__main__") == "cli"
     assert target_layer("chitragupta.core.review") == "core"
     assert target_layer("chitragupta.review") == "cli"

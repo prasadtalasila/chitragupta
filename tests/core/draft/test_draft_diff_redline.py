@@ -10,7 +10,7 @@ from chitragupta.core.draft.draft_diff._views import VersionView
 from chitragupta.core.draft.render_output import MissingBinary
 from tests.conftest import REPO_ROOT
 
-FIXTURE = Path(__file__).parent / "fixtures" / "draft_diff" / "latexdiff-output.tex"
+FIXTURE = REPO_ROOT / "tests" / "fixtures" / "draft_diff" / "latexdiff-output.tex"
 
 
 def _view(ref, label="", date=""):

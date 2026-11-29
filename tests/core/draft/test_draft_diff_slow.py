@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta import config, draft, ledger, programs
 from chitragupta.core.draft.dossier import _versions, dossier_dir
-from tests.conftest import add_citable, content_draft
+from tests.conftest import REPO_ROOT, add_citable, content_draft
 
 _TOOLS = ("latexdiff", "lualatex", "bibtexu", "pandoc")
 
@@ -18,7 +18,7 @@ pytestmark = [
     ),
 ]
 
-_SAMPLE = Path(__file__).resolve().parents[1] / "docs" / "examples" / "sample-project"
+_SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 _SAMPLE_BIB = _SAMPLE / "papers" / "bibliography.bib"
 _KEYS = (
     "sample_dt_overview_2024",

@@ -2,7 +2,7 @@ from pathlib import Path
 
 from chitragupta.core import figure
 from chitragupta.core.draft.render_output import _figure_style
-from tests.conftest import MARKED_INPUT, MARKED_MD, TIKZ_FIGURE, figure_pair
+from tests.conftest import MARKED_INPUT, MARKED_MD, REPO_ROOT, TIKZ_FIGURE, figure_pair
 
 
 def draft(tmp_path, name, body):
@@ -75,7 +75,7 @@ class TestWarnings:
 
     def test_a_hand_edited_v2_block_still_warns(self, tmp_path):
         figure_pair(tmp_path)
-        v2 = Path(__file__).parent / "fixtures" / "figure" / "cg-figstyle-v2.tex"
+        v2 = REPO_ROOT / "tests" / "fixtures" / "figure" / "cg-figstyle-v2.tex"
         edited = v2.read_text(encoding="utf-8").replace("0.95pt", "0.9pt", 1)
         (tmp_path / "figures" / "fig1.tex").write_text(edited + TIKZ_FIGURE, encoding="utf-8")
         [line] = _figure_style.warnings(MARKED_MD, draft(tmp_path, "d.md", MARKED_MD))

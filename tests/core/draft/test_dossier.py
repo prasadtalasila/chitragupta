@@ -21,7 +21,12 @@ from chitragupta.core.draft.dossier import (
     _sections,
     _status,
 )
-from tests.conftest import WRITE_LOCK_HOLD, read_under_a_held_write_lock, retrieval_cost
+from tests.conftest import (
+    REPO_ROOT,
+    WRITE_LOCK_HOLD,
+    read_under_a_held_write_lock,
+    retrieval_cost,
+)
 
 
 @pytest.fixture
@@ -168,7 +173,7 @@ class TestSections:
         assert dossier.sections("just prose\nover two lines\n") == []
 
     def test_a_fence_heavy_tutorial_outlines_cleanly(self):
-        fixture = Path(__file__).parent / "fixtures" / "dossier" / "fence-heavy-tutorial.md"
+        fixture = REPO_ROOT / "tests" / "fixtures" / "dossier" / "fence-heavy-tutorial.md"
         titles = [s.title for s in dossier.sections(fixture.read_text(encoding="utf-8"))]
         assert titles == [
             "Build a Digital Twin for a Potted Plant",
