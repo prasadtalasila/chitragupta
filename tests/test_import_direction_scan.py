@@ -320,7 +320,11 @@ def _delegating_call(stmt):
         exc = stmt.exc
         if isinstance(exc, ast.Call) and getattr(exc.func, "id", None) == "SystemExit":
             value = exc.args[0] if len(exc.args) == 1 else None
-    return isinstance(value, ast.Call) and not value.args and not value.keywords
+    return (
+        isinstance(value, ast.Call)
+        and not value.args
+        and all(kw.arg and isinstance(kw.value, ast.Constant) for kw in value.keywords)
+    )
 
 
 def _main_guard(stmt):
@@ -639,6 +643,26 @@ def test_a_shim_doing_more_than_delegating_is_a_violation(as_shim):
     ):
         source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
         assert as_shim(source) == {"shim does more than delegate"}, body
+
+
+@pytest.mark.parametrize(
+    "call",
+    ["main(True)", "main(configure_logging=flag)", "main(**options)"],
+    ids=["positional", "non-constant-keyword", "double-star"],
+)
+def test_a_shim_forwarding_more_than_a_constant_keyword_is_a_violation(as_shim, call):
+    for body in (f"{call}\n", f"if __name__ == '__main__':\n    raise SystemExit({call})\n"):
+        source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
+        assert as_shim(source) == {"shim does more than delegate"}, body
+
+
+def test_a_shim_forwarding_a_constant_keyword_only_delegates(as_shim):
+    for body in (
+        "main(configure_logging=True)\n",
+        "if __name__ == '__main__':\n    raise SystemExit(main(configure_logging=True))\n",
+    ):
+        source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
+        assert as_shim(source) == set(), body
 
 
 def test_a_shim_that_only_delegates_is_not_a_violation(as_shim):
