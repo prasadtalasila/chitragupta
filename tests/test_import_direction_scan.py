@@ -183,6 +183,18 @@ ALLOWLIST = {
             "chitragupta/core/draft/unit/__init__.py",
         }
     ),
+    "core writes to a standard stream": frozenset(
+        {
+            "chitragupta/core/corpus/logging_setup.py",
+            "chitragupta/core/corpus/pdf_text/_annotate.py",
+            "chitragupta/core/draft/render_output/_gate.py",
+            "chitragupta/core/review/_emit.py",
+            "chitragupta/core/review/agenda/__init__.py",
+            "chitragupta/core/review/agenda/_accept.py",
+            "chitragupta/core/review/agenda/_refresh.py",
+            "chitragupta/core/review/verbatim_check/_scan_cmd.py",
+        }
+    ),
     "tests/core imports cli": frozenset(
         {
             "tests/core/corpus/test_bib_collections.py",
@@ -314,6 +326,54 @@ def _calls_sys_exit(tree, names):
     )
 
 
+_STREAMS = {"sys": ("stdout", "stderr", "__stdout__", "__stderr__")}
+_REDIRECTS = {"contextlib": ("redirect_stdout", "redirect_stderr")}
+
+
+def _print_file_nodes(tree):
+    return {
+        id(node)
+        for call in _called_print(tree)
+        for keyword in call.keywords
+        if keyword.arg == "file"
+        for node in ast.walk(keyword.value)
+    }
+
+
+def _called_print(tree):
+    return [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "print"
+    ]
+
+
+def _bound(tree, attributes):
+    return {
+        alias.asname or alias.name: attributes[alias.name]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+        if alias.name in attributes
+    }
+
+
+def _writes_a_standard_stream(tree, names):
+    attributes = {**_STREAMS, **_REDIRECTS}
+    if any(f"{module}.{attr}" in names for module, attrs in attributes.items() for attr in attrs):
+        return True
+    bound, exempt = _bound(tree, attributes), _print_file_nodes(tree)
+    return any(
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.attr in bound.get(node.value.id, ())
+        and id(node) not in exempt
+        for node in ast.walk(tree)
+    )
+
+
 def _delegating_call(stmt):
     value = stmt.value if isinstance(stmt, ast.Expr) else None
     if isinstance(stmt, ast.Raise):
@@ -357,6 +417,8 @@ def _core_violations(tree, layers, names):
         found.add("core calls print")
     if _calls_sys_exit(tree, names):
         found.add("core calls sys.exit")
+    if _writes_a_standard_stream(tree, names):
+        found.add("core writes to a standard stream")
     return found
 
 
@@ -436,7 +498,8 @@ def test_no_module_imports_across_a_layer_boundary_the_allowlist_does_not_hold()
         "Modules breaking an import-direction rule that ALLOWLIST does not hold:"
         + _report(new)
         + "\n\ncore/ imports neither argparse, the CLI nor the webapp and does not "
-        "print or exit; cli/ reaches chitragupta.webapp only inside a function; "
+        "print, exit or write a standard stream; cli/ reaches chitragupta.webapp only "
+        "inside a function; "
         "webapp/ imports nothing from the CLI. Move the code to the layer that "
         "owns it. The allowlist only shrinks: do not add to it. See "
         "docs/CODE-STANDARDS.md."
@@ -610,9 +673,50 @@ def test_core_calling_sys_exit_is_a_violation():
 
 
 def test_clean_core_is_not_a_violation():
-    source = (
-        "import sys\nfrom chitragupta import config\nfrom . import ledger\nsys.stdout.write('x')\n"
-    )
+    source = "import sys\nfrom chitragupta import config\nfrom . import ledger\nsys.argv[0]\n"
+    assert violations(source, CORE) == set()
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import sys\nsys.stdout.write('x')\n",
+        "import sys\nsys.stderr.flush()\n",
+        "import sys\ndef f(stream=sys.stderr):\n    return stream\n",
+        "import sys\nreport(stream=sys.stderr if as_json else sys.stdout)\n",
+        "import sys\nsys.stdout = wrapped\n",
+        "import sys\nsys.stdout, sys.stderr = a, b\n",
+        "import sys as _sys\n_sys.__stderr__.write('x')\n",
+        "from sys import stderr\n",
+        "import contextlib\nwith contextlib.redirect_stdout(buffer):\n    pass\n",
+        "from contextlib import redirect_stderr\n",
+        "import logging, sys\nlogging.StreamHandler(sys.stderr)\n",
+    ],
+    ids=[
+        "write",
+        "flush",
+        "default-argument",
+        "passed-as-a-stream",
+        "assigned",
+        "both-assigned",
+        "aliased-dunder",
+        "imported-by-name",
+        "redirected",
+        "redirect-imported",
+        "handed-to-logging",
+    ],
+)
+def test_core_writing_a_standard_stream_is_a_violation(source):
+    assert violations(source, CORE) == {"core writes to a standard stream"}
+
+
+def test_printing_to_a_standard_stream_is_the_print_rule_alone():
+    source = "import sys\nprint('x', file=sys.stderr)\nprint('y', file=stream or sys.stdout)\n"
+    assert violations(source, CORE) == {"core calls print"}
+
+
+def test_reading_stdin_or_another_objects_stdout_is_not_a_stream_write():
+    source = "import sys\nsys.stdin.read()\nproc.stdout.read()\nexc.stderr\n"
     assert violations(source, CORE) == set()
 
 
