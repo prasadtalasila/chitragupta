@@ -16,8 +16,8 @@ from subprocess import run as _run
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import programs
-from chitragupta._atomic_write import write_atomically
+from chitragupta.core import programs
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.config_path import OutsideContentDir
 from chitragupta.core.figure._look import DPI, Look, _png_size, look
 from chitragupta.core.draft.render_output._figure_anchor import pages

@@ -151,7 +151,7 @@ install_os_deps() {
     # `python3` only on POSIX), and on Debian and Ubuntu that name does
     # not exist outside an activated venv. A launcher that does not
     # resolve produces *nothing at all* -- no error, no log line, measured
-    # on 2026-08-15 and recorded in chitragupta/hook_launchers.py -- so the
+    # on 2026-08-15 and recorded in chitragupta/core/hook_launchers.py -- so the
     # citation gate stops running while settings.json still lists it and
     # every test still passes. Drafts then land ungated, which is the one
     # failure CLAUDE.md's binding rule exists to prevent.
@@ -181,7 +181,7 @@ install_os_deps() {
         fonts-noto-core fonts-noto-cjk fonts-dejavu-core fonts-unifont fontconfig \
         libgl1 "$glib_pkg"
     # texlive-luatex and the four font packages are a pdf render's engine
-    # and fonts (#996, chitragupta/pdf_fonts.py). `lualatex` itself comes
+    # and fonts (#996, chitragupta/core/pdf_fonts.py). `lualatex` itself comes
     # with texlive-binaries/texlive-latex-base above, but its font loader
     # (luaotfload) is texlive-luatex: without it the binary is on PATH and
     # every render fails on its first font, naming a font that is
@@ -397,7 +397,7 @@ install_vale() {
 }
 
 # STIX Two, the text and math font of a pdf render (#996,
-# chitragupta/pdf_fonts.py). Debian and Ubuntu ship it only inside
+# chitragupta/core/pdf_fonts.py). Debian and Ubuntu ship it only inside
 # texlive-fonts-extra (1.65 GiB installed), against 2.0 MiB for the five
 # files a render uses, so this fetches them from the STIX project's own
 # repository at a pinned tag, like Vale and actionlint above: verified
@@ -707,7 +707,7 @@ uv_sync() {
 # to find out. That asymmetry is why this report exists at all: it is the
 # half that reaches every host.
 #
-# The check is chitragupta/hook_launchers.py's own `faults()`, called rather
+# The check is chitragupta/core/hook_launchers.py's own `faults()`, called rather
 # than reimplemented in shell. It already answers both halves of the
 # question (is the name on PATH, and can that interpreter import the
 # package), it is standard-library-only and imports no other chitragupta
@@ -758,7 +758,7 @@ report_launcher_faults() {
     local probe='import sys
 from pathlib import Path
 
-from chitragupta import hook_launchers
+from chitragupta.core import hook_launchers
 
 sys.stdout.write("\n".join(hook_launchers.faults(Path(sys.argv[1]))))'
     if ! faults="$(cd "$REPO_ROOT" \

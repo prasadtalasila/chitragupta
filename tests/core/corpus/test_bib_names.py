@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.corpus import bib_names, bib_reader
-from chitragupta import references_ieee
+from chitragupta.core import references_ieee
 
 
 class TestSplitName:

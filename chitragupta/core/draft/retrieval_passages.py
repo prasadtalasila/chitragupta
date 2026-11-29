@@ -20,7 +20,8 @@ drops (docs/CONFIG.md). Stdlib only, no venv or model.
 
 from dataclasses import dataclass
 
-from chitragupta import collection_filter, config
+from chitragupta.core import collection_filter
+from chitragupta import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages, retrieval_passages_cache, retrieval_scoring
 from chitragupta.core.draft.retrieval import query_terms

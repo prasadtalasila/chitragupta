@@ -12,13 +12,14 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from chitragupta import config, ledger_paths, ledger_tables
+from chitragupta import config
+from chitragupta.core import ledger_paths, ledger_tables
 
 # Re-exported so `ledger.upsert_reference(...)` call sites keep working (#441).
 from chitragupta.core.corpus.ledger_upsert import upsert_reference  # noqa: F401  # pylint: disable=unused-import
 
 # Re-exported; stored paths are relative (#966).
-from chitragupta.ledger_paths import mark_parsed  # noqa: F401  # pylint: disable=unused-import
+from chitragupta.core.ledger_paths import mark_parsed  # noqa: F401  # pylint: disable=unused-import
 
 # Re-exported so `ledger.NoLedger` and the rest keep working (#1066).
 from chitragupta.core.corpus.ledger_refusals import (  # noqa: F401  # pylint: disable=unused-import
@@ -82,7 +83,7 @@ _MIGRATIONS: list[tuple[tuple[str | None, str], ...]] = [
     ),
     # version 5: chitragupta-importer's collection names and recorded
     # citekey renames, and version 4's `groups` paths cleared
-    # (chitragupta/ledger_tables.py).
+    # (chitragupta/core/ledger_tables.py).
     ledger_tables.MIGRATION,
 ]
 

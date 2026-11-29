@@ -8,7 +8,7 @@ these files; each pattern says what that costs.
 
 import re
 
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.review.figure_layout._scan import (
     NESTING,
     blank_groups,
@@ -21,7 +21,7 @@ from chitragupta.core.review.figure_layout._tips import house_styles, style_defi
 # docs/TIKZ-STYLE.md's conciseness rule; the report quotes it back.
 MAX_NODE_WORDS = 15
 
-# `strip_comments` is re-exported: its home is now `chitragupta/_tex_comments.py`
+# `strip_comments` is re-exported: its home is now `chitragupta/core/_tex_comments.py`
 # (#781, #1013), but readers of figure source look for it here.
 __all__ = [
     "MAX_NODE_WORDS",

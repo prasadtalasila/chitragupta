@@ -1,6 +1,6 @@
 """The one seam that reaches the optional NLI entailment model.
 
-Like chitragupta/overlap_chroma.py: everything else in claim support is
+Like chitragupta/core/overlap_chroma.py: everything else in claim support is
 stdlib-only, so only this module is probed for. `CrossEncoder` comes
 from the already-pinned sentence-transformers, so no new dependency.
 """
@@ -8,7 +8,8 @@ from the already-pinned sentence-transformers, so no new dependency.
 import math
 from typing import Any
 
-from chitragupta import config, install
+from chitragupta import config
+from chitragupta.core import install
 
 
 class EntailmentUnavailable(RuntimeError):

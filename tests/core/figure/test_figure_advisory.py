@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import page
+from chitragupta.core import page
 from chitragupta.core.figure import _advisory
 from chitragupta.core.figure._layout import RangeRow
 from chitragupta.core.figure._rules import RULES

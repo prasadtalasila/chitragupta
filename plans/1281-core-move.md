@@ -1565,3 +1565,126 @@ Lessons for S6a:
   and head (render's `--help` prints the CSL path under the checkout),
   run the base twice to find the noise, and compare the ledger and
   Chroma by content.
+
+### S6a, shared modules (7.3.9)
+
+Landed in ten commits: rule change 2 with its tests, the `s6a` table
+alone, the script's output alone (`core_move s6a: 62 moved, 249 files
+rewritten`, nothing refused once six `keep` decisions were added, a
+second run `0 moved, 0 files rewritten`, `--verify` on that commit `242
+equal, 0 differ`), the shims, alias and hand repairs, the skill and
+plugin paths, a lint repair, the docs sweep, the bump, a docstring
+pylint asked for, and this outcome. Differences, each the smallest change that worked:
+
+- **37 modules, not 37 plus three.** Section C's "37 shared modules plus
+  `doctor.py`, `init.py`, `install.py`" counts the three twice: section
+  A's 41 `core/` entries less the four `config*.py` are 37, the three
+  included. `logging_setup.py` went to `core/corpus/` in S5.
+- **25 tests moved, not about 29.** 24 to `tests/core/` (every test whose
+  subject is one of the 37, `test_citekey_path` and
+  `test_developer_skills` among them) and `test_draft_entrypoint` to
+  `tests/cli/draft/`, beside `test_corpus_entrypoint`.
+  `test_packaging_command_table` and `test_install_remedies` read a
+  table or scan text and stay (Q7). The two on `"tests/core imports
+  cli"` are exactly section D's two, `test_ledger_tables` and
+  `test_page`.
+- **`SHIM_TARGETS` as written**, plus `misplaced_shim_targets()`, which
+  reports any target outside `core/` (CLI, dispatcher or webapp), and a
+  check that every listed shim is in `SHIMS`. Each new test was shown
+  red on a weakened rule: the merged shim rule, a target that admits any
+  core module, a target that serves every shim, a table check that
+  looks only for `cli`, and none at all.
+- **`chitragupta.install` is an entry point** in `core_move.toml` and in
+  the `python -m` guard's public set, since Q3's shim makes it one.
+  `COMMANDS` in `__main__.py` names the three `core/` modules, as it
+  does `core.figure.__main__` (`keep` plus a hand edit).
+- **The hook keeps the top-level name.** Section B said
+  `session_start_hook.py` should name the new path; the script did, and
+  S4a's `test_skill_module_names` then flagged `chitragupta.core` in
+  hook text. The hook imports `launcher_configs` through the alias,
+  which is what the alias is for. The installer probe and the CI
+  launcher step name `chitragupta.core.hook_launchers`.
+- **The alias needed two test repairs.** `plant_package(checkout=True)`
+  replaces the real `__init__.py`, so a planted package had no alias;
+  it now appends the real file. `test_hook_modules` deleted the
+  submodule attributes from `chitragupta`, which the alias never sets;
+  it now deletes them from `chitragupta.core`. pylint requires a
+  docstring once `__init__.py` is not empty, so the alias's reason is
+  the docstring.
+- **The S1 guard covers more than config.** `test_package_paths`
+  already probed `init.SOURCE_ROOT`, `install.SCRIPT` and
+  `hook_launchers`' fallback; with `Path(__file__)` put back in all
+  three, all three fields failed, from the checkout and from the wheel.
+- **Kept old bytes:** `verbatim_check/_exact.py`'s `--min-run` refusal
+  still says `chitragupta.overlap_index.DEFAULT_N`. Every other changed
+  string under `chitragupta/` is a docstring nothing prints;
+  `prog_for`, the lock files, the logger names and `_atomic_write`'s
+  temp names hold no module path. `assets/latex/chitragupta-lualatex.tex`
+  still names `chitragupta/pdf_fonts.py`: render copies that header
+  into its output.
+- **Other hand reverts and repairs:** `bench_skill_harnesses`' `--source`
+  check stays on `chitragupta/init.py`, which every checkout holds; the
+  help-index guard's allowed set gains `chitragupta.core`, without which
+  its `core.progname` allowance could never pass; three tests lost an
+  unused `Path` import to the anchor.
+- **Paths the script does not reach:** `.gitignore`, the read-fence Lua
+  comment, the OpenCode plugin's `gate.js`, the bare basenames in
+  `docs/TECHNICAL-DEBT.md` (two line numbers moved by the added
+  imports), and skill text: `chitragupta/developer_skills.py` in
+  demo-recorder's and skill-bench's SKILL.md (three copies each) and
+  `chitragupta/page.py` in book-assembler's `latex-conventions.md`.
+- **`hook_launchers` and `launcher_configs` write nothing**; they read
+  launcher configs. The scaffold comparison covers the configs `init`
+  writes and `launcher_configs.faults()` over each scaffold.
+
+Proof, on 62365da13 and the branch head: all 11,070 test IDs still
+exist once the 25 renamed files are mapped (544 IDs), less
+`test_every_s5_move_has_landed`, now `..._s6a_...`; five ratchet tests,
+three alias tests and the `install` entry-point case are new. 11,061
+passed and 9 skipped before, 11,070 and 9 after; coverage 100% line and
+branch on both. 189 invocations (S5's 162 plus `install` and each of
+its six stages' `--help`, three refused stages, two usage errors,
+`doctor` and an `init` usage error, by both forms) were byte-identical
+from one fixed path, and again from one fixed install dir of each
+wheel. `chitragupta init` (default, `--agent codex`, `opencode`, all
+three, `--dry-run` twice, a second run and `--force`, by both forms,
+from a checkout and an installed wheel) printed the same and wrote
+trees that differ only in the 24 shipped files this PR edits; with the
+base tree and the head's `chitragupta/` the 16 runs are byte-identical.
+The session-start hook from v7.3.0 and from 62365da13 ran against the
+head package in a scaffolded project and in a checkout with no import
+error and the same output as against the base, a planted dead launcher
+included. The installer's `report_launcher_faults` (both forms) and
+CI's launcher step (both forms, system `python3`) ran against the
+head. `release.py` built 1,235 entries from 1,232: the same files
+renamed, plus the three shims, developer-only skills still out. A
+no-op `corpus sync`, `ledger`, two `draft gate` runs, `review uncited`
+(text and `--json`), `figure check` and `doctor`, by both forms, left
+the same outputs, project tree, ledger rows and lock with three kinds
+of noise normalised, each shown to differ between two base runs; the
+report's version line is the one difference after the bump. The wheel
+went from 1,196 to 1,199 entries, the shims. Every allowlist rule kept
+its count (74, 29, 29, 2); `LEGACY_CLI` kept 19; `SHIMS` went from 3 to
+6; `SHIM_TARGETS` is new with 3; `"tests/core imports cli"` went from
+27 to 29. At the head `--verify` reports 23 differ and 1 added, exactly
+the hand edits.
+
+Lessons for S6b:
+
+- `config` is imported inside strings far more than any S6a module:
+  `python -c` probes in tests, hooks and docs. The text pass sees only
+  dotted names, so `from chitragupta import config, x` inside a string
+  is missed; scan string constants with `ast` before the run.
+- `config.py:345-346`'s `"chitragupta.config_enrich"` reload is silent
+  if missed: plant a stale value and show the reload still happens.
+- Anchor `PACKAGE_ROOT` on `chitragupta.__file__` as `init.py` and
+  `install.py` now do; `test_package_paths` bites on all of them.
+- A hook or skill must never name `chitragupta.core.*`; if one needs a
+  moved module, extend the alias in `__init__.py`, not the hook.
+- Prove `init` by swapping only `chitragupta/` into the base tree: the
+  docs sweep changes the scaffold's copied text, which says nothing
+  about the code.
+- Install each wheel into one fixed directory, with a `config.toml`
+  beside it, before comparing; otherwise tracebacks carry the path.
+- `test_top_level.py` should list the six shims (`review`, `enrich`,
+  `figure`, `doctor`, `init`, `install`).

@@ -448,15 +448,17 @@ class TestFormat:
 
 
 class TestTheRealMapping:
-    def test_every_s5_move_has_landed(self):
-        moves, plan, skip = core_move.load_slice("s5")
-        assert len(moves) == 80
-        left = [old for old, _ in moves if (REPO_ROOT / old).is_file()]
-        assert left + [old for old, _ in moves if (REPO_ROOT / old / "__init__.py").exists()] == []
+    def test_every_s6a_move_has_landed(self):
+        moves, plan, skip = core_move.load_slice("s6a")
+        assert len(moves) == 62
+        shims = {"chitragupta/doctor.py", "chitragupta/init.py", "chitragupta/install.py"}
+        assert [old for old, _ in moves if (REPO_ROOT / old).is_file() and old not in shims] == []
         assert [new for _, new in moves if not (REPO_ROOT / new).exists()] == []
-        assert plan.modules["chitragupta.enrich"] == "chitragupta.core.corpus.enrich"
-        assert plan.modules["chitragupta.ledger"] == "chitragupta.core.corpus.ledger"
-        assert plan.modules["tests.test_sync"] == "tests.cli.corpus.test_sync"
-        assert "chitragupta.bib_latex_table" not in plan.modules
+        assert plan.modules["chitragupta.doctor"] == "chitragupta.core.doctor"
+        assert plan.modules["chitragupta.hook_launchers"] == "chitragupta.core.hook_launchers"
+        assert (
+            plan.modules["tests.test_draft_entrypoint"] == "tests.cli.draft.test_draft_entrypoint"
+        )
+        assert "chitragupta.install" in plan.entry_points
         assert "plans/" in skip
         assert "docs/examples/sample-project/content/" in skip

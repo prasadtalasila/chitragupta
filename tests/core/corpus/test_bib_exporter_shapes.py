@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_reader, ledger
-from chitragupta import ledger_paths
+from chitragupta.core import ledger_paths
 from tests.conftest import REPO_ROOT
 
 ROOT = REPO_ROOT

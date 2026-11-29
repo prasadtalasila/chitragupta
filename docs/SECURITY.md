@@ -88,7 +88,7 @@ not generate, rename, or fetch citekeys.
 Before sync creates derived filenames, `chitragupta/core/corpus/bib_reader.py`
 rejects citekeys unsafe for filesystem use. An unsafe entry is skipped
 with a warning rather than silently rewritten. The same validator
-(`chitragupta/citekey_safety.py`) also guards the review layer's reads:
+(`chitragupta/core/citekey_safety.py`) also guards the review layer's reads:
 citekeys there are extracted from a draft, not the bib file, so a draft
 citing `\citep{../../secret}` must resolve, and does resolve, to no
 source text rather than to a file outside the content tree. Every
@@ -166,7 +166,7 @@ dangerous content interpreted by the toolchain. The PDF and rendering
 sections of [CLI.md](CLI.md) identify which commands require local tools.
 
 Every program that `chitragupta/` and `.claude/hooks/` launch is run by
-absolute path, resolved by `chitragupta/programs.py` from the absolute
+absolute path, resolved by `chitragupta/core/programs.py` from the absolute
 entries of `PATH` and nothing else. OpenCode's adapter,
 `.opencode/chitragupta/gate.js`, applies the same rule in Node before it
 spawns `python`. A bare name handed to
@@ -193,7 +193,7 @@ a string literal.
 Every TeX engine this codebase starts (LuaLaTeX, for a `pdf` render
 through Pandoc and for the figure-layout aid's probe) runs with
 `-no-shell-escape` and behind a read fence, both set in one place,
-`chitragupta/tex_engine.py`. The first turns off `\write18` entirely,
+`chitragupta/core/tex_engine.py`. The first turns off `\write18` entirely,
 including TeX Live's default restricted allow-list. The second is a
 LuaTeX `find_read_file` callback, `assets/latex/chitragupta-read-fence.lua`,
 loaded with `--lua`: after the main file, TeX may not `\input` or

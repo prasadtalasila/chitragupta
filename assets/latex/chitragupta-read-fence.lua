@@ -1,5 +1,5 @@
 -- chitragupta's TeX read fence (#823, #1037). Loaded with `--lua=` by
--- chitragupta/tex_engine.py into every TeX engine this codebase starts on
+-- chitragupta/core/tex_engine.py into every TeX engine this codebase starts on
 -- draft text: the pdf render and the figure-layout probe.
 --
 -- A draft, a figure file or a collaborator's .bib must not make TeX read

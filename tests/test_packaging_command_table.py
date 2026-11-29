@@ -161,7 +161,7 @@ class TestInstall:
         _documented("os-deps", "gpu-torch")
 
     def test_the_refused_stages_are_real_choices_not_invented(self):
-        import chitragupta.install as install
+        import chitragupta.core.install as install
 
         assert _choices(_help("install")) == {
             "os-deps",

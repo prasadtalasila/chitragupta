@@ -24,7 +24,17 @@ NOT_COMMANDS = {
 
 PUBLIC = {
     f"chitragupta.{layer}"
-    for layer in ("corpus", "draft", "review", "enrich", "figure", "sync", "doctor", "init")
+    for layer in (
+        "corpus",
+        "draft",
+        "review",
+        "enrich",
+        "figure",
+        "sync",
+        "doctor",
+        "init",
+        "install",
+    )
 }
 
 EXIT_CODES = {"chitragupta.sync": 64}

@@ -169,7 +169,7 @@ def test_no_launch_in_the_package_or_the_hooks_takes_a_bare_name():
         for line, why in bare_launches(path.read_text(encoding="utf-8"))
     ]
     assert not offenders, (
-        "resolve the program with chitragupta.programs.resolve_program or "
+        "resolve the program with chitragupta.core.programs.resolve_program or "
         "require_program (or use sys.executable), so a binary planted in "
         "cwd is never what runs:\n  " + "\n  ".join(offenders)
     )

@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, page, pdf_fonts
+from chitragupta import config
+from chitragupta.core import page, pdf_fonts
 from chitragupta.core.figure import _look
 from chitragupta.core.figure import __main__ as cli
 from chitragupta.core.draft.render_output._errors import MissingBinary

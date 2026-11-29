@@ -4,7 +4,8 @@ Its own module so every other module here can raise them without
 importing the package root, which imports everything else.
 """
 
-from chitragupta import config, programs
+from chitragupta import config
+from chitragupta.core import programs
 
 
 class MissingBinary(RuntimeError):

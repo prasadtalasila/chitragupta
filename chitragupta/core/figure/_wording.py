@@ -19,7 +19,7 @@ one phrase. A formula counts as one word; `\\texttt{}` is left as written.
 import re
 from dataclasses import dataclass
 
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.figure._focal import declaration
 from chitragupta.core.figure._rules import Finding
 from chitragupta.core.review.figure_layout._scan import path_spans

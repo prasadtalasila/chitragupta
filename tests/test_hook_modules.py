@@ -370,13 +370,13 @@ class TestModuleImportFailsCleanly:
         assert preflight.launcher_configs is None
 
     def test_a_different_missing_module_still_crashes(self, monkeypatch):
-        import chitragupta  # pylint: disable=import-outside-toplevel
+        import chitragupta.core  # pylint: disable=import-outside-toplevel
 
-        monkeypatch.setitem(sys.modules, "chitragupta.hook_launchers", None)
-        monkeypatch.delitem(sys.modules, "chitragupta.launcher_configs", raising=False)
-        monkeypatch.delattr(chitragupta, "launcher_configs", raising=False)
-        monkeypatch.delattr(chitragupta, "hook_launchers", raising=False)
-        with pytest.raises(ModuleNotFoundError, match="chitragupta.hook_launchers"):
+        monkeypatch.setitem(sys.modules, "chitragupta.core.hook_launchers", None)
+        monkeypatch.delitem(sys.modules, "chitragupta.core.launcher_configs", raising=False)
+        monkeypatch.delattr(chitragupta.core, "launcher_configs", raising=False)
+        monkeypatch.delattr(chitragupta.core, "hook_launchers", raising=False)
+        with pytest.raises(ModuleNotFoundError, match="chitragupta.core.hook_launchers"):
             load_hook("session_start_hook")
 
 

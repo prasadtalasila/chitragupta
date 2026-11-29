@@ -16,7 +16,7 @@ cannot silence the next paragraph. Only findings wholly inside one drop.
 
 import re
 
-from chitragupta import quote_spans
+from chitragupta.core import quote_spans
 
 # LaTeX's own quotation marks, which the verbatim scan does not read: an
 # apostrophe inside ("it's") does not close it, and a blank line does.

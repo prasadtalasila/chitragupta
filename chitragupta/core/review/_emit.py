@@ -13,7 +13,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta import install
+from chitragupta.core import install
 from chitragupta.core import review
 
 # Every aid's --formats help, written once: ten copies went on naming

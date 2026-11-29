@@ -14,7 +14,7 @@ hyphenates them fine, and every candidate had no better word.
 import re
 from pathlib import Path
 
-from chitragupta import _code_regions, references_section
+from chitragupta.core import _code_regions, references_section
 from chitragupta.core.draft import citation_gate, style_elements
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._tables import line_of

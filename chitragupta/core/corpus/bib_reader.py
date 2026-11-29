@@ -13,10 +13,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_names, bib_parse, bib_tables
-from chitragupta import config, ledger_paths
+from chitragupta import config
+from chitragupta.core import ledger_paths
 
 # Re-exported: callers and tests ask the bib reader whether a citekey is usable.
-from chitragupta.citekey_safety import citekey_problem  # noqa: F401  # pylint: disable=unused-import
+from chitragupta.core.citekey_safety import citekey_problem  # noqa: F401  # pylint: disable=unused-import
 
 # Reference.pdf_resolution values: *why* a PDF did or did not resolve, so
 # an HTML-only item and a PDF that has since moved (silent data loss) are
@@ -193,7 +194,7 @@ def _clean_title(title: str) -> str:
 
 # A citekey is a filename stem (`content/parsed/<citekey>.txt` and
 # others), never rewritten downstream. Its validator lives in
-# `chitragupta/citekey_safety.py` (#638) so the review layer can use it
+# `chitragupta/core/citekey_safety.py` (#638) so the review layer can use it
 # without bibtexparser; re-exported above.
 
 

@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import references_section, sentences
+from chitragupta.core import references_section, sentences
 from chitragupta.core.review import _blocks
 
 # A bibliography heading, matched on the title `_blocks` already strips.
@@ -156,7 +156,7 @@ def _without_markers(start: int, raw_block: list[str]) -> tuple[int, list[str]]:
 def claim_sentences(text: str) -> list[Sentence]:
     """Every sentence of `text` that carries a claim, in document order.
 
-    The split is `chitragupta/sentences.py`'s, shared with the overlap scan
+    The split is `chitragupta/core/sentences.py`'s, shared with the overlap scan
     and `citation_provenance`. Blocks are `claim_blocks`, so a row or list
     item is its own claim.
     """

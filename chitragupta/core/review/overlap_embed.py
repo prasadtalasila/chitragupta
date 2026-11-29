@@ -21,7 +21,7 @@ unbuilt tier and a clean one would otherwise look identical.
 from dataclasses import dataclass
 
 from chitragupta.core.review import overlap_align, overlap_segments
-from chitragupta import overlap_chroma
+from chitragupta.core import overlap_chroma
 
 # Re-exported so existing `overlap_embed.Scope` callers keep resolving.
 from chitragupta.core.review.overlap_embed_scope import Scope, open_scope, unavailable_reason

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import review
-from chitragupta import tex_engine
+from chitragupta.core import tex_engine
 from chitragupta.core.review import figure_layout
 from chitragupta.core.review.figure_layout import _probe
 from tests.conftest import needs_tikz

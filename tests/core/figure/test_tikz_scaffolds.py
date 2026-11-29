@@ -10,7 +10,7 @@ import pytest
 
 from chitragupta.core.figure._advisory import slack
 from chitragupta.core.figure._check import check
-from chitragupta.page import ARTICLE
+from chitragupta.core.page import ARTICLE
 from chitragupta.core.figure._layout import LAYOUT_DIR, RangeRow, declared_layout, range_rows
 from chitragupta.core.figure._twin import agree
 from chitragupta.core.review import figure_layout

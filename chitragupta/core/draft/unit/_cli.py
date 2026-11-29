@@ -11,7 +11,7 @@ from pathlib import Path
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import spec
-from chitragupta.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
 from chitragupta.core.draft.spec._align import align
@@ -28,7 +28,7 @@ from chitragupta.core.draft.unit import (
     state,
 )
 from chitragupta.help_format import ClickParser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 _BOOK_HELP = "The book's directory under content/drafts/"
 

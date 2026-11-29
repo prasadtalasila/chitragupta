@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta import page
+from chitragupta.core import page
 from chitragupta.core.figure import _check
 from chitragupta.core.review.figure_layout import edge_list
 from chitragupta.core.review.figure_layout._probe import node_names

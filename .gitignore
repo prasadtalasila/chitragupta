@@ -25,7 +25,7 @@ content/rendered/*
 !content/rendered/digital-twins-for-software-engineers/
 
 # ...with one carve-out from those exceptions: an evidence sidecar
-# (chitragupta/evidence_appendix.py) is never tracked, in the example
+# (chitragupta/core/evidence_appendix.py) is never tracked, in the example
 # topic or anywhere else. It exists to carry verbatim quoted spans from
 # the sources a draft cites, which is exactly why content/dossiers/ is
 # ignored above -- and the two directories re-included here are the only

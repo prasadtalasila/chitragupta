@@ -10,8 +10,8 @@ import json
 from pathlib import Path
 
 from chitragupta import config
-from chitragupta._atomic_write import write_atomically
-from chitragupta.citekey_safety import citekey_path
+from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.citekey_safety import citekey_path
 
 
 def sidecar_path(citekey: str) -> Path:

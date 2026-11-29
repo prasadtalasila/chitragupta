@@ -22,7 +22,7 @@ from chitragupta.core.corpus.discover import (
     _walk,
 )
 from chitragupta.core.corpus.discover._views import emit as _emit, hops_view, own_view
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
 DESCRIPTION = (

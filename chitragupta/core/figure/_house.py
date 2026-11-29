@@ -18,7 +18,7 @@ rules cannot; a line's name there is a best guess.
 
 import re
 
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE, _START_RE
 from chitragupta.core.figure._colour import RGB, WHITE, hex_code, mix
 from chitragupta.core.figure._connector_check import NO_DRAWN

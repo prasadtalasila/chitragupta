@@ -68,7 +68,7 @@ read too tight for a book meant to be printed -- 80pt is that doubled,
 and is the number to keep unless someone measures a better one. It
 leaves a text block of 437.5pt by 685pt, narrower than a survey's 453pt,
 and `figure check` measures every figure under the book's drafts
-directory against it. `chitragupta/page.py` records that page, and a test
+directory against it. `chitragupta/core/page.py` records that page, and a test
 fails if these two skeleton lines and that record part, so change both
 together.
 

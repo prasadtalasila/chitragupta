@@ -217,7 +217,8 @@ chitragupta/                      the corpus and drafting layers (sync needs bib
                           citation_gate/references need nothing)
   __main__.py               the `chitragupta`/`cg` console script: dispatches corpus, draft, review,
                           enrich, init, doctor, install and figure
-  init.py, doctor.py, install.py  the package-level commands (docs/PACKAGING.md)
+  init.py, doctor.py, install.py  shims for the package-level commands, whose code is
+                          core/init.py, core/doctor.py and core/install.py (docs/PACKAGING.md)
   figure/                   `chitragupta figure sync|check|new|look`, the figure-drawer toolkit
                           (docs/figure-checks/README.md)
   discover/                 `corpus discover`: the topic-graph walks, the HTML page and the offline app

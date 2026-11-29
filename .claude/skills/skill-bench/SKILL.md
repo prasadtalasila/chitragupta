@@ -12,7 +12,7 @@ A developer tool. You are changing or exercising this repository, so
 `DEVELOPER-AGENTS.md` governs the session, not `AGENTS.md`. Paths in
 this skill are from the project root. The `audience: developer` line
 above keeps this skill and its `scripts/` out of every distribution
-(see `chitragupta/developer_skills.py`). Keep that line.
+(see `chitragupta/core/developer_skills.py`). Keep that line.
 
 The bench is `bench/bench_skill_harnesses.py`; `bench/README.md` says
 what it runs and `docs/HARNESS.md` ("Measuring a skill change") says how

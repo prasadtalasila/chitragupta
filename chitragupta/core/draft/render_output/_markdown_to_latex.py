@@ -6,7 +6,8 @@ entries (#1168).
 
 import subprocess
 
-from chitragupta import config, programs
+from chitragupta import config
+from chitragupta.core import programs
 from chitragupta.core.draft.render_output._errors import ConversionError, _require
 
 # A raw LaTeX block, not a paragraph: a text starting `: ` would turn a separator

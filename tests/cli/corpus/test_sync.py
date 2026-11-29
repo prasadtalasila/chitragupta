@@ -14,7 +14,8 @@ from chitragupta.core.corpus import (
     sync_pool,
     sync_residue,
 )
-from chitragupta import config, runlock, sync
+from chitragupta import config, sync
+from chitragupta.core import runlock
 from chitragupta.core.draft import passages
 from tests.conftest import make_reference, run_python
 

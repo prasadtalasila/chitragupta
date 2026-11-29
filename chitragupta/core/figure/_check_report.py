@@ -11,7 +11,7 @@ out of anything something could drive to zero.
 from chitragupta.core.figure._allow import Allow
 from chitragupta.core.figure._check import FIGURE, CheckResult
 from chitragupta.core.figure._rules import RULES, Finding
-from chitragupta.page import Page
+from chitragupta.core.page import Page
 from chitragupta.core.review.figure_layout import EMPTINESS_LABEL
 
 

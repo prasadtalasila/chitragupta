@@ -6,7 +6,7 @@ what `citation_provenance.claims()` quotes and scores, and so what
 import re
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import sentences
+from chitragupta.core import sentences
 
 
 # Parenthetical markup, outside the sentence's grammar, so simply deleted.
@@ -25,7 +25,7 @@ _NARRATIVE_CITE = re.compile(r"\\citet\{[^}]*\}")
 def sentence_around(text: str, citekey: str) -> str:
     """The sentence within `text` containing `citekey`, markup stripped.
 
-    The split is `chitragupta/sentences.py`'s, shared with
+    The split is `chitragupta/core/sentences.py`'s, shared with
     `overlap_embed.py`. Membership uses `citation_gate`'s extractor, not a
     substring test, which would also match a suffixed sibling `{citekey}a`.
     """

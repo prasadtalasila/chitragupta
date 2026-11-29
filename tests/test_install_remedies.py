@@ -2,7 +2,7 @@ import ast
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent.parent / "chitragupta"
-EXEMPT = {PACKAGE / "install.py"}
+EXEMPT = {PACKAGE / "core" / "install.py"}
 
 
 def _docstrings(tree):

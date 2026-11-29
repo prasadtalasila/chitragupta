@@ -1865,7 +1865,7 @@ prose document ships: `docs/`, `README.md`, `SOUL.md`, `AGENTS.md`,
 ## ⏰ Running sync on a schedule
 
 `python -m chitragupta.corpus sync` is deterministic, idempotent, and
-takes its own write lock (`chitragupta.runlock`), so it is safe to run
+takes its own write lock (`chitragupta.core.runlock`), so it is safe to run
 unattended. An unattended caller branches on exit codes and checks
 `logs/pipeline.log` afterwards (rotated; see `[logging]` in
 `config.toml.example`).

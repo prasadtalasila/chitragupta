@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.page import ARTICLE
+from chitragupta.core.page import ARTICLE
 from chitragupta.core.figure import _check
 from chitragupta.core.figure._rules import RULES
 from tests.conftest import needs_tikz

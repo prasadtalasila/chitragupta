@@ -70,7 +70,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, references_section  # noqa: E402
+from chitragupta import config  # noqa: E402
+from chitragupta.core import references_section  # noqa: E402
 
 # Below the report-bucket boundary a run is not "long" in any sense the
 # project already uses, and no candidate gate threshold sits there -- so
