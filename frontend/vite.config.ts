@@ -2,12 +2,28 @@ import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
+import license from "rollup-plugin-license";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   // Relative, so the built page works wherever the server mounts it.
   base: "./",
-  plugins: [vue(), tailwindcss()],
+  plugins: [
+    vue(),
+    tailwindcss(),
+    license({
+      thirdParty: {
+        allow: {
+          test: "(MIT OR ISC OR BSD-2-Clause OR BSD-3-Clause OR Apache-2.0)",
+          failOnUnlicensed: true,
+          failOnViolation: true,
+        },
+        output: fileURLToPath(
+          new URL("../assets/webapp/app/THIRD-PARTY-LICENSES.txt", import.meta.url),
+        ),
+      },
+    }),
+  ],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
