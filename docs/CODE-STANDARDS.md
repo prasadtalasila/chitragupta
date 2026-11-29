@@ -218,7 +218,7 @@ unused is yours to remove.
 Two rules. Both are enforced by `tests/test_code_standards_scan.py`,
 which rides the existing `pytest --cov` run rather than adding a second
 quality gate to keep in sync, the same idiom as
-`tests/test_command_depth_scan.py`, `tests/test_cli_help_is_short.py` and
+`tests/test_command_depth_scan.py`, `tests/cli/test_cli_help_is_short.py` and
 `tests/test_removed_command_scan.py`.
 
 | | Rule | Scope | Counted as |

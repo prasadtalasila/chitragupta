@@ -21,7 +21,7 @@ from pathlib import Path
 import chitragupta
 from chitragupta.core.developer_skills import developer_skills, is_developer_only
 from chitragupta.core.progname import prog_for
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 # Not imported from chitragupta.core.config: it raises without a `config.toml`,
 # which is exactly the state `init` exists to fix.
@@ -101,7 +101,7 @@ TOP_LEVEL = frozenset(
     | {"papers", "content"}
 )
 
-# Not `description=__doc__` (#152, tests/test_cli_help_is_short.py): the
+# Not `description=__doc__` (#152, tests/cli/test_cli_help_is_short.py): the
 # docstring is design commentary and would bury the flags.
 DESCRIPTION = (
     "Scaffold a project directory -- config.toml, .claude/, "

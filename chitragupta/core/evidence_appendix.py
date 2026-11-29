@@ -30,7 +30,7 @@ from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft.dossier import citekeys_by_section, dossier_dir
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._evidence_check import quotes
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 # Where a cited key that `sections.md` files nowhere is collected: named,

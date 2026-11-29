@@ -14,8 +14,8 @@ PROBE = (
 LOADED_BY_HELP = {
     "chitragupta",
     "chitragupta.__main__",
-    "chitragupta.command_help",
-    "chitragupta.help_format",
+    "chitragupta.cli.command_help",
+    "chitragupta.cli.help_format",
     "chitragupta.core",
     "chitragupta.core.progname",
     "chitragupta.core.version",

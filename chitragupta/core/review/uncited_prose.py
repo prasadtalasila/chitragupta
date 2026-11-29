@@ -30,7 +30,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review import _claims, _uncited_render, _units
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 
 @dataclass

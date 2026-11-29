@@ -24,7 +24,7 @@ from chitragupta.core.draft.dossier._prune import _cmd_prune
 from chitragupta.core.draft.dossier._renames import _cmd_apply_renames
 from chitragupta.core.draft.dossier._status import _cmd_status
 from chitragupta.core.draft.dossier._versions import VersionError, _cmd_snapshot, _cmd_versions
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 _DRAFT_PATH_HELP = "Path to the draft under content/drafts/"

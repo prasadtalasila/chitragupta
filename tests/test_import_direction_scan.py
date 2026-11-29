@@ -11,9 +11,9 @@ WEB_DEPENDENCIES = ("fastapi", "starlette", "uvicorn")
 
 LEGACY_CLI = frozenset(
     {
-        "chitragupta/__main__.py",
-        "chitragupta/command_help.py",
-        "chitragupta/help_format.py",
+        "chitragupta/cli/main.py",
+        "chitragupta/cli/command_help.py",
+        "chitragupta/cli/help_format.py",
     }
 )
 

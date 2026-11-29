@@ -35,7 +35,7 @@ from chitragupta.core.review import _emit
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
 from chitragupta.core.review import citation_provenance
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 
 @dataclass

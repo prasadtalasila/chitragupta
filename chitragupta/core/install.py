@@ -23,7 +23,7 @@ from pathlib import Path
 import chitragupta
 from chitragupta.core import programs
 from chitragupta.core.progname import prog_for
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 # Not imported from chitragupta.core.config, as in init.py: config raises

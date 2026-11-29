@@ -158,7 +158,7 @@ class TestHelpIsOneCommandPerLine:
         assert not row.endswith("...")
 
     def test_verbs_and_help_index_agree(self):
-        from chitragupta import command_help
+        from chitragupta.cli import command_help
 
         assert {verb: text for verb, (_, text) in entrypoint.VERBS.items()} == (
             command_help.verbs("draft")
@@ -179,7 +179,7 @@ def test_gate_adds_only_the_stdlib_help_modules():
         "try:\n    runpy.run_module('chitragupta.draft', run_name='__main__')\n"
         "except SystemExit:\n    pass\n"
         f"{_THIRD_PARTY}\n"
-        "print('chitragupta.help_format' in sys.modules)",
+        "print('chitragupta.cli.help_format' in sys.modules)",
     )
     baseline = run_python("-c", f"import sys\n{_THIRD_PARTY}")
     *_, third_party, loaded_help = gate.stdout.splitlines()

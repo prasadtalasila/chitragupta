@@ -19,7 +19,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.progname import prog_for
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 # Names the stage: a full `python -m chitragupta.enrich` is a much longer
 # answer to "why can't I see the figures".

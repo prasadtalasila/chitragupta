@@ -391,7 +391,7 @@ the spelling that sits in a crontab: it prints
 `tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
 pin the rule in code and prose.
 
-Every `--help` uses `ClickParser` from `chitragupta/help_format.py`:
+Every `--help` uses `ClickParser` from `chitragupta/cli/help_format.py`:
 argparse laid out the way click prints it, with no new dependency.
 
 ## 🪜 Ladders and tiers

@@ -30,7 +30,7 @@ from chitragupta.core.corpus import (
 )
 from chitragupta.core import config
 from chitragupta.core import runlock
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 # A fixed name, not __name__: it is the string in every logs/pipeline.log

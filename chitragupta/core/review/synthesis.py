@@ -26,7 +26,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review import _synthesis_render, _units
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 # Which section runs get their own line (every run is reported); not
 # tunable: `textbook-chapter-writer` step 4's "third time within one

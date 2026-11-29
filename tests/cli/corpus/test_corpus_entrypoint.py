@@ -183,7 +183,7 @@ class TestHelpIsOneCommandPerLine:
         )
 
     def test_verbs_and_help_index_agree(self):
-        from chitragupta import command_help
+        from chitragupta.cli import command_help
 
         assert {verb: text for verb, (_, text) in entrypoint.VERBS.items()} == (
             command_help.verbs("corpus")

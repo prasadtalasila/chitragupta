@@ -19,7 +19,7 @@ from chitragupta.core.draft.render_output._errors import (
 from chitragupta.core.draft.render_output._figures import _figure_refs
 from chitragupta.core.draft.render_output._math import MathMappingError
 from chitragupta.core.draft.render_output._tex_preview import undefined_command_hint
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 

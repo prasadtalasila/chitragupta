@@ -178,7 +178,7 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> dic
 
 def build_parser() -> Any:
     # Local, so importing this module stays cheap for the hook.
-    from chitragupta.help_format import ClickParser
+    from chitragupta.cli.help_format import ClickParser
 
     parser = ClickParser(
         prog=f"{prog_for('draft')} style",

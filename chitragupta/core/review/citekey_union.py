@@ -29,7 +29,7 @@ from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review import _book_paths, _citekey_union_includes, _citekey_union_render
 from chitragupta.core.review._citekey_union_result import UnionResult, UnitInput
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 
 def _recorded_citekeys(book: Path, unit_id: str) -> list[str]:

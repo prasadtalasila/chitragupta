@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.cli import corpus
 from chitragupta.cli import draft
-from chitragupta import __main__ as package_main
+from chitragupta.cli import main as package_main
 from chitragupta.cli import enrich as enrich_main
 from chitragupta.cli import review as review_main
 from tests.conftest import run_python

@@ -30,7 +30,7 @@ from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import UnsafeCitekey, citekey_path
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 

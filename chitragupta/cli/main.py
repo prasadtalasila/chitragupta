@@ -38,8 +38,8 @@ import argparse
 import importlib
 import sys
 
-from chitragupta.command_help import HELP, verbs
-from chitragupta.help_format import dispatcher_parser
+from chitragupta.cli.command_help import HELP, verbs
+from chitragupta.cli.help_format import dispatcher_parser
 from chitragupta.core.progname import prog_for
 from chitragupta.core.version import installed_version
 

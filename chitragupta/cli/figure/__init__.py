@@ -25,7 +25,7 @@ from chitragupta.cli.figure.check import _check
 from chitragupta.cli.figure.look import _look
 from chitragupta.cli.figure.new import _new
 from chitragupta.cli.figure.sync import _print
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 
 def build_parser() -> ClickParser:

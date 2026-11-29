@@ -35,7 +35,7 @@ from chitragupta.core.review import _emit
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.review import _quotation_render
 from chitragupta.core.review._quotation_match import Checked, check_one
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 
 # What `build_report` could see (#838); only "checked" is a clean bill.

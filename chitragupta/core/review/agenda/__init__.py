@@ -42,7 +42,7 @@ from chitragupta.core.review.agenda import (
     _sources,
     _stale,
 )
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 # A backstop against a miscounting bug in the agenda-reviser loop, not a
 # cost control (plans/f-auto-improvement-adoption.md, Decision 2); naming
