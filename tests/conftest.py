@@ -189,6 +189,23 @@ def make_ref():
     return make_reference
 
 
+def seed_every_status(con, tmp_path):
+    for i, status in enumerate(["parsed", "parsed", "no_pdf", "discovered"]):
+        pdf = None
+        if status != "no_pdf":
+            pdf = tmp_path / f"p{i}.pdf"
+            pdf.write_bytes(b"%PDF" + bytes([i]))
+        ref = make_reference(citekey=f"key_{i}", pdf_path=str(pdf) if pdf else None)
+        ledger.upsert_reference(con, ref)
+        if status == "parsed":
+            ledger.mark_parsed(con, ref.citekey, parsed_text(ref.citekey, "text"))
+    bad = tmp_path / "bad.pdf"
+    bad.write_bytes(b"%PDF-bad")
+    ref = make_reference(citekey="broken_1", pdf_path=str(bad))
+    ledger.upsert_reference(con, ref)
+    ledger.mark_parse_failed(con, "broken_1", "cannot read", transient=False)
+
+
 def add_item(citekey, parsed_text=None, pdf_path=None, title="T"):
     parsed_path = None
     if parsed_text is not None:

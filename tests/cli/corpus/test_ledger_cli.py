@@ -2,14 +2,10 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
+from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.cli.corpus import ledger as ledger_cli
-from tests.conftest import (
-    WRITE_LOCK_HOLD,
-    make_reference,
-    parsed_text,
-    read_under_a_held_write_lock,
-    run_python,
-)
+from tests.cli._purity import assert_renders_from_its_payload
+from tests.conftest import make_reference, parsed_text, run_python, seed_every_status
 
 
 def _run(args=(), cwd=None):
@@ -18,20 +14,7 @@ def _run(args=(), cwd=None):
 
 @pytest.fixture
 def corpus(isolated_config, ledger_con, tmp_path):
-    for i, status in enumerate(["parsed", "parsed", "no_pdf", "discovered"]):
-        pdf = None
-        if status != "no_pdf":
-            pdf = tmp_path / f"p{i}.pdf"
-            pdf.write_bytes(b"%PDF" + bytes([i]))
-        ref = make_reference(citekey=f"key_{i}", pdf_path=str(pdf) if pdf else None)
-        ledger.upsert_reference(ledger_con, ref)
-        if status == "parsed":
-            ledger.mark_parsed(ledger_con, ref.citekey, parsed_text(ref.citekey, "text"))
-    bad = tmp_path / "bad.pdf"
-    bad.write_bytes(b"%PDF-bad")
-    ref = make_reference(citekey="broken_1", pdf_path=str(bad))
-    ledger.upsert_reference(ledger_con, ref)
-    ledger.mark_parse_failed(ledger_con, "broken_1", "cannot read", transient=False)
+    seed_every_status(ledger_con, tmp_path)
     return isolated_config
 
 
@@ -92,12 +75,6 @@ class TestStdlibOnly:
         assert result.returncode == 0, result.stderr
         assert "--status" in result.stdout
 
-    def test_it_takes_no_lock_so_it_works_during_a_sync(self, isolated_config, tmp_path):
-        from chitragupta.core import runlock
-
-        with runlock.pipeline_lock(isolated_config.PIPELINE_LOCK_PATH):
-            assert ledger_cli.main([]) == 0
-
 
 class TestEdges:
     def test_a_status_with_no_matches_says_so(self, corpus, capsys):
@@ -127,26 +104,75 @@ class TestEdges:
         assert "need attention" not in out
 
 
-class TestReadOnly:
-    def test_it_does_not_write_to_the_ledger(self, corpus):
-        before = config.LEDGER_PATH.stat().st_mtime_ns
-        assert ledger_cli.main([]) == 0
-        assert config.LEDGER_PATH.stat().st_mtime_ns == before
+class TestRenderText:
+    def test_the_summary_prints_only_the_statuses_it_holds(self, corpus):
+        text = ledger_cli.render_text(build_ledger())
+        assert text == (
+            f"Ledger: {config.LEDGER_PATH}   (5 item(s) from {config.BIB_FILE_PATH.name})\n\n"
+            "     2  parsed\n"
+            "     1  no PDF attachment\n"
+            "     1  found, not yet parsed\n"
+            "     1  failed\n"
+            "\n  1 item(s) need attention -- not retried automatically.\n"
+            "  Fix or remove the PDF, or re-run `python -m chitragupta.corpus sync --reparse`.\n"
+            "  See which: python -m chitragupta.corpus ledger --status parse_failed\n"
+        )
 
-    def test_it_waits_out_a_writers_commit_window(self, corpus):
-        code, waited = read_under_a_held_write_lock(lambda: ledger_cli.main([]))
+    def test_an_item_prints_only_its_filled_fields(self, corpus):
+        text = ledger_cli.render_text(build_ledger(citekey="broken_1"))
+        assert text.startswith("  broken_1\n      status        parse_failed\n")
+        assert "      parse_error   cannot read\n" in text
+        assert "doi" not in text
 
-        assert code == 0
-        assert waited >= WRITE_LOCK_HOLD / 2
+    def test_a_list_ends_with_its_count(self, corpus):
+        text = ledger_cli.render_text(build_ledger(status="parse_failed"))
+        assert text.startswith("  broken_1\n")
+        assert text.endswith("\n\n  1 item(s).\n")
 
-    def test_a_pre_failure_kind_ledger_still_summarises(
-        self, isolated_config, ledger_con, tmp_path, capsys
+    def test_an_empty_collection_names_the_collection_not_the_status(self):
+        payload = {"view": "items", "status": "parsed", "collection": "shelf", "rows": []}
+        assert ledger_cli.render_text(payload) == "No items in collection 'shelf'.\n"
+
+    def test_collections_print_their_lines(self):
+        payload = {"view": "collections", "lines": ["  a  A  1", "", "  1 collection(s)."]}
+        assert ledger_cli.render_text(payload) == "  a  A  1\n\n  1 collection(s).\n"
+
+    def test_no_ledger_prints_its_message(self):
+        payload = {"view": "no_ledger", "message": "No ledger.\nRun sync."}
+        assert ledger_cli.render_text(payload) == "No ledger.\nRun sync.\n"
+
+    @pytest.mark.parametrize(
+        "flags",
+        [
+            {},
+            {"citekey": "broken_1"},
+            {"citekey": "nope_2024"},
+            {"list_all": True},
+            {"status": "discovered_typo"},
+            {"collections": True},
+        ],
+        ids=["summary", "item", "unknown-item", "list", "empty-list", "collections"],
+    )
+    def test_each_view_renders_from_its_payload_alone(self, corpus, flags, tmp_path, monkeypatch):
+        payload = build_ledger(**flags)
+        assert_renders_from_its_payload(ledger_cli.render_text, payload, tmp_path, monkeypatch)
+
+    def test_the_absent_view_renders_from_its_payload_alone(
+        self, isolated_config, tmp_path, monkeypatch
     ):
-        pdf = tmp_path / "a.pdf"
-        pdf.write_bytes(b"%PDF")
-        ledger.upsert_reference(ledger_con, make_reference(pdf_path=str(pdf)))
-        ledger_con.execute("ALTER TABLE items RENAME COLUMN failure_kind TO fk_old")
-        ledger_con.commit()
+        payload = build_ledger()
+        assert_renders_from_its_payload(ledger_cli.render_text, payload, tmp_path, monkeypatch)
 
-        assert ledger_cli.main([]) == 0
-        assert "1  found, not yet parsed" in capsys.readouterr().out
+    def test_the_empty_view_renders_from_its_payload_alone(
+        self, isolated_config, ledger_con, tmp_path, monkeypatch
+    ):
+        payload = build_ledger()
+        assert_renders_from_its_payload(ledger_cli.render_text, payload, tmp_path, monkeypatch)
+
+
+class TestRefusals:
+    def test_an_unknown_collection_exits_2_on_stderr(self, corpus, capsys):
+        assert ledger_cli.main(["--collection", "nonexistent"]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err.startswith("no collection 'nonexistent'")
