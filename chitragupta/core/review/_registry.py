@@ -8,16 +8,13 @@ time without a cycle.
 
 from chitragupta.core import review
 from chitragupta.cli.command_help import verbs
+from chitragupta.cli.review import coverage, provenance, synthesis, uncited
 from chitragupta.core.review import (
     agenda,
-    citation_coverage,
-    citation_provenance,
     citekey_union,
     claim_support,
     figure_layout,
     quotation,
-    synthesis,
-    uncited_prose,
     verbatim_check,
     verbatim_digest,
 )
@@ -28,12 +25,12 @@ from chitragupta.core.review import (
 AIDS = {
     aid: (module, verbs("review")[aid])
     for aid, module in {
-        "provenance": citation_provenance,
+        "provenance": provenance,
         "verbatim": verbatim_check,
-        "coverage": citation_coverage,
+        "coverage": coverage,
         "synthesis": synthesis,
         "figure": figure_layout,
-        "uncited": uncited_prose,
+        "uncited": uncited,
         "quotation": quotation,
         "agenda": agenda,
         "support": claim_support,

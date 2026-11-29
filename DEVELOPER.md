@@ -252,8 +252,10 @@ chitragupta/              the package: the public entry points at the top level,
                           private _registry_index.py and _retrieve_passages.py helpers; the other
                           verbs' parsers still sit in core/draft/ (#1280)
     review/                   the review layer's single entry point: one parser, eleven subcommands, each
-                          wired to its aid's own build_parser()/run() in core/review/. The aids carry
-                          no __main__ block of their own -- see docs/ARCHITECTURE.md on why a
+                          wired to its aid's own build_parser()/run(): provenance.py, coverage.py,
+                          synthesis.py and uncited.py here, over their core builders, with
+                          _emit.py printing them; the other seven still in core/review/ (#1280).
+                          No __main__ block of their own -- see docs/ARCHITECTURE.md on why a
                           layer's command surface stays one level deep
     enrich.py                 the enrichment layer's entry point, `python -m chitragupta.enrich --stages …`;
                           orchestrates the stages in core/corpus/enrich/, which carry no __main__
@@ -339,7 +341,7 @@ chitragupta/              the package: the public entry points at the top level,
                           routing, illegible type, ...), not a gate -- see docs/TIKZ-STYLE.md
       _blocks.py                what a *block* is -- a table row, a list item, a heading -- in both
                           markups. Shared by provenance and uncited_prose; neither owns it
-      _emit.py                  how an aid prints and files its report under --json/--write, shared by every aid
+      _emit.py                  how an aid not yet split prints and files its report under --json/--write
       _registry.py              which module runs each aid -- the one name->module map, keyed by review.AIDS
       _claims.py                which sentences of a draft carry a claim, and which are scaffolding.
                           Split from uncited_prose so the roadmap's C2 can share it

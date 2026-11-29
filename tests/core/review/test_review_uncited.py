@@ -6,7 +6,8 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core import review
-from chitragupta.cli import review as review_main
+from chitragupta.core import events
+from chitragupta.core.refusals import NotFound, OutsideProject
 from chitragupta.core.review import _blocks, _claims, _uncited_render, _units, uncited_prose
 from tests.core.review.test_review_units import a_draft, draft_at
 
@@ -40,10 +41,6 @@ class TestEachSentenceCarriesItsOwnLine:
 
 
 class TestRegistration:
-    def test_the_aid_is_in_both_tables(self):
-        assert "uncited" in review.AIDS
-        assert "uncited" in review_main.AIDS
-
     def test_it_files_its_report_beside_the_others(self, isolated_config):
         draft = config.DRAFTS_DIR / "dt" / "survey.md"
         assert review.report_path(draft, "uncited") == (
@@ -339,89 +336,6 @@ class TestTheReportIsAnArtefactThatDiffs:
         assert found_text(draft) == ["A bare claim.", "A framed claim."]
 
 
-class TestTheCommandLine:
-    def test_it_exits_zero_with_findings(self, isolated_config):
-        draft = a_draft("A bare claim.\n")
-        assert uncited_prose.main([str(draft)]) == 0
-
-    def test_it_exits_zero_without_findings(self, isolated_config):
-        draft = a_draft("A cited claim [@A].\n")
-        assert uncited_prose.main([str(draft)]) == 0
-
-    def test_a_missing_draft_exits_one(self, isolated_config):
-        assert uncited_prose.main([str(config.DRAFTS_DIR / "nope.md")]) == 1
-
-    def test_a_draft_outside_the_content_directory_exits_one(self, isolated_config, tmp_path):
-        outside = tmp_path / "elsewhere.md"
-        outside.write_text("A bare claim.\n", encoding="utf-8")
-        assert uncited_prose.main([str(outside)]) == 1
-
-    def test_the_default_prints_text(self, isolated_config, capsys):
-        draft = a_draft("A bare claim.\n")
-        uncited_prose.main([str(draft)])
-        assert "A bare claim." in capsys.readouterr().out
-
-    def test_the_text_form_says_why_an_original_prose_genre_raised_nothing(
-        self, isolated_config, capsys
-    ):
-        draft = a_draft("A bare claim.\n", genre="tutorial")
-        uncited_prose.main([str(draft)])
-        out = capsys.readouterr().out
-        assert "original by design" in out
-        assert "A bare claim." not in out
-
-    def test_the_text_form_names_an_unrecorded_genre_as_such(self, isolated_config, capsys):
-        draft = draft_at()
-        draft.write_text("A bare claim.\n", encoding="utf-8")
-        uncited_prose.main([str(draft)])
-        assert "not recorded" in capsys.readouterr().out
-
-    def test_json_prints_the_payload(self, isolated_config, capsys):
-        draft = a_draft("A bare claim.\n")
-        uncited_prose.main([str(draft), "--json"])
-        payload = json.loads(capsys.readouterr().out)
-        assert payload["aid"] == "uncited"
-        assert [f["sentence"] for f in payload["findings"]] == ["A bare claim."]
-
-    def test_the_payload_carries_the_envelope_and_no_timestamp(self, isolated_config, capsys):
-        draft = a_draft("A bare claim.\n")
-        uncited_prose.main([str(draft), "--json"])
-        out = capsys.readouterr().out
-        assert "never a verdict" in json.loads(out)["notice"]
-        assert "2026" not in out
-
-    def test_the_recorded_command_carries_every_flag(self, isolated_config, capsys):
-        draft = a_draft("A bare claim.\n")
-        uncited_prose.main([str(draft), "--genre", "tutorial", "--json"])
-        command = json.loads(capsys.readouterr().out)["command"]
-        assert "--genre tutorial" in command
-        assert "--json" in command
-
-    def test_write_files_the_report_and_its_payload(self, isolated_config, capsys):
-        draft = a_draft("A bare claim.\n")
-        uncited_prose.main([str(draft), "--write", "--formats", "md"])
-        capsys.readouterr()
-        assert review.report_path(draft, "uncited").is_file()
-        assert (
-            json.loads(review.report_path(draft, "uncited", "json").read_text(encoding="utf-8"))[
-                "aid"
-            ]
-            == "uncited"
-        )
-
-    def test_write_under_json_keeps_the_summary_off_stdout(self, isolated_config, capsys):
-        draft = a_draft("A bare claim.\n")
-        uncited_prose.main([str(draft), "--json", "--write", "--formats", "md"])
-        captured = capsys.readouterr()
-        json.loads(captured.out)  # stdout is the payload and nothing else
-        assert "uncited.md" in captured.err
-
-    def test_the_entry_point_dispatches_to_it(self, isolated_config, capsys):
-        draft = a_draft("A bare claim.\n")
-        assert review_main.main(["uncited", str(draft)]) == 0
-        assert "A bare claim." in capsys.readouterr().out
-
-
 class TestClaimBlocks:
     def test_yields_the_blocks_claim_sentences_is_built_from(self):
         text = (
@@ -440,3 +354,43 @@ class TestClaimBlocks:
             "First para two.",
             "Second para [@smith_example_2024].",
         ]
+
+
+class TestBuildUncited:
+    def test_a_missing_draft_is_not_found(self, isolated_config):
+        with pytest.raises(NotFound, match="No such draft"):
+            uncited_prose.build_uncited(config.DRAFTS_DIR / "nope.md")
+
+    def test_a_draft_outside_the_content_directory_is_refused(self, isolated_config, tmp_path):
+        outside = tmp_path / "elsewhere.md"
+        outside.write_text("A bare claim.\n", encoding="utf-8")
+        with pytest.raises(OutsideProject):
+            uncited_prose.build_uncited(outside)
+
+    def test_the_payload_is_the_report_then_what_was_written(self, isolated_config):
+        draft = a_draft("A bare claim.\n")
+        payload = uncited_prose.build_uncited(draft, genre="survey")
+        command = uncited_prose._command(draft, "survey", False, False)
+        expected = uncited_prose.uncited_payload(report_for(draft, "survey"), command)
+        assert payload == {**expected, "written": {}}
+        assert list(payload)[-1] == "written"
+        assert not review.report_path(draft, "uncited").exists()
+
+    def test_write_files_the_report_and_its_json(self, isolated_config):
+        draft = a_draft("A bare claim.\n")
+        payload = uncited_prose.build_uncited(draft, formats=["md"], record_json=True, write=True)
+        filed = review.report_path(draft, "uncited", "json")
+        assert payload["written"] == {
+            "md": str(review.report_path(draft, "uncited")),
+            "json": str(filed),
+        }
+        assert json.loads(filed.read_text(encoding="utf-8"))["command"].endswith("--json --write")
+
+    def test_the_report_is_shown_before_it_is_filed(self, isolated_config):
+        draft = a_draft("A bare claim.\n")
+        seen = []
+        with events.sink(
+            lambda e: seen.append((e["kind"], review.report_path(draft, "uncited").exists()))
+        ):
+            uncited_prose.build_uncited(draft, formats=["md"], write=True)
+        assert seen == [(review.REPORT_READY, False)]

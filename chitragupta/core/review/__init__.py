@@ -21,12 +21,14 @@ file found on disk months later is the case the docs cannot reach.
 import json
 import sys
 import tomllib
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import TextIO
+from typing import Literal, TextIO, TypedDict
 
 from chitragupta.core import _private_use
 from chitragupta.core import config
-from chitragupta.core.review._paths import report_dir, require_reviewable
+from chitragupta.core import events
+from chitragupta.core.review._paths import report_dir, require_reviewable, reviewable
 
 # Value is the suffix between the draft's stem and the extension
 # (survey.provenance.md); one table, so no report kind is invented by typo.
@@ -52,6 +54,23 @@ BANNER = (
     "blocked by what it says. See SOUL.md, and "
     'docs/ARCHITECTURE.md\'s "Layer 4: the review layer".'
 )
+
+FORMATS = ("md", "tex", "pdf")
+
+REPORT_READY = "review_report"
+
+
+class Envelope(TypedDict):
+    notice: str
+    aid: str
+    draft: str
+    command: str
+    version: str
+
+
+class ReportReady(TypedDict):
+    kind: Literal["review_report"]
+    report: Mapping[str, object]
 
 
 def version() -> str:
@@ -93,7 +112,7 @@ def notice() -> str:
     return BANNER.removeprefix("> ").replace("**", "")
 
 
-def envelope(draft: Path, aid: str, command: str) -> dict:
+def envelope(draft: Path, aid: str, command: str) -> Envelope:
     """The provenance fields every aid's JSON payload opens with, the data
     counterpart of `header()`. The notice leads and there is no date, for
     the module docstring's reasons. Returns a fresh dict for the caller's
@@ -167,6 +186,38 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
             # are already filed. The shared tuple catches future failures.
             print(f"  WARNING: skipped {fmt} -- {exc}", file=sys.stderr)
     return written
+
+
+def file_report(
+    draft: Path, aid: str, report: Mapping[str, object], markdown: str, formats: Sequence[str]
+) -> dict[str, str]:
+    """Files `markdown` (and its renders) and `report` as `.json`; returns
+    `{format: path}` for what was written."""
+    written = write(draft, aid, markdown, list(formats))
+    written["json"] = write_json(draft, aid, dict(report))
+    return {fmt: str(path) for fmt, path in written.items()}
+
+
+def show(report: Mapping[str, object]) -> None:
+    """Hands `report` to `cli/` at the point the command prints it."""
+    events.emit(ReportReady(kind=REPORT_READY, report=report))
+
+
+def show_then_file(
+    draft: Path,
+    aid: str,
+    report: Mapping[str, object],
+    markdown: Callable[[], str],
+    formats: Sequence[str],
+    *,
+    filing: bool,
+) -> dict[str, str]:
+    """Shows `report` before filing it, since the report prints ahead of
+    any note the filing writes; files it only when `filing`."""
+    show(report)
+    if not filing:
+        return {}
+    return file_report(draft, aid, report, markdown(), formats)
 
 
 def print_written(written: dict[str, Path], stream: TextIO | None = None) -> None:

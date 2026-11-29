@@ -14,24 +14,49 @@ Usage:
     python -m chitragupta.review synthesis <draft.md> --unit section --write
 """
 
-import argparse
 import hashlib
 import shlex
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import config
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.review import _synthesis_render, _units
-from chitragupta.cli.help_format import ClickParser
 
 # Which section runs get their own line (every run is reported); not
 # tunable: `textbook-chapter-writer` step 4's "third time within one
 # section" rule.
 RUN_REPORTED_AT = 3
+
+
+class SynthesisFinding(TypedDict):
+    id: str
+    kind: str
+    line: int
+    unit: str
+    citekeys: list[str]
+    declared: str | None
+    longest_run: int
+
+
+class SynthesisReport(review.Envelope):
+    genre: str | None
+    unit: str
+    unit_source: str
+    units_total: int
+    uncited: int
+    single_source: int
+    multi_source: int
+    declared: int
+    undeclared: int
+    single_source_pct: float | None
+    findings: list[SynthesisFinding]
+
+
+class SynthesisPayload(SynthesisReport):
+    written: dict[str, str]
 
 
 @dataclass
@@ -100,19 +125,19 @@ def finding_id(kind: str, text: str) -> str:
     return digest.hexdigest()[:12]
 
 
-def _finding(unit: _units.Unit, kind: str) -> dict:
-    return {
-        "id": finding_id(kind, unit.text),
-        "kind": kind,
-        "line": unit.line,
-        "unit": unit.kind,
-        "citekeys": list(unit.citekeys),
-        "declared": unit.declared,
-        "longest_run": unit.longest_run,
-    }
+def _finding(unit: _units.Unit, kind: str) -> SynthesisFinding:
+    return SynthesisFinding(
+        id=finding_id(kind, unit.text),
+        kind=kind,
+        line=unit.line,
+        unit=unit.kind,
+        citekeys=list(unit.citekeys),
+        declared=unit.declared,
+        longest_run=unit.longest_run,
+    )
 
 
-def findings(report: Report) -> list[dict]:
+def findings(report: Report) -> list[SynthesisFinding]:
     """One object per unit where the guarantee did not bind.
 
     `single_source` rests on one citekey; `single_key_run` spans several
@@ -142,61 +167,26 @@ def _command(draft: Path, unit: str | None, as_json: bool, write: bool) -> str:
     return shlex.join(parts)
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
-    if parser is None:
-        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
-        parser = ClickParser(
-            description="Report how many sources each unit of a draft rests on.",
-        )
-    parser.add_argument("draft", help="Path to the draft to check")
-    parser.add_argument(
-        "--unit",
-        choices=_units.KINDS,
-        help="Measure at this unit instead of the one this draft's "
-        "genre binds at. The genre is read from the dossier's "
-        "scope.md; this is for a draft that has none.",
-    )
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of as text. "
-        "--write files it beside the report either way.",
-    )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
-
-
-def main(argv: list[str]) -> int:
-    return run(build_parser().parse_args(argv))
-
-
-def run(args: argparse.Namespace) -> int:
-    """Dispatch already-parsed arguments (for __main__). Exits 0 whatever
-    it finds: a non-zero exit is how a gate speaks.
-    """
-    try:
-        draft_path = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-
-    report = build_report(draft_path, *resolve(draft_path, args.unit))
-
+# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+def build_synthesis(
+    draft: Path,
+    *,
+    unit: str | None = None,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+    write: bool = False,
+) -> SynthesisPayload:
+    draft_path = review.reviewable(draft)
+    report = build_report(draft_path, *resolve(draft_path, unit))
     found = findings(report)
-
-    return _emit.emit(
+    command = _command(draft_path, unit, record_json, write)
+    payload = _synthesis_render.synthesis_payload(report, command, found)
+    written = review.show_then_file(
         draft_path,
         "synthesis",
-        args,
-        text=lambda: _synthesis_render.format_report(report, found),
-        command=lambda: _command(draft_path, args.unit, args.json, args.write),
-        payload=lambda command: _synthesis_render.synthesis_payload(report, command, found),
-        markdown=lambda command: _synthesis_render.render_markdown(report, command, found),
+        payload,
+        lambda: _synthesis_render.render_markdown(report, command, found),
+        formats,
+        filing=write,
     )
+    return SynthesisPayload(**payload, written=written)

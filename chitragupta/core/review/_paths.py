@@ -8,6 +8,7 @@ re-exported from `review`.
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core.refusals import NotFound
 from chitragupta.core.review import _book_paths
 
 
@@ -21,6 +22,14 @@ def require_reviewable(draft: Path, what: str = "draft") -> Path:
     if not path.is_file():
         raise FileNotFoundError(f"No such {what}: {draft}")
     return path
+
+
+def reviewable(draft: Path, what: str = "draft") -> Path:
+    """`require_reviewable`, with a missing draft raised as `NotFound`."""
+    try:
+        return require_reviewable(draft, what)
+    except FileNotFoundError as exc:
+        raise NotFound(str(exc)) from exc
 
 
 def report_dir(draft: Path) -> Path:

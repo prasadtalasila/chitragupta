@@ -1,5 +1,4 @@
-"""How an uncited-prose report reads: the Markdown document and the
-plain-text stdout form.
+"""How an uncited-prose report reads: the Markdown document.
 
 Takes `findings()` as an argument (one-way dependency). Three sentences of
 the report are load-bearing, not boilerplate: the genre it was read under
@@ -109,21 +108,4 @@ def render_markdown(report, command: str, found: list[dict]) -> str:
     lines += _how_to_read(report)
     lines += _summary(report)
     lines += _findings_section(report, found)
-    return "\n".join(lines)
-
-
-def format_report(report, found: list[dict]) -> str:
-    lines = [
-        f"Uncited prose in {report.draft}",
-        f"Genre: {report.genre or 'not recorded'} "
-        f"({report.genre_source}) -- uncited prose is {report.standing}",
-        f"{len(report.uncited)}/{len(report.sentences)} claim-bearing sentences "
-        f"carry no citation, {len(report.bare)} in a block citing nothing",
-    ]
-    if report.standing == "ordinary":
-        lines.append("No findings raised: this genre's prose is original by design.")
-        return "\n".join(lines)
-    for finding in found:
-        mark = " " if finding["block_cites"] else "*"
-        lines.append(f"  {mark} line {finding['line']}: {finding['sentence']}")
     return "\n".join(lines)

@@ -819,9 +819,7 @@ class TestOneDraftsReviewArtefactsLandTogether:
 
         citation_provenance.write_report(draft, ["md"])
         vc.cmd_scan(str(draft), write=True, formats=["md"])
-        citation_coverage.main(
-            [str(draft), "--query", "digital twin", "--write", "--formats", "md"]
-        )
+        citation_coverage.build_coverage(draft, ["digital twin"], formats=["md"], write=True)
 
         review_dir = config.REVIEW_DIR / "dt"
         assert sorted(p.name for p in review_dir.iterdir()) == [
@@ -849,9 +847,7 @@ class TestOneDraftsReviewArtefactsLandTogether:
         draft = self._draft(isolated_config)
         citation_provenance.write_report(draft, ["md"])
         vc.cmd_scan(str(draft), write=True, formats=["md"])
-        citation_coverage.main(
-            [str(draft), "--query", "digital twin", "--write", "--formats", "md"]
-        )
+        citation_coverage.build_coverage(draft, ["digital twin"], formats=["md"], write=True)
 
         for report in (config.REVIEW_DIR / "dt").iterdir():
             assert "Review aid, not a gate" in report.read_text(), report.name

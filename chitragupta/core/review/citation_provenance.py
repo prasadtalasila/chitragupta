@@ -14,20 +14,43 @@ Usage:
     python -m chitragupta.review provenance <draft.md> --formats md,tex,pdf
 """
 
-import argparse
 import shlex
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
-from chitragupta.cli.help_format import ClickParser
+
+
+class ProvenancePassage(TypedDict):
+    page: int | None
+    quotable: bool
+    text: str | None
+
+
+class ProvenanceFinding(TypedDict):
+    id: str
+    line: int
+    citekey: str
+    claim: str
+    score: float
+    band: str
+    passage: ProvenancePassage | None
+    note: str | None
+
+
+class ProvenanceReport(review.Envelope):
+    unreadable: dict[str, str]
+    findings: list[ProvenanceFinding]
+
+
+class ProvenancePayload(ProvenanceReport):
+    written: dict[str, str]
 
 
 @dataclass
@@ -126,7 +149,7 @@ def _command(draft_path: Path, as_json: bool) -> str:
     return shlex.join(parts)
 
 
-# Shared with `run()` (#515/m-90), which passes its already-built `report`
+# Shared with `build_provenance` (#515/m-90), which passes its already-built `report`
 # to avoid walking every source twice. It must be `build_report(draft_path)`
 # for this same draft, built now: a foreign one would file a report on the
 # wrong draft, the very shape this aid exists to catch.
@@ -144,47 +167,17 @@ def write_report(
     )
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
-    if parser is None:
-        parser = ClickParser(
-            description="Report what in each cited source supports the claim citing it.",
-        )
-    parser.add_argument("draft", help="Markdown draft to check")
-    _emit.add_formats(parser)
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of just the "
-        "written-files summary. The .json sibling is filed "
-        "beside the Markdown report either way.",
-    )
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    return run(build_parser().parse_args(argv))
-
-
-def run(args: argparse.Namespace) -> int:
-    """Dispatch already-parsed arguments.
-
-    The `.md` and `.json` are filed unconditionally; `--json` only decides
-    stdout, moving the written-files summary to stderr so
-    `provenance --json > findings.json` stays valid JSON.
-    """
-    try:
-        draft_path = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-
+# The `.md` and `.json` are filed whatever the output mode; `record_json`
+# is recorded in `command` until #1275 makes it canonical.
+def build_provenance(
+    draft: Path, *, formats: Sequence[str] = review.FORMATS, record_json: bool = False
+) -> ProvenancePayload:
+    draft_path = review.reviewable(draft)
     report = build_report(draft_path)
-    written = write_report(draft_path, _emit.formats(args), report)
+    written = write_report(draft_path, list(formats), report)
     payload = _citation_provenance_render.provenance_payload(
-        report, _command(draft_path, args.json)
+        report, _command(draft_path, record_json)
     )
     written["json"] = review.write_json(draft_path, "provenance", payload)
-
-    _emit.announce(payload, written, as_json=args.json)
-    return 0
+    review.show(payload)
+    return ProvenancePayload(**payload, written={fmt: str(path) for fmt, path in written.items()})

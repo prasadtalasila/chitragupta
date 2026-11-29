@@ -7,8 +7,7 @@ from chitragupta.core import install
 from chitragupta.core.review import _emit
 
 AIDS = [
-    "citation_provenance", "citation_coverage", "uncited_prose", "quotation",
-    "synthesis", "citekey_union", "claim_support", "agenda", "verbatim_check",
+    "quotation", "citekey_union", "claim_support", "agenda", "verbatim_check",
     "figure_layout",
 ]  # fmt: skip
 

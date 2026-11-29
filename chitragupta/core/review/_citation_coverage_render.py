@@ -1,5 +1,4 @@
-"""How a citation-coverage report reads: the Markdown document and the
-plain-text stdout form.
+"""How a citation-coverage report reads: the Markdown document.
 
 Takes `CoverageResult` as an argument from `citation_coverage.py` (#441)
 and never imports it back, keeping the dependency one-way rather than a
@@ -9,35 +8,9 @@ cycle behind a deferred import.
 from chitragupta.core import review
 
 
-def format_report(draft_path, queries: list[str], result) -> str:
-    lines = [f"Citation coverage for {draft_path}", f"Queries: {queries}"]
-    if result.corrections:
-        lines.append("Spelling corrections:")
-        lines += [f"  - {query}: {added}" for query, added in result.corrections.items()]
-
-    if result.coverage_pct is None:
-        lines.append("No candidates found for any query -- nothing to compare against.")
-    else:
-        lines.append(
-            f"Coverage: {result.coverage_pct:.0f}% "
-            f"({len(result.cited_candidates)}/{len(result.candidates)} retrieved candidates cited)"
-        )
-        if result.uncited_candidates:
-            lines.append("Retrieved but not cited:")
-            for key in sorted(result.uncited_candidates):
-                lines.append(f"  - {key}: {result.candidates[key]}")
-
-    if result.cited_outside_candidates:
-        lines.append("Cited but not surfaced by these queries (not necessarily a problem):")
-        for key in sorted(result.cited_outside_candidates):
-            lines.append(f"  - {key}")
-
-    return "\n".join(lines)
-
-
 def render_markdown(draft_path, queries: list[str], k: int, result, command: str) -> str:
-    """The same report as `format_report`, as Markdown: stdout wants no
-    syntax, while a kept file should look like the other review reports.
+    """The report as Markdown, so a kept file looks like the other review
+    reports; stdout's plain form is `cli/review/coverage.py`'s.
     """
     lines = review.header(draft_path, "coverage", command)
     lines += [

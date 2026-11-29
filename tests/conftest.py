@@ -10,6 +10,7 @@ import pytest
 
 
 from chitragupta.core import config
+from chitragupta.core import events
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
 from tests import content_guard
@@ -225,6 +226,20 @@ def add_item(citekey, parsed_text=None, pdf_path=None, title="T"):
         con.commit()
     finally:
         con.close()
+
+
+@pytest.fixture
+def emitted():
+    found = []
+    with events.sink(found.append):
+        yield found
+
+
+@pytest.fixture
+def spelling_corrected(ledger_con, monkeypatch):
+    add_citable(ledger_con, "a2024", title="Structural Health Monitoring")
+    add_citable(ledger_con, "b2024", title="Structural Models")
+    monkeypatch.setattr(config, "SPELLING_CORRECTION", True)
 
 
 def add_citable(con, citekey, **overrides):

@@ -1656,3 +1656,127 @@ Lessons for S2a:
   worktrees in the scratchpad.
 - The local `main` branch can lag `origin/main`; branch from the
   merged commit.
+
+### S2a, review aids, first four (7.3.23)
+
+Landed in five commits: the review layer's show-then-file helpers and
+the new `cli/review/_emit.py`, the four aids split, the module maps, the
+bump, and an encoding fix to the new tests, plus this outcome.
+`build_provenance`, `build_coverage`, `build_synthesis` and
+`build_uncited` sit beside each aid's logic in `core/review/`; each
+returns today's JSON document as a `TypedDict` (`ProvenanceReport` and
+so on, opening with `review.Envelope`) with `written` appended
+(`ProvenancePayload`). `cli/review/provenance.py`, `coverage.py`,
+`synthesis.py` and `uncited.py` hold the parsers, `main`, `run` and
+`render_text`; the three `format_report` functions left the core.
+`VERDICTS` is unchanged: an aid exits 0 whatever it finds. Differences
+from the plan, each the smallest change that worked:
+
+- **The report leaves the core as an event, `review_report`**, emitted
+  where the command prints it today (`review.show`). For `coverage`,
+  `synthesis` and `uncited` that is before the filing, so under
+  `--write` a filing note (`WARNING: skipped tex`, the private-use note,
+  a renderer's line) still follows the report on a terminal; a builder
+  that returned first and let `cli/` print after would have moved those
+  notes above the report. For `provenance` it is after the filing, as
+  `_emit.announce` printed. `cli/review/_emit.run` prints the report (or
+  its JSON) when the event arrives, then the written-files summary from
+  the payload. The plan's B6 renderer shape therefore splits in two per
+  aid: `render_report` (the report part, what the event carries) and
+  `render_text`, which is `render_report` plus the summary and is what
+  the census and the purity check read. Under `--json` the event carries
+  the report without `written`, so J needs no `NOT_YET_PRINTED`: it
+  prints the payload after the build instead, which moves the filing
+  notes above the JSON on a merged stream (stdout is the JSON alone, so
+  no reader parses the difference).
+- **No `on_event` parameter on the four builders.** B6 gives
+  `build_agenda` one defaulting to `ignore`; installed by the builder,
+  that default would shadow the sink `cli/` installs around the call. The
+  builders emit through whatever sink is installed, and a webapp caller
+  with none drops the event.
+- **The refusal is scoped to the draft check.** `review.reviewable`
+  raises a missing draft as `NotFound` and lets `OutsideContentDir`
+  through; the builders call it, and so does `cli/review/_emit.run`
+  before the build, catching only that call's `Refusal`. Everything
+  else leaves as before: `NoLedger` reaches the dispatcher's `[error]`
+  line (and escapes an aid's `main()`, which `agenda --baseline`'s
+  refresh catches as an error, as today), and an `OutsideContentDir`
+  from the report directory (a symlinked topic directory) is still a
+  traceback. Routing the build through `cli/_run.run` would have turned
+  both into one-line refusals.
+- **`_registry` maps the four aids to their `cli/` modules**, so the
+  dispatcher, `agenda --baseline`'s refresh and the census reach the
+  split ones. `_registry` is already on the cli-layer allowlist; no entry
+  was added. Since `_registry` now imports `cli/review/`'s modules, the
+  dispatcher imports `_registry` as a module and serves `AIDS` through a
+  module `__getattr__` (the S2b aids' tests read `review_main.AIDS`);
+  S2c, which moves `_registry` into `cli/review/`, can drop it.
+- **`FORMATS_HELP` stays in `core/review/_emit.py`**, imported by the new
+  emitter, so the help string has one copy until S2c deletes the old
+  emitter; `add_formats` and `formats` are defined anew in
+  `cli/review/_emit.py`, beside the old ones the unsplit aids still use.
+- **`citation_provenance.write_report` stays**: the builder files
+  through it (md and renders, then the payload, then the `.json`, in
+  today's order), and `test_feature_workflows` calls it.
+- **`test_feature_workflows`' two `citation_coverage.main` calls became
+  `build_coverage(..., write=True)`**, not a `cli/` import: the test
+  checks which files land, and S3 removes it from the tests allowlist.
+- **`test_review_agenda` reads provenance's parser through
+  `_registry.AIDS`** rather than importing `cli/` (which would add an
+  allowlist entry), one line.
+- **`test_review_formats_help` is split**: the six unsplit aids stay;
+  the four split ones are `tests/cli/review/test_formats_help.py`.
+- **`--help` loads more**: `review --help` and every review aid's
+  `--help` load the four `cli/review/` aid modules and `_emit`; the
+  module form adds `cli._run`, `core.events` and `core.verdicts`. Draft
+  and figure `--help` by the module form load `core.events`, which
+  `core/review/__init__.py` now imports. `chitragupta --help` is
+  unchanged.
+
+Proof, on 5abcb67bb and bdc2b83ad (the CLI harness on e8545880d, whose
+`chitragupta/` is the same): 11,303 test IDs before and 11,340 after; 67
+removed, every one a move (63 to `tests/cli/review/`, four parameter IDs
+`[citation_provenance]` and the like to `[provenance]` in
+`test_formats_help`), and 37 new. 11,294 passed and 9 skipped before,
+11,331 and 9 after, 100% line and branch on both; for `-m "not slow"`
+with `coveragerc-windows.toml`, 10,889 and 10,926, 100% on both. The
+parser dump (149 paths) is byte-identical. The 394 invocations plus 112
+new ones (`synthesis` and `uncited` as text, `--json`, filed and both, on
+the checkout's four drafts; `provenance` and `coverage` with no ledger;
+the four refusals for a missing and an outside draft, with and without
+`--json`; bad `--unit`, `--genre`, `--k`, a missing `--query`) are
+byte-identical from one checkout path, except the `version` field of the
+32 JSON documents, and from one install of each wheel, except the six
+`--version` forms. C5: the suite's 110 base calls of the four aids'
+`main` and `run`, keyed by mapped node ID, are identical in stdout,
+stderr and return code, after the noise two base runs show (`tmp_path`
+and its per-test sequence number) plus the version string and the
+checkout path in a pandoc filter error; two base calls came from
+`test_feature_workflows`, which now calls the builder, and four head
+calls from new tests. On copies of the sample project, 109 commands by
+both forms from a checkout and a wheel (the refusals before and after a
+sync, the aids on four drafts as text, `--json`, filed and both, flag
+variants, default formats, and runs with stderr merged into stdout under
+`PYTHONUNBUFFERED=1`, with and without `pandoc` on `PATH`, so a skipped
+render's warnings sit between the report and the summary) left
+byte-identical stdout and stderr after the version string, and the same
+tree and ledger rows, with the noise two base runs show. The wheel gains
+five modules (1,216 to 1,221). Allowlists 73, 28, 27, 28 become 69, 24,
+23, 26; the standard-stream rule stays 8. `check_local.sh` is green.
+
+Lessons for S2b:
+
+- Reuse `cli/review/_emit.run` and `review.show`/`show_then_file`; an
+  aid that prints its text before filing shows before it files.
+- Add each split aid to `_registry` as its `cli/` module; nothing else
+  in the dispatcher changes.
+- A builder's draft check is `review.reviewable`; let the emitter catch
+  that call's refusal alone, so other `Refusal`s keep today's output.
+- `verbatim scan` writes its summary through a stream argument
+  (`_scan_cmd`, the standard-stream rule's offender) and `recheck` reads
+  a baseline: both need their own look at what prints before the filing.
+- The harnesses are in the scratchpad's `s2a/`: `cap.sh` (`helps.py`
+  with the 112 added invocations), `smoke/sample2a.py` (with merged-stream
+  and no-`pandoc` runs) and `trace/` (`TARGETS` names each aid's core and
+  `cli/` module; it wraps `main` and `run`, keeps the outermost call, and
+  `compare_trace.py` normalises the per-test `tmp_path` number).

@@ -14,7 +14,7 @@ from chitragupta.core.draft import style_check
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import _retrieval
 from chitragupta.core.draft.dossier._drift import Candidate, Drift
-from chitragupta.core.review import _registry, agenda, citation_provenance, quotation
+from chitragupta.core.review import _registry, agenda, quotation
 from chitragupta.core.review.agenda import (
     _accept,
     _dedup,
@@ -1784,7 +1784,7 @@ class TestRefreshAids:
         argv = aid_stubs["provenance"].calls[0]
         assert argv == [str(draft), "--formats", "md"]
         with pytest.raises(SystemExit):
-            citation_provenance.build_parser().parse_args([*argv, "--write"])
+            _registry.AIDS["provenance"][0].build_parser().parse_args([*argv, "--write"])
 
     def test_verbatim_is_called_as_the_scan_subcommand(self, isolated_config, aid_stubs):
         draft = self._draft(isolated_config)

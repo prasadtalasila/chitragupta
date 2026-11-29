@@ -134,3 +134,9 @@ class TestTheExitCodeContractSurvivesTheDispatch:
         result = run_python("-m", "chitragupta.review", "verbatim", "--help")
         assert result.returncode == 0
         assert "recheck" in result.stdout
+
+
+def test_the_entry_point_reads_aids_from_the_registry_and_nothing_else():
+    assert entrypoint.AIDS is _registry.AIDS
+    with pytest.raises(AttributeError, match="no_such_name"):
+        entrypoint.__getattr__("no_such_name")
