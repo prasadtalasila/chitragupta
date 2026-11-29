@@ -43,24 +43,27 @@ def build_parser() -> ClickParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.verb == "check":
-        return _check(args)
-    if args.verb == "look":
-        return _look(args)
-    try:
-        house = load_house()
-    except (OSError, ValueError) as exc:
-        print(
-            f"figure {args.verb}: cannot read the house block: {exc}. "
-            "`chitragupta doctor` checks the install.",
-            file=sys.stderr,
-        )
-        return 2
-    if args.verb == "new":
-        return _new(args, house)
-    outcomes = run(args.paths, house, check=args.check)
-    if not outcomes:
-        print("figure sync: no figure files found")
-        return 0
-    _print(outcomes)
-    return 1 if args.check and any(o.action != "current" for o in outcomes) else 0
+    from chitragupta.cli._run import notices
+
+    with notices():
+        if args.verb == "check":
+            return _check(args)
+        if args.verb == "look":
+            return _look(args)
+        try:
+            house = load_house()
+        except (OSError, ValueError) as exc:
+            print(
+                f"figure {args.verb}: cannot read the house block: {exc}. "
+                "`chitragupta doctor` checks the install.",
+                file=sys.stderr,
+            )
+            return 2
+        if args.verb == "new":
+            return _new(args, house)
+        outcomes = run(args.paths, house, check=args.check)
+        if not outcomes:
+            print("figure sync: no figure files found")
+            return 0
+        _print(outcomes)
+        return 1 if args.check and any(o.action != "current" for o in outcomes) else 0

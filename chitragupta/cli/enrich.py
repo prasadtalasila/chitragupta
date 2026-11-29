@@ -122,32 +122,35 @@ def main(configure_logging: bool = False) -> int:
     main() must not attach handlers or create logs/.
     """
     args = parse_args()
-    # Bare prints, not _say: no log file may be opened yet.
-    selected = _selected_stages(args)
+    from chitragupta.cli._run import notices
 
-    scope = None
-    if args.for_draft:
-        scope, error = resolve_scope(args, selected)
-        if error is not None:
-            return error
-    # Same lock as sync: a sync re-parsing a document mid-run would hand
-    # this run two versions of its .txt. The overlap is any-writer-vs-any.
-    try:
-        with runlock.pipeline_lock():
-            # Inside the lock: RotatingFileHandler is unsafe for two
-            # processes on logs/pipeline.log (see logging_setup.py).
-            if configure_logging:
-                logging_setup.configure()
-            return _run_stages(args, selected, scope)
-    except runlock.AlreadyRunning as exc:
-        # A bare print: the losing side must not touch logs/pipeline.log.
-        print(f"  {exc}")
-        return runlock.EXIT_ALREADY_RUNNING
-    except ledger.NoLedger as exc:
-        # The ledger is read read-only (#843), so an unsynced checkout is
-        # refused by name rather than enriched as an empty corpus.
-        print(f"  {exc}")
-        return 1
+    with notices():
+        # Bare prints, not _say: no log file may be opened yet.
+        selected = _selected_stages(args)
+
+        scope = None
+        if args.for_draft:
+            scope, error = resolve_scope(args, selected)
+            if error is not None:
+                return error
+        # Same lock as sync: a sync re-parsing a document mid-run would hand
+        # this run two versions of its .txt. The overlap is any-writer-vs-any.
+        try:
+            with runlock.pipeline_lock():
+                # Inside the lock: RotatingFileHandler is unsafe for two
+                # processes on logs/pipeline.log (see logging_setup.py).
+                if configure_logging:
+                    logging_setup.configure()
+                return _run_stages(args, selected, scope)
+        except runlock.AlreadyRunning as exc:
+            # A bare print: the losing side must not touch logs/pipeline.log.
+            print(f"  {exc}")
+            return runlock.EXIT_ALREADY_RUNNING
+        except ledger.NoLedger as exc:
+            # The ledger is read read-only (#843), so an unsynced checkout is
+            # refused by name rather than enriched as an empty corpus.
+            print(f"  {exc}")
+            return 1
 
 
 def _selected_stages(args) -> set[str]:

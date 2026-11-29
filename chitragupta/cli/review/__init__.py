@@ -50,8 +50,11 @@ def main(argv=None) -> int:
         return 0
     # Aids read the ledger read-only (#843); none, or one needing a sync,
     # stops here with the same refusal `python -m chitragupta.draft` gives.
-    try:
-        return AIDS[args.aid][0].run(args)
-    except ledger.NoLedger as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
+    from chitragupta.cli._run import notices
+
+    with notices():
+        try:
+            return AIDS[args.aid][0].run(args)
+        except ledger.NoLedger as exc:
+            print(f"[error] {exc}", file=sys.stderr)
+            return 1
