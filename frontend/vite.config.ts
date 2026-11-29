@@ -1,9 +1,36 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import license from "rollup-plugin-license";
 import { defineConfig } from "vitest/config";
+
+const ALLOWED = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"];
+
+// Compiled into the CSS, where rollup-plugin-license, which scans JS modules, cannot see it.
+const CSS_ONLY = ["tailwindcss"];
+
+function cssOnlyNotice(name: string): string {
+  const dir = new URL(`./node_modules/${name}/`, import.meta.url);
+  const pkg = JSON.parse(readFileSync(new URL("package.json", dir), "utf8"));
+  if (!ALLOWED.includes(pkg.license)) {
+    throw new Error(`${name} is compiled into the CSS under ${pkg.license}, outside the allowlist`);
+  }
+  return [
+    `Name: ${pkg.name}`,
+    `Version: ${pkg.version}`,
+    `License: ${pkg.license}`,
+    "Private: false",
+    `Description: ${pkg.description}`,
+    `Repository: ${pkg.repository.url}`,
+    `Homepage: ${pkg.homepage}`,
+    "License Text:",
+    "===",
+    "",
+    readFileSync(new URL("LICENSE", dir), "utf8").trim(),
+  ].join("\n");
+}
 
 export default defineConfig({
   // Relative, so the built page works wherever the server mounts it.
@@ -14,13 +41,19 @@ export default defineConfig({
     license({
       thirdParty: {
         allow: {
-          test: "(MIT OR ISC OR BSD-2-Clause OR BSD-3-Clause OR Apache-2.0)",
+          test: `(${ALLOWED.join(" OR ")})`,
           failOnUnlicensed: true,
           failOnViolation: true,
         },
-        output: fileURLToPath(
-          new URL("../assets/webapp/app/THIRD-PARTY-LICENSES.txt", import.meta.url),
-        ),
+        output: {
+          file: fileURLToPath(
+            new URL("../assets/webapp/app/THIRD-PARTY-LICENSES.txt", import.meta.url),
+          ),
+          template: (dependencies) =>
+            [...dependencies.map((d) => d.text()), ...CSS_ONLY.map(cssOnlyNotice)].join(
+              "\n\n---\n\n",
+            ),
+        },
       },
     }),
   ],
