@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run ci.yml's `lint` job locally: the same steps, in the same order,
-# stopping at the first one that fails (#865).
+# Run ci.yml's `lint` job locally, then its `frontend` job: the same
+# steps, in the same order, stopping at the first one that fails (#865).
 #
 #   bash scripts/check_local.sh
 #
@@ -148,8 +148,13 @@ run "Test the webapp modules" node --test --experimental-test-coverage --test-co
 run "Test the OpenCode plugin helpers" node --test tests/opencode/*.test.mjs
 need "Install Vale" vale
 run "Vale config parses and the exemptions hold" bash scripts/check_style_exemptions.sh
+run "Install frontend dependencies" npm --prefix frontend ci --ignore-scripts
+run "Type-check the frontend" npm --prefix frontend run typecheck
+run "Lint the frontend" npm --prefix frontend run lint
+run "Test the frontend at 100% coverage" npm --prefix frontend test
+run "Build the frontend" npm --prefix frontend run build
 
-printf '\ncheck_local: every step of ci.yml'"'"'s lint job passed.\n'
+printf '\ncheck_local: every step of ci.yml'"'"'s lint and frontend jobs passed.\n'
 # The `+` form, because bash 3.2 (macOS) treats an empty array as unset under -u.
 for warning in ${warnings[@]+"${warnings[@]}"}; do
     printf 'check_local: warning: %s\n' "$warning" >&2

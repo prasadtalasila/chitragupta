@@ -1,0 +1,32 @@
+import js from "@eslint/js";
+import vue from "eslint-plugin-vue";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+export default tseslint.config(
+  { ignores: ["node_modules/", "coverage/", "src/api/generated/"] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  ...vue.configs["flat/essential"],
+  {
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { parser: tseslint.parser },
+    },
+    rules: {
+      // C1 and C2 of docs/CODE-STANDARDS.md.
+      "max-statements": ["error", 25],
+      "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
+      // The coverage bar admits no exemptions.
+      "no-warning-comments": [
+        "error",
+        { terms: ["v8 ignore", "istanbul ignore", "c8 ignore"], location: "anywhere" },
+      ],
+      // style-src 'self' blocks a style attribute Vue hoists into an HTML string.
+      "vue/no-static-inline-styles": "error",
+    },
+  },
+  // shadcn-vue's own names: Button, Card.
+  { files: ["src/components/ui/**"], rules: { "vue/multi-word-component-names": "off" } },
+  { files: ["*.config.{js,ts}"], languageOptions: { globals: globals.node } },
+);

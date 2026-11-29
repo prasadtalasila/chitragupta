@@ -10,7 +10,14 @@ SCRIPT = REPO_ROOT / "scripts" / "check_local.sh"
 
 _STEP_LINE_RE = re.compile(r'^(run|need|instead) "([^"]+)" (.+)$')
 
-_PROVISIONING_ACTIONS = ("actions/checkout@", "actions/setup-python@", "actions/setup-node@")
+_CI_ONLY_ACTIONS = (
+    "actions/checkout@",
+    "actions/setup-python@",
+    "actions/setup-node@",
+    "actions/upload-artifact@",
+)
+
+_PINNED_JOBS = ("lint", "frontend")
 
 _INSTEAD_STEPS = {
     "Create config.toml from the tracked example": "cp config.toml.example config.toml",
@@ -40,7 +47,7 @@ def _unpinnable_steps(steps: list[dict]) -> list[str]:
     problems = []
     for step in steps:
         label = step.get("name") or step.get("uses")
-        if "uses" in step and not step["uses"].startswith(_PROVISIONING_ACTIONS):
+        if "uses" in step and not step["uses"].startswith(_CI_ONLY_ACTIONS):
             problems.append(f"{label!r}: an action the script cannot run locally")
         elif "uses" in step and set(step) - _ACTION_KEYS:
             problems.append(f"{label!r}: keys this test does not pin: {sorted(step)}")
@@ -59,7 +66,8 @@ def _script_steps(script_text: str) -> list[tuple[str, str, str]]:
 
 
 def _divergences(workflow_text: str, script_text: str) -> list[str]:
-    steps = yaml.safe_load(workflow_text)["jobs"]["lint"]["steps"]
+    jobs = yaml.safe_load(workflow_text)["jobs"]
+    steps = [step for job in _PINNED_JOBS if job in jobs for step in jobs[job]["steps"]]
     problems = _unpinnable_steps(steps)
     ci_steps = [step for step in steps if "run" in step]
     local_steps = _script_steps(script_text)
@@ -179,6 +187,20 @@ class TestEachDriftShapeReddens:
     )
     def test_a_script_side_change_is_reported(self, old, new, expect):
         assert expect in "\n".join(_divergences(_WORKFLOW, _MATCHING_SCRIPT.replace(old, new)))
+
+    def test_a_frontend_job_step_is_pinned_like_a_lint_one(self):
+        workflow = (
+            _WORKFLOW
+            + "  frontend:\n    steps:\n"
+            + "      - name: Build the frontend\n        run: npm --prefix frontend run build\n"
+        )
+        assert "step names differ" in "\n".join(_divergences(workflow, _MATCHING_SCRIPT))
+        script = _MATCHING_SCRIPT + 'run "Build the frontend" npm --prefix frontend run build\n'
+        assert _divergences(workflow, script) == []
+
+    def test_an_artifact_upload_needs_no_local_form(self):
+        workflow = _WORKFLOW + "  frontend:\n    steps:\n      - uses: actions/upload-artifact@v7\n"
+        assert _divergences(workflow, _MATCHING_SCRIPT) == []
 
     def test_a_new_ci_step_is_reported(self):
         workflow = _WORKFLOW + "      - name: shellcheck\n        run: shellcheck scripts/*.sh\n"
