@@ -58,7 +58,7 @@ one document. See
 **Its output is not reproducible under concurrency.** With a worker
 pool, dense reference blocks are grouped into elements slightly
 differently between runs, so a quoted span can change across a re-parse.
-Ranking is unaffected, because `chitragupta/retrieval.py` tokenises on
+Ranking is unaffected, because `chitragupta/core/draft/retrieval.py` tokenises on
 runs of `[a-z0-9]`. Docling exposes no determinism setting; `pdftotext`
 does not have the problem. The measured rates are in
 [ARCHITECTURE.md](ARCHITECTURE.md#-what-is-reproducible-and-what-is-not).
@@ -80,7 +80,7 @@ depends on:
 
 | What the repo uses | Where |
 | --- | --- |
-| Per-item `label`, `text`, `prov[0].page_no`, `prov[0].bbox` | passage provenance, `chitragupta/passages.py` |
+| Per-item `label`, `text`, `prov[0].page_no`, `prov[0].bbox` | passage provenance, `chitragupta/core/draft/passages.py` |
 | `pic.caption_text(dl_doc)`: figure caption matched to "Figure N" in prose | `_figure_records`, see `DEVELOPER.md`'s "Figures and copyright" (git checkout only) |
 | `export_to_markdown()` | `content/docling/<citekey>.md`, the artefact downstream stages read |
 | `AcceleratorOptions(device="cuda:N", num_threads=...)` set **per worker process** | `init_worker`, one GPU claimed round-robin |
@@ -172,7 +172,7 @@ AnnualReviewsinControl51(2021)357-373
 theapplicationofthevery same principles
 ```
 
-`chitragupta/retrieval.py` is BM25 over tokens split on runs of
+`chitragupta/core/draft/retrieval.py` is BM25 over tokens split on runs of
 `[a-z0-9]`, so a query for "cyber physical" cannot match
 `cyberphysicalsystems`: a silent ranking failure.
 

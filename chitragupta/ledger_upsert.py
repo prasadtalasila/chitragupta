@@ -14,7 +14,8 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from chitragupta import config, ledger_bib_fields, ledger_paths, passages
+from chitragupta import config, ledger_bib_fields, ledger_paths
+from chitragupta.core.draft import passages
 
 if TYPE_CHECKING:
     # Type hint only: citation_gate imports ledger, which imports this,

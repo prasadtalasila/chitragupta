@@ -184,7 +184,7 @@ flowchart TB
   end
 
   BIB --> SYNC --> LEDGER --> PARSED
-  PARSED -.->|"chitragupta.retrieval.search()"| SKILL
+  PARSED -.->|"chitragupta.core.draft.retrieval.search()"| SKILL
   SKILL --> GATE
   GATE -->|"exit 1 -- rewrite the claim"| SKILL
   GATE -->|"exit 0"| REFS --> RENDER --> DRAFT
@@ -276,7 +276,7 @@ older than their PDF.
 **The question:** a claim cites `smith_2024`; which part of that source
 supports it, and may it be quoted?
 
-**Where:** `chitragupta/passages.py`, read through
+**Where:** `chitragupta/core/draft/passages.py`, read through
 `passages.source_passages()` by the review aids `provenance`, `support`,
 `quotation` and `digest`.
 `chitragupta.draft retrieve` reads **rung 2 alone**, through
@@ -419,7 +419,7 @@ either imports or raises `ModuleNotFoundError`.
 
 Tier 1 is a design constraint: the citation gate must run everywhere,
 including as a hook on a machine that has never installed this
-project's dependencies. `chitragupta/passages.py` belongs to it, which
+project's dependencies. `chitragupta/core/draft/passages.py` belongs to it, which
 is why it describes a Docling document purely through `getattr` and
 never imports the library. See
 [docs/ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why).
@@ -471,7 +471,7 @@ implemented there, and shows up on disk as that.*
 
 | Decision | Kind | Selects | Decided | Implemented in | Artefact |
 | --- | --- | --- | --- | --- | --- |
-| Evidence passages | ladder, 4 rungs | what may be quoted | at read time, per citekey | `chitragupta/passages.py` | `*.passages.json`, else nothing |
+| Evidence passages | ladder, 4 rungs | what may be quoted | at read time, per citekey | `chitragupta/core/draft/passages.py` | `*.passages.json`, else nothing |
 | Enrichment text source | ladder, 3 rungs | what gets embedded | at index time, per doc | `chitragupta/enrich/embed_index.py` | `content/chroma/` |
 | Accelerator | ladder, 2 rungs (+2 pre-flight checks) | which device parses | per worker, per run | `chitragupta/pdf_text/` | none; affects time only |
 | Parser backend | tier | how PDFs become text | `[parser].backend` | `chitragupta/pdf_text/` | `content/parsed/*.txt` |

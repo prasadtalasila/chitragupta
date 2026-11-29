@@ -1,0 +1,285 @@
+"""`evidence`, and `python -m chitragupta.draft retrieve`.
+
+`search` ranks documents; `evidence` is an optional lookup inside one
+already worth attention (docs/REJECTION.md says why a mandatory `triage`
+pass was rejected). `search` and `_windows` stay in `retrieval.py`, which
+re-exports `main` from here at its bottom so `draft.py`'s dispatch works.
+A real entrypoint replaced the skills' `python -c` one-liners so the
+output shape, `--log` and `--chars` are documented.
+"""
+
+import sqlite3
+import sys
+from pathlib import Path
+from typing import Any
+
+from chitragupta import collection_filter, ledger
+from chitragupta.core.draft import retrieval_added, retrieval_cache
+from chitragupta.core.draft import retrieval_iterative
+from chitragupta.ledger_citable import PARSED
+from chitragupta.core.draft.retrieval import (
+    SearchResult,
+    _full_text,
+    _windows,
+    query_terms,
+    search,
+    short_query_terms,
+)
+from chitragupta.progname import prog_for
+
+EVIDENCE_CHARS = 600
+EVIDENCE_WINDOWS = 2
+
+
+def evidence(
+    citekey: str, query: str, chars: int = EVIDENCE_CHARS, windows: int = EVIDENCE_WINDOWS
+) -> list[str]:
+    """The passages of one document that bear on `query`.
+
+    Use it when a `search` snippet is not enough to judge a source. An
+    unparsed citekey raises `KeyError`, like a missing one (#1118); a
+    parsed row whose text file is gone returns `[]`. Reads `parsed_path`,
+    not `passages.py`, so the text is what BM25 ranked.
+    """
+    # The citekey is checked first, so an unknown key is reported even
+    # when the query tokenizes to nothing.
+    with ledger.reading() as con:
+        # Set and cleared around the read, as in ledger.all_items:
+        # _full_text addresses columns by name.
+        con.row_factory = sqlite3.Row
+        row = con.execute(
+            "SELECT title, parsed_path, status FROM items WHERE citekey = ?", (citekey,)
+        ).fetchone()
+        con.row_factory = None
+    if row is None:
+        raise KeyError(f"{citekey} is not in the ledger")
+    if row["status"] != PARSED:  # not citable, and no text to read (#1118)
+        raise KeyError(f"{citekey} has no parsed PDF (status {row['status']})")
+    # `search`'s own terms, added words included (#953, #1232): a paper
+    # ranked on "digital twin" for `DT` must have a window for `DT` too.
+    terms = set(query_terms(query)[0])
+    if not terms:
+        return []
+    return _windows(_full_text(row), terms, width=chars, count=windows)
+
+
+# ---------------------------------------------------------------------
+# CLI: `python -m chitragupta.draft retrieve`
+# ---------------------------------------------------------------------
+
+
+def _print_results(results: list[SearchResult]) -> int:
+    """One block per result. Returns the payload size in characters."""
+    chars = 0
+    for result in results:
+        chars += len(result.snippet)
+        print(f"\n{result.citekey}  (score {result.score:.1f})")
+        print(f"  {result.title}")
+        print(f"  {result.snippet}")
+    return chars
+
+
+def _build_parser() -> Any:
+
+    from chitragupta.help_format import ClickParser
+
+    parser = ClickParser(
+        prog=f"{prog_for('draft')} retrieve",
+        description="BM25 retrieval over the synced corpus. Read-only, takes no "
+        "lock, and runs with the bare system python3.",
+        epilog="`search` ranks the corpus and hands back a snippet to judge each "
+        "candidate on. `evidence` zooms in on one document you already care "
+        "about. Neither is a stage: nothing has to call evidence.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_search = sub.add_parser("search", help="Rank the corpus and return a snippet per candidate")
+    p_search.add_argument("query")
+    p_search.add_argument("--k", type=int, default=5, help="Results to return (default 5)")
+    p_search.add_argument("--chars", type=int, default=500, help="Snippet size (default 500)")
+    p_search.add_argument(
+        "--unit",
+        choices=("document", "passage"),
+        default="document",
+        help="What a result is (#769). `document` ranks whole sources and cuts a "
+        "--chars window out of each afterwards, one result per source. `passage` "
+        "ranks the corpus layer's reading-ordered paragraphs and hands back the "
+        "paragraph that scored, with its page -- capped per source so one paper "
+        "cannot fill the page. Scores from the two are on different scales and "
+        "must not be compared",
+    )
+    p_search.add_argument(
+        "--collection",
+        help="Only items in this collection or beneath it: a slug path, or a display path "
+        "with '/' (`corpus ledger --collections` lists both); an unknown one exits 2",
+    )
+    p_search.add_argument(
+        "--y-prev",
+        metavar="TEXT",
+        help="A hand-edited section's own prose (FEATURE-ROADMAP.md's E4: "
+        "ITER-RETGEN with a human in the generation slot). Appended to the "
+        "query for a second retrieval round, merged with the first and "
+        f"capped back to --k. Bounded to {retrieval_iterative.Y_PREV_MAX_CHARS} "
+        "characters explicitly; omit for an ordinary single-round search",
+    )
+
+    p_evidence = sub.add_parser(
+        "evidence", help="The passages of one document that bear on the query"
+    )
+    p_evidence.add_argument("query")
+    p_evidence.add_argument("--citekey", required=True)
+    p_evidence.add_argument(
+        "--chars", type=int, default=EVIDENCE_CHARS, help=f"Window size (default {EVIDENCE_CHARS})"
+    )
+    p_evidence.add_argument(
+        "--windows",
+        type=int,
+        default=EVIDENCE_WINDOWS,
+        help=f"Passages to return (default {EVIDENCE_WINDOWS})",
+    )
+
+    for each in (p_search, p_evidence):
+        each.add_argument(
+            "--log",
+            metavar="DRAFT",
+            help="Record this call in DRAFT's dossier (content/dossiers/...), so the "
+            "cost of retrieval for this draft is measured rather than estimated",
+        )
+        each.add_argument(
+            "--origin",
+            choices=("declared", "extended", "reground"),
+            help="With --log: this query came verbatim from outline.md "
+            "(declared), was added because a declared section came up "
+            "thin (extended), or is a --y-prev re-grounding round after a "
+            "hand edit (reground). Omit for a call outline.md had no say in",
+        )
+    return parser
+
+
+def _run_evidence(args) -> "tuple[int, int] | None":
+    """The evidence subcommand: prints the passages and returns
+    (results, chars), or None for a refused citekey (already reported)."""
+    try:
+        passages = evidence(args.citekey, args.query, args.chars, args.windows)
+    except KeyError as exc:
+        print(f"[error] {exc}", file=sys.stderr)
+        return None
+    if not passages:
+        print(
+            f"{args.citekey}: no passage matches that query "
+            "(or the corpus layer has no parsed text for it)."
+        )
+    for passage in passages:
+        print(f"\n  {passage}")
+    return len(passages), sum(len(p) for p in passages)
+
+
+def _run_search(args) -> tuple[int, int]:
+    """The search subcommand: prints the ranking, returns (results, chars)."""
+    if args.unit == "passage":
+        # `--y-prev` with this unit was refused in `main`, which can exit.
+        from chitragupta.core.draft import retrieval_passages_cli
+
+        return retrieval_passages_cli.run(args)
+    if args.y_prev:
+        found, truncated = retrieval_iterative.search_iterative(
+            args.query, args.y_prev, k=args.k, snippet_chars=args.chars, collection=args.collection
+        )
+        if truncated:
+            print(
+                f"  [note] --y-prev was cut to {retrieval_iterative.Y_PREV_MAX_CHARS} "
+                "characters before it was appended to the query."
+            )
+    else:
+        found = search(args.query, k=args.k, snippet_chars=args.chars, collection=args.collection)
+    retrieval_cache.note_missing_parsed()
+    if not found:
+        print("No results.")
+    chars = _print_results(found)
+    if found:
+        print(
+            "\n  Judge each snippet yourself -- a high score means the query's "
+            "words are in the document, not that it supports your claim. Run "
+            "`evidence --citekey <key>` where a snippet is not enough to decide."
+        )
+    return len(found), chars
+
+
+def _log_call(args, results: int, chars: int, expanded: str) -> None:
+    """--log's dossier bookkeeping, reported but never fatal."""
+    from chitragupta import dossier
+
+    try:
+        # The logged `k` is how much was asked for: `--windows` for
+        # `evidence`, which has no `--k`.
+        asked_for = args.windows if args.command == "evidence" else args.k
+        # `--collection` is `search`-only, absent from `evidence`'s args.
+        path = dossier.log_retrieval(
+            Path(args.log),
+            args.command,
+            args.query,
+            asked_for,
+            results,
+            chars,
+            collection=getattr(args, "collection", None),
+            origin=args.origin,
+            expanded=expanded,
+        )
+    except (dossier.DossierError, OSError) as exc:
+        # A measurement is worth less than the retrieval it measures, so
+        # a failed write (OSError too: read-only content/, full disk) is
+        # reported, never allowed to discard paid-for results.
+        print(f"  [not logged] {exc}", file=sys.stderr)
+    else:
+        print(f"  Logged to {path}")
+
+
+# Names any single-character query word, which ranking can never see
+# (the floor is 2 since #790), so an empty or thinned result is explained.
+# The number comes from `retrieval.short_query_terms`, so the two agree.
+def _warn_of_short_terms(query: str) -> None:
+    dropped = short_query_terms(query)
+    if dropped:
+        print(
+            f"  [note] too short to search on (dropped): {', '.join(dropped)}",
+            file=sys.stderr,
+        )
+
+
+def main(argv: "list[str] | None" = None) -> int:
+    args = _build_parser().parse_args(argv)
+
+    # Asked up front, so a missing or unsynced ledger is refused before any
+    # note about the query.
+    try:
+        ledger.read_connection().close()
+    except ledger.NoLedger as exc:
+        print(exc, file=sys.stderr)
+        return 1
+
+    _warn_of_short_terms(args.query)
+    # Announce words added by acronym expansion (#789) and spelling (#1232):
+    # a result surfacing on an untyped word is otherwise inexplicable. The
+    # same string goes to `--log` (`query_terms`, #953).
+    expanded = retrieval_added.announce(query_terms(args.query)[1])
+
+    # Refused, not ignored: --y-prev merges on citekey, and passages make
+    # that key mean something else. Making it work is its own decision.
+    if getattr(args, "unit", None) == "passage" and args.y_prev:
+        print("[error] --y-prev is document-unit only; drop --unit passage.", file=sys.stderr)
+        return 1
+
+    if not collection_filter.resolve_args(args):
+        return collection_filter.REFUSED
+    if args.command == "evidence":
+        outcome = _run_evidence(args)
+        if outcome is None:
+            return 1
+        results, chars = outcome
+    else:
+        results, chars = _run_search(args)
+
+    print(f"\n  {results} result(s), {chars:,} characters returned.")
+    if args.log:
+        _log_call(args, results, chars, expanded)
+    return 0

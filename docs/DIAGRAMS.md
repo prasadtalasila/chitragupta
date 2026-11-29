@@ -722,7 +722,7 @@ uses them for motivation and background.
 
 So the enrichment layer is mostly wasted here. Both skills read the same
 shared genre steps that name `embed_index`, but they search so little
-that `chitragupta.retrieval.search()`, which is stdlib BM25, serves them.
+that `chitragupta.core.draft.retrieval.search()`, which is stdlib BM25, serves them.
 Building a semantic index to place four citations is not worth the
 effort. The rendering they do want at the end is not an enrichment stage
 at all: `render_output` is the drafting layer's own publish step, and
@@ -1101,7 +1101,7 @@ flowchart TB
 
   subgraph H["<b>3 · hybrid</b> — two rankers, fused by rank"]
     direction TB
-    BM["<b>BM25 over each topic's own vocabulary</b><br/><small>label + c-TF-IDF terms, one small document per topic —<br/>the same tokenizer and arithmetic as chitragupta/retrieval.py</small>"]
+    BM["<b>BM25 over each topic's own vocabulary</b><br/><small>label + c-TF-IDF terms, one small document per topic —<br/>the same tokenizer and arithmetic as chitragupta/core/draft/retrieval.py</small>"]
     SEM["<b>cosine vs the stored topic centroids</b><br/><small>query embedded, moved into centred space by the artefact's<br/>corpus_mean · needs the enrich extra — skipped with a note without it</small>"]
     RRF["<b>Reciprocal Rank Fusion</b><br/><small>score = Σ 1/(60 + rank) — Cormack et al. 2009<br/>rank-based, so the two scales never need calibrating</small>"]
     BM --> RRF

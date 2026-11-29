@@ -26,11 +26,12 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import citation_gate, config, ledger
+from chitragupta.core.draft import citation_gate
+from chitragupta import config, ledger
 from chitragupta.core.review import entailment
 from chitragupta.core import review
 from chitragupta.core.review import _emit
-from chitragupta.passages import Passage, distinctive, source_passages
+from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
 from chitragupta.core.review import citation_provenance
 from chitragupta.help_format import ClickParser

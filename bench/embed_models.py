@@ -25,7 +25,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import ledger, passages  # noqa: E402
+from chitragupta import ledger
+from chitragupta.core.draft import passages  # noqa: E402
 
 PAPER_CACHE_PATH = Path(__file__).resolve().parent / "results" / "specter2_paper_cache.json"
 

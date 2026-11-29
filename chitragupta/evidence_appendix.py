@@ -23,7 +23,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from chitragupta import _private_use, citation_gate, config, ledger, reference_entries, references
+from chitragupta import _private_use, config, ledger, reference_entries
+from chitragupta.core.draft import citation_gate, references
 from chitragupta.dossier import citekeys_by_section, dossier_dir
 from chitragupta.dossier._citekeys import evidence_blocks
 from chitragupta.dossier._evidence_check import quotes

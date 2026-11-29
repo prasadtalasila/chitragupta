@@ -105,7 +105,7 @@ has the rungs.
 
 **Stdlib only**, like `citation_gate.py` and `citation_coverage.py`. It
 reuses `citation_gate.extract_citekeys` (whose `(line_number, citekey)`
-pairs give the report its line numbers) and `chitragupta/passages.py`.
+pairs give the report its line numbers) and `chitragupta/core/draft/passages.py`.
 
 ## 🚫 What this deliberately does not do
 
@@ -180,7 +180,7 @@ layer therefore keeps two things from a Docling parse:
   pages in the model, 51 form-feed-separated segments in the file.
 - The structure Markdown cannot carry leaves by a second door, as
   `content/parsed/<citekey>.passages.json`, the same records
-  `chitragupta/passages.py`'s `passage_records()` produces for the enrichment
+  `chitragupta/core/draft/passages.py`'s `passage_records()` produces for the enrichment
   layer. On that same paper: 592 records spanning pages 1 to 51, every one
   carrying both a page number and a bounding box.
 
@@ -304,7 +304,7 @@ to the claim, hiding weak support. `[...]` contributes no word to
 ## 🧱 Where the code lives
 
 The passage ladder, and the rule that a source with no reading order
-reports a page and not a quotation, live in `chitragupta/passages.py`,
+reports a page and not a quotation, live in `chitragupta/core/draft/passages.py`,
 because retrieval and the other review aids read the same ladder: a
 snippet shown to a drafting agent and a passage shown to a reviewer must
 not answer "what does this source say here?" from different text.

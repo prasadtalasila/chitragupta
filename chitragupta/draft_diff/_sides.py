@@ -11,7 +11,8 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta import _pandoc_cites, citation_gate, config, ledger_citable
+from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta import config, ledger_citable
 from chitragupta.dossier._versions import _FIGURE_FORMS
 from chitragupta.draft_diff._views import VersionView
 

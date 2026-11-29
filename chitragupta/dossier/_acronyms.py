@@ -6,7 +6,8 @@ request -- writing them.
 import tomllib
 from pathlib import Path
 
-from chitragupta import acronyms, config
+from chitragupta.core.draft import acronyms
+from chitragupta import config
 from chitragupta.dossier._glossary import glossary_terms
 
 

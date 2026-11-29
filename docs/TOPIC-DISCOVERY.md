@@ -272,7 +272,7 @@ plausible guess:
    difflib's default 0.6 accepts matches a reader would call wrong.
 3. **hybrid**: Reciprocal Rank Fusion of BM25 over each topic's own
    vocabulary (label plus c-TF-IDF terms, scored as
-   `chitragupta/retrieval.py` scores) and the query embedding's cosine
+   `chitragupta/core/draft/retrieval.py` scores) and the query embedding's cosine
    against the stored centroids. RRF
    (`score = Σ 1/(60 + rank)`; Cormack, Clarke and Büttcher, 2009) is
    rank-based, so the two scores never need calibrating, and the paper

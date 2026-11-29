@@ -32,7 +32,7 @@ Related reading:
 
 ## ⚖ The asymmetry
 
-`chitragupta/citation_gate.py`, `chitragupta/references.py`,
+`chitragupta/core/draft/citation_gate.py`, `chitragupta/core/draft/references.py`,
 `chitragupta/render_output/` and
 `chitragupta/core/review/citation_provenance.py` are stateless with respect to
 *how* a draft was written. Hand any of them last month's `.md` file and
@@ -160,7 +160,7 @@ beside a real finding; `--json` always carries it.
 
 ### 🔎 Why the new papers are not found with `search()`
 
-Calling `chitragupta.retrieval.search(query, k=15)` is ruled out, because
+Calling `chitragupta.core.draft.retrieval.search(query, k=15)` is ruled out, because
 a report must not change what it reports on:
 
 - The ledger is opened read-only through `ledger.read_connection`, never

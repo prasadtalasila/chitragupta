@@ -3,17 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import (
-    bib_reader,
-    config,
-    ledger,
-    ledger_upsert,
-    overlap_index_ledger,
-    passages,
-    retrieval,
-    retrieval_cache,
-    tldr,
-)
+from chitragupta import bib_reader, config, ledger, ledger_upsert, overlap_index_ledger
+from chitragupta.core.draft import passages, retrieval, retrieval_cache, tldr
 from chitragupta.discover import _overview
 from chitragupta.enrich import corpus as enrich_corpus
 from chitragupta.core.review.verbatim_check import _corpus as verbatim_corpus

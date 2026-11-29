@@ -14,10 +14,10 @@ preamble's `\\setcounter{secnumdepth}{-2}` decision, not this one.
 
 import re
 
-from chitragupta import citation_gate
+from chitragupta.core.draft import citation_gate
 
 # `Chapter 1:`, `Chapter 1 --`, `Chapter 1.`, typographic dashes, and `Appendix A:`
-# (#1137). Unanchored: shared with `chitragupta/style_headings.py`, so a heading
+# (#1137). Unanchored: shared with `chitragupta/core/draft/style_headings.py`, so a heading
 # this drops is one that check reports and vice versa.
 SELF_NUMBERED_TITLE = re.compile(r"(?:Chapter\s+\d+|Appendix\s+[A-Z])\s*(?::|\.|--|[–—])\s*")
 
@@ -26,7 +26,7 @@ SELF_NUMBERED_TITLE = re.compile(r"(?:Chapter\s+\d+|Appendix\s+[A-Z])\s*(?::|\.|
 _MARKDOWN_HEADING = re.compile(rf"(?m)^(#[ \t]+){SELF_NUMBERED_TITLE.pattern}")
 
 # The LaTeX spelling, with optional short title and starred form; shared with
-# `chitragupta/style_headings.py` so the two cannot drift.
+# `chitragupta/core/draft/style_headings.py` so the two cannot drift.
 CHAPTER_COMMAND = r"\\chapter\*?(?:\[[^\]]*\])?\{"
 
 # Only the braced title is rewritten: the short title is the author's contents line.

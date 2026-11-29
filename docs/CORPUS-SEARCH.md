@@ -25,7 +25,7 @@ a question and as the equivalent keyword string:
 | question form vs keyword form | **4.7 / 10** | 2 of 6 |
 
 The cause is in the tokenizer. The stopword set (`CORE_STOPWORDS` in
-`chitragupta/_tokens.py`, read by `chitragupta/retrieval.py` as `INDEX`
+`chitragupta/core/draft/_tokens.py`, read by `chitragupta/core/draft/retrieval.py` as `INDEX`
 and extended by the review layer as `DISTINCTIVE`) holds nineteen
 function words and **no interrogatives**, and the length filter passes
 `how`, `why`, `who` and `can`:
@@ -38,7 +38,7 @@ function words and **no interrogatives**, and the length filter passes
 Words like `what`, `why`, `does` and `matter` are **rare in academic
 PDFs**, so they carry high IDF and compete against the terms you meant.
 
-**Fixed query-side, in `_query_terms()` (`chitragupta/retrieval.py`).**
+**Fixed query-side, in `_query_terms()` (`chitragupta/core/draft/retrieval.py`).**
 The document tokenizer `_tokenize` does not strip them, since a
 symmetric fix would re-rank every query for no further gain. `search()`,
 `evidence()`, the passage unit and `dossier/_drift.py`'s replay of a
@@ -383,7 +383,7 @@ instead:
 
 ## 🆚 What BM25 does instead
 
-`chitragupta/retrieval.py::search()` takes the same `query`, `k` and
+`chitragupta/core/draft/retrieval.py::search()` takes the same `query`, `k` and
 `snippet_chars` (plus a `collection` filter), returns `SearchResult`s
 rather than dicts, and has none of these four stages. It scores whole
 documents, so it is **one result per citekey by construction** and needs

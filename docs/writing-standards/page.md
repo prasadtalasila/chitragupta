@@ -6,7 +6,7 @@ Status: **reference.** An element file of the
 Assumes the core, §1–9 of [WRITING-STANDARDS.md](../WRITING-STANDARDS.md).
 This file holds §14, under the number it had in the core, so a
 citation reads `docs/writing-standards/page.md` §14.
-`chitragupta/style_typeset.py` reports its decidable part as
+`chitragupta/core/draft/style_typeset.py` reports its decidable part as
 `draft style` findings.
 
 ## 📄 14. What has to fit the page

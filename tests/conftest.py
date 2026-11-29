@@ -38,7 +38,7 @@ def _pin_parser_settings(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _fresh_retrieval_memos():
-    from chitragupta import retrieval_cache, retrieval_spelling
+    from chitragupta.core.draft import retrieval_cache, retrieval_spelling
 
     retrieval_cache._READ_ONLY_MEMO.clear()
     retrieval_spelling._MEMO.clear()

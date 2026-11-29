@@ -6,7 +6,7 @@ below the marker (no blank line, like §11 and §13). The marker line is kept
 byte-identical so `_figures` still resolves it afterwards; the two run in a
 fixed order (`_substituted`), so this does not import it.
 
-An uncaptioned marker yields no `Figure`; `chitragupta/style_figures.py`
+An uncaptioned marker yields no `Figure`; `chitragupta/core/draft/style_figures.py`
 reports it (#421), and it renders as it always did.
 """
 

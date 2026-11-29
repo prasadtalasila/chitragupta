@@ -358,7 +358,7 @@ quote: an optional verbatim span, quotable-only
 
 **A `support:` field.** An older block may carry `support:` instead of
 `claim:`/`quote:`, holding in practice a raw retrieval window
-(`EVIDENCE_CHARS = 600` in `chitragupta/retrieval_cli.py`). `support:`
+(`EVIDENCE_CHARS = 600` in `chitragupta/core/draft/retrieval_cli.py`). `support:`
 is **read but never written**, and nothing rewrites one to the newer
 shape; `evidence_blocks()` returns a block verbatim, so old and new
 coexist by construction. A skill meeting a `support:`-only block reads
@@ -580,7 +580,7 @@ python -m chitragupta.draft retrieve search "<query>" \
     --y-prev "<section's current prose>" --origin reground --log <draft>
 ```
 
-Exactly two rounds (`chitragupta/retrieval_iterative.py`): round 1 is
+Exactly two rounds (`chitragupta/core/draft/retrieval_iterative.py`): round 1 is
 the plain query, round 2 appends the prose (bounded to 1500 characters,
 on a word boundary), and the results are merged by citekey and capped
 back to `--k`. The prose never becomes draft content, an `evidence.md`

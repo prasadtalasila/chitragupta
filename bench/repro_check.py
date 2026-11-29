@@ -7,7 +7,7 @@ dense reference blocks grouped into elements slightly differently -- 6 of
 is: retrieval tokenises on whitespace, so regrouping the same words
 changes no ranking.
 
-It is not obviously cosmetic one layer down. `chitragupta/passages.py`'s
+It is not obviously cosmetic one layer down. `chitragupta/core/draft/passages.py`'s
 `passage_records()` writes **one record per `dl_doc.texts` item**, and
 `PASSAGE_LABELS` includes `list_item` -- the very element type that
 finding names. If Docling splits a reference block across list elements
@@ -535,7 +535,7 @@ def _spans(sidecar: Path) -> "list | None":
     """The (text, label, page) of every record, in order -- the sidecar
     with its bboxes dropped.
 
-    This is what a consumer of `chitragupta/passages.py` actually quotes. Two
+    This is what a consumer of `chitragupta/core/draft/passages.py` actually quotes. Two
     sidecars agreeing here differ only in coordinates nothing reads yet.
     """
     try:

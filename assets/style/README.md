@@ -3,7 +3,7 @@
 `acronyms.toml` is the floor every draft starts from -- acronyms common
 enough across this project's readership that expanding them would insult
 the reader (`PDF`, `CPU`, `URL`, `API`, `HTML`). Read by
-`chitragupta/acronyms.py::load_vocabulary()` at a genre skill's step 0, the same
+`chitragupta/core/draft/acronyms.py::load_vocabulary()` at a genre skill's step 0, the same
 place the dialect is settled (`docs/WRITING-STANDARDS.md` §8).
 
 ## Provenance
@@ -59,7 +59,7 @@ in what retrieval can find.
 Not a check, on its own -- but two checks now read it. Vale's
 `assets/vale/styles/chitragupta/Acronyms.yml` *verifies* an acronym was
 expanded at first use and not re-expanded later (#107), against the
-draft's text and unaware this file exists. `chitragupta/style_acronym_drift.py`
+draft's text and unaware this file exists. `chitragupta/core/draft/style_acronym_drift.py`
 is the other one: it compares a draft's own recorded glossary against
 `load_vocabulary()`'s current merge of this file and the user's, and
 reports when they've drifted apart. Neither check is this file's own

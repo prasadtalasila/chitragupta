@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, passages, pdf_text
+from chitragupta import config, pdf_text
+from chitragupta.core.draft import passages
 from chitragupta.enrich import (
     _docling_cache,
     _docling_figures,

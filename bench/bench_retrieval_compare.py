@@ -26,7 +26,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, passages, retrieval, retrieval_scoring  # noqa: E402
+from chitragupta import config
+from chitragupta.core.draft import passages, retrieval, retrieval_scoring  # noqa: E402
 
 # #762's field-weight grid, shared by the two scripts that score BM25
 # against a ground truth (bench_retrieval_keyword_selfretrieval.py and
@@ -128,7 +129,8 @@ def arm_table_field(tag):
     """Install the field, build its index cold, and refuse to sweep until
     both are demonstrably real. Called by every script that runs
     FIELD_WEIGHT_GRID, before its first arm."""
-    from chitragupta import ledger, retrieval_cache
+    from chitragupta import ledger
+    from chitragupta.core.draft import retrieval_cache
 
     index_path = BENCH_DIR / "results" / Path(tag).name / "_table_field_index.json"
     index_path.parent.mkdir(parents=True, exist_ok=True)
@@ -296,7 +298,10 @@ def bm25_row(ground_truth):
         key = (row["chapter"], row["line"], row["citekey"])
         results = retrieval.search(row["query"], k=K_REPORT)
         ranked_by_query[key] = [r.citekey for r in results]
-    return {"row": "BM25 (chitragupta/retrieval.py)", **score_rows(ranked_by_query, ground_truth)}
+    return {
+        "row": "BM25 (chitragupta/core/draft/retrieval.py)",
+        **score_rows(ranked_by_query, ground_truth),
+    }
 
 
 def _venv_python():

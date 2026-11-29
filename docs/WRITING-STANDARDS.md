@@ -32,10 +32,10 @@ contain, a genre file per genre, and a style file per house style.
 | Layer | File | Sections | Holds |
 | --- | --- | --- | --- |
 | Core | this file | §1–9, §11, §15, §16 | the rules every draft follows |
-| Element | [`writing-standards/figures.md`](writing-standards/figures.md) | §10 | figures, checked by `chitragupta/style_figures.py` |
-| Element | [`writing-standards/mathematics.md`](writing-standards/mathematics.md) | §12 | mathematics, checked by `chitragupta/style_equations.py` and `render` |
-| Element | [`writing-standards/tables.md`](writing-standards/tables.md) | §13 | tables, checked by `chitragupta/style_tables.py` |
-| Element | [`writing-standards/page.md`](writing-standards/page.md) | §14 | what has to fit the page, checked by `chitragupta/style_typeset.py` |
+| Element | [`writing-standards/figures.md`](writing-standards/figures.md) | §10 | figures, checked by `chitragupta/core/draft/style_figures.py` |
+| Element | [`writing-standards/mathematics.md`](writing-standards/mathematics.md) | §12 | mathematics, checked by `chitragupta/core/draft/style_equations.py` and `render` |
+| Element | [`writing-standards/tables.md`](writing-standards/tables.md) | §13 | tables, checked by `chitragupta/core/draft/style_tables.py` |
+| Element | [`writing-standards/page.md`](writing-standards/page.md) | §14 | what has to fit the page, checked by `chitragupta/core/draft/style_typeset.py` |
 | Genre | [`writing-standards/genres/README.md`](writing-standards/genres/README.md) | none | the genre files, one per genre |
 | Genre | [`writing-standards/genres/survey.md`](writing-standards/genres/survey.md) | none | the survey's obligations and reread |
 | Genre | [`writing-standards/genres/deep-research.md`](writing-standards/genres/deep-research.md) | none | the deep-research report's obligations and reread |
@@ -439,7 +439,7 @@ unit rendered alone needs the prefix as its title. Nothing is reported.
 
 **For a `.tex` unit it is yours to fix**, and it is the one heading
 `python -m chitragupta.draft style` reports
-(`chitragupta.ChapterSelfNumbered`, `chitragupta/style_headings.py`),
+(`chitragupta.ChapterSelfNumbered`, `chitragupta/core/draft/style_headings.py`),
 because a `.tex` unit is `\input` exactly as written. Delete the prefix.
 
 **A self-numbered *section* is a different clash.** `## 1.0 Before you

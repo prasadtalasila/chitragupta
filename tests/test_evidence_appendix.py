@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import citation_gate, evidence_appendix, ledger, references
+from chitragupta.core.draft import citation_gate, references
+from chitragupta import evidence_appendix, ledger
 from chitragupta.dossier import dossier_dir
 
 from tests.conftest import content_draft, make_reference, pandoc_available

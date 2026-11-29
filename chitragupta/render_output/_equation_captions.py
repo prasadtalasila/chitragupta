@@ -16,7 +16,7 @@ sees `$$...$$` on every format but `md` (which keeps the ascii-plus-fence
 shape), and document order is unchanged, so no `declared` list is needed.
 On `md` the number is written as `**Equation N:**`, the one deliberate
 exception to §12's "md is a no-op for math". Unresolvable markers are
-reported by `chitragupta/style_equations.py`; `warnings()` shares the checks.
+reported by `chitragupta/core/draft/style_equations.py`; `warnings()` shares the checks.
 """
 
 import itertools

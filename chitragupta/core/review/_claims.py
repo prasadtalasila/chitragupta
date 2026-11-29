@@ -17,7 +17,8 @@ Stdlib-only, and reads only the draft -- no ledger, no corpus, no sync.
 import re
 from dataclasses import dataclass
 
-from chitragupta import citation_gate, references_section, sentences
+from chitragupta.core.draft import citation_gate
+from chitragupta import references_section, sentences
 from chitragupta.core.review import _blocks
 
 # A bibliography heading, matched on the title `_blocks` already strips.

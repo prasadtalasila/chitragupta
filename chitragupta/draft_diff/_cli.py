@@ -15,7 +15,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta import citation_gate, config, ledger, render_output
+from chitragupta.core.draft import citation_gate
+from chitragupta import config, ledger, render_output
 from chitragupta.dossier import REVISIONS_MD, DossierError, dossier_dir
 from chitragupta.dossier._versions import VersionError, resolve
 from chitragupta.draft_diff import _redline

@@ -2,7 +2,7 @@
 fingerprint, keyed against the settings that change what a cached
 entry means.
 
-Not shared with `chitragupta/retrieval_cache.py`'s look-alike: that one
+Not shared with `chitragupta/core/draft/retrieval_cache.py`'s look-alike: that one
 needs a per-writer-unique temp name for concurrent subagents; this stage
 runs from a single process.
 """

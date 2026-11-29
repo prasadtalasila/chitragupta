@@ -125,7 +125,7 @@ def entailment_pairs(draft: Path) -> dict:
     sweeps it deliberately.
     """
     from chitragupta import ledger
-    from chitragupta.passages import source_passages
+    from chitragupta.core.draft.passages import source_passages
     from chitragupta.core.review import citation_provenance
     from chitragupta.core.review.claim_support import _quotable
 
@@ -203,7 +203,7 @@ def self_check() -> None:
     # doubled while its citation count held still. If the pair column
     # tracked citations rather than premises, the two would be
     # indistinguishable again and the column would be decoration.
-    from chitragupta.passages import Passage
+    from chitragupta.core.draft.passages import Passage
     from chitragupta.core.review.claim_support import _quotable
 
     prose = Passage(page=1, words=set(), text="a real sentence")

@@ -13,7 +13,7 @@ PROSE = re.compile(r"-m\s+(chitragupta(?:\.\w+)*)")
 LISTED = re.compile(r"""["']-m["'],\s*["'](chitragupta(?:\.\w+)*)["']""")
 
 NOT_COMMANDS = {
-    "chitragupta.citation_gate": "docs/CLI.md: documented as importing and doing nothing",
+    "chitragupta.core.draft.citation_gate": "docs/CLI.md: documented as importing and doing nothing",
     "chitragupta.enrich.docling_parse": "docs/ARCHITECTURE.md: documented as doing nothing",
     "chitragupta.dossier": "bench/RESULTS.md: a removed command, quoted as history",
 }

@@ -50,7 +50,7 @@ Three properties hold for all of them:
   the acronym checks use (`chitragupta/dossier/_glossary.py`), the
   sentence splitter is the provenance aid's,
   and everything from a `## References` heading onward is cut the way
-  `chitragupta/acronyms.py` cuts it, measured there against the real
+  `chitragupta/core/draft/acronyms.py` cuts it, measured there against the real
   15-chapter book, because a rendered reference list is all
   citation-bearing lines and would otherwise fill the claim register with
   bibliography.

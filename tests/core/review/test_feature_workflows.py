@@ -6,7 +6,8 @@ import subprocess
 
 import pytest
 
-from chitragupta import bib_reader, citation_gate, config, dossier, ledger, references, sync
+from chitragupta import bib_reader, config, dossier, ledger, sync
+from chitragupta.core.draft import citation_gate, references
 from chitragupta import render_output
 
 from tests.conftest import (

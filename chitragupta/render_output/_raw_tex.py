@@ -6,7 +6,7 @@ Locations come from `_markdown_inert.raw_tex_spans`, the citation gate's scan,
 so fence rules follow pandoc. `{=html}` is left alone: Markdown viewers render it.
 """
 
-from chitragupta._markdown_inert import raw_tex_spans
+from chitragupta.core.draft._markdown_inert import raw_tex_spans
 
 # Indentation and blockquote markers may precede a block's opener and the whole
 # line still goes. A list marker may not -- cutting that line would cut the item.

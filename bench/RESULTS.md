@@ -653,7 +653,7 @@ Raw records: `results/2026-08-07-passage-repro/*.json`.
 
 That finding compared `content/parsed/<citekey>.txt` and concluded the
 differences were cosmetic, on the grounds that retrieval tokenises on
-whitespace. True for BM25 -- but `chitragupta/passages.py` writes **one passage
+whitespace. True for BM25 -- but `chitragupta/core/draft/passages.py` writes **one passage
 record per `dl_doc.texts` item**, and `PASSAGE_LABELS` contains
 `list_item`, the element type that finding names. So the same variance
 could be changing the exact span this pipeline would quote to a reviewer,
@@ -803,7 +803,7 @@ happen, and no count of documents rescues it for a rate.**
 ## 2026-08-08: what a drift sweep costs
 
 `python3 -m chitragupta.dossier status --all` builds a BM25 index in memory and
-throws it away, rather than calling `chitragupta.retrieval.search()` -- which
+throws it away, rather than calling `chitragupta.core.draft.retrieval.search()` -- which
 would take a write connection to the ledger and rewrite
 `content/retrieval_index.json` on every scan
 ([docs/DRAFT-ITERATION.md](../docs/DRAFT-ITERATION.md#-why-the-new-papers-are-not-found-with-search)).
@@ -1068,7 +1068,7 @@ were not.
 bucket, 1,013 against 16), from one unanchored regex. Unmasked, chapter 1
 alone produced 577 findings of which 97.7% sat in the reference list and
 **100% of its long bucket** did. Every number below is from the masked
-arm; the pattern is fixed in `chitragupta/references.py`.
+arm; the pattern is fixed in `chitragupta/core/draft/references.py`.
 
 `section_start` is also what `references apply` splices on and what
 `render_output` strips, and both act destructively on the index it
@@ -1599,7 +1599,7 @@ in numbers.
    and Vale refuses to start. It has to be written `\n\n+`.
 
 Bugs 2-4 are each pinned by a test in
-`tests/test_style_assets_match_the_standard.py`, because all three fail
+`tests/core/draft/test_style_assets_match_the_standard.py`, because all three fail
 *silently* -- as zero findings, which reads as a clean draft.
 
 ### Reproducing
@@ -2031,7 +2031,7 @@ shared 10.
   (`embed_index.py`'s symmetric, un-prefixed `encode()`, feeding
   `overlap_embed.py`) is exercised. `chitragupta/enrich/topic_model.py` reads
   the same setting for its own embedding cache; that path is untouched
-  by this sweep. `chitragupta/retrieval.py`'s search is unaffected either way --
+  by this sweep. `chitragupta/core/draft/retrieval.py`'s search is unaffected either way --
   it is BM25, not embedding-based.
 - **A second corpus or a second book.** One 15-chapter book, one bib
   corpus, one host. Whether the ranking (mpnet-base > MiniLM ~
@@ -2142,7 +2142,7 @@ Printed by `main()`, and written to
 
 | row | n | recall@5 | nDCG@5 |
 |---|---|---|---|
-| BM25 (`chitragupta/retrieval.py`) | 48 | **0.7708** | **0.6641** |
+| BM25 (`chitragupta/core/draft/retrieval.py`) | 48 | **0.7708** | **0.6641** |
 | dense-only: `all-MiniLM-L6-v2` | 48 | 0.5208 | 0.4407 |
 | dense+rerank: `all-MiniLM-L6-v2` | 48 | 0.5208 | 0.4420 |
 | dense-only: `all-mpnet-base-v2` | 48 | 0.5417 | 0.4664 |
@@ -2158,7 +2158,7 @@ population.
 
 **Four different candidate-pool sizes sit under the same table columns,
 and only BM25 ranks over the whole ledger.** BM25 ranks over all 642
-ledger entries (`chitragupta/retrieval.py`'s corpus-wide index indexes every
+ledger entries (`chitragupta/core/draft/retrieval.py`'s corpus-wide index indexes every
 item's title whether or not it has parsed text -- see
 `embed_index.search()`'s own docstring: a bib entry whose PDF is missing
 or failed to parse is searchable by title there even though it never
@@ -2339,7 +2339,7 @@ The section above answers "which retrieval configuration finds the
 citekey a real drafting session cited" from ground truth *reconstructed*
 after the fact -- a claim's text re-extracted from the restored book,
 joined back onto a committed judgment. This section asks the same
-question a different way: from what `chitragupta.retrieval`/`embed_index`
+question a different way: from what `chitragupta.core.draft.retrieval`/`embed_index`
 actually *logged* while the session ran, no reconstruction, no
 book-restore-and-rejoin risk. Same nine rows, same scoring
 (`bench_retrieval_live_logs.py` imports `recall_at_k`/`ndcg_at_k`/
@@ -2377,7 +2377,7 @@ assertion against chapter 9, independently reproducible).
 
 | row | recall@5 | nDCG@5 |
 |---|---|---|
-| BM25 (`chitragupta/retrieval.py`) | 0.8542 | **0.4707** |
+| BM25 (`chitragupta/core/draft/retrieval.py`) | 0.8542 | **0.4707** |
 | dense-only: `all-MiniLM-L6-v2` | 0.8125 | 0.3499 |
 | dense+rerank: `all-MiniLM-L6-v2` | 0.7292 | 0.3132 |
 | dense-only: `all-mpnet-base-v2` | 0.8125 | 0.3286 |
@@ -2700,7 +2700,7 @@ the similarity, was deciding: 387 of 497 documents sat at exactly 3.
 
 The two sections above both score against citekeys that reached
 `evidence.md` because a real drafting session's `retrieval.md` shows
-only one retrieval tool in use -- `chitragupta.retrieval.search()` (BM25). A
+only one retrieval tool in use -- `chitragupta.core.draft.retrieval.search()` (BM25). A
 paper dense retrieval or SPECTER2 would have surfaced but BM25 never
 did was never shown to a human to judge, so it can never be scored as a
 hit in either section above, independent of how good a citation it
@@ -2751,7 +2751,7 @@ answers "did you find it among everything."
 
 | row | recall@5 | nDCG@5 |
 |---|---|---|
-| BM25 (`chitragupta/retrieval.py`) | **0.8047** | **0.7314** |
+| BM25 (`chitragupta/core/draft/retrieval.py`) | **0.8047** | **0.7314** |
 | dense-only: `all-MiniLM-L6-v2` | 0.6367 | 0.5186 |
 | dense+rerank: `all-MiniLM-L6-v2` | 0.6406 | 0.5354 |
 | dense-only: `all-mpnet-base-v2` | 0.6367 | 0.5069 |
@@ -3172,7 +3172,7 @@ python bench/bench_collection_scope.py \
 
 Stdlib only, no venv, no lock -- reads `content/ledger.sqlite` and
 `content/retrieval_index.json` read-only and replays each dossier's own
-logged queries through `chitragupta.retrieval.search()`. `--session` and
+logged queries through `chitragupta.core.draft.retrieval.search()`. `--session` and
 `--steering-at` are optional; omit them and every non-token figure still
 reproduces. The replay reproduces identically only while the ledger is
 unmoved, which `--hashes` now checks and reports as `replay_sound`
@@ -5430,7 +5430,7 @@ is fixed. The watchdog arm hangs for a different, still-unfound reason.
 
 ### 2026-09-15: what a passage-level BM25 unit costs and buys (#769)
 
-`chitragupta/retrieval_passages.py` ranks the corpus layer's
+`chitragupta/core/draft/retrieval_passages.py` ranks the corpus layer's
 reading-ordered paragraphs instead of whole documents, so that the object
 that scored is the object handed back. Scored by
 `bench/bench_retrieval_passage.py` against both ground truths above,
@@ -6155,7 +6155,7 @@ ground truth by design.
 the post-#762 code path with weights at 1.0, so their agreement with the
 `BM25 (retrieval.py)` row is a determinism check rather than evidence
 that 1.0 reproduces the *pre*-#762 ranking. What establishes that is
-`tests/test_retrieval_scoring.py::TestSearchHonoursTheWeights::test_weight_one_reproduces_the_unweighted_scores_exactly`,
+`tests/core/draft/test_retrieval_scoring.py::TestSearchHonoursTheWeights::test_weight_one_reproduces_the_unweighted_scores_exactly`,
 which patches the field seam out entirely and compares scores exactly.
 No figure here is comparable with the 2026-08-16 self-retrieval row
 (0.80/0.73) either -- the corpus has moved since, and #768 changed what
@@ -6164,7 +6164,7 @@ counts as a document's text.
 ## 2026-09-15 (#787): does stemming BM25's tokens find papers the corpus names in another form?
 
 `bench/bench_retrieval_stemming.py` (new). Issue #787 asks for the one
-standard BM25 preprocessing step `chitragupta/retrieval.py::_tokenize`
+standard BM25 preprocessing step `chitragupta/core/draft/retrieval.py::_tokenize`
 does not do: Porter-stem every token, on the document side and the query
 side alike, so that a query for "digital twin" reaches a paper that says
 "digital twins". The stemmer needed no dependency --
@@ -6340,7 +6340,7 @@ Record: `bench/results/2026-09-15-retrieval-stemming/stemming.json`.
 
 ## 2026-09-16 (#790): does lowering the two-character token floor make "AI" and "5G" rankable without costing precision?
 
-`bench/bench_retrieval_token_floor.py` (new). `chitragupta/retrieval.py::
+`bench/bench_retrieval_token_floor.py` (new). `chitragupta/core/draft/retrieval.py::
 _tokenize` kept a token only if it was longer than two characters, so
 `AI`, `ML`, `DT`, `QA` and `5G` were in no document's term frequencies and
 in no query's terms: a search for one of them returned empty, and
@@ -6501,7 +6501,7 @@ nowhere in them, while `evidence` returned nothing for a document it had
 just ranked. Worse than the substring match it replaced, for those
 inputs. `(?<![a-z0-9])...(?![a-z0-9])` over the already-lowercased text
 is the rule that actually matches the index, and
-`tests/test_retrieval.py::TestWindows` pins the underscore case. This is the class of
+`tests/core/draft/test_retrieval.py::TestWindows` pins the underscore case. This is the class of
 problem the #787 entry predicted a tokenizer change would hit ("snippet
 and `evidence` window selection need a new ... resolution step, because
 `_windows` anchors with `str.find`"), arriving from the floor rather than
@@ -6513,7 +6513,7 @@ from stemming. `_windows` shrank from 28 statements to 27, and its
 floor, as a known defect beside the interrogative one. A document written
 the same way yields both halves, so the query was offering one of the two
 terms the document had. Floor 2 closes it, and
-`tests/test_retrieval.py::TestQueryTerms` now pins both behaviours in the
+`tests/core/draft/test_retrieval.py::TestQueryTerms` now pins both behaviours in the
 one case.
 
 Reproducing:
@@ -6544,7 +6544,7 @@ diluted today by BM25's length normalization against a 5,000-word body.
 **The `caption` half was not measured, because it cannot be built at the
 seam the issue names.** The issue draws both fields from "the `caption`
 and `table` labels in the corpus layer's passage sidecar".
-`chitragupta/_passage_records.py::PASSAGE_LABELS` is `{text, list_item,
+`chitragupta/core/draft/_passage_records.py::PASSAGE_LABELS` is `{text, list_item,
 section_header, title, formula}` — figure captions are deliberately kept
 out, with the reason in that module ("running heads, page numbers and
 figure captions are not prose a claim can be supported by"). Counted over
@@ -6677,7 +6677,7 @@ Records: `bench/results/2026-09-17-770-table-live/comparison.json` and
 ## 2026-09-17 (#789): does expanding a query's acronyms from the tier-1 vocabulary find papers that only spell the term out?
 
 `bench/bench_retrieval_acronym_expansion.py` (new).
-`chitragupta/retrieval_expansion.py` adds an acronym's expansion to a
+`chitragupta/core/draft/retrieval_expansion.py` adds an acronym's expansion to a
 query's terms, so a query saying `DT` can reach a paper that writes
 "digital twin" throughout and never abbreviates it. Expansion *adds
 matches*, so #789 asks for precision beside recall and names closing
@@ -7077,7 +7077,7 @@ Records: `bench/results/2026-09-17-rerank-title-input/`,
 ## 2026-09-17 (#788): BM25's `k1` and `b`, swept -- and why neither default moved
 
 `bench/bench_retrieval_bm25_params.py` (new). Issue #788 points at a
-comment `chitragupta/retrieval_scoring.py` had been carrying in as many
+comment `chitragupta/core/draft/retrieval_scoring.py` had been carrying in as many
 words: `k1 = 1.5` and `b = 0.75` were "the usual defaults, not tuned
 against this corpus specifically". They are TREC-era ad-hoc retrieval
 values, chosen on news and web documents. This corpus is neither -- 646
@@ -7800,7 +7800,7 @@ third-party lists are long enough to.
 dialect findings outside any quote in the thesis chapter (a pattern
 spanning lines moves Vale's positions), and, since it applies to every
 rule, made `Acronyms` report 14 acronyms whose expansion sat inside a
-quotation. Done instead after Vale runs (`chitragupta/style_quotes.py`,
+quotation. Done instead after Vale runs (`chitragupta/core/draft/style_quotes.py`,
 `Acronyms` exempt from it), the same seven drafts went from 89
 occurrences (63 distinct findings) to 69 (51). Each removal was checked
 by hand: 8 of the 9 wrong findings inside a quotation, and 12 findings
@@ -7816,7 +7816,7 @@ of the thesis chapter's 839 prose lines, Vale reported 636; one distinct
 cliché per line gave 644 (the losses move between runs, because a
 repeated identical match is reported once). Blanking the LaTeX citation,
 math and command spans to equal-width spaces before Vale reads the text
-(`chitragupta/style_latex.py`), instead of leaving them to `vale.ini`'s
+(`chitragupta/core/draft/style_latex.py`), instead of leaving them to `vale.ini`'s
 `TokenIgnores`, recovered all 839 and 840. On the drafts the chapter's
 findings rose by four, all `Acronyms`, and each was checked: "DT" three
 more times and "FIWARE" and "NIST" once, all in text Vale had not seen,
@@ -7828,7 +7828,7 @@ this entry, also planted words inside the References list, which
 `vale.ini`'s `BlockIgnores` skips on purpose, and read those as losses.
 
 **Reproducing.** Run the command above over the same files and compare
-`(draft, rule, match)` sets; `tests/test_style_vendored.py` holds the
+`(draft, rule, match)` sets; `tests/core/draft/test_style_vendored.py` holds the
 overlap probe.
 
 ## 2026-11-22 (#1232): spelling correction, off and on

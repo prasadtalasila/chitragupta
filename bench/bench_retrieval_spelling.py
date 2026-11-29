@@ -50,14 +50,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import (  # noqa: E402
-    config,
-    dossier,
-    ledger,
-    retrieval,
-    retrieval_cache,
-    retrieval_spelling,
-)
+from chitragupta import config, dossier, ledger
+from chitragupta.core.draft import retrieval, retrieval_cache, retrieval_spelling
 from chitragupta.dossier._retrieval_queries import _retrieval_rows  # noqa: E402
 from chitragupta.ledger_citable import PARSED  # noqa: E402
 from bench_retrieval_compare import recall_at_k, with_field_weights  # noqa: E402

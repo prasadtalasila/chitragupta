@@ -106,7 +106,7 @@ overlap, **§9 is the one that governs**.
 | Terminology and notation used consistently | yes, given a registry | no: the book-scale `registry check` reports for a person, and no agenda class carries it |
 | Cross-references resolve | yes | no for a book's registries (as above); yes for table, figure and equation references inside one draft (`draft style`) |
 | Duplicate or near-duplicate sentences across sections | yes, at a threshold | could be, since `chitragupta/overlap_index.py` indexes n-grams; no aid checks it |
-| Reference-list consistency | yes | already deterministic (`chitragupta/references.py`) |
+| Reference-list consistency | yes | already deterministic (`chitragupta/core/draft/references.py`) |
 | A section citing nothing at all | yes | surfaced; the fix is evidence, not wording |
 | Sentence length, hedging density, passive-voice ratio | **no: these are scores** | surfaced only |
 | Readability index | **no** | reported, never optimised |
@@ -132,7 +132,7 @@ have that shape; two are reconciled across drafts and two are open:
   gives a user's own expansions a per-host home (`content/acronyms.toml`,
   gitignored like the allowlist below), every genre skill drafts from it,
   `python -m chitragupta.draft style` reports when a draft's glossary has
-  drifted from it (`chitragupta/style_acronym_drift.py`), and
+  drifted from it (`chitragupta/core/draft/style_acronym_drift.py`), and
   `draft-reviser`'s acronym-realignment mode fixes what that reports. A
   plain term with no acronym still has no reconciliation.
 - **The boilerplate allowlist (built).** `content/verbatim_allowlist.toml`

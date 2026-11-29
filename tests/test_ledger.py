@@ -8,7 +8,8 @@ import time
 
 import pytest
 
-from chitragupta import config, ledger, ledger_bib_fields, ledger_paths, ledger_upsert, passages
+from chitragupta import config, ledger, ledger_bib_fields, ledger_paths, ledger_upsert
+from chitragupta.core.draft import passages
 
 from tests.conftest import make_reference, parsed_file
 

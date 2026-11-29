@@ -32,7 +32,7 @@ class Corpus:
     def index(self) -> dict:
         if self._index is None:
             # Read-only: a report must not write the cache it inspects.
-            from chitragupta import retrieval, retrieval_cache
+            from chitragupta.core.draft import retrieval, retrieval_cache
 
             self._index = retrieval_cache.read_only_index(self.rows, retrieval._tokenize_item)
         return self._index
@@ -109,7 +109,7 @@ class Corpus:
         Collections are precomputed per sweep, hence not shared with
         `search()`.
         """
-        from chitragupta import retrieval
+        from chitragupta.core.draft import retrieval
 
         hits: dict[str, list[str]] = {}
         for query, collection in queries:

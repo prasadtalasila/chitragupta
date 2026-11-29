@@ -8,7 +8,8 @@ import re
 import unicodedata
 from pathlib import Path
 
-from chitragupta import _pandoc_cites, references_section
+from chitragupta.core.draft import _pandoc_cites
+from chitragupta import references_section
 
 # C0 controls other than the whitespace pdflatex accepts (\t \n \r), plus
 # DEL: never legitimate in a rendered document.

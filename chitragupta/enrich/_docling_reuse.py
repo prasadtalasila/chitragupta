@@ -8,7 +8,8 @@ import os
 import re
 from pathlib import Path
 
-from chitragupta import config, passages
+from chitragupta import config
+from chitragupta.core.draft import passages
 from chitragupta.citekey_safety import citekey_path
 from chitragupta.enrich.corpus import CorpusDoc
 

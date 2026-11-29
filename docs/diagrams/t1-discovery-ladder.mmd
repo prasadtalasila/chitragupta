@@ -23,7 +23,7 @@ flowchart TB
 
   subgraph H["<b>3 · hybrid</b> — two rankers, fused by rank"]
     direction TB
-    BM["<b>BM25 over each topic's own vocabulary</b><br/><small>label + c-TF-IDF terms, one small document per topic —<br/>the same tokenizer and arithmetic as chitragupta/retrieval.py</small>"]
+    BM["<b>BM25 over each topic's own vocabulary</b><br/><small>label + c-TF-IDF terms, one small document per topic —<br/>the same tokenizer and arithmetic as chitragupta/core/draft/retrieval.py</small>"]
     SEM["<b>cosine vs the stored topic centroids</b><br/><small>query embedded, moved into centred space by the artefact's<br/>corpus_mean · needs the enrich extra — skipped with a note without it</small>"]
     RRF["<b>Reciprocal Rank Fusion</b><br/><small>score = Σ 1/(60 + rank) — Cormack et al. 2009<br/>rank-based, so the two scales never need calibrating</small>"]
     BM --> RRF

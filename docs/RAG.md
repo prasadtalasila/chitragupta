@@ -557,7 +557,7 @@ good as what was written into it, and a skill that
 skips recording a rejection costs the next revision the most expensive
 work in the pipeline. Two pieces cover the hand-edit case: the draft
 fingerprint (which says *that* a section moved) and
-`chitragupta/retrieval_iterative.py` (which uses what moved): a
+`chitragupta/core/draft/retrieval_iterative.py` (which uses what moved): a
 hand-edited section's own prose can stand in for `y_{t-1}` and drive
 one extra, capped retrieval round for that section, merged with what
 round 1 already found rather than replacing it.

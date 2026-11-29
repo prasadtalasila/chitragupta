@@ -140,7 +140,7 @@ def test_an_offender_is_reported_with_enough_context_to_find_it():
 
 def test_a_dotted_python_api_reference_is_not_flagged():
     assert not unguarded(
-        "Search the corpus with `chitragupta.retrieval.search()`, or "
+        "Search the corpus with `chitragupta.core.draft.retrieval.search()`, or "
         "`chitragupta.enrich.embed_index.search()` when content/chroma/ exists."
     )
 

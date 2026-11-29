@@ -20,11 +20,12 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import config, retrieval
+from chitragupta import config
+from chitragupta.core.draft import retrieval
 from chitragupta.core import review
-from chitragupta.retrieval_added import SPELLING, describe
+from chitragupta.core.draft.retrieval_added import SPELLING, describe
 from chitragupta.core.review import _emit
-from chitragupta.citation_gate import extract_citekeys_from_line
+from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 from chitragupta.core.review import _citation_coverage_render
 from chitragupta.help_format import ClickParser
 

@@ -3,7 +3,7 @@
 document's length is normalized -- swept against the ground truths this
 repository already has, at k in {3, 5, 10}.
 
-`chitragupta/retrieval_scoring.py` shipped them as 1.5 and 0.75 with a
+`chitragupta/core/draft/retrieval_scoring.py` shipped them as 1.5 and 0.75 with a
 comment saying in as many words that they were "the usual defaults, not
 tuned against this corpus specifically". They come from TREC-era ad-hoc
 retrieval over news and web collections. This corpus is neither: it is a
@@ -89,7 +89,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, ledger, retrieval  # noqa: E402
+from chitragupta import config, ledger
+from chitragupta.core.draft import retrieval  # noqa: E402
 from bench_retrieval_compare import ndcg_at_k, recall_at_k, with_field_weights  # noqa: E402
 from bench_retrieval_stemming import mrr, per_query_movement  # noqa: E402
 from bench_retrieval_stemming import live_logged_rows, self_retrieval_rows  # noqa: E402

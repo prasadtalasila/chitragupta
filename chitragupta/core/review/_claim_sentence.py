@@ -5,7 +5,8 @@ what `citation_provenance.claims()` quotes and scores, and so what
 
 import re
 
-from chitragupta import citation_gate, sentences
+from chitragupta.core.draft import citation_gate
+from chitragupta import sentences
 
 
 # Parenthetical markup, outside the sentence's grammar, so simply deleted.

@@ -114,7 +114,7 @@ def _fixture_source_text(citekey: str) -> str:
     """The one source passage
     `bench/fixtures/graded-claim-support-sources/<citekey>.passages.json`
     carries -- the same `{"text", "label", "page"}` shape
-    `chitragupta/passages.py`'s `passage_records()` writes, read directly
+    `chitragupta/core/draft/passages.py`'s `passage_records()` writes, read directly
     here rather than through that module's content-backed sidecar ladder:
     this fixture cites no citekey any real ledger or `content/` sidecar
     could resolve, by design (never smoke-test against real content)."""

@@ -3,14 +3,8 @@ import sqlite3
 
 import pytest
 
-from chitragupta import (
-    bib_collections,
-    ledger,
-    ledger_cli,
-    ledger_tables,
-    retrieval,
-    retrieval_cache,
-)
+from chitragupta import bib_collections, ledger, ledger_cli, ledger_tables
+from chitragupta.core.draft import retrieval, retrieval_cache
 from chitragupta.bib_collections import (
     AmbiguousCollection,
     UnknownCollection,
@@ -311,7 +305,7 @@ class TestRetrievalFilter:
         assert {r.citekey for r in found} == {"in_sub_2024"}
 
     def test_passage_search_filters_by_the_same_rule(self, corpus):
-        from chitragupta import retrieval_passages
+        from chitragupta.core.draft import retrieval_passages
 
         with pytest.raises(UnknownCollection):
             retrieval_passages.search_passages("modelling", k=10, collection="nope")
@@ -319,7 +313,7 @@ class TestRetrievalFilter:
         assert {r.citekey for r in found.results} <= {"in_other_2024"}
 
     def test_the_cli_refuses_an_unknown_collection_with_exit_2(self, corpus, capsys):
-        from chitragupta import retrieval_cli
+        from chitragupta.core.draft import retrieval_cli
 
         assert retrieval_cli.main(["search", "modelling", "--collection", "Digital twins > X"]) == 2
         err = capsys.readouterr().err
@@ -328,7 +322,7 @@ class TestRetrievalFilter:
         assert "slug paths" in err
 
     def test_the_cli_refuses_an_ambiguous_display_path(self, corpus, capsys):
-        from chitragupta import retrieval_cli
+        from chitragupta.core.draft import retrieval_cli
 
         con = ledger.connect()
         try:
@@ -344,7 +338,8 @@ class TestRetrievalFilter:
         assert "u.medical\n" in err and "u.medical-1" in err
 
     def test_the_log_records_the_resolved_slug(self, corpus, capsys):
-        from chitragupta import dossier, retrieval_cli
+        from chitragupta import dossier
+        from chitragupta.core.draft import retrieval_cli
 
         con = ledger.connect()
         try:

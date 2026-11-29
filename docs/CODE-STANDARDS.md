@@ -398,7 +398,7 @@ inversion is the probe pattern.
 | --- | --- |
 | Be consistent | Review, and the highest-value one in this list. A second way of doing something already done is the most common finding here |
 | Use explanatory variables | Review |
-| Encapsulate boundary conditions | Already here, as a whole module: `chitragupta/passages.py` is the single place that decides which span of a source may be shown, so no caller re-derives it |
+| Encapsulate boundary conditions | Already here, as a whole module: `chitragupta/core/draft/passages.py` is the single place that decides which span of a source may be shown, so no caller re-derives it |
 | Prefer dedicated value objects to primitive types | **Already here where it helps**: records such as `Passage`, `SearchResult` and `Reference` are dataclasses. The exception is deliberate: a citekey is a bare `str`, because it is also a filename stem and a ledger key; the invariant is enforced by one shared validator (`chitragupta/citekey_safety.py`, re-exported as `bib_reader.citekey_problem()`) and by one path builder, `citekey_safety.citekey_path()`, which every per-citekey file name goes through (`tests/test_citekey_path.py` fails on any other join), rather than by a wrapper type |
 | Avoid logical dependency | Review |
 | Avoid negative conditionals | Review |
@@ -468,7 +468,7 @@ agree or disagree with.
 | --- | --- |
 | **Rigidity**: a small change cascades | Adding a parse failure cause that requires touching every caller, instead of adding a mark on the exception |
 | **Fragility**: one change breaks many places | The reason the review layer has one output contract in `core/review/__init__.py`, and one procedure around it in `core/review/_emit.py`, rather than eleven aids each writing their own path |
-| **Immobility**: code cannot be reused | The reason `chitragupta/passages.py` is a module and not logic inlined into `verbatim_check` |
+| **Immobility**: code cannot be reused | The reason `chitragupta/core/draft/passages.py` is a module and not logic inlined into `verbatim_check` |
 | **Needless complexity** | Speculative configurability, an abstraction with one call site, defensive handling for an impossible state |
 | **Needless repetition** | Two similar blocks are a coincidence; three are a pattern. Extracting from two call sites is as likely to produce a wrongly-shaped abstraction as to remove real duplication |
 | **Opacity**: hard to understand | Usually a missing *why*-comment rather than bad code |
