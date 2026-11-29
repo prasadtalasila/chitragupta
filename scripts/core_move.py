@@ -3,10 +3,15 @@
 Moves each entry with `git mv`, rewrites what names it, formats the Python
 it touched and prints every edit and refusal. Deterministic, and a second
 run on its own output changes nothing. Exits 1 if any site was refused.
+
+`--verify <base>` moves nothing: it lists the changed Python files whose
+syntax trees differ from `<base>` once the slice's renames are applied.
 """
 
 import argparse
+import ast
 import importlib.util
+import re
 import subprocess
 import sys
 import tomllib
@@ -140,13 +145,141 @@ def format_python(root, names):
         )
 
 
+def _module(name, plan):
+    return (plan and rewrite.renamed(name, plan.modules)) or name
+
+
+def _string(value, plan):
+    whole = rewrite.renamed(value, plan.modules)
+    if whole and value not in plan.entry_points:
+        return whole
+    for old, new in plan.paths:
+        value = re.sub(rf"(?<![\w/.-]){re.escape(old)}(?=/|\.(?!\w)|[^\w./-]|$)", new, value)
+
+    def dotted(match):
+        before = value[max(0, match.start() - 8) : match.start()]
+        if match.group(0) in plan.entry_points or rewrite.AFTER_DASH_M.search(before):
+            return match.group(0)
+        return _module(match.group(0), plan)
+
+    return rewrite.DOTTED.sub(dotted, value)
+
+
+def _flat_import(node, plan):
+    if isinstance(node, ast.Import):
+        pairs = [(alias.name, alias.asname) for alias in node.names]
+    elif isinstance(node, ast.ImportFrom) and not node.level:
+        pairs = [
+            (f"{node.module}.{alias.name}", alias.asname or alias.name) for alias in node.names
+        ]
+    else:
+        return [node]
+    return [ast.Import(names=[ast.alias(_module(name, plan), asname)]) for name, asname in pairs]
+
+
+def _canonicalise(tree, plan):
+    quiet = rewrite.quiet_strings(tree)
+    for node in ast.walk(tree):
+        if plan and isinstance(node, ast.Constant) and isinstance(node.value, str):
+            node.value = node.value if id(node) in quiet else _string(node.value, plan)
+    for node in ast.walk(tree):
+        for name, value in ast.iter_fields(node):
+            if isinstance(value, list) and any(isinstance(v, ast.stmt) for v in value):
+                setattr(node, name, _sorted_runs([f for v in value for f in _flat_import(v, plan)]))
+    return tree
+
+
+def _sorted_runs(statements):
+    result, run = [], []
+    for stmt in [*statements, None]:
+        if isinstance(stmt, ast.Import):
+            run.append(stmt)
+            continue
+        result += sorted(run, key=ast.dump) + ([stmt] if stmt else [])
+        run = []
+    return result
+
+
+def _chains(text, paths):
+    for old, new in paths:
+        chain = r"\s*/\s*".join(f'"{re.escape(part)}"' for part in old.split("/"))
+        text = re.sub(chain, " / ".join(f'"{part}"' for part in new.split("/")), text)
+    return text
+
+
+def canonical(text, plan=None, anchored=False):
+    if plan:
+        text = _chains(rewrite.anchor_repo_root(text) if anchored else text, plan.paths)
+    return ast.dump(_canonicalise(ast.parse(text), plan))
+
+
+def _old_path(path, moves):
+    for old, new in sorted(moves, key=lambda move: len(move[1]), reverse=True):
+        if path == new or path.startswith(new + "/"):
+            return old + path[len(new) :]
+    return path
+
+
+def _listed(root, *args):
+    return _git(root, *args, "-z", "--", "*.py").split("\0")[:-1]
+
+
+def _changed(root, base):
+    fields = _listed(root, "diff", "--name-status", "--no-renames", base)
+    changed = dict(zip(fields[1::2], fields[::2]))
+    changed.update(dict.fromkeys(_listed(root, "ls-files", "--others", "--exclude-standard"), "A"))
+    return changed
+
+
+def _base_text(root, base, path):
+    try:
+        return _git(root, "show", f"{base}:{path}")
+    except subprocess.CalledProcessError:
+        return None
+
+
+def verify(root, moves, plan, base):
+    changed = _changed(root, base)
+    sources = {_old_path(path, moves) for path, status in changed.items() if status != "D"}
+    anchored = {new for _, new in moves if new.startswith("tests/") and new.endswith(".py")}
+    found = {"equal": [], "differ": [], "added": [], "deleted": []}
+    for path, status in sorted(changed.items()):
+        if status == "D":
+            if path not in sources:
+                found["deleted"].append(path)
+            continue
+        old = _base_text(root, base, _old_path(path, moves))
+        if old is None:
+            found["added"].append(path)
+            continue
+        new = (root / path).read_bytes().decode("utf-8")
+        same = canonical(old, plan, path in anchored) == canonical(new)
+        found["equal" if same else "differ"].append(path)
+    return found
+
+
+def render_verify(name, base, found):
+    counts = ", ".join(f"{len(paths)} {kind}" for kind, paths in found.items())
+    lines = [f"core_move {name} --verify {base}: {counts}"]
+    lines += [f"  {kind} {path}" for kind in ("differ", "added", "deleted") for path in found[kind]]
+    return "\n".join(lines)
+
+
 def main(argv=None, root=REPO_ROOT, mapping=MAPPING):
     parser = argparse.ArgumentParser(
         prog="core_move.py", description="Run one slice of plans/1281-core-move.md."
     )
     parser.add_argument("slice", help="a [slices.<name>] table in scripts/core_move.toml")
+    parser.add_argument(
+        "--verify",
+        metavar="BASE",
+        help="move nothing; list the Python files whose syntax trees differ from BASE",
+    )
     args = parser.parse_args(argv)
     moves, plan, skip = load_slice(args.slice, mapping)
+    if args.verify:
+        print(render_verify(args.slice, args.verify, verify(root, moves, plan, args.verify)))
+        return 0
     report = Report()
     move(root, moves, report)
     add_packages(root, moves, report)

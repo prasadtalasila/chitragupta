@@ -8,8 +8,8 @@ import ast
 import re
 from dataclasses import dataclass, field
 
-_DOTTED = re.compile(r"(?<![\w.])(?:chitragupta|tests)(?:\.\w+)+")
-_AFTER_DASH_M = re.compile(r"-m['\"]?\s*,?\s*['\"]?$")
+DOTTED = re.compile(r"(?<![\w.])(?:chitragupta|tests)(?:\.\w+)+")
+AFTER_DASH_M = re.compile(r"-m['\"]?\s*,?\s*['\"]?$")
 _REPO_ROOT_EXPR = "Path(__file__).resolve().parent.parent"
 _REPO_ROOT_IMPORT = "from tests.conftest import REPO_ROOT"
 
@@ -81,7 +81,7 @@ class _PythonPass:
 
     def run(self):
         tree = ast.parse(self.text)
-        quiet = _quiet_strings(tree)
+        quiet = quiet_strings(tree)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 self.plain_import(node)
@@ -136,7 +136,7 @@ class _PythonPass:
         return None if decision in (None, "keep") else decision
 
 
-def _quiet_strings(tree):
+def quiet_strings(tree):
     quiet = set()
     for node in ast.walk(tree):
         if isinstance(node, (ast.List, ast.Tuple, ast.Call)):
@@ -190,9 +190,9 @@ def _text_edits(text, plan, protected):
         for match in re.finditer(pattern, text):
             if not _overlaps(match.start(), match.end(), protected):
                 edits.append((match.start(), match.end(), new, "path"))
-    for match in _DOTTED.finditer(text):
+    for match in DOTTED.finditer(text):
         new = renamed(match.group(0), plan.modules)
-        after_dash_m = _AFTER_DASH_M.search(text[max(0, match.start() - 8) : match.start()])
+        after_dash_m = AFTER_DASH_M.search(text[max(0, match.start() - 8) : match.start()])
         if not new or after_dash_m or match.group(0) in plan.entry_points:
             continue
         if not _overlaps(match.start(), match.end(), protected):
