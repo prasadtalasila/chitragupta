@@ -81,7 +81,9 @@ class TestBuildCoverage:
         add_citable(ledger_con, "a2024", title="Digital Twin Composability")
         add_citable(ledger_con, "b2024", title="Digital Twin Simulation")
         draft = content_draft(cfg, "drafts/dt/survey.md")
-        draft.write_text("Composable twins [@a2024] are useful [@never_retrieved_2024].\n")
+        draft.write_text(
+            "Composable twins [@a2024] are useful [@never_retrieved_2024].\n", encoding="utf-8"
+        )
         return draft
 
     def test_a_missing_draft_is_not_found(self, isolated_config):
@@ -90,7 +92,7 @@ class TestBuildCoverage:
 
     def test_a_draft_outside_content_is_refused(self, isolated_config, tmp_path):
         outside = tmp_path / "outside.md"
-        outside.write_text("[@a2024]\n")
+        outside.write_text("[@a2024]\n", encoding="utf-8")
         with pytest.raises(OutsideProject, match="outside the content directory"):
             citation_coverage.build_coverage(outside, ["x"])
 

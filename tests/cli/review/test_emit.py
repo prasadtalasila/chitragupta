@@ -36,7 +36,7 @@ def test_a_missing_draft_is_refused_before_the_build_runs(isolated_config, capsy
 
 def test_the_text_prints_when_shown_then_the_summary(isolated_config, capsys):
     draft = content_draft(isolated_config, "drafts/d.md")
-    draft.write_text("x\n")
+    draft.write_text("x\n", encoding="utf-8")
     build = _build({"aid": "demo"}, {"md": "d.demo.md"})
     assert _emit.run(str(draft), build, lambda r: f"report on {r['draft']}\n", as_json=False) == 0
     captured = capsys.readouterr()
@@ -46,7 +46,7 @@ def test_the_text_prints_when_shown_then_the_summary(isolated_config, capsys):
 
 def test_json_prints_the_report_without_what_was_written(isolated_config, capsys):
     draft = content_draft(isolated_config, "drafts/d.md")
-    draft.write_text("x\n")
+    draft.write_text("x\n", encoding="utf-8")
     build = _build({"aid": "demo"}, {"md": "d.demo.md"})
     assert _emit.run(str(draft), build, lambda r: "unused", as_json=True) == 0
     captured = capsys.readouterr()
@@ -56,7 +56,7 @@ def test_json_prints_the_report_without_what_was_written(isolated_config, capsys
 
 def test_any_other_event_is_rendered_as_a_notice(isolated_config, capsys):
     draft = content_draft(isolated_config, "drafts/d.md")
-    draft.write_text("x\n")
+    draft.write_text("x\n", encoding="utf-8")
     notice = events.Notice(kind="notice", channel="report", text="a note")
     build = _build({"aid": "demo"}, {}, notice)
     assert _emit.run(str(draft), build, lambda r: "the report\n", as_json=True) == 0

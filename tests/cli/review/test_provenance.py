@@ -109,7 +109,7 @@ class TestRenderText:
         add_item("a_2024", parsed_text="hysteresis band\fpage two")
         path = config.CONTENT_DIR / "d.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("The hysteresis band matters [@a_2024].\n")
+        path.write_text("The hysteresis band matters [@a_2024].\n", encoding="utf-8")
         payload = cp.build_provenance(path, formats=["md"])
         assert_renders_from_its_payload(provenance.render_text, payload, tmp_path, monkeypatch)
 
@@ -117,7 +117,7 @@ class TestRenderText:
         add_item("a_2024", parsed_text="hysteresis band\fpage two")
         path = config.CONTENT_DIR / "d.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("The hysteresis band matters [@a_2024].\n")
+        path.write_text("The hysteresis band matters [@a_2024].\n", encoding="utf-8")
         payload = cp.build_provenance(path, formats=["md"])
         assert provenance.main([str(path), "--formats", "md"]) == 0
         assert capsys.readouterr().out == provenance.render_text(payload)

@@ -680,7 +680,7 @@ class TestBuildProvenance:
         add_item("a_2024", parsed_text="hysteresis band\fpage two")
         path = config.CONTENT_DIR / "d.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("The hysteresis band matters [@a_2024].\n")
+        path.write_text("The hysteresis band matters [@a_2024].\n", encoding="utf-8")
         return path
 
     def test_a_missing_draft_is_not_found(self, isolated_config):
@@ -689,7 +689,7 @@ class TestBuildProvenance:
 
     def test_a_draft_outside_content_is_refused(self, isolated_config, tmp_path):
         outside = tmp_path / "outside.md"
-        outside.write_text("[@a_2024]\n")
+        outside.write_text("[@a_2024]\n", encoding="utf-8")
         with pytest.raises(OutsideProject, match="outside the content directory"):
             cp.build_provenance(outside)
 
