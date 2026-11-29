@@ -50,8 +50,6 @@ def make_repo(tmp_path):
     (repo / "docker").mkdir()
     (repo / "docker" / "Dockerfile").write_text("FROM scratch")
     (repo / "docker" / ".env.example").write_text("FOO=bar")
-    (repo / "frontend" / "src").mkdir(parents=True)
-    (repo / "frontend" / "src" / "main.ts").write_text("export {};")
     (repo / "DOCKER.md").write_text("# Running with Docker")
     (repo / "DOCKER-DEVELOPER.md").write_text("# Docker build verification")
 
@@ -137,6 +135,10 @@ class TestTrackedFiles:
         assert "sonar-project.properties" not in paths
 
     def test_excludes_the_frontend_source(self, repo):
+        (repo / "frontend" / "src").mkdir(parents=True)
+        (repo / "frontend" / "src" / "main.ts").write_text("export {};")
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "frontend"], cwd=repo, check=True)
         paths = release.tracked_files()
         assert not any(p.startswith("frontend/") for p in paths)
 
