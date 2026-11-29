@@ -1105,3 +1105,89 @@ shim. The planted-violation check: importing
 failed `test_help_does_not_import_any_layer`, and a `print` in
 `core/figure/_check.py` plus a core import in the shim failed the
 ratchet.
+
+### S3, review (7.3.5)
+
+Landed in seven commits: the `--verify` mode S2 asked for, the `s3`
+table alone, the script's output alone (`core_move s3: 43 moved, 177
+files rewritten`, nothing refused, a second run on that commit `0
+moved, 0 files rewritten`), the shim and guard edits, the docs sweep,
+the bump, and this outcome. Differences, each the smallest change that
+worked:
+
+- **`core_move.py <slice> --verify <base>`** is S2's scratchpad check
+  made permanent. For every changed `.py` file it maps the old file's
+  imports, module strings, path strings and `"a" / "b"` path chains
+  through the slice, applies the `REPO_ROOT` anchor to moved tests,
+  flattens every import to one name per statement, sorts runs of
+  consecutive imports, and compares `ast.dump`. Two things the scratch
+  script got wrong surfaced on S3: a module moved *into* a moved
+  package (`entailment.py` into `core/review/`) must be traced back by
+  the longest destination first, and the script's import split reorders
+  names (`from chitragupta import config, entailment, ledger` becomes
+  two statements), so import order inside a run is not compared. Run on
+  the script's own commit it reports 176 equal and 0 differ; on the
+  branch, the 11 that differ are exactly the hand edits.
+- **34 tests moved to `tests/core/review/`, not 31.** The plan's 31
+  plus the four figure-named tests S2 deferred, less
+  `test_bib_exporter_shapes`, which the classifier gave to review for
+  two lazy `verbatim_check._corpus` imports; every other test in it is
+  about `bib_escapes`, `bib_integrity` and `bib_reader`, so it moves
+  with corpus in S5. `test_review_entrypoint` went to
+  `tests/cli/review/`. The six on `"tests/core imports cli"` are
+  exactly the six section D names.
+- **Skill and agent text is now in `skip`.** The script rewrote two
+  skill reference files (`skills-common/references/digest-copying.md`,
+  `figure-drawer/references/figures.md`); skill text changes need the
+  owner's decision (S4a), so `.claude/skills/`, `.claude/skills-common/`,
+  `.claude/agents/`, `.agents/`, `.opencode/` and `.codex/` were added
+  to `skip` and the run repeated. Those two files still name
+  `chitragupta/review/_quotation_match.py` and
+  `tests/test_tikz_subcaptions.py`; S4a fixes them by hand.
+- **Four `"chitragupta.review"` strings needed a `keep` decision**:
+  `bench/skill_bench_tasks.py`, `tests/cli/test_python_m_targets.py`,
+  `tests/test_cli_help_is_short.py` and the `target_layer` example. The
+  last is then edited by hand to expect `"cli"`, since the name is now
+  the shim; a re-run on the branch head refuses that hand-added line,
+  because decisions are keyed by line and the hand commit moved it.
+- **Suffixes and spellings the script does not reach**:
+  `config.toml.example` (`.example` is not in `TEXT_SUFFIXES`; the
+  three `docs/examples/*/config.toml` copies were rewritten),
+  `assets/latex/cg-figure-probe.tex` (`.tex` again), and
+  `chitragupta/overlap_embed.report` (a path followed by an attribute).
+  Package-relative `review/...` paths, 21 of them in four docs,
+  `bench/RESULTS.md` and seven comments or docstrings, became
+  `core/review/...` by hand, as S2's lesson said.
+- **Q6 as decided.** `python -m chitragupta.review.<aid>` now exits 1
+  ("`__path__` attribute not found"); the no-op test runs
+  `python -m chitragupta.core.review.<aid>` instead, and
+  `docs/ARCHITECTURE.md`, two docstrings and the command-depth scan's
+  example say so.
+
+Proof, on e3b425d40 and the branch head: all 11,055 test IDs still exist
+once the 35 renamed files are mapped (1,921 IDs), less
+`test_every_s2_move_has_landed`, now `..._s3_...`; the two `TestVerify`
+tests are new. 11,046 passed and 9 skipped before, 11,048 and 9 after;
+coverage 100% line and branch on both. The 84 `--help` invocations were
+byte-identical. Each of the eleven aids, run on a throwaway copy of the
+sample project (synced, embedded, with a TikZ figure and a stand-in
+`book.md` added so `figure` and `union` have something to check) in
+text mode, with `--json` and through `chitragupta review`, gave
+byte-identical stdout, stderr, exit codes and written reports (33 runs,
+111 files) once the version is pinned: the reports carry the version
+string, the only difference. The wheel went from 1,192 to 1,193
+entries, the shim. Every allowlist rule kept its count (74, 29, 29, 2);
+`LEGACY_CLI` kept 19 with one path renamed; `SHIMS` and
+`"tests/core imports cli"` gained the shim and the six tests.
+
+Lessons for S4a:
+
+- Run `--verify <base>` after the script's commit and again at the
+  head; the first must say 0 differ.
+- Decisions keyed by `file:line` go stale once a hand commit moves the
+  line; prefer hand edits that do not shift a decided line, or re-run
+  only on the script's own commit.
+- S4a edits skill text by hand, now that the script skips it; the two
+  stale paths above go in the same commit.
+- Grep `config.toml.example`, `*.tex` and paths followed by an
+  attribute; the script reads none of them.
