@@ -38,7 +38,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft import citation_gate  # noqa: E402
 from chitragupta import config  # noqa: E402
 
 

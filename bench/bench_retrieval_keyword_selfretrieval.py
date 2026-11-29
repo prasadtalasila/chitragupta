@@ -47,7 +47,7 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import bib_reader, ledger
+from chitragupta import bib_reader, ledger  # noqa: E402
 from chitragupta.core.draft import retrieval, retrieval_cache  # noqa: E402
 from bench_retrieval_compare import (  # noqa: E402
     FIELD_WEIGHT_GRID,

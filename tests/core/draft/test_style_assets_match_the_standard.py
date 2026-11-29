@@ -1,5 +1,4 @@
 import re
-from pathlib import Path
 from tests.conftest import REPO_ROOT
 
 STANDARD = REPO_ROOT / "docs" / "WRITING-STANDARDS.md"

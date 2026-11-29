@@ -91,7 +91,7 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import ledger
+from chitragupta import ledger  # noqa: E402
 from chitragupta.core.draft import retrieval, retrieval_scoring  # noqa: E402
 from chitragupta.core.draft._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
 from chitragupta.porter_stemmer import stem  # noqa: E402

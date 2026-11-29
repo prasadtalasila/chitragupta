@@ -60,7 +60,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import bib_collections, config, ledger
+from chitragupta import bib_collections, config, ledger  # noqa: E402
 from chitragupta.core.draft import retrieval  # noqa: E402
 from chitragupta.dossier._retrieval import _retrieval_rows  # noqa: E402
 
