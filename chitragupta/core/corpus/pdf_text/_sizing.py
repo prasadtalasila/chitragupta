@@ -4,7 +4,7 @@ GPU state.
 
 import os
 
-from chitragupta import config
+from chitragupta.core import config
 
 # Logical CPUs one docling worker is *charged*: the `workers = "auto"`
 # divisor and the clamp for an explicit request. A full-corpus sweep says

@@ -14,7 +14,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from concurrent.futures.process import BrokenProcessPool
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup, pdf_text
 from chitragupta.core.corpus.enrich._docling_cache import _save_cache
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 
 # The `<citation>` opening tag, matched textually: ElementTree would rewrite

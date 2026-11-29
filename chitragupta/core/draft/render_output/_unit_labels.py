@@ -10,7 +10,7 @@ ignored by its LaTeX writer (pandoc 3.7.0.2).
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 FILTER = config.shipped("assets", "pandoc", "unit_labels.lua")
 

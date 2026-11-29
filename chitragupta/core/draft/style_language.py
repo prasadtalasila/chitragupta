@@ -4,7 +4,7 @@ docs/WRITING-STANDARDS.md), for `chitragupta.core.draft.style_check` (#1022).
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.style_rules import _ALL_DIALECT_RULES, DIALECT_RULES
 

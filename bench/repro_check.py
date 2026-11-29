@@ -189,7 +189,7 @@ def unpinned_parser_settings(names: "list[str]") -> "list[str]":
     """Those of `names` this script neither pins nor deliberately leaves.
 
     The guard on the next `PARSER_FORMULAS`. A new parser setting is
-    added to `chitragupta/config.py` roughly once a release, and the
+    added to `chitragupta/core/config.py` roughly once a release, and the
     failure mode is silent in both directions: the harness keeps running,
     and its record keeps looking exactly like the ones it can no longer
     be compared with. So the harness asks `config` what parser settings
@@ -214,7 +214,7 @@ def parser_settings() -> dict:
     # import side-effect. Depending on that silently is what this avoids.
     if str(REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT))
-    from chitragupta import config  # noqa: PLC0415  -- read for its setting names
+    from chitragupta.core import config  # noqa: PLC0415  -- read for its setting names
 
     inherited = {}
     for name in sorted(_PARSER_SETTINGS_LEFT_ALONE):

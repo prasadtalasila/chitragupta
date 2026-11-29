@@ -26,7 +26,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review import _claims, _uncited_render, _units

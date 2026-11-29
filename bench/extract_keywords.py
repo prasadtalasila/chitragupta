@@ -49,7 +49,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 from chitragupta.core.corpus import seed_topics  # noqa: E402
 from chitragupta.core.corpus.enrich import corpus, doc_vectors  # noqa: E402
 from chitragupta.core.corpus.enrich.topic_labels import stop_words  # noqa: E402

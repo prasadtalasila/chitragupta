@@ -11,7 +11,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 # Unreadable files already reported, so a sweep says so once.
 _NOTED: set[Path] = set()

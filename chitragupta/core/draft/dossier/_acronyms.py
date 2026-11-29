@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 from chitragupta.core.draft import acronyms
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.dossier._glossary import glossary_terms
 
 

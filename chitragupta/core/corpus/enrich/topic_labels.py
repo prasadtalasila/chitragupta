@@ -19,7 +19,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
 # Both `Surname, Given` and `Given Surname` occur in real .bib files:

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _tables
 

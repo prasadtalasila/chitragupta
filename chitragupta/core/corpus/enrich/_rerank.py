@@ -5,7 +5,7 @@ passages before the per-citekey cap (#380).
 no state (the model is cached by `chitragupta/core/corpus/reranker.py`, #853).
 """
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import reranker
 
 

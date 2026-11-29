@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import acronyms
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import (
     _acronyms,

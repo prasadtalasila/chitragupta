@@ -18,7 +18,7 @@ acronyms never reach here (`_tokenize`'s floor, #798).
 from typing import Callable
 
 from chitragupta.core.draft import acronyms
-from chitragupta import config
+from chitragupta.core import config
 
 
 def expand(terms: list[str], tokenize: Callable[[str], list[str]]) -> list[tuple[str, str]]:

@@ -6,7 +6,7 @@ import types
 import pytest
 
 from chitragupta.core.corpus.enrich import __main__ as enrich_script
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import (
     docling_parse,
     embed_index,

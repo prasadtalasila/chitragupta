@@ -12,7 +12,7 @@ import re
 from typing import Any
 
 from chitragupta.core import chroma_paging, ledger_citable
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import _index_reader, _rerank
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

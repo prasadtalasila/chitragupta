@@ -103,7 +103,7 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core.draft import acronyms, retrieval, retrieval_expansion, retrieval_scoring  # noqa: E402
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 from chitragupta.core.corpus import ledger  # noqa: E402
 from bench_retrieval_compare import ndcg_at_k, recall_at_k, with_field_weights  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402

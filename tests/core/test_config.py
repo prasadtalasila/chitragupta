@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, config_load
+from chitragupta.core import config, config_enrich, config_load
 from tests.conftest import run_python
 
 
@@ -445,6 +445,13 @@ class TestModuleReloadWithEnvOverrides:
         importlib.reload(config)
         assert config.LEGACY_COLLECTIONS_FIELD is True
 
+    def test_a_reload_re_reads_the_enrich_settings(self, monkeypatch, _empty_config_toml):
+        monkeypatch.setenv("EMBED_TOP_K", "7")
+        monkeypatch.setattr(config_enrich, "EMBED_TOP_K", -1)
+        importlib.reload(config)
+        assert config_enrich.EMBED_TOP_K == 7
+        assert config.EMBED_TOP_K == 7
+
     def test_no_old_collections_field_setting(self, monkeypatch, _empty_config_toml):
         monkeypatch.delenv("BIB_COLLECTIONS_FIELD", raising=False)
         importlib.reload(config)
@@ -751,7 +758,7 @@ class TestDiscoverProjectRoot:
         other.mkdir()
         result = run_python(
             "-c",
-            "from chitragupta import config; print(config.PARSED_DIR)",
+            "from chitragupta.core import config; print(config.PARSED_DIR)",
             cwd=other,
             env={**os.environ, "CHITRAGUPTA_PROJECT": "../proj"},
             check=True,

@@ -6,7 +6,7 @@ import argparse
 from datetime import date
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     OUTLINE_MD,

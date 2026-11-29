@@ -18,7 +18,7 @@ from concurrent.futures import (
 )
 from concurrent.futures.process import BrokenProcessPool
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import pdf_text
 
 logger = logging.getLogger("chitragupta.sync")

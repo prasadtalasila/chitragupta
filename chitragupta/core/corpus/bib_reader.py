@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_names, bib_parse, bib_tables
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths
 
 # Re-exported: callers and tests ask the bib reader whether a citekey is usable.

@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import TextIO
 
 from chitragupta.core import _private_use
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.review._paths import report_dir, require_reviewable
 
 # Value is the suffix between the draft's stem and the extension

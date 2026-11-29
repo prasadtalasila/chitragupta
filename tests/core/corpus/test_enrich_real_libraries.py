@@ -7,7 +7,7 @@ import numpy
 import pytest
 
 from chitragupta.core import chroma_paging, overlap_chroma
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 

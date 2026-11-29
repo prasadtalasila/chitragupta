@@ -41,7 +41,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 # chitragupta imports stay inside the functions that resolve queries:
-# importing chitragupta.config resolves PROJECT_ROOT from the cwd, and
+# importing chitragupta.core.config resolves PROJECT_ROOT from the cwd, and
 # the metric helpers plus self_check() must work -- and be testable --
 # without a project directory existing at all.
 
@@ -177,7 +177,7 @@ def main() -> int:
 
     # Imported after self_check() and inside main(), like every bench
     # script: config resolves PROJECT_ROOT from the cwd at import time.
-    from chitragupta import config
+    from chitragupta.core import config
     from chitragupta.core.corpus.discover import _data
 
     gold_path = Path(args.gold) if args.gold else config.CONTENT_DIR / "topic_gold.toml"

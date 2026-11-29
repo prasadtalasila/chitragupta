@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta import config, sync
+from chitragupta.core import config
+from chitragupta import sync
 from chitragupta.core import ledger_tables
 from chitragupta.core.corpus import ledger, pdf_text, sync_renames
 from chitragupta.core.corpus.sync_renames import Rename

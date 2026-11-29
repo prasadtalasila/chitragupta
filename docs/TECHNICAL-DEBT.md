@@ -170,7 +170,7 @@ deletes its entry, in the PR that pays it.
   `stages.py`.
 - **R15.** **`tests/conftest.py`'s `isolated_config` restates config's paths
   by hand:** 24 entries, `CONTENT_DIR` and the 23 paths derived from it in
-  `config.py` and `config_enrich.py`, "diffable by eye". A path added
+  `core/config.py` and `core/config_enrich.py`, "diffable by eye". A path added
   to config and missed there leaves a test writing to the real
   `content/`. *Refactor:* have config expose its derived-path table,
   and build both from it.
@@ -388,7 +388,7 @@ worse.
 | Tests duplicate setup instead of DRYing it | [Adopted position](CODE-STANDARDS.md#-tests): a test that reads top to bottom is worth more than a DRY one |
 | `tests/core/corpus/test_pdf_text.py` at over 2,000 code lines | C2 does not cover tests, for a stated reason: a test module's length tracks the surface of the module under test |
 | Tests duplicating setup, several asserts in one test, 2,000-line test modules, five tests with no assert | All four are checked positions, not drift; see `.opencodereview/rule.json`'s `tests` entry. The assert-free five are documented "does not raise" tests |
-| `class TestRealConfigToml` in `tests/test_config.py` asserting against the real `config.toml` | Deliberate and named in its own docstring: it is a sanity check on the constants as actually computed. Unlike the two cases `tests/test_unversioned_data_scan.py` guards against, it does not claim to be testing a *default*, which is why it is that scan's one registered exception rather than a fixed test |
+| `class TestRealConfigToml` in `tests/core/test_config.py` asserting against the real `config.toml` | Deliberate and named in its own docstring: it is a sanity check on the constants as actually computed. Unlike the two cases `tests/test_unversioned_data_scan.py` guards against, it does not claim to be testing a *default*, which is why it is that scan's one registered exception rather than a fixed test |
 | `bench/repro_check.py` has no test module | It self-checks instead. `self_check()` runs from `main()` on every invocation, with assertions proving the detector can see a difference before a zero from it is believed. It is a deliberate answer to `bench/` sitting outside coverage, stated in its own docstring |
 | `bench/` outside C1/C2, coverage, the release archive and the linters | A decision, not arrears; `bench/README.md`'s self-check section has the reasoning for each of the four |
 

@@ -13,7 +13,7 @@ adding a second; nothing here blocks a write (docs/WRITE-A-BOOK.md).
 import json
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._align import chapters, section_described
 

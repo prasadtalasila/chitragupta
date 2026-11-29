@@ -47,7 +47,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 
 # The conversion docs/TOKENS.md uses throughout. Stated as a constant so
 # a reader can see it is an assumption rather than a measurement.

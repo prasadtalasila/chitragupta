@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages, retrieval, retrieval_passages, retrieval_passages_cache
 

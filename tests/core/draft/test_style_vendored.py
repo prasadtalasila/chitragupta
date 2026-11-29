@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import style_check, style_rules, style_vendored
 from chitragupta.core.draft.style_language import rule_filter
 from tests.conftest import REPO_ROOT

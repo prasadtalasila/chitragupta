@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup, pdf_text
 from chitragupta.core.draft import passages
 from chitragupta.core.citekey_safety import citekey_path

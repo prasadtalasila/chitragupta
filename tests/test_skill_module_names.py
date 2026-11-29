@@ -1,5 +1,6 @@
 import re
 
+import chitragupta
 from tests.conftest import REPO_ROOT
 
 ROOTS = (".claude", ".agents", ".opencode", ".codex")
@@ -14,7 +15,7 @@ EXEMPT = {
     ),
 }
 DOTTED = re.compile(r"(?<![\w.])chitragupta((?:\.\w+)+)")
-FROM_IMPORT = re.compile(r"\bfrom\s+(chitragupta(?:\.\w+)+)\s+import\s+(\w+(?:\s*,\s*\w+)*)")
+FROM_IMPORT = re.compile(r"\bfrom\s+(chitragupta(?:\.\w+)*)\s+import\s+(\w+(?:\s*,\s*\w+)*)")
 
 
 def internal_names():
@@ -24,10 +25,16 @@ def internal_names():
     return (modules | packages | {"core"}) - ENTRY_POINTS
 
 
+def _qualified(module, name):
+    if module == "chitragupta" and name in chitragupta._MOVED:
+        return name
+    return f"{module}.{name}"
+
+
 def named_modules(text, internal):
     found = []
     qualified = FROM_IMPORT.sub(
-        lambda m: " ".join(f"{m[1]}.{name.strip()}" for name in m[2].split(",")), text
+        lambda m: " ".join(_qualified(m[1], name.strip()) for name in m[2].split(",")), text
     )
     for match in DOTTED.finditer(qualified):
         parts = match.group(1)[1:].split(".")
@@ -122,3 +129,12 @@ def test_an_exempt_name_is_found_by_its_whole_path_and_its_old_path_is_not_exemp
         "chitragupta.enrich.embed_index",
         "chitragupta.enrich.embed_index",
     ]
+
+
+def test_a_top_level_import_is_found_unless_the_alias_serves_it():
+    internal = internal_names()
+    text = (
+        "from chitragupta import config; from chitragupta import config_path, launcher_configs; "
+        "from chitragupta import hook_launchers"
+    )
+    assert named_modules(text, internal) == ["chitragupta.config", "chitragupta.config_path"]

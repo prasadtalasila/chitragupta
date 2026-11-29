@@ -11,7 +11,7 @@ C2 leaves `review/__init__.py` and `citekey_union.py` no headroom.
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 
 def drafts_dir_for(assembled: Path) -> Path:

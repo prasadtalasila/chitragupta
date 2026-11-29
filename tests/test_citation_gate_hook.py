@@ -76,6 +76,7 @@ def plant_package(root: Path, sentinel: Path, *, checkout: bool = False) -> None
     if checkout:
         body += f"__path__.append({str(REPO_ROOT / 'chitragupta')!r})\n"
         body += (REPO_ROOT / "chitragupta" / "__init__.py").read_text(encoding="utf-8")
+        shutil.copyfile(REPO_ROOT / "config.toml.example", root / "config.toml")
     (pkg / "__init__.py").write_text(body, encoding="utf-8")
 
 
@@ -307,3 +308,4 @@ class TestAPlantedPackageIsNeverImported:
 
         assert sentinel.exists(), "the checkout's own chitragupta/ was not the one run"
         assert "Citation gate FAILED" in json.loads(result.stdout)["reason"]
+        assert "Traceback" not in json.loads(result.stdout)["reason"]

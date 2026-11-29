@@ -27,7 +27,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import references
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._assets import (

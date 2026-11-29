@@ -5,7 +5,7 @@ is actually needed.
 import importlib.util
 import multiprocessing
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.pdf_text._gpu import cuda_is_initialised
 from chitragupta.core.corpus.pdf_text._sizing import worker_ceiling
 

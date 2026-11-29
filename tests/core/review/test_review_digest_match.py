@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.passages import Passage, distinctive
 from chitragupta.core.review import _digest_match as match
 from chitragupta.core.review._digest_runs import Run

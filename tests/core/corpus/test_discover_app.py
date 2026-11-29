@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import discover
 from chitragupta.core.corpus.discover import _app, _data
 

@@ -2026,7 +2026,7 @@ shared 10.
   not shown to be more *right*; it is shown to fire on more sections.
 - **A recommendation to change the default.** See above: the design
   spec scopes this benchmark to a recommendation recorded in this file,
-  not a `config.toml.example`/`chitragupta/config.py` change.
+  not a `config.toml.example`/`chitragupta/core/config.py` change.
 - **`EMBEDDING_MODEL`'s other consumers.** Only the overlap-scan path
   (`embed_index.py`'s symmetric, un-prefixed `encode()`, feeding
   `overlap_embed.py`) is exercised. `chitragupta/core/corpus/enrich/topic_model.py` reads
@@ -5219,7 +5219,7 @@ not one. That confound is exactly where B2 left it.
 that decide what the parse *contains* now live in one
 `PINNED_PARSER_ENV` block, `formulas` included, and every run records
 what was pinned beside the resolved value of what was not.
-`unpinned_parser_settings()` asks `chitragupta.config` which
+`unpinned_parser_settings()` asks `chitragupta.core.config` which
 `[parser].*` settings exist and refuses to run against one this module
 has not classified, so the next such setting stops the matrix on its
 first invocation instead of costing four arms and a record. Foreign GPU

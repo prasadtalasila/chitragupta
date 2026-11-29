@@ -8,7 +8,7 @@ off because they would sit outside /api/ and so outside the token.
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.webapp._middleware import GuardMiddleware
 
 WORKBENCH_DIR = config.shipped("assets", "webapp", "workbench")

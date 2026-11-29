@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config
+from chitragupta.core import config
 
 # The stages --for-draft refuses to run over a subset: each writes one
 # whole-corpus artefact whose partial form is indistinguishable from the

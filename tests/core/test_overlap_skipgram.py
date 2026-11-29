@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import overlap_skipgram
 from tests.conftest import add_parsed_item
 

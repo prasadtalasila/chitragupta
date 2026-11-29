@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.review import overlap_segments
 from chitragupta.core.review import verbatim_check as vc
 from tests.conftest import add_citable, make_reference

@@ -6,7 +6,7 @@ sees the text (#441; re-exported from the package root).
 import sys
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.render_output import (
     _chapter_number,
     _equation_captions,

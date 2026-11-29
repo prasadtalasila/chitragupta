@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import tldr
 from tests.conftest import add_item, run_python
 from tests.conftest import REPO_ROOT

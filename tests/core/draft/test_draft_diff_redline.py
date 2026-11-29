@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import programs
 from chitragupta.core.draft.draft_diff import _redline, _titles
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, FigureChange, SectionChange

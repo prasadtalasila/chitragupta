@@ -3,7 +3,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from starlette.routing import Mount
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.webapp._app import WORKBENCH_DIR, build_app, status_payload
 
 PORT = 8123

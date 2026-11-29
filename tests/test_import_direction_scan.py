@@ -68,7 +68,7 @@ ALLOWLIST = {
             "chitragupta/core/draft/citation_gate.py",
             "chitragupta/core/draft/citation_gate_report.py",
             "chitragupta/core/collection_filter.py",
-            "chitragupta/config_path.py",
+            "chitragupta/core/config_path.py",
             "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/core/corpus/discover/_export.py",
             "chitragupta/core/corpus/discover/_views.py",
@@ -480,7 +480,7 @@ def test_the_allowlist_holds_no_entry_that_is_already_fixed():
 
 def test_the_scan_reaches_the_source_tree():
     scanned = {_relative(path) for path in _python_files(SCAN_ROOTS)}
-    assert "chitragupta/config.py" in scanned
+    assert "chitragupta/core/config.py" in scanned
     assert "chitragupta/webapp/__main__.py" in scanned
     assert "chitragupta/core/review/citation_provenance.py" in scanned
     assert "tests/webapp/test_webapp_app.py" in scanned

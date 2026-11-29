@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
 from tests import content_guard

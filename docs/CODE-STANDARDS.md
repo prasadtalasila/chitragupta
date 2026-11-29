@@ -169,7 +169,7 @@ a function *does*, and is blind to how well it is explained. On that
 measure the codebase is in good shape: 26 offenders in `chitragupta/`,
 not 128, and the tests hold the bar almost perfectly at 1 in 1926.
 
-The same correction applies to files: `chitragupta/config.py` is 696
+The same correction applies to files: `chitragupta/core/config.py` is 696
 physical lines and 246 lines of code, the difference being
 450 lines of per-setting rationale. The file rule counts code lines (non-blank,
 non-comment) for the same reason.
@@ -541,6 +541,12 @@ The detectors that extend the enforced half, each at a binary bar.
    when epic #1278 closes. So is `SHIM_TARGETS`: like the allowlist it
    only shrinks, a test fails if it names a target outside `core/`, and
    #1279 or #1280 points each shim it lists at `cli/` instead.
+
+   `tests/core/test_top_level.py` holds the other end: the top level of
+   `chitragupta/` is `__init__.py`, `__main__.py`, the shims, the
+   `LEGACY_CLI` dispatchers and help modules, `core/` and `webapp/`, and
+   nothing else. A new module goes into `core/`, or into `cli/` once
+   #1279 creates it, never beside the entry points.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is

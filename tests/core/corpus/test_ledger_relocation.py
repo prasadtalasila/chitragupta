@@ -4,7 +4,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
-from chitragupta import config, sync
+from chitragupta.core import config
+from chitragupta import sync
 from chitragupta.core.corpus import ledger, pdf_text
 from tests.conftest import run_python
 from tests.conftest import REPO_ROOT
@@ -139,8 +140,7 @@ def test_parsed_paths_follow_the_configured_content_dir(tmp_path):
     )
     result = run_python(
         "-c",
-        "from chitragupta import config\n"
-        "from chitragupta.core import ledger_paths\n"
+        "from chitragupta.core import config, ledger_paths\n"
         "config.PARSED_DIR.mkdir(parents=True)\n"
         "(config.PARSED_DIR / 'smith_example_2024.txt').write_text('x')\n"
         "print(config.PARSED_DIR)\n"

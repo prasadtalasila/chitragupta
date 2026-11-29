@@ -117,7 +117,7 @@ class TestSearchIterative:
 
 class TestYPrevIsNeverCorrected:
     def test_round_two_corrects_the_query_and_not_the_prose(self, ledger_con, monkeypatch):
-        from chitragupta import config
+        from chitragupta.core import config
         from chitragupta.core.draft import retrieval_scoring
 
         for citekey in ("a2024", "b2024"):

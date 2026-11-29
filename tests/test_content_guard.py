@@ -170,7 +170,7 @@ class TestTheRealHooksEndToEnd:
         content.mkdir()
         probe = tmp_path / "test_probe.py"
         probe.write_text(
-            f"from chitragupta import config\n\n\ndef test_probe():\n    {body}\n",
+            f"from chitragupta.core import config\n\n\ndef test_probe():\n    {body}\n",
             encoding="utf-8",
         )
         args = ["-m", "pytest", "-p", "no:cacheprovider", "-p", "tests.conftest", "-q"]

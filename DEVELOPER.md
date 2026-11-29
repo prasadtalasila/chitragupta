@@ -197,7 +197,7 @@ assets/                   data files the pipeline reads at runtime, tracked and 
                           scripts/release.py's zip, publishes it to a GitHub Release)
 config.toml.example       tracked template for the central config -- paths, parser backend, worker
                           count, embedding model. Copy to config.toml (gitignored, per-host) before
-                          anything imports chitragupta.config; see docs/CONFIG.md
+                          anything imports chitragupta.core.config; see docs/CONFIG.md
 papers/                   gitignored, per-host data -- not shipped in the repo
   bibliography.bib          BibTeX export -- source of truth for citekeys/metadata (config.toml's [bib].path default)
   bibliography/             the export's companion attachment folder, referenced by each entry's file field
@@ -213,110 +213,123 @@ mkdocs.yml                the documentation site published at prasad.talasila.in
                           a page in exclude_docs must be a GitHub URL. Built by
                           .github/workflows/docs.yml from pyproject.toml's optional `docs` extra
                           (`uv sync --extra docs`). Read its header before editing
-chitragupta/                      the corpus and drafting layers (sync needs bibtexparser;
-                          citation_gate/references need nothing)
+chitragupta/              the package: the public entry points at the top level, every module behind
+                          them in core/ (docs/ARCHITECTURE.md, "Where the code lives")
   __main__.py               the `chitragupta`/`cg` console script: dispatches corpus, draft, review,
                           enrich, init, doctor, install and figure
-  init.py, doctor.py, install.py  shims for the package-level commands, whose code is
-                          core/init.py, core/doctor.py and core/install.py (docs/PACKAGING.md)
-  figure/                   `chitragupta figure sync|check|new|look`, the figure-drawer toolkit
-                          (docs/figure-checks/README.md)
-  discover/                 `corpus discover`: the topic-graph walks, the HTML page and the offline app
-  config.py                 every setting, as config.NAME; env var overrides
-  config_load.py            the config.toml load and the typed getters config.py reads each setting through
-  config_enrich.py          the [enrich]/[discover] knobs, re-exported by config.py as config.NAME
-  runlock.py                one-writer-at-a-time lock over content/, held by `chitragupta.corpus sync` and
-                          `chitragupta.enrich` -- the only two commands that write to it;
-                          a dedicated sqlite file, so a killed holder releases it with no
-                          staleness check and readers are never blocked
-  bib_reader.py             parses bibliography.bib -- the only citekey source
-  ledger.py                 per-citekey status tracking (content/ledger.sqlite); find_stale/prune_missing
-                          detect/remove rows for citekeys no longer in the bib file. Also persists each
-                          entry's formatting-relevant BibTeX fields (bib_fields, JSON), so references.py
-                          can build a full bibliography entry without reading the bib file itself
-  pdf_text/                 PDF text extraction, dispatched to pdftotext/docling by config.PARSER; also the parse-quality guard
-  sync.py                   orchestrates the above -- the corpus layer's `sync` verb; --remove-stale opts into
-                          deleting stale ledger rows (default: report only, see docs/ZOTERO.md)
   corpus.py                 the corpus layer's single entry point, `python -m chitragupta.corpus sync|ledger|topics|discover`.
                           sync.py and ledger.py carry no __main__ block of their own. Imports the verb
                           it was given rather than both, so asking for `ledger` never pays for sync's
                           bibtexparser -- see docs/ARCHITECTURE.md on why that one is not like the
                           other dispatchers
+  sync.py                   orchestrates a sync over core/corpus/ -- the corpus layer's `sync` verb; --remove-stale
+                          opts into deleting stale ledger rows (default: report only, see docs/ZOTERO.md)
   draft.py                  the drafting layer's single entry point, `python -m chitragupta.draft
                           gate|dossier|retrieve|references|render|...`, twelve verbs (see --help);
                           same rule, same reasons
-  dedup.py                  advisory near-duplicate citekey detection (shared DOI/title), called from sync
-  reranker.py               the cross-encoder loader, cached per model id; shared by enrich's search rerank
+  review.py, enrich.py, figure.py  shims for `python -m chitragupta.review|enrich|figure`, whose code
+                          is core/review/, core/corpus/enrich/ and core/figure/
+  init.py, doctor.py, install.py  shims for the package-level commands, whose code is
+                          core/init.py, core/doctor.py and core/install.py (docs/PACKAGING.md)
+  command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
+                          and the ClickParser every --help is laid out with
+  webapp/                   the loopback-only webapp (docs/SECURITY.md)
+  core/                     every module behind the entry points, grouped by layer; the ones more
+                          than one layer reads sit here directly
+    config.py                 every setting, as config.NAME; env var overrides
+    config_load.py            the config.toml load and the typed getters config.py reads each setting through
+    config_enrich.py          the [enrich]/[discover] knobs, re-exported by config.py as config.NAME
+    config_path.py            whether a path lies inside content/, re-exported by config.py (docs/SECURITY.md)
+    runlock.py                one-writer-at-a-time lock over content/, held by `chitragupta.corpus sync` and
+                          `chitragupta.enrich` -- the only two commands that write to it;
+                          a dedicated sqlite file, so a killed holder releases it with no
+                          staleness check and readers are never blocked
+    reference_entries.py      citekey -> formatted IEEE entry from the ledger, and the refusal of a key it lacks;
+                          shared by references.py, evidence_appendix.py and discover
+    overlap_index.py          disk-cached word n-gram fingerprint index (content/overlap/) for
+                          core/review/verbatim_check/'s overlap and scan modes -- one .fpr file per citekey plus
+                          a merged, binary-searchable corpus-wide index.bin, both keyed by
+                          (pdf_hash, parsed-file stat) so a re-run over an unchanged corpus costs no
+                          re-fingerprinting. Read-only over the corpus layer, no writer lock
+    corpus/                   the corpus layer (sync needs bibtexparser)
+      bib_reader.py             parses bibliography.bib -- the only citekey source
+      ledger.py                 per-citekey status tracking (content/ledger.sqlite); find_stale/prune_missing
+                          detect/remove rows for citekeys no longer in the bib file. Also persists each
+                          entry's formatting-relevant BibTeX fields (bib_fields, JSON), so references.py
+                          can build a full bibliography entry without reading the bib file itself
+      pdf_text/                 PDF text extraction, dispatched to pdftotext/docling by config.PARSER; also the parse-quality guard
+      dedup.py                  advisory near-duplicate citekey detection (shared DOI/title), called from sync
+      reranker.py               the cross-encoder loader, cached per model id; shared by enrich's search rerank
                           and discover's ladder, so neither imports the other's privates
-  retrieval.py              BM25 search over the corpus layer, backed by a cached term-frequency index.
+      discover/                 `corpus discover`: the topic-graph walks, the HTML page and the offline app
+      enrich/                   the enrichment layer (pyproject.toml's "enrich" extra), optional
+        __main__.py               the layer's entry point, `python -m chitragupta.enrich --stages …`; orchestrates
+                          the stages below, which carry no __main__ block of their own
+        corpus.py                 the enrichment layer's view of the ledger -- one CorpusDoc per bib item,
+                          so every enriched document is citable, keyed by its citekey
+        docling_parse.py, embed_index.py, topic_model.py, topic_seeding.py, topic_converge.py
+    draft/                    the drafting layer (citation_gate/references need nothing)
+      retrieval.py              BM25 search over the corpus layer, backed by a cached term-frequency index.
                           `search` ranks and returns a snippet -- the best-covering passage for the
                           query, and the same one every run; `evidence` reads more of one document
                           when a snippet is not enough to judge it. A lookup, not a stage: see
                           docs/REJECTION.md for the two-stage read that was built and withdrawn.
                           `--log` records each call's payload in the dossier
-  passages.py               where a citekey's supporting text comes from (docling sidecar -> form-feed
+      passages.py               where a citekey's supporting text comes from (docling sidecar -> form-feed
                           pages -> pdftotext) and whether it may be quoted -- shared by the consumers
                           that need to point at part of a source rather than all of it
-  overlap_index.py          disk-cached word n-gram fingerprint index (content/overlap/) for
-                          chitragupta/core/review/verbatim_check/'s overlap and scan modes -- one .fpr file per citekey plus
-                          a merged, binary-searchable corpus-wide index.bin, both keyed by
-                          (pdf_hash, parsed-file stat) so a re-run over an unchanged corpus costs no
-                          re-fingerprinting. Read-only over the corpus layer, no writer lock
-  citation_gate.py          hard citation-verification gate -- the drafting layer must pass this
-  dossier/                  the working state behind a draft (reader, scope, kept evidence, rejected
+      citation_gate.py          hard citation-verification gate -- the drafting layer must pass this
+      dossier/                  the working state behind a draft (reader, scope, kept evidence, rejected
                           candidates, steering, revision log) as Markdown under content/dossiers/,
                           mirroring the draft's path; plus tar.gz backup/restore. Read-only over the
                           corpus layer, never a gate -- see docs/DRAFT-ITERATION.md
-  reference_entries.py      citekey -> formatted IEEE entry from the ledger, and the refusal of a key it lacks;
-                          shared by references.py, evidence_appendix.py and discover
-  references.py             auto-generates a draft's "## References" section from its own cited citekeys,
+      references.py             auto-generates a draft's "## References" section from its own cited citekeys,
                           as numbered IEEE entries ordered by first appearance -- the same order (and
                           so the same numbers) pandoc's citeproc assigns when the draft is rendered
-  render_output/            Pandoc/TeX Live rendering + standalone CLI -- stdlib-only, no enrich group
-                          needed, which is why it sits here and not in chitragupta/core/corpus/enrich/. `--format md` on a
-                          Markdown draft skips pandoc entirely and emits references.numbered_markdown's
-                          plain numbered copy instead
-chitragupta/core/review/                the review layer -- one command, `python -m chitragupta.review <aid>`, eleven aids
-  __init__.py               the layer's shared output contract -- report path (content/review/,
+      render_output/            Pandoc/TeX Live rendering + standalone CLI -- stdlib-only, no enrich group
+                          needed, which is why it sits in the drafting layer and not in core/corpus/enrich/.
+                          `--format md` on a Markdown draft skips pandoc entirely and emits
+                          references.numbered_markdown's plain numbered copy instead
+    review/                   the review layer -- one command, `python -m chitragupta.review <aid>`, eleven aids
+      __init__.py               the layer's shared output contract -- report path (content/review/,
                           mirroring the draft), the "not a gate" banner, the header, and the
                           write-md-then-render routine all eleven aids use. No timestamp, so a
                           report diffs across revisions
-  __main__.py               the layer's single entry point: one parser, eleven subcommands, each
+      __main__.py               the layer's single entry point: one parser, eleven subcommands, each
                           wired to its aid's own build_parser()/run(). The aids below carry no
                           __main__ block of their own -- see docs/ARCHITECTURE.md on why a layer's
                           command surface stays one level deep
-  citation_coverage.py      `coverage` -- retrieval-candidates-vs-actually-cited report, not a gate
-  citation_provenance.py    `provenance` -- what in each cited source supports the claim citing it,
+      citation_coverage.py      `coverage` -- retrieval-candidates-vs-actually-cited report, not a gate
+      citation_provenance.py    `provenance` -- what in each cited source supports the claim citing it,
                           not a gate (scores claims against passages.py's ladder; see
                           docs/CITATION-PROVENANCE.md)
-  synthesis.py              `synthesis` -- how many sources each unit of the draft rests on, at the
+      synthesis.py              `synthesis` -- how many sources each unit of the draft rests on, at the
                           unit its genre binds at (docs/WRITING-STANDARDS.md §11), not a gate
-  uncited_prose.py          `uncited` -- which sentences carry no citation at all, the prose-side
+      uncited_prose.py          `uncited` -- which sentences carry no citation at all, the prose-side
                           question `coverage` does not answer. The one aid that reads no corpus
-  verbatim_check/           `verbatim` -- per-citekey overlap, whole-draft x whole-corpus scan, and
+      verbatim_check/           `verbatim` -- per-citekey overlap, whole-draft x whole-corpus scan, and
                           page-locating checks against sources
-  figure_layout/            `figure` -- a TikZ figure's own pre-flight defects (occlusion, chaotic
+      figure_layout/            `figure` -- a TikZ figure's own pre-flight defects (occlusion, chaotic
                           routing, illegible type, ...), not a gate -- see docs/TIKZ-STYLE.md
-  _blocks.py                what a *block* is -- a table row, a list item, a heading -- in both
+      _blocks.py                what a *block* is -- a table row, a list item, a heading -- in both
                           markups. Shared by provenance and uncited_prose; neither owns it
-  _emit.py                  how an aid prints and files its report under --json/--write, shared by every aid
-  _registry.py              which module runs each aid -- the one name->module map, keyed by review.AIDS
-  _claims.py                which sentences of a draft carry a claim, and which are scaffolding.
+      _emit.py                  how an aid prints and files its report under --json/--write, shared by every aid
+      _registry.py              which module runs each aid -- the one name->module map, keyed by review.AIDS
+      _claims.py                which sentences of a draft carry a claim, and which are scaffolding.
                           Split from uncited_prose so the roadmap's C2 can share it
-  _units.py                 what a "unit" is per genre, and how each genre treats uncited prose --
+      _units.py                 what a "unit" is per genre, and how each genre treats uncited prose --
                           the two per-genre policy tables, pinned against dossier.GENRES
-  _synthesis_render.py      how a synthesis report reads; _uncited_render.py is the same for uncited
-chitragupta/core/corpus/enrich/                the enrichment layer (pyproject.toml's "enrich" extra), optional
-  __main__.py               the layer's entry point, `python -m chitragupta.enrich --stages …`; orchestrates
-                          the stages below, which carry no __main__ block of their own
-  corpus.py                 the enrichment layer's view of the ledger -- one CorpusDoc per bib item,
-                          so every enriched document is citable, keyed by its citekey
-  docling_parse.py, embed_index.py, topic_model.py, topic_seeding.py, topic_converge.py
+      _synthesis_render.py      how a synthesis report reads; _uncited_render.py is the same for uncited
+    figure/                   `chitragupta figure sync|check|new|look`, the figure-drawer toolkit
+                          (docs/figure-checks/README.md)
 scripts/                   dev tooling only -- no layer entry point lives here
   install_full_pipeline.sh  single staged install path for host, Docker and CI: os-deps, python-deps,
                           dev-deps, all, plus the opt-in cpu-torch, gpu-torch, vale, actionlint, stix-two, frontend-deps
   release.py                 bundles a distributable release/chitragupta-<version>.zip, dev files excluded
-tests/                    pytest suite -- unit tests per module + end-to-end feature tests (see "Running tests")
+tests/                    pytest suite -- unit tests per module + end-to-end feature tests (see "Running tests"),
+                          mirroring the package: tests/core/<layer>/, tests/cli/<layer>/ and tests/webapp/;
+                          tests of scripts/, hooks, skills and docs sit in tests/ itself, and tests/topic_app/
+                          holds the topic app's node --test files
 content/                  generated, gitignored (regenerate with sync)
   ledger.sqlite, parsed/<citekey>.txt, drafts/, dossiers/, rendered/, review/,
   retrieval_index.json, overlap/,

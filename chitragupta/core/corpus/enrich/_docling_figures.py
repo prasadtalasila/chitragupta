@@ -8,7 +8,7 @@ import logging
 import re
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich._docling_crops import write_picture_crops
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

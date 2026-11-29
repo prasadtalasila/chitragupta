@@ -6,7 +6,7 @@ entailment model one (passage, claim) pair per quotable passage of the
 cited source, measured at 725-887 pairs per citation
 (`docs/PERFORMANCE.md`), which is why `support` is ~97% of a nine-aid
 pass on a draft with no dossier. #693 proposes pre-ranking premises
-lexically and scoring only the top k. `chitragupta/config.py`'s
+lexically and scoring only the top k. `chitragupta/core/config.py`'s
 `SUPPORT_PREMISE_TOPK` is that mechanism, shipped off by default; this
 script is what a person reads before turning it on.
 
@@ -77,7 +77,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from bench.bench_review_cost import DRAFTS, word_count  # noqa: E402
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.review import entailment  # noqa: E402
 from chitragupta.core.review import _claim_support_render, claim_support  # noqa: E402
 

@@ -83,7 +83,7 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.review import entailment  # noqa: E402
 from chitragupta.core.review import citation_provenance as cp  # noqa: E402
 from chitragupta.core.review import _claim_support_render, claim_support  # noqa: E402

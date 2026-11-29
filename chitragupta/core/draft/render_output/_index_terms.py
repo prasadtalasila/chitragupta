@@ -6,7 +6,7 @@ for `registry index`. Keyed on a term table being named, not on `--fragment`.
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 FILTER = config.shipped("assets", "pandoc", "index_terms.lua")
 

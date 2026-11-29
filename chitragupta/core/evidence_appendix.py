@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 from chitragupta.core import _private_use, reference_entries
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft.dossier import citekeys_by_section, dossier_dir

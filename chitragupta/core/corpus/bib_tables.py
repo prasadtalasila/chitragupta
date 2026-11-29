@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from chitragupta.core.corpus import bib_collections, bib_comments
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.citekey_safety import citekey_problem
 
 

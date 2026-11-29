@@ -14,7 +14,7 @@ output agrees.
 
 import copy
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import seed_topics
 
 # Most human first; `--help`, the docs table and the app picker follow it.

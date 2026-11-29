@@ -61,7 +61,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core.corpus import bib_collections, ledger  # noqa: E402
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 from chitragupta.core.draft import retrieval  # noqa: E402
 from chitragupta.core.draft.dossier._retrieval import _retrieval_rows  # noqa: E402
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.corpus import bib_reader, ledger, ledger_upsert
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import overlap_index_ledger
 from chitragupta.core.draft import passages, retrieval, retrieval_cache, tldr
 from chitragupta.core.corpus.discover import _overview

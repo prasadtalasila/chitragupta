@@ -10,7 +10,7 @@ approval: a year following the build date would change every rebuild.
 import datetime
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 PREFACE_MD = "preface.md"
 COPYRIGHT_TEX = "copyright.tex"

@@ -626,7 +626,7 @@ install_git_hooks() {
 
 # A checkout's config.toml, copied from the tracked example the first time,
 # so a fresh clone needs no separate `cp` before anything imports
-# chitragupta.config. Never overwritten. Skipped where there is no example
+# chitragupta.core.config. Never overwritten. Skipped where there is no example
 # beside the script -- docker/Dockerfile copies only what installing needs.
 copy_config_if_absent() {
     if [[ -f "$REPO_ROOT/config.toml.example" && ! -f "$REPO_ROOT/config.toml" ]]; then

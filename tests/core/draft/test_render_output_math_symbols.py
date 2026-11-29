@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_symbols
 from tests.core.draft.test_render_output_math import TestImportBoundary

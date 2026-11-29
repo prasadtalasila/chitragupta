@@ -6,7 +6,7 @@ docs/PLAGIARISM.md.
 
 import tomllib
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import overlap_skipgram
 from chitragupta.core.review.verbatim_check._corpus import norm
 

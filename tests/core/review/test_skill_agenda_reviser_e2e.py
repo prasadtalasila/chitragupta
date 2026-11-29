@@ -5,7 +5,7 @@ import json
 import pytest
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.review import agenda
 from tests.conftest import content_draft

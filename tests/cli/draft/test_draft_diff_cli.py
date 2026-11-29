@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, draft
+from chitragupta.core import config
+from chitragupta import draft
 from chitragupta.core import programs
 from chitragupta.core.draft import dossier, render_output
 from chitragupta.core.draft.dossier import _draft_fingerprint, _versions

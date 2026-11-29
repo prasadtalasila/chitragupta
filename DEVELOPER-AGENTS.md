@@ -487,7 +487,7 @@ cp config.toml.example config.toml   # gitignored per-host data; a
                                      # checkout of any kind never has it
 ```
 
-`config.toml` is deliberately not in git, and `chitragupta/config.py`
+`config.toml` is deliberately not in git, and `chitragupta/core/config.py`
 refuses to import without it rather than falling back silently, so its
 absence fails tests that have nothing to do with configuration:
 `.claude/hooks/`'s launchers, the CSL resolver, the citation-gate hook.

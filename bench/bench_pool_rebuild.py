@@ -203,7 +203,7 @@ def arm_stall(limit: int, timeout: float, workers: int) -> dict:
     the healthy documents are done -- the same shape as a real hang at
     the tail of a run.
     """
-    from chitragupta import config
+    from chitragupta.core import config
     from chitragupta.core.corpus import sync_pool
     from types import SimpleNamespace
 
@@ -254,7 +254,7 @@ def _seeded_content_dir() -> Path:
     design, and with no healthy document to finish first, the gap the
     watchdog measures never opens.
     """
-    from chitragupta import config
+    from chitragupta.core import config
 
     # Refused rather than skipped. A missing ledger is precisely the
     # state that produced #698: the arms run, report zero documents, and

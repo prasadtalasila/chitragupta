@@ -16,9 +16,10 @@ import os
 import sys
 from pathlib import Path
 
-from chitragupta import config_load
+import chitragupta
+from chitragupta.core import config_load
 
-from chitragupta.config_load import (
+from chitragupta.core.config_load import (
     _get,
     _get_bool,
     _get_choice,
@@ -32,7 +33,7 @@ from chitragupta.config_load import (
 # Two roots, the same directory in a git checkout and different once
 # installed (docs/PACKAGING.md): PACKAGE_ROOT follows the code,
 # PROJECT_ROOT follows the user's corpus, drafts and config.
-PACKAGE_ROOT = Path(__file__).resolve().parent
+PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 
 # The project marker is the file this module already requires, so a user
 # has nothing new to create.
@@ -66,7 +67,7 @@ def discover_project_root(
        `__file__` used to.
 
     Not `CONFIG_PATH`: naming a config file must not move the whole data
-    root (`tests/test_config.py::test_custom_config_path`).
+    root (`tests/core/test_config.py::test_custom_config_path`).
     """
     environ = os.environ if environ is None else environ
     explicit = environ.get("CHITRAGUPTA_PROJECT")
@@ -342,11 +343,11 @@ MIN_PASSAGE_TOKENS = _get_positive_int(
 
 # [enrich] and [discover] live in config_enrich (#848). Reloaded with this
 # module, or a re-import would return values from the first load.
-if "chitragupta.config_enrich" in sys.modules:
-    importlib.reload(sys.modules["chitragupta.config_enrich"])
+if "chitragupta.core.config_enrich" in sys.modules:
+    importlib.reload(sys.modules["chitragupta.core.config_enrich"])
 
 # pylint: disable=unused-import,wrong-import-position
-from chitragupta.config_enrich import (  # noqa: F401,E402
+from chitragupta.core.config_enrich import (  # noqa: F401,E402
     DOCLING_IMAGES,
     DOCLING_IMAGE_SCALE,
     DOCLING_FORMULAS,
@@ -382,7 +383,7 @@ from chitragupta.config_enrich import (  # noqa: F401,E402
 # the `isolated_config` fixture's patch reaches it.
 
 # pylint: disable=unused-import,wrong-import-position
-from chitragupta.config_path import (  # noqa: F401,E402
+from chitragupta.core.config_path import (  # noqa: F401,E402
     OutsideContentDir,
     confined_path,
     mirrored_dir,

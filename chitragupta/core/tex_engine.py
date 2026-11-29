@@ -10,7 +10,7 @@ LuaTeX callback `assets/latex/chitragupta-read-fence.lua`, with
 
 import os
 
-from chitragupta import config
+from chitragupta.core import config
 
 READ_FENCE = config.shipped("assets", "latex", "chitragupta-read-fence.lua")
 

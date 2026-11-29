@@ -15,7 +15,7 @@ the documents, or the similarity means nothing.
 
 import json
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 

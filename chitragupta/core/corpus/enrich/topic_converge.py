@@ -21,7 +21,7 @@ cached vectors, so the two halves cannot drift.
 
 import json
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import seed_topics
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_model, topic_seeding
 

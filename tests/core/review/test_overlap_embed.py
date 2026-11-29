@@ -7,7 +7,7 @@ import types
 import pytest
 
 from chitragupta.core import chroma_paging, install, overlap_chroma
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import overlap_embed, overlap_segments
 from tests.conftest import add_citable

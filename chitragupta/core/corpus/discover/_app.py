@@ -11,7 +11,7 @@ import json
 import shutil
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.discover import _data, _origin, _page
 
 # A copy list, not load order (index.html decides). Split into several

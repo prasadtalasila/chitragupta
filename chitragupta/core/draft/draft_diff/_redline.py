@@ -15,7 +15,7 @@ from pathlib import Path
 # `_run` is the one patch point for launches, faked by tests here only.
 from subprocess import run as _run
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import install, programs
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, SectionChange
 from chitragupta.core.draft.draft_diff._report import header

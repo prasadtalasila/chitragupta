@@ -46,7 +46,7 @@ def test_family_strips_the_feature_list():
 
 
 def test_the_shipped_header_carries_the_generated_font_block():
-    from chitragupta import config
+    from chitragupta.core import config
 
     header = config.shipped("assets", "latex", "chitragupta-lualatex.tex").read_text(
         encoding="utf-8"

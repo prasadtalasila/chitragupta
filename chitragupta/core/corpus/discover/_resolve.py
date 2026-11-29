@@ -12,7 +12,7 @@ import difflib
 from dataclasses import dataclass
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import reranker
 from chitragupta.core.draft import retrieval
 from chitragupta.core.corpus.discover import _data

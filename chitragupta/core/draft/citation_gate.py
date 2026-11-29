@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core import _code_regions
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, gate_liveness
 from chitragupta.core.draft.citation_gate_report import report

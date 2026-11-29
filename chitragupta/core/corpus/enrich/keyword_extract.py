@@ -16,7 +16,7 @@ no model, no LLM.
 import json
 import re
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import doc_vectors
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 

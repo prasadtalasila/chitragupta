@@ -9,7 +9,7 @@ from chitragupta.core.draft import (
     retrieval_cache,
     retrieval_cli,
 )
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
 from tests.conftest import make_reference, parsed_text, plant_sidecar

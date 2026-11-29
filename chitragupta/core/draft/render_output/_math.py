@@ -24,7 +24,7 @@ may not import `chitragupta/core/draft/dossier/`; the location comes from
 import re
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 
 MAPPING_FILENAME = "math.md"

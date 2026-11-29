@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.dossier._citekeys import cited_citekeys, declared_citekeys
 from chitragupta.core.draft.dossier._versions import versions_summary
 from chitragupta.core.draft.dossier import (

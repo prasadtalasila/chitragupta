@@ -3,7 +3,7 @@ import types
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import discover
 from chitragupta.core.review import entailment
 from chitragupta.core.corpus.discover import _overview, _resolve

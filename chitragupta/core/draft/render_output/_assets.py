@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 from urllib.parse import unquote
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.render_output._citeproc import aliased_bib_text
 from chitragupta.core.draft.render_output._figures import (
     _figure_refs,

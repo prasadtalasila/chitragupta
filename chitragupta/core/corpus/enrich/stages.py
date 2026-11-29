@@ -8,7 +8,7 @@ work a stage abandoned; an ordinary per-document failure stays `partial`
 
 import logging
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import seed_topics
 from chitragupta.core.corpus.enrich import (
     docling_parse,

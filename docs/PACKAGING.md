@@ -200,7 +200,7 @@ which survive.
 | pip cannot pick a wheel index from the GPU driver | `pyproject.toml`'s torch note | **Survives, reduced.** `pip install …[enrich]` lands CPU-only torch on a CUDA host; `chitragupta doctor` detects it and `chitragupta install gpu-torch` fixes it, neither automatically |
 | Command names can be renamed freely | the PR that shipped an early rename | **Survives, sharpened**: see [the last section](#-what-a-shipped-command-name-costs) |
 | The deliverable is the docs and skills, not the code | `scripts/release.py`'s docstring | **Retired by `chitragupta init`**, without which a bare wheel would be the wrong shape |
-| Everything is anchored to where the *code* lives | `chitragupta/config.py`'s `REPO_ROOT` | **Retired by splitting it** into a discovered project root and a package-data root |
+| Everything is anchored to where the *code* lives | `REPO_ROOT`, once in `chitragupta/config.py` | **Retired by splitting it** into a discovered project root and a package-data root |
 
 ## 🗜 Why the zip ships too
 

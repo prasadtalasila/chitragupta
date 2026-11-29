@@ -18,7 +18,7 @@ import logging.handlers
 import os
 import sys
 
-from chitragupta import config
+from chitragupta.core import config
 
 
 # Every entrypoint lives in the `chitragupta` package. A tuple, so a
