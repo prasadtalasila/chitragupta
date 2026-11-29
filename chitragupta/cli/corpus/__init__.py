@@ -53,7 +53,7 @@ VERBS = {
     for verb, module in {
         "sync": "chitragupta.cli.corpus.sync",
         "ledger": "chitragupta.cli.corpus.ledger",
-        "topics": "chitragupta.core.corpus.seed_topics",
+        "topics": "chitragupta.cli.corpus.topics",
         "discover": "chitragupta.core.corpus.discover",
     }.items()
 }
