@@ -115,8 +115,8 @@ if __name__ == "__main__":
 ```
 
 Without it, every worker re-runs the script on startup and the pool dies
-with `BrokenProcessPool`. `chitragupta/cli/enrich.py` and
-the `chitragupta/corpus.py` shim are both guarded already; this only bites
+with `BrokenProcessPool`. The `chitragupta/enrich.py` and
+`chitragupta/corpus.py` shims are both guarded already; this only bites
 ad-hoc scripts, and it bites immediately rather than subtly.
 
 ## 📁 Repository layout
@@ -225,7 +225,7 @@ chitragupta/              the package: the public entry points at the top level,
   draft.py                  shim for `python -m chitragupta.draft gate|dossier|retrieve|references|
                           render|...`, twelve verbs (see --help), whose code is cli/draft/
   review.py, enrich.py, figure.py  shims for `python -m chitragupta.review|enrich|figure`, whose code
-                          is core/review/, core/corpus/enrich/ and core/figure/
+                          is cli/review/, cli/enrich.py and cli/figure/
   init.py, doctor.py, install.py  shims for the package-level commands, whose code is
                           core/init.py, core/doctor.py and core/install.py (docs/PACKAGING.md)
   command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
@@ -244,6 +244,15 @@ chitragupta/              the package: the public entry points at the top level,
                           parser (dossier, retrieve, render, spec, unit, registry, diff), plus the
                           private _registry_index.py and _retrieve_passages.py helpers; the other
                           verbs' parsers still sit in core/draft/ (#1280)
+    review/                   the review layer's single entry point: one parser, eleven subcommands, each
+                          wired to its aid's own build_parser()/run() in core/review/. The aids carry
+                          no __main__ block of their own -- see docs/ARCHITECTURE.md on why a
+                          layer's command surface stays one level deep
+    enrich.py                 the enrichment layer's entry point, `python -m chitragupta.enrich --stages …`;
+                          orchestrates the stages in core/corpus/enrich/, which carry no __main__
+                          block of their own
+    figure/                   `chitragupta figure sync|check|new|look`: one parser with four verbs and
+                          their handlers, over the toolkit in core/figure/
   core/                     every module behind the entry points, grouped by layer; the ones more
                           than one layer reads sit here directly
     config.py                 every setting, as config.NAME; env var overrides
@@ -272,9 +281,8 @@ chitragupta/              the package: the public entry points at the top level,
       reranker.py               the cross-encoder loader, cached per model id; shared by enrich's search rerank
                           and discover's ladder, so neither imports the other's privates
       discover/                 `corpus discover`: the topic-graph walks, the HTML page and the offline app
-      enrich/                   the enrichment layer (pyproject.toml's "enrich" extra), optional
-        __main__.py               the layer's entry point, `python -m chitragupta.enrich --stages …`; orchestrates
-                          the stages below, which carry no __main__ block of their own
+      enrich/                   the enrichment layer (pyproject.toml's "enrich" extra), optional; its
+                          entry point is cli/enrich.py
         corpus.py                 the enrichment layer's view of the ledger -- one CorpusDoc per bib item,
                           so every enriched document is citable, keyed by its citekey
         docling_parse.py, embed_index.py, topic_model.py, topic_seeding.py, topic_converge.py
@@ -305,10 +313,6 @@ chitragupta/              the package: the public entry points at the top level,
                           mirroring the draft), the "not a gate" banner, the header, and the
                           write-md-then-render routine all eleven aids use. No timestamp, so a
                           report diffs across revisions
-      __main__.py               the layer's single entry point: one parser, eleven subcommands, each
-                          wired to its aid's own build_parser()/run(). The aids below carry no
-                          __main__ block of their own -- see docs/ARCHITECTURE.md on why a layer's
-                          command surface stays one level deep
       citation_coverage.py      `coverage` -- retrieval-candidates-vs-actually-cited report, not a gate
       citation_provenance.py    `provenance` -- what in each cited source supports the claim citing it,
                           not a gate (scores claims against passages.py's ladder; see

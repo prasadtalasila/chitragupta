@@ -26,7 +26,7 @@ needs all of it:
 - Before writing code: [Module boundaries](#-module-boundaries),
   [Environment constraints](#-environment-constraints-on-this-host), and,
   for anything under `chitragupta/core/corpus/enrich/`,
-  [the enrichment layer](#-the-enrichment-layer-chitraguptacorecorpusenrich-chitraguptacorecorpusenrich__main__py)
+  [the enrichment layer](#-the-enrichment-layer-chitraguptacorecorpusenrich-chitraguptaclienrichpy)
   and [the stage conventions](#-conventions-a-new-stage-has-to-follow).
 - Before claiming done: [the local
   checks](#-before-claiming-a-task-complete-run-all-local-checks),
