@@ -32,21 +32,23 @@ def stdin_with(file_path):
 
 class TestWhichWritesItCaresAbout:
     def test_a_source_file_under_chitragupta_is_a_target(self, hook):
-        target = hook.source_target(stdin_with(REPO_ROOT / "chitragupta" / "config.py"))
-        assert target == REPO_ROOT / "chitragupta" / "config.py"
+        target = hook.source_target(stdin_with(REPO_ROOT / "chitragupta" / "core" / "config.py"))
+        assert target == REPO_ROOT / "chitragupta" / "core" / "config.py"
 
     def test_a_script_is_a_target(self, hook):
         target = hook.source_target(stdin_with(REPO_ROOT / "scripts" / "release.py"))
         assert target is not None
 
     def test_a_relative_path_is_resolved_against_the_repo_root(self, hook):
-        assert hook.source_target(stdin_with("chitragupta/config.py")) is not None
+        assert hook.source_target(stdin_with("chitragupta/core/config.py")) is not None
 
     def test_a_draft_is_not_a_target(self, hook):
         assert hook.source_target(stdin_with(REPO_ROOT / "content" / "drafts" / "s.md")) is None
 
     def test_a_test_module_is_not_a_target(self, hook):
-        assert hook.source_target(stdin_with(REPO_ROOT / "tests" / "test_config.py")) is None
+        assert (
+            hook.source_target(stdin_with(REPO_ROOT / "tests" / "core" / "test_config.py")) is None
+        )
 
     def test_a_non_python_file_is_not_a_target(self, hook):
         assert hook.source_target(stdin_with(REPO_ROOT / "docs" / "HOOKS.md")) is None
@@ -74,13 +76,13 @@ class TestMalformedStdinFailsOpen:
 
 class TestWhatItSays:
     def test_a_clean_file_says_nothing(self, hook, monkeypatch, capsys):
-        monkeypatch.setattr(hook, "source_target", lambda _: Path("chitragupta/config.py"))
+        monkeypatch.setattr(hook, "source_target", lambda _: Path("chitragupta/core/config.py"))
         monkeypatch.setattr(hook, "_findings", lambda _: [])
         assert hook.main() == 0
         assert capsys.readouterr().out == ""
 
     def test_a_crossing_is_reported_in_the_standard_envelope(self, hook, monkeypatch, capsys):
-        monkeypatch.setattr(hook, "source_target", lambda _: Path("chitragupta/config.py"))
+        monkeypatch.setattr(hook, "source_target", lambda _: Path("chitragupta/core/config.py"))
         monkeypatch.setattr(
             hook,
             "_findings",
@@ -92,7 +94,7 @@ class TestWhatItSays:
         assert "m.py::f" in payload["hookSpecificOutput"]["additionalContext"]
 
     def test_it_never_emits_a_block_decision(self, hook, monkeypatch, capsys):
-        monkeypatch.setattr(hook, "source_target", lambda _: Path("chitragupta/config.py"))
+        monkeypatch.setattr(hook, "source_target", lambda _: Path("chitragupta/core/config.py"))
         monkeypatch.setattr(
             hook,
             "_findings",

@@ -28,7 +28,7 @@ from chitragupta.core.corpus import (
     sync_pool,
     sync_report,
 )
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import runlock
 from chitragupta.help_format import ClickParser
 from chitragupta.core.progname import prog_for

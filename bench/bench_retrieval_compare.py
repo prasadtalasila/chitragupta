@@ -6,7 +6,7 @@ context, not the target every other row is measured against.
 
 Each dense model's row runs in its own subprocess
 (--dense-worker <model>), because config.EMBEDDING_MODEL is fixed at
-chitragupta/config.py's import time -- three models cannot be swept by mutating
+chitragupta/core/config.py's import time -- three models cannot be swept by mutating
 os.environ mid-process.
 
     .venv-full/bin/python bench/bench_retrieval_compare.py \\
@@ -26,7 +26,7 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 from chitragupta.core.draft import passages, retrieval, retrieval_scoring  # noqa: E402
 
 # #762's field-weight grid, shared by the two scripts that score BM25

@@ -1,12 +1,12 @@
 """The enrichment and discovery layers' own settings: `[enrich]` and
 `[discover]`.
 
-`chitragupta/config.py` re-exports every name here, so each is read as
+`chitragupta/core/config.py` re-exports every name here, so each is read as
 `config.NAME` (#848). Imports only `config_load`, never `config`, so
 there is no cycle. Nothing here needs the `enrich` extra installed.
 """
 
-from chitragupta.config_load import (
+from chitragupta.core.config_load import (
     _get,
     _get_bool,
     _get_float,

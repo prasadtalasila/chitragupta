@@ -25,7 +25,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from chitragupta.core import review

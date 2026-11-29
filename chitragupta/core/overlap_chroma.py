@@ -9,7 +9,7 @@ has to be probed for.
 from typing import Any
 
 from chitragupta.core import chroma_paging
-from chitragupta import config
+from chitragupta.core import config
 
 
 def optional_stack() -> tuple[Any, Any] | None:

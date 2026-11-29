@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import install, pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._csl import _collapsed_csl, _resolve_csl
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require

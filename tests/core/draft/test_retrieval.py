@@ -14,7 +14,7 @@ from chitragupta.core.draft import (
     retrieval_spelling,
     retrieval_tables,
 )
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
 from tests.conftest import add_citable, make_reference, parsed_file, retrieval_cost, run_python

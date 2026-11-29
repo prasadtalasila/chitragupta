@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import programs
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

@@ -9,7 +9,7 @@ import json
 import os
 import re
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 

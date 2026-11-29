@@ -4,7 +4,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 REGISTER = {
-    "tests/test_config.py::TestRealConfigToml": (
+    "tests/core/test_config.py::TestRealConfigToml": (
         "Sanity-checks the constants config.py actually computed from this "
         "developer's real config.toml at import time -- the class's whole "
         "point, stated in its own docstring, and unlike 4.1's two original "

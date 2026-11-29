@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import topic_labels
 
 

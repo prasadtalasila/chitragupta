@@ -10,7 +10,7 @@ that must not change the cache (`dossier status`, spelling correction,
 import sys
 
 from chitragupta.core.draft import _tokens
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.draft._json_cache import MemoisedJson
 

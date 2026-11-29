@@ -6,7 +6,7 @@ import os
 import signal
 import sys
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.webapp import _launch
 from chitragupta.help_format import ClickParser

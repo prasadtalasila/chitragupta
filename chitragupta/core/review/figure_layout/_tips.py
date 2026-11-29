@@ -11,7 +11,7 @@ args` and unknown tip names are not read.
 import functools
 import re
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.review.figure_layout._scan import NESTING, braced
 

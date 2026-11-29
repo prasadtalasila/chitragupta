@@ -8,7 +8,7 @@ before the import that reaches this module.
 import subprocess
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import programs
 from chitragupta.core.draft import passages
 from chitragupta.core._atomic_write import write_atomically

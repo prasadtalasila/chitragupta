@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.dossier import (
     RETRIEVAL_MD,
     _REVISION_MARKER_MODE,

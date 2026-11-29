@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_shapes
 
@@ -294,12 +294,12 @@ class TestTheMarkdownPathLeavesTheAsciiAlone:
 class TestImportBoundary:
     def test_imports_stay_inside_the_bare_python_set(self):
         allowed = {
-            "chitragupta.config",
+            "chitragupta.core.config",
             "chitragupta.core.draft.citation_gate",
             "chitragupta.core.draft.references",
         }
         source = Path(_math.__file__).read_text(encoding="utf-8")
-        self._assert_imports_within(source, allowed, "chitragupta.config", "_math.py")
+        self._assert_imports_within(source, allowed, "chitragupta.core.config", "_math.py")
 
     def test_the_shape_rules_import_only_math(self):
         source = Path(_math_shapes.__file__).read_text(encoding="utf-8")

@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import runlock
 from tests.lock_holder import hold
 

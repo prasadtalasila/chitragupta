@@ -154,7 +154,7 @@ def test_no_file_is_no_exceptions(tmp_path):
 
 
 def test_the_shipped_sample_is_valid(tmp_path):
-    from chitragupta import config
+    from chitragupta.core import config
 
     sample = config.shipped("assets", "book", "index.toml").read_text(encoding="utf-8")
     doc, problems = write(tmp_path, sample)

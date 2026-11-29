@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.figure import _look_draft
 from chitragupta.core.figure._look import Look, lines

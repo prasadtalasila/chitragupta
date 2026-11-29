@@ -99,7 +99,7 @@ docker run -it --rm \
 
 The image deliberately mounts the repo instead of baking it in, so the
 `config.toml` the container reads is the one in *your* working copy. That
-file is gitignored, so create it before the first run or `chitragupta.config`
+file is gitignored, so create it before the first run or `chitragupta.core.config`
 will refuse to import:
 
 ```bash

@@ -30,7 +30,7 @@ from chitragupta.core.figure._look import NoHome, lines, look, require_home
 from chitragupta.core.figure._look_draft import look_dir, notes, page_line, refresh
 from chitragupta.core.figure._new import Refused, new_figure
 from chitragupta.core.figure._sync import Outcome, run
-from chitragupta.config_path import OutsideContentDir
+from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.page import PAGES, page_for
 from chitragupta.core.progname import prog_for
 from chitragupta.core.draft.render_output._cli import _build_parser as _render_parser, _rendered

@@ -4,7 +4,7 @@ the findings, grouped into severity buckets.
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.review.passage_diff import annotate, one_line

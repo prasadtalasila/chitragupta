@@ -8,7 +8,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 # A command that could not read the ledger checked nothing (#1066). Not 1
 # (an unresolved citekey) or 2 (bad usage): "could not check" must never

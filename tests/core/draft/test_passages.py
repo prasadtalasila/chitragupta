@@ -6,7 +6,7 @@ import types
 import pytest
 
 from chitragupta.core import _atomic_write
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from tests.conftest import add_item, plant_sidecar

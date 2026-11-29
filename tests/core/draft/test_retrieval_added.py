@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import acronyms, retrieval, retrieval_spelling
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.retrieval_added import ACRONYM, SPELLING, Added, announce, describe
 
 VOCABULARY = {"DT": "digital twin", "DM": "digital model"}

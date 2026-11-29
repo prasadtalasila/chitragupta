@@ -7,7 +7,7 @@ re-exported from `review`.
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.review import _book_paths
 
 

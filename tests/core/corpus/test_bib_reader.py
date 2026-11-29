@@ -774,7 +774,7 @@ class TestImporterCollectionsAndRenames:
     def test_old_collections_field_setting_prints_one_line(
         self, isolated_config, monkeypatch, capsys
     ):
-        from chitragupta import config
+        from chitragupta.core import config
 
         monkeypatch.setattr(config, "LEGACY_COLLECTIONS_FIELD", True)
         write_bib(isolated_config.BIB_FILE_PATH, self.ENTRY)

@@ -17,7 +17,7 @@ import unicodedata
 from functools import cache
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.render_output._tables import _LATEX_BOUND
 
 STY_NAME = "chitragupta-unicode"

@@ -152,7 +152,7 @@ class TestFigureFiles:
         assert [p.relative_to(tmp_path).as_posix() for p in found] == ["t/figures/a.tex"]
 
     def test_no_drafts_directory_is_no_figures(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("chitragupta.config.DRAFTS_DIR", tmp_path / "absent")
+        monkeypatch.setattr("chitragupta.core.config.DRAFTS_DIR", tmp_path / "absent")
         assert figure.figure_files([]) == []
 
     def test_a_file_named_explicitly_is_taken_as_given(self, tmp_path):
@@ -169,7 +169,7 @@ class TestFigureFiles:
         ]:
             (drafts / rel).parent.mkdir(parents=True, exist_ok=True)
             (drafts / rel).write_text("x", encoding="utf-8")
-        monkeypatch.setattr("chitragupta.config.DRAFTS_DIR", drafts)
+        monkeypatch.setattr("chitragupta.core.config.DRAFTS_DIR", drafts)
         found = figure.figure_files([])
         assert [p.relative_to(drafts).as_posix() for p in found] == [
             "book/unit/figures/b.tex",

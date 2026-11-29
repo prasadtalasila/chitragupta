@@ -52,7 +52,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 
 # Large enough that no corpus reaches it; the entry being reproduced
 # calls this arm "uncapped" and used the same trick.

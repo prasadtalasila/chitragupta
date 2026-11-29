@@ -19,7 +19,7 @@ word a single typing slip away.
 import sqlite3
 import string
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval_cache
 from chitragupta.core.ledger_citable import PARSED

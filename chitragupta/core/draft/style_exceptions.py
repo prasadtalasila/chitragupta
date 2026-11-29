@@ -11,7 +11,7 @@ import re
 import tomllib
 
 from chitragupta.core.draft import acronyms
-from chitragupta import config
+from chitragupta.core import config
 
 
 def file_terms() -> tuple[str, ...]:

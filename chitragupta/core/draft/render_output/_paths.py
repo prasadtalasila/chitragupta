@@ -5,7 +5,7 @@
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.render_output._errors import OutsideContentDir
 
 

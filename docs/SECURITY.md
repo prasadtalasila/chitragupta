@@ -113,7 +113,7 @@ hook boundary and its launcher checks.
 
 Commands that accept draft paths use
 `config.require_inside_content()` before reading or writing them.
-`chitragupta/config_path.py` resolves both the candidate path and
+`chitragupta/core/config_path.py` resolves both the candidate path and
 `CONTENT_DIR` before comparing them. This makes `..` components and
 existing symlinks answer for their actual destination rather than their
 textual spelling.

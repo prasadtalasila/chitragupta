@@ -11,7 +11,7 @@ import json
 import logging
 import os
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
 
 logger = logging.getLogger("chitragupta.enrich.docling_parse")

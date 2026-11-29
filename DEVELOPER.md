@@ -197,7 +197,7 @@ assets/                   data files the pipeline reads at runtime, tracked and 
                           scripts/release.py's zip, publishes it to a GitHub Release)
 config.toml.example       tracked template for the central config -- paths, parser backend, worker
                           count, embedding model. Copy to config.toml (gitignored, per-host) before
-                          anything imports chitragupta.config; see docs/CONFIG.md
+                          anything imports chitragupta.core.config; see docs/CONFIG.md
 papers/                   gitignored, per-host data -- not shipped in the repo
   bibliography.bib          BibTeX export -- source of truth for citekeys/metadata (config.toml's [bib].path default)
   bibliography/             the export's companion attachment folder, referenced by each entry's file field

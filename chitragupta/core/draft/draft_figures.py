@@ -15,7 +15,7 @@ import stays absent.
 import json
 import sys
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.progname import prog_for

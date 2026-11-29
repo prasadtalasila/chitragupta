@@ -32,7 +32,7 @@ from chitragupta.core.draft import (
     style_quotes,
     style_vendored,
 )
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import install, programs
 from chitragupta.core.draft.style_language import resolve_language, rule_filter
 from chitragupta.core.draft.style_report import report

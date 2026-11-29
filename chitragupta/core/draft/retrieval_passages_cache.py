@@ -7,7 +7,7 @@ passage sidecar, that one by the parsed `.txt`, and that one also serves
 """
 
 from chitragupta.core.draft import _reference_cut, _tokens, passages
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft._json_cache import MemoisedJson
 from chitragupta.core.draft.retrieval import _tokenize
 

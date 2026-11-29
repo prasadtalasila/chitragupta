@@ -7,7 +7,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import overlap_chroma
 from chitragupta.core import review
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings

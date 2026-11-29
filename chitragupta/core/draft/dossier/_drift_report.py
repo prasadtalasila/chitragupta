@@ -4,7 +4,7 @@ person to read, and the CLI handler that's the only caller of either.
 
 import json
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._drift import Drift
 

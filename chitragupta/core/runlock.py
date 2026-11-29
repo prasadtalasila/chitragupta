@@ -22,7 +22,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 
 # Past this a run is probably wedged. Generous, as a first full parse is

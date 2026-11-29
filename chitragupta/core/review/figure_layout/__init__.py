@@ -33,7 +33,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, TypeVar
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.overlap_index_doc import (
     DEFAULT_N,
     _atomic_write_bytes,

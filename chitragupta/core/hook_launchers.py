@@ -10,7 +10,7 @@ by the interpreter name it vets. So the check lives here, where
 docs/HOOKS.md's one named exception: layer 1 may read the *launcher
 config*, never a payload. `faults()` also probes that an interpreter on
 PATH can import the package. Imports only `programs` and
-`import_probe`: `chitragupta.config` raises without a `config.toml`,
+`import_probe`: `chitragupta.core.config` raises without a `config.toml`,
 which would break the tier-1 promise and the preflight in a fresh clone.
 """
 

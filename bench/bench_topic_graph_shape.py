@@ -39,7 +39,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 from chitragupta.core.corpus.enrich import corpus, doc_vectors, embed_index, topic_graph  # noqa: E402
 
 P_VALUES = (0.05, 0.01, 0.001)

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check
 from chitragupta.core import review

@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import retrieval
 from chitragupta.core import review
 from chitragupta.core.draft.retrieval_added import SPELLING, describe

@@ -13,7 +13,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.ledger_citable import PARSED
 

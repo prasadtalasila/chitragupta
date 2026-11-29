@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.review import _citation_coverage_render, citation_coverage
 
 from tests.conftest import add_citable

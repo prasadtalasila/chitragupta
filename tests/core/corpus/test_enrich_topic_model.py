@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_model
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

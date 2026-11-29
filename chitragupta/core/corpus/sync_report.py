@@ -4,7 +4,7 @@ Pure formatting, no ledger writes (#441).
 """
 
 from chitragupta.core.corpus import bib_reader, dedup
-from chitragupta import config
+from chitragupta.core import config
 
 # Timed-out citekeys named before "(+N more)": enough to name a handful of
 # long documents in full, few enough that a wholesale timeout stays one line.

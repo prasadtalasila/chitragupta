@@ -1020,7 +1020,7 @@ class TestReport:
         )
 
     def test_the_json_payload_carries_the_reviews_envelope(self, tmp_path, isolated_config):
-        from chitragupta import config
+        from chitragupta.core import config
 
         draft = config.DRAFTS_DIR / "survey.md"
         draft.parent.mkdir(parents=True, exist_ok=True)
@@ -1035,7 +1035,7 @@ class TestReport:
 
 class TestCli:
     def test_it_exits_zero_even_with_findings(self, tmp_path, isolated_config, capsys):
-        from chitragupta import config
+        from chitragupta.core import config
 
         config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
         words = " ".join(f"word{n}" for n in range(30))
@@ -1052,7 +1052,7 @@ class TestCli:
         assert code == 1
 
     def test_json_prints_the_payload(self, isolated_config, capsys):
-        from chitragupta import config
+        from chitragupta.core import config
 
         config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
         draft = _draft_with_figure(config.DRAFTS_DIR, "\\node (a) {A};\n")
@@ -1063,7 +1063,7 @@ class TestCli:
         assert json.loads(capsys.readouterr().out)["aid"] == "figure"
 
     def test_write_files_the_report_and_its_json_sibling(self, isolated_config):
-        from chitragupta import config
+        from chitragupta.core import config
 
         config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
         draft = _draft_with_figure(config.DRAFTS_DIR, "\\node (a) {A};\n")

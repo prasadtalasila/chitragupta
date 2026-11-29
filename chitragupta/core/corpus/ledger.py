@@ -12,7 +12,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths, ledger_tables
 
 # Re-exported so `ledger.upsert_reference(...)` call sites keep working (#441).

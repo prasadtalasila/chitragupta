@@ -15,7 +15,7 @@ tree. Re-runs nothing, and refuses a mismatched embedding model.
 import itertools
 import json
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index
 from chitragupta.core.corpus.enrich.topic_brokerage import brokerage
 from chitragupta.core.corpus.enrich.topic_mcl import communities

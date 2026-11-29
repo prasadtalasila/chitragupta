@@ -3,7 +3,7 @@ import json
 from tests.core.corpus.test_discover import make_ledger, place_nowhere, write_artefacts
 from tests.core.corpus.test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import discover
 from chitragupta.core.corpus.discover import _compare, _resolve
 

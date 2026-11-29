@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import pdf_text
 from chitragupta.core.draft import passages
 from chitragupta.core.corpus.enrich import (

@@ -12,7 +12,7 @@ preambles to hold them. Imports only `config`: importing `spec` for
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 # `spec.SPEC_MD`, restated: see the module docstring.
 SPEC_MD = "spec.md"

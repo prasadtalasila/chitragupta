@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import entailment
 from chitragupta.core import review

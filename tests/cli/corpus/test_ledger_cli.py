@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger, ledger_cli
 from tests.conftest import (
     WRITE_LOCK_HOLD,

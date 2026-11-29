@@ -7,7 +7,8 @@ import subprocess
 import pytest
 
 from chitragupta.core.corpus import bib_reader, ledger
-from chitragupta import config, sync
+from chitragupta.core import config
+from chitragupta import sync
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft import render_output

@@ -17,7 +17,7 @@ pooling from Chroma would make this stage depend on `embed` having run.
 import json
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_labels
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 

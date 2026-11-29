@@ -49,7 +49,7 @@ from chitragupta.core.corpus.enrich.stages import (  # noqa: F401
 )
 
 # pylint: enable=unused-import
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import runlock
 from chitragupta.core.corpus import ledger, logging_setup
 from chitragupta.core.progname import prog_for

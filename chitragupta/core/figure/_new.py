@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.figure._block import House
 from chitragupta.core.figure._layout import declared_layout
 from chitragupta.core.figure._sync import Outcome, sync_file

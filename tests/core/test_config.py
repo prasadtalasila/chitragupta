@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, config_load
+from chitragupta.core import config, config_load
 from tests.conftest import run_python
 
 

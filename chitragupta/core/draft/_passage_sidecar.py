@@ -9,7 +9,7 @@ Stdlib-only.
 import json
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.citekey_safety import citekey_path
 

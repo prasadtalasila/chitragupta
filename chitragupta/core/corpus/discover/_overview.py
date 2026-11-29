@@ -9,7 +9,7 @@ with their citekeys; nothing is paraphrased.
 
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths, sentences
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.discover import _data, _resolve

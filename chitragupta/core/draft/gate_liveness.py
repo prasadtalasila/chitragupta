@@ -19,7 +19,7 @@ import os
 import sys
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import hook_launchers, launcher_configs
 
 GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"

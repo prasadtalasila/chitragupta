@@ -46,7 +46,7 @@ BENCH_DIR = Path(__file__).resolve().parent
 # put back first.
 sys.path.insert(0, str(BENCH_DIR.parent))
 
-from chitragupta import config  # noqa: E402
+from chitragupta.core import config  # noqa: E402
 
 # The corpus this project actually has, from docs/PERFORMANCE.md.
 DEFAULT_DOCS = 501

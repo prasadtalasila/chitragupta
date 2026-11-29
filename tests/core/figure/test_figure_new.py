@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import figure
 from chitragupta.core.figure import _new
 from chitragupta.core.figure import __main__ as cli

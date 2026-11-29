@@ -3,7 +3,7 @@ import logging.handlers
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
 
 

@@ -18,7 +18,7 @@ from pathlib import Path
 
 from chitragupta.core import programs
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.config_path import OutsideContentDir
+from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.figure._look import DPI, Look, _png_size, look
 from chitragupta.core.draft.render_output._figure_anchor import pages
 from chitragupta.core.draft.render_output._figures import _figure_refs, _resolve_sibling

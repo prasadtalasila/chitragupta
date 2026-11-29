@@ -23,7 +23,7 @@ import math
 import sqlite3
 
 from chitragupta.core.draft import _abstract, passages
-from chitragupta import config
+from chitragupta.core import config
 
 # The weightable fields. `config.RETRIEVAL_FIELD_WEIGHTS` cannot import
 # this (this module imports `config`), so tests/core/draft/test_retrieval_scoring.py

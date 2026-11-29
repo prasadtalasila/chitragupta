@@ -3,7 +3,7 @@ import shutil
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier import _retrieval, _versions

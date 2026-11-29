@@ -22,7 +22,7 @@ import re
 import sys
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._figures import _TEX_FORMATS
 from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES

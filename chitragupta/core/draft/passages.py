@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths, programs
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 

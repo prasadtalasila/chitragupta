@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import acronyms, retrieval, retrieval_cli, retrieval_expansion
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
 from tests.conftest import make_reference, parsed_file

@@ -67,7 +67,7 @@ class TestCollapsedCsl:
 
 class TestVendoredIeeeStyle:
     def test_is_present_and_is_the_configured_default(self):
-        from chitragupta import config
+        from chitragupta.core import config
 
         style = REPO_ROOT / "assets" / "csl" / "ieee.csl"
         assert style.is_file()

@@ -1,6 +1,6 @@
 """How a setting is read: the TOML load and the typed getters.
 
-Split from `chitragupta/config.py` (#848), which keeps the settings.
+Split from `chitragupta/core/config.py` (#848), which keeps the settings.
 Imports nothing from `chitragupta`, so it cannot join an import cycle.
 `_toml` lives here because the getters read it from their own globals:
 tests patch `config_load._toml`, and `config.py` calls `load()` on every

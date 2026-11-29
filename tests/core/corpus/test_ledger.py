@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger, ledger_bib_fields, ledger_upsert
 from chitragupta.core.draft import passages

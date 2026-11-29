@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import style_exceptions
 
 

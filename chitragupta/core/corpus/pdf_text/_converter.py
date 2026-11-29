@@ -7,7 +7,7 @@ before the import that reaches this module.
 
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.pdf_text import ExtractionError, MissingDependency, unavailable_reason
 from chitragupta.core.corpus.pdf_text._worker import worker_device
 

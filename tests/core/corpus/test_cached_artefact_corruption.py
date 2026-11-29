@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import passages
 from chitragupta.core.corpus.enrich import _docling_cache, doc_vectors, docling_parse
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

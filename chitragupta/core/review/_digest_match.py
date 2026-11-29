@@ -29,7 +29,7 @@ Records live in `_digest_model.py` and are re-exported here.
 
 from collections.abc import Callable
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.passages import Passage, distinctive
 from chitragupta.core.review import _quotation_match
 from chitragupta.core.review._digest_dangling import dangling

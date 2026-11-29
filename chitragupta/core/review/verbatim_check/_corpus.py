@@ -15,7 +15,7 @@ from subprocess import run as _run
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths, programs
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem

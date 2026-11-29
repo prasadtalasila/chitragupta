@@ -1,4 +1,4 @@
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _create, _draft_fingerprint
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, SectionChange

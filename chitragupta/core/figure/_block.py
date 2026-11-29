@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core._tex_comments import strip_comments
 
 # Leading whitespace is tolerated when finding a marker, so a re-indented region

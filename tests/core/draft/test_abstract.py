@@ -1,5 +1,5 @@
 from chitragupta.core.draft import _abstract, passages
-from chitragupta import config
+from chitragupta.core import config
 from tests.conftest import plant_sidecar
 
 ABSTRACT_WORDS = " ".join(f"word{i}" for i in range(60))

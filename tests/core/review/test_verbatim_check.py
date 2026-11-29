@@ -11,7 +11,7 @@ import pytest
 from chitragupta.core.review import verbatim_check as vc
 
 from chitragupta.core.review.verbatim_check._scan_notes import _words_note
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import overlap_chroma, overlap_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions

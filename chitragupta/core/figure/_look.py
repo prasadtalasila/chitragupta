@@ -30,7 +30,7 @@ from subprocess import run as _run
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import pdf_fonts, programs, tex_engine
 from chitragupta.core.page import ARTICLE, Page, page_for
 from chitragupta.core._atomic_write import write_atomically

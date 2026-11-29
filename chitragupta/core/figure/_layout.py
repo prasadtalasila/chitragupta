@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta import config
+from chitragupta.core import config
 
 # `.claude/` ships in the wheel (pyproject's `include`), so this resolves
 # in a checkout and in an install alike.

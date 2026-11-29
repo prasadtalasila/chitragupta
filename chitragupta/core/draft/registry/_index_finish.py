@@ -13,7 +13,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import programs
 from chitragupta.core.draft.registry import _index_entries
 from chitragupta.core.draft.registry._index_terms import TERMS_JSON

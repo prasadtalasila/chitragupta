@@ -15,7 +15,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.citekey_safety import citekey_problem
 
 # Fence tracking reused from `_prose_lines` rather than a second copy: a

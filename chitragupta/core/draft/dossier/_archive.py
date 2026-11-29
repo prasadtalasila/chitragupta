@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
 

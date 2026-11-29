@@ -16,7 +16,7 @@ import subprocess
 from pathlib import Path
 
 from chitragupta.core.draft import _pandoc_cites
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import install, programs
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.draft.render_output._figure_anchor import figure_block

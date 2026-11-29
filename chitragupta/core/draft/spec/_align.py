@@ -17,7 +17,7 @@ import json
 import re
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.dossier._sections import sections as _draft_sections
 from chitragupta.core.draft.spec import GENERATED, SpecError, spec_path
 from chitragupta.core.draft.spec._read import read_spec, report_problems

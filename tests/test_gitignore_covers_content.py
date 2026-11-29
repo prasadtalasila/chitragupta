@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

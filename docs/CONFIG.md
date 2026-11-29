@@ -19,7 +19,7 @@ for an installed project; in a git checkout you create it, once:
 cp config.toml.example config.toml
 ```
 
-`chitragupta/config.py` reads it at import time and **fails with that exact
+`chitragupta/core/config.py` reads it at import time and **fails with that exact
 command** if it is missing, instead of silently falling back to the
 example: a machine running settings its owner never chose is a worse
 failure than one that refuses to start.

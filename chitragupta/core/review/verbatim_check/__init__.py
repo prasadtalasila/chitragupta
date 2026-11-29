@@ -37,7 +37,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review.verbatim_check._allowlist import (

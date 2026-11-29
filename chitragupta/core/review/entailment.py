@@ -8,7 +8,7 @@ from the already-pinned sentence-transformers, so no new dependency.
 import math
 from typing import Any
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import install
 
 

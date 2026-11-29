@@ -10,7 +10,7 @@ three-way split through the import they already have.
 import hashlib
 import shlex
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.draft.passages import Passage
 

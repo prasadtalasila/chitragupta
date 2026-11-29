@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_seeding
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from tests.conftest import make_docs

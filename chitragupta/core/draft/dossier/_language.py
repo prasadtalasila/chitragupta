@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 
 # A BCP-47 tag's shape, not the checker's list: a true declaration must

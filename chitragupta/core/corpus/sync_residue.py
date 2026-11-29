@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import chroma_paging, overlap_chroma
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
 # Fixed order, so two runs print identically; roughly cheapest first.

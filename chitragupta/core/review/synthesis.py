@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review import _synthesis_render, _units

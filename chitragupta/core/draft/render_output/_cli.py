@@ -7,7 +7,7 @@ import sys
 
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import reference_entries
 from chitragupta.core.corpus import ledger
 from chitragupta.core.page import ARTICLE

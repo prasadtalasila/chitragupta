@@ -17,7 +17,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from chitragupta import config
+from chitragupta.core import config
 
 
 def read_only_uri(path: Path) -> str:

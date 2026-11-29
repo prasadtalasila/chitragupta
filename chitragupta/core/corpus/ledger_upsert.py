@@ -14,7 +14,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger_bib_fields
 from chitragupta.core.draft import passages
