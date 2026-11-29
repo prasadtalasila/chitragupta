@@ -1,5 +1,6 @@
 import importlib.metadata
 import json
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -71,7 +72,12 @@ class TestCheckOptionalPdflatex:
             "_check_pdf_fonts",
         ):
             monkeypatch.setattr(doctor, name, lambda *a: [])
-        for name in ("_check_enrich_extra", "_check_gpu_torch", "_check_competing_distribution"):
+        for name in (
+            "_check_enrich_extra",
+            "_check_gpu_torch",
+            "_check_competing_distribution",
+            "_check_webapp_build",
+        ):
             monkeypatch.setattr(doctor, name, lambda: "[ok] x")
         assert doctor.main([]) == 0
         assert "[optional] marker" in capsys.readouterr().out
@@ -236,6 +242,57 @@ class TestCompetingDistribution:
         )
         monkeypatch.setattr(importlib.metadata, "distributions", lambda: [mine, unrelated])
         assert "[ok] no competing" in doctor._check_competing_distribution()
+
+
+class TestCheckWebappBuild:
+    @staticmethod
+    def project(root, monkeypatch, *, built=True, checkout=True):
+        app, frontend = root / "app", root / "frontend"
+        (frontend / "src").mkdir(parents=True)
+        if checkout:
+            (frontend / "package.json").write_text("{}", encoding="utf-8")
+        app.mkdir()
+        if built:
+            (app / "index.html").write_text("<!doctype html>", encoding="utf-8")
+        monkeypatch.setattr(doctor.webapp_build, "APP_DIR", app)
+        monkeypatch.setattr(doctor.webapp_build, "FRONTEND_DIR", frontend)
+        return app, frontend
+
+    def test_a_fresh_build_is_ok(self, tmp_path, monkeypatch):
+        app, frontend = self.project(tmp_path, monkeypatch)
+        (frontend / "src" / "main.ts").write_text("x", encoding="utf-8")
+        os.utime(frontend / "src" / "main.ts", (1, 1))
+        assert doctor._check_webapp_build() == f"[ok] the webapp is built: {app}"
+
+    def test_a_source_newer_than_the_build_is_stale_and_names_the_command(
+        self, tmp_path, monkeypatch
+    ):
+        app, frontend = self.project(tmp_path, monkeypatch)
+        os.utime(app / "index.html", (1, 1))
+        (frontend / "src" / "main.ts").write_text("x", encoding="utf-8")
+        line = doctor._check_webapp_build()
+        assert line.startswith("[stale] ")
+        assert "npm run build" in line
+        assert str(frontend) in line
+
+    def test_an_installed_package_is_never_stale(self, tmp_path, monkeypatch):
+        app, _ = self.project(tmp_path, monkeypatch, checkout=False)
+        os.utime(app / "index.html", (1, 1))
+        assert doctor._check_webapp_build().startswith("[ok] ")
+
+    @pytest.mark.parametrize("checkout, expected", [(True, "npm run build"), (False, "PyPI")])
+    def test_a_missing_build_is_missing_in_both_forms(
+        self, tmp_path, monkeypatch, checkout, expected
+    ):
+        self.project(tmp_path, monkeypatch, built=False, checkout=checkout)
+        line = doctor._check_webapp_build()
+        assert line.startswith("[missing] ")
+        assert expected in line
+
+    def test_main_reports_it_and_still_exits_0(self, tmp_path, monkeypatch, capsys):
+        self.project(tmp_path, monkeypatch, built=False)
+        assert doctor.main([]) == 0
+        assert "[missing] the webapp is not built" in capsys.readouterr().out
 
 
 class TestMain:

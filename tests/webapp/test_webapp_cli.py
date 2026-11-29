@@ -4,7 +4,7 @@ import socket
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, webapp_build
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import __main__ as webapp
 from chitragupta.webapp import _launch, _server
@@ -51,12 +51,27 @@ def test_the_command_and_the_cli_never_import_the_web_stack():
     assert result.stdout.strip() == "[]"
 
 
+@pytest.mark.parametrize("checkout, expected", [(True, "npm run build"), (False, "PyPI")])
+def test_a_missing_build_refuses_before_any_runtime_file(
+    isolated_config, monkeypatch, capsys, tmp_path, checkout, expected
+):
+    monkeypatch.setattr(webapp_build, "APP_DIR", tmp_path / "empty")
+    monkeypatch.setattr(webapp_build, "is_checkout", lambda: checkout)
+    monkeypatch.setattr(_server, "bind_socket", lambda port: pytest.fail("bound a socket"))
+    assert webapp.main(["--no-browser"]) == webapp.EXIT_REFUSED
+    err = capsys.readouterr().err
+    assert expected in err
+    assert str(tmp_path / "empty") in err
+    assert not (config.CONTENT_DIR / ".webapp").exists()
+
+
 @pytest.fixture
-def served(isolated_config, monkeypatch):
+def served(isolated_config, monkeypatch, app_dir):
     calls = {"opened": []}
 
     def fake_serve(app, sock, on_started=None):
         calls["port"] = sock.getsockname()[1]
+        calls["static_dir"] = app.app.routes[-1].app.directory
         calls["files"] = sorted(p.name for p in _launch.runtime_dir().iterdir())
         calls["opened_before_serving"] = list(calls["opened"])
         if on_started:
@@ -67,6 +82,7 @@ def served(isolated_config, monkeypatch):
 
     monkeypatch.setattr(_server, "serve", fake_serve)
     monkeypatch.setattr(_launch, "open_browser", lambda page: calls["opened"].append(page))
+    monkeypatch.setattr(webapp_build, "APP_DIR", app_dir)
     return calls
 
 
@@ -78,6 +94,12 @@ def test_clean_run_prints_url_and_cleans_up(served, capsys):
     assert not (_launch.runtime_dir() / "open.html").exists()
     assert not (_launch.runtime_dir() / "server.json").exists()
     assert served["opened"] == []
+    assert f"chitragupta webapp: http://127.0.0.1:{served['port']}/#token=" in out
+
+
+def test_the_built_app_is_what_is_served(served, app_dir):
+    assert webapp.main(["--no-browser"]) == 0
+    assert served["static_dir"] == app_dir
 
 
 def test_the_browser_is_opened_on_the_launch_file(served):

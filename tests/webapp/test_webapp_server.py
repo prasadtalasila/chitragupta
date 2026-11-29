@@ -13,6 +13,7 @@ import pytest
 from chitragupta.webapp import _server
 from chitragupta.webapp._app import build_app
 from tests.conftest import REPO_ROOT
+from tests.webapp.conftest import make_app_dir
 
 TOKEN = "t" * 43
 
@@ -55,10 +56,10 @@ def _get(port, host, token=None):
     return status
 
 
-def test_real_uvicorn_round_trip():
+def test_real_uvicorn_round_trip(app_dir):
     sock = _server.bind_socket(0)
     port = sock.getsockname()[1]
-    server = _server.make_server(build_app(port=port, token=TOKEN))
+    server = _server.make_server(build_app(port=port, token=TOKEN, static_dir=app_dir))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     try:
@@ -98,11 +99,16 @@ def test_address_reuse_only_where_it_cannot_steal_a_port(monkeypatch, platform, 
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM cannot be sent to a child on Windows")
-def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path):
+def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
     shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
     env = {**os.environ, "PYTHONPATH": str(REPO_ROOT), "CHITRAGUPTA_PROJECT": str(tmp_path)}
+    code = (
+        "import sys\nfrom pathlib import Path\nfrom chitragupta.core import webapp_build\n"
+        f"webapp_build.APP_DIR = Path({str(app_dir)!r})\n"
+        "from chitragupta.__main__ import main\nsys.exit(main(['webapp', '--no-browser']))\n"
+    )
     child = subprocess.Popen(
-        [sys.executable, "-m", "chitragupta", "webapp", "--no-browser"],
+        [sys.executable, "-c", code],
         cwd=tmp_path,
         env=env,
         stdout=subprocess.PIPE,
@@ -132,8 +138,8 @@ def test_terminate_becomes_an_interrupt():
         signal.signal(signal.SIGTERM, previous)
 
 
-def test_the_server_pins_its_parser_and_trusts_no_proxy():
-    config = _server.make_server(build_app(port=1, token=TOKEN)).config
+def test_the_server_pins_its_parser_and_trusts_no_proxy(app_dir):
+    config = _server.make_server(build_app(port=1, token=TOKEN, static_dir=app_dir)).config
     assert config.http == "h11"
     assert config.ws == "none"
     assert config.proxy_headers is False
@@ -177,10 +183,11 @@ def test_on_started_is_skipped_when_the_server_never_starts(monkeypatch):
 
 
 @pytest.fixture(scope="module")
-def live():
+def live(tmp_path_factory):
     sock = _server.bind_socket(0)
     port = sock.getsockname()[1]
-    server = _server.make_server(build_app(port=port, token=TOKEN))
+    app_dir = make_app_dir(tmp_path_factory.mktemp("app"))
+    server = _server.make_server(build_app(port=port, token=TOKEN, static_dir=app_dir))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     deadline = time.monotonic() + 10

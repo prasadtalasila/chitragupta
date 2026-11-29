@@ -27,6 +27,12 @@ class TestDispatch:
         assert f"{count} read-only aids" in command_help.HELP["review"][0]
         assert f"{count} read-only aids" in review_main.DESCRIPTION
 
+    def test_the_webapp_line_calls_it_the_webapp(self):
+        from chitragupta import command_help
+
+        assert "workbench" not in command_help.HELP["webapp"][0]
+        assert command_help.HELP["webapp"][0].startswith("serve the webapp ")
+
     @pytest.mark.parametrize("layer", ["corpus", "draft", "review", "enrich"])
     def test_a_layer_forwards_help_to_that_layer(self, layer, capsys):
         with pytest.raises(SystemExit) as excinfo:

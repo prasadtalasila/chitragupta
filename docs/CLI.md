@@ -268,8 +268,9 @@ missing or the target is unsafe.
 ### 🩺 `chitragupta doctor`
 
 Probes and reports: OS binaries, the enrich extra, torch against the GPU
-driver, a competing distribution, and the hook launchers. Takes no
-flags, installs nothing and always exits `0`.
+driver, a competing distribution, the hook launchers, and whether the
+webapp is built (and, in a checkout, older than `frontend/src/`). Takes
+no flags, installs nothing and always exits `0`.
 
 ### 🔧 `chitragupta install`
 

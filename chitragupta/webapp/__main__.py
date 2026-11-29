@@ -6,7 +6,7 @@ import os
 import signal
 import sys
 
-from chitragupta.core import config
+from chitragupta.core import config, webapp_build
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.webapp import _launch
 from chitragupta.help_format import ClickParser
@@ -17,7 +17,7 @@ REQUIRED_MODULES = ("fastapi", "uvicorn")
 INSTALL_HINT = "pip install 'chitragupta-cli[webapp]'"
 
 DESCRIPTION = (
-    "Serve the browser workbench on 127.0.0.1 only. The URL it prints carries "
+    "Serve the webapp on 127.0.0.1 only. The URL it prints carries "
     "a one-run token; open it in your browser. There is no way to bind another "
     "address: from another machine, use an SSH tunnel (ssh -L PORT:127.0.0.1:PORT HOST)."
 )
@@ -65,7 +65,11 @@ def main(argv=None) -> int:
     missing = missing_extra()
     if missing:
         return _refuse(f"the webapp extra is not installed ({', '.join(missing)}); {INSTALL_HINT}")
-    return _run(args)
+    app_dir = webapp_build.APP_DIR
+    problem = webapp_build.missing_build_message(app_dir)
+    if problem:
+        return _refuse(problem)
+    return _run(args, app_dir)
 
 
 def _already_running(directory) -> int:
@@ -77,17 +81,17 @@ def _already_running(directory) -> int:
     )
 
 
-def _run(args) -> int:
+def _run(args, app_dir) -> int:
     # Its own lock, never the corpus writer lock, so `corpus sync` still runs.
     directory = _launch.runtime_dir()
     try:
         with pipeline_lock(directory / "server.lock"):
-            return _serve_locked(args, directory)
+            return _serve_locked(args, directory, app_dir)
     except AlreadyRunning:
         return _already_running(directory)
 
 
-def _serve_locked(args, directory) -> int:
+def _serve_locked(args, directory, app_dir) -> int:
     from chitragupta.webapp import _server
     from chitragupta.webapp._app import build_app
 
@@ -103,9 +107,11 @@ def _serve_locked(args, directory) -> int:
     try:
         _launch.write_server_file(directory, port, os.getpid())
         page = _launch.write_open_file(directory, url)
-        print(f"chitragupta workbench: {url}\nStop it with Ctrl-C.", flush=True)
+        print(f"chitragupta webapp: {url}\nStop it with Ctrl-C.", flush=True)
         opener = None if args.no_browser else (lambda: _launch.open_browser(page))
-        _server.serve(build_app(port=port, token=token), sock, on_started=opener)
+        _server.serve(
+            build_app(port=port, token=token, static_dir=app_dir), sock, on_started=opener
+        )
     except KeyboardInterrupt:
         pass
     finally:
