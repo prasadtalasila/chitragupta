@@ -35,7 +35,7 @@ from chitragupta.progname import prog_for
 # never dropped or misfiled.
 UNASSIGNED = "Unassigned"
 
-# Also stripped by dossier/_archive.py and excluded in .gitignore so a
+# Also stripped by core/draft/dossier/_archive.py and excluded in .gitignore so a
 # quoted span never reaches a commit; tests/test_evidence_appendix.py
 # checks the gitignore agrees.
 SUFFIX = "evidence"
@@ -206,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[missing-binary] {exc}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as exc:
-        # As render_output/_cli.py: skills warn on `[error]` and carry on,
+        # As core/draft/render_output/_cli.py: skills warn on `[error]` and carry on,
         # and the Markdown sidecar is already on disk.
         print(f"[error] pandoc failed: {exc.stderr or exc}", file=sys.stderr)
         return 1

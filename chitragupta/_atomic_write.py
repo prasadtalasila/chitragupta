@@ -6,7 +6,7 @@ collision between pool workers (unique temp name), and no debris read
 as output (the temp suffix differs, and is removed on failure). The
 `OSError` reaches the caller, which decides what it means (#842).
 `temp_sibling` alone serves all-or-none multi-file writers
-(`dossier/_renames.py`).
+(`core/draft/dossier/_renames.py`).
 """
 
 import os

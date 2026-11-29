@@ -10,7 +10,7 @@ Three part ids and five chapter ids are reserved (#1137, #1168):
   pages: no unit, no sections, front or back matter only (the index
   back only, after the bibliography).
 
-Imports nothing from `spec/__init__.py`, so it can be imported at its top.
+Imports nothing from `core/draft/spec/__init__.py`, so it can be imported at its top.
 """
 
 import re

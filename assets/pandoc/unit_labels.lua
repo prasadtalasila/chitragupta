@@ -3,7 +3,7 @@
 -- pandoc labels a heading from its text when the author gave it no
 -- `{#id}`, so two book units that each have a "Summary" section both
 -- define `\label{summary}` and the assembled book defines it twice.
--- `chitragupta/render_output/_unit_labels.py` loads this filter on a
+-- `chitragupta/core/draft/render_output/_unit_labels.py` loads this filter on a
 -- `--fragment` render only and passes the prefix (`<stem>-`) as
 -- `chitragupta-label-prefix` metadata.
 --

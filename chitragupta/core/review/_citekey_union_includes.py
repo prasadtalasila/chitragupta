@@ -7,7 +7,7 @@ out?" is which units the assembly includes; omitting one drops every
 source only it stood on. Citekeys in included non-unit files (title page,
 appendix, preamble) entered outside any record, which `appeared` reports.
 
-Not a second `\\input` parser: `render_output/_figures.py` owns include
+Not a second `\\input` parser: `core/draft/render_output/_figures.py` owns include
 spelling and the no-escape rule. Only Markdown links and the suffix a bare
 `\\input{foo}` leaves off are local.
 """

@@ -248,7 +248,7 @@ def sections(book: Path) -> list[dict]:
     return [entry for entry in outline(book) if entry["kind"] == "section"]
 
 
-# Re-exported as `spec/` and `dossier/` do; placed last because `_cli`
+# Re-exported as `core/draft/spec/` and `core/draft/dossier/` do; placed last because `_cli`
 # imports the names above from this module.
 # pylint: disable=wrong-import-position
 from chitragupta.core.draft.unit._cli import main

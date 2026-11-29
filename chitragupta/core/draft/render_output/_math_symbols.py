@@ -39,7 +39,7 @@ _GLOSSARY_HEADING = re.compile(r"^## Glossary[ \t]*$", re.MULTILINE)
 _NEXT_HEADING = re.compile(r"^## ", re.MULTILINE)
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 # `dossier stamp`'s line inside `## Glossary`, owned by
-# `dossier/_draft_fingerprint._DRAFT_DIGEST_LINE`, which this package may not import.
+# `core/draft/dossier/_draft_fingerprint._DRAFT_DIGEST_LINE`, which this package may not import.
 _DIGEST_LINE = re.compile(r"^-\s*draft digest:.*$", re.MULTILINE)
 SCOPE_FILENAME = "scope.md"
 

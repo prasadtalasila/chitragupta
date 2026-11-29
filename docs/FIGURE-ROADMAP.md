@@ -87,7 +87,7 @@ And these facts about the tree:
   `equationref` and `tableref`. There is no listing or algorithm class.
 - The renderer adds `\usepackage{tikz}` plus the union of the
   `\usetikzlibrary` names its figure files ask for (#781),
-  conditionally, via `header-includes` in `render_output/_pandoc.py`.
+  conditionally, via `header-includes` in `core/draft/render_output/_pandoc.py`.
   `fvextra` is added by the same mechanism for a draft with a code block.
 - `\usetikzlibrary` is legal in the document body, so figure files
   *name* the libraries they need and the renderer hoists them into the

@@ -233,7 +233,7 @@ def parse(text: str) -> dict:
     }
 
 
-# Re-exported for `chitragupta/draft.py`, as `dossier/` does; placed last
+# Re-exported for `chitragupta/draft.py`, as `core/draft/dossier/` does; placed last
 # because `_cli` imports the names above from this module.
 # pylint: disable=wrong-import-position
 # `_signoff` before `_cli`, load-bearing: `_cli` imports

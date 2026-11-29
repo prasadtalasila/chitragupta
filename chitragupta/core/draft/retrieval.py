@@ -194,7 +194,7 @@ def _tokenize_item(item: sqlite3.Row) -> dict:
 
 def _bm25_scores(index: dict, terms: list[str]) -> dict[str, float]:
     """Delegates to `retrieval_scoring.bm25_scores` (#762) rather than
-    aliasing it: `dossier/_drift.py` and `discover/_resolve.py` use this
+    aliasing it: `core/draft/dossier/_drift.py` and `discover/_resolve.py` use this
     name, and an alias would not see a test patching the new module."""
     return retrieval_scoring.bm25_scores(index, terms)
 

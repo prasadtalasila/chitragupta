@@ -537,8 +537,8 @@ only on what they agree to. It **never applies a repair unasked, and
 never blocks the revision on one going unanswered.** A digest never
 stamped reports `not recorded`, which is not drift to chase.
 
-The draft digest is `chitragupta.core.draft.spec.digest`, a plain sha256[:12] of the
-text, not the corpus fingerprint's order-independent digest over a set of
+The draft digest is `chitragupta.core.draft.spec.digest`, a plain sha256[:12] of
+the text, not the corpus fingerprint's order-independent digest over a set of
 citekeys, which would not move for a reworded sentence.
 
 ### 🧹 The second row has a command, and a second reader

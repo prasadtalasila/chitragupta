@@ -164,8 +164,8 @@ every time, including for a gate failure that touches one citekey.
 
 ### 🚫 4. No revision path at all
 
-This is the largest cost, and it is what `chitragupta/core/draft/dossier/` plus the
-`draft-reviser` skill exist to remove. A genre skill has no branch for
+This is the largest cost, and it is what `chitragupta/core/draft/dossier/` plus
+the `draft-reviser` skill exist to remove. A genre skill has no branch for
 "an existing draft plus a change request", so without a reviser the only
 way to alter a paragraph is to run every step again. That is a
 **structural** cost (a whole run you should not have had to make), as
@@ -426,11 +426,11 @@ reason narrower than "the module is safe".
 - **One writer.** The orchestrator is single-threaded with respect to its
   own tool calls, and it is the only dossier writer. Concurrent
   modification of `evidence.md` or `rejected.md` cannot arise.
-- **`init` cannot clobber.** `chitragupta.core.draft.dossier.init` only creates files that
-  are missing, so re-running it against a part-filled dossier adds what
-  is absent and touches nothing else.
-- **No locks, deliberately.** `chitragupta/core/draft/dossier/` takes no lock and is not a
-  gate. It must not block behind a `sync` that is mid-run, and a
+- **`init` cannot clobber.** `chitragupta.core.draft.dossier.init` only creates
+  files that are missing, so re-running it against a part-filled dossier adds
+  what is absent and touches nothing else.
+- **No locks, deliberately.** `chitragupta/core/draft/dossier/` takes no lock
+  and is not a gate. It must not block behind a `sync` that is mid-run, and a
   bookkeeping write is never allowed to fail the work it was recording.
 
 There is one path that *can* produce concurrent writers. It was found by

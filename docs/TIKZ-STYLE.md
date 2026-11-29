@@ -109,8 +109,8 @@ figure file carries it at the top, above the `tikzpicture`:**
 ```
 
 The renderer collects those lines and loads their union in the preamble
-(`chitragupta/core/draft/render_output/_tikz_libraries.py`), so your own line is a
-no-op there. Keep it anyway: it lets the same file compile inside a
+(`chitragupta/core/draft/render_output/_tikz_libraries.py`), so your own line is
+a no-op there. Keep it anyway: it lets the same file compile inside a
 user's own thesis (`thesis-chapter-writer`'s fragment) and in the
 minimal probe document §10 tells you to build. Without any load, a
 picture using `below=4mm of store` fails the whole render with a message

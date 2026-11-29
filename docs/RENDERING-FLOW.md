@@ -67,8 +67,8 @@ The deferred path writes `config.BIB_FILE_PATH` beside the output as well
 `\bibliography{...}` against the directory it runs in.
 
 Two fixups run first, on temp copies only (`_safe_render_inputs`,
-`chitragupta/core/draft/render_output/_citeproc.py`). A citekey containing `--` is
-aliased, because pandoc's tokenizer otherwise truncates it and silently
+`chitragupta/core/draft/render_output/_citeproc.py`). A citekey containing `--`
+is aliased, because pandoc's tokenizer otherwise truncates it and silently
 drops the citation (under `--natbib` it emits
 `\citep[art_2019]{tygesen_state}`, a truncated key plus a spurious
 optional argument). Control characters are stripped and decomposed
@@ -250,7 +250,7 @@ What sits beside the table:
   prints a `[float-page]` line for each.
 - **A `pdf` render marks each figure's page.** In a Markdown draft the
   `\input` is followed, inside the figure's paragraph, by a PDF named
-  destination `cgfig:<marker base>` (`render_output/_figure_anchor.py`):
+  destination `cgfig:<marker base>` (`core/draft/render_output/_figure_anchor.py`):
   no ink, no bookmark, no word moved. `draft render` reads the marks with
   `pdfinfo -dests` and writes each figure's `figure look` pictures and a
   PNG of its page beside the PDF, as `[figure-look]` notes that never fail

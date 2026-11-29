@@ -3,7 +3,7 @@
 No ledger or corpus-merging awareness: `fingerprint_document` takes the
 three values a caller has. `DEFAULT_N` and `_TOKENIZER_VERSION` live here
 so `overlap_index_corpus.py` imports one way, with no cycle. Tier 2 and
-`dossier/_evidence_check.py` import private helpers from here directly.
+`core/draft/dossier/_evidence_check.py` import private helpers from here directly.
 """
 
 import hashlib

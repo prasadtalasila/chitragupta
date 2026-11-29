@@ -4,7 +4,7 @@ of finding those rows make possible (#1138).
 
 The source is the dossier's `## Glossary`, not the prose: matching
 definition lines in drafts found none in the real book. Parsing is
-`dossier/_glossary.py`'s; symbols live in `registry/_symbols.py` (#1143).
+`core/draft/dossier/_glossary.py`'s; symbols live in `core/draft/registry/_symbols.py` (#1143).
 """
 
 import re

@@ -1,5 +1,5 @@
 """`registry build --index` and `registry index`: the book index's two
-commands (#1168), as `registry/_cli.py` dispatches them.
+commands (#1168), as `core/draft/registry/_cli.py` dispatches them.
 """
 
 import subprocess

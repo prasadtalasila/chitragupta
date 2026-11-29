@@ -127,7 +127,7 @@ __all__ = [
 def figures_in(draft_path: Path) -> list[Path]:
     """Every TikZ figure file `draft_path` references, as real paths.
 
-    Reuses `render_output/_figures.py`'s marker parsing and sibling-only
+    Reuses `core/draft/render_output/_figures.py`'s marker parsing and sibling-only
     resolution rather than a second parser. A dangling reference is
     dropped: `render_output` already warns about it.
     """

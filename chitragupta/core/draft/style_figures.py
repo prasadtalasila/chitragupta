@@ -7,7 +7,7 @@ it on re-run, which is what lets `prose` be an unattended class. There is
 no `FigureNoId`: a marker's id is its base name, so it always has one.
 
 A `.tex` fragment is out of scope, as for tables. The marker syntax lives
-only in `render_output/_figure_captions.py`, and id and reference checks
+only in `core/draft/render_output/_figure_captions.py`, and id and reference checks
 are `style_elements.py`'s.
 """
 

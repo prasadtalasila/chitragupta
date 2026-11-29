@@ -1,6 +1,6 @@
 -- Place one `\index{<id>}` per term per chapter, for the book's index (#1168).
 --
--- `chitragupta/render_output/_index_terms.py` loads this filter only when
+-- `chitragupta/core/draft/render_output/_index_terms.py` loads this filter only when
 -- `draft render --index-terms` names the book's term table
 -- (`index-terms.json`, written by `registry build --index`), and passes
 -- three metadata values: that file, this chapter's unit id, and where to
@@ -10,7 +10,7 @@
 -- about how the index prints it. It writes an opaque ASCII id, never the
 -- term itself: an `\index{}` can land inside a `\footnote{}` whose
 -- argument TeX has already tokenised, where a `%` or `#` in a printed
--- form would break. `registry index` (`chitragupta/registry/_index_finish.py`)
+-- form would break. `registry index` (`chitragupta/core/draft/registry/_index_finish.py`)
 -- turns ids into printed entries once the book is typeset.
 --
 -- Two passes over the chapter. The first finds every match: prose is

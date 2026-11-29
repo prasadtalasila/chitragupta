@@ -75,7 +75,7 @@ def citekey_pattern(citekey: str) -> "re.Pattern[str]":
     with a letter, a `.v2` suffix or a `+` prefix. Dots straight after it
     are sentence punctuation, since no citekey ends in one.
 
-    Shared by `sync_residue` and `dossier/_renames.py`, so a key one
+    Shared by `sync_residue` and `core/draft/dossier/_renames.py`, so a key one
     reports is exactly a key the other replaces.
     """
     return re.compile(rf"(?<!{_KEY_CHAR}){re.escape(citekey)}(?=\.*(?!{_KEY_CHAR}))")

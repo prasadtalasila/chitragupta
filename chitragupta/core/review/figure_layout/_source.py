@@ -2,7 +2,7 @@
 
 Node text length, the edge list, stranded arrowheads and hand-rolled
 library loads need no toolchain, so most of this aid runs where TeX Live
-is not installed. Regex over TikZ, as `render_output/_figures.py` reads
+is not installed. Regex over TikZ, as `core/draft/render_output/_figures.py` reads
 these files; each pattern says what that costs.
 """
 

@@ -60,7 +60,7 @@ def section_end(lines: list[str], start: int) -> int:
 
     Not "to end of file": that lost appendices after References
     (M-8/m-33/m-34). Fence-aware like `section_start`. A small copy of
-    `dossier/_sections.py`'s extent, as this layer may not import the dossier.
+    `core/draft/dossier/_sections.py`'s extent, as this layer may not import the dossier.
     """
     blanked = citation_gate._blank_code("".join(lines)).splitlines()
     for i in range(start + 1, len(blanked)):

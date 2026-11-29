@@ -1,7 +1,7 @@
 """`content/specs/<book>/index.toml`: read it and check its shape (#1168).
 
 Shape only (docs/book/BOOK-INDEX.md); whether named terms exist is
-`registry/_index_terms.py`'s question, which needs the glossary.
+`core/draft/registry/_index_terms.py`'s question, which needs the glossary.
 """
 
 import tomllib

@@ -435,8 +435,8 @@ restore protects you, and how to move a project.
 ## 🚫 What this deliberately does not do
 
 **It is not a gate and it takes no lock.** Nothing in
-`chitragupta/core/draft/dossier/` blocks a draft or writes to the corpus layer. A
-missing, stale or hand-edited dossier degrades the next revision's
+`chitragupta/core/draft/dossier/` blocks a draft or writes to the corpus layer.
+A missing, stale or hand-edited dossier degrades the next revision's
 efficiency and can never make a draft wrong.
 
 **It does not verify that a dossier matches its draft.** The reviser
