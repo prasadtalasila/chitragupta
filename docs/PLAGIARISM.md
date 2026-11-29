@@ -87,12 +87,12 @@ could not run says so, by name, in every form of the report.
 
 ## 🏷 What "plagiarism" means here, and what it deliberately doesn't
 
-This pipeline draws citekeys from a synced bibliography and gates on
-them (`chitragupta/core/draft/citation_gate.py`): a draft cannot cite a source that isn't
-real. That answers "is every citation genuine" and says nothing about
-"does the wording around a citation belong to whoever it credits, or to
-someone else". `chitragupta/core/review/verbatim_check/`'s `overlap` and `scan`
-modes answer the second question mechanically, over what is currently checked:
+This pipeline draws citekeys from a synced bibliography and gates on them
+(`chitragupta/core/draft/citation_gate.py`): a draft cannot cite a source that
+isn't real. That answers "is every citation genuine" and says nothing about
+"does the wording around a citation belong to whoever it credits, or to someone
+else". `chitragupta/core/review/verbatim_check/`'s `overlap` and `scan` modes
+answer the second question mechanically, over what is currently checked:
 verbatim word n-grams (tier 1), stemmed skip-grams (tier 2) and, where the
 `enrich` group is installed, embedding similarity (tier 3).
 

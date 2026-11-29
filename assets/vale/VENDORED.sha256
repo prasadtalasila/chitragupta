@@ -1,5 +1,5 @@
 # sha256 of every vendored file under styles/, as copied from upstream.
-# tests/test_style_vendored.py fails when a file differs from its line here.
+# tests/core/draft/test_style_vendored.py fails when a file differs from its line here.
 # Regenerate only when moving a pin, from a fresh copy of the release:
 #   cd assets/vale && sha256sum styles/{proselint,ai-tells,Journals,PLOS,Microsoft}/*
 #

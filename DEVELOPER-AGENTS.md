@@ -177,11 +177,11 @@ rewritten. Two consequences are worth knowing before you start:
 
 ## 🧩 Module boundaries
 
-`chitragupta/core/draft/references.py` formats an IEEE bibliography entry (authors, venue,
-volume, pages) from the ledger's `bib_fields` column, which `sync`
-populates via `bib_reader`. It does not, and must not, parse
-`bibliography.bib` itself. The one thing that legitimately reads the bib
-file directly is pandoc's `--citeproc`, which is not this codebase. See
+`chitragupta/core/draft/references.py` formats an IEEE bibliography entry
+(authors, venue, volume, pages) from the ledger's `bib_fields` column, which
+`sync` populates via `bib_reader`. It does not, and must not, parse
+`bibliography.bib` itself. The one thing that legitimately reads the bib file
+directly is pandoc's `--citeproc`, which is not this codebase. See
 [AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md)
 for why `bib_reader` is the sole reader.
 

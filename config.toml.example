@@ -193,7 +193,7 @@ ocr = false
 #
 # It costs an extra model download and an extra pass per page, the same
 # trade as `ocr` above. What makes it worth more than that ratio
-# suggests: chitragupta/retrieval.py indexes content/parsed/*.txt and
+# suggests: chitragupta/core/draft/retrieval.py indexes content/parsed/*.txt and
 # nothing else, so with this off an equation is invisible to a drafting
 # skill, and with it on the equation is LaTeX: text, which that index
 # already handles, with no other setting to change.
@@ -377,8 +377,8 @@ weak_score = 0.20
 good_score = 0.50
 
 [retrieval]
-# BM25 keyword search: chitragupta/retrieval.py and its scorer,
-# chitragupta/retrieval_scoring.py. Tier 1: stdlib only, no venv, no
+# BM25 keyword search: chitragupta/core/draft/retrieval.py and its scorer,
+# chitragupta/core/draft/retrieval_scoring.py. Tier 1: stdlib only, no venv, no
 # model. Deliberately *not* in [enrich] below, whose settings all need
 # the optional dependency group; these run on a bare `python3`.
 
@@ -540,7 +540,7 @@ embed_top_k = 5
 # The most chunks of one citekey embed_index.search() will return among
 # its top k: a per-citekey cap applied to the ranked list before
 # it's truncated, so one thoroughly-matched paper can't fill every
-# slot. BM25's chitragupta.retrieval.search() needs no matching key --
+# slot. BM25's chitragupta.core.draft.retrieval.search() needs no matching key --
 # it's already one-per-citekey by construction. Its passage-unit sibling
 # does need one, and that is [retrieval].max_passages_per_source above:
 # the cap belongs to the unit, not to the ranker. Lower to 1 for maximal

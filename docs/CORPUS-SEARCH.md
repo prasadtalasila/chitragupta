@@ -25,10 +25,10 @@ a question and as the equivalent keyword string:
 | question form vs keyword form | **4.7 / 10** | 2 of 6 |
 
 The cause is in the tokenizer. The stopword set (`CORE_STOPWORDS` in
-`chitragupta/core/draft/_tokens.py`, read by `chitragupta/core/draft/retrieval.py` as `INDEX`
-and extended by the review layer as `DISTINCTIVE`) holds nineteen
-function words and **no interrogatives**, and the length filter passes
-`how`, `why`, `who` and `can`:
+`chitragupta/core/draft/_tokens.py`, read by
+`chitragupta/core/draft/retrieval.py` as `INDEX` and extended by the review
+layer as `DISTINCTIVE`) holds nineteen function words and **no interrogatives**,
+and the length filter passes `how`, `why`, `who` and `can`:
 
 ```text
 'what are the failure modes of co-simulation' -> ['what', 'failure', 'modes', 'co', 'simulation']

@@ -584,10 +584,10 @@ passes.
 **Check the spelling in any script or CI step that runs this.**
 `chitragupta/core/draft/citation_gate.py` has no `__main__` block
 ([ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why)), so
-`python -m chitragupta.core.draft.citation_gate <draft>` imports the
-module and exits **0** with empty stdout: a **silent, unconditional
-pass** on a draft nothing checked. `chitragupta draft` with no arguments prints the
-layer's usage, the fastest way to confirm a spelling.
+`python -m chitragupta.core.draft.citation_gate <draft>` imports the module and
+exits **0** with empty stdout: a **silent, unconditional pass** on a draft
+nothing checked. `chitragupta draft` with no arguments prints the layer's usage,
+the fastest way to confirm a spelling.
 
 ### 📚 `chitragupta draft references`
 

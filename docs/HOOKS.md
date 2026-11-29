@@ -431,7 +431,7 @@ when the ledger is there but cannot be read. `citation_gate_hook.py`
 still blocks, because nothing passed, but passes on the gate's
 diagnosis, never "fix the offending citekey(s)". The hook does not
 import `chitragupta`, so it spells the code as `GATE_COULD_NOT_RUN`, and
-a test pins that to `chitragupta.ledger_refusals.EXIT_UNREADABLE`.
+a test pins that to `EXIT_UNREADABLE` in `chitragupta/ledger_refusals.py`.
 
 **Emit only the field this host consumes.** Claude Code reads
 `hookSpecificOutput.additionalContext`, Cursor a top-level
