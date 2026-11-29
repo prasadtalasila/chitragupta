@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta.core.draft import acronyms, retrieval, retrieval_cli, retrieval_expansion
+from chitragupta.core.draft import acronyms, retrieval, retrieval_expansion
+from chitragupta.cli.draft import retrieve as retrieval_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 

@@ -4,11 +4,12 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import config
-from chitragupta import draft
+from chitragupta.cli import draft
 from chitragupta.core import programs
 from chitragupta.core.draft import dossier, render_output
 from chitragupta.core.draft.dossier import _draft_fingerprint, _versions
-from chitragupta.core.draft.draft_diff import _cli, _redline
+from chitragupta.cli.draft import diff as _cli
+from chitragupta.core.draft.draft_diff import _redline
 from tests.conftest import add_citable, content_draft, pandoc_available
 
 _OLD = (

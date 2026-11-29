@@ -370,7 +370,7 @@ def test_a_book_with_no_outline_is_refused_by_name(isolated_config, capsys):
 
 
 def test_the_verb_is_reachable_through_the_drafting_layers_front_door(book, capsys):
-    from chitragupta import draft
+    from chitragupta.cli import draft
 
     accept(book, "ch-model", MODEL_UNIT)
     capsys.readouterr()

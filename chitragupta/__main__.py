@@ -19,7 +19,7 @@ installed rather than cloned (#258):
     chitragupta figure look FILE [--draft DRAFT] ... see one figure as it will print (#1052)
     chitragupta webapp [--port N] [--no-browser] ... the loopback webapp (#1262)
 
-**A front door, not a command surface.** Like `chitragupta/draft.py`,
+**A front door, not a command surface.** Like `chitragupta/cli/draft/__init__.py`,
 this parses only the layer name and forwards the rest verbatim, so a
 layer's flags cannot drift.
 

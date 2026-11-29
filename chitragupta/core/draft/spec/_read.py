@@ -1,7 +1,7 @@
 """Read a book's outline, and refuse one that does not parse.
 
 Its own module so `_align.py` and `_seed.py` can reach it without
-importing `_cli.py`, which imports them; a plain dependency instead of
+importing `cli/draft/spec.py`, which imports them; a plain dependency instead of
 function-level imports to break the cycle.
 """
 

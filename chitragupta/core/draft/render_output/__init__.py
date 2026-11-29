@@ -26,6 +26,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core.draft import references
@@ -86,7 +87,6 @@ from chitragupta.core.draft.render_output._figures import (
     _tikz_alt_refs,
     _with_figures_for,
 )
-from chitragupta.core.draft.render_output._cli import main
 from chitragupta.core.draft.render_output._pandoc import (
     _has_code_block,
     _pandoc_command,
@@ -101,7 +101,7 @@ from chitragupta.core.draft.render_output._substitution import _checked_math_map
 # Re-exported deliberately: callers and tests reach these (private helpers
 # included) as `render_output._X`, so the package's attribute surface must stay
 # identical to the single module it replaced.
-__all__ = ["MissingBinary", "OutsideContentDir", "render", "main"]
+__all__ = ["MissingBinary", "OutsideContentDir", "render", "main"]  # pylint: disable=undefined-all-variable
 
 
 def _copy_local_assets(input_path: Path, dest_dir: Path, deferred: bool = False) -> None:
@@ -223,3 +223,13 @@ def render(
         _run_pandoc(cmd, env)
 
     return out_path  # pragma: no cover-windows
+
+
+# Lazy, as in `retrieval.py`: an eager import is circular once
+# `chitragupta.cli.draft` is imported first.
+def __getattr__(name: str) -> Any:
+    if name == "main":
+        from chitragupta.cli.draft.render import main
+
+        return main
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -11,7 +11,8 @@ from pathlib import Path
 
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.unit import UnitError
-from chitragupta.core.draft.registry import _index_cli, _pages, _symbols, _terms
+from chitragupta.cli.draft import _registry_index as _index_cli
+from chitragupta.core.draft.registry import _pages, _symbols, _terms
 from chitragupta.core.draft.registry import build, excerpt, findings, registry_dir
 from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary
 from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex

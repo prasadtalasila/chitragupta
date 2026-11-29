@@ -3,7 +3,7 @@
 `search` ranks documents; `evidence` is an optional lookup inside one
 already worth attention (docs/REJECTION.md says why a mandatory `triage`
 pass was rejected). `search` and `_windows` stay in `retrieval.py`, which
-re-exports `main` from here at its bottom so `draft.py`'s dispatch works.
+re-exports `main` from here.
 A real entrypoint replaced the skills' `python -c` one-liners so the
 output shape, `--log` and `--chars` are documented.
 """
@@ -179,7 +179,7 @@ def _run_search(args) -> tuple[int, int]:
     """The search subcommand: prints the ranking, returns (results, chars)."""
     if args.unit == "passage":
         # `--y-prev` with this unit was refused in `main`, which can exit.
-        from chitragupta.core.draft import retrieval_passages_cli
+        from chitragupta.cli.draft import _retrieve_passages as retrieval_passages_cli
 
         return retrieval_passages_cli.run(args)
     if args.y_prev:

@@ -1,6 +1,6 @@
 """`retrieve search --unit passage`: printing a passage ranking (#769).
 
-The library is `chitragupta/core/draft/retrieval_passages.py`. `retrieval_cli.py`
+The library is `chitragupta/core/draft/retrieval_passages.py`. `retrieve.py`
 imports this lazily so the default `--unit document` path never pays to
 import a ranker it will not call.
 """

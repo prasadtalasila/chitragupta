@@ -130,16 +130,16 @@ if it is a command's front end.
 | Path under `chitragupta/` | What it holds |
 | --- | --- |
 | `__init__.py`, `__main__.py` | the package, and the `chitragupta`/`cg` command tree |
-| `draft.py` | the drafting dispatcher |
-| `corpus.py`, `sync.py` | shims: each delegates to `cli/corpus/`, so `python -m chitragupta.corpus` keeps working; `sync.py` only refuses (exit 64) |
+| `corpus.py`, `sync.py`, `draft.py` | shims: each delegates to `cli/corpus/` or `cli/draft/`, so `python -m chitragupta.corpus` and `.draft` keep working; `sync.py` only refuses (exit 64) |
 | `review.py`, `enrich.py`, `figure.py`, `doctor.py`, `init.py`, `install.py` | shims: each delegates to its module in `core/`, so `python -m chitragupta.<name>` keeps working |
 | `command_help.py`, `help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync` and `ledger` verbs |
+| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
 | `core/corpus/`, `core/draft/`, `core/review/`, `core/figure/` | each layer's code; enrichment is `core/corpus/enrich/` |
 | `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, and `init`, `doctor` and `install` |
 | `webapp/` | the loopback-only webapp |
 
-`__main__.py`, `draft.py` and the two help modules are the rest of the
+`__main__.py` and the two help modules are the rest of the
 command-line layer that #1279 moves into `cli/`, with the parsers that
 still sit in `core/`.
 
@@ -170,8 +170,9 @@ three revise an existing one, `book-assembler` composes a book from
 accepted units, `figure-drawer` draws the figures the others ask for,
 and `ai-images` makes a picture from a prompt, drafts nothing and runs
 none of the chain below. [GENRE.md](GENRE.md) says what each produces.
-The layer's code lives in `chitragupta/core/draft/`, and
-`chitragupta/draft.py` is its one entry point.
+The layer's code lives in `chitragupta/core/draft/`, its front ends in
+`chitragupta/cli/draft/`, and `chitragupta/draft.py` is its one entry
+point.
 
 Each skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:
@@ -374,10 +375,11 @@ review layers' own names the same spelling is an error instead:
 `chitragupta/enrich.py` and `chitragupta/review.py` are one-file shims,
 not packages, so `python -m chitragupta.enrich.<module>` and
 `python -m chitragupta.review.<aid>` exit 1. The drafting layer's
-modules sit in `chitragupta/core/draft/` behind `chitragupta/draft.py`
-and carry no `__main__` block either. The one module that refuses instead is
-`chitragupta/sync.py`, because it is the spelling that sits in a
-crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.
+modules sit in `chitragupta/core/draft/` and `chitragupta/cli/draft/`
+behind `chitragupta/draft.py` and carry no `__main__` block either. The
+one module that refuses instead is `chitragupta/sync.py`, because it is
+the spelling that sits in a crontab: it prints
+`python -m chitragupta.corpus sync` and exits **64**.
 `tests/cli/review/test_review_entrypoint.py`, `tests/cli/draft/test_draft_entrypoint.py`,
 `tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
 pin the rule in code and prose.

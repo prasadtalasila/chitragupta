@@ -8,7 +8,7 @@ file makes a character no font in that chain has a build error that
 names the character, instead of a silent gap in the PDF:
 `\tracinglostchars=3`, plus a `glyph_not_found` callback whose message
 (`! Missing character: There is no X (U+XXXX) ...`) is the one line
-pandoc shows. `chitragupta/core/draft/render_output/_cli.py` reads that message
+pandoc shows. `chitragupta/cli/draft/render.py` reads that message
 for its `[unicode]` hint. A `tex` or `--fragment` output never gets this
 file: whoever compiles those chooses their own engine.
 

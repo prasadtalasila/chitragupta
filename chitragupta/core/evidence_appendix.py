@@ -157,7 +157,7 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
     a sidecar carries no citations: no citeproc or biblatex is involved,
     which is also why a thesis fragment can have one.
     """
-    # Deferred to avoid an import cycle with render_output (as its _cli does).
+    # Deferred to avoid an import cycle with render_output (as cli/draft/render.py does).
     from chitragupta.core.draft.render_output import _target_dir, render
 
     draft = config.require_inside_content(draft)
@@ -173,7 +173,7 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
 def main(argv: list[str] | None = None) -> int:
     # Deferred like `emit`'s import. `_format_arg` is render's own (#389):
     # a comma list became a literal `.md,tex,pdf` extension.
-    from chitragupta.core.draft.render_output._cli import _format_arg
+    from chitragupta.cli.draft.render import _format_arg
 
     parser = ClickParser(
         prog=f"{prog_for('draft')} evidence",
@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[missing-binary] {exc}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as exc:
-        # As core/draft/render_output/_cli.py: skills warn on `[error]` and carry on,
+        # As cli/draft/render.py: skills warn on `[error]` and carry on,
         # and the Markdown sidecar is already on disk.
         print(f"[error] pandoc failed: {exc.stderr or exc}", file=sys.stderr)
         return 1

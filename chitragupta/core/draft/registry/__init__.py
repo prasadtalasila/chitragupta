@@ -16,6 +16,7 @@ it, and `check` exits 0 (docs/WRITE-A-BOOK.md).
 
 import re
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core.draft import spec, unit
 
@@ -201,7 +202,11 @@ def excerpt(book, unit_id: str) -> dict:
     }
 
 
-# Re-exported for `chitragupta/draft.py`; placed last because `_cli`
-# imports the names above from here.
-# pylint: disable=wrong-import-position
-from chitragupta.core.draft.registry._cli import main
+# Lazy, as in `retrieval.py`: an eager import is circular once
+# `chitragupta.cli.draft` is imported first.
+def __getattr__(name: str) -> Any:
+    if name == "main":
+        from chitragupta.cli.draft.registry import main
+
+        return main
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

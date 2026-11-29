@@ -315,7 +315,7 @@ class TestRetrievalFilter:
         assert {r.citekey for r in found.results} <= {"in_other_2024"}
 
     def test_the_cli_refuses_an_unknown_collection_with_exit_2(self, corpus, capsys):
-        from chitragupta.core.draft import retrieval_cli
+        from chitragupta.cli.draft import retrieve as retrieval_cli
 
         assert retrieval_cli.main(["search", "modelling", "--collection", "Digital twins > X"]) == 2
         err = capsys.readouterr().err
@@ -324,7 +324,7 @@ class TestRetrievalFilter:
         assert "slug paths" in err
 
     def test_the_cli_refuses_an_ambiguous_display_path(self, corpus, capsys):
-        from chitragupta.core.draft import retrieval_cli
+        from chitragupta.cli.draft import retrieve as retrieval_cli
 
         con = ledger.connect()
         try:
@@ -341,7 +341,7 @@ class TestRetrievalFilter:
 
     def test_the_log_records_the_resolved_slug(self, corpus, capsys):
         from chitragupta.core.draft import dossier
-        from chitragupta.core.draft import retrieval_cli
+        from chitragupta.cli.draft import retrieve as retrieval_cli
 
         con = ledger.connect()
         try:

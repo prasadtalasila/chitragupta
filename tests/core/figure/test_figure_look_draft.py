@@ -8,7 +8,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.figure import _look_draft
 from chitragupta.core.figure._look import Look, lines
-from chitragupta.core.draft.render_output import _cli
+from chitragupta.cli.draft import render as _cli
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from tests.conftest import content_draft, lualatex_available, pandoc_available, tikz_available
 from tests.core.figure.test_figure_look import needs_poppler, png_bytes

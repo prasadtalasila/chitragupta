@@ -190,7 +190,7 @@ def test_an_excerpt_leaves_out_a_row_that_settled_nothing(book, capsys):
 @pytest.fixture
 def no_pandoc_needed(monkeypatch):
     monkeypatch.setattr(
-        "chitragupta.core.draft.registry._cli.markdown_to_latex", lambda texts: list(texts)
+        "chitragupta.cli.draft.registry.markdown_to_latex", lambda texts: list(texts)
     )
 
 
