@@ -3,7 +3,7 @@
 `gate` is the hard gate every genre skill loops on; the other verbs
 (dossier, retrieve, references, evidence, render, style, spec, unit,
 registry, tldr, figures, diff) are listed in `VERBS`, with help text in
-chitragupta/command_help.py.
+chitragupta/cli/command_help.py.
 
 One entry point, one level deep, like `corpus` and `review`: no module
 under chitragupta/core/draft/ or chitragupta/cli/draft/ has a `__main__` block, so
@@ -25,8 +25,8 @@ from chitragupta.cli.draft import diff, dossier, registry, render, retrieve, spe
 from chitragupta.core.draft import citation_gate, draft_figures, references, style_check, tldr
 from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
-from chitragupta.command_help import verbs
-from chitragupta.help_format import dispatcher_parser
+from chitragupta.cli.command_help import verbs
+from chitragupta.cli.help_format import dispatcher_parser
 from chitragupta.core.progname import prog_for
 
 # Help strings live in command_help.py, readable without importing a layer.

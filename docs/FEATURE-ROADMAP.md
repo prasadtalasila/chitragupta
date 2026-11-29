@@ -127,7 +127,7 @@ them. Four are easy to breach by accident:
   risen, else the edit reverts.
 - **R10**: a new aid is registered in both `review.AIDS` and
   `review._registry.AIDS`, has its help line in
-  `chitragupta/command_help.py` (whose absence is a `KeyError` at
+  `chitragupta/cli/command_help.py` (whose absence is a `KeyError` at
   import), and appears in AGENTS.md, CLI.md, the README
   tables and `mkdocs.yml`. `core/review/_registry.py` raises `RuntimeError`
   when the two dicts disagree, so a half-registered aid fails at import.

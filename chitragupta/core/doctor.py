@@ -31,7 +31,7 @@ from pathlib import Path
 
 from chitragupta.core import install, launcher_configs, pdf_fonts, programs, webapp_build
 from chitragupta.core.progname import prog_for
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 DESCRIPTION = (
     "Report the toolchain's state -- OS binaries, the enrich "

@@ -27,7 +27,7 @@ from chitragupta.core.draft.retrieval_added import SPELLING, describe
 from chitragupta.core.review import _emit
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 from chitragupta.core.review import _citation_coverage_render
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 
 @dataclass

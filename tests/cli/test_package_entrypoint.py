@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from chitragupta import __main__ as entry
+from chitragupta.cli import main as entry
 from tests.conftest import run_python
 
 
@@ -21,14 +21,14 @@ class TestDispatch:
 
         words = "zero one two three four five six seven eight nine ten eleven twelve thirteen"
         count = words.split()[len(AIDS)]
-        from chitragupta import command_help
+        from chitragupta.cli import command_help
 
         assert f"{count} read-only aids" in entry.LAYERS["review"][1]
         assert f"{count} read-only aids" in command_help.HELP["review"][0]
         assert f"{count} read-only aids" in review_main.DESCRIPTION
 
     def test_the_webapp_line_calls_it_the_webapp(self):
-        from chitragupta import command_help
+        from chitragupta.cli import command_help
 
         assert "workbench" not in command_help.HELP["webapp"][0]
         assert command_help.HELP["webapp"][0].startswith("serve the webapp ")
@@ -98,7 +98,7 @@ class TestTheHelpTree:
         return capsys.readouterr().out
 
     def test_help_shows_every_layers_verbs(self, monkeypatch, capsys):
-        from chitragupta import command_help
+        from chitragupta.cli import command_help
 
         out = self._help(monkeypatch, capsys)
         for name, (_, verbs) in command_help.HELP.items():
@@ -153,7 +153,7 @@ class TestTheHelpTree:
     def test_review_and_figure_help_come_from_the_index(self):
         import argparse
 
-        from chitragupta import command_help
+        from chitragupta.cli import command_help
         from chitragupta.cli.figure import build_parser
         from chitragupta.core.review._registry import AIDS
 

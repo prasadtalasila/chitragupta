@@ -130,10 +130,12 @@ if it is a command's front end.
 
 | Path under `chitragupta/` | What it holds |
 | --- | --- |
-| `__init__.py`, `__main__.py` | the package, and the `chitragupta`/`cg` command tree |
+| `__init__.py` | the package |
+| `__main__.py` | the shim the `chitragupta` and `cg` console scripts and `python -m chitragupta` run: it delegates to `cli/main.py` |
 | `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py` | shims: each delegates to its front end in `cli/`, so `python -m chitragupta.<name>` keeps working; `sync.py` only refuses (exit 64) |
 | `doctor.py`, `init.py`, `install.py` | shims: each delegates to its module in `core/`, so `python -m chitragupta.<name>` keeps working |
-| `command_help.py`, `help_format.py` | the help index and the `ClickParser` every `--help` uses |
+| `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
+| `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync` and `ledger` verbs |
 | `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser from `core/review/` off one parser |
@@ -144,9 +146,11 @@ if it is a command's front end.
 | `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, the installed version (`version.py`), and `init`, `doctor` and `install` |
 | `webapp/` | the loopback-only webapp: `serve.py` refuses or starts the server, the rest is the server and its app |
 
-`__main__.py` and the two help modules are the rest of the
-command-line layer that #1279 moves into `cli/`, with the parsers that
-still sit in `core/`.
+Every argparse front end that is a module of its own is in `cli/`. The
+parsers of the verbs that have none yet (`corpus topics` and `discover`;
+`draft gate`, `references`, `evidence`, `style`, `tldr` and `figures`;
+the eleven review aids; `init`, `doctor` and `install`) still sit beside
+their code in `core/` until #1280 separates them.
 
 ## 📚 Layer 1: the corpus layer
 
@@ -391,7 +395,7 @@ the spelling that sits in a crontab: it prints
 `tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
 pin the rule in code and prose.
 
-Every `--help` uses `ClickParser` from `chitragupta/help_format.py`:
+Every `--help` uses `ClickParser` from `chitragupta/cli/help_format.py`:
 argparse laid out the way click prints it, with no new dependency.
 
 ## 🪜 Ladders and tiers

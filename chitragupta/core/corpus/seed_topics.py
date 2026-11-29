@@ -18,7 +18,7 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.progname import prog_for
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 DESCRIPTION = "Show which corpus papers each hand-authored seed topic matched."
 

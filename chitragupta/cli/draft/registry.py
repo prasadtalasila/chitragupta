@@ -16,7 +16,7 @@ from chitragupta.core.draft.registry import _pages, _symbols, _terms
 from chitragupta.core.draft.registry import build, excerpt, findings, registry_dir
 from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary
 from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 _BOOK_HELP = "The book's directory under content/drafts/"

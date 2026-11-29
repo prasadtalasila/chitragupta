@@ -53,7 +53,7 @@ from chitragupta.core import config
 from chitragupta.core import runlock
 from chitragupta.core.corpus import ledger, logging_setup
 from chitragupta.core.progname import prog_for
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 # A fixed name, not __name__: logs/pipeline.log lines carry this name, and
 # docs/CONFIG.md tells readers to grep for it.

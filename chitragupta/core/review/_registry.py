@@ -7,7 +7,7 @@ time without a cycle.
 """
 
 from chitragupta.core import review
-from chitragupta.command_help import verbs
+from chitragupta.cli.command_help import verbs
 from chitragupta.core.review import (
     agenda,
     citation_coverage,
@@ -23,7 +23,7 @@ from chitragupta.core.review import (
 )
 
 # Keyed by review.AIDS, so no aid appears without its report suffix. Help
-# strings live in chitragupta/command_help.py, so `chitragupta --help`
+# strings live in chitragupta/cli/command_help.py, so `chitragupta --help`
 # imports no aid.
 AIDS = {
     aid: (module, verbs("review")[aid])

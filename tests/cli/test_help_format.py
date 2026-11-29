@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import help_format
-from chitragupta.help_format import commands_block, truncate
-from tests.conftest import run_python
+from chitragupta.cli import help_format
+from chitragupta.cli.help_format import commands_block, truncate
+from tests.conftest import REPO_ROOT, run_python
 
 
 class TestTruncate:
@@ -58,14 +58,15 @@ class TestCommandsBlock:
 def test_help_index_is_import_light():
     result = run_python(
         "-c",
-        "import sys, chitragupta.command_help, chitragupta.help_format\n"
+        "import sys, chitragupta.cli.command_help, chitragupta.cli.help_format\n"
         "print(sorted(m for m in sys.modules if m.startswith('chitragupta')))",
     )
     loaded = set(ast.literal_eval(result.stdout.strip()))
     assert loaded <= {
         "chitragupta",
-        "chitragupta.command_help",
-        "chitragupta.help_format",
+        "chitragupta.cli",
+        "chitragupta.cli.command_help",
+        "chitragupta.cli.help_format",
         "chitragupta.core",
         "chitragupta.core.progname",
     }
@@ -223,7 +224,7 @@ class TestClickParser:
         assert "Hidden" not in out
 
 
-_PACKAGE = Path(__file__).resolve().parent.parent / "chitragupta"
+_PACKAGE = REPO_ROOT / "chitragupta"
 
 
 def _sources() -> list[Path]:

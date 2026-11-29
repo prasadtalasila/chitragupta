@@ -42,7 +42,7 @@ def _print_item(row) -> None:
 
 def main(argv: "list[str] | None" = None) -> int:
 
-    from chitragupta.help_format import ClickParser
+    from chitragupta.cli.help_format import ClickParser
 
     parser = ClickParser(
         prog=f"{prog_for('corpus')} ledger",

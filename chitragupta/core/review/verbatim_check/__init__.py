@@ -80,7 +80,7 @@ from chitragupta.core.review.verbatim_check._scan_cmd import (
 )
 from chitragupta.core.review.verbatim_check._scan_render import render_scan_markdown
 from chitragupta.core.review.verbatim_check._shared import _line_at, _newline_offsets, finding_id
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 
 def _bounded_int(minimum: int, name: str) -> Callable[[str], int]:

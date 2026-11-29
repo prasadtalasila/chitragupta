@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for_command
 
 DESCRIPTION = (

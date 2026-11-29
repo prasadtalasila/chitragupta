@@ -55,6 +55,11 @@ chitragupta = "chitragupta.__main__:main"
 cg          = "chitragupta.__main__:main"
 ```
 
+`chitragupta/__main__.py` is a shim that delegates to the command tree
+in `chitragupta/cli/main.py`. The entry point names the shim rather than
+`cli.main`, so the scripts an older wheel installed, and `python -m
+chitragupta`, keep resolving to the same function.
+
 The residual collision is accepted on one condition. Both distributions
 in one environment overwrite each other's `site-packages/chitragupta/`
 and `bin/chitragupta`, and pip allows it; `chitragupta doctor` detects

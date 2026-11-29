@@ -23,7 +23,7 @@ from chitragupta.core.corpus.discover import (
 )
 from chitragupta.core.corpus.discover._views import emit as _emit, hops_view, own_view
 from chitragupta.core.progname import prog_for
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 DESCRIPTION = (
     "Discover topics in the synced corpus: resolve a phrase to a topic, "

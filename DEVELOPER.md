@@ -216,10 +216,11 @@ mkdocs.yml                the documentation site published at prasad.talasila.in
                           a page in exclude_docs must be a GitHub URL. Built by
                           .github/workflows/docs.yml from pyproject.toml's optional `docs` extra
                           (`uv sync --extra docs`). Read its header before editing
-chitragupta/              the package: the public entry points at the top level, every module behind
-                          them in core/ (docs/ARCHITECTURE.md, "Where the code lives")
-  __main__.py               the `chitragupta`/`cg` console script: dispatches corpus, draft, review,
-                          enrich, init, doctor, install and figure
+chitragupta/              the package: the public entry points at the top level, every front end in
+                          cli/, every module behind them in core/ (docs/ARCHITECTURE.md, "Where the
+                          code lives")
+  __main__.py               shim for the `chitragupta`/`cg` console scripts and `python -m chitragupta`,
+                          whose code is cli/main.py
   corpus.py, sync.py        shims for `python -m chitragupta.corpus`, whose code is cli/corpus/, and for
                           the removed `chitragupta.sync`, which refuses with exit 64
   draft.py                  shim for `python -m chitragupta.draft gate|dossier|retrieve|references|
@@ -228,11 +229,14 @@ chitragupta/              the package: the public entry points at the top level,
                           is cli/review/, cli/enrich.py and cli/figure/
   init.py, doctor.py, install.py  shims for the package-level commands, whose code is
                           core/init.py, core/doctor.py and core/install.py (docs/PACKAGING.md)
-  command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
-                          and the ClickParser every --help is laid out with
   webapp/                   the loopback-only webapp (docs/SECURITY.md); serve.py refuses or starts the
                           server for cli/webapp.py
-  cli/                      the command-line front ends, moving here from the top level and core/ (#1279)
+  cli/                      the command-line front ends: one module per verb, no `_cli` suffix and no
+                          __main__ block; the parsers still in core/ move with #1280
+    main.py                   the `chitragupta`/`cg` command tree: dispatches corpus, draft, review,
+                          enrich, init, doctor, install, figure and the hidden webapp
+    command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
+                          and the ClickParser every --help is laid out with
     corpus/                   the corpus layer's single entry point, `python -m chitragupta.corpus
                           sync|ledger|topics|discover`. Imports the verb it was given rather than both,
                           so asking for `ledger` never pays for sync's bibtexparser -- see

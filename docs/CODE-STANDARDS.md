@@ -218,7 +218,7 @@ unused is yours to remove.
 Two rules. Both are enforced by `tests/test_code_standards_scan.py`,
 which rides the existing `pytest --cov` run rather than adding a second
 quality gate to keep in sync, the same idiom as
-`tests/test_command_depth_scan.py`, `tests/test_cli_help_is_short.py` and
+`tests/test_command_depth_scan.py`, `tests/cli/test_cli_help_is_short.py` and
 `tests/test_removed_command_scan.py`.
 
 | | Rule | Scope | Counted as |
@@ -534,20 +534,26 @@ The detectors that extend the enforced half, each at a binary bar.
    test's `ALLOWLIST`, one set per rule. A new violation fails, and a
    listed file that no longer violates fails until its entry is deleted.
    To shrink it, fix the module and delete its path from the set the
-   failure names. Moving a module between layers edits `LEGACY_CLI` or
-   `SHIMS` in the same file, never the rules. A test that moves into
+   failure names. Adding or removing a shim edits `SHIMS` in the same
+   file, never the rules. A test that moves into
    `tests/core/` while it still drives its subject through a CLI module
    is listed under `"tests/core imports cli"` in the PR that moves it,
    and leaves it when #1280 splits that subject. The allowlist is empty
    when epic #1278 closes. So is `SHIM_TARGETS`: like the allowlist it
    only shrinks, a test fails if it names a target outside `core/`, and
-   #1279 or #1280 points each shim it lists at `cli/` instead.
+   #1280 points each shim it lists at `cli/` instead.
+
+   Two more tests in the same file hold where a front end may live: no
+   module under `chitragupta/` is named `*_cli.py` or `__main__.py`
+   except the `chitragupta/__main__.py` shim the console scripts name,
+   and no module under `cli/` has a `__main__` block.
+   `tests/cli/test_command_order.py` pins the order `--help` lists the
+   top-level commands and each layer's verbs in.
 
    `tests/core/test_top_level.py` holds the other end: the top level of
-   `chitragupta/` is `__init__.py`, `__main__.py`, the shims, the
-   `LEGACY_CLI` dispatcher and help modules, `cli/`, `core/` and
-   `webapp/`, and nothing else. A new module goes into `core/` or `cli/`,
-   never beside the entry points.
+   `chitragupta/` is `__init__.py`, `__main__.py`, the nine shims,
+   `cli/`, `core/` and `webapp/`, and nothing else. A new module goes
+   into `core/` or `cli/`, never beside the entry points.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is

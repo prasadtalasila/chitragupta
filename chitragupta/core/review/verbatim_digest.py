@@ -37,7 +37,7 @@ from chitragupta.core.review import (
     _digest_runs,
     _emit,
 )
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 AID = "digest"
 

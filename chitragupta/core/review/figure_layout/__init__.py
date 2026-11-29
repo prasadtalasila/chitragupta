@@ -80,7 +80,7 @@ from chitragupta.core.review.figure_layout._source import (
     overlong_nodes,
     stranded_arrowheads,
 )
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 
 # Re-exported as one import; `_source` compiles nothing, `_geometry` is
 # arithmetic, and only `_probe` shells out to lualatex.

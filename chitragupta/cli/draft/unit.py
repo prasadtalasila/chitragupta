@@ -27,7 +27,7 @@ from chitragupta.core.draft.unit import (
     record_text,
     state,
 )
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 _BOOK_HELP = "The book's directory under content/drafts/"

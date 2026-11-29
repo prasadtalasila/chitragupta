@@ -36,7 +36,7 @@ from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
 from chitragupta.core.draft.render_output._math import mapping_path as math_mapping_path
 from chitragupta.core.draft.render_output._tex_preview import preamble_file
-from chitragupta.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 _STILL_CITABLE = "still citable"
