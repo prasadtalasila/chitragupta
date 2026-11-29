@@ -227,7 +227,8 @@ unit; none of the 32 is heading-scoped, and heading checks stay with
 1. Copy the listed files from the new release over the old ones, and
    its `LICENSE`.
 2. Regenerate `VENDORED.sha256` with the command in its header, and
-   update the release and commit there and in the table above.
+   update the release and commit there, in the table above and in
+   `THIRD-PARTY-NOTICES.md`.
 3. Run `tests/core/draft/test_style_vendored.py`. A renamed or removed rule fails
    the tables; a new overlap fails the probe until it is added to
    `SHADOWED_BY` or recorded as two different checks.

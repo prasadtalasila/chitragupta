@@ -9,6 +9,9 @@
     sha256:  b4c7619fc16c45a31e4cc3271eab94ffe83192d3b4c7fc729470a3b459448de3
     license: CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/)
 
+`THIRD-PARTY-NOTICES.md` at the repository root repeats these lines, so a
+newer release updates both.
+
 It is vendored rather than fetched at render time because rendering has to
 work on a host with no network, and because a style that silently changes
 underneath a draft would renumber a document that was already reviewed.

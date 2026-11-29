@@ -439,10 +439,10 @@ one-screen router for that.
 
 Every prose document ships in the release archive (everything under
 `docs/`, plus `README.md`, `SOUL.md`, `CLAUDE.md`, `AGENTS.md`,
-`DEVELOPER-AGENTS.md`, `DEVELOPER.md`, `DOCKER.md` and
-`DOCKER-DEVELOPER.md`), as do the genre skills in `.claude/`, `.agents/` and
-`.opencode/`. Only this repo's own machinery stays behind: `tests/`,
-`bench/` (the measurement harness and its raw timings), `plans/`,
+`DEVELOPER-AGENTS.md`, `DEVELOPER.md`, `DOCKER.md`, `DOCKER-DEVELOPER.md`
+and `THIRD-PARTY-NOTICES.md`), as do the genre skills in `.claude/`,
+`.agents/` and `.opencode/`. Only this repo's own machinery stays behind:
+`tests/`, `bench/` (the measurement harness and its raw timings), `plans/`,
 `.github/`, `.gitignore` and a few root-level CI and tooling files.
 
 ## 🙏 Acknowledgements
@@ -453,3 +453,6 @@ against, and the harness-engineering reading list behind much of
 `.claude/`. Each is credited, with what was taken and what deliberately
 was not, in
 [docs/INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).
+The files it ships that were written elsewhere, with their licences and
+copyright lines, are listed in
+[THIRD-PARTY-NOTICES.md](https://github.com/prasadtalasila/chitragupta/blob/main/THIRD-PARTY-NOTICES.md).

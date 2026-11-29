@@ -135,6 +135,8 @@ DELIBERATE_DIFFERENCES = frozenset(
         "DOCKER-DEVELOPER.md",
         # About the chitragupta *software itself*, not the user's own project.
         "LICENSE",
+        "THIRD-PARTY-NOTICES.md",
+        "licenses",
         "CITATION.cff",
         # Already installed via pip.
         "chitragupta",
