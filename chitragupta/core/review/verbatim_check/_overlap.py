@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from chitragupta import overlap_index
+from chitragupta.core import overlap_index
 from chitragupta.core.review.verbatim_check._corpus import norm, pages, sentences_citing
 
 
@@ -28,7 +28,7 @@ def _gram_hit_runs(draft_hashes: list[int], grams: dict[int, int]) -> list[list[
 def cmd_overlap(draft: str | Path, citekey: str, n: int = 8) -> None:
     """Verbatim word-n-gram overlap between `draft`'s paragraphs citing
     `citekey` and that source's ledger-parsed text, fingerprinted and
-    cached by chitragupta/overlap_index.py.
+    cached by chitragupta/core/overlap_index.py.
 
     The ledger's parsed text, not `pdftotext`: the text every other reader
     sees, and the only text a `docling` corpus has.

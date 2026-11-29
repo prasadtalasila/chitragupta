@@ -260,7 +260,7 @@ def adopt_real_corpus(source_ledger: Path, dest: Path) -> tuple[int, int]:
     """
     import sqlite3
 
-    from chitragupta import ledger_paths
+    from chitragupta.core import ledger_paths
 
     # Relative values resolve against `PARSED_DIR`, so aim it at the real
     # corpus's own; the caller restores the redirected constants (#966).

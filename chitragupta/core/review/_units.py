@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import _code_regions
+from chitragupta.core import _code_regions
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate
 

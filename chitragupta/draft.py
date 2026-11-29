@@ -30,11 +30,11 @@ from chitragupta.core.draft import (
     tldr,
 )
 from chitragupta.core.draft import dossier, draft_diff, registry, render_output, spec, unit
-from chitragupta import evidence_appendix
+from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.command_help import verbs
 from chitragupta.help_format import dispatcher_parser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 # Help strings live in command_help.py, readable without importing a layer.
 VERBS = {

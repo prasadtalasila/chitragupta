@@ -3,7 +3,7 @@ import re
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta import overlap_index
+from chitragupta.core import overlap_index
 from chitragupta.core.review import overlap_source_text
 from tests.conftest import parsed_text
 from tests.conftest import make_reference

@@ -661,8 +661,8 @@ def safe_job(args, harness: str, skill: str, k: int, servers, job=None) -> dict:
 
 def check_args(args) -> "str | None":
     """Why these flags cannot run, or None."""
-    if not (Path(args.source) / "chitragupta" / "init.py").is_file():
-        return f"--source {args.source} holds no chitragupta/init.py: not a checkout"
+    if not (Path(args.source) / "chitragupta" / "core" / "init.py").is_file():
+        return f"--source {args.source} holds no chitragupta/core/init.py: not a checkout"
     if args.jobs < 1 or getattr(args, "runs", 1) < 1:
         return "--jobs and --runs must be at least 1"
     return None
@@ -1204,7 +1204,7 @@ def _check_flag_guards(tmp: Path) -> None:
     """`--source` must be a checkout, and more local jobs than servers
     must be said out loud rather than discovered as a slow run."""
     plain = argparse.Namespace(source=tmp, jobs=1, base_url=[BASE_URL], harness=["codex"])
-    assert check_args(plain) is not None, "--source without chitragupta/init.py"
+    assert check_args(plain) is not None, "--source without chitragupta/core/init.py"
     good = argparse.Namespace(source=REPO_ROOT, jobs=1, base_url=[BASE_URL], harness=["codex"])
     assert check_args(good) is None, "this checkout is a valid --source"
     for bad in ({"jobs": 0}, {"runs": 0}):

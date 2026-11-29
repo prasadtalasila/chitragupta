@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, overlap_chroma, sync
+from chitragupta import config, sync
+from chitragupta.core import overlap_chroma
 from chitragupta.core.corpus import ledger, pdf_text, sync_pool, sync_residue
 from chitragupta.core.corpus.enrich import embed_text
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

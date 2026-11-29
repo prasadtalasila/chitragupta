@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.developer_skills import developer_skills
+from chitragupta.core.developer_skills import developer_skills
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PHRASES = tomllib.loads(

@@ -49,5 +49,5 @@ def test_discover_does_not_import_the_drafting_layers_references():
     )
     assert not offenders, (
         "discover is a corpus-layer command; format entries through "
-        f"chitragupta.reference_entries, not chitragupta.core.draft.references: {offenders}"
+        f"chitragupta.core.reference_entries, not chitragupta.core.draft.references: {offenders}"
     )

@@ -173,7 +173,7 @@ Ma et al. (2022) define multi-document summarisation as generating a
 summary "from a cluster of topic-related documents", and name
 cross-document redundancy as its defining problem. A topic here has exactly that
 shape, which makes per-topic summarisation the natural consumer for this
-artefact, and `chitragupta/overlap_index.py` already computes shared
+artefact, and `chitragupta/core/overlap_index.py` already computes shared
 n-grams corpus-wide, so the redundancy detector exists.
 
 One constraint from Koh et al. bears directly on it, and it is a

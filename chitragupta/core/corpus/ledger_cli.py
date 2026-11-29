@@ -10,8 +10,9 @@ import sqlite3
 import sys
 
 from chitragupta.core.corpus import bib_collections, ledger
-from chitragupta import collection_filter, config, ledger_tables
-from chitragupta.progname import prog_for
+from chitragupta.core import collection_filter, ledger_tables
+from chitragupta import config
+from chitragupta.core.progname import prog_for
 
 _STATUS_LABELS = {
     "parsed": "parsed",

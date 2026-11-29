@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 import pytest
 from chitragupta.core.draft import render_output
-from chitragupta import tex_engine
+from chitragupta.core import tex_engine
 from chitragupta.core.draft.render_output._cli import _unicode_repair_hint
 from tests.conftest import content_draft
 from tests.conftest import MARKED_MD
@@ -82,7 +82,7 @@ class TestMainCli:
     def test_a_key_that_leaves_the_ledger_mid_render_is_an_error_line(
         self, isolated_config, monkeypatch, capsys
     ):
-        from chitragupta import reference_entries
+        from chitragupta.core import reference_entries
 
         def _gone(*a, **k):
             raise reference_entries.MissingCitekey("citekey(s) cited ... missing: smith2024")

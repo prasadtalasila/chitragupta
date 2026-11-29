@@ -15,7 +15,7 @@ from pathlib import Path
 
 from chitragupta import config
 from chitragupta.core.corpus import ledger
-from chitragupta.ledger_citable import PARSED
+from chitragupta.core.ledger_citable import PARSED
 
 # One constant per dossier filename: a filename spelled at every use
 # site is a rename that misses one.

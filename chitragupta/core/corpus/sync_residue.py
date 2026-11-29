@@ -17,8 +17,9 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import chroma_paging, config, overlap_chroma
-from chitragupta.citekey_safety import citekey_path, citekey_problem
+from chitragupta.core import chroma_paging, overlap_chroma
+from chitragupta import config
+from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
 # Fixed order, so two runs print identically; roughly cheapest first.
 OVERLAP = "overlap index"

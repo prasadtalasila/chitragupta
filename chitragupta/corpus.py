@@ -44,7 +44,7 @@ import sys
 
 from chitragupta.command_help import verbs
 from chitragupta.help_format import dispatcher_parser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 # Help strings live in command_help.py, readable without importing a layer.
 VERBS = {

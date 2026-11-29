@@ -28,9 +28,10 @@ from chitragupta.core.corpus import (
     sync_pool,
     sync_report,
 )
-from chitragupta import config, runlock
+from chitragupta import config
+from chitragupta.core import runlock
 from chitragupta.help_format import ClickParser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 # A fixed name, not __name__: it is the string in every logs/pipeline.log
 # line and in the grep docs/CLI.md gives schedulers.

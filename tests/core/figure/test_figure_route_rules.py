@@ -11,7 +11,7 @@ from chitragupta.core.figure._route_rules import (
     dangling,
     orthogonal,
 )
-from chitragupta.page import ARTICLE
+from chitragupta.core.page import ARTICLE
 from tests.conftest import needs_tikz
 from tests.figure_drawn_fixtures import drawn, line, node
 from tests.conftest import REPO_ROOT

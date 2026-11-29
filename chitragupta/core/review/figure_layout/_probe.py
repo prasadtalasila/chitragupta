@@ -15,7 +15,8 @@ from subprocess import run as _run
 import tempfile
 from pathlib import Path
 
-from chitragupta import config, pdf_fonts, programs, tex_engine
+from chitragupta import config
+from chitragupta.core import pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
 from chitragupta.core.review.figure_layout._drawn import Drawn, parse_drawn
 from chitragupta.core.review.figure_layout._geometry import BBOX_NAME, Box

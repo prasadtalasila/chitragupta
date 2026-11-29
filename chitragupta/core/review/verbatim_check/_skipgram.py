@@ -2,7 +2,7 @@
 skip-grams.
 """
 
-from chitragupta import overlap_skipgram
+from chitragupta.core import overlap_skipgram
 from chitragupta.core.review import overlap_source_text
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted_stemmed
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
@@ -25,7 +25,7 @@ def _skipgram_tier_findings(
     gap: int,
     allowlist: list[tuple[str, ...]],
 ) -> tuple[list[dict], int]:
-    """Tier 2: stemmed skip-grams (`chitragupta/overlap_skipgram.py`, #133,
+    """Tier 2: stemmed skip-grams (`chitragupta/core/overlap_skipgram.py`, #133,
     docs/PLAGIARISM-DESIGN.md), under `_exact_tier_findings`' contract
     against its own corpus index.
 

@@ -347,7 +347,7 @@ across `chitragupta/` and `scripts/`.**
 | --- | --- | --- |
 | `F401` unused-import | 41 | All in `__init__.py` re-exports; `per-file-ignores` |
 | `E402` module-import-not-at-top | 11 | The same `__init__.py` files, importing late on purpose to dodge a circular import; `per-file-ignores` |
-| `F821` undefined-name | 4 | A missing `array` import in `chitragupta/overlap_skipgram.py`; fixed |
+| `F821` undefined-name | 4 | A missing `array` import in `chitragupta/core/overlap_skipgram.py`; fixed |
 | `BLE001` blind-except | 2 | Narrowed to the one exception actually raised; fixed |
 | `E501` line-too-long | 1 | A table row inside an f-string template, which pylint's checker does not see; fixed |
 | `RUF100` unused-noqa | 1 | A marker on an `except` that re-raises, which `BLE001` exempts; removed |

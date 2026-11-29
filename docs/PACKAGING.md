@@ -164,7 +164,7 @@ tidy away. The console script is for humans. The module form is what
 venv's `bin/`, while the module form resolves from any interpreter that
 can import the package. [CLI.md](CLI.md#-which-interpreter) records why
 the gate chain must not be blockable by a broken venv, and
-`chitragupta/hook_launchers.py` records that a hook launcher that does
+`chitragupta/core/hook_launchers.py` records that a hook launcher that does
 not resolve produces *nothing at all*, no error and no log entry.
 Routing the citation gate through a `PATH` lookup that can silently miss
 would be worse than not packaging at all.

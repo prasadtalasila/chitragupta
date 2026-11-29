@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import chroma_paging, config
+from chitragupta.core import chroma_paging
+from chitragupta import config
 from chitragupta.core.corpus import ledger, reranker
 from chitragupta.core.corpus.enrich import _index_reader, _rerank, embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc

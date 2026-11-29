@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, install
+from chitragupta import config
+from chitragupta.core import install
 from chitragupta.core.corpus import pdf_text
 from chitragupta.core.draft import passages
 

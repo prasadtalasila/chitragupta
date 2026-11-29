@@ -3,7 +3,7 @@ import importlib
 
 import pytest
 
-from chitragupta import install
+from chitragupta.core import install
 from chitragupta.core.review import _emit
 
 AIDS = [

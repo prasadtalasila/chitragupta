@@ -15,7 +15,7 @@ different mechanisms, and keeps them apart on purpose.
 | Term | What it means here | Where it lives |
 | --- | --- | --- |
 | **Parallelism** | Several documents parsed at the same instant across several CPUs and GPUs, to cut the wall clock of **one** run | `chitragupta/core/corpus/sync_pool.py`'s worker pool, `chitragupta/core/corpus/pdf_text/` |
-| **Concurrency control** | Stopping two **separate** runs from corrupting `content/` when they overlap | `chitragupta/runlock.py` |
+| **Concurrency control** | Stopping two **separate** runs from corrupting `content/` when they overlap | `chitragupta/core/runlock.py` |
 
 Parallelism is an opt-in speed feature, off by default; concurrency
 control is always on and exists purely for safety. Elsewhere,

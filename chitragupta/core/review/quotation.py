@@ -27,7 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate, passages
-from chitragupta import config, evidence_appendix
+from chitragupta import config
+from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.core import review
 from chitragupta.core.review import _emit

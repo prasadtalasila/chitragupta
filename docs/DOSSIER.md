@@ -371,13 +371,13 @@ safe answers:
 | | Reads a `support:`-only block as... | Why |
 | --- | --- | --- |
 | A drafting or revising skill | `quote:` | It is deciding whether the block may be quoted at all. Treating unknown provenance as quotable-only is the cautious answer, because it *restricts* what the skill may do with it |
-| `chitragupta/evidence_appendix.py` | nothing at all | It is deciding what to put in a rendered document. A legacy `support:` holds a raw 600-character retrieval window (`EVIDENCE_CHARS`), and printing one as an attributed quotation would publish it |
+| `chitragupta/core/evidence_appendix.py` | nothing at all | It is deciding what to put in a rendered document. A legacy `support:` holds a raw 600-character retrieval window (`EVIDENCE_CHARS`), and printing one as an attributed quotation would publish it |
 
 So the evidence sidecar ([CLI.md](CLI.md#-chitragupta-draft-evidence))
 reads `quote:` and only `quote:`, and a `support:`-only dossier renders
 no sidecar. `claim:` is excluded for the mirror-image reason: it is the
 drafter's own words, so quoting it back would attribute this project's
-prose to the source. `tests/test_evidence_appendix.py` pins this.
+prose to the source. `tests/core/test_evidence_appendix.py` pins this.
 
 ### 📖 The evidence sidecar, decided per genre
 
@@ -407,7 +407,7 @@ any citekey carrying more than one block and any block that repeats
 `relevance:`, `claim:` or `support:`, then compares each block's
 `claim:` against each of its `quote:` lines
 (`chitragupta/core/draft/dossier/_evidence_check.py`, reusing
-`chitragupta/overlap_skipgram.py`'s stemmed word stream) and warns when
+`chitragupta/core/overlap_skipgram.py`'s stemmed word stream) and warns when
 the claim reads like a quote with its words moved. It is
 advisory and prints no score by default:
 [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md)'s R3 rules out a similarity

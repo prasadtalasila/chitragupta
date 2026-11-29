@@ -7,10 +7,10 @@ import signal
 import sys
 
 from chitragupta import config
-from chitragupta.runlock import AlreadyRunning, pipeline_lock
+from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.webapp import _launch
 from chitragupta.help_format import ClickParser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 EXIT_REFUSED = 2
 REQUIRED_MODULES = ("fastapi", "uvicorn")

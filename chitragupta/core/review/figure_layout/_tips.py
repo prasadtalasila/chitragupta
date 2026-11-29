@@ -12,7 +12,7 @@ import functools
 import re
 
 from chitragupta import config
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.review.figure_layout._scan import NESTING, braced
 
 # `arrows.meta` tips and the legacy names still in use. Closed, so a

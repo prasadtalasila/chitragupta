@@ -11,7 +11,8 @@ import functools
 import logging
 from typing import Any
 
-from chitragupta import config, overlap_chroma
+from chitragupta import config
+from chitragupta.core import overlap_chroma
 
 logger = logging.getLogger("chitragupta.enrich.embed_index")
 

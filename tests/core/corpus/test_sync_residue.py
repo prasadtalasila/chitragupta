@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta import chroma_paging, overlap_chroma
+from chitragupta.core import chroma_paging, overlap_chroma
 from chitragupta.core.corpus import sync_residue
 
 

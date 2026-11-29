@@ -536,7 +536,7 @@ class TestOverviewFile:
         assert not any(line.endswith((" al.", " Dr.", " vs.")) for line in quoted)
 
     def test_candidates_use_the_shared_sentence_rule(self):
-        from chitragupta import sentences
+        from chitragupta.core import sentences
         from chitragupta.core.corpus.discover import _overview
 
         text = (

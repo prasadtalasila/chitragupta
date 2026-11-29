@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta import config
-from chitragupta._atomic_write import write_atomically
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.figure._block import House, Region, State, classify, newer_than_install, stamp
 
 

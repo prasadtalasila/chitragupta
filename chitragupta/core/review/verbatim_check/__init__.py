@@ -14,7 +14,7 @@ Four modes:
                                        [--limit N] [--json]
                                        [--write] [--formats md,tex,pdf]
         the whole draft against the whole corpus index
-        (chitragupta/overlap_index.py), catching reuse from uncited
+        (chitragupta/core/overlap_index.py), catching reuse from uncited
         sources and in uncited prose. --write files the report (and its
         `.json` sibling, see `scan_payload`) under content/review/.
 

@@ -933,7 +933,7 @@ against a real draft and this project's own real corpus, rather than the
 tiny synthetic fixtures the unit test suite uses.
 
 Host: the multi-GPU machine (48 allowed CPUs, 251 GB RAM), bare `python3`
-3.13.5, no GPU involved -- `chitragupta.overlap_index` and `scripts/verbatim_check.py`
+3.13.5, no GPU involved -- `chitragupta.core.overlap_index` and `scripts/verbatim_check.py`
 are stdlib-only. Corpus: this project's own `content/ledger.sqlite`, 497
 parsed items. Draft: `bench/fixtures/cloud-computing-for-digital-twins.md`,
 a genuine ~3,000-word chapter written for this measurement, citing 16 real
@@ -1377,7 +1377,7 @@ how sparse or dense the substitutions are. `self_check()` confirms the
 sweep is not vacuously "caught everything": swapping *every* word
 (stride 1) is asserted to fail, since neither family survives that.
 
-This is the same property `tests/test_overlap_skipgram.py::TestGradedParaphraseDetection`
+This is the same property `tests/core/test_overlap_skipgram.py::TestGradedParaphraseDetection`
 and `tests/core/review/test_feature_workflows.py::TestVerbatimScanEndToEnd::test_lightly_paraphrased_run_is_reported_by_the_skipgram_tier`
 pin as tests -- this run is the sweep across strides rather than four
 fixed cases, kept here as the reproducible record.
@@ -1697,7 +1697,7 @@ Two things in that table are worth more than the "yes" column.
 
 **Tier 2 catches nothing on this ladder, including the rung it was built
 for.** The word-substitution grade swaps words in place -- exactly the
-perturbation `chitragupta/overlap_skipgram.py`'s odd/even family split is
+perturbation `chitragupta/core/overlap_skipgram.py`'s odd/even family split is
 designed to tolerate -- and skip-gram misses it, because substituting
 words also *moved* them (a six-word phrase became five). That is the
 finding #134's 2026-08-14 comment reached by controlled ablation,
@@ -6168,7 +6168,7 @@ standard BM25 preprocessing step `chitragupta/core/draft/retrieval.py::_tokenize
 does not do: Porter-stem every token, on the document side and the query
 side alike, so that a query for "digital twin" reaches a paper that says
 "digital twins". The stemmer needed no dependency --
-`chitragupta/porter_stemmer.py` has been vendored here since #133 for
+`chitragupta/core/porter_stemmer.py` has been vendored here since #133 for
 `overlap_skipgram.py`, stdlib-only. Two arms, both written into the
 script itself rather than imported, scored over both retrieval ground
 truths this file already uses; every index is built in memory, so no arm

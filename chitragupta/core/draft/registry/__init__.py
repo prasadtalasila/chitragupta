@@ -25,7 +25,7 @@ from chitragupta.core.draft.acronyms import _REFERENCES_HEADING
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line, is_latex
 from chitragupta.core.draft.registry import _symbols, _terms
-from chitragupta.sentences import split as split_sentences
+from chitragupta.core.sentences import split as split_sentences
 
 # Anchored on the closing bracket so a bare `(#id)` in prose is not one.
 _MD_REFERENCE = re.compile(r"\]\(#([A-Za-z0-9][A-Za-z0-9._:-]*)\)")

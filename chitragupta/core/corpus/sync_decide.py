@@ -4,7 +4,8 @@ the bib file no longer accounts for (#441). Never calls back into `sync`.
 """
 
 from chitragupta.core.corpus import bib_reader, ledger, sync_renames, sync_residue
-from chitragupta import config, ledger_tables
+from chitragupta import config
+from chitragupta.core import ledger_tables
 
 
 def _to_parse(con, references, reparse, parser_available, tally) -> list:

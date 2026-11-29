@@ -17,7 +17,7 @@ and only the first two are faults:
    is not, on its own, enough either way: **this hook is launched by the
    same interpreter name it vets**, so the one host where the gate's
    launcher is missing or broken is a host where this report never
-   arrives either. `chitragupta/hook_launchers.py` holds both checks for
+   arrives either. `chitragupta/core/hook_launchers.py` holds both checks for
    that reason, and `python -m chitragupta.draft gate` makes them too.
 2. **Does `python -m chitragupta.draft gate` still refuse a fabricated citekey?**
    Refused, accepted, or could not run: three answers (#1066).
@@ -73,7 +73,7 @@ REPO = Path(__file__).resolve().parent.parent.parent
 # The hook's *children* are the other half, and `safe_path` decides those.
 sys.path.append(str(REPO))
 try:
-    from chitragupta import launcher_configs
+    from chitragupta.core import launcher_configs
 except ModuleNotFoundError as exc:
     # Narrowed to the one case #891 gap 2 names: `chitragupta` itself --
     # not `launcher_configs` or one of its own dependencies --
@@ -101,7 +101,7 @@ LEDGER_UNREADABLE = 3
 def launcher_faults() -> list[str]:
     """Registered hook commands that cannot start, from every harness's config.
 
-    The check itself is `chitragupta/hook_launchers.py`, shared with
+    The check itself is `chitragupta/core/hook_launchers.py`, shared with
     `python -m chitragupta.draft gate` -- see this module's docstring for why one
     reporter is not enough -- run over each config `launcher_configs` knows
     (Claude Code's settings.json, Codex's hooks.json; #812). The root is

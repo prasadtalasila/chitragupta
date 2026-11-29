@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from chitragupta import pdf_fonts
+from chitragupta.core import pdf_fonts
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _unicode
 from tests.conftest import content_draft, lualatex_available, pandoc_available

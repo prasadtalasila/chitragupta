@@ -22,7 +22,7 @@ import string
 from chitragupta import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval_cache
-from chitragupta.ledger_citable import PARSED
+from chitragupta.core.ledger_citable import PARSED
 
 MIN_LENGTH = 5
 MIN_PAPERS = 2

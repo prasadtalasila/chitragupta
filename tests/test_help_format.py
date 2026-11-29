@@ -66,7 +66,7 @@ def test_help_index_is_import_light():
         "chitragupta",
         "chitragupta.command_help",
         "chitragupta.help_format",
-        "chitragupta.progname",
+        "chitragupta.core.progname",
     }
 
 

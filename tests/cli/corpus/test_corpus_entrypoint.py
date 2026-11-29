@@ -3,7 +3,7 @@ import re
 import pytest
 
 from chitragupta import corpus as entrypoint
-from chitragupta import runlock
+from chitragupta.core import runlock
 from tests.conftest import make_reference, run_python
 from tests.conftest import REPO_ROOT
 

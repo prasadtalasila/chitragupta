@@ -82,7 +82,7 @@ rendered last. Every other character reaches pandoc as written.
 
 A `pdf` render runs **LuaLaTeX**, the only engine for this project's own
 pdfs. It reads UTF-8 and OpenType fonts natively. The fonts are in
-`chitragupta/pdf_fonts.py`: STIX Two Text and Math, Latin Modern Mono for
+`chitragupta/core/pdf_fonts.py`: STIX Two Text and Math, Latin Modern Mono for
 code, and a `luaotfload` fallback chain (STIX Two Math, Noto Serif,
 DejaVu Sans, Noto Sans Symbols 2, Noto Serif Telugu, Devanagari and CJK
 SC, Unifont and Unifont Upper; the code font's chain puts DejaVu Sans
@@ -102,7 +102,7 @@ with only a log warning, silently changing what the PDF says.
 
 The exception is Unicode private-use code points (U+E000 to U+F8FF and
 planes 15 and 16) in a review report or evidence sidecar, which quote
-the sources' text layers: `chitragupta/_private_use.py` writes each as a
+the sources' text layers: `chitragupta/core/_private_use.py` writes each as a
 visible `[U+E230]` in the `.md` the render reads, with a `note:` line
 naming them. A report's `.json` keeps the original.
 

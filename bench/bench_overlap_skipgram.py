@@ -10,7 +10,7 @@ real prose is not evidence for anything.
 **Capability arm** (always runs, needs no corpus): sweeps a source
 sentence against every-Nth-word synonym swaps at a range
 of strides and reports, for each, whether the skip-gram tier catches it
--- the same property `tests/test_overlap_skipgram.py::TestGradedParaphraseDetection`
+-- the same property `tests/core/test_overlap_skipgram.py::TestGradedParaphraseDetection`
 pins, run here as a sweep instead of four fixed cases. Confirms the tier
 does what discussion #115 designed it to do before spending any time on
 the harder question below.
@@ -43,7 +43,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, overlap_skipgram  # noqa: E402
+from chitragupta import config  # noqa: E402
+from chitragupta.core import overlap_skipgram  # noqa: E402
 
 # Same recorded-field discipline as bench_overlap_gate.py: no `fragment`,
 # `context` or `draft_text` -- copyrighted source/draft prose -- since
@@ -71,7 +72,7 @@ CAPABILITY_SOURCE = (
 # Even strides only: an odd stride does not keep every substitution on
 # one original-index parity, so a miss there would not test the
 # family-split design -- it would just be noise. See
-# chitragupta/overlap_skipgram.py's module docstring.
+# chitragupta/core/overlap_skipgram.py's module docstring.
 CAPABILITY_STRIDES = (2, 4, 6, 8, 10, 12, 14)
 
 

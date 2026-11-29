@@ -5,7 +5,7 @@ import socket
 import pytest
 
 from chitragupta import config
-from chitragupta.runlock import pipeline_lock
+from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import __main__ as webapp
 from chitragupta.webapp import _launch, _server
 from tests.conftest import run_python

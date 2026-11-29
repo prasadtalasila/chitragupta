@@ -15,9 +15,10 @@ from subprocess import run as _run
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config, ledger_paths, programs
+from chitragupta import config
+from chitragupta.core import ledger_paths, programs
 from chitragupta.core.corpus import ledger
-from chitragupta.citekey_safety import citekey_path, citekey_problem
+from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
 
 def pdf_path(citekey: str) -> Path | None:

@@ -92,7 +92,7 @@ class TestStdlibOnly:
         assert "--status" in result.stdout
 
     def test_it_takes_no_lock_so_it_works_during_a_sync(self, isolated_config, tmp_path):
-        from chitragupta import runlock
+        from chitragupta.core import runlock
 
         with runlock.pipeline_lock(isolated_config.PIPELINE_LOCK_PATH):
             assert ledger_cli.main([]) == 0

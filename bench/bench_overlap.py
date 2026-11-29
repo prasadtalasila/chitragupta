@@ -1,8 +1,8 @@
 """Wall-clock cost of `chitragupta/core/review/verbatim_check.py`'s `overlap` and `scan`
-modes (chitragupta/overlap_index.py, #110/#111), against a real draft and a
+modes (chitragupta/core/overlap_index.py, #110/#111), against a real draft and a
 real corpus.
 
-Unlike `bench_drift.py`, this never copies the ledger: `chitragupta/overlap_index.py`
+Unlike `bench_drift.py`, this never copies the ledger: `chitragupta/core/overlap_index.py`
 opens it through a read-only URI (`ledger_paths.read_only_uri`),
 never `ledger.connect()` (a write connection that runs migrations), so
 timing a scan against this host's own `content/ledger.sqlite` in place is

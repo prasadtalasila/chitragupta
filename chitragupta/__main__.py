@@ -26,7 +26,7 @@ layer's flags cannot drift.
 **The module form keeps working on purpose.** `python -m
 chitragupta.<layer>` is what hooks and skills invoke: a console script
 lives in one venv's `bin/`, and a hook launcher that does not resolve
-fails silently (`chitragupta/hook_launchers.py`), so the gate must not
+fails silently (`chitragupta/core/hook_launchers.py`), so the gate must not
 depend on a PATH lookup. The console script is for humans.
 
 The command-depth invariant (#144) is unchanged: `chitragupta review
@@ -40,7 +40,7 @@ import sys
 
 from chitragupta.command_help import HELP, verbs
 from chitragupta.help_format import dispatcher_parser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 # Imported lazily by name, as corpus.py does: `draft gate` must run on a
 # bare interpreter and never pay for `enrich`'s optional imports.

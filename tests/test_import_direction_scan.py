@@ -54,12 +54,12 @@ ALLOWLIST = {
             "chitragupta/core/corpus/bib_tables.py",
             "chitragupta/core/draft/citation_gate.py",
             "chitragupta/core/draft/citation_gate_report.py",
-            "chitragupta/collection_filter.py",
+            "chitragupta/core/collection_filter.py",
             "chitragupta/config_path.py",
             "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/core/corpus/discover/_export.py",
             "chitragupta/core/corpus/discover/_views.py",
-            "chitragupta/doctor.py",
+            "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_acronyms.py",
             "chitragupta/core/draft/dossier/_archive.py",
@@ -79,10 +79,10 @@ ALLOWLIST = {
             "chitragupta/core/draft/draft_figures.py",
             "chitragupta/core/corpus/enrich/_scope.py",
             "chitragupta/core/corpus/enrich/embed_index.py",
-            "chitragupta/evidence_appendix.py",
+            "chitragupta/core/evidence_appendix.py",
             "chitragupta/core/draft/gate_liveness.py",
-            "chitragupta/init.py",
-            "chitragupta/install.py",
+            "chitragupta/core/init.py",
+            "chitragupta/core/install.py",
             "chitragupta/core/corpus/logging_setup.py",
             "chitragupta/core/corpus/pdf_text/_interrupt.py",
             "chitragupta/core/corpus/pdf_text/_worker.py",
@@ -128,7 +128,7 @@ ALLOWLIST = {
     "core imports argparse": frozenset(
         {
             "chitragupta/core/corpus/discover/__init__.py",
-            "chitragupta/doctor.py",
+            "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_archive.py",
             "chitragupta/core/draft/dossier/_brief.py",
@@ -141,8 +141,8 @@ ALLOWLIST = {
             "chitragupta/core/draft/dossier/_sections.py",
             "chitragupta/core/draft/dossier/_status.py",
             "chitragupta/core/draft/dossier/_versions.py",
-            "chitragupta/init.py",
-            "chitragupta/install.py",
+            "chitragupta/core/init.py",
+            "chitragupta/core/install.py",
             "chitragupta/core/review/_emit.py",
             "chitragupta/core/review/agenda/__init__.py",
             "chitragupta/core/review/citation_coverage.py",
@@ -161,13 +161,13 @@ ALLOWLIST = {
     "core imports the cli layer": frozenset(
         {
             "chitragupta/core/corpus/discover/__init__.py",
-            "chitragupta/doctor.py",
+            "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/draft_diff/__init__.py",
             "chitragupta/core/draft/draft_figures.py",
-            "chitragupta/evidence_appendix.py",
-            "chitragupta/init.py",
-            "chitragupta/install.py",
+            "chitragupta/core/evidence_appendix.py",
+            "chitragupta/core/init.py",
+            "chitragupta/core/install.py",
             "chitragupta/core/draft/references.py",
             "chitragupta/core/draft/registry/__init__.py",
             "chitragupta/core/draft/render_output/__init__.py",
@@ -722,7 +722,9 @@ def test_a_shim_importing_a_core_module_that_is_not_its_target_is_a_violation(wi
 
 def test_a_listed_target_does_not_reach_another_shim(as_shim, monkeypatch):
     monkeypatch.setattr(
-        sys.modules[__name__], "SHIM_TARGETS", {"chitragupta/init.py": "chitragupta.core.doctor"}
+        sys.modules[__name__],
+        "SHIM_TARGETS",
+        {"chitragupta/core/init.py": "chitragupta.core.doctor"},
     )
     assert as_shim('"""Shim."""\nfrom chitragupta.core.doctor import main\n') == {
         "shim imports outside the cli layer"
@@ -736,16 +738,16 @@ def test_no_shim_target_is_outside_core():
 
 def test_a_shim_target_in_the_cli_layer_is_reported():
     planted = {
-        "chitragupta/doctor.py": "chitragupta.core.review.__main__",
-        "chitragupta/init.py": "chitragupta.cli.init",
-        "chitragupta/install.py": "chitragupta.draft",
+        "chitragupta/core/doctor.py": "chitragupta.core.review.__main__",
+        "chitragupta/core/init.py": "chitragupta.cli.init",
+        "chitragupta/core/install.py": "chitragupta.draft",
         "chitragupta/x.py": "chitragupta.webapp.x",
         "chitragupta/y.py": "chitragupta.core.y",
     }
     assert misplaced_shim_targets(planted) == [
-        "chitragupta/doctor.py",
-        "chitragupta/init.py",
-        "chitragupta/install.py",
+        "chitragupta/core/doctor.py",
+        "chitragupta/core/init.py",
+        "chitragupta/core/install.py",
         "chitragupta/x.py",
     ]
 

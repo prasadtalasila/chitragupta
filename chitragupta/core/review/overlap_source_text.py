@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-from chitragupta import overlap_index
+from chitragupta.core import overlap_index
 
 # Case-preserving counterpart of `overlap_index.WORD` (see the module
 # docstring for why it is not imported).

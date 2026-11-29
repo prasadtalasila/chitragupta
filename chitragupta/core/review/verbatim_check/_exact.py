@@ -1,6 +1,6 @@
 """Tier 1: exact contiguous n-gram matches against the corpus-wide index."""
 
-from chitragupta import overlap_index
+from chitragupta.core import overlap_index
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
 from chitragupta.core.review.verbatim_check._merge import _merge_runs
@@ -33,7 +33,7 @@ def _exact_tier_findings(
     if min_run < index.n:
         raise ValueError(
             f"--min-run must be >= {index.n} (the corpus index's own n-gram "
-            "size, chitragupta.overlap_index.DEFAULT_N) -- a shorter run cannot be "
+            "size, chitragupta.core.overlap_index.DEFAULT_N) -- a shorter run cannot be "
             "detected without rebuilding the whole corpus index at a "
             "different n. Change the index's n, not this flag, if that is "
             "really what's needed."

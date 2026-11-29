@@ -11,7 +11,7 @@ in `core/review/figure_layout/_scan.py` (#1112). `_twin.py` consumes this.
 import re
 from dataclasses import dataclass
 
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE
 from chitragupta.core.review.figure_layout._scan import (
     blank_groups,

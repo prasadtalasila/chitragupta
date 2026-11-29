@@ -266,7 +266,7 @@ class TestCitekeyBoundary:
         ],
     )
     def test_never_matches_inside_a_longer_key(self, text):
-        from chitragupta.citekey_safety import citekey_pattern
+        from chitragupta.core.citekey_safety import citekey_pattern
 
         assert citekey_pattern("smith2020").search(text) is None
 
@@ -283,7 +283,7 @@ class TestCitekeyBoundary:
         ],
     )
     def test_matches_a_whole_key(self, text):
-        from chitragupta.citekey_safety import citekey_pattern
+        from chitragupta.core.citekey_safety import citekey_pattern
 
         assert citekey_pattern("smith2020").search(text) is not None
 

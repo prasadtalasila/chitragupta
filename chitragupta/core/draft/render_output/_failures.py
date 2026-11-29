@@ -9,7 +9,7 @@ every raise site in this package; members raised by callees outside it
 import subprocess
 
 from chitragupta.core.corpus import ledger
-from chitragupta import reference_entries
+from chitragupta.core import reference_entries
 from chitragupta.core.draft.render_output._errors import (
     ConversionError,
     MissingBinary,

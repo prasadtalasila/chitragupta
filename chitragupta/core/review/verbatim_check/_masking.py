@@ -7,10 +7,10 @@ import re
 from dataclasses import dataclass
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import quote_spans, references_section
+from chitragupta.core import quote_spans, references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 
-# Double-quoted spans come from `chitragupta/quote_spans.py`, shared with
+# Double-quoted spans come from `chitragupta/core/quote_spans.py`, shared with
 # the prose check so both agree on what a quotation is; blockquotes added here.
 
 

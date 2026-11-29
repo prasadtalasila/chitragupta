@@ -9,7 +9,8 @@ with their citekeys; nothing is paraphrased.
 
 from typing import Any
 
-from chitragupta import config, ledger_paths, sentences
+from chitragupta import config
+from chitragupta.core import ledger_paths, sentences
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.discover import _data, _resolve
 
@@ -48,7 +49,7 @@ def _parsed_texts(citekeys: list) -> dict:
 
 def _candidate_sentences(texts: dict) -> list:
     """Every member sentence inside `_SENTENCE_BOUNDS`, split by
-    `chitragupta/sentences.py`'s rule (#895): a local regex lacked its
+    `chitragupta/core/sentences.py`'s rule (#895): a local regex lacked its
     abbreviation guards and cut "et al." citations mid-sentence."""
     low, high = _SENTENCE_BOUNDS
     return [

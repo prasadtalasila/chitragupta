@@ -42,7 +42,7 @@ message this hook gets. `_environment_is_broken` probes the same
 interpreter directly (`-c "import chitragupta"`) rather than matching
 `ModuleNotFoundError` in the gate's stderr, per DEVELOPER-AGENTS.md's
 "classify a failure by cause, not by message" convention. It does not
-reuse `chitragupta/hook_launchers.py`'s own `_import_fault`: that would
+reuse `chitragupta/core/hook_launchers.py`'s own `_import_fault`: that would
 mean importing `chitragupta` from *this* process to reach the probe,
 which is exactly the operation being tested for -- the same trap
 `session_start_hook.py`'s docstring names, and worse here, since this is

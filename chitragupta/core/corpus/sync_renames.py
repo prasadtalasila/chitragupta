@@ -23,7 +23,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
-from chitragupta import ledger_tables
+from chitragupta.core import ledger_tables
 
 PDF_HASH = "pdf_hash"
 CG_RENAMES = "cg-renames"

@@ -17,8 +17,8 @@ import sys
 
 from chitragupta import config
 from chitragupta.core.corpus import ledger
-from chitragupta.citekey_safety import citekey_path
-from chitragupta.progname import prog_for
+from chitragupta.core.citekey_safety import citekey_path
+from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
 # Names the stage: a full `python -m chitragupta.enrich` is a much longer
@@ -139,4 +139,4 @@ def main(argv: "list[str] | None" = None) -> int:
 
 
 # No `__main__` block: `python -m chitragupta.draft figures` is the entry
-# (docs/ARCHITECTURE.md; tests/test_draft_entrypoint.py).
+# (docs/ARCHITECTURE.md; tests/cli/draft/test_draft_entrypoint.py).

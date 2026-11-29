@@ -26,11 +26,12 @@ import sys
 from pathlib import Path
 
 from chitragupta.core.draft import _abstract
-from chitragupta import config, ledger_paths
+from chitragupta import config
+from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger
-from chitragupta.citekey_safety import UnsafeCitekey, citekey_path
+from chitragupta.core.citekey_safety import UnsafeCitekey, citekey_path
 from chitragupta.help_format import ClickParser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 
 class TldrError(Exception):

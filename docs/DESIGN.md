@@ -237,7 +237,7 @@ Two rejected alternatives: an `O_EXCL` lock file needs exactly that staleness
 heuristic, and locking the ledger itself would force a run into one transaction,
 discarding the incremental commit points on a crash. There are six of those:
 three in `chitragupta/core/corpus/ledger.py`, one in
-`chitragupta/ledger_paths.py` (`mark_parsed`), one in
+`chitragupta/core/ledger_paths.py` (`mark_parsed`), one in
 `chitragupta/core/corpus/ledger_upsert.py`, and one in
 `chitragupta/core/corpus/sync_decide.py` that closes the whole
 bibliography-upsert loop in a single transaction, so a no-op sync commits once

@@ -15,8 +15,8 @@ from pathlib import Path
 
 from chitragupta.core.draft.dossier import _resolve_dossier, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import duplicate_evidence_keys, evidence_blocks
-from chitragupta.overlap_index import _norm, gram_hashes
-from chitragupta.overlap_skipgram import stem_filter
+from chitragupta.core.overlap_index import _norm, gram_hashes
+from chitragupta.core.overlap_skipgram import stem_filter
 
 # A bigram (tests/core/draft/test_dossier.py TestOverlapScore): reworded quotes score
 # 0.5-0.75 at n=2, genuine restatements ~0.08; n=3 collapses a short

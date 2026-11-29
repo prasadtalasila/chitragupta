@@ -3,7 +3,7 @@
 ## `chitragupta-lualatex.tex`
 
 What chitragupta's own `pdf` render adds to its preamble (#996). A pdf
-render runs LuaLaTeX with the fonts in `chitragupta/pdf_fonts.py`; this
+render runs LuaLaTeX with the fonts in `chitragupta/core/pdf_fonts.py`; this
 file makes a character no font in that chain has a build error that
 names the character, instead of a silent gap in the PDF:
 `\tracinglostchars=3`, plus a `glyph_not_found` callback whose message

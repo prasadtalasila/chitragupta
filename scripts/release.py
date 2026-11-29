@@ -17,7 +17,7 @@ already handled) except:
   DEVELOPER-AGENTS.md and DEVELOPER.md -- as does `.claude/` and its genre
   skills, but not a skill marked developer-only (#1188): `demo-recorder`
   and `skill-bench` are this repository's own machinery, like `tests/`,
-  and `chitragupta/developer_skills.py` finds them in every harness folder.
+  and `chitragupta/core/developer_skills.py` finds them in every harness folder.
   Those genre skills cite AGENTS.md by name for the citekey invariant,
   and the docs cross-reference each other freely, so excluding any one of
   them leaves dangling references in the rest. Someone who unzips a
@@ -75,7 +75,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # sibling the same way). The module is stdlib-only, so this stays a
 # bare-`python3` script.
 _DEV_SPEC = importlib.util.spec_from_file_location(
-    "developer_skills", REPO_ROOT / "chitragupta" / "developer_skills.py"
+    "developer_skills", REPO_ROOT / "chitragupta" / "core" / "developer_skills.py"
 )
 developer_skills = importlib.util.module_from_spec(_DEV_SPEC)
 _DEV_SPEC.loader.exec_module(developer_skills)

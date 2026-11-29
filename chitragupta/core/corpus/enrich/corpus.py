@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.corpus import ledger
-from chitragupta import ledger_paths
+from chitragupta.core import ledger_paths
 
 
 @dataclass

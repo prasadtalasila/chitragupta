@@ -817,7 +817,7 @@ inherits the rasterisation path instead of building its own.
 **Small, and it unblocks two other items.**
 
 **Partly built (epic #1140).** The two pages this repository already
-sets are recorded once, measured, in `chitragupta/page.py`: `draft
+sets are recorded once, measured, in `chitragupta/core/page.py`: `draft
 render`'s A4 article and `book-assembler`'s A4 book. `figure check` and
 `figure look` measure a figure under a book's drafts directory against
 the book's 437.5pt text block, and every other figure against the
