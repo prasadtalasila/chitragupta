@@ -3,6 +3,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = REPO_ROOT / "chitragupta"
+CORPUS = PACKAGE / "core" / "corpus"
+ENRICH = "chitragupta.core.corpus.enrich."
 
 
 def _imported_modules(path: Path) -> set[str]:
@@ -23,13 +25,15 @@ def _modules(root: Path) -> list[Path]:
 
 
 def test_no_module_outside_enrich_imports_a_private_enrich_module():
-    enrich = PACKAGE / "enrich"
+    enrich = CORPUS / "enrich"
     offenders = sorted(
         f"{path.relative_to(REPO_ROOT)}: {name}"
         for path in _modules(PACKAGE)
         if enrich not in path.parents
         for name in _imported_modules(path)
-        if name.startswith("chitragupta.core.corpus.enrich.") and name.split(".")[2].startswith("_")
+        if name.startswith(ENRICH)
+        and name.removeprefix(ENRICH).startswith("_")
+        and not name.removeprefix(ENRICH).startswith("__main__")
     )
     assert not offenders, (
         "a module outside chitragupta/core/corpus/enrich/ imports one of its private modules; "
@@ -40,7 +44,7 @@ def test_no_module_outside_enrich_imports_a_private_enrich_module():
 def test_discover_does_not_import_the_drafting_layers_references():
     offenders = sorted(
         str(path.relative_to(REPO_ROOT))
-        for path in _modules(PACKAGE / "discover")
+        for path in _modules(CORPUS / "discover")
         if "chitragupta.core.draft.references" in _imported_modules(path)
     )
     assert not offenders, (

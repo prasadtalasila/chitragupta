@@ -1,5 +1,4 @@
 import re
-from pathlib import Path
 
 import pytest
 
@@ -17,6 +16,8 @@ BACKING_MODULES = {
 }
 
 SILENT_NO_OP_MODULES = ["ledger_cli", "seed_topics"]
+
+LOCATED = {module.rsplit(".", 1)[-1]: module for module, _ in entrypoint.VERBS.values()}
 
 _MAIN_BLOCK = re.compile(r'^if __name__ == ["\']__main__["\']:', re.MULTILINE)
 
@@ -52,12 +53,16 @@ class TestTheVerbsAreTheCorpusLayersCommands:
 class TestTheCommandSurfaceStaysOneLevelDeep:
     @pytest.mark.parametrize("module", sorted(SILENT_NO_OP_MODULES))
     def test_a_backing_module_has_no_main_block(self, module):
-        source = (REPO_ROOT / "chitragupta" / f"{module}.py").read_text(encoding="utf-8")
+        source = (
+            REPO_ROOT.joinpath(*LOCATED[module].split("."))
+            .with_suffix(".py")
+            .read_text(encoding="utf-8")
+        )
         assert not _MAIN_BLOCK.search(source)
 
     @pytest.mark.parametrize("module", sorted(SILENT_NO_OP_MODULES))
     def test_running_a_backing_module_directly_does_nothing(self, module):
-        result = run_python("-m", f"chitragupta.{module}")
+        result = run_python("-m", LOCATED[module])
         assert result.returncode == 0
         assert result.stdout == ""
 

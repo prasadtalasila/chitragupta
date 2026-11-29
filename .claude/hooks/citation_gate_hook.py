@@ -72,8 +72,8 @@ IMPORT_PROBE_TIMEOUT = 5.0
 GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
 
 # The gate's "could not read the ledger, so checked nothing" exit (#1066),
-# `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`; spelled here for the same
-# no-import reason, and pinned to it by a test.
+# `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`;
+# spelled here for the same no-import reason, and pinned to it by a test.
 GATE_COULD_NOT_RUN = 3
 
 # Chosen from the gate's measured runtime, not guessed (#824). The whole

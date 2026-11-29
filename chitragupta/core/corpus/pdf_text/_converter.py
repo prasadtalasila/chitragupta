@@ -111,12 +111,14 @@ def check_docling_status(result) -> None:
     if status is None:
         # Fail closed (#509/m-36): an upstream rename of `status` would
         # otherwise pass every PARTIAL_SUCCESS silently.
+        # The pre-move path on purpose: this message is logged and stored in
+        # the ledger's error column, and a path-only move changes neither.
         raise ExtractionError(
             "docling returned a result with no `status` attribute, so a "
             "PARTIAL_SUCCESS cannot be told from a SUCCESS -- refusing to "
             "write a parse that may stop mid-document. The installed "
             "docling no longer reports status where this expects it; see "
-            "chitragupta/core/corpus/pdf_text/_converter.py."
+            "chitragupta/pdf_text/_converter.py."
         )
     name = getattr(status, "name", str(status))
     if name == "SUCCESS":

@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 from tests.core.corpus.test_discover import prepare
 from tests.core.corpus.test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
@@ -7,8 +6,9 @@ from tests.core.corpus.test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
 from chitragupta.core.corpus import discover
 from chitragupta.core.corpus.discover import _hops
 from tests.core.corpus.test_discover import write_artefacts
+from tests.conftest import REPO_ROOT
 
-CASES_PATH = Path(__file__).resolve().parent / "topic_app" / "hop_cases.json"
+CASES_PATH = REPO_ROOT / "tests" / "topic_app" / "hop_cases.json"
 
 
 def cases() -> list:

@@ -33,7 +33,7 @@ LEGACY_CLI = frozenset(
     }
 )
 
-SHIMS = frozenset({"chitragupta/figure.py", "chitragupta/review.py"})
+SHIMS = frozenset({"chitragupta/enrich.py", "chitragupta/figure.py", "chitragupta/review.py"})
 
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
@@ -197,6 +197,12 @@ ALLOWLIST = {
     ),
     "tests/core imports cli": frozenset(
         {
+            "tests/core/corpus/test_bib_collections.py",
+            "tests/core/corpus/test_discover.py",
+            "tests/core/corpus/test_ledger_readers.py",
+            "tests/core/corpus/test_ledger_relocation.py",
+            "tests/core/corpus/test_seed_topics.py",
+            "tests/core/corpus/test_sync_renames.py",
             "tests/core/draft/test_dossier_renames.py",
             "tests/core/draft/test_draft_diff_slow.py",
             "tests/core/draft/test_draft_figures.py",
@@ -454,6 +460,9 @@ def test_the_scan_reaches_the_source_tree():
     assert "tests/core/test_package_paths.py" in scanned
     assert "chitragupta/figure.py" in scanned
     assert "chitragupta/review.py" in scanned
+    assert "chitragupta/enrich.py" in scanned
+    assert "tests/core/corpus/test_ledger.py" in scanned
+    assert "tests/cli/corpus/test_sync.py" in scanned
     assert "tests/core/review/test_review.py" in scanned
     assert "tests/cli/review/test_review_entrypoint.py" in scanned
     assert "tests/core/figure/test_figure_check.py" in scanned
@@ -484,11 +493,14 @@ def test_a_file_is_classified_by_its_path():
     assert file_layer("chitragupta/core/figure/__main__.py") == "cli"
     assert file_layer("chitragupta/core/figure/_check.py") == "core"
     assert file_layer("chitragupta/review.py") == "shim"
+    assert file_layer("chitragupta/enrich.py") == "shim"
+    assert file_layer("chitragupta/core/corpus/enrich/__main__.py") == "cli"
+    assert file_layer("chitragupta/core/corpus/enrich/stages.py") == "core"
     assert file_layer("chitragupta/core/review/__main__.py") == "cli"
     assert file_layer("chitragupta/core/review/_emit.py") == "core"
     assert file_layer("tests/core/test_ledger.py") == "tests/core"
     assert file_layer("tests/feature-parity/test_census.py") == "tests/feature-parity"
-    assert file_layer("tests/core/corpus/test_ledger.py") is None
+    assert file_layer("tests/test_ledger.py") is None
     assert file_layer("scripts/release.py") is None
 
 
@@ -527,6 +539,9 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("chitragupta.core.review") == "core"
     assert target_layer("chitragupta.review") == "cli"
     assert target_layer("chitragupta.figure") == "cli"
+    assert target_layer("chitragupta.enrich") == "cli"
+    assert target_layer("chitragupta.core.corpus.enrich.__main__") == "cli"
+    assert target_layer("chitragupta.core.corpus.enrich") == "core"
     assert target_layer("chitragupta.core.figure.__main__") == "cli"
     assert target_layer("chitragupta.core.figure._check") == "core"
     assert target_layer("chitragupta") == "core"

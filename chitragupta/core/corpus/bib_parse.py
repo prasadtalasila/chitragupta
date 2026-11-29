@@ -27,7 +27,8 @@ from bibtexparser.splitter import Splitter
 
 from chitragupta.core.corpus import bib_latex
 
-logger = logging.getLogger(__name__)
+# A fixed name, not __name__: it is the name in every logs/pipeline.log line.
+logger = logging.getLogger("chitragupta.bib_parse")
 
 # bibtexparser 1.x's `bibdatabase.STANDARD_TYPES`, which 2.x dropped.
 STANDARD_TYPES = frozenset(

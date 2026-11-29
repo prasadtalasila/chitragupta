@@ -138,6 +138,7 @@ class TestWhatIsSkipped:
             entries = bib_parse.parse_entries("@software{s, title = {x}}\n")
         assert entries == []
         assert "Entry type software not standard. Not considered." in caplog.text
+        assert {record.name for record in caplog.records} == {"chitragupta.bib_parse"}
 
     def test_an_entry_with_no_fields_is_skipped(self):
         assert bib_parse.parse_entries("@misc{stub,\n}\n") == []
