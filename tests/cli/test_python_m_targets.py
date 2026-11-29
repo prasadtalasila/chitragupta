@@ -16,7 +16,9 @@ NOT_COMMANDS = {
     "chitragupta.core.draft.citation_gate": (
         "docs/CLI.md: documented as importing and doing nothing"
     ),
-    "chitragupta.core.corpus.enrich.docling_parse": "docs/ARCHITECTURE.md: documented as doing nothing",
+    "chitragupta.core.corpus.enrich.docling_parse": (
+        "docs/ARCHITECTURE.md: documented as doing nothing"
+    ),
     "chitragupta.dossier": "bench/RESULTS.md: a removed command, quoted as history",
 }
 

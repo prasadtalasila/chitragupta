@@ -58,13 +58,13 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta import config  # noqa: E402
-from chitragupta.core.corpus.enrich import (
+from chitragupta.core.corpus.enrich import (  # noqa: E402
     corpus,
     stages,
     topic_converge,
     topic_model,
     topic_seeding,
-)  # noqa: E402
+)
 
 HOLDOUT = 0.10
 

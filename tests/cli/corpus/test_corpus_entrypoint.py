@@ -92,7 +92,8 @@ class TestLedgerKeepsItsBarePythonTier:
         result = run_python(
             "-c",
             "import sys; from chitragupta import corpus; "
-            "print('chitragupta.sync' in sys.modules, 'chitragupta.core.corpus.ledger_cli' in sys.modules)",
+            "print('chitragupta.sync' in sys.modules, "
+            "'chitragupta.core.corpus.ledger_cli' in sys.modules)",
         )
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == "False False"
