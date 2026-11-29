@@ -2,7 +2,7 @@
 seen against what lies behind them (#1055).
 
 WCAG 2 thresholds (`_colour.py`), on the colours the probe measured
-(`review/figure_layout/_paint.py`), however they were reached. The fix is
+(`core/review/figure_layout/_paint.py`), however they were reached. The fix is
 nearly always a rename: `cg<Hue>Line`, `cg<Hue>Text`.
 
 The ground is a box's own fill, else the innermost filled box containing it
@@ -25,8 +25,8 @@ from chitragupta.core.figure._colour import (
 from chitragupta.core.figure._connector_check import unconnectable
 from chitragupta.core.figure._connectors import LABEL_PREFIX, connectors, shown_as
 from chitragupta.core.figure._rules import Finding
-from chitragupta.review.figure_layout import Box, Drawn, DrawnNode, FigureResult, contains
-from chitragupta.review.figure_layout._paint import Paint
+from chitragupta.core.review.figure_layout import Box, Drawn, DrawnNode, FigureResult, contains
+from chitragupta.core.review.figure_layout._paint import Paint
 
 CONTRAST = ("k1-stroke", "k2-text")
 

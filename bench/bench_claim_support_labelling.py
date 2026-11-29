@@ -241,7 +241,7 @@ def _sheet(sample: list, order: list) -> str:
 
 
 def build(drafts_dir: Path, out_dir: Path, per_stratum: int, seed: int) -> dict:
-    from chitragupta import entailment
+    from chitragupta.core.review import entailment
 
     entailer = entailment.Entailer()
     # `_population` walks `bench_claim_support.DRAFT_NAMES`, the four

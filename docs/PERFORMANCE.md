@@ -364,7 +364,7 @@ corpus query rather than a draft scan. `synthesis`, `uncited` and
 
 ### 🧮 What `support`'s cost actually tracks
 
-`chitragupta/review/claim_support.py`'s `_score_claim` scores **one
+`chitragupta/core/review/claim_support.py`'s `_score_claim` scores **one
 entailment pair per quotable passage of the cited source**, for every
 citation, so the work is
 

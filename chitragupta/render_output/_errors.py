@@ -15,7 +15,7 @@ class ConversionError(RuntimeError):
     """`_pandoc.markdown_to_latex` could not return one LaTeX text per input (#1138)."""
 
 
-# Re-exported for `review/citation_provenance.py`. It lives in config.py because
+# Re-exported for `core/review/citation_provenance.py`. It lives in config.py because
 # citation_gate.py and references.py raise it too, and a home in either would close an
 # import cycle with render_output.
 OutsideContentDir = config.OutsideContentDir

@@ -19,7 +19,7 @@ from chitragupta import (
 )
 from chitragupta.discover import _data as discover_data
 from chitragupta.enrich import __main__ as enrich_script
-from chitragupta.review import __main__ as review_main
+from chitragupta.core.review import __main__ as review_main
 
 from tests.conftest import content_draft
 from tests.ledger_faults import damage_past_the_header, leave_hot_journal

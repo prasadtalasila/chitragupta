@@ -54,7 +54,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, dossier, overlap_embed  # noqa: E402
+from chitragupta import config, dossier
+from chitragupta.core.review import overlap_embed  # noqa: E402
 
 # Same recorded-field discipline as bench_overlap_gate.py and
 # bench_overlap_skipgram.py, plus `score`, which is this tier's own
@@ -131,7 +132,7 @@ def _unstage(directories):
 
 def capability_run(out_dir):
     """Which grades each tier caught, and which it did not."""
-    from chitragupta.review import verbatim_check as vc
+    from chitragupta.core.review import verbatim_check as vc
 
     staged, staged_dirs = _staged(FIXTURE)
     try:
@@ -187,7 +188,7 @@ def eligible(finding):
 
 
 def scan_all(drafts):
-    from chitragupta.review import verbatim_check as vc
+    from chitragupta.core.review import verbatim_check as vc
 
     out = []
     total_suppressed = 0

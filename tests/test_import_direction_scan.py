@@ -26,14 +26,14 @@ LEGACY_CLI = frozenset(
         "chitragupta/render_output/_cli.py",
         "chitragupta/retrieval_cli.py",
         "chitragupta/retrieval_passages_cli.py",
-        "chitragupta/review/__main__.py",
+        "chitragupta/core/review/__main__.py",
         "chitragupta/spec/_cli.py",
         "chitragupta/sync.py",
         "chitragupta/unit/_cli.py",
     }
 )
 
-SHIMS = frozenset({"chitragupta/figure.py"})
+SHIMS = frozenset({"chitragupta/figure.py", "chitragupta/review.py"})
 
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
@@ -94,24 +94,24 @@ ALLOWLIST = {
             "chitragupta/render_output/_unicode.py",
             "chitragupta/retrieval_added.py",
             "chitragupta/retrieval_cache.py",
-            "chitragupta/review/__init__.py",
-            "chitragupta/review/_emit.py",
-            "chitragupta/review/agenda/__init__.py",
-            "chitragupta/review/agenda/_accept.py",
-            "chitragupta/review/agenda/_refresh.py",
-            "chitragupta/review/citation_coverage.py",
-            "chitragupta/review/citation_provenance.py",
-            "chitragupta/review/citekey_union.py",
-            "chitragupta/review/claim_support.py",
-            "chitragupta/review/figure_layout/__init__.py",
-            "chitragupta/review/quotation.py",
-            "chitragupta/review/synthesis.py",
-            "chitragupta/review/uncited_prose.py",
-            "chitragupta/review/verbatim_check/__init__.py",
-            "chitragupta/review/verbatim_check/_overlap.py",
-            "chitragupta/review/verbatim_check/_recheck.py",
-            "chitragupta/review/verbatim_check/_scan_cmd.py",
-            "chitragupta/review/verbatim_digest.py",
+            "chitragupta/core/review/__init__.py",
+            "chitragupta/core/review/_emit.py",
+            "chitragupta/core/review/agenda/__init__.py",
+            "chitragupta/core/review/agenda/_accept.py",
+            "chitragupta/core/review/agenda/_refresh.py",
+            "chitragupta/core/review/citation_coverage.py",
+            "chitragupta/core/review/citation_provenance.py",
+            "chitragupta/core/review/citekey_union.py",
+            "chitragupta/core/review/claim_support.py",
+            "chitragupta/core/review/figure_layout/__init__.py",
+            "chitragupta/core/review/quotation.py",
+            "chitragupta/core/review/synthesis.py",
+            "chitragupta/core/review/uncited_prose.py",
+            "chitragupta/core/review/verbatim_check/__init__.py",
+            "chitragupta/core/review/verbatim_check/_overlap.py",
+            "chitragupta/core/review/verbatim_check/_recheck.py",
+            "chitragupta/core/review/verbatim_check/_scan_cmd.py",
+            "chitragupta/core/review/verbatim_digest.py",
             "chitragupta/seed_topics.py",
             "chitragupta/spec/_align.py",
             "chitragupta/spec/_read.py",
@@ -141,18 +141,18 @@ ALLOWLIST = {
             "chitragupta/dossier/_versions.py",
             "chitragupta/init.py",
             "chitragupta/install.py",
-            "chitragupta/review/_emit.py",
-            "chitragupta/review/agenda/__init__.py",
-            "chitragupta/review/citation_coverage.py",
-            "chitragupta/review/citation_provenance.py",
-            "chitragupta/review/citekey_union.py",
-            "chitragupta/review/claim_support.py",
-            "chitragupta/review/figure_layout/__init__.py",
-            "chitragupta/review/quotation.py",
-            "chitragupta/review/synthesis.py",
-            "chitragupta/review/uncited_prose.py",
-            "chitragupta/review/verbatim_check/__init__.py",
-            "chitragupta/review/verbatim_digest.py",
+            "chitragupta/core/review/_emit.py",
+            "chitragupta/core/review/agenda/__init__.py",
+            "chitragupta/core/review/citation_coverage.py",
+            "chitragupta/core/review/citation_provenance.py",
+            "chitragupta/core/review/citekey_union.py",
+            "chitragupta/core/review/claim_support.py",
+            "chitragupta/core/review/figure_layout/__init__.py",
+            "chitragupta/core/review/quotation.py",
+            "chitragupta/core/review/synthesis.py",
+            "chitragupta/core/review/uncited_prose.py",
+            "chitragupta/core/review/verbatim_check/__init__.py",
+            "chitragupta/core/review/verbatim_digest.py",
             "chitragupta/seed_topics.py",
         }
     ),
@@ -170,18 +170,18 @@ ALLOWLIST = {
             "chitragupta/registry/__init__.py",
             "chitragupta/render_output/__init__.py",
             "chitragupta/retrieval.py",
-            "chitragupta/review/_registry.py",
-            "chitragupta/review/agenda/__init__.py",
-            "chitragupta/review/citation_coverage.py",
-            "chitragupta/review/citation_provenance.py",
-            "chitragupta/review/citekey_union.py",
-            "chitragupta/review/claim_support.py",
-            "chitragupta/review/figure_layout/__init__.py",
-            "chitragupta/review/quotation.py",
-            "chitragupta/review/synthesis.py",
-            "chitragupta/review/uncited_prose.py",
-            "chitragupta/review/verbatim_check/__init__.py",
-            "chitragupta/review/verbatim_digest.py",
+            "chitragupta/core/review/_registry.py",
+            "chitragupta/core/review/agenda/__init__.py",
+            "chitragupta/core/review/citation_coverage.py",
+            "chitragupta/core/review/citation_provenance.py",
+            "chitragupta/core/review/citekey_union.py",
+            "chitragupta/core/review/claim_support.py",
+            "chitragupta/core/review/figure_layout/__init__.py",
+            "chitragupta/core/review/quotation.py",
+            "chitragupta/core/review/synthesis.py",
+            "chitragupta/core/review/uncited_prose.py",
+            "chitragupta/core/review/verbatim_check/__init__.py",
+            "chitragupta/core/review/verbatim_digest.py",
             "chitragupta/seed_topics.py",
             "chitragupta/spec/__init__.py",
             "chitragupta/style_check.py",
@@ -202,6 +202,12 @@ ALLOWLIST = {
             "tests/core/figure/test_figure_look_draft.py",
             "tests/core/figure/test_figure_new.py",
             "tests/core/figure/test_figure_sync.py",
+            "tests/core/review/test_feature_workflows.py",
+            "tests/core/review/test_review_claim_support.py",
+            "tests/core/review/test_review_digest.py",
+            "tests/core/review/test_review_quotation.py",
+            "tests/core/review/test_review_synthesis.py",
+            "tests/core/review/test_review_uncited.py",
         }
     ),
 }
@@ -429,10 +435,13 @@ def test_the_scan_reaches_the_source_tree():
     scanned = {_relative(path) for path in _python_files(SCAN_ROOTS)}
     assert "chitragupta/config.py" in scanned
     assert "chitragupta/webapp/__main__.py" in scanned
-    assert "chitragupta/review/citation_provenance.py" in scanned
+    assert "chitragupta/core/review/citation_provenance.py" in scanned
     assert "tests/webapp/test_webapp_app.py" in scanned
     assert "tests/core/test_package_paths.py" in scanned
     assert "chitragupta/figure.py" in scanned
+    assert "chitragupta/review.py" in scanned
+    assert "tests/core/review/test_review.py" in scanned
+    assert "tests/cli/review/test_review_entrypoint.py" in scanned
     assert "tests/core/figure/test_figure_check.py" in scanned
     assert "tests/cli/test_python_m_targets.py" in scanned
     assert not any(name.startswith("tests/test_") for name in scanned)
@@ -460,6 +469,9 @@ def test_a_file_is_classified_by_its_path():
     assert file_layer("chitragupta/figure.py") == "shim"
     assert file_layer("chitragupta/core/figure/__main__.py") == "cli"
     assert file_layer("chitragupta/core/figure/_check.py") == "core"
+    assert file_layer("chitragupta/review.py") == "shim"
+    assert file_layer("chitragupta/core/review/__main__.py") == "cli"
+    assert file_layer("chitragupta/core/review/_emit.py") == "core"
     assert file_layer("tests/core/test_ledger.py") == "tests/core"
     assert file_layer("tests/feature-parity/test_census.py") == "tests/feature-parity"
     assert file_layer("tests/test_ledger.py") is None
@@ -497,8 +509,9 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("chitragupta.cli.draft") == "cli"
     assert target_layer("chitragupta.draft") == "cli"
     assert target_layer("chitragupta.draft_diff") == "core"
-    assert target_layer("chitragupta.review.__main__") == "cli"
-    assert target_layer("chitragupta.review") == "core"
+    assert target_layer("chitragupta.core.review.__main__") == "cli"
+    assert target_layer("chitragupta.core.review") == "core"
+    assert target_layer("chitragupta.review") == "cli"
     assert target_layer("chitragupta.figure") == "cli"
     assert target_layer("chitragupta.core.figure.__main__") == "cli"
     assert target_layer("chitragupta.core.figure._check") == "core"

@@ -11,7 +11,7 @@ a node turned other than a quarter (#1064), a round node under 7mm (a
 
 from chitragupta.core.figure._connectors import MM, shown_as, zones
 from chitragupta.core.figure._route_rules import ROUND
-from chitragupta.review.figure_layout import Drawn, DrawnNode, overlaps
+from chitragupta.core.review.figure_layout import Drawn, DrawnNode, overlaps
 
 
 # The house badge is a 5.8mm disc; an automaton's state is far larger.

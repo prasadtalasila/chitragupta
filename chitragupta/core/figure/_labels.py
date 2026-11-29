@@ -4,8 +4,8 @@ name, label and whether it sits on a path, and the house macros that set text.
 Read from source, so it holds whether or not the figure compiles. A scanner,
 not a regex, because labels and options nest and a `;` or `node` inside a
 label must not end or start anything. The node keyword is
-`review/figure_layout/_source.py`'s, widened for `to node`; the scanners live
-in `review/figure_layout/_scan.py` (#1112). `_twin.py` consumes this.
+`core/review/figure_layout/_source.py`'s, widened for `to node`; the scanners live
+in `core/review/figure_layout/_scan.py` (#1112). `_twin.py` consumes this.
 """
 
 import re
@@ -13,8 +13,13 @@ from dataclasses import dataclass
 
 from chitragupta._tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE
-from chitragupta.review.figure_layout._scan import blank_groups, braced, declaration, path_spans
-from chitragupta.review.figure_layout._source import _NODE_KEYWORD
+from chitragupta.core.review.figure_layout._scan import (
+    blank_groups,
+    braced,
+    declaration,
+    path_spans,
+)
+from chitragupta.core.review.figure_layout._source import _NODE_KEYWORD
 
 _NODE_START_RE = re.compile(_NODE_KEYWORD)
 # Inside a path, `node` after any operator (`to`, `..`, `edge`), which

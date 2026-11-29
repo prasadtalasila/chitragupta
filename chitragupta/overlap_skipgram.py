@@ -7,7 +7,7 @@ The word stream is split into even and odd original positions first,
 then each family is stemmed and stopword-filtered and n-grammed on its
 own, so a lone substitution leaves one family intact. Splitting after
 filtering would shift every later word's family when a paraphrase swaps
-a stopword for a content word (as in tests/test_feature_workflows.py's
+a stopword for a content word (as in tests/core/review/test_feature_workflows.py's
 fixture). Positions are original word indices, comparable with tier 1's.
 
 Caches mirror `overlap_index.py`'s but are separate files with their own

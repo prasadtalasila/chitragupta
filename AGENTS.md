@@ -311,7 +311,7 @@ enrichment layer is optional and nothing above it needs it.
   keeps this picture free of a cycle; a per-draft stage wrapping
   either one would reintroduce it.
 - **Layer 4, the review layer, advisory** (`python -m chitragupta.review`,
-  owned by `chitragupta/review/`): eleven aids that read over a finished
+  owned by `chitragupta/core/review/`): eleven aids that read over a finished
   draft, run by you or by a skill on your behalf. Never a
   gate. By subcommand: `provenance` (does the cited paper say this),
   `verbatim` (how much wording came along from the sources), `coverage`
@@ -334,7 +334,7 @@ enrichment layer is optional and nothing above it needs it.
   output is
   `content/review/`, mirroring the draft's path under `content/drafts/`
   the way `content/rendered/` and `content/dossiers/` do, with
-  `chitragupta/review/__init__.py` owning that contract;
+  `chitragupta/core/review/__init__.py` owning that contract;
   `docs/examples/sample-project/content/review/dt-overview/` shows the full
   set for real drafts.
 

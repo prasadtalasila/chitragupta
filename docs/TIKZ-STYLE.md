@@ -234,7 +234,7 @@ overlap and no connector finding:
 \end{figure}
 ```
 
-`tests/test_tikz_subcaptions.py` compiles that example out of this file.
+`tests/core/review/test_tikz_subcaptions.py` compiles that example out of this file.
 The empty `fit` nodes give each panel an extent to hang its label under;
 `figure check` excludes such grouping boxes from its overlap check, and
 any other way of finding the same point is fine.

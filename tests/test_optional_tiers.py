@@ -3,9 +3,10 @@ import types
 
 import pytest
 
-from chitragupta import config, discover, entailment
+from chitragupta import config, discover
+from chitragupta.core.review import entailment
 from chitragupta.discover import _overview, _resolve
-from chitragupta.review import claim_support
+from chitragupta.core.review import claim_support
 from tests.test_discover import FakeModel, IndifferentReranker, prepare
 
 PHRASE = "simulation twin"

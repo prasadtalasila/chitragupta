@@ -10,7 +10,7 @@ import re
 
 from chitragupta.render_output._tables import line_of
 
-# A Markdown heading, to bound a section. Not `review/_blocks.HEADING`:
+# A Markdown heading, to bound a section. Not `core/review/_blocks.HEADING`:
 # the review layer sits above this one (docs/ARCHITECTURE.md).
 _HEADING_RE = re.compile(r"^#{1,6}[ \t]+\S.*$", re.MULTILINE)
 

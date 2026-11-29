@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import review
+from chitragupta.core import review
 from chitragupta.draft import VERBS as DRAFT_VERBS
 from tests.test_skill_harness_copies import USER_SKILLS
 
@@ -44,7 +44,7 @@ class TestEveryReviewAidIsListed:
     def test_it_is_named(self, aid):
         assert f"review {aid}" in FEATURES_TEXT, (
             f"docs/FEATURES.md does not mention `review {aid}`. It is in "
-            "chitragupta/review/__init__.py's AIDS, so the features document "
+            "chitragupta/core/review/__init__.py's AIDS, so the features document "
             "is now incomplete -- the drift #345 was filed for, one file over."
         )
 

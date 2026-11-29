@@ -93,6 +93,6 @@ class TestStripComments:
         assert tl.strip_comments(r"{50\% done}") == r"{50\% done}"
 
     def test_the_review_layer_still_exports_it(self):
-        from chitragupta.review.figure_layout import _source
+        from chitragupta.core.review.figure_layout import _source
 
         assert _source.strip_comments is tl.strip_comments

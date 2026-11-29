@@ -2,7 +2,7 @@
 
 One compile through `review figure`'s boxed probe, then every rule in
 `_rules.RULES`, then the figure's `% cg-allow:` lines settled (`_allow.py`).
-**It measures; it never places** (see `review/figure_layout/__init__.py`).
+**It measures; it never places** (see `core/review/figure_layout/__init__.py`).
 Thresholds: TeX's `\\hfuzz` for width, and half a point for stray space
 (rounding; an interword space at 12pt is ~4pt).
 """
@@ -25,7 +25,7 @@ from chitragupta.core.figure._overlap import drawn_overlaps
 from chitragupta.core.figure._rules import FIGURE, RULES, Finding
 from chitragupta.core.figure._wording import wording_rules
 from chitragupta.core.figure._twin import agree
-from chitragupta.review.figure_layout import (
+from chitragupta.core.review.figure_layout import (
     BBOX_NAME,
     MAX_NODE_WORDS,
     FigureResult,

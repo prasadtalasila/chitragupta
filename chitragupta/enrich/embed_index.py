@@ -37,7 +37,7 @@ _COLLECTION_PREFIX = "corpus"
 def collection_name() -> str:
     """Chroma collection name for the currently configured embedding model.
 
-    Public so `chitragupta/overlap_embed.py` asks rather than recomputing
+    Public so `chitragupta/core/review/overlap_embed.py` asks rather than recomputing
     the rule. Namespaced by model because dimensions differ (384 vs 768):
     a shared collection would error after a model swap, or silently serve
     the old model's vectors for unchanged text.

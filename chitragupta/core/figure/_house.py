@@ -27,8 +27,8 @@ from chitragupta.core.figure._contrast import colour_names
 from chitragupta.core.figure._focal import cgkey_nodes, declaration, styled_nodes
 from chitragupta.core.figure._overlap import is_badge
 from chitragupta.core.figure._rules import FIGURE, Finding
-from chitragupta.review.figure_layout import Drawn, DrawnNode, FigureResult
-from chitragupta.review.figure_layout._paint import Paint
+from chitragupta.core.review.figure_layout import Drawn, DrawnNode, FigureResult
+from chitragupta.core.review.figure_layout._paint import Paint
 
 HOUSE = ("type-below-floor", "colour-off-palette", "tint-outside-band")
 NO_BLOCK = "the figure carries no house block to read its palette from"

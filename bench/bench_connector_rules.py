@@ -41,7 +41,7 @@ from chitragupta.core.figure._connectors import (  # noqa: E402
     segment_box_gap,
     segments,
 )
-from chitragupta.review.figure_layout import Drawn, DrawnLine, DrawnNode  # noqa: E402
+from chitragupta.core.review.figure_layout import Drawn, DrawnLine, DrawnNode  # noqa: E402
 
 SCAFFOLDS = REPO_ROOT / "assets" / "tikz"
 # The connector rules, and node-overlap, which #1054 widened to every

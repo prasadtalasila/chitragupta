@@ -23,7 +23,7 @@ from chitragupta.core.figure._connectors import (
     zones,
 )
 from chitragupta.core.figure._rules import RULES, Finding
-from chitragupta.review.figure_layout import (
+from chitragupta.core.review.figure_layout import (
     Box,
     Drawn,
     DrawnLine,

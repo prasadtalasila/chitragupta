@@ -612,7 +612,7 @@ class TestPdfFallback:
 
 class TestSeamWithCitationProvenance:
     def test_citation_provenance_re_exports_the_ladder(self, isolated_config):
-        from chitragupta.review import citation_provenance as cp
+        from chitragupta.core.review import citation_provenance as cp
 
         assert cp.source_passages is passages.source_passages
         assert cp.Passage is passages.Passage

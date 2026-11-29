@@ -68,7 +68,7 @@ def test_the_scan_reaches_the_source_tree():
     scanned = {_relative(path) for path in _python_files(ANNOTATION_ROOTS)}
     assert "chitragupta/config.py" in scanned
     assert "chitragupta/enrich/docling_parse.py" in scanned
-    assert "chitragupta/review/citation_provenance.py" in scanned
+    assert "chitragupta/core/review/citation_provenance.py" in scanned
 
 
 def test_a_missing_return_annotation_is_detected():

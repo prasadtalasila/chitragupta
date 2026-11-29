@@ -85,7 +85,7 @@ def acceptance_units(book: Path) -> list[dict]:
     described only at chapter level keeps its single section as the
     unit; a chapter with no sections is its own unit (#1137). Alignment
     only has content while the outline is finer than the file.
-    Unrelated to `chitragupta/review/_units.py`'s evidence-scale sense.
+    Unrelated to `chitragupta/core/review/_units.py`'s evidence-scale sense.
     """
     _, parsed = _parsed_spec(book)
     found: list[dict] = []

@@ -125,7 +125,7 @@ def eligible(finding):
 
 
 def scan_all(drafts):
-    from chitragupta.review import verbatim_check as vc
+    from chitragupta.core.review import verbatim_check as vc
 
     out = []
     total_suppressed = 0

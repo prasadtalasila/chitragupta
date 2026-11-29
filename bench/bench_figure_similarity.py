@@ -241,7 +241,7 @@ def rasterize_tikz(tex_source, dpi=150):
     """Compile a standalone TikZ fragment and rasterise page 1 to a PIL
     image, autocropped to its non-white content -- the same rendering
     step #659's proposed tier would run on a draft's `figures/<n>.tex`
-    (`chitragupta/review/figure_layout/_probe.py` already compiles the
+    (`chitragupta/core/review/figure_layout/_probe.py` already compiles the
     same kind of fragment to measure geometry; this compiles to rasterise
     instead, so it is not reused directly)."""
     import pypdfium2 as pdfium

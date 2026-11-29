@@ -104,7 +104,7 @@ deletes its entry, in the PR that pays it.
   *Refactor:* one implementation, parameterised by the fingerprint type.
 - **R3.** **`_area(box)` is defined four times:** `core/figure/_advisory.py:208`,
   `core/figure/_connectors.py:163`, `core/figure/_contrast.py:167` and
-  `review/figure_layout/_geometry.py:105`, in two identical pairs.
+  `core/review/figure_layout/_geometry.py:105`, in two identical pairs.
   *Refactor:* one function in `_geometry`, where `contains` and
   `intersects` already live.
 - **R4.** **The finding-id convention is implemented eight times:**
@@ -116,7 +116,7 @@ deletes its entry, in the PR that pays it.
   `--accept` rely on every copy agreeing. *Refactor:* one `review._ids.finding_id(*parts)`.
 - **R5.** **Each aid renders its report its own way.** `render_markdown` is
   defined in 10 modules, `format_report` in 7, `_finding_lines` in 5,
-  `_summary` in 4 and `_how_to_read` in 3, all under `chitragupta/review/`.
+  `_summary` in 4 and `_how_to_read` in 3, all under `chitragupta/core/review/`.
   `review.header` is the only part they share. *Refactor:* a report
   skeleton (header, how-to-read, summary, findings) that each aid fills.
 - **R6.** **Ten aids each rebuild their own `Command:` line, and they disagree.**
@@ -136,14 +136,14 @@ deletes its entry, in the PR that pays it.
 - **R9.** **The same `drifted` property is defined twice,** on
   `dossier/_drift.py:78` and `dossier/_status.py:62`. *Refactor:* a
   shared mixin, or a function both call.
-- **R10.** **Two TikZ node-declaration scanners.** `review/figure_layout/_scan.py::declaration`
+- **R10.** **Two TikZ node-declaration scanners.** `core/review/figure_layout/_scan.py::declaration`
   (12 branches) and `core/figure/_focal.py::declaration` (12 branches) walk
   the same grammar: nested options, the first parenthesised group not
   introduced by `at`, and the label brace. They return different
   tuples. A spelling one learns, the other misses, which is the shape
   of #1162. *Refactor:* one scanner returning `(options, name, label, end)`.
 - **R11.** **Three ways to read the version.** `chitragupta/__main__.py:85` and
-  `install.py:112` ask the installed metadata, while `review/__init__.py:56`
+  `install.py:112` ask the installed metadata, while `core/review/__init__.py:56`
   reads `pyproject.toml`. Under an editable install of another checkout,
   `--version` and the report headers name different versions.
   *Refactor:* one `chitragupta.version()`.
@@ -181,13 +181,13 @@ deletes its entry, in the PR that pays it.
   `enrich/topic_converge.py::run_topic_converge`,
   `enrich/docling_parse.py::parse_corpus`, `discover/_render.py::render_topic`,
   `core/figure/__main__.py::_look_in_draft`, `pdf_text/_converter.py::_docling_converter`,
-  `review/verbatim_check/__init__.py::build_parser`,
-  `review/figure_layout/_report.py::_figure_lines`,
+  `core/review/verbatim_check/__init__.py::build_parser`,
+  `core/review/figure_layout/_report.py::_figure_lines`,
   `_markdown_inert.py::_Container._item` and
   `scripts/check_version_bump.py::main`. A further 82 sit at 20 to 24.
 - **R17.** **Six modules at exactly 250 code lines:**
   `unit/__init__.py`, `sync_residue.py`,
-  `review/verbatim_check/__init__.py`, `render_output/_pandoc.py`,
+  `core/review/verbatim_check/__init__.py`, `render_output/_pandoc.py`,
   `core/figure/__main__.py` and `dossier/_outline.py`. Another 77 are
   between 200 and 249. The cost is already visible: R14's
   scattered code, and `tests/conftest.py`'s table, which exists to dodge C1.
@@ -223,7 +223,7 @@ deletes its entry, in the PR that pays it.
 - **R25.** **`dossier/_retrieval.py::log_retrieval` takes 9 parameters,** one
   per column of the row it writes. *Refactor:* pass the row.
 - **R26.** **`core/figure/_check.py::apply` takes 7, and so does
-  `review/_emit.py::emit`,** on every aid's output path. *Refactor:*
+  `core/review/_emit.py::emit`,** on every aid's output path. *Refactor:*
   `emit` takes an aid-output value, so adding a format means changing
   one type, not 13 callers.
 
@@ -231,13 +231,13 @@ deletes its entry, in the PR that pays it.
 
 - **R27.** **273 distinct `_`-prefixed names are imported across module
   boundaries.** The leaders are `render_output/__init__.py` (50),
-  `overlap_index.py` (26), `review/verbatim_check/__init__.py` (19)
+  `overlap_index.py` (26), `core/review/verbatim_check/__init__.py` (19)
   and `dossier/_cli.py` (14). A leading underscore no longer tells a
   reader what is safe to change. *Refactor:* promote the cross-module
   ones, or re-export them through each package's `__init__`.
-- **R28.** **`chitragupta.review._emit` is imported by 13 modules**: it is the
-  review layer's output API under a private name. *Refactor:* make it
-  `review.emit`.
+- **R28.** **`chitragupta.core.review._emit` is imported by 13
+  modules**: it is the review layer's output API under a private name.
+  *Refactor:* make it `review.emit`.
 - **R29.** **`render_output._figures` has two de-facto-public helpers.**
   `_resolve_sibling` and `_figure_refs` are imported by 7 and 6
   modules. *Refactor:* name them as the package's API.
@@ -249,7 +249,7 @@ deletes its entry, in the PR that pays it.
 
 - **R31.** **The functions with the most branches:**
   `scripts/generate_unicode_sty.py::_styled` (14),
-  `hook_launchers.py::faults` (12), `review/agenda/_render.py::_aid_note`
+  `hook_launchers.py::faults` (12), `core/review/agenda/_render.py::_aid_note`
   (11), `_passage_records.py::passage_records` (11) and
   `discover/_render.py::render_topic` (11, and at 25 statements).
   *Refactor:* table-driven dispatch where the branches are cases, as

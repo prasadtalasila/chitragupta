@@ -49,7 +49,7 @@ LAYERS = {
     for name, module in {
         "corpus": "chitragupta.corpus",
         "draft": "chitragupta.draft",
-        "review": "chitragupta.review.__main__",
+        "review": "chitragupta.core.review.__main__",
         "enrich": "chitragupta.enrich.__main__",
     }.items()
 }

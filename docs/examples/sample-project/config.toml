@@ -149,7 +149,7 @@ acronyms = "content/acronyms.toml"
 #                tables), needs the "enrich" dependency group. Its own
 #                output has no page boundaries, but chitragupta/pdf_text.py
 #                inserts the same form feeds explicitly, so
-#                chitragupta/review/verbatim_check.py's page locating and sync's
+#                chitragupta/core/review/verbatim_check.py's page locating and sync's
 #                pages/s summary line both work the same way regardless
 #                of backend.
 #
@@ -328,7 +328,7 @@ level = "INFO"
 [provenance]
 # The citation-provenance tool's own thresholds, not the review layer's --
 # the section keeps the tool's name, not the layer's.
-# chitragupta/review/citation_provenance.py bands the fraction of a citing sentence's
+# chitragupta/core/review/citation_provenance.py bands the fraction of a citing sentence's
 # distinctive words found in the best-matching source passage. Below
 # weak_score a finding reads "no support found", which means "go look at
 # this one first" -- never "this citation is wrong". At or above
@@ -433,7 +433,7 @@ rerank = false
 rerank_model = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
 # Which sentence_transformers.CrossEncoder model scores claim-support
-# checking's (premise, hypothesis) pairs -- chitragupta/entailment.py's
+# checking's (premise, hypothesis) pairs -- chitragupta/core/review/entailment.py's
 # Entailer, the aid that flags a citing sentence's claim as unsupported by
 # its cited source's retrieved passage.
 #

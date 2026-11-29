@@ -14,33 +14,69 @@ entry_points = [
     "chitragupta.review",
     "chitragupta.sync",
 ]
-skip = ["plans/", "bench/results/", "scripts/core_move", "tests/test_core_move.py"]
-
-[slices.s2]
-moves = [
-    ["chitragupta/figure", "chitragupta/core/figure"],
-    ["tests/test_figure_advisory.py", "tests/core/figure/test_figure_advisory.py"],
-    ["tests/test_figure_allow.py", "tests/core/figure/test_figure_allow.py"],
-    ["tests/test_figure_background_layer.py", "tests/core/figure/test_figure_background_layer.py"],
-    ["tests/test_figure_block.py", "tests/core/figure/test_figure_block.py"],
-    ["tests/test_figure_check.py", "tests/core/figure/test_figure_check.py"],
-    ["tests/test_figure_check_examples.py", "tests/core/figure/test_figure_check_examples.py"],
-    ["tests/test_figure_clearance_rules.py", "tests/core/figure/test_figure_clearance_rules.py"],
-    ["tests/test_figure_colour.py", "tests/core/figure/test_figure_colour.py"],
-    ["tests/test_figure_connectors.py", "tests/core/figure/test_figure_connectors.py"],
-    ["tests/test_figure_contrast.py", "tests/core/figure/test_figure_contrast.py"],
-    ["tests/test_figure_contrast_rules.py", "tests/core/figure/test_figure_contrast_rules.py"],
-    ["tests/test_figure_house.py", "tests/core/figure/test_figure_house.py"],
-    ["tests/test_figure_look.py", "tests/core/figure/test_figure_look.py"],
-    ["tests/test_figure_look_draft.py", "tests/core/figure/test_figure_look_draft.py"],
-    ["tests/test_figure_new.py", "tests/core/figure/test_figure_new.py"],
-    ["tests/test_figure_reference_ranges.py", "tests/core/figure/test_figure_reference_ranges.py"],
-    ["tests/test_figure_route_rules.py", "tests/core/figure/test_figure_route_rules.py"],
-    ["tests/test_figure_rule_exemptions.py", "tests/core/figure/test_figure_rule_exemptions.py"],
-    ["tests/test_figure_rule_ids.py", "tests/core/figure/test_figure_rule_ids.py"],
-    ["tests/test_figure_source_spellings.py", "tests/core/figure/test_figure_source_spellings.py"],
-    ["tests/test_figure_sync.py", "tests/core/figure/test_figure_sync.py"],
-    ["tests/test_figure_twin.py", "tests/core/figure/test_figure_twin.py"],
-    ["tests/test_figure_wording.py", "tests/core/figure/test_figure_wording.py"],
-    ["tests/test_tikz_scaffolds.py", "tests/core/figure/test_tikz_scaffolds.py"],
+# Skill and agent text changes only by hand, with the owner's decision.
+skip = [
+    ".agents/",
+    ".claude/agents/",
+    ".claude/skills-common/",
+    ".claude/skills/",
+    ".codex/",
+    ".opencode/",
+    "bench/results/",
+    "plans/",
+    "scripts/core_move",
+    "tests/test_core_move.py",
 ]
+
+[slices.s3]
+moves = [
+    ["chitragupta/review", "chitragupta/core/review"],
+    ["chitragupta/entailment.py", "chitragupta/core/review/entailment.py"],
+    ["chitragupta/overlap_align.py", "chitragupta/core/review/overlap_align.py"],
+    ["chitragupta/overlap_embed.py", "chitragupta/core/review/overlap_embed.py"],
+    ["chitragupta/overlap_embed_scope.py", "chitragupta/core/review/overlap_embed_scope.py"],
+    ["chitragupta/overlap_segments.py", "chitragupta/core/review/overlap_segments.py"],
+    ["chitragupta/overlap_source_text.py", "chitragupta/core/review/overlap_source_text.py"],
+    ["chitragupta/passage_diff.py", "chitragupta/core/review/passage_diff.py"],
+    ["tests/test_architecture_review_layer.py", "tests/core/review/test_architecture_review_layer.py"],
+    ["tests/test_citation_coverage.py", "tests/core/review/test_citation_coverage.py"],
+    ["tests/test_citation_provenance.py", "tests/core/review/test_citation_provenance.py"],
+    ["tests/test_diagrams_in_sync.py", "tests/core/review/test_diagrams_in_sync.py"],
+    ["tests/test_entailment.py", "tests/core/review/test_entailment.py"],
+    ["tests/test_feature_workflows.py", "tests/core/review/test_feature_workflows.py"],
+    ["tests/test_figure_drawn.py", "tests/core/review/test_figure_drawn.py"],
+    ["tests/test_figure_layout.py", "tests/core/review/test_figure_layout.py"],
+    ["tests/test_figure_stray_width.py", "tests/core/review/test_figure_stray_width.py"],
+    ["tests/test_figure_tips.py", "tests/core/review/test_figure_tips.py"],
+    ["tests/test_overlap_align.py", "tests/core/review/test_overlap_align.py"],
+    ["tests/test_overlap_embed.py", "tests/core/review/test_overlap_embed.py"],
+    ["tests/test_overlap_segments.py", "tests/core/review/test_overlap_segments.py"],
+    ["tests/test_overlap_source_text.py", "tests/core/review/test_overlap_source_text.py"],
+    ["tests/test_passage_diff.py", "tests/core/review/test_passage_diff.py"],
+    ["tests/test_reference_heading_grammar.py", "tests/core/review/test_reference_heading_grammar.py"],
+    ["tests/test_review.py", "tests/core/review/test_review.py"],
+    ["tests/test_review_agenda.py", "tests/core/review/test_review_agenda.py"],
+    ["tests/test_review_citekey_union.py", "tests/core/review/test_review_citekey_union.py"],
+    ["tests/test_review_claim_support.py", "tests/core/review/test_review_claim_support.py"],
+    ["tests/test_review_digest.py", "tests/core/review/test_review_digest.py"],
+    ["tests/test_review_digest_dangling.py", "tests/core/review/test_review_digest_dangling.py"],
+    ["tests/test_review_digest_match.py", "tests/core/review/test_review_digest_match.py"],
+    ["tests/test_review_digest_repeat.py", "tests/core/review/test_review_digest_repeat.py"],
+    ["tests/test_review_digest_runs.py", "tests/core/review/test_review_digest_runs.py"],
+    ["tests/test_review_emit.py", "tests/core/review/test_review_emit.py"],
+    ["tests/test_review_formats_help.py", "tests/core/review/test_review_formats_help.py"],
+    ["tests/test_review_quotation.py", "tests/core/review/test_review_quotation.py"],
+    ["tests/test_review_synthesis.py", "tests/core/review/test_review_synthesis.py"],
+    ["tests/test_review_uncited.py", "tests/core/review/test_review_uncited.py"],
+    ["tests/test_review_units.py", "tests/core/review/test_review_units.py"],
+    ["tests/test_skill_agenda_reviser_e2e.py", "tests/core/review/test_skill_agenda_reviser_e2e.py"],
+    ["tests/test_tikz_subcaptions.py", "tests/core/review/test_tikz_subcaptions.py"],
+    ["tests/test_verbatim_check.py", "tests/core/review/test_verbatim_check.py"],
+    ["tests/test_review_entrypoint.py", "tests/cli/review/test_review_entrypoint.py"],
+]
+
+[slices.s3.decisions]
+"bench/skill_bench_tasks.py:144" = "keep"
+"tests/cli/test_python_m_targets.py:62" = "keep"
+"tests/test_cli_help_is_short.py:14" = "keep"
+"tests/test_import_direction_scan.py:501" = "keep"

@@ -53,7 +53,7 @@ why), so it stays as fast and as offline as the rest.
 
 A handful of tests run real dependencies end to end rather than mocking
 them, and skip automatically when the dependency is absent:
-`tests/test_feature_workflows.py` and the `TestRenderReal`/
+`tests/core/review/test_feature_workflows.py` and the `TestRenderReal`/
 `TestExtractTextReal` classes elsewhere probe for the
 `pdftotext`, `pandoc` and `lualatex` binaries on `PATH` (and
 `test_feature_workflows.py` for `pdflatex`, to build a fixture PDF);
@@ -258,7 +258,7 @@ chitragupta/                      the corpus and drafting layers (sync needs bib
                           pages -> pdftotext) and whether it may be quoted -- shared by the consumers
                           that need to point at part of a source rather than all of it
   overlap_index.py          disk-cached word n-gram fingerprint index (content/overlap/) for
-                          chitragupta/review/verbatim_check/'s overlap and scan modes -- one .fpr file per citekey plus
+                          chitragupta/core/review/verbatim_check/'s overlap and scan modes -- one .fpr file per citekey plus
                           a merged, binary-searchable corpus-wide index.bin, both keyed by
                           (pdf_hash, parsed-file stat) so a re-run over an unchanged corpus costs no
                           re-fingerprinting. Read-only over the corpus layer, no writer lock
@@ -276,7 +276,7 @@ chitragupta/                      the corpus and drafting layers (sync needs bib
                           needed, which is why it sits here and not in chitragupta/enrich/. `--format md` on a
                           Markdown draft skips pandoc entirely and emits references.numbered_markdown's
                           plain numbered copy instead
-chitragupta/review/                the review layer -- one command, `python -m chitragupta.review <aid>`, eleven aids
+chitragupta/core/review/                the review layer -- one command, `python -m chitragupta.review <aid>`, eleven aids
   __init__.py               the layer's shared output contract -- report path (content/review/,
                           mirroring the draft), the "not a gate" banner, the header, and the
                           write-md-then-render routine all eleven aids use. No timestamp, so a
@@ -376,7 +376,7 @@ where, ordered worst match first. It writes
 `content/review/<the draft's path minus its suffix>.provenance.md` plus
 `.tex`/`.pdf` renders beside it. The report mirrors the draft's own place
 under `content/drafts/`, the same rule `rendered/` and `dossiers/` follow
-(`config.mirrored_dir`), and `chitragupta/review/__init__.py` owns that
+(`config.mirrored_dir`), and `chitragupta/core/review/__init__.py` owns that
 contract for every review-layer command.
 
 Run it directly rather than wrapping it in an enrichment stage: that

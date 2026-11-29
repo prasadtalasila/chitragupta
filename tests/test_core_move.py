@@ -357,6 +357,64 @@ class TestASlice:
             repo("nope")
 
 
+STRINGS = (
+    "import chitragupta.alpha as a\n"
+    "from chitragupta import gamma, alpha, delta, beta\n"
+    "from . import alpha as rel\n"
+    "from pathlib import Path\n\n"
+    "REPO_ROOT = Path(__file__).resolve().parent.parent\n"
+    'A = "chitragupta.alpha.X"\n'
+    'E = f"chitragupta.alpha.{A}"\n'
+    'F = "see chitragupta.alpha.X"\n'
+    'B = REPO_ROOT / "chitragupta" / "alpha.py"\n'
+    'C = "see chitragupta/beta/x and chitragupta.figure"\n'
+    'D = "python -m chitragupta.alpha"\n'
+    'run(["-m", "chitragupta.alpha"])\n'
+)
+
+
+NESTED = """
+[slices.nest]
+moves = [
+    ["chitragupta/beta", "chitragupta/core/beta"],
+    ["chitragupta/alpha.py", "chitragupta/core/beta/alpha.py"],
+    ["tests/test_alpha.py", "tests/core/test_alpha.py"],
+]
+"""
+
+
+class TestVerify:
+    def test_only_hand_edits_new_files_and_unrelated_deletions_are_reported(self, repo, capsys):
+        root = repo.root
+        _write(root, {"chitragupta/strings.py": STRINGS, "chitragupta/gone.py": "X = 1\n"})
+        _git(root, "add", "-A")
+        _git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+        mapping = root.parent / "core_move.toml"
+        mapping.write_text(mapping.read_text(encoding="utf-8") + NESTED, encoding="utf-8")
+        assert repo("nest") == 0
+        _write(root, {"chitragupta/uses.py": "from chitragupta.core.beta import alpha\n"})
+        _write(root, {"chitragupta/new.py": "Y = 2\n"})
+        _git(root, "rm", "-q", "chitragupta/gone.py")
+        capsys.readouterr()
+        assert core_move.main(["nest", "--verify", "HEAD"], root=root, mapping=mapping) == 0
+        assert capsys.readouterr().out == (
+            "core_move nest --verify HEAD: 4 equal, 1 differ, 3 added, 1 deleted\n"
+            "  differ chitragupta/uses.py\n"
+            "  added chitragupta/core/__init__.py\n"
+            "  added chitragupta/new.py\n"
+            "  added tests/core/__init__.py\n"
+            "  deleted chitragupta/gone.py\n"
+        )
+
+    def test_a_string_the_script_would_rename_is_equal_only_once_renamed(self):
+        assert core_move.canonical('A = "chitragupta.alpha"\n', PLAN) == core_move.canonical(
+            'A = "chitragupta.core.alpha"\n'
+        )
+        assert core_move.canonical('A = "chitragupta.alpha"\n', PLAN) != core_move.canonical(
+            'A = "chitragupta.alpha"\n'
+        )
+
+
 class TestFormat:
     def test_only_python_files_are_formatted(self, monkeypatch, tmp_path):
         calls = []
@@ -367,11 +425,13 @@ class TestFormat:
 
 
 class TestTheRealMapping:
-    def test_every_s2_move_has_landed(self):
-        moves, plan, skip = core_move.load_slice("s2")
-        assert len(moves) == 25
-        assert [old for old, _ in moves if (REPO_ROOT / old).is_dir()] == []
+    def test_every_s3_move_has_landed(self):
+        moves, plan, skip = core_move.load_slice("s3")
+        assert len(moves) == 43
+        left = [old for old, _ in moves if (REPO_ROOT / old).is_file()]
+        assert left + [old for old, _ in moves if (REPO_ROOT / old / "__init__.py").exists()] == []
         assert [new for _, new in moves if not (REPO_ROOT / new).exists()] == []
-        assert plan.modules["chitragupta.figure"] == "chitragupta.core.figure"
-        assert plan.modules["tests.test_figure_look"] == "tests.core.figure.test_figure_look"
+        assert plan.modules["chitragupta.review"] == "chitragupta.core.review"
+        assert plan.modules["chitragupta.entailment"] == "chitragupta.core.review.entailment"
+        assert plan.modules["tests.test_review"] == "tests.core.review.test_review"
         assert "plans/" in skip

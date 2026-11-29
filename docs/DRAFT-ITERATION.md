@@ -34,7 +34,7 @@ Related reading:
 
 `chitragupta/citation_gate.py`, `chitragupta/references.py`,
 `chitragupta/render_output/` and
-`chitragupta/review/citation_provenance.py` are stateless with respect to
+`chitragupta/core/review/citation_provenance.py` are stateless with respect to
 *how* a draft was written. Hand any of them last month's `.md` file and
 they work.
 
@@ -441,7 +441,7 @@ efficiency and can never make a draft wrong.
 
 **It does not verify that a dossier matches its draft.** The reviser
 rebuilds the section map from the draft instead of trusting the file,
-and `chitragupta/review/citation_provenance.py` reconciles a draft
+and `chitragupta/core/review/citation_provenance.py` reconciles a draft
 against its sources independently.
 
 **It does not itself cut what enters the orchestrator's context.**
