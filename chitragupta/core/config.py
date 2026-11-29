@@ -16,6 +16,7 @@ import os
 import sys
 from pathlib import Path
 
+import chitragupta
 from chitragupta.core import config_load
 
 from chitragupta.core.config_load import (
@@ -32,7 +33,7 @@ from chitragupta.core.config_load import (
 # Two roots, the same directory in a git checkout and different once
 # installed (docs/PACKAGING.md): PACKAGE_ROOT follows the code,
 # PROJECT_ROOT follows the user's corpus, drafts and config.
-PACKAGE_ROOT = Path(__file__).resolve().parent
+PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 
 # The project marker is the file this module already requires, so a user
 # has nothing new to create.

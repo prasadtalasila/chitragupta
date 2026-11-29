@@ -13,8 +13,7 @@ import json
 from pathlib import Path
 
 import chitragupta
-from chitragupta import config
-from chitragupta.core import hook_launchers, init, install
+from chitragupta.core import config, hook_launchers, init, install
 
 root = Path(chitragupta.__file__).resolve().parent.parent
 

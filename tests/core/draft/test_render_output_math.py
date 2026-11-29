@@ -316,7 +316,9 @@ class TestImportBoundary:
                 imported.update(a.name for a in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 imported.update(
-                    f"{node.module}.{a.name}" if node.module == "chitragupta" else node.module
+                    f"{node.module}.{a.name}"
+                    if node.module in ("chitragupta", "chitragupta.core")
+                    else node.module
                     for a in node.names
                 )
         assert expected in imported, (
