@@ -199,6 +199,16 @@ enforces that as a ratchet, and
 [docs/CODE-STANDARDS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CODE-STANDARDS.md#-build-order)
 lists its rules and how to shrink its allowlist.
 
+A command's argparse front end lives in `chitragupta/cli/`: the command
+tree in `cli/main.py`, the help index and `ClickParser` in
+`cli/command_help.py` and `cli/help_format.py`, and one module per verb
+under `cli/<layer>/`, with no `_cli` suffix and no `__main__` block. The
+top level of `chitragupta/` holds only shims: `__main__.py` for the
+console scripts and `python -m chitragupta`, and one per public
+`python -m chitragupta.<layer>` form. A new verb's parser goes in
+`cli/`, never in a shim or in `core/`; the verbs whose parser still
+sits in `core/` wait for #1280.
+
 ## 📂 The committed sample project is pipeline output, not prose
 
 `docs/examples/sample-project/` is the worked example the user documentation
