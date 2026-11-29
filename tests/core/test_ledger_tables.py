@@ -138,7 +138,7 @@ class TestSyncWritesNames:
     )
 
     def _sync(self, cfg, name):
-        from chitragupta import sync
+        from chitragupta.cli.corpus import sync
 
         cfg.BIB_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
         cfg.BIB_FILE_PATH.write_text(self.BIB.replace("{name}", name), encoding="utf-8")

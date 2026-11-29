@@ -25,7 +25,7 @@ from chitragupta.help_format import ClickParser
 
 
 # What `--help` prints, deliberately not the module docstring (#152); see
-# chitragupta/corpus.py's DESCRIPTION.
+# chitragupta/cli/corpus/__init__.py's DESCRIPTION.
 DESCRIPTION = "The review layer: eleven read-only aids over a finished draft. No gate."
 
 

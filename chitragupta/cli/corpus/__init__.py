@@ -51,7 +51,7 @@ VERBS = {
     verb: (module, verbs("corpus")[verb])
     for verb, module in {
         "sync": "chitragupta.sync",
-        "ledger": "chitragupta.core.corpus.ledger_cli",
+        "ledger": "chitragupta.cli.corpus.ledger",
         "topics": "chitragupta.core.corpus.seed_topics",
         "discover": "chitragupta.core.corpus.discover",
     }.items()

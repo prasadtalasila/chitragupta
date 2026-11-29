@@ -95,7 +95,7 @@ def test_the_file_register_holds_no_entry_that_is_already_fixed():
 
 def test_the_scan_reaches_the_source_tree():
     scanned = {_relative(path) for path in _python_files(STATEMENT_ROOTS)}
-    assert "chitragupta/sync.py" in scanned
+    assert "chitragupta/cli/corpus/sync.py" in scanned
     assert "scripts/release.py" in scanned
     assert "tests/test_code_standards_scan.py" in scanned
     assert "chitragupta/core/corpus/enrich/docling_parse.py" in scanned

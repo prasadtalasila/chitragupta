@@ -143,8 +143,8 @@ command-line layer that #1279 moves into `cli/`.
 
 One entry point, `python -m chitragupta.corpus`, with four verbs: `sync`
 does the work, and `ledger`, `topics` and `discover` read what it recorded.
-The layer's code lives in `chitragupta/core/corpus/`; `chitragupta/corpus.py`
-dispatches the verbs and `chitragupta/sync.py` keeps the run itself.
+The layer's code lives in `chitragupta/core/corpus/`; `chitragupta/cli/corpus/__init__.py`
+dispatches the verbs and `chitragupta/cli/corpus/sync.py` keeps the run itself.
 
 `sync` reads `papers/bibliography.bib`, updates one ledger row per
 citekey, resolves each PDF from the entry's `file` field, and extracts
@@ -371,7 +371,7 @@ not packages, so `python -m chitragupta.enrich.<module>` and
 `python -m chitragupta.review.<aid>` exit 1. The drafting layer's
 modules sit in `chitragupta/core/draft/` behind `chitragupta/draft.py`
 and carry no `__main__` block either. The one module that refuses instead is
-`chitragupta/sync.py`, because it is the spelling that sits in a
+`chitragupta/cli/corpus/sync.py`, because it is the spelling that sits in a
 crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.
 `tests/cli/review/test_review_entrypoint.py`, `tests/cli/draft/test_draft_entrypoint.py`,
 `tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`

@@ -175,7 +175,7 @@ physical lines and 246 lines of code, the difference being
 non-comment) for the same reason.
 
 **This is a re-expression, not a relaxation.** One outlier got stricter
-under it, not looser: at 5.7.1, `chitragupta/sync.py::run` was 322 physical lines
+under it, not looser: at 5.7.1, `chitragupta/cli/corpus/sync.py::run` was 322 physical lines
 but **117 statements**, 4.7× the next worst function in the repository.
 Physical lines ranked it 2.4× the next worst and understated how far out
 it was.

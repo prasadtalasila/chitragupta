@@ -212,7 +212,7 @@ def _exit_code(tally, kinds, suspicious) -> int:
 
 
 def main(argv: "list[str] | None" = None) -> int:
-    """`python -m chitragupta.corpus sync`, reached through chitragupta/corpus.py."""
+    """`python -m chitragupta.corpus sync`, reached through chitragupta/cli/corpus/__init__.py."""
     parser = ClickParser(
         prog=f"{prog_for('corpus')} sync",
         description="Sync content/ledger.sqlite from the bib file "

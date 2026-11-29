@@ -50,13 +50,13 @@ import threading
 import time
 from pathlib import Path
 
-# "  [12/501] citekey" -- chitragupta/sync.py's per-completion progress line.
+# "  [12/501] citekey" -- chitragupta/cli/corpus/sync.py's per-completion progress line.
 PROGRESS_RE = re.compile(r"^\s*\[\d+/\d+\]\s")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BENCH_DIR = REPO_ROOT / "bench"
 
-# `chitragupta/sync.py`'s EXIT_BIB_INTEGRITY, copied rather than imported
+# `chitragupta/cli/corpus/sync.py`'s EXIT_BIB_INTEGRITY, copied rather than imported
 # for the reason `self_check`'s docstring gives about every other constant
 # in this file. "The bibliography promises a document this host cannot
 # produce" -- a real finding, but not a parse failure and not a sweep
@@ -216,7 +216,7 @@ def self_check() -> None:
     worker" -- a clean serial run.
 
     What that costs to check, and what it cannot check, are worth keeping
-    apart. The fixtures below are copied from `chitragupta/sync.py`'s
+    apart. The fixtures below are copied from `chitragupta/cli/corpus/sync.py`'s
     real lines (`_summary_line`, `_record_result`'s `  parsed  `, the
     pool line, and the `FAILED  ` the stderr console handler emits), so
     they prove the patterns can tell a lost document from a clean run

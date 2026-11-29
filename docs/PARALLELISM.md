@@ -55,7 +55,7 @@ Both delegate every *policy* decision to `pdf_text`, so "how many workers, which
 start method, which GPU" is answered in one place.
 
 **The two entry points disagree on what `[parser].backend` means.**
-`chitragupta/sync.py` follows it; `chitragupta/core/corpus/enrich/` always runs
+`chitragupta/cli/corpus/sync.py` follows it; `chitragupta/core/corpus/enrich/` always runs
 Docling. So `resolve_workers`, `worker_ceiling`, `gpu_count` and
 `usable_devices` take an explicit `docling: bool` (sync passes
 `config.PARSER == "docling"`, enrich passes `True`). Reading

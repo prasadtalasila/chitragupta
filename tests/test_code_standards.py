@@ -57,7 +57,7 @@ class TestScanningNamedPaths:
         assert [f["rule"] for f in scan.findings([path])] == ["C2"]
 
     def test_a_registered_offender_is_silent(self, scan):
-        registered = REPO_ROOT / "chitragupta" / "sync.py"
+        registered = REPO_ROOT / "chitragupta" / "cli" / "corpus" / "sync.py"
         assert registered.is_file()
         assert [f for f in scan.findings([registered]) if f["rule"] == "C2"] == []
 

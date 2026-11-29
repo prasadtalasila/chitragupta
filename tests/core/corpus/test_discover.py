@@ -639,7 +639,7 @@ class TestOverviewFile:
 
 class TestCorpusWiring:
     def test_the_corpus_layer_dispatches_discover(self, isolated_config, capsys):
-        from chitragupta import corpus
+        from chitragupta.cli import corpus
 
         prepare(isolated_config)
         assert corpus.main(["discover"]) == 0

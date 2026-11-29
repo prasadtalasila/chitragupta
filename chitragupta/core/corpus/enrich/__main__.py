@@ -71,7 +71,7 @@ STAGE_ORDER = [
 
 
 # What `--help` prints, deliberately *not* this module's docstring (#152);
-# see chitragupta/corpus.py's DESCRIPTION.
+# see chitragupta/cli/corpus/__init__.py's DESCRIPTION.
 DESCRIPTION = (
     "The enrichment layer: Docling -> embeddings/Chroma -> BERTopic -> "
     "keywords -> seeded topics -> converged topic set -> topic graph. "

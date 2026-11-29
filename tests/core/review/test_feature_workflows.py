@@ -8,7 +8,7 @@ import pytest
 
 from chitragupta.core.corpus import bib_reader, ledger
 from chitragupta.core import config
-from chitragupta import sync
+from chitragupta.cli.corpus import sync
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft import render_output

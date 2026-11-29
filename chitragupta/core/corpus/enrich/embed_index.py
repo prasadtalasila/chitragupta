@@ -35,7 +35,7 @@ __all__ = [
 ]
 
 # Fixed name, so it stays inside the "chitragupta" logger tree
-# logging_setup.configure() pins (see chitragupta/sync.py).
+# logging_setup.configure() pins (see chitragupta/cli/corpus/sync.py).
 logger = logging.getLogger("chitragupta.enrich.embed_index")
 
 _COLLECTION_PREFIX = "corpus"

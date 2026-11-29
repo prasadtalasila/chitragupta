@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import pytest
 
 from chitragupta.core import config
-from chitragupta import sync
+from chitragupta.cli.corpus import sync
 from chitragupta.core.corpus import ledger, pdf_text
 from tests.conftest import run_python
 from tests.conftest import REPO_ROOT

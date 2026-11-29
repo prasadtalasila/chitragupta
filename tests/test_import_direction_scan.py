@@ -13,14 +13,14 @@ LEGACY_CLI = frozenset(
     {
         "chitragupta/__main__.py",
         "chitragupta/command_help.py",
-        "chitragupta/corpus.py",
+        "chitragupta/cli/corpus/__init__.py",
         "chitragupta/core/draft/dossier/_cli.py",
         "chitragupta/draft.py",
         "chitragupta/core/draft/draft_diff/_cli.py",
         "chitragupta/core/corpus/enrich/__main__.py",
         "chitragupta/core/figure/__main__.py",
         "chitragupta/help_format.py",
-        "chitragupta/core/corpus/ledger_cli.py",
+        "chitragupta/cli/corpus/ledger.py",
         "chitragupta/core/draft/registry/_cli.py",
         "chitragupta/core/draft/registry/_index_cli.py",
         "chitragupta/core/draft/render_output/_cli.py",
@@ -28,7 +28,7 @@ LEGACY_CLI = frozenset(
         "chitragupta/core/draft/retrieval_passages_cli.py",
         "chitragupta/core/review/__main__.py",
         "chitragupta/core/draft/spec/_cli.py",
-        "chitragupta/sync.py",
+        "chitragupta/cli/corpus/sync.py",
         "chitragupta/core/draft/unit/_cli.py",
     }
 )
@@ -514,7 +514,7 @@ def test_every_cli_module_on_disk_is_classified_as_cli():
 def test_a_file_is_classified_by_its_path():
     assert file_layer("chitragupta/webapp/app.py") == "webapp"
     assert file_layer("chitragupta/cli/draft.py") == "cli"
-    assert file_layer("chitragupta/corpus.py") == "cli"
+    assert file_layer("chitragupta/cli/corpus/__init__.py") == "cli"
     assert file_layer("chitragupta/core/draft/dossier/_cli.py") == "cli"
     assert file_layer("chitragupta/core/ledger.py") == "core"
     assert file_layer("chitragupta/core/corpus/ledger.py") == "core"
@@ -656,7 +656,7 @@ def test_clean_webapp_is_not_a_violation():
     assert violations(source, "chitragupta/webapp/app.py") == set()
 
 
-SHIM = "chitragupta/corpus.py"
+SHIM = "chitragupta/cli/corpus/__init__.py"
 
 
 @pytest.fixture

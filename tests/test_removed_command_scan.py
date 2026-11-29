@@ -14,7 +14,7 @@ _INVOCATION = re.compile(
 )
 
 _ALLOWED = {
-    Path("chitragupta/sync.py"),
+    Path("chitragupta/cli/corpus/sync.py"),
     Path("tests/cli/corpus/test_corpus_entrypoint.py"),
     Path("tests/test_removed_command_scan.py"),
 }
@@ -103,7 +103,7 @@ class TestANestedWorktreeIsNotScanned:
         (nested / "docs" / "OLD.md").write_text(
             "run python -m chitragupta.sync nightly\n", encoding="utf-8"
         )
-        (nested / "chitragupta" / "sync.py").write_text(
+        (nested / "chitragupta" / "cli" / "corpus" / "sync.py").write_text(
             'subprocess.run([python, "-m", "chitragupta.sync"])\n', encoding="utf-8"
         )
 
@@ -138,7 +138,7 @@ class TestThePatternCatchesBothSpellings:
         assert not _INVOCATION.search("sync logs as chitragupta.sync whatever the")
 
     def test_it_ignores_the_file_path(self):
-        assert not _INVOCATION.search("chitragupta/sync.py's parse loop is serial")
+        assert not _INVOCATION.search("chitragupta/cli/corpus/sync.py's parse loop is serial")
 
     def test_it_ignores_the_replacement(self):
         assert not _INVOCATION.search("python -m chitragupta.corpus sync --reparse")

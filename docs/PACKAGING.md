@@ -138,7 +138,7 @@ package-level commands, giving **67 invocable leaf commands**: 7 + 4 +
 (7 + 34) + (10 + 4) + 1. A test pins these counts by walking the live
 parsers, so a verb added without a row here fails the suite.
 
-`chitragupta/sync.py` carries a `__main__` block that looks like a fifth
+`chitragupta/cli/corpus/sync.py` carries a `__main__` block that looks like a fifth
 entry point; it is a **tombstone** that refuses with exit 64 and names
 the current command (`chitragupta corpus sync`). This page deliberately
 does not spell the refused invocation out:
