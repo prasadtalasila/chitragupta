@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=common.css>
+<div class=card><h2>Three ways to give one search bar to all three panes</h2><div class=sub>Same query, "timestep", in each design. The rule that prevents confusion: a result always shows which pane it belongs to, by a name and a colour (Corpus blue, Paper yellow, Agent green).</div>
+<div class=row3>
+
+<div><div class=lab>A · One palette, results grouped by pane (Ctrl K)</div>
+<div class=win style="height:330px"><div class=hdr><b>chitragupta</b><span class=srch>🔍 timestep▏</span><span style="margin-left:auto" class=pill>◐</span></div>
+ <div class=row style="opacity:.45"><div class=pane style="width:25%"><div class=pt>CORPUS</div></div><div class=pane style="flex:1"><div class=pt>PAPER</div></div><div class=pane style="width:30%"><div class=pt>AGENT</div></div></div>
+ <div class=pop><span class="chip on">All</span><span class=chip>Corpus</span><span class=chip>This paper</span><span class=chip>Agent</span>
+  <div class=g>CORPUS · 12 papers</div><div class="r on"><span class="tag tagC">CORPUS</span><b>smith_2023</b> Step-size control for co-sim…</div><div class=r><span class="tag tagC">CORPUS</span><b>lee_2024</b> Timestep mismatch in FMI…</div>
+  <div class=g>THIS PAPER · 7 passages</div><div class=r><span class="tag tagP">PAPER</span>§3 p.3 "…differing <span class=hl>timestep</span>…"</div>
+  <div class=g>AGENT · 2 messages</div><div class=r><span class="tag tagA">AGENT</span>"…<span class=hl>timestep</span> mismatch?"</div></div></div>
+<div class=pro><b>+</b> One familiar pattern, works the same on a phone. Nothing in the panes changes while you type.</div>
+<div class=con><b>−</b> A dialog hides the panes; you see results, not context. Enter must pick a target.</div></div>
+
+<div><div class=lab>B · One bar whose scope follows the focused pane</div>
+<div class=win style="height:330px"><div class=hdr><b>chitragupta</b><span class=srch>🔍 Search this paper…</span><span class="pill" style="background:#7a6200">scope: PAPER</span><span style="margin-left:auto" class=pill>◐</span></div>
+ <div class=row><div class=pane style="width:25%"><div class=pt>CORPUS</div><div class=pb><div class=it><span class=dot></span>smith_2023</div><div class=it><span class=dot></span>lee_2024</div></div></div>
+ <div class="pane focus" style="flex:1"><div class=pt>PAPER · smith_2023</div><div class=pb><div class=bar></div><div>…differing <span class=hl>timestep</span> sizes…</div><div class=bar></div><div class=bar style="width:70%"></div></div></div>
+ <div class=pane style="width:30%"><div class=pt>AGENT</div><div class=pb><div class="msg me">timestep mismatch?</div></div></div></div></div>
+<div class=pro><b>+</b> Simplest bar; placeholder and a scope badge change with the focused pane, which also gets a focus outline.</div>
+<div class=con><b>−</b> The scope depends on focus, which users forget. Searching the Corpus from the Paper pane takes a click first.</div></div>
+
+<div><div class=lab>C · One bar, every pane reacts in place <span class=rec>recommended</span></div>
+<div class=win style="height:330px"><div class=hdr><b>chitragupta</b><span class=srch>🔍 timestep▏</span><span style="margin-left:auto" class=pill>◐</span></div>
+ <div class=row><div class=pane style="width:25%"><div class=pt><span>CORPUS</span><span class=cnt>12</span></div><div class=pb><div class=it><span class=dot></span><span class=hl>smith_2023</span></div><div class=it><span class=dot></span><span class=hl>lee_2024</span></div><div style="color:#777">412 papers, 12 match · Esc clears</div></div></div>
+ <div class=pane style="flex:1"><div class=pt><span>PAPER</span><span>7 matches ▲ ▼ <span class=cnt>7</span></span></div><div class=pb><div class=bar></div><div>…differing <span class=hl>timestep</span> sizes, the coupling…</div><div class=bar></div><div>…a <span class=hl>timestep</span> controller bounds…</div></div></div>
+ <div class=pane style="width:30%"><div class=pt><span>AGENT</span><span class=cnt>2</span></div><div class=pb><div class="msg me"><span class=hl>timestep</span> mismatch?</div><div class="msg ai">…<span class=hl>timestep</span> in smith_2023</div></div></div></div></div>
+<div class=pro><b>+</b> No scope to choose. Each result sits in its own pane, with a count in that pane's header. On phones the counts appear on the tabs: Corpus 12 · Paper 7 · Agent 2.</div>
+<div class=con><b>−</b> Corpus rows are filtered while a query is active, so Esc must restore them. Needs a clear "filtered" cue.</div></div>
+</div></div>

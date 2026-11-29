@@ -1,0 +1,46 @@
+<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box;margin:0}body{font:14px/1.4 system-ui,sans-serif;background:#e9ebee;color:#222;padding:20px;width:1440px}
+.card{background:#fff;border:2px solid #333;border-radius:10px;padding:16px 20px;margin-bottom:22px}h2{font-size:18px;margin-bottom:4px}.sub{color:#555;margin-bottom:12px}
+.win{border:2px solid #333;border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.hdr{height:34px;background:#2b2f36;color:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;flex:none}
+.pill{background:#4a505a;border-radius:6px;padding:2px 8px;font-size:11px}
+.row{display:flex;flex:1;min-height:0}.pane{display:flex;flex-direction:column;border-right:1px solid #999;min-width:0}.pane:last-child{border:0}
+.pt{background:#f1f2f4;border-bottom:1px solid #ccc;padding:6px 10px;font:700 11px system-ui;letter-spacing:.05em}
+.pb{padding:8px 10px;display:flex;flex-direction:column;gap:6px;overflow:hidden;flex:1}
+.it{border-bottom:1px solid #eee;padding:4px 0;font-size:12px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.it .meta{color:#666;font-size:11px}.dot{width:9px;height:9px;border-radius:50%;background:#444;flex:none}
+.bad{background:#fdecea;border:1.5px dashed #c0392b;color:#7b1c12;padding:4px 6px;font-size:11px;border-radius:4px}
+.good{background:#e6f4ea;border:1.5px dashed #2f7d4a;color:#1d5a34;padding:4px 6px;font-size:11px;border-radius:4px}
+.cols{display:flex;gap:24px}.cols>div{flex:1}.lab{font-weight:700;margin:0 0 6px}
+.clip{overflow:hidden;white-space:nowrap}
+.hh{height:44px;background:#2b2f36;color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:8px 8px 0 0;font-size:13px}
+.hh .pill{font-size:12px;padding:3px 10px}
+.ok{color:#5fd38a}.off{color:#ff7b7b}.n{background:#d6283b;color:#fff;border-radius:50%;width:20px;height:20px;font:700 11px/20px system-ui;text-align:center;display:inline-block}
+</style>
+
+<div class=card><h2>3 · Container queries: a component reacts to the width it is given, not to the window</h2>
+<div class=sub>Same 1440px window, same Corpus list. The user drags the handle and the Corpus pane shrinks from 320px to 220px. The window width never changes.</div>
+<div class=cols>
+ <div><div class=lab>Window (viewport) query: layout stays "wide", the row overflows</div>
+  <div class=win style="height:230px"><div class=hdr><b>chitragupta</b></div><div class=row>
+   <div class=pane style="width:220px"><div class=pt>CORPUS (dragged to 220px)</div><div class=pb>
+    <div class="it clip"><span class=dot></span>smith_2023 · Smith et al. · 2023 · parsed · Co-simulation <span class=bad>cut off</span></div>
+    <div class="it clip"><span class=dot></span>lee_2024 · Lee et al. · 2024 · parsed · Control</div><div class=bad>"wide" row rules still apply because the window is 1440px</div></div></div>
+   <div class=pane style="flex:1"><div class=pt>PAPER</div><div class=pb><div class=it>…</div></div></div></div></div></div>
+ <div><div class=lab>Container query: the row switches to "compact" at its own width</div>
+  <div class=win style="height:230px"><div class=hdr><b>chitragupta</b></div><div class=row>
+   <div class=pane style="width:220px"><div class=pt>CORPUS (dragged to 220px)</div><div class=pb>
+    <div class=it><span class=dot></span>smith_2023</div><div class=it><span class=dot></span>lee_2024</div><div class=it><span class=dot></span>gomes_2018</div><div class=good>Under ~300px the row drops authors, year and collection and keeps the citekey and status dot</div></div></div>
+   <div class=pane style="flex:1"><div class=pt>PAPER</div><div class=pb><div class=it>…</div></div></div></div></div></div>
+</div>
+<div class=cols style="margin-top:14px">
+ <div><div class=lab>Corpus pane at 320px or wider</div><div class=win style="width:320px"><div class=pb><div class=it><span class=dot></span><b>smith_2023</b><span class=meta>Smith et al. · 2023 · Co-sim</span></div><div class=it><span class=dot></span><b>lee_2024</b><span class=meta>Lee et al. · 2024 · Control</span></div></div></div></div>
+ <div><div class=lab>Paper toolbar at 640px or wider</div><div class=win style="width:420px"><div class=pb><div style="display:flex;gap:6px"><span class=pill style="background:#ddd;color:#222">§3 Method</span><span class=pill style="background:#ddd;color:#222">p.3</span><span class=pill style="background:#ddd;color:#222">docling · 38 passages</span><span class=pill style="background:#ddd;color:#222">Copy cite</span></div></div></div><div class=lab style="margin-top:8px">… narrower than 640px</div><div class=win style="width:300px"><div class=pb><div style="display:flex;gap:6px"><span class=pill style="background:#ddd;color:#222">§3 · p.3</span><span class=pill style="background:#ddd;color:#222">⋯ menu</span></div></div></div></div>
+ <div style="font-size:13px"><b>Where it applies</b><br>• Components inside resizable panes (Corpus rows, Paper toolbar, Agent message actions): container queries.<br>• The three shell tiers (1200 and 900px): the shell's own width, which equals the window width in a normal tab.<br><br><b>Cost:</b> none at run time; Tailwind 4 has <code>@container</code> built in.</div>
+</div></div>
+
+<div class=card><h2>Top bar with the connection indicator (9) and docs icon (10)</h2><div class=sub>Order: search, connection, contrast, docs. Icon-only items have a tooltip and an accessible name. 44px touch target on narrow screens.</div>
+<div class=hh style="width:1280px"><b>chitragupta</b><span>~/thesis</span><span class=pill>draft: survey-cosim.md ▾</span><span class=pill>agent: Claude Code ▾</span><span class=pill>🔍 Search Ctrl K</span><span style="margin-left:auto" class=pill><span class=ok>●</span> Connected</span><span class=pill>◐</span><span class=pill>📖</span></div>
+<div class=hh style="width:375px;margin-top:12px;gap:6px;padding:0 8px"><span style="font-size:18px">☰</span><b>chitragupta</b><span class=pill>🔍</span><span class=pill><span class=ok>●</span></span><span class=pill>◐</span><span class=pill>📖</span></div>
+<div class=hh style="width:1280px;margin-top:12px"><b>chitragupta</b><span>~/thesis</span><span class=pill>draft ▾</span><span class=pill>agent ▾</span><span class=pill>🔍 Search</span><span style="margin-left:auto;background:#7a2b2b" class=pill><span class=off>●</span> Offline · server stopped · Retry</span><span class=pill>◐</span><span class=pill>📖</span></div>
+<div class=sub style="margin-top:8px">Top: connected. Middle: 375px, dot only (colour plus a text label for screen readers). Bottom: server unreachable; the same state drives the banner in the states wireframe.</div></div>

@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=common.css>
+<style>.doc{padding:10px 14px;font-size:12px}.doc h4{font-size:15px;margin:6px 0}.nav{width:150px;background:#f1f2f4;border-right:1px solid #ccc;padding:8px;font-size:11px}.nav div{padding:3px 0}.nav .on{font-weight:700}
+.sheet{position:absolute;right:0;top:38px;bottom:0;width:62%;background:#fff;border-left:2px solid #333;box-shadow:-6px 0 18px #0004;z-index:4;display:flex;flex-direction:column}</style>
+<div class=card><h2>Three ways to show docs that ship inside the wheel</h2><div class=sub>Today the wheel carries assets, skills and agents but not <code>docs/</code>. The Markdown in docs/ is about 2.4 MB; 21 MB with images. Any of the ideas needs a build step that turns it into static HTML under the app's own path.</div>
+<div class=row3>
+
+<div><div class=lab>1 · Help side sheet inside the app</div>
+<div class=win style="height:330px"><div class=hdr><b>chitragupta</b><span class=pill>🔍</span><span style="margin-left:auto" class=pill>◐</span><span class=pill style="background:#fff;color:#222">📖</span></div>
+ <div class=row style="opacity:.55"><div class=pane style="width:25%"><div class=pt>CORPUS</div></div><div class=pane style="flex:1"><div class=pt>PAPER</div></div><div class=pane style="width:30%"><div class=pt>AGENT</div></div></div>
+ <div class=sheet><div class=pt><span>HELP · Corpus search</span><span>✕</span></div><div class=row><div class=nav><div class=on>Corpus search</div><div>Passages</div><div>Agent</div><div>Allowlist</div><div>CLI parity</div></div><div class=doc><h4>Searching the corpus</h4><div class=bar></div><div class=bar style="margin-top:5px"></div><div class=bar style="width:70%;margin-top:5px"></div></div></div></div></div>
+<div class=pro><b>+</b> Panes stay visible and mounted; the page opened matches the pane you are in (contextual). No navigation, so CSP is untouched.</div>
+<div class=con><b>−</b> We render Markdown inside the SPA (build-time conversion to HTML fragments), so tables and diagrams need handling.</div></div>
+
+<div><div class=lab>2 · Full docs view as a route in the app (#/docs/…)</div>
+<div class=win style="height:330px"><div class=hdr><span style="font-size:15px">←</span><b>chitragupta</b> <span>/ Docs</span><span style="margin-left:auto" class=pill>◐</span><span class=pill style="background:#fff;color:#222">📖</span></div>
+ <div class=row><div class=nav style="width:190px"><div class=on>Getting started</div><div>Corpus search</div><div>Drafts and gates</div><div>Webapp</div><div>CLI reference</div><div>Architecture</div></div><div class=doc style="flex:1"><h4>Corpus search</h4><div class=bar></div><div class=bar style="margin-top:5px"></div><div class=bar style="width:80%;margin-top:5px"></div><div class=bar style="margin-top:12px;height:50px;background:#eee"></div></div></div></div>
+<div class=pro><b>+</b> Room to read long pages; browser back returns to the panes, which stayed mounted so the agent stream kept running.</div>
+<div class=con><b>−</b> Leaves the work view, so contextual help is less immediate. Same Markdown-rendering cost as idea 1.</div></div>
+
+<div><div class=lab>3 · Pre-built docs site served at /docs/, opened in a new tab</div>
+<div class=win style="height:330px"><div class=hdr style="background:#444"><span class=pill>●</span><span class=srch style="min-width:260px;font-size:11px">127.0.0.1:PORT/docs/</span></div>
+ <div class=row><div class=nav style="width:170px"><div class=on>chitragupta</div><div>Corpus</div><div>Draft</div><div>Webapp</div></div><div class=doc style="flex:1"><h4>Material for MkDocs theme</h4><div class=bar></div><div class=bar style="margin-top:5px"></div><div class=bar style="width:60%;margin-top:5px"></div></div></div></div>
+<div class=pro><b>+</b> Reuses the existing mkdocs site with its search, diagrams and layout. Least new code.</div>
+<div class=con><b>−</b> The Material theme normally uses inline scripts and styles, which the strict CSP (#1284) blocks, so the docs would need a separate, looser policy or a custom theme. A second page with its own rules is the very thing #1284 tries to avoid.</div></div>
+</div></div>
