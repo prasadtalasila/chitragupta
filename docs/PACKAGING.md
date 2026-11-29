@@ -224,5 +224,6 @@ Once `chitragupta` is in users' `bin/`, a command name also lives in
 shell scripts, Makefiles, CI configs, cron jobs and muscle memory, where
 `git grep` cannot reach. A verb rename becomes a MAJOR bump with a
 deprecation window, and breaks somebody's setup anyway. The verb
-vocabulary is therefore permanent (`chitragupta/cli/draft/__init__.py`'s docstring
-sets out why `retrieve` rather than `retrieval`).
+vocabulary is therefore permanent (the docstring of
+`chitragupta/cli/draft/__init__.py` sets out why `retrieve` rather than
+`retrieval`).

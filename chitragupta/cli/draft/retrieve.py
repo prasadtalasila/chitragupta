@@ -3,7 +3,7 @@
 `search` ranks documents; `evidence` is an optional lookup inside one
 already worth attention (docs/REJECTION.md says why a mandatory `triage`
 pass was rejected). `search` and `_windows` stay in `retrieval.py`, which
-re-exports `main` from here at its bottom so `draft.py`'s dispatch works.
+re-exports `main` from here.
 A real entrypoint replaced the skills' `python -c` one-liners so the
 output shape, `--log` and `--chars` are documented.
 """

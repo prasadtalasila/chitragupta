@@ -222,9 +222,8 @@ chitragupta/              the package: the public entry points at the top level,
                           enrich, init, doctor, install and figure
   corpus.py, sync.py        shims for `python -m chitragupta.corpus`, whose code is cli/corpus/, and for
                           the removed `chitragupta.sync`, which refuses with exit 64
-  draft.py                  the drafting layer's single entry point, `python -m chitragupta.draft
-                          gate|dossier|retrieve|references|render|...`, twelve verbs (see --help);
-                          same rule, same reasons
+  draft.py                  shim for `python -m chitragupta.draft gate|dossier|retrieve|references|
+                          render|...`, twelve verbs (see --help), whose code is cli/draft/
   review.py, enrich.py, figure.py  shims for `python -m chitragupta.review|enrich|figure`, whose code
                           is core/review/, core/corpus/enrich/ and core/figure/
   init.py, doctor.py, install.py  shims for the package-level commands, whose code is
@@ -241,6 +240,10 @@ chitragupta/              the package: the public entry points at the top level,
                           --remove-stale opts into deleting stale ledger rows (default: report only,
                           see docs/ZOTERO.md)
       ledger.py                 the read-only `ledger` verb; no __main__ block, like sync.py
+    draft/                    the drafting layer's single entry point; one module per verb with its own
+                          parser (dossier, retrieve, render, spec, unit, registry, diff), plus the
+                          private _registry_index.py and _retrieve_passages.py helpers; the other
+                          verbs' parsers still sit in core/draft/ (#1280)
   core/                     every module behind the entry points, grouped by layer; the ones more
                           than one layer reads sit here directly
     config.py                 every setting, as config.NAME; env var overrides
