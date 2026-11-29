@@ -33,9 +33,22 @@ LEGACY_CLI = frozenset(
     }
 )
 
-SHIMS = frozenset({"chitragupta/enrich.py", "chitragupta/figure.py", "chitragupta/review.py"})
+SHIMS = frozenset(
+    {
+        "chitragupta/doctor.py",
+        "chitragupta/enrich.py",
+        "chitragupta/figure.py",
+        "chitragupta/init.py",
+        "chitragupta/install.py",
+        "chitragupta/review.py",
+    }
+)
 
-SHIM_TARGETS = {}
+SHIM_TARGETS = {
+    "chitragupta/doctor.py": "chitragupta.core.doctor",
+    "chitragupta/init.py": "chitragupta.core.init",
+    "chitragupta/install.py": "chitragupta.core.install",
+}
 
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
@@ -226,6 +239,8 @@ ALLOWLIST = {
             "tests/core/review/test_review_quotation.py",
             "tests/core/review/test_review_synthesis.py",
             "tests/core/review/test_review_uncited.py",
+            "tests/core/test_ledger_tables.py",
+            "tests/core/test_page.py",
         }
     ),
 }
@@ -473,6 +488,8 @@ def test_the_scan_reaches_the_source_tree():
     assert "chitragupta/figure.py" in scanned
     assert "chitragupta/review.py" in scanned
     assert "chitragupta/enrich.py" in scanned
+    assert "chitragupta/doctor.py" in scanned
+    assert "chitragupta/core/init.py" in scanned
     assert "tests/core/corpus/test_ledger.py" in scanned
     assert "tests/cli/corpus/test_sync.py" in scanned
     assert "tests/core/review/test_review.py" in scanned

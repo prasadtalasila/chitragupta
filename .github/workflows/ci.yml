@@ -146,7 +146,7 @@ jobs:
         run: |
           py=python3
           command -v "$py" >/dev/null 2>&1 || py=python
-          "$py" -c "import sys; from pathlib import Path; from chitragupta import hook_launchers; faults = hook_launchers.faults(Path('.claude/settings.json')); print('\n'.join('::error::' + f for f in faults)); sys.exit(1 if faults else 0)"
+          "$py" -c "import sys; from pathlib import Path; from chitragupta.core import hook_launchers; faults = hook_launchers.faults(Path('.claude/settings.json')); print('\n'.join('::error::' + f for f in faults)); sys.exit(1 if faults else 0)"
 
   lint:
     runs-on: ubuntu-26.04

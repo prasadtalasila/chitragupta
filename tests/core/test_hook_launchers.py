@@ -206,8 +206,7 @@ class TestProjectRoot:
         bare = tmp_path / "bare"
         bare.mkdir()
         monkeypatch.chdir(bare)
-        expected = Path(hook_launchers.__file__).resolve().parent.parent
-        assert hook_launchers._project_root() == expected
+        assert hook_launchers._project_root() == REPO_ROOT
 
 
 class TestImportFaultDirectly:

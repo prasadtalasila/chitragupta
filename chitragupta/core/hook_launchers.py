@@ -18,6 +18,7 @@ import json
 import shutil
 from pathlib import Path
 
+import chitragupta
 from chitragupta.core import import_probe, programs
 
 
@@ -30,7 +31,7 @@ def _project_root() -> Path:
     for candidate in (Path.cwd().resolve(), *Path.cwd().resolve().parents):
         if (candidate / "config.toml").is_file():
             return candidate
-    return Path(__file__).resolve().parent.parent
+    return Path(chitragupta.__file__).resolve().parent.parent
 
 
 SETTINGS = _project_root() / ".claude" / "settings.json"

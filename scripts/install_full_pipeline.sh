@@ -677,7 +677,7 @@ report_launcher_faults() {
     local probe='import sys
 from pathlib import Path
 
-from chitragupta import hook_launchers
+from chitragupta.core import hook_launchers
 
 sys.stdout.write("\n".join(hook_launchers.faults(Path(sys.argv[1]))))'
     if ! faults="$(cd "$REPO_ROOT" \

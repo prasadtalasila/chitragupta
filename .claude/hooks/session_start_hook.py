@@ -73,7 +73,7 @@ REPO = Path(__file__).resolve().parent.parent.parent
 # The hook's *children* are the other half, and `safe_path` decides those.
 sys.path.append(str(REPO))
 try:
-    from chitragupta.core import launcher_configs
+    from chitragupta import launcher_configs
 except ModuleNotFoundError as exc:
     # Narrowed to the one case #891 gap 2 names: `chitragupta` itself --
     # not `launcher_configs` or one of its own dependencies --

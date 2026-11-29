@@ -20,11 +20,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+import chitragupta
 from chitragupta.core import programs
 from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
-PACKAGE_ROOT = Path(__file__).resolve().parent
+PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 # Not imported from chitragupta.config, as in init.py: config raises
 # without a config.toml.
 SOURCE_ROOT = PACKAGE_ROOT.parent

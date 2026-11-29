@@ -18,13 +18,14 @@ import shutil
 import sys
 from pathlib import Path
 
+import chitragupta
 from chitragupta.core.developer_skills import developer_skills, is_developer_only
 from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
 # Not imported from chitragupta.config: it raises without a `config.toml`,
 # which is exactly the state `init` exists to fix.
-PACKAGE_ROOT = Path(__file__).resolve().parent
+PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 SOURCE_ROOT = PACKAGE_ROOT.parent
 
 # Copied verbatim, and each needed: skills cite AGENTS.md, .claude/
