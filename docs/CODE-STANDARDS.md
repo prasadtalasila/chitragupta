@@ -522,7 +522,8 @@ The detectors that extend the enforced half, each at a binary bar.
    - a CLI module imports `fastapi`, `starlette` or `uvicorn`, or imports
      `chitragupta.webapp` outside a function body;
    - a webapp module imports the CLI;
-   - a shim imports anything but the CLI or does more than delegate;
+   - a shim imports anything but the CLI and the one `core/` module
+     `SHIM_TARGETS` lists for it, or does more than delegate;
    - a test imports a layer its directory does not allow.
 
    It also runs `chitragupta --help` in a subprocess and fails if that
@@ -537,7 +538,9 @@ The detectors that extend the enforced half, each at a binary bar.
    `tests/core/` while it still drives its subject through a CLI module
    is listed under `"tests/core imports cli"` in the PR that moves it,
    and leaves it when #1280 splits that subject. The allowlist is empty
-   when epic #1278 closes.
+   when epic #1278 closes. So is `SHIM_TARGETS`: like the allowlist it
+   only shrinks, a test fails if it names a target outside `core/`, and
+   #1279 or #1280 points each shim it lists at `cli/` instead.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is

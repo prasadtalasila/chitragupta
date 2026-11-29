@@ -35,6 +35,8 @@ LEGACY_CLI = frozenset(
 
 SHIMS = frozenset({"chitragupta/enrich.py", "chitragupta/figure.py", "chitragupta/review.py"})
 
+SHIM_TARGETS = {}
+
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
     "cli": ("webapp",),
@@ -256,6 +258,10 @@ def target_layer(name):
     return "core"
 
 
+def misplaced_shim_targets(targets):
+    return sorted(shim for shim, target in targets.items() if target_layer(target) != "core")
+
+
 def file_layer(path):
     if path in SHIMS:
         return "shim"
@@ -386,8 +392,14 @@ def violations(source, path):
     elif layer == "webapp":
         rules = {"webapp imports the cli layer": "cli" in layers}
     elif layer == "shim":
+        target = SHIM_TARGETS.get(path)
+        outside = {
+            name
+            for name in names
+            if target_layer(name) != "cli" and not (target and _within(name, target))
+        }
         rules = {
-            "shim imports outside the cli layer": bool(layers - {"cli"}),
+            "shim imports outside the cli layer": bool(outside),
             "shim does more than delegate": not _delegates_only(tree),
         }
     else:
@@ -678,6 +690,64 @@ def test_a_shim_forwarding_a_constant_keyword_only_delegates(as_shim):
     ):
         source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
         assert as_shim(source) == set(), body
+
+
+@pytest.fixture
+def with_target(monkeypatch, as_shim):
+    monkeypatch.setattr(sys.modules[__name__], "SHIM_TARGETS", {SHIM: "chitragupta.core.doctor"})
+    return as_shim
+
+
+def test_a_shim_importing_its_listed_core_target_only_delegates(with_target):
+    for source in (
+        "from chitragupta.core.doctor import main\n",
+        "from chitragupta.core.doctor import main\n"
+        "if __name__ == '__main__':\n    raise SystemExit(main())\n",
+        "import chitragupta.core.doctor\n",
+    ):
+        assert with_target('"""Shim."""\n' + source) == set(), source
+
+
+def test_a_shim_importing_a_core_module_that_is_not_its_target_is_a_violation(with_target):
+    for source in (
+        "from chitragupta.core.install import main\n",
+        "from chitragupta.core.doctor import main\nfrom chitragupta import ledger\n",
+        "from chitragupta.core.doctor_extra import main\n",
+        "from chitragupta.core import doctor\n",
+    ):
+        assert with_target('"""Shim."""\n' + source) == {"shim imports outside the cli layer"}, (
+            source
+        )
+
+
+def test_a_listed_target_does_not_reach_another_shim(as_shim, monkeypatch):
+    monkeypatch.setattr(
+        sys.modules[__name__], "SHIM_TARGETS", {"chitragupta/init.py": "chitragupta.core.doctor"}
+    )
+    assert as_shim('"""Shim."""\nfrom chitragupta.core.doctor import main\n') == {
+        "shim imports outside the cli layer"
+    }
+
+
+def test_no_shim_target_is_outside_core():
+    assert misplaced_shim_targets(SHIM_TARGETS) == []
+    assert set(SHIM_TARGETS) <= SHIMS
+
+
+def test_a_shim_target_in_the_cli_layer_is_reported():
+    planted = {
+        "chitragupta/doctor.py": "chitragupta.core.review.__main__",
+        "chitragupta/init.py": "chitragupta.cli.init",
+        "chitragupta/install.py": "chitragupta.draft",
+        "chitragupta/x.py": "chitragupta.webapp.x",
+        "chitragupta/y.py": "chitragupta.core.y",
+    }
+    assert misplaced_shim_targets(planted) == [
+        "chitragupta/doctor.py",
+        "chitragupta/init.py",
+        "chitragupta/install.py",
+        "chitragupta/x.py",
+    ]
 
 
 def test_a_shim_that_only_delegates_is_not_a_violation(as_shim):
