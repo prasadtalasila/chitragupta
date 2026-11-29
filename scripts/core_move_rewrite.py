@@ -130,6 +130,8 @@ class _PythonPass:
             quiet = new is None
         if quiet:
             self.protected.append((start, end))
+        else:
+            self.protect_after_dash_m(node.value, start, end)
         if not new:
             return
         segment = self.text[start:end]
@@ -138,6 +140,16 @@ class _PythonPass:
             self.protected.append((start, end))
             return
         self.splice(start, end, segment.replace(node.value, new, 1), "string")
+
+    def protect_after_dash_m(self, value, start, end):
+        segment = self.text[start:end]
+        for match in DOTTED.finditer(value):
+            if not AFTER_DASH_M.search(value[max(0, match.start() - 8) : match.start()]):
+                continue
+            at = -1
+            for _ in range(value[: match.start()].count(match.group(0)) + 1):
+                at = segment.find(match.group(0), at + 1)
+            self.protected.append((start + at, start + at + len(match.group(0))))
 
     def decide(self, node):
         site = f"{self.path}:{node.lineno}"

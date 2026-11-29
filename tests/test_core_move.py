@@ -122,6 +122,14 @@ class TestStrings:
         assert result.text == source
         assert result.refused == []
 
+    def test_a_module_after_dash_m_in_a_split_literal_is_kept(self):
+        source = (
+            'X = (\n    "run `python -m "\n    "chitragupta.alpha x`, see chitragupta.alpha"\n)\n'
+        )
+        assert _py(source).text == source.replace(
+            "see chitragupta.alpha", "see chitragupta.core.alpha"
+        )
+
     def test_an_undecided_public_entry_point_is_refused(self):
         result = _py('\nNAME = "chitragupta.figure"\n', path="m.py")
         assert result.text == '\nNAME = "chitragupta.figure"\n'
