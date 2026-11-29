@@ -127,6 +127,8 @@ EXCLUDE_TOP_LEVEL = {
     # repository holds itself to, not to run the pipeline a release ships.
     "package.json",
     "package-lock.json",
+    # Only the compiled front end ships (assets/webapp/app/), never its source.
+    "frontend",
 }
 
 # Ships as an empty placeholder directory instead of its tracked contents

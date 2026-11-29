@@ -1820,6 +1820,7 @@ One install path for both a bare machine and the Docker image. Takes
 | `actionlint` | Installs the pinned workflow linter alone, without the venv `dev-deps` also builds |
 | `vale` | Installs Vale alone, without the rest of `os-deps` |
 | `stix-two` | Installs the pinned STIX Two font alone, for a host whose TeX Live and Noto fonts came from somewhere else |
+| `frontend-deps` | Installs Node at the major version `frontend/.nvmrc` names, pinned and checksum-verified, then runs `npm ci --ignore-scripts` for the root manifest and for `frontend/`. For building and testing `frontend/` and for `scripts/check_local.sh`. Never part of `dev-deps`. `NODE_PREFIX` (default `/usr/local`) chooses where Node lands |
 | `all` | `os-deps` + `python-deps`. **Does not include `dev-deps`** |
 
 ```bash
@@ -1828,6 +1829,7 @@ bash scripts/install_full_pipeline.sh              # = python-deps
 # bash scripts/install_full_pipeline.sh os-deps
 # bash scripts/install_full_pipeline.sh dev-deps
 # bash scripts/install_full_pipeline.sh os-deps python-deps dev-deps
+# bash scripts/install_full_pipeline.sh frontend-deps
 
 # SKIP_VENV=1 installs into the active environment instead of creating
 # .venv-full/ -- what docker/Dockerfile uses for its own /opt/venv.

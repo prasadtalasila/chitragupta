@@ -134,6 +134,14 @@ class TestTrackedFiles:
         paths = release.tracked_files()
         assert "sonar-project.properties" not in paths
 
+    def test_excludes_the_frontend_source(self, repo):
+        (repo / "frontend" / "src").mkdir(parents=True)
+        (repo / "frontend" / "src" / "main.ts").write_text("export {};")
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "frontend"], cwd=repo, check=True)
+        paths = release.tracked_files()
+        assert not any(p.startswith("frontend/") for p in paths)
+
     def test_excludes_codecov_yml(self, repo):
         paths = release.tracked_files()
         assert "codecov.yml" not in paths

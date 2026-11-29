@@ -70,7 +70,8 @@ const ROOTS = ["assets/webapp"];
 // `vendor/` ships a third-party library (cytoscape.min.js), not code this
 // project wrote -- same reasoning `bench/` gets for staying out of the
 // Python scan, see CODE-STANDARDS.md.
-const EXCLUDED_DIRS = new Set(["vendor"]);
+// `app/` is frontend/'s gitignored build output; ESLint holds its source to C1/C2.
+const EXCLUDED_DIRS = new Set(["vendor", "app"]);
 
 const REGISTER_PATH = path.join(REPO_ROOT, "code-standards-register.toml");
 
