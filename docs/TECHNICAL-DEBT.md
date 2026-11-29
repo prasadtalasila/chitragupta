@@ -177,23 +177,23 @@ deletes its entry, in the PR that pays it.
 
 ### Size held exactly at the limit
 
-- **R16.** **Fourteen functions at exactly 25 statements**, so the next edit to
+- **R16.** **Fifteen functions at exactly 25 statements**, so the next edit to
   any of them must split it first. They are `cli/corpus/sync.py::run`,
-  `sync_pool.py::_drain_pool`, `core/draft/render_output/__init__.py::render`,
-  `core/draft/passages.py::source_passages`, `seed_topics.py::report`,
+  `cli/figure/look.py::_look_in_draft`, `core/corpus/discover/_render.py::render_topic`,
+  `core/corpus/enrich/docling_parse.py::parse_corpus`,
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,
-  `core/corpus/enrich/docling_parse.py::parse_corpus`, `core/corpus/discover/_render.py::render_topic`,
-  `cli/figure/__init__.py::_look_in_draft`, `core/corpus/pdf_text/_converter.py::_docling_converter`,
-  `core/review/verbatim_check/__init__.py::build_parser`,
-  `core/review/figure_layout/_report.py::_figure_lines`,
-  `core/draft/_markdown_inert.py::_Container._item` and
-  `scripts/check_version_bump.py::main`. A further 82 sit at 20 to 24.
-- **R17.** **Six modules at exactly 250 code lines:**
-  `core/draft/unit/__init__.py`, `sync_residue.py`,
-  `core/review/verbatim_check/__init__.py`, `core/draft/render_output/_pandoc.py`,
-  `cli/figure/__init__.py` and `core/draft/dossier/_outline.py`. Another 77 are
-  between 200 and 249. The cost is already visible: R14's
-  scattered code, and `tests/conftest.py`'s table, which exists to dodge C1.
+  `core/corpus/pdf_text/_converter.py::_docling_converter`, `seed_topics.py::report`,
+  `sync_pool.py::_drain_pool`, `core/draft/_markdown_inert.py::_Container._item`,
+  `core/draft/dossier/_status.py::_cmd_status`, `core/draft/dossier/_versions.py::take`,
+  `core/draft/passages.py::source_passages`,
+  `core/draft/render_output/_pandoc.py::_pandoc_command`,
+  `core/review/verbatim_check/__init__.py::build_parser` and
+  `scripts/check_version_bump.py::main`. A further 92 sit at 20 to 24.
+- **R17.** **No module is at exactly 250 code lines now, but 35 sit between
+  200 and 249,** the largest `scripts/generate_unicode_sty.py` (248),
+  `merge_pr.py` (245), `check_version_bump.py` (244) and `code_standards.py`
+  (243). The cost is already visible: R14's scattered code, and
+  `tests/conftest.py`'s table, which exists to dodge C1.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
   path:** 247 code lines, `render` at 25 statements and 10 parameters, and 50
   private names imported from its own siblings. *Refactor:* a
@@ -203,9 +203,10 @@ deletes its entry, in the PR that pays it.
   into 240 code lines:** `status` (23), `_cmd_status` (23) and
   `_print_status_drift` (24). *Refactor:* split computing the status
   from printing it.
-- **R20.** **`cli/figure/__init__.py` is at 250 code lines with
-  `_look_in_draft` (25) and `_look` (23).** *Refactor:* move the `look`
-  command into `core/figure/_look.py`, beside its model.
+- **R20.** **`cli/figure/look.py` holds `_look_in_draft` (25) and `_look` (23)**
+  in 82 code lines, after #1279 split `figure` into one module per verb.
+  *Refactor:* move the `look` command's logic into `core/figure/_look.py`,
+  beside its model.
 
 ### Signatures that thread state
 

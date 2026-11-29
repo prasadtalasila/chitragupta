@@ -9,6 +9,7 @@ from chitragupta.core.draft import render_output
 from chitragupta.core.figure import _look_draft
 from chitragupta.core.figure._look import Look, lines
 from chitragupta.cli.draft import render as _cli
+from chitragupta.cli.figure import main as figure_main
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from tests.conftest import content_draft, lualatex_available, pandoc_available, tikz_available
 from tests.core.figure.test_figure_look import needs_poppler, png_bytes
@@ -328,7 +329,7 @@ def test_a_real_render_into_output_dir_leaves_rendered_alone(isolated_config, ca
 class TestLookDraftCli:
     @pytest.fixture
     def figure_cli(self, draft, monkeypatch):
-        from chitragupta.cli import figure as cli
+        from chitragupta.cli.figure import look as cli
 
         monkeypatch.setattr(cli, "_require", lambda binary: None)
         monkeypatch.setattr(cli, "_require_tikz", lambda: None)
@@ -336,7 +337,7 @@ class TestLookDraftCli:
         return cli
 
     def run(self, cli, figure, draft) -> int:
-        return cli.main(["look", str(figure), "--draft", str(draft)])
+        return figure_main(["look", str(figure), "--draft", str(draft)])
 
     def test_it_prints_the_render_the_look_and_the_page(
         self, figure_cli, draft, monkeypatch, capsys
@@ -372,7 +373,7 @@ class TestLookDraftCli:
         seen = []
         monkeypatch.setattr(figure_cli, "_rendered", lambda args: seen.append(args))
         argv = ["look", str(flow), "--draft", str(draft), "--output-dir", str(out)]
-        assert figure_cli.main(argv) == 0
+        assert figure_main(argv) == 0
         assert seen[0].output_dir == str(out)
         expected = lines(fake_look(flow, out / "figures"), flow)
         assert capsys.readouterr().out.splitlines() == expected
@@ -385,7 +386,7 @@ class TestLookDraftCli:
             figure_cli, "refresh", lambda d, p, o: asked.append(o) or _look_draft.Refresh()
         )
         flow = draft.parent / "figures" / "flow.tex"
-        figure_cli.main(["look", str(flow), "--draft", str(draft), "--output-dir", str(out)])
+        figure_main(["look", str(flow), "--draft", str(draft), "--output-dir", str(out)])
         assert asked == [out]
 
     def test_a_draft_that_does_not_render_still_writes_the_look(
@@ -431,7 +432,7 @@ class TestLookDraftCli:
         assert (len(out) == 2) == (fields["look"] is None)
 
     def test_no_pandoc_exits_two(self, draft, monkeypatch, capsys):
-        from chitragupta.cli import figure as cli
+        from chitragupta.cli.figure import look as cli
 
         def missing(binary):
             if binary == "pandoc":
@@ -440,5 +441,5 @@ class TestLookDraftCli:
         monkeypatch.setattr(cli, "_require", missing)
         monkeypatch.setattr(cli, "_require_tikz", lambda: None)
         flow = draft.parent / "figures" / "flow.tex"
-        assert cli.main(["look", str(flow), "--draft", str(draft)]) == 2
+        assert figure_main(["look", str(flow), "--draft", str(draft)]) == 2
         assert "pandoc not found" in capsys.readouterr().err

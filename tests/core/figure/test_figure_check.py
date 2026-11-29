@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.cli import figure as cli
+from chitragupta.cli.figure import check as check_cli
 from chitragupta.core.figure import _advisory, _check, _check_report, _connector_check, _house
 from chitragupta.core import page
 from chitragupta.core.figure._focal import cgkey_nodes
@@ -596,7 +597,7 @@ class TestCli:
         def _missing(binary):
             raise MissingBinary(f"'{binary}' is not on PATH.")
 
-        monkeypatch.setattr(cli, "_require", _missing)
+        monkeypatch.setattr(check_cli, "_require", _missing)
 
         assert cli.main(["check", str(path)]) == 2
         captured = capsys.readouterr()
@@ -666,9 +667,9 @@ class TestPage:
             figure = _measured(width=445.0)
             return _check.apply(path, width_pt, figure, ONE_PICTURE, layout, ONE_TWIN, height_pt)
 
-        monkeypatch.setattr(cli, "_require", lambda binary: None)
-        monkeypatch.setattr(cli, "_require_tikz", lambda: None)
-        monkeypatch.setattr(cli, "check", _check_stub)
+        monkeypatch.setattr(check_cli, "_require", lambda binary: None)
+        monkeypatch.setattr(check_cli, "_require_tikz", lambda: None)
+        monkeypatch.setattr(check_cli, "check", _check_stub)
         return calls
 
     @staticmethod
