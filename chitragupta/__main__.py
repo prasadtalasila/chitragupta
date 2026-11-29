@@ -41,6 +41,7 @@ import sys
 from chitragupta.command_help import HELP, verbs
 from chitragupta.help_format import dispatcher_parser
 from chitragupta.core.progname import prog_for
+from chitragupta.core.version import installed_version
 
 # Imported lazily by name, as cli/corpus/__init__.py does: `draft gate`
 # must run on a bare interpreter and never pay for `enrich`'s optional
@@ -64,7 +65,7 @@ COMMANDS = {
         "doctor": "chitragupta.core.doctor",
         "install": "chitragupta.core.install",
         "figure": "chitragupta.cli.figure",
-        "webapp": "chitragupta.webapp.__main__",
+        "webapp": "chitragupta.cli.webapp",
     }.items()
 }
 
@@ -77,18 +78,6 @@ DESCRIPTION = (
     "Turn a curated bibliography into grounded drafts, "
     "with every citekey verified against a real parse."
 )
-
-
-def _version() -> str:
-    """The installed distribution's version, via `importlib.metadata`
-    (an install has no `pyproject.toml`); "unknown" rather than raising.
-    """
-    try:
-        from importlib.metadata import PackageNotFoundError, version
-
-        return version("chitragupta-cli")
-    except (ImportError, PackageNotFoundError):
-        return "unknown"
 
 
 def tree_rows() -> list[tuple[str, str]]:
@@ -115,7 +104,10 @@ def build_parser() -> argparse.ArgumentParser:
         hint=f"Run '{prog} COMMAND --help' for a command's commands and flags.",
     )
     parser.add_argument(
-        "--version", action="version", version=_version(), help="Show the version and exit."
+        "--version",
+        action="version",
+        version=installed_version(),
+        help="Show the version and exit.",
     )
     return parser
 

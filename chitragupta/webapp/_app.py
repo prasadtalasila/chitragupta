@@ -9,13 +9,12 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from chitragupta.core import config
+from chitragupta.core.version import installed_version
 from chitragupta.webapp._middleware import GuardMiddleware
 
 
 def status_payload() -> dict[str, str]:
-    from chitragupta.__main__ import _version
-
-    return {"project": config.PROJECT_ROOT.name, "version": _version()}
+    return {"project": config.PROJECT_ROOT.name, "version": installed_version()}
 
 
 def build_app(*, port: int, token: str, static_dir) -> GuardMiddleware:
