@@ -9,7 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Collection
 
-from chitragupta.citekey_safety import citekey_problem
+from chitragupta.core.citekey_safety import citekey_problem
 
 # Never parsed entries, so counting them would false-alarm a good file.
 _NON_ENTRY_TYPES = {"comment", "string", "preamble"}

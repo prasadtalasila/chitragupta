@@ -7,7 +7,7 @@ only downgrades: no finding is dropped.
 
 import re
 
-from chitragupta.overlap_skipgram import STOPWORDS
+from chitragupta.core.overlap_skipgram import STOPWORDS
 
 _WORD = re.compile(r"[^\W\d_][\w'-]*")
 _SENTENCE_BREAK = re.compile(r"[.!?:]\s+$")

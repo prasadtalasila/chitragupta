@@ -398,7 +398,7 @@ inversion is the probe pattern.
 | Be consistent | Review, and the highest-value one in this list. A second way of doing something already done is the most common finding here |
 | Use explanatory variables | Review |
 | Encapsulate boundary conditions | Already here, as a whole module: `chitragupta/core/draft/passages.py` is the single place that decides which span of a source may be shown, so no caller re-derives it |
-| Prefer dedicated value objects to primitive types | **Already here where it helps**: records such as `Passage`, `SearchResult` and `Reference` are dataclasses. The exception is deliberate: a citekey is a bare `str`, because it is also a filename stem and a ledger key; the invariant is enforced by one shared validator (`chitragupta/citekey_safety.py`, re-exported as `bib_reader.citekey_problem()`) and by one path builder, `citekey_safety.citekey_path()`, which every per-citekey file name goes through (`tests/test_citekey_path.py` fails on any other join), rather than by a wrapper type |
+| Prefer dedicated value objects to primitive types | **Already here where it helps**: records such as `Passage`, `SearchResult` and `Reference` are dataclasses. The exception is deliberate: a citekey is a bare `str`, because it is also a filename stem and a ledger key; the invariant is enforced by one shared validator (`chitragupta/core/citekey_safety.py`, re-exported as `bib_reader.citekey_problem()`) and by one path builder, `citekey_safety.citekey_path()`, which every per-citekey file name goes through (`tests/core/test_citekey_path.py` fails on any other join), rather than by a wrapper type |
 | Avoid logical dependency | Review |
 | Avoid negative conditionals | Review |
 
@@ -522,7 +522,8 @@ The detectors that extend the enforced half, each at a binary bar.
    - a CLI module imports `fastapi`, `starlette` or `uvicorn`, or imports
      `chitragupta.webapp` outside a function body;
    - a webapp module imports the CLI;
-   - a shim imports anything but the CLI or does more than delegate;
+   - a shim imports anything but the CLI and the one `core/` module
+     `SHIM_TARGETS` lists for it, or does more than delegate;
    - a test imports a layer its directory does not allow.
 
    It also runs `chitragupta --help` in a subprocess and fails if that
@@ -537,7 +538,9 @@ The detectors that extend the enforced half, each at a binary bar.
    `tests/core/` while it still drives its subject through a CLI module
    is listed under `"tests/core imports cli"` in the PR that moves it,
    and leaves it when #1280 splits that subject. The allowlist is empty
-   when epic #1278 closes.
+   when epic #1278 closes. So is `SHIM_TARGETS`: like the allowlist it
+   only shrinks, a test fails if it names a target outside `core/`, and
+   #1279 or #1280 points each shim it lists at `cli/` instead.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is

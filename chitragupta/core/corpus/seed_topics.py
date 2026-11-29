@@ -17,7 +17,7 @@ import tomllib
 from pathlib import Path
 
 from chitragupta import config
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
 DESCRIPTION = "Show which corpus papers each hand-authored seed topic matched."

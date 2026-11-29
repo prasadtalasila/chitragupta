@@ -3,7 +3,7 @@
 # poetry-core is the build backend only (docs/PACKAGING.md).
 [project]
 name = "chitragupta-cli"
-version = "7.3.8"
+version = "7.3.9"
 description = "Bib-sync, citation-gate, and genre-writing pipeline for a research corpus."
 authors = [{ name = "Prasad Talasila" }]
 license = { text = "MIT" }
@@ -80,7 +80,7 @@ packages = [{ include = "chitragupta" }]
 include = [
     { path = "assets", format = ["sdist", "wheel"] },
     # Listed entry by entry so developer-only skills (#1188) stay out;
-    # tests/test_developer_skills.py names any missing entry.
+    # tests/core/test_developer_skills.py names any missing entry.
     { path = ".claude/agents", format = ["sdist", "wheel"] },
     { path = ".claude/hooks", format = ["sdist", "wheel"] },
     { path = ".claude/settings.json", format = ["sdist", "wheel"] },

@@ -115,6 +115,9 @@ one figure file rather than a draft, so it is not a `draft` verb
 ([figure-checks/README.md](figure-checks/README.md)). Its code lives in
 `chitragupta/core/figure/`; `chitragupta/figure.py` is a shim that only
 delegates to it, so `python -m chitragupta.figure` keeps working.
+`init`, `doctor` and `install` live in `chitragupta/core/` the same way,
+behind the shims `chitragupta/init.py`, `doctor.py` and `install.py`, and
+the modules more than one layer reads sit beside them there.
 
 ## 📚 Layer 1: the corpus layer
 
@@ -314,7 +317,7 @@ lists what it does and does not protect.
 | Ledger, BM25 retrieval, gate, references, `md` render | stdlib only |
 | Prose conformance (`draft style`) | stdlib, plus `vale` on PATH |
 | Docling, embeddings, BERTopic, `review support`'s model, `verbatim scan`'s embedding tier | venv, `enrich` group |
-| `tex`/`pdf` render | `pandoc`, LuaLaTeX, `latexmk` and the fonts in `chitragupta/pdf_fonts.py` |
+| `tex`/`pdf` render | `pandoc`, LuaLaTeX, `latexmk` and the fonts in `chitragupta/core/pdf_fonts.py` |
 | `draft diff --format pdf` | `latexdiff` and `bibtexu`, plus the above |
 
 ## 🐍 Which interpreter, and why
@@ -350,7 +353,7 @@ modules sit in `chitragupta/core/draft/` behind `chitragupta/draft.py`
 and carry no `__main__` block either. The one module that refuses instead is
 `chitragupta/sync.py`, because it is the spelling that sits in a
 crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.
-`tests/cli/review/test_review_entrypoint.py`, `tests/test_draft_entrypoint.py`,
+`tests/cli/review/test_review_entrypoint.py`, `tests/cli/draft/test_draft_entrypoint.py`,
 `tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
 pin the rule in code and prose.
 

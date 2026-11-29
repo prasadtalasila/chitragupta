@@ -55,7 +55,7 @@ from chitragupta.core.corpus import ledger  # noqa: E402
 from chitragupta.core.draft import dossier  # noqa: E402
 from chitragupta.core.draft import retrieval, retrieval_cache, retrieval_spelling  # noqa: E402
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows  # noqa: E402
-from chitragupta.ledger_citable import PARSED  # noqa: E402
+from chitragupta.core.ledger_citable import PARSED  # noqa: E402
 from bench_retrieval_compare import recall_at_k, with_field_weights  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402
 

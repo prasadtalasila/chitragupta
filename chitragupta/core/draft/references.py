@@ -25,11 +25,11 @@ from pathlib import Path
 from chitragupta.core.draft import citation_gate
 from chitragupta import config
 from chitragupta.core.corpus import ledger
-from chitragupta.reference_entries import entries
+from chitragupta.core.reference_entries import entries
 from chitragupta.core.draft.references_renumber import renumber
-from chitragupta.references_section import section_end, section_start
+from chitragupta.core.references_section import section_end, section_start
 from chitragupta.help_format import ClickParser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 
 def used_citekeys(text: str, *, latex: bool = False) -> list[str]:

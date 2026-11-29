@@ -17,7 +17,7 @@ Needs the "enrich" extra (`bash scripts/install_full_pipeline.sh
 python-deps`), since it drives the real Docling stack.
 
 `bench_drift.py` and `bench_overlap.py` are the exceptions: they measure
-`chitragupta.core.draft.dossier` and `chitragupta.overlap_index`/`chitragupta/core/review/verbatim_check.py`, all
+`chitragupta.core.draft.dossier` and `chitragupta.core.overlap_index`/`chitragupta/core/review/verbatim_check.py`, all
 stdlib-only, so both run under bare `python` with no corpus built and no
 GPU. `bench_drift.py` generates its own throwaway corpus and never
 touches `content/`; `bench_overlap.py` reads this host's real

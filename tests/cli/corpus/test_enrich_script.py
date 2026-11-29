@@ -625,7 +625,7 @@ class TestLogging:
 
 class TestPipelineLock:
     def test_a_concurrent_run_is_refused_with_its_own_exit_code(self, monkeypatch, capsys):
-        from chitragupta import runlock
+        from chitragupta.core import runlock
 
         def refuse():
             raise runlock.AlreadyRunning("another sync or pipeline run is already running")

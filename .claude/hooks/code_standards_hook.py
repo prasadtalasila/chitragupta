@@ -33,7 +33,7 @@ scan there rather than here, and that module's docstring says why
 `scripts/` rather than `chitragupta/`.
 
 **Inert, not broken, in a scaffolded project -- and never trusting.**
-`chitragupta/init.py`'s `COPY_VERBATIM` begins `".claude"`, so this hook
+`chitragupta/core/init.py`'s `COPY_VERBATIM` begins `".claude"`, so this hook
 and its settings entry are copied into every `chitragupta init`
 directory -- which deliberately has no `chitragupta/`, `scripts/` or
 `tests/` tree (docs/PACKAGING.md). So a `scripts/code_standards.py`

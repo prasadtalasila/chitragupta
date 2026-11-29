@@ -9,7 +9,7 @@ accent reached via a figure-defined style is not seen (a documented limit).
 
 import re
 
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.review.figure_layout._source import _NODE_KEYWORD
 
 _NODE_START_RE = re.compile(_NODE_KEYWORD)

@@ -11,7 +11,8 @@ import logging
 import re
 from typing import Any
 
-from chitragupta import chroma_paging, config, ledger_citable
+from chitragupta.core import chroma_paging, ledger_citable
+from chitragupta import config
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import _index_reader, _rerank
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
@@ -151,7 +152,7 @@ def build_index(docs: list[CorpusDoc]) -> dict[str, int]:
     # Prune chunks of citekeys that left the ledger (#503, M-23): upsert
     # never removes them. Only after a complete pass, and never with an
     # empty `docs`, which more likely means a wrong project/cwd than a
-    # corpus gone to zero. Read in pages (chitragupta/chroma_paging.py,
+    # corpus gone to zero. Read in pages (chitragupta/core/chroma_paging.py,
     # #581): one `get` is capped by SQLite's bound-variable limit. The
     # delete stays whole: chromadb chunks it internally, and pruning
     # inside the paging loop would move unread rows.

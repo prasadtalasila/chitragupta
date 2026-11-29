@@ -139,7 +139,7 @@ instead of being copied, because a copy is what drifts.
 report that it failed to start, and no test here can start a hook the
 way the harness does. The preflight is launched by the same interpreter
 name it vets, so if `python` is missing the preflight is missing too.
-The check therefore lives in `chitragupta/hook_launchers.py`, and
+The check therefore lives in `chitragupta/core/hook_launchers.py`, and
 `python -m chitragupta.draft gate`, which runs on an interpreter that has
 demonstrably started and which every genre skill runs, makes it as well.
 
@@ -147,7 +147,7 @@ It makes three checks, of which **only the first two are faults**:
 
 | Checked | How | Verdict |
 | --- | --- | --- |
-| Can each registered hook's launcher start, and can it import `chitragupta`? | `settings.json` parsed, each command looked up (a bare name on `PATH`'s absolute entries only), unbraced placeholders flagged, then one short `<program> -c "import chitragupta"` per distinct launcher **whose bare name (no path separators) names a Python interpreter**, run by the absolute path `chitragupta/programs.py` resolves from `PATH`'s absolute entries | fault |
+| Can each registered hook's launcher start, and can it import `chitragupta`? | `settings.json` parsed, each command looked up (a bare name on `PATH`'s absolute entries only), unbraced placeholders flagged, then one short `<program> -c "import chitragupta"` per distinct launcher **whose bare name (no path separators) names a Python interpreter**, run by the absolute path `chitragupta/core/programs.py` resolves from `PATH`'s absolute entries | fault |
 | Does the gate still refuse a fabricated citekey? | run it in a throwaway tree | fault |
 | Has the corpus been synced? | `python -m chitragupta.corpus ledger` | **stage**; a ledger that is there but cannot be read (its exit 3) is a fault |
 | all three fine | -- | says nothing at all |
@@ -181,7 +181,7 @@ Both fault checks are corpus-independent:
   bare-name rule is a security boundary: the settings file was found by
   walking up the working directory, so a planted one could name an
   attacker's `/that/tree/python3`. A bare name is resolved by
-  `chitragupta/programs.py` against `PATH`'s absolute entries only,
+  `chitragupta/core/programs.py` against `PATH`'s absolute entries only,
   because on Windows the current directory is searched first and a
   relative `PATH` entry is the current directory by another name. The
   existence check uses the same lookup. A path-qualified launcher keeps
@@ -309,7 +309,7 @@ their side.
 The pipeline's own commands go through no hook, so `chitragupta init`
 writes its copies of skills, agents, `AGENTS.md` and `docs/` with
 `python -P` before each `-m chitragupta...` and `-c` snippet
-(`MODULE_FORM` in `chitragupta/init.py`). This page, docs/PACKAGING.md
+(`MODULE_FORM` in `chitragupta/core/init.py`). This page, docs/PACKAGING.md
 and docs/CLI.md are copied unchanged. An improvised or hand-typed
 command gets no `-P`. To refresh a project's copies, scaffold afresh
 elsewhere and copy them over; `chitragupta init --force` in the project
@@ -370,7 +370,7 @@ The launcher need not be the venv's interpreter: the gate is [tier
 1](CLI.md#-which-interpreter) and runs under a bare interpreter.
 `install_full_pipeline.sh`'s opt-in `os-deps` stage installs
 `python-is-python3` on Debian-family hosts, and `python-deps` reports
-what `chitragupta/hook_launchers.py` finds, so a host that skipped
+what `chitragupta/core/hook_launchers.py` finds, so a host that skipped
 `os-deps` still hears about it. [WINDOWS.md](WINDOWS.md) has the other
 platform's version of the question.
 
@@ -378,7 +378,7 @@ platform's version of the question.
 whose `command` does not resolve produces no error to the model and
 nothing in a log (trial 4 below). `session_start_hook.py` and
 `python -m chitragupta.draft gate` both report it through
-`chitragupta/hook_launchers.py`.
+`chitragupta/core/hook_launchers.py`.
 
 **No polyglot launcher.** A file that is both a batch file and a shell
 script solves the adjacent problem of bash being absent, but fails

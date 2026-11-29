@@ -47,10 +47,10 @@ def _strip_sidecar_suffix(relative: PurePosixPath) -> PurePosixPath:
     Without it an export silently left out the draft's evidence. Exactly
     `.evidence`, for the `survey.v2` reason `_strip_aid_suffix` gives.
     """
-    # Deferred: `chitragupta/evidence_appendix.py` imports this package,
+    # Deferred: `chitragupta/core/evidence_appendix.py` imports this package,
     # so a module-level import is circular. Spelling "evidence" here
     # instead would let the writer, this matcher and .gitignore drift.
-    from chitragupta import evidence_appendix
+    from chitragupta.core import evidence_appendix
 
     stem = relative.with_suffix("")
     if stem.suffix.lstrip(".") == evidence_appendix.SUFFIX:

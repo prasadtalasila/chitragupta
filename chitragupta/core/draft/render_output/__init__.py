@@ -29,7 +29,7 @@ from pathlib import Path
 
 from chitragupta import config
 from chitragupta.core.draft import references
-from chitragupta.page import ARTICLE
+from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._assets import (
     _MD_IMAGE_RE,
     _URI_SCHEME_RE,

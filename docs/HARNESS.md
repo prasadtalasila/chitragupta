@@ -189,11 +189,11 @@ metadata:
 It keeps its three copies and its deny rule, so every checkout's
 harness offers it, but no distribution carries it: `chitragupta init`
 and `scripts/release.py` skip any skill folder
-`chitragupta/developer_skills.py` finds marked, scripts included.
+`chitragupta/core/developer_skills.py` finds marked, scripts included.
 `pyproject.toml` names every other skill folder one by one, because
 Poetry's `exclude` cannot take a path back out of an `include`d folder,
 so a new user-facing skill needs three `include` lines, and
-`tests/test_developer_skills.py` fails until it has them. The step scans
+`tests/core/test_developer_skills.py` fails until it has them. The step scans
 and the user-facing skill counts skip developer-only skills. The deny
 rule still ships: a rule for a name a project lacks has no effect.
 

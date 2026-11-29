@@ -6,7 +6,8 @@ from pathlib import Path, PureWindowsPath
 
 import pytest
 
-from chitragupta import config, ledger_paths
+from chitragupta import config
+from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger
 
 from tests.ledger_faults import leave_hot_journal

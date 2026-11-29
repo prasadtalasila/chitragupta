@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 
-from chitragupta import programs
+from chitragupta.core import programs
 
 # A driver in a bad state hangs nvidia-smi, which must not hang a sync
 # that could have run on the CPU.

@@ -7,7 +7,8 @@ topics, which is why `corpus discover` sits in the corpus layer.
 import json
 import sqlite3
 
-from chitragupta import config, reference_entries
+from chitragupta import config
+from chitragupta.core import reference_entries
 from chitragupta.core.corpus import ledger
 
 

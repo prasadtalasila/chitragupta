@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta import references_section
+from chitragupta.core import references_section
 from chitragupta.core.draft import style_typeset
 from chitragupta.core.review import _claims
 from tests.conftest import draft_with

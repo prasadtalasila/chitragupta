@@ -12,7 +12,7 @@ copies that start or end a sentence apart.
 still the source's.
 """
 
-from chitragupta import sentences
+from chitragupta.core import sentences
 from chitragupta.core.review._digest_model import Finding, Span
 from chitragupta.core.review._quotation_match import flatten
 

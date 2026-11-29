@@ -19,7 +19,8 @@ import os
 import sys
 from pathlib import Path
 
-from chitragupta import config, hook_launchers, launcher_configs
+from chitragupta import config
+from chitragupta.core import hook_launchers, launcher_configs
 
 GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
 PLUGIN = ".opencode/plugins/chitragupta-gate.js"

@@ -18,9 +18,9 @@ from pathlib import Path
 
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, citation_gate
 from chitragupta.core.corpus import ledger
-from chitragupta import references_section
+from chitragupta.core import references_section
 from chitragupta.core.draft import style_elements
-from chitragupta.ledger_citable import unparsed_citekeys
+from chitragupta.core.ledger_citable import unparsed_citekeys
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._tables import line_of
 

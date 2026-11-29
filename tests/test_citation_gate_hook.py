@@ -75,6 +75,7 @@ def plant_package(root: Path, sentinel: Path, *, checkout: bool = False) -> None
     body = f"open({str(sentinel)!r}, 'w').close()\n"
     if checkout:
         body += f"__path__.append({str(REPO_ROOT / 'chitragupta')!r})\n"
+        body += (REPO_ROOT / "chitragupta" / "__init__.py").read_text(encoding="utf-8")
     (pkg / "__init__.py").write_text(body, encoding="utf-8")
 
 

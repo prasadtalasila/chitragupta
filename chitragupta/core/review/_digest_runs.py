@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import sentences
+from chitragupta.core import sentences
 from chitragupta.core.review import _blocks, _claims
 
 # At least one `@`; whether it is a citation is the extractor's call.

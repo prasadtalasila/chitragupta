@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import _tokens, passages, retrieval
-from chitragupta import overlap_index
+from chitragupta.core import overlap_index
 from chitragupta.core.draft import retrieval_cache, retrieval_passages_cache
 
 from tests.conftest import run_python

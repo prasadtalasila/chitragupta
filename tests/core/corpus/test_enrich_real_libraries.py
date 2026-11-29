@@ -6,7 +6,8 @@ import types
 import numpy
 import pytest
 
-from chitragupta import chroma_paging, config, overlap_chroma
+from chitragupta.core import chroma_paging, overlap_chroma
+from chitragupta import config
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
@@ -173,7 +174,7 @@ class TestTheFakesStillMatchTheRealApi:
             assert self._accepts(real, keyword), (
                 f"chromadb's Collection.{method}() no longer accepts {keyword!r}, "
                 "which chitragupta/core/corpus/enrich/embed_index.py or "
-                "chitragupta/overlap_chroma.py passes and the fakes in "
+                "chitragupta/core/overlap_chroma.py passes and the fakes in "
                 "tests/core/corpus/test_enrich_embed_index.py or "
                 "tests/core/review/test_overlap_embed.py model."
             )

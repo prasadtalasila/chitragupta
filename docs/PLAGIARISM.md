@@ -97,7 +97,7 @@ verbatim word n-grams (tier 1), stemmed skip-grams (tier 2) and, where the
 `enrich` group is installed, embedding similarity (tier 3).
 
 The deterministic tiers catch verbatim and light-paraphrase reuse only.
-Tier 2's stemmed skip-grams (`chitragupta/overlap_skipgram.py`) catch a
+Tier 2's stemmed skip-grams (`chitragupta/core/overlap_skipgram.py`) catch a
 synonym swapped every few words, or an inflection changed. Genuine
 restatement in new sentence structure (the same claim, said differently)
 is invisible to both deterministic tiers by construction.
@@ -255,7 +255,7 @@ of them are in [CLI.md](CLI.md#-chitragupta-review-verbatim).
 Matches are grouped by `(citekey, diagonal)`, where `diagonal =
 source_position - draft_position`. That `source_position` is a *global*
 token position in the source document, not reset at each page break
-(`chitragupta/overlap_index.py`).
+(`chitragupta/core/overlap_index.py`).
 
 Two matches on the same diagonal are "in step" with each other even with
 non-matching words between them. So a **gap-tolerant merge** collapses
@@ -604,7 +604,7 @@ set to.
 ## 🧪 How the tiers were chosen
 
 The rest of this page is for someone changing
-`chitragupta/overlap_index.py`, `chitragupta/overlap_skipgram.py`,
+`chitragupta/core/overlap_index.py`, `chitragupta/core/overlap_skipgram.py`,
 `chitragupta/core/review/overlap_embed.py` or `chitragupta/core/review/verbatim_check/`,
 or deciding whether a fourth tier is worth building. Every figure comes
 from
@@ -612,7 +612,7 @@ from
 
 ### 🧬 Fingerprinting: word n-grams, hashed deterministically
 
-`chitragupta/overlap_index.py` tokenizes every parsed document into
+`chitragupta/core/overlap_index.py` tokenizes every parsed document into
 lowercase `[a-z0-9]+` words and hashes every 8-word window (`n=8`, the
 smallest run either tool can detect) to a 64-bit integer: a rolling
 polynomial hash over each word's `blake2b` digest. Unlike Python's
@@ -708,7 +708,7 @@ cumulative tiers:
 1. **Exact.** The word-8-gram index, whole-corpus `scan`, gap-tolerant
    merge.
 2. **Skip-gram.** Stemmed, stopword-filtered odd/even skip-grams in the
-   same index, `chitragupta/overlap_skipgram.py`. Advisory: over a real
+   same index, `chitragupta/core/overlap_skipgram.py`. Advisory: over a real
    15-chapter book, 2 of 27 findings were reuse a reviewer would act on,
    and tier 1 had already reported both.
 3. **Embedding.** `chitragupta/core/review/overlap_embed.py` and its helpers. Not

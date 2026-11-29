@@ -33,7 +33,22 @@ LEGACY_CLI = frozenset(
     }
 )
 
-SHIMS = frozenset({"chitragupta/enrich.py", "chitragupta/figure.py", "chitragupta/review.py"})
+SHIMS = frozenset(
+    {
+        "chitragupta/doctor.py",
+        "chitragupta/enrich.py",
+        "chitragupta/figure.py",
+        "chitragupta/init.py",
+        "chitragupta/install.py",
+        "chitragupta/review.py",
+    }
+)
+
+SHIM_TARGETS = {
+    "chitragupta/doctor.py": "chitragupta.core.doctor",
+    "chitragupta/init.py": "chitragupta.core.init",
+    "chitragupta/install.py": "chitragupta.core.install",
+}
 
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
@@ -52,12 +67,12 @@ ALLOWLIST = {
             "chitragupta/core/corpus/bib_tables.py",
             "chitragupta/core/draft/citation_gate.py",
             "chitragupta/core/draft/citation_gate_report.py",
-            "chitragupta/collection_filter.py",
+            "chitragupta/core/collection_filter.py",
             "chitragupta/config_path.py",
             "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/core/corpus/discover/_export.py",
             "chitragupta/core/corpus/discover/_views.py",
-            "chitragupta/doctor.py",
+            "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_acronyms.py",
             "chitragupta/core/draft/dossier/_archive.py",
@@ -77,10 +92,10 @@ ALLOWLIST = {
             "chitragupta/core/draft/draft_figures.py",
             "chitragupta/core/corpus/enrich/_scope.py",
             "chitragupta/core/corpus/enrich/embed_index.py",
-            "chitragupta/evidence_appendix.py",
+            "chitragupta/core/evidence_appendix.py",
             "chitragupta/core/draft/gate_liveness.py",
-            "chitragupta/init.py",
-            "chitragupta/install.py",
+            "chitragupta/core/init.py",
+            "chitragupta/core/install.py",
             "chitragupta/core/corpus/logging_setup.py",
             "chitragupta/core/corpus/pdf_text/_interrupt.py",
             "chitragupta/core/corpus/pdf_text/_worker.py",
@@ -126,7 +141,7 @@ ALLOWLIST = {
     "core imports argparse": frozenset(
         {
             "chitragupta/core/corpus/discover/__init__.py",
-            "chitragupta/doctor.py",
+            "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_archive.py",
             "chitragupta/core/draft/dossier/_brief.py",
@@ -139,8 +154,8 @@ ALLOWLIST = {
             "chitragupta/core/draft/dossier/_sections.py",
             "chitragupta/core/draft/dossier/_status.py",
             "chitragupta/core/draft/dossier/_versions.py",
-            "chitragupta/init.py",
-            "chitragupta/install.py",
+            "chitragupta/core/init.py",
+            "chitragupta/core/install.py",
             "chitragupta/core/review/_emit.py",
             "chitragupta/core/review/agenda/__init__.py",
             "chitragupta/core/review/citation_coverage.py",
@@ -159,13 +174,13 @@ ALLOWLIST = {
     "core imports the cli layer": frozenset(
         {
             "chitragupta/core/corpus/discover/__init__.py",
-            "chitragupta/doctor.py",
+            "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/draft_diff/__init__.py",
             "chitragupta/core/draft/draft_figures.py",
-            "chitragupta/evidence_appendix.py",
-            "chitragupta/init.py",
-            "chitragupta/install.py",
+            "chitragupta/core/evidence_appendix.py",
+            "chitragupta/core/init.py",
+            "chitragupta/core/install.py",
             "chitragupta/core/draft/references.py",
             "chitragupta/core/draft/registry/__init__.py",
             "chitragupta/core/draft/render_output/__init__.py",
@@ -224,6 +239,8 @@ ALLOWLIST = {
             "tests/core/review/test_review_quotation.py",
             "tests/core/review/test_review_synthesis.py",
             "tests/core/review/test_review_uncited.py",
+            "tests/core/test_ledger_tables.py",
+            "tests/core/test_page.py",
         }
     ),
 }
@@ -254,6 +271,10 @@ def target_layer(name):
     if any(_within(name, module) for module in _CLI_MODULES):
         return "cli"
     return "core"
+
+
+def misplaced_shim_targets(targets):
+    return sorted(shim for shim, target in targets.items() if target_layer(target) != "core")
 
 
 def file_layer(path):
@@ -386,8 +407,14 @@ def violations(source, path):
     elif layer == "webapp":
         rules = {"webapp imports the cli layer": "cli" in layers}
     elif layer == "shim":
+        target = SHIM_TARGETS.get(path)
+        outside = {
+            name
+            for name in names
+            if target_layer(name) != "cli" and not (target and _within(name, target))
+        }
         rules = {
-            "shim imports outside the cli layer": bool(layers - {"cli"}),
+            "shim imports outside the cli layer": bool(outside),
             "shim does more than delegate": not _delegates_only(tree),
         }
     else:
@@ -461,6 +488,8 @@ def test_the_scan_reaches_the_source_tree():
     assert "chitragupta/figure.py" in scanned
     assert "chitragupta/review.py" in scanned
     assert "chitragupta/enrich.py" in scanned
+    assert "chitragupta/doctor.py" in scanned
+    assert "chitragupta/core/init.py" in scanned
     assert "tests/core/corpus/test_ledger.py" in scanned
     assert "tests/cli/corpus/test_sync.py" in scanned
     assert "tests/core/review/test_review.py" in scanned
@@ -678,6 +707,66 @@ def test_a_shim_forwarding_a_constant_keyword_only_delegates(as_shim):
     ):
         source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
         assert as_shim(source) == set(), body
+
+
+@pytest.fixture
+def with_target(monkeypatch, as_shim):
+    monkeypatch.setattr(sys.modules[__name__], "SHIM_TARGETS", {SHIM: "chitragupta.core.doctor"})
+    return as_shim
+
+
+def test_a_shim_importing_its_listed_core_target_only_delegates(with_target):
+    for source in (
+        "from chitragupta.core.doctor import main\n",
+        "from chitragupta.core.doctor import main\n"
+        "if __name__ == '__main__':\n    raise SystemExit(main())\n",
+        "import chitragupta.core.doctor\n",
+    ):
+        assert with_target('"""Shim."""\n' + source) == set(), source
+
+
+def test_a_shim_importing_a_core_module_that_is_not_its_target_is_a_violation(with_target):
+    for source in (
+        "from chitragupta.core.install import main\n",
+        "from chitragupta.core.doctor import main\nfrom chitragupta import ledger\n",
+        "from chitragupta.core.doctor_extra import main\n",
+        "from chitragupta.core import doctor\n",
+    ):
+        assert with_target('"""Shim."""\n' + source) == {"shim imports outside the cli layer"}, (
+            source
+        )
+
+
+def test_a_listed_target_does_not_reach_another_shim(as_shim, monkeypatch):
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "SHIM_TARGETS",
+        {"chitragupta/core/init.py": "chitragupta.core.doctor"},
+    )
+    assert as_shim('"""Shim."""\nfrom chitragupta.core.doctor import main\n') == {
+        "shim imports outside the cli layer"
+    }
+
+
+def test_no_shim_target_is_outside_core():
+    assert misplaced_shim_targets(SHIM_TARGETS) == []
+    assert set(SHIM_TARGETS) <= SHIMS
+
+
+def test_a_shim_target_in_the_cli_layer_is_reported():
+    planted = {
+        "chitragupta/core/doctor.py": "chitragupta.core.review.__main__",
+        "chitragupta/core/init.py": "chitragupta.cli.init",
+        "chitragupta/core/install.py": "chitragupta.draft",
+        "chitragupta/x.py": "chitragupta.webapp.x",
+        "chitragupta/y.py": "chitragupta.core.y",
+    }
+    assert misplaced_shim_targets(planted) == [
+        "chitragupta/core/doctor.py",
+        "chitragupta/core/init.py",
+        "chitragupta/core/install.py",
+        "chitragupta/x.py",
+    ]
 
 
 def test_a_shim_that_only_delegates_is_not_a_violation(as_shim):

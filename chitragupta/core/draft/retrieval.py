@@ -25,7 +25,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-from chitragupta.ledger_citable import PARSED
+from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.draft import (
     _reference_cut,
     _tokens,
@@ -34,7 +34,7 @@ from chitragupta.core.draft import (
     retrieval_scoring,
     retrieval_tables,
 )
-from chitragupta import collection_filter, ledger_paths
+from chitragupta.core import collection_filter, ledger_paths
 from chitragupta.core.corpus import ledger
 
 # Dropped from queries, never from the index: `_tokens.INTERROGATIVES`.

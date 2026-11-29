@@ -6,7 +6,8 @@ docs/PLAGIARISM.md.
 
 import tomllib
 
-from chitragupta import config, overlap_skipgram
+from chitragupta import config
+from chitragupta.core import overlap_skipgram
 from chitragupta.core.review.verbatim_check._corpus import norm
 
 _ALLOWLIST_KEYS = ("acronyms", "phrases", "definitions", "paragraphs")

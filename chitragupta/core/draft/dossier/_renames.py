@@ -21,10 +21,10 @@ from datetime import date
 from pathlib import Path
 
 from chitragupta.core.corpus import ledger
-from chitragupta import ledger_tables
-from chitragupta._atomic_write import temp_sibling
-from chitragupta.ledger_citable import citable_citekeys
-from chitragupta.citekey_safety import citekey_pattern
+from chitragupta.core import ledger_tables
+from chitragupta.core._atomic_write import temp_sibling
+from chitragupta.core.ledger_citable import citable_citekeys
+from chitragupta.core.citekey_safety import citekey_pattern
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     REJECTED_MD,

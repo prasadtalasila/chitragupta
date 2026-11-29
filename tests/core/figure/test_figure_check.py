@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core.figure import __main__ as cli
 from chitragupta.core.figure import _advisory, _check, _check_report, _connector_check, _house
-from chitragupta import page
+from chitragupta.core import page
 from chitragupta.core.figure._focal import cgkey_nodes
 from chitragupta.core.draft.render_output import MissingBinary
 from chitragupta.core.review.figure_layout import BBOX_NAME, Drawn, FigureResult, measure

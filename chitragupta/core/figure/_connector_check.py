@@ -3,7 +3,7 @@
 The rules themselves are `_route_rules.py` and `_clearance_rules.py`.
 """
 
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.figure._clearance_rules import tag_clearance, tag_covered, transit
 from chitragupta.core.figure._connectors import connectors, solid
 from chitragupta.core.figure._route_rules import attach_points, coincident, dangling, orthogonal

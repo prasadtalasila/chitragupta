@@ -49,9 +49,10 @@ from chitragupta.core.corpus.enrich.stages import (  # noqa: F401
 )
 
 # pylint: enable=unused-import
-from chitragupta import config, runlock
+from chitragupta import config
+from chitragupta.core import runlock
 from chitragupta.core.corpus import ledger, logging_setup
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
 # A fixed name, not __name__ ("__main__" here), which sits outside the

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta import config
 from chitragupta.core.draft import passages
-from chitragupta.citekey_safety import citekey_path
+from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 

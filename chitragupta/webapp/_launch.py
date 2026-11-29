@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from chitragupta import config
-from chitragupta._atomic_write import temp_sibling
+from chitragupta.core._atomic_write import temp_sibling
 
 OPEN_FILE = "open.html"
 SERVER_FILE = "server.json"

@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 from chitragupta import config
-from chitragupta.citekey_safety import citekey_problem
+from chitragupta.core.citekey_safety import citekey_problem
 
 # Fence tracking reused from `_prose_lines` rather than a second copy: a
 # `# comment` in a brief's fenced block would otherwise refuse the outline.

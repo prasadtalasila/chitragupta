@@ -13,11 +13,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from chitragupta import collection_filter
+from chitragupta.core import collection_filter
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval_added, retrieval_cache
 from chitragupta.core.draft import retrieval_iterative
-from chitragupta.ledger_citable import PARSED
+from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.draft.retrieval import (
     SearchResult,
     _full_text,
@@ -26,7 +26,7 @@ from chitragupta.core.draft.retrieval import (
     search,
     short_query_terms,
 )
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 EVIDENCE_CHARS = 600
 EVIDENCE_WINDOWS = 2

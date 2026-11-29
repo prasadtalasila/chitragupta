@@ -19,7 +19,7 @@ import argparse
 import sys
 
 from chitragupta.core.corpus import ledger
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 from chitragupta.core.review._registry import AIDS
 from chitragupta.help_format import ClickParser
 

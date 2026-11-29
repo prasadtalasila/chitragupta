@@ -164,10 +164,17 @@ tidy away. The console script is for humans. The module form is what
 venv's `bin/`, while the module form resolves from any interpreter that
 can import the package. [CLI.md](CLI.md#-which-interpreter) records why
 the gate chain must not be blockable by a broken venv, and
-`chitragupta/hook_launchers.py` records that a hook launcher that does
+`chitragupta/core/hook_launchers.py` records that a hook launcher that does
 not resolve produces *nothing at all*, no error and no log entry.
 Routing the citation gate through a `PATH` lookup that can silently miss
 would be worse than not packaging at all.
+
+The hooks also import one module by name, `from chitragupta import
+launcher_configs`, and older hooks and the installer imported
+`hook_launchers` the same way. Both now live in `chitragupta/core/`, and
+`chitragupta/__init__.py` resolves those two top-level names lazily to the
+same module objects, so a project scaffolded by an older release keeps its
+working hooks. That alias is kept for good.
 
 The module form has one cost. `python -m` puts its working directory
 first on `sys.path`, and a hook's child runs from the project root; in

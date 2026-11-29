@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import page
+from chitragupta.core import page
 from chitragupta.core.figure import _check, _house
 from chitragupta.core.figure._colour import mix
 from chitragupta.core.figure._connectors import MM

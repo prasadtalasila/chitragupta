@@ -8,9 +8,10 @@ before the import that reaches this module.
 import subprocess
 from pathlib import Path
 
-from chitragupta import config, programs
+from chitragupta import config
+from chitragupta.core import programs
 from chitragupta.core.draft import passages
-from chitragupta._atomic_write import write_atomically
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus.pdf_text import ExtractionError, write_failed
 from chitragupta.core.corpus.pdf_text._converter import _docling_converter, check_docling_status
 from chitragupta.core.corpus.pdf_text._worker import _demote_to_cpu, is_cuda_oom, worker_device

@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 
 from chitragupta.core.corpus import bib_collections, ledger, ledger_cli
-from chitragupta import ledger_tables
+from chitragupta.core import ledger_tables
 from chitragupta.core.draft import retrieval, retrieval_cache
 from chitragupta.core.corpus.bib_collections import (
     AmbiguousCollection,

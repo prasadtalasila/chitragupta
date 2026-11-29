@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from chitragupta.core.corpus import bib_collections, bib_comments
 from chitragupta import config
-from chitragupta.citekey_safety import citekey_problem
+from chitragupta.core.citekey_safety import citekey_problem
 
 
 @dataclass

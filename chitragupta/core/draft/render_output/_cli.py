@@ -7,9 +7,10 @@ import sys
 
 from pathlib import Path
 
-from chitragupta import config, reference_entries
+from chitragupta import config
+from chitragupta.core import reference_entries
 from chitragupta.core.corpus import ledger
-from chitragupta.page import ARTICLE
+from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._errors import (
     ConversionError,
     MissingBinary,
@@ -19,7 +20,7 @@ from chitragupta.core.draft.render_output._figures import _figure_refs
 from chitragupta.core.draft.render_output._math import MathMappingError
 from chitragupta.core.draft.render_output._tex_preview import undefined_command_hint
 from chitragupta.help_format import ClickParser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 
 def _format_arg(value: str) -> str:

@@ -7,7 +7,7 @@ import json
 import shlex
 from pathlib import Path
 
-from chitragupta import overlap_chroma
+from chitragupta.core import overlap_chroma
 from chitragupta.core import review
 from chitragupta.core.review.verbatim_check._baseline import load_baseline
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings

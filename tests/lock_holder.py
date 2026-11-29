@@ -3,7 +3,7 @@
 # taking the lock (#45).
 import time
 
-from chitragupta import runlock
+from chitragupta.core import runlock
 
 HELD_FOR = 120
 

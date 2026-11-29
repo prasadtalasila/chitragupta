@@ -4,7 +4,7 @@ sentence embeddings.
 
 from pathlib import Path
 
-from chitragupta import overlap_chroma
+from chitragupta.core import overlap_chroma
 from chitragupta.core.review import overlap_embed, overlap_segments
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
 from chitragupta.core.review.verbatim_check._masking import _DraftWord

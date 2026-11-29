@@ -28,7 +28,7 @@ from typing import Any
 from chitragupta import config
 from chitragupta.core.corpus import logging_setup, pdf_text
 from chitragupta.core.draft import passages
-from chitragupta.citekey_safety import citekey_path
+from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.corpus.enrich._docling_cache import _load_cache, _save_cache
 from chitragupta.core.corpus.enrich._docling_figures import write_figure_outputs
 from chitragupta.core.corpus.enrich._docling_pool import _LazyConverter, _parse_with_pool

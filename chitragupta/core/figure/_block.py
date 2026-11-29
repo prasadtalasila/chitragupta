@@ -21,7 +21,7 @@ from enum import Enum
 from pathlib import Path
 
 from chitragupta import config
-from chitragupta._tex_comments import strip_comments
+from chitragupta.core._tex_comments import strip_comments
 
 # Leading whitespace is tolerated when finding a marker, so a re-indented region
 # reads as modified, not missing (which would stamp a second copy).

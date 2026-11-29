@@ -24,7 +24,7 @@ from chitragupta.core.draft.spec import (
 from chitragupta.core.draft.spec import _align, _scaffold, _seed
 from chitragupta.core.draft.spec._read import read_spec, report_problems
 from chitragupta.help_format import ClickParser
-from chitragupta.progname import prog_for
+from chitragupta.core.progname import prog_for
 
 _BOOK_HELP = "The book's directory under content/drafts/ (it need not exist yet)"
 
