@@ -230,7 +230,7 @@ re-explaining what the reader knows (about replies, not drafts).
 The prose in `WRITING-STANDARDS.md`, its layer files, every `SKILL.md` and
 `.claude/skills-common/references/` is written from scratch: what is
 borrowed is the *ideas*, credited here. An 8-word shingle check
-(`chitragupta/core/review/verbatim_check/_overlap.py`'s `cmd_overlap`) against
+(`chitragupta/core/review/verbatim_check/_overlap.py`'s `build_verbatim_overlap`) against
 every source in this section reported **0% overlap** in November 2026; prose
 written since, including the genre files' connecting sentences, has not
 been rechecked.

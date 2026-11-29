@@ -51,7 +51,7 @@ def _timed(fn, *a, **kw):
 
 
 def _count_exact_findings(scan_output: str) -> int:
-    """Findings `cmd_scan` printed at `tier=exact` -- a plain substring
+    """Findings `verbatim scan` printed at `tier=exact` -- a plain substring
     count over another module's printed output, so a wording change in
     that tier's output would silently read as "0 findings" rather than
     raise. Factored out so self_check can prove the count still fires
@@ -77,7 +77,7 @@ def self_check() -> None:
 
 
 def run(draft: Path) -> dict:
-    from chitragupta.core.review import verbatim_check as vc
+    from chitragupta.cli.review import verbatim
 
     citekeys = sorted({key for _, key in citation_gate.extract_citekeys(draft.read_text())})
     if not citekeys:
@@ -89,14 +89,14 @@ def run(draft: Path) -> dict:
     # real invocations of this review aid, so the second pass is the
     # representative, steady-state number -- discard the first.
     for citekey in citekeys:
-        _timed(vc.cmd_overlap, str(draft), citekey, 8)
+        _timed(verbatim.main, ["overlap", str(draft), citekey, "--n", "8"])
     overlap_warm = 0.0
     for citekey in citekeys:
-        elapsed, _ = _timed(vc.cmd_overlap, str(draft), citekey, 8)
+        elapsed, _ = _timed(verbatim.main, ["overlap", str(draft), citekey, "--n", "8"])
         overlap_warm += elapsed
 
-    scan_cold, _ = _timed(vc.cmd_scan, str(draft))
-    scan_warm, warm_out = _timed(vc.cmd_scan, str(draft))
+    scan_cold, _ = _timed(verbatim.main, ["scan", str(draft)])
+    scan_warm, warm_out = _timed(verbatim.main, ["scan", str(draft)])
     findings = _count_exact_findings(warm_out)
 
     return {

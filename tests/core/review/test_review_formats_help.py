@@ -6,10 +6,7 @@ import pytest
 from chitragupta.core import install
 from chitragupta.core.review import _emit
 
-AIDS = [
-    "quotation", "citekey_union", "claim_support", "agenda", "verbatim_check",
-    "figure_layout",
-]  # fmt: skip
+AIDS = ["agenda"]
 
 
 def _formats_action(parser):

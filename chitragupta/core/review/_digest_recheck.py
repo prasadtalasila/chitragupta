@@ -66,24 +66,3 @@ def recheck_payload(draft: Path, baseline: str | Path, comparison: dict) -> dict
     data["baseline"] = str(baseline)
     data.update(comparison)
     return data
-
-
-def format_recheck(baseline: str | Path, comparison: dict) -> str:
-    lines = [f"baseline: {baseline}", ""]
-    for group in ("resolved", "persisting", "new"):
-        lines.append(f"{group}: {len(comparison[group])}")
-        lines += [
-            f"  - `{item['id']}` [{item['class']}] {item['summary']}" for item in comparison[group]
-        ]
-    lines.append("")
-    for cls in CLASSES:
-        lines.append(
-            f"{cls}: {comparison['counts_before'][cls]} -> {comparison['counts_after'][cls]}"
-        )
-    lines.append(
-        f"unsupported fraction: {comparison['unsupported_before']} -> "
-        f"{comparison['unsupported_after']}"
-    )
-    lines.append(f"copied fraction: {comparison['copied_before']} -> {comparison['copied_after']}")
-    lines.append(f"fell: {'yes' if comparison['fell'] else 'no'}")
-    return "\n".join(lines)

@@ -1,4 +1,3 @@
-import argparse
 import json
 
 import pytest
@@ -7,9 +6,9 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import entailment
 from chitragupta.core import review
+from chitragupta.core.refusals import ToolMissing
 from chitragupta.core.review import _claim_support_render as render
 from chitragupta.core.review import claim_support
-from chitragupta.cli import review as review_main
 from tests.conftest import add_item, plant_sidecar
 
 
@@ -412,37 +411,7 @@ class TestRenderMarkdown:
         assert "(no claim text)" in text
 
 
-class TestFormatReport:
-    def test_plain_text_has_no_markdown_headings(self, isolated_config):
-        draft = _draft(config, "No citations here.\n")
-        report = claim_support.build_report(draft, FakeEntailer({}))
-        text = render.format_report(report, render.findings(report))
-        assert "##" not in text
-
-    def test_lists_a_scored_finding_with_its_percentage(self, isolated_config):
-        add_item("good_2024")
-        plant_sidecar("good_2024", [{"text": "Twins close the loop.", "page": 1}])
-        draft = _draft(config, "Digital twins close the loop [@good_2024].\n")
-        fake = FakeEntailer({("Twins close the loop.", "Digital twins close the loop."): 0.9})
-        report = claim_support.build_report(draft, fake)
-        text = render.format_report(report, render.findings(report))
-        assert "90%" in text
-        assert "good_2024" in text
-
-    def test_an_unscoreable_finding_does_not_read_as_a_zero_score(self, isolated_config):
-        draft = _draft(config, "A claim citing nothing on record [@missing_2024].\n")
-        report = claim_support.build_report(draft, FakeEntailer({}))
-        text = render.format_report(report, render.findings(report))
-        assert "missing_2024" in text
-        assert "0%" not in text
-        assert text.count("not found in the corpus") == 1
-
-
 class TestRegistration:
-    def test_the_aid_is_in_both_tables(self):
-        assert "support" in review.AIDS
-        assert "support" in review_main.AIDS
-
     def test_it_files_its_report_beside_the_others(self, isolated_config):
         draft = config.DRAFTS_DIR / "dt" / "survey.md"
         assert review.report_path(draft, "support") == (
@@ -450,104 +419,39 @@ class TestRegistration:
         )
 
 
-class TestCli:
-    def test_run_prints_plain_text_by_default(self, isolated_config, capsys, monkeypatch):
+class TestBuildSupport:
+    def test_it_returns_the_json_document_with_what_it_wrote(self, isolated_config, monkeypatch):
+        monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
+        draft = _draft(config, "A claim citing nothing on record [@missing_2024].\n")
+        payload = claim_support.build_support(draft, formats=["md"], write=True)
+        filed = json.loads(review.report_path(draft, "support", "json").read_text("utf-8"))
+        assert {k: v for k, v in payload.items() if k != "written"} == filed
+        assert set(payload["written"]) == {"md", "json"}
+
+    def test_it_shows_the_report(self, isolated_config, monkeypatch, emitted):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
         draft = _draft(config, "No citations here.\n")
-        args = claim_support.build_parser().parse_args([str(draft)])
-        assert claim_support.run(args) == 0
-        assert "Claim support" in capsys.readouterr().out
+        payload = claim_support.build_support(draft)
+        [event] = emitted
+        assert event["report"] == {k: v for k, v in payload.items() if k != "written"}
+        assert payload["written"] == {}
 
-    def test_run_prints_json_and_writes(self, isolated_config, capsys, monkeypatch):
-        monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
-        draft = _draft(config, "No citations here.\n")
-        args = claim_support.build_parser().parse_args([str(draft), "--json", "--write"])
-        assert claim_support.run(args) == 0
-        out = capsys.readouterr().out
-        payload = json.loads(out)
-        assert payload["aid"] == "support"
-        assert (config.REVIEW_DIR / "topic" / "draft.support.json").exists()
-
-    def test_run_json_only_prints_but_does_not_write(self, isolated_config, capsys, monkeypatch):
-        monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
-        draft = _draft(config, "No citations here.\n")
-        args = claim_support.build_parser().parse_args([str(draft), "--json"])
-        assert claim_support.run(args) == 0
-        payload = json.loads(capsys.readouterr().out)
-        assert payload["aid"] == "support"
-        assert not (config.REVIEW_DIR / "topic" / "draft.support.json").exists()
-
-    def test_run_exits_0_and_says_why_when_unavailable(self, isolated_config, capsys, monkeypatch):
+    def test_no_entailer_is_a_refusal_that_exits_0(self, isolated_config, monkeypatch):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (None, "not installed"))
         draft = _draft(config, "No citations here.\n")
-        args = claim_support.build_parser().parse_args([str(draft)])
-        assert claim_support.run(args) == 0
-        assert "not installed" in capsys.readouterr().err
+        with pytest.raises(ToolMissing) as raised:
+            claim_support.build_support(draft)
+        assert (str(raised.value), raised.value.exit_code) == ("not installed", 0)
 
-    def test_run_obeys_the_configured_premise_cap(self, isolated_config, capsys, monkeypatch):
-        add_item("clipath_2024")
-        plant_sidecar(
-            "clipath_2024",
-            [{"text": f"Passage {i} on loops.", "page": 1} for i in range(5)],
-        )
-        fake = FakeEntailer({})
-        monkeypatch.setattr(entailment, "open_entailer", lambda: (fake, None))
-        monkeypatch.setattr(config, "SUPPORT_PREMISE_TOPK", 2)
-        draft = _draft(config, "Digital twins close the loop [@clipath_2024].\n")
-        args = claim_support.build_parser().parse_args([str(draft)])
-
-        assert claim_support.run(args) == 0
-        assert len(fake.calls[0]) == 2
-
-    def test_run_returns_1_for_a_missing_draft(self, isolated_config, capsys):
-        args = claim_support.build_parser().parse_args(["content/drafts/nope.md"])
-        assert claim_support.run(args) == 1
-
-    def test_command_records_json_and_write_flags(self, isolated_config, capsys, monkeypatch):
+    def test_a_model_that_will_not_load_is_a_refusal_too(self, isolated_config, monkeypatch):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
+
+        def unavailable(*_args):
+            raise entailment.EntailmentUnavailable("the model could not be loaded")
+
+        monkeypatch.setattr(claim_support, "build_report", unavailable)
         draft = _draft(config, "No citations here.\n")
-        args = claim_support.build_parser().parse_args([str(draft), "--json", "--write"])
-        claim_support.run(args)
-        payload = json.loads(capsys.readouterr().out)
-        assert "--json" in payload["command"]
-        assert "--write" in payload["command"]
-
-    def test_scored_count_matches_the_rendered_report_when_a_bad_citekey_repeats(
-        self, isolated_config
-    ):
-        draft = _draft(
-            config,
-            "A claim citing nothing on record [@missing_2024].\n\n"
-            "A second claim citing the same nothing [@missing_2024].\n",
-        )
-        report = claim_support.build_report(draft, FakeEntailer({}))
-        found = render.findings(report)
-        payload = render.support_payload(report, "cmd")
-
-        assert payload["scored"] == 0
-        assert len(payload["unscoreable"]) == 1
-        assert len(payload["findings"]) == 2
-        assert f"{payload['scored']} citations scored" in render.format_report(report, found)
-
-    def test_main_parses_argv_and_runs(self, isolated_config, capsys, monkeypatch):
-        monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
-        draft = _draft(config, "No citations here.\n")
-        assert claim_support.main([str(draft)]) == 0
-        assert "Claim support" in capsys.readouterr().out
-
-    def test_write_only_records_no_json_flag_and_still_writes(
-        self, isolated_config, capsys, monkeypatch
-    ):
-        monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
-        draft = _draft(config, "No citations here.\n")
-        args = claim_support.build_parser().parse_args([str(draft), "--write"])
-        assert claim_support.run(args) == 0
-        assert (config.REVIEW_DIR / "topic" / "draft.support.json").exists()
-        payload = json.loads((config.REVIEW_DIR / "topic" / "draft.support.json").read_text())
-        assert "--json" not in payload["command"]
-        assert "--write" in payload["command"]
-
-    def test_build_parser_accepts_a_parser_passed_in(self):
-        parser = argparse.ArgumentParser()
-        returned = claim_support.build_parser(parser)
-        assert returned is parser
+        with pytest.raises(ToolMissing) as raised:
+            claim_support.build_support(draft)
+        assert raised.value.exit_code == 0
+        assert isinstance(raised.value.__cause__, entailment.EntailmentUnavailable)

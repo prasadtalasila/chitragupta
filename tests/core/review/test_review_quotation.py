@@ -7,7 +7,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core import review
-from chitragupta.cli import review as review_main
+from chitragupta.core.refusals import NotFound
 from chitragupta.core.review import _quotation_match as match
 from chitragupta.core.review import _quotation_render, quotation
 from tests.conftest import add_item
@@ -69,11 +69,16 @@ def verdict_of(draft: Path) -> str:
     return checked(draft)[0].verdict
 
 
-class TestRegistration:
-    def test_the_aid_is_in_both_tables(self):
-        assert "quotation" in review.AIDS
-        assert "quotation" in review_main.AIDS
+def payload_of(draft: Path) -> dict:
+    report = quotation.build_report(draft)
+    return _quotation_render.quotation_payload(report, "cmd", quotation.findings(report))
 
+
+def body_of(draft: Path) -> str:
+    return "\n".join(_quotation_render.body(payload_of(draft)))
+
+
+class TestRegistration:
     def test_it_files_its_report_beside_the_others(self, isolated_config):
         draft = config.DRAFTS_DIR / "dt" / "survey.md"
         assert review.report_path(draft, "quotation") == (
@@ -87,7 +92,7 @@ class TestTheUniverse:
         a_dossier(draft, "# Kept evidence\n\n## `%s`\n\nSome prose.\n" % KEY)
         assert checked(draft) == []
         assert universe_of(draft) == "no-quotes"
-        assert quotation.main([str(draft)]) == 0
+        assert quotation.build_quotation(draft)["written"] == {}
 
     def test_a_legacy_support_block_is_not_a_quote(self, isolated_config):
         draft = a_draft()
@@ -101,7 +106,7 @@ class TestTheUniverse:
         draft.write_text(f"Layered twins are the norm [@{KEY}].\n", encoding="utf-8")
         assert checked(draft) == []
         assert universe_of(draft) == "no-dossier"
-        assert quotation.main([str(draft)]) == 0
+        assert quotation.build_quotation(draft)["written"] == {}
 
     def test_a_quote_for_a_commented_out_tex_citation_is_not_checked(self, isolated_config):
         draft = draft_at("survey.tex")
@@ -171,7 +176,7 @@ class TestFoundAndAbsent:
         assert one.verdict == "absent"
         assert one.near_miss_page == 9
         assert one.near_miss_score > 0
-        assert "concentrate on p.9" in quotation.run_text(draft)
+        assert "concentrate on p.9" in body_of(draft)
 
 
 class TestNormalisation:
@@ -323,8 +328,8 @@ class TestOutput:
         draft = a_draft()
         a_dossier(draft, block(KEY, SPAN))
         a_source(KEY, (7, f"ISO 23247 defines {SPAN}."))
-        first = quotation.run_text(draft)
-        assert first == quotation.run_text(draft)
+        first = body_of(draft)
+        assert first == body_of(draft)
         assert "202" not in first.split("chitragupta")[-1][:40]
 
     def test_json_carries_the_counts_the_tiers_and_no_timestamp(self, isolated_config):
@@ -359,42 +364,20 @@ class TestOutput:
         report = quotation.build_report(draft)
         found = quotation.findings(report)
         assert _quotation_render.quotation_payload(report, "cmd", found)["universe"] == universe
-        markdown = _quotation_render.render_markdown(report, "cmd", found)
+        markdown = _quotation_render.render_markdown(
+            _quotation_render.quotation_payload(report, "cmd", found)
+        )
         assert f"- Universe: `{universe}`" in markdown
         assert says in markdown
-        assert f"- Universe: `{universe}`" in quotation.run_text(draft)
+        assert f"- Universe: `{universe}`" in body_of(draft)
 
     def test_all_unverifiable_does_not_claim_every_quote_was_found(self, isolated_config):
         draft = a_draft()
         a_dossier(draft, block(KEY, SPAN))
         a_page_level_source(KEY, f"It has {SPAN} in it.")
-        text = quotation.run_text(draft)
+        text = body_of(draft)
         assert "Every checked quote was found" not in text
         assert "1 could not be checked from this parse" in text
-
-    def test_write_files_the_report_and_its_json_sibling(self, isolated_config):
-        draft = a_draft()
-        a_dossier(draft, block(KEY, SPAN))
-        a_source(KEY, (7, f"ISO 23247 defines {SPAN}."))
-        assert quotation.main([str(draft), "--write", "--formats", "md"]) == 0
-        assert review.report_path(draft, "quotation").is_file()
-        assert review.report_path(draft, "quotation", "json").is_file()
-
-
-class TestRefusals:
-    def test_a_missing_draft_exits_1(self, isolated_config):
-        assert quotation.main([str(config.DRAFTS_DIR / "nope.md")]) == 1
-
-    def test_a_draft_outside_content_exits_1(self, isolated_config, tmp_path):
-        outside = tmp_path / "elsewhere.md"
-        outside.write_text("x\n", encoding="utf-8")
-        assert quotation.main([str(outside)]) == 1
-
-    def test_it_exits_0_even_when_every_quote_is_absent(self, isolated_config):
-        draft = a_draft()
-        a_dossier(draft, block(KEY, "a claim this paper never makes"))
-        a_source(KEY, (3, "Wholly different subject matter."))
-        assert quotation.main([str(draft)]) == 0
 
 
 class TestDegenerateInput:
@@ -411,7 +394,7 @@ class TestDegenerateInput:
         a_source(KEY, (3, "Real prose about layered architectures."))
         one = checked(draft)[0]
         assert one.near_miss_page is None
-        assert "appear on no page" in quotation.run_text(draft)
+        assert "appear on no page" in body_of(draft)
 
     def test_a_passage_with_no_page_number_still_matches(self, isolated_config):
         draft = a_draft()
@@ -424,7 +407,7 @@ class TestDegenerateInput:
         a_dossier(draft, block(KEY, SPAN))
         one = checked(draft)[0]
         assert (one.verdict, one.pages) == ("found", [])
-        assert "page unknown" in quotation.run_text(draft)
+        assert "page unknown" in body_of(draft)
 
     def test_a_pair_on_one_page_reports_that_page_once(self, isolated_config):
         draft = a_draft()
@@ -439,20 +422,6 @@ class TestCommandSurface:
         draft = a_draft()
         assert quotation._command(draft, as_json=True, write=True).endswith("--json --write")
         assert "--json" not in quotation._command(draft, as_json=False, write=False)
-
-    def test_the_entry_point_hangs_this_aids_flags_off_its_own_subparser(self):
-        import argparse
-
-        sub = argparse.ArgumentParser().add_subparsers().add_parser("quotation")
-        assert quotation.build_parser(sub) is sub
-        assert sub.parse_args(["d.md", "--json"]).json is True
-
-    def test_json_without_write_prints_the_payload_and_writes_nothing(self, isolated_config):
-        draft = a_draft()
-        a_dossier(draft, block(KEY, SPAN))
-        a_source(KEY, (7, f"ISO 23247 defines {SPAN}."))
-        assert quotation.main([str(draft), "--json"]) == 0
-        assert not review.report_path(draft, "quotation").exists()
 
 
 class TestTierPrecedence:
@@ -499,7 +468,7 @@ class TestSeveralQuotesPerBlock:
         draft = a_draft()
         a_dossier(draft, two_quotes(KEY, SPAN, "never written anywhere at all"))
         a_source(KEY, (7, f"ISO 23247 defines {SPAN}."))
-        text = quotation.run_text(draft)
+        text = body_of(draft)
         assert f"### `{KEY}` (quote 2 of 2)" in text
         assert f"- `{KEY}` (quote 1 of 2) -- p.7 (exact)" in text
 
@@ -507,13 +476,13 @@ class TestSeveralQuotesPerBlock:
         draft = a_draft()
         a_dossier(draft, block(KEY, SPAN))
         a_source(KEY, (7, f"ISO 23247 defines {SPAN}."))
-        assert f"- `{KEY}` -- p.7 (exact)" in quotation.run_text(draft)
+        assert f"- `{KEY}` -- p.7 (exact)" in body_of(draft)
 
     def test_unverifiable_lines_name_which_quote_too(self, isolated_config):
         draft = a_draft()
         a_dossier(draft, two_quotes(KEY, SPAN, SECOND))
         a_page_level_source(KEY, f"ISO 23247 defines {SPAN}.")
-        text = quotation.run_text(draft)
+        text = body_of(draft)
         assert f"- `{KEY}` (quote 1 of 2) -- " in text
         assert f"- `{KEY}` (quote 2 of 2) -- " in text
 
@@ -566,3 +535,33 @@ class TestAWrappedQuote:
         [finding] = quotation.findings(quotation.build_report(draft))
         assert finding["id"] == _quotation_render.finding_id(KEY, SPAN)
         assert finding["id"] != _quotation_render.finding_id(KEY, f'"{SPAN}" (p. 7)')
+
+
+class TestBuildQuotation:
+    def test_it_returns_the_json_document_with_what_it_wrote(self, isolated_config):
+        draft = a_draft()
+        a_dossier(draft, block(KEY, SPAN))
+        a_source(KEY, (7, f"ISO 23247 defines {SPAN}."))
+        payload = quotation.build_quotation(draft, formats=["md"], write=True)
+        filed = json.loads(review.report_path(draft, "quotation", "json").read_text("utf-8"))
+        assert {k: v for k, v in payload.items() if k != "written"} == filed
+        assert payload["written"] == {
+            "md": str(review.report_path(draft, "quotation")),
+            "json": str(review.report_path(draft, "quotation", "json")),
+        }
+
+    def test_it_shows_the_report_before_filing_it(self, isolated_config, emitted):
+        draft = a_draft()
+        payload = quotation.build_quotation(draft)
+        [event] = emitted
+        assert event["kind"] == review.REPORT_READY
+        assert event["report"] == {k: v for k, v in payload.items() if k != "written"}
+
+    def test_the_command_records_json_and_write(self, isolated_config):
+        draft = a_draft()
+        command = quotation.build_quotation(draft, record_json=True)["command"]
+        assert command.endswith("--json")
+
+    def test_a_missing_draft_is_not_found(self, isolated_config):
+        with pytest.raises(NotFound):
+            quotation.build_quotation(config.DRAFTS_DIR / "nope.md")

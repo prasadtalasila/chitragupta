@@ -20,26 +20,62 @@ report is filed unconditionally because its `.json` is the next pass's
 `--baseline`. Reads the ledger read-only (#843).
 """
 
-import argparse
 import shlex
-import sys
+from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from chitragupta.core import review
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import (
     _digest_match,
     _digest_recheck,
     _digest_render,
     _digest_repeat,
     _digest_runs,
-    _emit,
 )
-from chitragupta.cli.help_format import ClickParser
 
 AID = "digest"
+DEFAULT_FORMATS = "md,tex,pdf"
+
+
+class DigestReport(review.Envelope):
+    unsupported_fraction: float
+    copied_fraction: float
+    own_fraction: float
+    unverifiable_fraction: float
+    words_total: int
+    words_flagged: int
+    words_copied: int
+    words_own: int
+    words_unverifiable: int
+    counts: dict[str, int]
+    items: list[dict]
+    spans: list[dict]
+    unverifiable: list[dict]
+
+
+class DigestPayload(DigestReport):
+    written: dict[str, str]
+
+
+class DigestRecheckReport(review.Envelope):
+    baseline: str
+    resolved: list[dict]
+    persisting: list[dict]
+    new: list[dict]
+    counts_before: dict[str, int]
+    counts_after: dict[str, int]
+    unsupported_before: float
+    unsupported_after: float
+    copied_before: float
+    copied_after: float
+    fell: bool
+
+
+class DigestRecheckPayload(DigestRecheckReport):
+    written: dict[str, str]
 
 
 def build_report(draft: Path) -> tuple[_digest_match.Checked, list[dict]]:
@@ -62,75 +98,53 @@ def build_report(draft: Path) -> tuple[_digest_match.Checked, list[dict]]:
     return checked, _digest_render.items(checked, text)
 
 
-def _command(draft: Path, args: argparse.Namespace) -> str:
+def _command(draft: Path, record_formats: str) -> str:
     """The bare invocation, even under `--baseline`: the filed `.json` is
     the next run's baseline, so it must name a regenerating command."""
     parts = ["python", "-m", "chitragupta.review", "digest", str(draft)]
-    if args.formats != "md,tex,pdf":
-        parts += ["--formats", args.formats]
+    if record_formats != DEFAULT_FORMATS:
+        parts += ["--formats", record_formats]
     return shlex.join(parts)
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    if parser is None:
-        parser = ClickParser(
-            description="How much of a verbatim digest is not the sources' own words.",
-        )
-    parser.add_argument("draft", help="The digest to check, under content/drafts/")
-    _emit.add_formats(parser)
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the payload (or, with --baseline, the comparison) as JSON "
-        "instead of the summary. The .json sibling is filed either way.",
-    )
-    parser.add_argument(
-        "--baseline",
-        help="Compare this run against a previously filed <stem>.digest.json: "
-        "resolved, persisting and new items, counts and fractions before and "
-        "after, and whether unsupported text fell.",
-    )
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    return run(build_parser().parse_args(argv))
-
-
-def _file(draft: Path, args: argparse.Namespace) -> tuple[dict, dict]:
+def _file(draft: Path, formats: Sequence[str], record_formats: str) -> tuple[dict, dict[str, str]]:
     checked, rows = build_report(draft)
-    command = _command(draft, args)
+    command = _command(draft, record_formats)
     body = _digest_render.render_markdown(draft, command, checked, rows)
-    written = review.write(draft, AID, body, _emit.formats(args))
     payload = _digest_render.payload(draft, command, checked, rows)
-    written["json"] = review.write_json(draft, AID, payload)
-    return payload, written
+    return payload, review.file_report(draft, AID, payload, body, formats)
 
 
-def run(args: argparse.Namespace) -> int:
-    """The draft is checked first (exit 1), then the baseline (exit 2)
-    before anything is computed, the order `agenda` keeps."""
+# Filed whatever the output mode: its `.json` is the next pass's baseline.
+# `record_formats` is `--formats` as typed, recorded in `command`.
+def build_digest(
+    draft: Path,
+    *,
+    formats: Sequence[str] = review.FORMATS,
+    record_formats: str = DEFAULT_FORMATS,
+) -> DigestPayload:
+    draft_path = review.reviewable(draft)
+    payload, written = _file(draft_path, formats, record_formats)
+    review.show(payload)
+    return DigestPayload(**payload, written=written)
+
+
+# The draft is checked first (exit 1), then the baseline (exit 2) before
+# anything is computed, the order `agenda` keeps.
+def build_digest_recheck(
+    draft: Path,
+    baseline: str | Path,
+    *,
+    formats: Sequence[str] = review.FORMATS,
+    record_formats: str = DEFAULT_FORMATS,
+) -> DigestRecheckPayload:
+    draft_path = review.reviewable(draft)
     try:
-        draft = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-    baseline = None
-    if args.baseline:
-        try:
-            baseline = _digest_recheck.load_baseline(args.baseline)
-        except ValueError as exc:
-            print(exc, file=sys.stderr)
-            return 2
-    payload, written = _file(draft, args)
-    if baseline is None:
-        _emit.announce(payload, written, as_json=args.json)
-        return 0
-    comparison = _digest_recheck.compare(payload, baseline)
-    if args.json:
-        recheck = _digest_recheck.recheck_payload(draft, args.baseline, comparison)
-        _emit.announce(recheck, written, as_json=True)
-    else:
-        print(_digest_recheck.format_recheck(args.baseline, comparison))
-        review.print_written(written)
-    return 0
+        loaded = _digest_recheck.load_baseline(baseline)
+    except ValueError as exc:
+        raise UsageRefused(str(exc)) from exc
+    payload, written = _file(draft_path, formats, record_formats)
+    comparison = _digest_recheck.compare(payload, loaded)
+    recheck = _digest_recheck.recheck_payload(draft_path, baseline, comparison)
+    review.show(recheck)
+    return DigestRecheckPayload(**recheck, written=written)

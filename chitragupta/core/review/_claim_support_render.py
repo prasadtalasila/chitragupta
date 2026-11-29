@@ -1,5 +1,5 @@
-"""How a claim-support report reads: the Markdown document, the
-plain-text stdout form, and the same findings as a JSON payload.
+"""How a claim-support report reads: the Markdown document and the same
+findings as a JSON payload.
 
 One paragraph of the report is load-bearing and must not be trimmed: a
 low score is not a fact-check and a high one is not proof, since retrieval
@@ -88,29 +88,6 @@ def render_markdown(report, command: str, found: list[dict]) -> str:
         lines += ["No citations found in this draft.", ""]
     for finding in found:
         lines += _finding_lines(finding)
-    return "\n".join(lines)
-
-
-def _format_finding(finding: dict) -> str:
-    if finding["note"]:
-        return f"  n/a  line {finding['line']} [@{finding['citekey']}]: {finding['note']}"
-    return (
-        f"  {finding['score']:.0%} line {finding['line']} "
-        f"[@{finding['citekey']}]: {finding['claim']}"
-    )
-
-
-def format_report(report, found: list[dict]) -> str:
-    """A flat list, one line per citation. Unlike `_summary` it does not
-    walk `report.unscoreable`: every unscoreable citekey already has an
-    `n/a` finding line, so a second pass would repeat the reason."""
-    scored = _scored(found)
-    lines = [
-        f"Claim support in {report.draft}",
-        f"{len(scored)} citations scored, {len(report.unscoreable)} not scored",
-    ]
-    for finding in found:
-        lines.append(_format_finding(finding))
     return "\n".join(lines)
 
 

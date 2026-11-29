@@ -1,7 +1,9 @@
 import json
 
+import pytest
 
 from chitragupta.core.draft import unit
+from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import citekey_union
 
 
@@ -236,22 +238,6 @@ class TestItSaysWhatItCouldNotRead:
         assert result.outside_units == []
         assert result.dropped == {}
 
-    def test_the_text_report_lists_both_kinds_of_coverage_gap(self, book, capsys):
-        write_record(book, "ch-model", ["smith_2024"])
-        write_record(book, "ch-data", ["jones_2023"])
-        assembled = assemble(
-            book,
-            ["ch-model", "ch-data"],
-            beside={"titlepage.tex": "See \\citep{nobody_1999}.\n"},
-            unresolved=["appendix.tex"],
-        )
-
-        assert citekey_union.main([str(assembled)]) == 0
-        out = capsys.readouterr().out
-        assert "read outside the units: titlepage.tex" in out
-        assert "named but not read: appendix.tex" in out
-        assert "Cited outside any unit:\n  - nobody_1999" in out
-
     def test_the_written_report_itemises_a_citekey_from_outside(self, book, isolated_config):
         write_record(book, "ch-model", ["smith_2024"])
         write_record(book, "ch-data", ["jones_2023"])
@@ -261,7 +247,7 @@ class TestItSaysWhatItCouldNotRead:
             beside={"titlepage.tex": "See \\citep{nobody_1999}.\n"},
         )
 
-        assert citekey_union.main([str(assembled), "--write", "--formats", "md"]) == 0
+        citekey_union.build_union(assembled, formats=["md"], write=True)
         body = (isolated_config.REVIEW_DIR / "twins" / "book.union.md").read_text(encoding="utf-8")
         assert "## Cited outside any unit" in body
         assert "- `nobody_1999`" in body
@@ -302,35 +288,13 @@ class TestItSaysWhatItCouldNotRead:
         assert [(e.unit, e.included) for e in result.unchecked] == [("ch-data", False)]
 
 
-class TestWhatItRefuses:
-    def test_a_draft_in_no_book_is_refused(self, isolated_config):
-        stray = isolated_config.DRAFTS_DIR / "survey.md"
-        stray.parent.mkdir(parents=True, exist_ok=True)
-        stray.write_text("A claim [@smith_2024].\n", encoding="utf-8")
-
-        assert citekey_union.main([str(stray)]) == 1
-
-    def test_pointing_at_a_unit_rather_than_the_assembly_is_refused(self, book, capsys):
-        write_record(book, "ch-model", ["smith_2024"])
-
-        assert citekey_union.main([str(unit.draft_path(book, "ch-model"))]) == 1
-        assert "ch-model" in capsys.readouterr().err
-
-
 class TestTheReport:
-    def test_json_prints_and_exits_zero(self, book):
-        write_record(book, "ch-model", ["smith_2024"])
-        write_record(book, "ch-data", ["jones_2023"])
-        assembled = assemble(book, ["ch-data"])
-
-        assert citekey_union.main([str(assembled), "--json"]) == 0
-
     def test_written_report_lands_beside_the_other_aids(self, book, isolated_config):
         write_record(book, "ch-model", ["smith_2024"])
         write_record(book, "ch-data", ["jones_2023"])
         assembled = assemble(book, ["ch-data"])
 
-        assert citekey_union.main([str(assembled), "--write", "--formats", "md"]) == 0
+        citekey_union.build_union(assembled, formats=["md"], write=True)
         report = isolated_config.REVIEW_DIR / "twins" / "book.union.md"
         assert report.is_file()
         assert "smith_2024" in report.read_text(encoding="utf-8")
@@ -346,7 +310,7 @@ class TestTheReport:
         write_record(book, "ch-model", ["smith_2024"])
         assembled = assemble(book, ["ch-model"])
 
-        assert citekey_union.main([str(assembled), "--write", "--formats", "md"]) == 0
+        citekey_union.build_union(assembled, formats=["md"], write=True)
         payload = json.loads(
             (isolated_config.REVIEW_DIR / "twins" / "book.union.json").read_text(encoding="utf-8")
         )
@@ -354,15 +318,6 @@ class TestTheReport:
         assert payload["units_unchecked"] == [
             {"unit": "ch-data", "state": "unwritten", "included": False}
         ]
-
-    def test_the_text_report_names_what_it_did_not_check(self, book, capsys):
-        write_record(book, "ch-model", ["smith_2024"])
-        assembled = assemble(book, ["ch-model"])
-
-        assert citekey_union.main([str(assembled)]) == 0
-        out = capsys.readouterr().out
-        assert "Not checked:" in out and "ch-data -- unwritten" in out
-        assert "not determinable" in out
 
 
 class TestAnAssemblyUnderRendered:
@@ -411,18 +366,10 @@ class TestAnAssemblyUnderRendered:
         rendered.mkdir(parents=True, exist_ok=True)
         assembled = assemble(rendered, ["ch-model", "ch-data"])
 
-        assert citekey_union.main([str(assembled), "--write", "--formats", "md"]) == 0
+        citekey_union.build_union(assembled, formats=["md"], write=True)
 
         assert (isolated_config.REVIEW_DIR / "twins" / "book.union.md").is_file()
         assert not (isolated_config.REVIEW_DIR / "book.union.md").exists()
-
-    def test_a_path_in_no_book_is_refused_rather_than_raising(self, isolated_config, capsys):
-        stray = isolated_config.CONTENT_DIR / "stray.tex"
-        stray.parent.mkdir(parents=True, exist_ok=True)
-        stray.write_text("\\documentclass{book}\n", encoding="utf-8")
-
-        assert citekey_union.main([str(stray)]) == 1
-        assert "spec" in capsys.readouterr().err.lower()
 
     def test_an_authored_preamble_is_read_as_the_assembly_s_own_material(
         self, book, isolated_config
@@ -470,3 +417,34 @@ class TestAnAssemblyUnderRendered:
         assert result.appeared == set()
         assert result.outside_units == []
         assert result.unresolved == []
+
+
+class TestBuildUnion:
+    def test_a_draft_in_no_book_is_refused(self, isolated_config):
+        stray = isolated_config.DRAFTS_DIR / "survey.md"
+        stray.parent.mkdir(parents=True, exist_ok=True)
+        stray.write_text("A claim [@smith_2024].\n", encoding="utf-8")
+        with pytest.raises(unit.UnitError):
+            citekey_union.build_union(stray)
+
+    def test_a_unit_is_refused_with_exit_code_1(self, book):
+        write_record(book, "ch-model", ["smith_2024"])
+        with pytest.raises(UsageRefused) as raised:
+            citekey_union.build_union(unit.draft_path(book, "ch-model"))
+        assert raised.value.exit_code == 1
+        assert "is unit `ch-model`" in str(raised.value)
+
+    def test_a_missing_assembly_is_not_found_by_its_own_noun(self, book):
+        with pytest.raises(NotFound, match="No such assembled document"):
+            citekey_union.build_union(book / "book.tex")
+
+    def test_it_shows_the_json_document_and_files_it(self, book, isolated_config, emitted):
+        write_record(book, "ch-model", ["smith_2024"])
+        assembled = assemble(book, ["ch-model"])
+        payload = citekey_union.build_union(assembled, formats=["md"], write=True)
+        [event] = emitted
+        filed = json.loads(
+            (isolated_config.REVIEW_DIR / "twins" / "book.union.json").read_text(encoding="utf-8")
+        )
+        assert event["report"] == filed == {k: v for k, v in payload.items() if k != "written"}
+        assert set(payload["written"]) == {"md", "json"}

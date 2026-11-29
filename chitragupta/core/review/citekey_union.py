@@ -16,20 +16,53 @@ Usage:
     python -m chitragupta.review union content/rendered/<book>/book.tex --write
 """
 
-import argparse
 import json
 import shlex
-import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import config
-from chitragupta.core.draft import spec, unit
+from chitragupta.core.draft import unit
 from chitragupta.core import review
-from chitragupta.core.review import _emit
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _book_paths, _citekey_union_includes, _citekey_union_render
 from chitragupta.core.review._citekey_union_result import UnionResult, UnitInput
-from chitragupta.cli.help_format import ClickParser
+
+ASSEMBLED = "assembled document"
+
+
+class UnionUnitChecked(TypedDict):
+    unit: str
+    included: bool
+
+
+class UnionUnitUnchecked(TypedDict):
+    unit: str
+    state: str
+    included: bool
+
+
+class UnionFinding(TypedDict):
+    id: str
+    citekey: str
+    status: str
+    units: list[str]
+
+
+class UnionReport(review.Envelope):
+    units_checked: list[UnionUnitChecked]
+    units_unchecked: list[UnionUnitUnchecked]
+    units_omitted: list[str]
+    includes_outside_units: list[str]
+    includes_unresolved: list[str]
+    citekeys_outside_units: int
+    appeared_determinable: bool
+    findings: list[UnionFinding]
+
+
+class UnionPayload(UnionReport):
+    written: dict[str, str]
 
 
 def _recorded_citekeys(book: Path, unit_id: str) -> list[str]:
@@ -110,65 +143,29 @@ def _command(assembled: Path, as_json: bool, write: bool) -> str:
     return shlex.join(parts)
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
-    if parser is None:
-        parser = ClickParser(
-            description="Report whether an assembled book carries every citekey its units do.",
-        )
-    parser.add_argument("draft", help="Path to the assembled document (e.g. book.tex)")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of as text. "
-        "--write files it beside the report either way.",
-    )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
-
-
-def main(argv: list[str]) -> int:
-    return run(build_parser().parse_args(argv))
-
-
-def _read(draft: str) -> tuple[Path, UnionResult] | None:
-    """The assembly and its result, or None once a refusal is on stderr.
-
-    `spec.SpecError` is a sibling of `unit.UnitError`, not a subclass, so
-    both are caught (a path in no book was a traceback).
-    """
-    try:
-        assembled = review.require_reviewable(Path(draft), "assembled document")
-        refusal = refuse_a_unit(assembled)
-        if refusal:
-            print(refusal, file=sys.stderr)
-            return None
-        return assembled, compute(assembled)
-    except (FileNotFoundError, config.OutsideContentDir, spec.SpecError, unit.UnitError) as exc:
-        print(exc, file=sys.stderr)
-        return None
-
-
-def run(args: argparse.Namespace) -> int:
-    """Dispatch already-parsed arguments (for __main__). Exit 1 is a
-    refusal (see `_read`)."""
-    read = _read(args.draft)
-    if read is None:
-        return 1
-    assembled, result = read
-
-    return _emit.emit(
+# `spec.SpecError` and `unit.UnitError` (a path in no book, an unparsable
+# outline) and the unit refusal leave as raised, before the report shows.
+# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+def build_union(
+    draft: Path,
+    *,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+    write: bool = False,
+) -> UnionPayload:
+    assembled = review.reviewable(draft, ASSEMBLED)
+    refusal = refuse_a_unit(assembled)
+    if refusal:
+        raise UsageRefused(refusal, exit_code=1)
+    result = compute(assembled)
+    command = _command(assembled, record_json, write)
+    payload = _citekey_union_render.union_payload(result, command)
+    written = review.show_then_file(
         assembled,
         "union",
-        args,
-        text=lambda: _citekey_union_render.format_report(result),
-        command=lambda: _command(assembled, args.json, args.write),
-        payload=lambda command: _citekey_union_render.union_payload(result, command),
-        markdown=lambda command: _citekey_union_render.render_markdown(result, command),
+        payload,
+        lambda: _citekey_union_render.render_markdown(result, command),
+        formats,
+        filing=write,
     )
+    return UnionPayload(**payload, written=written)

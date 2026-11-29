@@ -20,27 +20,59 @@ Usage:
     python -m chitragupta.review quotation <draft.md> --json --write
 """
 
-import argparse
 import shlex
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate, passages
-from chitragupta.core import config
 from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.review import _quotation_render
 from chitragupta.core.review._quotation_match import Checked, check_one
-from chitragupta.cli.help_format import ClickParser
 
 
 # What `build_report` could see (#838); only "checked" is a clean bill.
 # agenda/_render.py's `_QUOTATION_UNIVERSE_NOTES` is pinned against it.
 UNIVERSES = ("no-dossier", "no-quotes", "checked")
+
+
+class QuotationQuote(TypedDict):
+    id: str
+    citekey: str
+    verdict: str
+    tier: str | None
+    pages: list[int]
+    reason: str | None
+    index: int
+    of: int
+
+
+class QuotationFinding(TypedDict):
+    id: str
+    citekey: str
+    quote: str
+    near_miss_page: int | None
+    near_miss_score: float
+    index: int
+    of: int
+
+
+class QuotationReport(review.Envelope):
+    universe: str
+    quotes_total: int
+    found: int
+    absent: int
+    unverifiable: int
+    quotes: list[QuotationQuote]
+    findings: list[QuotationFinding]
+
+
+class QuotationPayload(QuotationReport):
+    written: dict[str, str]
 
 
 @dataclass
@@ -82,7 +114,7 @@ def build_report(draft: Path) -> Report:
     return Report(draft, checked, "checked")
 
 
-def findings(report: Report) -> list[dict]:
+def findings(report: Report) -> list[QuotationFinding]:
     """One object per `absent` quote -- never per `unverifiable` one --
     worst near-miss first."""
     found = [
@@ -110,60 +142,24 @@ def _command(draft: Path, as_json: bool, write: bool) -> str:
     return shlex.join(parts)
 
 
-def run_text(draft: Path) -> str:
-    """What a bare invocation prints, without capturing stdout (a test
-    pins two runs byte-identical)."""
-    report = build_report(draft)
-    return _quotation_render.format_report(report, findings(report))
-
-
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
-    if parser is None:
-        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
-        parser = ClickParser(
-            description="Check each quoted span against the source it is attributed to.",
-        )
-    parser.add_argument("draft", help="Path to the draft to check")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the verdicts as JSON instead of as text. "
-        "--write files it beside the report either way.",
-    )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    return run(build_parser().parse_args(argv))
-
-
-def run(args: argparse.Namespace) -> int:
-    """Dispatch already-parsed arguments (for __main__). Exits 0 whatever
-    it finds: a non-zero exit is how a gate speaks.
-    """
-    try:
-        draft_path = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-
+# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+def build_quotation(
+    draft: Path,
+    *,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+    write: bool = False,
+) -> QuotationPayload:
+    draft_path = review.reviewable(draft)
     report = build_report(draft_path)
-    found = findings(report)
-
-    return _emit.emit(
+    command = _command(draft_path, record_json, write)
+    payload = _quotation_render.quotation_payload(report, command, findings(report))
+    written = review.show_then_file(
         draft_path,
         "quotation",
-        args,
-        text=lambda: _quotation_render.format_report(report, found),
-        command=lambda: _command(draft_path, args.json, args.write),
-        payload=lambda command: _quotation_render.quotation_payload(report, command, found),
-        markdown=lambda command: _quotation_render.render_markdown(report, command, found),
+        payload,
+        lambda: _quotation_render.render_markdown(payload),
+        formats,
+        filing=write,
     )
+    return QuotationPayload(**payload, written=written)

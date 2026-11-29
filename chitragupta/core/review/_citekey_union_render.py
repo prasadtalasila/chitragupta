@@ -1,5 +1,5 @@
-"""How a citekey-union report reads: the Markdown document, the
-plain-text stdout form, and the same findings as a JSON payload.
+"""How a citekey-union report reads: the Markdown document and the same
+findings as a JSON payload.
 
 Takes the result as an argument (one-way dependency, as the other
 `_*_render.py` modules). Every form says what it could not look at: "none
@@ -10,8 +10,6 @@ health for work never opened.
 import hashlib
 
 from chitragupta.core import review
-
-_WITHHELD = "not determinable -- an unchecked unit below may record it, so this run does not guess"
 
 
 def _unchecked_lines(result, bullet: str) -> list[str]:
@@ -32,39 +30,6 @@ def _coverage_lines(result, bullet: str) -> list[str]:
     if result.unresolved:
         lines.append(f"{bullet}named but not read: {', '.join(result.unresolved)}")
     return lines
-
-
-def format_report(result) -> str:
-    included = [entry.unit for entry in result.checked if entry.included]
-    lines = [
-        f"Citekey union for {result.assembled}",
-        f"Accepted units included: {len(included)} of {len(result.checked)}"
-        + (f" ({len(result.unchecked)} not checked)" if result.unchecked else ""),
-        f"Citekeys stated outside any unit: {len(result.own)}",
-    ]
-    lines += _coverage_lines(result, "  - ")
-
-    dropped = result.dropped
-    if dropped:
-        lines.append("Lost in assembly (a unit stands on it, the book carries it nowhere):")
-        for key, units in dropped.items():
-            lines.append(f"  - {key}: stood on by {', '.join(units)}")
-    else:
-        lines.append("Lost in assembly: none.")
-
-    appeared = result.appeared
-    if appeared is None:
-        lines.append(f"Cited outside any unit: {_WITHHELD}.")
-    elif appeared:
-        lines.append("Cited outside any unit:")
-        lines += [f"  - {key}" for key in sorted(appeared)]
-    else:
-        lines.append("Cited outside any unit: none.")
-
-    if result.unchecked:
-        lines.append("Not checked:")
-        lines += _unchecked_lines(result, "  - ")
-    return "\n".join(lines)
 
 
 def _dropped_section(result) -> list[str]:
@@ -128,7 +93,7 @@ def _coverage_section(result) -> list[str]:
 
 
 def render_markdown(result, command: str) -> str:
-    """The same report as `format_report`, as Markdown: stdout wants no
+    """The same report as the printed text, as Markdown: stdout wants no
     syntax, while a kept file should look like the other review reports.
     """
     lines = review.header(result.assembled, "union", command)

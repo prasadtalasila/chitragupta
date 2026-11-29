@@ -1,9 +1,12 @@
 """`overlap` and `locate`: the two CLI modes nothing else shares."""
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import overlap_index
+from chitragupta.core import review
 from chitragupta.core.review.verbatim_check._corpus import norm, pages, sentences_citing
 
 
@@ -25,7 +28,38 @@ def _gram_hit_runs(draft_hashes: list[int], grams: dict[int, int]) -> list[list[
     return runs
 
 
-def cmd_overlap(draft: str | Path, citekey: str, n: int = 8) -> None:
+class OverlapRun(TypedDict):
+    words: int
+    page: int
+    fragment: str
+    context: str
+
+
+class VerbatimOverlapPayload(TypedDict):
+    citekey: str
+    n: int
+    source_found: bool
+    runs: list[OverlapRun]
+
+
+class LocateHit(TypedDict):
+    page: int
+    score: float
+
+
+class LocatePhrase(TypedDict):
+    phrase: str
+    best: list[LocateHit]
+
+
+class VerbatimLocatePayload(TypedDict):
+    citekey: str
+    pages: int
+    phrases: list[LocatePhrase]
+
+
+# Only the 25 longest runs are kept: all the report ever shows.
+def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOverlapPayload:
     """Verbatim word-n-gram overlap between `draft`'s paragraphs citing
     `citekey` and that source's ledger-parsed text, fingerprinted and
     cached by chitragupta/core/overlap_index.py.
@@ -33,14 +67,14 @@ def cmd_overlap(draft: str | Path, citekey: str, n: int = 8) -> None:
     The ledger's parsed text, not `pdftotext`: the text every other reader
     sees, and the only text a `docling` corpus has.
     """
+    draft_path = review.reviewable(draft)
     item = overlap_index.ledger_item(citekey)
     if item is None:
-        print(f"no source text for {citekey}")
-        return
+        return VerbatimOverlapPayload(citekey=citekey, n=n, source_found=False, runs=[])
     pdf_hash, parsed_path = item
     grams = overlap_index.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
     hits = []
-    for s in sentences_citing(draft, citekey):
+    for s in sentences_citing(str(draft_path), citekey):
         # A space, not "" (#516/m-53): deleting the marker welds its
         # neighbours into one token and can drop a run below the floor.
         w = norm(re.sub(r"\[@[^\]]+\]", " ", s))
@@ -50,15 +84,17 @@ def cmd_overlap(draft: str | Path, citekey: str, n: int = 8) -> None:
             length = r[-1][0] + n - start
             hits.append((length, r[0][1], " ".join(w[start : start + length]), s[:80]))
     hits.sort(reverse=True)
-    if not hits:
-        print(f"{citekey}: no verbatim run of >= {n} words found")
-    for length, pg, frag, ctx in hits[:25]:
-        print(f"  [{length} words, pdf p.{pg}] {frag}\n      in: {ctx}...")
+    runs = [
+        OverlapRun(words=length, page=pg, fragment=frag, context=ctx)
+        for length, pg, frag, ctx in hits[:25]
+    ]
+    return VerbatimOverlapPayload(citekey=citekey, n=n, source_found=True, runs=runs)
 
 
-def cmd_locate(citekey: str, *phrases: str) -> None:
+def build_verbatim_locate(citekey: str, phrases: Sequence[str]) -> VerbatimLocatePayload:
+    """Which pages of `citekey` each phrase's distinctive words are on, best four first."""
     src_pages = pages(citekey)
-    print(f"{citekey}: {len(src_pages)} pdf pages")
+    found = []
     for phrase in phrases:
         keys = [w for w in norm(phrase) if len(w) > 3]
         best = []
@@ -67,5 +103,6 @@ def cmd_locate(citekey: str, *phrases: str) -> None:
             score = sum(1 for k in keys if k in w)
             best.append((score / max(len(keys), 1), i))
         best.sort(reverse=True)
-        top = ", ".join(f"p.{i} ({s:.0%})" for s, i in best[:4])
-        print(f"  {phrase!r}\n      -> {top}")
+        top = [LocateHit(page=i, score=score) for score, i in best[:4]]
+        found.append(LocatePhrase(phrase=phrase, best=top))
+    return VerbatimLocatePayload(citekey=citekey, pages=len(src_pages), phrases=found)

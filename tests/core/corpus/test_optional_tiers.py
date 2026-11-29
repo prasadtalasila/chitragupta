@@ -8,6 +8,7 @@ from chitragupta.core.corpus import discover
 from chitragupta.core.review import entailment
 from chitragupta.core.corpus.discover import _overview, _resolve
 from chitragupta.core.review import claim_support
+from chitragupta.core.refusals import ToolMissing
 from tests.core.corpus.test_discover import FakeModel, IndifferentReranker, prepare
 
 PHRASE = "simulation twin"
@@ -116,7 +117,7 @@ class TestTheEntailmentAid:
         assert config.ENTAILMENT_MODEL in str(raised.value)
         assert str(failure) in str(raised.value)
 
-    def test_the_aid_reports_not_run_and_exits_zero(self, isolated_config, monkeypatch, capsys):
+    def test_the_aid_reports_not_run_and_exits_zero(self, isolated_config, monkeypatch):
         draft = isolated_config.DRAFTS_DIR / "t" / "d.md"
         draft.parent.mkdir(parents=True)
         draft.write_text("A claim [@p1].\n", encoding="utf-8")
@@ -126,8 +127,10 @@ class TestTheEntailmentAid:
             raise entailment.EntailmentUnavailable("the entailment model 'm' could not be loaded")
 
         monkeypatch.setattr(claim_support, "build_report", unavailable)
-        assert claim_support.main([str(draft)]) == 0
-        assert "support: not run -- the entailment model 'm'" in capsys.readouterr().err
+        with pytest.raises(ToolMissing) as raised:
+            claim_support.build_support(draft)
+        assert raised.value.exit_code == 0
+        assert str(raised.value).startswith("the entailment model 'm'")
 
     def test_without_the_extra_it_is_still_the_install_hint(self, monkeypatch):
         monkeypatch.setattr(entailment, "optional_stack", lambda: None)

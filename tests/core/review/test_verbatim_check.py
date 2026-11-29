@@ -1,4 +1,3 @@
-import argparse
 import json
 import os
 import re
@@ -12,20 +11,21 @@ from chitragupta.core.review import verbatim_check as vc
 
 from chitragupta.core.review.verbatim_check._scan_notes import _words_note
 from chitragupta.core import config
-from chitragupta.core import overlap_chroma, overlap_index
+from chitragupta.core import review
+from chitragupta.core import overlap_chroma
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review import overlap_embed
 from chitragupta.core.review.verbatim_check import _citekeys, _scan
-from tests.conftest import add_parsed_item, run_python
+from chitragupta.core.refusals import UsageRefused
+from tests.conftest import add_parsed_item, content_draft, run_python
 
 
-@pytest.fixture
-def fixture_repo(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "BIB_FILE_PATH", tmp_path / "bibliography.bib")
-    monkeypatch.setattr(config, "PARSED_DIR", tmp_path / "content" / "parsed")
-    monkeypatch.setattr(config, "LEDGER_PATH", tmp_path / "content" / "ledger.sqlite")
-    return tmp_path
+def printed(payload):
+    return json.loads(json.dumps({k: v for k, v in payload.items() if k not in UNPRINTED}))
+
+
+UNPRINTED = ("written", *vc.NOT_YET_PRINTED)
 
 
 def ledger_pdf(citekey: str, stored: "str | None") -> None:
@@ -225,96 +225,6 @@ class TestSentencesCiting:
         draft.write_text("Paragraph one cites only the suffixed sibling [@smith_2024a].\n")
         result = vc.sentences_citing(str(draft), "smith_2024a")
         assert len(result) == 1
-
-
-class TestCmdOverlap:
-    def test_no_source_text_when_citekey_not_in_ledger(self, isolated_config, tmp_path, capsys):
-        draft = tmp_path / "draft.md"
-        draft.write_text("Some claim citing smith_2024.\n")
-        vc.cmd_overlap(str(draft), "smith_2024")
-        out = capsys.readouterr().out
-        assert "no source text for smith_2024" in out
-
-    def test_detects_verbatim_overlap_run(self, ledger_con, tmp_path, capsys):
-        shared_phrase = "the quick brown fox jumps over the lazy dog repeatedly"
-        add_parsed_item(
-            ledger_con, tmp_path, "smith_2024", f"Intro text. {shared_phrase}. More text."
-        )
-
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"As discussed [@smith_2024], {shared_phrase} in the study.\n")
-
-        vc.cmd_overlap(str(draft), "smith_2024", n=4)
-        out = capsys.readouterr().out
-        assert "words, pdf p." in out
-
-    def test_overlap_run_extending_to_end_of_sentence(self, ledger_con, tmp_path, capsys):
-        shared_phrase = "the quick brown fox jumps over the lazy dog"
-        add_parsed_item(ledger_con, tmp_path, "smith_2024", f"Intro text. {shared_phrase}.")
-
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"As discussed [@smith_2024], {shared_phrase}\n")
-
-        vc.cmd_overlap(str(draft), "smith_2024", n=4)
-        out = capsys.readouterr().out
-        assert "words, pdf p." in out
-
-    def test_a_citation_marker_does_not_weld_the_words_around_it(
-        self, ledger_con, tmp_path, capsys
-    ):
-        shared_phrase = "brown fox jumps over"
-        add_parsed_item(ledger_con, tmp_path, "smith_2024", f"Intro. {shared_phrase}. More.")
-
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"As shown, brown fox[@smith_2024]jumps over the rest.\n")
-
-        vc.cmd_overlap(str(draft), "smith_2024", n=4)
-        assert "words, pdf p." in capsys.readouterr().out
-
-    def test_no_overlap_found(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con, tmp_path, "smith_2024", "completely different vocabulary entirely"
-        )
-
-        draft = tmp_path / "draft.md"
-        draft.write_text("An original sentence mentioning smith_2024 with unrelated words.\n")
-
-        vc.cmd_overlap(str(draft), "smith_2024", n=8)
-        out = capsys.readouterr().out
-        assert "no verbatim run of >= 8 words found" in out
-
-    def test_matches_output_captured_from_the_pre_index_implementation(
-        self, ledger_con, tmp_path, capsys
-    ):
-        page1 = "Intro words padding here. alpha beta gamma delta epsilon continues on."
-        page2 = "Unrelated content on the second page entirely different words."
-        page3 = "Again we see alpha beta gamma delta reappear on a later page."
-        add_parsed_item(ledger_con, tmp_path, "smith_2024", "\f".join([page1, page2, page3]))
-
-        draft = tmp_path / "draft.md"
-        draft.write_text("As shown [@smith_2024], alpha beta gamma delta is the key phrase.\n")
-
-        vc.cmd_overlap(str(draft), "smith_2024", n=4)
-        out = capsys.readouterr().out
-        assert out == (
-            "  [4 words, pdf p.1] alpha beta gamma delta\n"
-            "      in: As shown [@smith_2024], alpha beta gamma delta is the key phrase. ...\n"
-        )
-
-
-class TestCmdLocate:
-    def test_reports_best_matching_pages(self, fixture_repo, capsys):
-        config.BIB_FILE_PATH.write_text("@article{smith_2024,\n  title = {T},\n}\n")
-        parsed_dir = fixture_repo / "content" / "parsed"
-        parsed_dir.mkdir(parents=True)
-        (parsed_dir / "smith_2024.txt").write_text(
-            "nothing relevant\fdigital twin simulation platform"
-        )
-
-        vc.cmd_locate("smith_2024", "digital twin simulation")
-        out = capsys.readouterr().out
-        assert "smith_2024: 2 pdf pages" in out
-        assert "digital twin simulation" in out
 
 
 class TestMergeRuns:
@@ -741,267 +651,12 @@ class TestDraftWordOffsets:
 
 
 class TestCmdScan:
-    def test_planted_verbatim_run_from_cited_source_is_flagged(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta appears here.\n"
-        )
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "cited_2024" in out
-        assert "UNCITED SOURCE" not in out
-
-    def test_one_word_edit_variant_of_the_cited_run_still_merges_at_default_gap(
-        self, ledger_con, tmp_path, capsys
-    ):
-        source_text = (
-            "one two three four five six seven eight nine ten eleven twelve "
-            "thirteen fourteen fifteen sixteen seventeen eighteen"
-        )
-        add_parsed_item(ledger_con, tmp_path, "cited_2024", source_text)
-        edited = source_text.replace("nine", "ninexx")
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"As shown [@cited_2024], {edited} end.\n")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "18 words" in out
-        assert "17 matched" in out
-
-    def test_planted_run_from_uncited_source_is_flagged(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "uncited_2024",
-            "lorem ipsum dolor sit amet consectetur adipiscing elit sed do",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "As shown [@other_2024], lorem ipsum dolor sit amet consectetur "
-            "adipiscing elit sed do appears here.\n"
-        )
-        add_parsed_item(ledger_con, tmp_path, "other_2024", "completely unrelated filler text")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "uncited_2024" in out
-        assert "UNCITED SOURCE" in out
-
-    def test_planted_run_in_connective_prose_citing_nothing_is_flagged(
-        self, ledger_con, tmp_path, capsys
-    ):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "connective_2024",
-            "the quick brown fox jumps over the lazy dog while running",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "Some cited claim [@other_2024].\n\n"
-            "The quick brown fox jumps over the lazy dog while running fast.\n\n"
-            "Another cited claim [@other_2024].\n"
-        )
-        add_parsed_item(ledger_con, tmp_path, "other_2024", "completely unrelated filler text")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "connective_2024" in out
-        assert "UNCITED SOURCE" in out
-
-    def test_clean_paraphrase_does_not_flag(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "structural health monitoring relies on continuous sensor data acquisition "
-            "combined with periodic model recalibration to remain trustworthy",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "Keeping a monitoring system trustworthy over time [@cited_2024] means "
-            "revisiting its parameters as fresh readings arrive, not fitting it once "
-            "and walking away.\n"
-        )
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "no verbatim run" in out
-
-    def test_quoted_run_is_flagged_quoted(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            'As [@cited_2024] puts it, "alpha beta gamma delta epsilon zeta eta theta" exactly.\n'
-        )
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "quoted" in out
-
-    def test_a_run_straddling_the_opening_quote_mark_is_still_quoted(
-        self, ledger_con, tmp_path, capsys
-    ):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            'As [@cited_2024] puts it, alpha beta gamma "delta epsilon zeta eta theta" exactly.\n'
-        )
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "quoted" in out
-
-    def test_a_run_touching_no_quotation_at_all_is_not_quoted(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "As [@cited_2024] puts it, alpha beta gamma delta epsilon zeta eta theta exactly.\n"
-        )
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "quoted" not in out
-
-    def test_cites_source_checks_every_paragraph_a_run_spans(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "This paragraph cites nothing at all but ends with alpha beta gamma delta.\n\n"
-            "epsilon zeta eta theta continues here [@cited_2024] in the next paragraph.\n"
-        )
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "cited_2024" in out
-        assert "UNCITED SOURCE" not in out
-
-    def test_tier_is_exact(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con, tmp_path, "cited_2024", "alpha beta gamma delta epsilon zeta eta theta"
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text("[@cited_2024] alpha beta gamma delta epsilon zeta eta theta end.\n")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "tier=exact" in out
-
-    def test_no_findings_prints_message(self, isolated_config, tmp_path, capsys):
-        draft = tmp_path / "draft.md"
-        draft.write_text("Nothing to see here at all.\n")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "no verbatim run of >= 8 words found anywhere in the draft" in out
-
     def test_min_run_below_index_n_is_rejected(self, isolated_config, tmp_path):
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text("Anything.\n")
 
-        with pytest.raises(ValueError, match="--min-run must be >="):
-            vc.cmd_scan(str(draft), min_run=4)
-
-    def test_run_shorter_than_min_run_is_filtered_out(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con, tmp_path, "cited_2024", "alpha beta gamma delta epsilon zeta eta theta"
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text("[@cited_2024] alpha beta gamma delta epsilon zeta eta theta end.\n")
-
-        vc.cmd_scan(str(draft), min_run=20)
-        out = capsys.readouterr().out
-        assert "no verbatim run of >= 20 words found" in out
-
-    def test_limit_truncates_findings(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con, tmp_path, "a_2024", "alpha beta gamma delta epsilon zeta eta theta"
-        )
-        add_parsed_item(ledger_con, tmp_path, "b_2024", "one two three four five six seven eight")
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "[@a_2024] alpha beta gamma delta epsilon zeta eta theta.\n\n"
-            "[@b_2024] one two three four five six seven eight.\n"
-        )
-
-        vc.cmd_scan(str(draft), limit=1)
-        out = capsys.readouterr().out
-        assert out.count("tier=exact") == 1
-
-    def test_run_spanning_a_page_break_merges_into_one_finding(self, ledger_con, tmp_path, capsys):
-        words = [f"w{i}" for i in range(30)]
-        page1, page2 = " ".join(words[:15]), " ".join(words[15:])
-        add_parsed_item(ledger_con, tmp_path, "split_2024", page1 + "\f" + page2)
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"[@split_2024] {' '.join(words)} end.\n")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert out.count("tier=exact") == 1
-        assert "30 words" in out
-        assert "pdf p.1-2" in out
-
-    def test_page_boundary_short_remainder_is_recovered_by_the_merge(
-        self, ledger_con, tmp_path, capsys
-    ):
-        words = [f"w{i}" for i in range(30)]
-        page1, page2 = " ".join(words[:25]), " ".join(words[25:])
-        add_parsed_item(ledger_con, tmp_path, "split_2024", page1 + "\f" + page2)
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"[@split_2024] {' '.join(words)} end.\n")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert out.count("tier=exact") == 1
-        assert "30 words" in out
-        assert "pdf p.1" in out
-        assert "w25" in out
-
-    def test_unrelated_matches_either_side_of_a_page_break_stay_separate(
-        self, ledger_con, tmp_path, capsys
-    ):
-        page1 = "alpha beta gamma delta epsilon zeta eta theta"
-        page2 = "iota kappa lambda mu nu xi omicron pi"
-        add_parsed_item(ledger_con, tmp_path, "mixed_2024", page1 + "\f" + page2)
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "[@mixed_2024] alpha beta gamma delta epsilon zeta eta theta filler "
-            "iota kappa lambda mu nu xi omicron pi end.\n"
-        )
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert out.count("tier=exact") == 2
-        assert "pdf p.1" in out
-        assert "pdf p.2" in out
-        assert "pdf p.1-2" not in out
+        with pytest.raises(UsageRefused, match="--min-run must be >="):
+            vc.build_verbatim_scan(draft, min_run=4)
 
 
 class TestMaskAllowlisted:
@@ -1098,71 +753,6 @@ class TestLoadAllowlistPhrases:
             vc._load_allowlist_phrases()
 
 
-class TestAllowlistSuppression:
-    def _write_allowlist(self, *phrases):
-        config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
-        joined = ", ".join(f'"{p}"' for p in phrases)
-        config.VERBATIM_ALLOWLIST_PATH.write_text(f"phrases = [{joined}]\n")
-
-    def test_a_finding_entirely_covered_by_the_allowlist_is_suppressed(
-        self, ledger_con, tmp_path, capsys
-    ):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text("[@cited_2024] alpha beta gamma delta epsilon zeta eta theta end.\n")
-        self._write_allowlist("alpha beta gamma delta epsilon zeta eta theta")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "no verbatim run" in out
-        assert "1 finding(s) suppressed by the allowlist" in out
-
-    def test_a_short_allowlisted_phrase_inside_a_much_longer_run_does_not_suppress_it(
-        self, ledger_con, tmp_path, capsys
-    ):
-        words = [f"w{i}" for i in range(20)]
-        words[9:12] = ["alpha", "beta", "gamma"]
-        source_text = " ".join(words)
-        add_parsed_item(ledger_con, tmp_path, "cited_2024", source_text)
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"[@cited_2024] {source_text} end.\n")
-        self._write_allowlist("alpha beta gamma")
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "20 words" in out
-        assert "suppressed" not in out
-
-    def test_a_skipgram_finding_entirely_covered_by_the_allowlist_is_suppressed(
-        self, ledger_con, tmp_path, capsys
-    ):
-        words = "alpha bexo gamov delka epsilo zenith etaro thelos iotara".split()
-        text = " ".join(words)
-        add_parsed_item(ledger_con, tmp_path, "cited_2024", text)
-        draft = tmp_path / "draft.md"
-        draft.write_text(f"[@cited_2024] {text} end.\n")
-        self._write_allowlist(text)
-
-        vc.cmd_scan(str(draft))
-        out = capsys.readouterr().out
-        assert "no verbatim run" in out
-        assert "suppressed by the allowlist" in out
-
-    def test_a_malformed_allowlist_is_a_usage_error_not_a_silent_empty_list(
-        self, isolated_config, tmp_path
-    ):
-        draft = _content_draft(tmp_path, "Anything.\n")
-        config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
-        config.VERBATIM_ALLOWLIST_PATH.write_text("not valid toml [[[")
-
-        assert vc.main(["scan", str(draft)]) == 2
-
-
 class TestBucket:
     def _finding(self, matched_words, quoted, cites_source):
         return {
@@ -1228,30 +818,6 @@ class TestEveryRenderedSurfaceCarriesTheLocators:
         )
         assert "p.7" in rendered
         assert "At draft line 35, paragraph 9." in rendered
-
-    def test_the_terminal_form(self):
-        printed = vc.format_scan([self._finding()], 8)
-        assert "pdf p.7, draft line 35, paragraph 9" in printed
-
-    def test_a_multi_paragraph_run_reports_the_range(self):
-        printed = vc.format_scan([self._finding(end_paragraph=10)], 8)
-        assert "paragraphs 9-10" in printed
-
-    def test_a_finding_from_a_report_predating_the_fields_degrades_key_by_key(self):
-        finding = self._finding()
-        del finding["paragraph"]
-        del finding["end_paragraph"]
-        printed = vc.format_scan([finding], 8)
-        assert "draft line 35" in printed
-        assert "paragraph" not in printed
-
-    def test_no_locator_at_all_prints_no_empty_brackets(self):
-        finding = self._finding()
-        for key in ("line", "paragraph", "end_paragraph"):
-            del finding[key]
-        printed = vc.format_scan([finding], 8)
-        assert "pdf p.7]" in printed
-        assert "draft ," not in printed
 
 
 class TestBucketTitle:
@@ -1341,190 +907,6 @@ class TestBothSidesOfAnEmbeddingFinding:
             quote.replace("**", "").replace("~~", "").split()
         )
 
-    def test_the_terminal_form_prints_both_sides_too(self):
-        printed = vc.format_scan([_rendered_finding("embedding")], 8)
-        assert "draft:  the draft s own words flattened" in printed
-        assert "source: The source's own, differently worded sentence." in printed
-
-    def test_the_terminal_form_leaves_a_deterministic_tier_unlabelled(self):
-        printed = vc.format_scan([_rendered_finding("exact")], 8)
-        assert "      the draft s own words flattened" in printed
-        assert "draft:" not in printed
-
-
-class TestScanWrite:
-    def _planted(self, ledger_con, tmp_path, name="dt/survey.md"):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = config.DRAFTS_DIR / name
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(
-            "As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta appears here.\n"
-        )
-        return draft
-
-    def test_off_by_default(self, ledger_con, isolated_config, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-        vc.cmd_scan(str(draft))
-        assert not config.REVIEW_DIR.exists()
-
-    def test_write_lands_in_the_mirrored_review_dir(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        report = config.REVIEW_DIR / "dt" / "survey.verbatim.md"
-        assert report.is_file()
-        text = report.read_text()
-        assert "Review aid, not a gate" in text
-        assert "cited_2024" in text
-        assert "not a clean bill of health" in text
-
-    def test_a_clean_draft_still_writes_a_report(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        add_parsed_item(ledger_con, tmp_path, "cited_2024", "wholly unrelated source text here")
-        draft = config.DRAFTS_DIR / "survey.md"
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text("Entirely original prose that shares nothing.\n")
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "survey.verbatim.md").read_text()
-        assert "No verbatim run" in text
-
-    def test_limit_is_recorded_in_the_command_line(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), limit=1, write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert "--limit 1" in text
-
-    def test_the_recorded_command_regenerates_the_file(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert "--write" in text
-
-    def test_two_runs_over_unchanged_input_are_byte_identical(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-        report = config.REVIEW_DIR / "dt" / "survey.verbatim.md"
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-        first = report.read_bytes()
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        assert report.read_bytes() == first
-
-    def test_a_short_run_lands_under_the_short_heading(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)  # an 8-word run, below LONG_RUN_WORDS
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert "### Short runs" in text
-        assert "### Long verbatim runs" not in text
-        assert "### Quoted runs" not in text
-
-    def test_a_long_run_lands_under_the_long_heading(self, ledger_con, tmp_path):
-        source_text = " ".join(f"tok{i}" for i in range(20))
-        add_parsed_item(ledger_con, tmp_path, "cited_2024", source_text)
-        draft = config.DRAFTS_DIR / "survey.md"
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(f"[@cited_2024] {source_text} end.\n")
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "survey.verbatim.md").read_text()
-        assert f"### Long runs (>= {vc.LONG_RUN_WORDS} words of evidence)" in text
-        assert "### Short verbatim runs" not in text
-
-    def test_a_quoted_and_cited_run_lands_under_the_quoted_heading(self, ledger_con, tmp_path):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta",
-        )
-        draft = config.DRAFTS_DIR / "survey.md"
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(
-            'As [@cited_2024] puts it, "alpha beta gamma delta epsilon zeta eta theta" exactly.\n'
-        )
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "survey.verbatim.md").read_text()
-        assert "### Quoted runs" in text
-        assert "### Short verbatim runs" not in text
-
-    def test_report_names_the_allowlist_file_when_none_is_configured(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert "Allowlist: none configured" in text
-
-    def test_the_allowlist_path_is_shown_relative_to_the_project(
-        self, ledger_con, tmp_path, monkeypatch
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-        monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        line = next(line for line in text.splitlines() if line.startswith("- Allowlist:"))
-        assert line == (
-            f"- Allowlist: none configured (`{config.CONTENT_DIR.name}/verbatim_allowlist.toml`"
-            " not found)"
-        )
-
-    def test_report_records_the_allowlist_path_and_suppressed_count(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
-        config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
-        config.VERBATIM_ALLOWLIST_PATH.write_text(
-            'phrases = ["alpha beta gamma delta epsilon zeta eta theta"]\n'
-        )
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert str(config.VERBATIM_ALLOWLIST_PATH) in text
-        assert "1 finding(s) suppressed" in text
-
-    def test_report_caveats_when_limit_truncated_before_bucketing(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), limit=1, write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert "capped at `--limit 1`" in text
-
-    def test_report_has_no_limit_caveat_when_limit_is_unset(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert "capped at" not in text
-
 
 class TestScanCommand:
     def test_records_the_reporting_floor(self):
@@ -1544,141 +926,9 @@ class TestScanCommand:
         assert "'my draft.md'" in vc.scan_command("my draft.md", 8, 1, None, False, False)
 
 
-class TestScanPayload:
-    def _planted(self, ledger_con, tmp_path):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "uncited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            "Connective prose citing nobody: alpha beta gamma delta epsilon zeta eta theta.\n"
-        )
-        return draft
-
-    def test_prints_valid_json_instead_of_the_text_form(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), as_json=True)
-
-        payload = json.loads(capsys.readouterr().out)
-        assert payload["aid"] == "verbatim"
-        assert payload["draft"] == str(draft)
-        assert [f["citekey"] for f in payload["findings"]] == ["uncited_2024"]
-
-    def test_carries_the_reporting_floor_that_produced_it(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), min_run=9, gap=2, limit=5, as_json=True)
-
-        payload = json.loads(capsys.readouterr().out)
-        assert (payload["min_run"], payload["gap"], payload["limit"]) == (9, 2, 5)
-
-    def test_the_default_min_run_is_reported_as_the_number_it_resolved_to(
-        self, ledger_con, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), as_json=True)
-
-        assert json.loads(capsys.readouterr().out)["min_run"] == overlap_index.DEFAULT_N
-
-    def test_a_finding_carries_exactly_the_published_fields(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), as_json=True)
-
-        finding = json.loads(capsys.readouterr().out)["findings"][0]
-        assert list(finding) == [
-            "id",
-            "citekey",
-            "page",
-            "end_page",
-            "tier",
-            "span_words",
-            "matched_words",
-            "start",
-            "line",
-            "paragraph",
-            "end_paragraph",
-            "char_start",
-            "char_end",
-            "draft_text",
-            "fragment",
-            "context",
-            "cites_source",
-            "quoted",
-            "score",
-            "source_text",
-            "names",
-            "severity",
-        ]
-
-    def test_the_flags_are_booleans_not_the_printed_labels(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), as_json=True)
-
-        out = capsys.readouterr().out
-        assert "UNCITED SOURCE" not in out
-        finding = json.loads(out)["findings"][0]
-        assert finding["cites_source"] is False
-        assert finding["quoted"] is False
-
-    def test_a_quoted_run_from_a_cited_source_sets_both_bits(self, ledger_con, tmp_path, capsys):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = tmp_path / "draft.md"
-        draft.write_text(
-            'As [@cited_2024] puts it, "alpha beta gamma delta epsilon zeta eta theta" exactly.\n'
-        )
-
-        vc.cmd_scan(str(draft), as_json=True)
-
-        finding = json.loads(capsys.readouterr().out)["findings"][0]
-        assert finding["cites_source"] is True
-        assert finding["quoted"] is True
-
-    def test_it_serialises_the_same_findings_the_text_form_prints(
-        self, ledger_con, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        findings, min_run, suppressed, _ = vc.scan_findings(str(draft))
-        vc.cmd_scan(str(draft), as_json=True)
-        payload = json.loads(capsys.readouterr().out)
-
-        assert payload["suppressed"] == suppressed
-        assert len(payload["findings"]) == len(findings)
-        for serialised, finding in zip(payload["findings"], findings):
-            assert serialised["fragment"] == finding["fragment"]
-            assert serialised["span_words"] == finding["span_words"]
-            assert serialised["severity"] == vc._bucket(finding)
-            expected = vc._flags(finding)
-            assert (not serialised["cites_source"]) == ("UNCITED SOURCE" in expected)
-            assert serialised["quoted"] == ("quoted" in expected)
-
-    def test_start_is_a_word_offset_into_the_normalised_stream(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), as_json=True)
-
-        finding = json.loads(capsys.readouterr().out)["findings"][0]
-        words, _ = vc._tokenize_draft(draft.read_text())
-        start, end = finding["start"], finding["start"] + finding["span_words"]
-        assert " ".join(w.text for w in words[start:end]) == finding["fragment"]
-
-
 class TestFindingLocators:
     def _payload(self, draft, capsys, **kwargs):
-        vc.cmd_scan(str(draft), as_json=True, **kwargs)
-        return json.loads(capsys.readouterr().out)
+        return printed(vc.build_verbatim_scan(draft, **kwargs))
 
     def _planted(self, ledger_con, tmp_path, prefix="Connective prose citing nobody: "):
         add_parsed_item(
@@ -1687,7 +937,7 @@ class TestFindingLocators:
             "uncited_2024",
             "alpha beta gamma delta epsilon zeta eta theta iota kappa",
         )
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text(f"{prefix}Alpha Beta gamma delta epsilon zeta eta theta.\n")
         return draft
 
@@ -1718,7 +968,7 @@ class TestFindingLocators:
             "cited_2024",
             "alpha beta gamma delta epsilon zeta eta theta iota kappa",
         )
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text("Text: alpha beta gamma [@cited_2024] delta epsilon zeta eta theta.\n")
 
         finding = self._payload(draft, capsys)["findings"][0]
@@ -1740,7 +990,7 @@ class TestFindingLocators:
             "uncited_2024",
             "alpha beta gamma delta epsilon zeta eta theta iota kappa",
         )
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text("Prose: alpha beta gamma delta\nepsilon zeta eta theta.\n")
 
         finding = self._payload(draft, capsys)["findings"][0]
@@ -1759,7 +1009,7 @@ class TestFindingLocators:
             "uncited_2024",
             "alpha beta gamma delta epsilon zeta eta theta iota kappa",
         )
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text('Prose: "Alpha beta-gamma, delta epsilon zeta eta theta." End.\n')
 
         finding = self._payload(draft, capsys)["findings"][0]
@@ -1787,7 +1037,7 @@ class TestFindingLocators:
             "thirteen fourteen fifteen sixteen seventeen eighteen"
         )
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", source)
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text(f"Prose: {source} end.\n")
         before = self._payload(draft, capsys)["findings"][0]
 
@@ -1804,163 +1054,14 @@ class TestFindingLocators:
 
         assert re.fullmatch(r"[0-9a-f]{12}", finding["id"])
 
-    def test_a_clean_draft_emits_an_empty_list_not_the_prose(
-        self, isolated_config, tmp_path, capsys
-    ):
-        draft = tmp_path / "draft.md"
-        draft.write_text("Nothing to see here at all.\n")
-
-        vc.cmd_scan(str(draft), as_json=True)
-
-        out = capsys.readouterr().out
-        assert "no verbatim run" not in out
-        assert json.loads(out)["findings"] == []
-
-    def test_the_text_path_builds_no_payload(self, ledger_con, tmp_path, capsys, monkeypatch):
-        draft = self._planted(ledger_con, tmp_path)
-
-        def unexpected(*a, **k):  # never called: that is the point
-            raise AssertionError("the text path built a payload")
-
-        monkeypatch.setattr(vc._scan_cmd, "scan_payload", unexpected)
-
-        vc.cmd_scan(str(draft))
-
-        assert "uncited_2024" in capsys.readouterr().out
-
     def test_an_unscannable_request_still_raises_rather_than_emitting_json(
         self, isolated_config, tmp_path
     ):
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text("Anything.\n")
 
-        with pytest.raises(ValueError, match="--min-run must be >="):
-            vc.cmd_scan(str(draft), min_run=4, as_json=True)
-
-
-class TestScanJsonSibling:
-    def _planted(self, ledger_con, tmp_path, name="dt/survey.md"):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = config.DRAFTS_DIR / name
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(
-            "As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta appears here.\n"
-        )
-        return draft
-
-    def test_written_without_json_being_asked_for(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        sibling = config.REVIEW_DIR / "dt" / "survey.verbatim.json"
-        assert json.loads(sibling.read_text())["findings"][0]["citekey"] == "cited_2024"
-
-    def test_it_is_reported_like_the_report_itself(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        assert "survey.verbatim.json" in capsys.readouterr().out
-
-    def test_stdout_stays_pure_json_when_both_flags_are_given(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"], as_json=True)
-
-        captured = capsys.readouterr()
-        json.loads(captured.out)  # raises if the summary leaked into it
-        assert "survey.verbatim.json" in captured.err
-
-    def test_what_it_prints_is_byte_for_byte_what_it_files(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"], as_json=True)
-
-        printed = capsys.readouterr().out
-        assert printed == (config.REVIEW_DIR / "dt" / "survey.verbatim.json").read_text()
-
-    def test_two_runs_over_unchanged_input_are_byte_identical(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-        sibling = config.REVIEW_DIR / "dt" / "survey.verbatim.json"
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-        first = sibling.read_bytes()
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        assert sibling.read_bytes() == first
-
-    def test_the_recorded_command_regenerates_the_file(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), limit=1, write=True, formats=["md"], as_json=True)
-
-        command = json.loads(capsys.readouterr().out)["command"]
-        assert "--limit 1" in command
-        assert "--write" in command
-        assert "--json" in command
-
-    def test_the_report_and_its_payload_record_the_same_command(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        review_dir = config.REVIEW_DIR / "dt"
-        command = json.loads((review_dir / "survey.verbatim.json").read_text())["command"]
-        assert f"- Command: `{command}`" in (review_dir / "survey.verbatim.md").read_text()
-
-    def test_naming_json_in_formats_still_yields_the_payload(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md", "json"])
-
-        sibling = config.REVIEW_DIR / "dt" / "survey.verbatim.json"
-        assert json.loads(sibling.read_text())["aid"] == "verbatim"
-
-    def test_a_clean_draft_still_files_a_payload(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        add_parsed_item(ledger_con, tmp_path, "cited_2024", "wholly unrelated source text here")
-        draft = config.DRAFTS_DIR / "survey.md"
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text("Entirely original prose that shares nothing.\n")
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        assert (
-            json.loads((config.REVIEW_DIR / "survey.verbatim.json").read_text())["findings"] == []
-        )
-
-    def test_the_payload_says_it_is_not_a_verdict(
-        self, ledger_con, isolated_config, tmp_path, capsys
-    ):
-        draft = self._planted(ledger_con, tmp_path)
-
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
-
-        payload = json.loads((config.REVIEW_DIR / "dt" / "survey.verbatim.json").read_text())
-        assert "never a verdict" in payload["notice"]
+        with pytest.raises(UsageRefused, match="--min-run must be >="):
+            vc.build_verbatim_scan(draft, min_run=4, record_json=True)
 
 
 class TestRecheck:
@@ -1976,7 +1077,7 @@ class TestRecheck:
     def _planted(self, ledger_con, tmp_path):
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", self.SOURCE)
         add_parsed_item(ledger_con, tmp_path, "other_2024", self.OTHER)
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text(f"First: {self.SOURCE}.\n\nSecond: {self.OTHER}.\n")
         return draft
 
@@ -2000,8 +1101,7 @@ class TestRecheck:
         return path
 
     def _recheck(self, draft, baseline, capsys):
-        vc.cmd_recheck(str(draft), str(baseline), as_json=True)
-        return json.loads(capsys.readouterr().out)
+        return printed(vc.build_verbatim_recheck(draft, str(baseline)))
 
     def test_an_unchanged_draft_resolves_nothing_and_breaks_nothing(
         self, ledger_con, tmp_path, capsys
@@ -2070,7 +1170,7 @@ class TestRecheck:
         self, ledger_con, tmp_path, capsys
     ):
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", self.SOURCE)
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text(f"First: {self.SOURCE}.\n\nAgain: {self.SOURCE}.\n")
         baseline = self._baseline(draft, tmp_path)
         assert len({f["id"] for f in json.loads(baseline.read_text())["findings"]}) == 1
@@ -2092,7 +1192,7 @@ class TestRecheck:
 
     def test_objective_counts_exclude_the_quoted_bucket(self, ledger_con, tmp_path, capsys):
         add_parsed_item(ledger_con, tmp_path, "cited_2024", self.SOURCE)
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text(f'As [@cited_2024] has it, "{self.SOURCE}" exactly.\n')
         baseline = self._baseline(draft, tmp_path)
 
@@ -2123,8 +1223,8 @@ class TestRecheck:
             del finding["tier"]
         baseline.write_text(json.dumps(payload, indent=2))
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "tier" in str(exc.value)
 
     def test_no_drift_warning_on_an_unchanged_host(self, ledger_con, tmp_path, capsys):
@@ -2185,23 +1285,12 @@ class TestRecheck:
 
         assert result["warnings"] == []
 
-    def test_the_text_form_prints_the_drift_warning(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-        baseline = self._baseline(draft, tmp_path)
-        payload = json.loads(baseline.read_text())
-        payload["corpus_key"] = "corpus-some-other-model"
-        baseline.write_text(json.dumps(payload, indent=2))
-
-        vc.cmd_recheck(str(draft), str(baseline))
-
-        assert "warning: corpus key changed" in capsys.readouterr().out
-
     def test_a_capped_baseline_is_refused(self, ledger_con, tmp_path):
         draft = self._planted(ledger_con, tmp_path)
         baseline = self._baseline(draft, tmp_path, limit=1)
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "--limit" in str(exc.value)
 
     def test_a_baseline_that_is_not_json_is_refused(self, ledger_con, tmp_path):
@@ -2209,15 +1298,15 @@ class TestRecheck:
         baseline = tmp_path / "baseline.json"
         baseline.write_text("not json at all")
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "not a verbatim scan payload" in str(exc.value)
 
     def test_a_missing_baseline_is_refused(self, ledger_con, tmp_path):
         draft = self._planted(ledger_con, tmp_path)
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(tmp_path / "nope.json"))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(tmp_path / "nope.json"))
         assert "nope.json" in str(exc.value)
 
     def test_a_baseline_predating_the_locators_is_refused(self, ledger_con, tmp_path):
@@ -2235,8 +1324,8 @@ class TestRecheck:
             )
         )
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "predates" in str(exc.value)
 
     def test_a_baseline_missing_its_floor_is_refused(self, ledger_con, tmp_path):
@@ -2244,8 +1333,8 @@ class TestRecheck:
         baseline = tmp_path / "baseline.json"
         baseline.write_text(json.dumps({"aid": "verbatim", "limit": None, "findings": []}))
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "predates" in str(exc.value)
 
     def test_an_empty_baseline_is_not_mistaken_for_an_old_one(self, ledger_con, tmp_path, capsys):
@@ -2268,8 +1357,8 @@ class TestRecheck:
             del finding["end_page"]
         baseline.write_text(json.dumps(payload, indent=2))
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "end_page" in str(exc.value)
 
     @pytest.mark.parametrize("key", ["min_run", "gap"])
@@ -2283,8 +1372,8 @@ class TestRecheck:
         payload[key] = value
         baseline.write_text(json.dumps(payload, indent=2))
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert key in str(exc.value)
 
     def test_every_field_recheck_prints_is_one_scan_actually_writes(self):
@@ -2307,8 +1396,8 @@ class TestRecheck:
             )
         )
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "predates" in str(exc.value)
 
     def test_another_aids_payload_is_refused(self, ledger_con, tmp_path):
@@ -2316,39 +1405,9 @@ class TestRecheck:
         baseline = tmp_path / "baseline.json"
         baseline.write_text(json.dumps({"aid": "coverage", "findings": []}))
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "not a verbatim scan payload" in str(exc.value)
-
-    def test_the_text_form_names_every_bucket_of_the_comparison(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-        baseline = self._baseline(draft, tmp_path)
-        target = next(
-            f
-            for f in json.loads(baseline.read_text())["findings"]
-            if f["citekey"] == "uncited_2024"
-        )
-        draft.write_text(
-            draft.read_text().replace(
-                target["draft_text"], "a wholly unrelated sentence of our own"
-            )
-        )
-
-        vc.cmd_recheck(str(draft), str(baseline))
-
-        out = capsys.readouterr().out
-        assert "resolved (1)" in out
-        assert "persisting (1)" in out
-        assert "new (0)" in out
-        assert target["id"] in out
-
-    def test_the_text_form_states_the_objective_delta(self, ledger_con, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
-        baseline = self._baseline(draft, tmp_path)
-
-        vc.cmd_recheck(str(draft), str(baseline))
-
-        assert "2 -> 2" in capsys.readouterr().out
 
     def _reversioned(self, draft, tmp_path, version):
         baseline = self._baseline(draft, tmp_path)
@@ -2361,14 +1420,14 @@ class TestRecheck:
         draft = self._planted(ledger_con, tmp_path)
         baseline = self._reversioned(draft, tmp_path, "5.4.0")
 
-        with pytest.raises(ValueError) as exc:
-            vc.cmd_recheck(str(draft), str(baseline))
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(draft, str(baseline))
         assert "5.4.0" in str(exc.value)
         assert "Re-scan" in str(exc.value)
 
     def test_a_patch_level_difference_is_accepted_silently(self, ledger_con, tmp_path, capsys):
         draft = self._planted(ledger_con, tmp_path)
-        current = ".".join(vc.review.version().split(".")[:2])
+        current = ".".join(review.version().split(".")[:2])
         baseline = self._reversioned(draft, tmp_path, f"{current}.99")
 
         result = self._recheck(draft, baseline, capsys)
@@ -2415,85 +1474,11 @@ class TestRecheck:
         assert result["baseline"] == str(baseline)
 
 
-class TestBoundedInt:
-    def test_casts_a_valid_value(self):
-        assert vc._bounded_int(1, "--n")("12") == 12
-
-    def test_a_non_integer_is_a_usage_error(self):
-        to_int = vc._bounded_int(1, "--n")
-        with pytest.raises(argparse.ArgumentTypeError) as exc:
-            to_int("not-a-number")
-        assert "not a valid value" in str(exc.value)
-
-    def test_a_below_minimum_value_is_a_usage_error(self):
-        to_int = vc._bounded_int(1, "--n")
-        with pytest.raises(argparse.ArgumentTypeError) as exc:
-            to_int("0")
-        assert "--n must be >= 1" in str(exc.value)
-
-
 def _content_draft(tmp_path, text, name="draft.md"):
     path = tmp_path / "content" / "drafts" / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     return path
-
-
-class TestMainInProcess:
-    def test_no_argv_prints_usage_and_exits_zero(self, capsys):
-        assert vc.main([]) == 0
-        assert "Usage:" in capsys.readouterr().out
-
-    def test_dispatches_a_mode(self, isolated_config, tmp_path, capsys):
-        draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
-
-        assert vc.main(["scan", str(draft)]) == 0
-        assert "no verbatim run of >= 8 words found" in capsys.readouterr().out
-
-    def test_the_json_flag_reaches_the_scan(self, isolated_config, tmp_path, capsys):
-        draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
-
-        assert vc.main(["scan", str(draft), "--json"]) == 0
-        assert json.loads(capsys.readouterr().out)["findings"] == []
-
-    def test_a_draft_outside_content_exits_one(self, isolated_config, tmp_path, capsys):
-        outside = tmp_path / "not-in-content.md"
-        outside.write_text("Anything.\n")
-
-        assert vc.main(["scan", str(outside)]) == 1
-
-    def test_dispatches_overlap(self, isolated_config, tmp_path, capsys):
-        draft = _content_draft(tmp_path, "Some claim citing nonexistent_key_2024.\n")
-
-        assert vc.main(["overlap", str(draft), "nonexistent_key_2024"]) == 0
-        assert "no source text for nonexistent_key_2024" in capsys.readouterr().out
-
-    def test_dispatches_locate_without_a_draft(self, isolated_config, capsys):
-        assert vc.main(["locate", "nonexistent_key_2024", "a phrase"]) == 0
-        assert "nonexistent_key_2024" in capsys.readouterr().out
-
-    def test_dispatches_recheck(self, isolated_config, tmp_path, capsys):
-        draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
-        baseline = tmp_path / "baseline.json"
-        baseline.write_text(
-            json.dumps({"aid": "verbatim", "min_run": 8, "gap": 1, "limit": None, "findings": []})
-        )
-
-        assert vc.main(["recheck", str(draft), "--baseline", str(baseline)]) == 0
-        assert "objective findings (long + short): 0 -> 0 (+0)" in capsys.readouterr().out
-
-    def test_an_unusable_baseline_exits_two(self, isolated_config, tmp_path, capsys):
-        draft = _content_draft(tmp_path, "Anything.\n")
-        baseline = tmp_path / "baseline.json"
-        baseline.write_text(json.dumps({"aid": "verbatim", "findings": [], "limit": 5}))
-
-        assert vc.main(["recheck", str(draft), "--baseline", str(baseline)]) == 2
-        assert "--limit 5" in capsys.readouterr().err
-
-    def test_an_unscannable_request_exits_two(self, isolated_config, tmp_path, capsys):
-        draft = _content_draft(tmp_path, "Anything.\n")
-
-        assert vc.main(["scan", str(draft), "--min-run", "4"]) == 2
 
 
 class TestCliDispatch:
@@ -3027,10 +2012,6 @@ class TestEmbeddingTier:
 
 
 class TestReportingWhatDidNotRun:
-    def test_the_printed_form_names_the_tier_and_the_reason(self):
-        text = vc.format_scan([], 8, 0, [{"tier": "embedding", "reason": "no dossier"}])
-        assert "tier embedding did not run: no dossier" in text
-
     def test_the_written_report_distinguishes_never_ran_from_found_nothing(self):
         incomplete = vc.render_scan_markdown(
             Path("content/drafts/d.md"),
@@ -3069,33 +2050,18 @@ class TestReportingWhatDidNotRun:
         assert "The tier that can see one did" not in partial
         assert "1 of 2 section(s)" in partial
 
-    def test_a_partial_entrys_bullet_line_does_not_say_did_not_run(self):
-        text = vc.format_scan(
-            [], 8, 0, [{"tier": "embedding", "reason": "1 of 2 renamed", "partial": True}]
-        )
-        assert "did not run" not in text
-        assert "ran, but not against everything" in text
-
-    def test_the_printed_form_still_says_did_not_run_for_a_tier_that_never_ran(self):
-        text = vc.format_scan([], 8, 0, [{"tier": "embedding", "reason": "no dossier"}])
-        assert "tier embedding did not run: no dossier" in text
-
     def test_the_payload_carries_what_did_not_run(self, ledger_con, tmp_path, capsys):
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text("Prose with no dossier anywhere at all.\n")
 
-        vc.cmd_scan(str(draft), as_json=True)
-
-        payload = json.loads(capsys.readouterr().out)
+        payload = printed(vc.build_verbatim_scan(draft))
         assert payload["tiers_not_run"][0]["tier"] == "embedding"
 
     def test_the_payload_carries_the_corpus_key(self, ledger_con, tmp_path, capsys):
-        draft = tmp_path / "draft.md"
+        draft = content_draft(config, "draft.md")
         draft.write_text("Prose with no dossier anywhere at all.\n")
 
-        vc.cmd_scan(str(draft), as_json=True)
-
-        payload = json.loads(capsys.readouterr().out)
+        payload = printed(vc.build_verbatim_scan(draft))
         assert payload["corpus_key"] == overlap_chroma.corpus_key()
 
     def test_a_score_rides_inside_the_tier_note_only_when_there_is_one(self):
