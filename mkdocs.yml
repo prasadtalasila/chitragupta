@@ -87,6 +87,7 @@ exclude_docs: |
   /papers/
   /scripts/
   /site/
+  /THIRD-PARTY-NOTICES.md
   /chitragupta/
   /tests/
   /CITATION.cff
