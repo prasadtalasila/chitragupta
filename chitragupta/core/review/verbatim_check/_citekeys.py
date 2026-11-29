@@ -7,7 +7,7 @@ not an error, as `style_bare_citekeys._ledger_keys` does.
 
 import sqlite3
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 
 
 def _known_citekeys() -> frozenset[str]:

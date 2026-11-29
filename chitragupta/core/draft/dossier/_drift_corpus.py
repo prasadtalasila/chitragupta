@@ -4,7 +4,8 @@ a throwaway BM25 index (`Corpus`). `_drift` computes the report from it.
 
 import sqlite3
 
-from chitragupta import bib_collections, ledger, ledger_tables
+from chitragupta.core.corpus import bib_collections, ledger
+from chitragupta import ledger_tables
 
 # Matches `survey-writer`'s `search(sub_theme, k=15)`, so a paper is
 # surfaced iff the draft's original search would have shown it.

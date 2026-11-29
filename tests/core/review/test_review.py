@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from chitragupta.core import review
 from chitragupta.core.draft.render_output._failures import RENDER_FAILURES

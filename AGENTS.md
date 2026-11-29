@@ -140,7 +140,7 @@ export feature. No auto-sync plugin is installed, so it is not
 continuously auto-synced. Whatever citekey BibTeX assigns there
 (e.g. `talasila_composable_2025`, or `noauthor_digital_nodate` for an item
 with no discoverable author) is the citekey everywhere downstream.
-`chitragupta/bib_reader.py` parses it and is the only place that reads it; nothing
+`chitragupta/core/corpus/bib_reader.py` parses it and is the only place that reads it; nothing
 else should ever generate or guess a citekey.
 
 One constraint follows from that, enforced in `bib_reader.citekey_problem()`:
@@ -374,7 +374,7 @@ enrichment layer is optional and nothing above it needs it.
 
 `chitragupta/core/draft/retrieval.py` (BM25 over a cached term-frequency index,
 stdlib-only, no venv or model download needed) is what the genre skills use by
-default. `chitragupta/enrich/embed_index.py` (sentence-transformers + Chroma) is
+default. `chitragupta/core/corpus/enrich/embed_index.py` (sentence-transformers + Chroma) is
 a working upgrade path with a matching `search(query, k)` shape, to swap in when
 BM25 stops being enough. That is a judgement call, not a corpus-size threshold.
 docs/RETRIEVAL.md has the caching mechanics and the choose-between-them

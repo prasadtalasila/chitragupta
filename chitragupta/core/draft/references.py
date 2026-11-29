@@ -23,7 +23,8 @@ import sys
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.reference_entries import entries
 from chitragupta.core.draft.references_renumber import renumber
 from chitragupta.references_section import section_end, section_start

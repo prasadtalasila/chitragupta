@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 
 from tests.conftest import make_reference
 from tests.ledger_faults import leave_hot_journal

@@ -340,7 +340,7 @@ weak_score = 0.20
 good_score = 0.50
 
 [enrich]
-# Used only by chitragupta/enrich/* (the "enrich" dependency group), never by sync
+# Used only by chitragupta/core/corpus/enrich/* (the "enrich" dependency group), never by sync
 # or the citation gate. The table name is matched exactly and there is no
 # fallback: a config.toml spelling this header anything else -- [heavy] is
 # the one worth naming, since it is what this table used to be called --

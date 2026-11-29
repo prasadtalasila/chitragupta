@@ -145,7 +145,7 @@ second.
    inside the function** -- once per PDF. `initialized_pipelines` is an
    instance attribute, so every document re-initialises the models.
    Measured cold start for the first converter: **16.5s**.
-   `chitragupta/enrich/docling_parse.py` calls `_build_converter()` inside
+   `chitragupta/core/corpus/enrich/docling_parse.py` calls `_build_converter()` inside
    `parse_doc`, with the same effect.
 
 3. **`AcceleratorDevice.AUTO` resolves to `cuda:0`, always**
@@ -2029,7 +2029,7 @@ shared 10.
   not a `config.toml.example`/`chitragupta/config.py` change.
 - **`EMBEDDING_MODEL`'s other consumers.** Only the overlap-scan path
   (`embed_index.py`'s symmetric, un-prefixed `encode()`, feeding
-  `overlap_embed.py`) is exercised. `chitragupta/enrich/topic_model.py` reads
+  `overlap_embed.py`) is exercised. `chitragupta/core/corpus/enrich/topic_model.py` reads
   the same setting for its own embedding cache; that path is untouched
   by this sweep. `chitragupta/core/draft/retrieval.py`'s search is unaffected either way --
   it is BM25, not embedding-based.
@@ -2712,9 +2712,9 @@ uncorrected.
 This section sidesteps it rather than correcting for it after the fact.
 The query for each of 256 bib entries is *that entry's own
 author-assigned `keywords` field* (`bibliography.bib`, read via
-`chitragupta.bib_reader.read_library()` -- the project's one sanctioned bib
+`chitragupta.core.corpus.bib_reader.read_library()` -- the project's one sanctioned bib
 parser; `keywords` is absent from `content/ledger.sqlite`, dropped by
-the same "per-host noise" exclusion `chitragupta/ledger.py` applies to
+the same "per-host noise" exclusion `chitragupta/core/corpus/ledger.py` applies to
 `abstract`). The correct answer is the entry itself. No retrieval
 method's search history decided that -- the paper's own author did,
 once, independent of BM25, dense retrieval, SPECTER2, and the cascade
@@ -4309,7 +4309,7 @@ flat (1.0x). #585 reported "climbed with no plateau", and a no-plateau
 curve is what an accumulator looks like where a bounded working set
 flattens.
 
-`chitragupta/enrich/_docling_figures.py`'s own comment already recorded the
+`chitragupta/core/corpus/enrich/_docling_figures.py`'s own comment already recorded the
 mechanism, before this was measured: `pic.image.uri` is a `data:` URI
 carrying the whole PNG base64-encoded, so each picture is retained twice
 over -- PIL bitmap plus a string ~1.33x the PNG bytes.
@@ -4383,9 +4383,9 @@ The harness is not committed -- it is four throwaway scripts (`arm.py`,
 `drive.py`, `fidelity.py`, `report.py`) and every number above is a
 peak-RSS measurement of stock library behaviour, reproducible from the
 description at the top of this entry. What *is* committed is the
-regression protection: `tests/test_enrich_docling_crops.py` asserts each
+regression protection: `tests/core/corpus/test_enrich_docling_crops.py` asserts each
 crop is released before the next is rendered, and
-`tests/test_enrich_real_libraries.py` checks the crop geometry against
+`tests/core/corpus/test_enrich_real_libraries.py` checks the crop geometry against
 the real pypdfium2 and a real docling `BoundingBox`, so the fake cannot
 drift from the library unnoticed.
 
@@ -4399,7 +4399,7 @@ dropping anything already in `content/topics.toml` and a small
 reference-list noise set (`refhub`, `elsevier`, bare years -- see the
 script's own docstring for what ranked there before the filter existed).
 `bench/bench_keyword_seed_topics.py` then runs
-`chitragupta/enrich/topic_seeding.py`'s own `assign()` three times over
+`chitragupta/core/corpus/enrich/topic_seeding.py`'s own `assign()` three times over
 the same 497 document embeddings -- topics.toml alone, keywords.toml
 alone, and both combined -- and reports coverage (share of the corpus at
 least one phrase reaches), redundancy (mean pairwise Jaccard of match
@@ -4431,7 +4431,7 @@ phrase are individually good (no human read a sample), whether the
 gain holds at a different `top` cut than 40, and whether the noise
 filter generalizes past this corpus's own reference-manager artefacts
 -- `REFERENCE_LIST_NOISE` was built the same empirically-measured way
-`chitragupta/enrich/topic_labels.py`'s `CITATION_NOISE` was, by reading
+`chitragupta/core/corpus/enrich/topic_labels.py`'s `CITATION_NOISE` was, by reading
 what ranked before the filter existed, and a different corpus's PDF
 extraction may leave different junk in the top 40.
 
@@ -4651,7 +4651,7 @@ parsed documents (the 2026-09-01 content snapshot), the same
   keywords-only and topics-only arms both reproduce exactly, so the gap
   sits in which phrases survive the union's dedup plus the tail
   difference above, not in the union mechanism (which
-  `tests/test_enrich_script.py` pins directly).
+  `tests/cli/corpus/test_enrich_script.py` pins directly).
 
 The full sequence also closes #605's converge criterion on this corpus:
 after a `bertopic` re-fit, `converge` reports 62 seed-named and 69
@@ -4673,11 +4673,11 @@ rank fusion (RRF) or a convex score combination of BM25 +
 `sentence-transformers/all-MiniLM-L6-v2` beats BM25 alone, "built as an
 opt-in route only if it wins somewhere." Both routes are collapsed to one
 ranked *citekey* per route (`collapse_to_citekeys`, over a pool
-`chitragupta.enrich.embed_index.search()` already caps per source) before
+`chitragupta.core.corpus.enrich.embed_index.search()` already caps per source) before
 fusion, so #617's "per-source cap and cross-query deduplication hold after
 fusion" holds by construction -- see the script's module docstring for why
 that granularity, not chunk-level, is the only one either scoring metric
-here reads. RRF reuses `chitragupta.discover._resolve.rrf_fuse`/`RRF_K`
+here reads. RRF reuses `chitragupta.core.corpus.discover._resolve.rrf_fuse`/`RRF_K`
 directly rather than reimplementing the topic-discovery ladder's own
 fusion. Swept at k in {3, 5, 10}; every row below is a percentage-point
 change against the same row's BM25 baseline, one arm at a time (Ni et
@@ -5635,7 +5635,7 @@ the corpus they read.
 
 The row above's "still hangs, given #726's `terminate_workers` fix" was
 a correct observation pointed at the wrong layer. The actual mechanism:
-`chitragupta/sync_pool.py`'s stall-timeout branch called
+`chitragupta/core/corpus/sync_pool.py`'s stall-timeout branch called
 `executor.shutdown(wait=False, cancel_futures=True)` **before**
 `pdf_text.terminate_workers(executor)`. `ProcessPoolExecutor.shutdown()`
 sets `executor._processes = None` unconditionally -- even with
@@ -5647,13 +5647,13 @@ the FIFO-blocked worker was never actually terminated, its death was
 never observed by the executor's own manager thread, and that thread
 then blocked in `mp.connection.wait()` forever waiting for a result that
 would never arrive -- which is what hangs the interpreter's own atexit
-join of it. `chitragupta/enrich/_docling_pool.py`'s and `sync_pool.py`'s
+join of it. `chitragupta/core/corpus/enrich/_docling_pool.py`'s and `sync_pool.py`'s
 own `_drain_pool` KeyboardInterrupt handlers had the identical ordering
 bug and are fixed alongside it.
 
 Confirmed with a reproduction built from the real pieces -- the real
-`chitragupta.pdf_text.docling_process_pool`, the real
-`chitragupta.pdf_text.terminate_workers`, a real named FIFO opened by a
+`chitragupta.core.corpus.pdf_text.docling_process_pool`, the real
+`chitragupta.core.corpus.pdf_text.terminate_workers`, a real named FIFO opened by a
 real worker process, no docling and no mocks -- instrumented with
 `faulthandler` and a patched `wait_result_broken_or_wakeup` to pin the
 exact three stuck frames (a worker sitting on `pipe_read`/`ep_poll`, the
@@ -5661,7 +5661,7 @@ manager thread in `mp.connection.wait()`, the main thread joining it in
 `concurrent.futures.process._python_exit`). The old call order hung
 every time; reordering the two calls resolved it every time, confirmed
 by a red-then-green regression test
-(`tests/test_sync.py::TestStallWatchdog::test_terminate_workers_runs_before_shutdown_clears_the_processes`)
+(`tests/cli/corpus/test_sync.py::TestStallWatchdog::test_terminate_workers_runs_before_shutdown_clears_the_processes`)
 that fails on the old order and passes on the new one.
 
 **What this does not do: run `arm_stall` itself and report a number.**
@@ -6020,7 +6020,7 @@ proposal as written -- "lexically pre-ranking premises and scoring only
 the top-k" -- at every k from 8 to 128. It does not rule out a cap: it
 rules out *that ranker*. The obvious candidate the lexical one just
 eliminated is a semantic pre-rank, and the machinery already exists:
-`chitragupta/enrich/embed_index.py`'s `search()` already retrieves
+`chitragupta/core/corpus/enrich/embed_index.py`'s `search()` already retrieves
 passages by embedding similarity with a per-citekey cap, which is the
 same shape this needs. A bi-encoder pre-rank feeding the cross-encoder
 is also the standard retrieve-then-rerank arrangement this repository

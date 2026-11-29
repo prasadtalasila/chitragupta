@@ -106,7 +106,7 @@ def sample_workload(n_queries, max_pool):
     """`n_queries` real queries, each with `max_pool` real passages drawn
     from the corpus by the shipped dense path -- so the pairs handed to
     the cross-encoder below are the pairs it would really score."""
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     ground_truth = build_keyword_ground_truth()[:n_queries]
     queries = [row["query"] for row in ground_truth]
@@ -125,7 +125,7 @@ def time_search_baseline(queries, k, device):
     plus Chroma query -- which is what any rerank latency has to be read
     against. Timed here rather than quoted from elsewhere so both halves
     of the ratio come from the same process and the same device."""
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     client, model = embed_index.get_client_and_model()
     model.to(device)

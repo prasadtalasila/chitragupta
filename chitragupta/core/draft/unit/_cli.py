@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import spec
 from chitragupta.ledger_citable import citable_citekeys, unparsed_citekeys
 from chitragupta.core.draft.dossier import dossier_dir

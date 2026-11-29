@@ -129,9 +129,9 @@ test("an empty tree cuts to one group per topic and needs no threshold", () => {
 // ---------- the cross-runtime contract (#709) ----------
 
 /* `discover --groups` ports cutTree/groupLabel/thresholdForGroups to
-   Python (chitragupta/discover/_groups.py), and cut_cases.json is the
+   Python (chitragupta/core/corpus/discover/_groups.py), and cut_cases.json is the
    table both suites assert -- this block holds the app to it,
-   tests/test_discover_groups.py holds the port to it. The rows carry
+   tests/core/corpus/test_discover_groups.py holds the port to it. The rows carry
    `size` (the artefact's field); the payload's equivalent is a members
    array of that length, synthesized here. */
 const CUT_CASES = require("./cut_cases.json").cases;

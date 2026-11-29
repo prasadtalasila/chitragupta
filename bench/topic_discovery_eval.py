@@ -72,7 +72,7 @@ def ndcg_at(ranked: list, expected: set, k: int) -> float:
 
 
 def score_query(record: dict, graph: dict, topic_set: dict, terms: dict) -> dict:
-    from chitragupta.discover import _data, _resolve
+    from chitragupta.core.corpus.discover import _data, _resolve
 
     resolution = _resolve.resolve(record["phrase"], graph, topic_set, terms)
     return score_resolution(record, resolution.ranked, resolution.via, _data.members_of(topic_set))
@@ -178,7 +178,7 @@ def main() -> int:
     # Imported after self_check() and inside main(), like every bench
     # script: config resolves PROJECT_ROOT from the cwd at import time.
     from chitragupta import config
-    from chitragupta.discover import _data
+    from chitragupta.core.corpus.discover import _data
 
     gold_path = Path(args.gold) if args.gold else config.CONTENT_DIR / "topic_gold.toml"
     if not gold_path.exists():

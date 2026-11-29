@@ -230,10 +230,10 @@ hold it (1 offender in 1926), so including them locks in a bar that is
 met rather than declaring one that is not. C2 does not cover the tests
 because a test module here is one-per-source-module by convention, and
 its length tracks the surface of the module under test rather than a count
-of responsibilities; `tests/test_pdf_text.py` at over 2,000 code lines is
-thorough, not overloaded. (`tests/test_enrich_real_libraries.py` is the
+of responsibilities; `tests/core/corpus/test_pdf_text.py` at over 2,000 code lines is
+thorough, not overloaded. (`tests/core/corpus/test_enrich_real_libraries.py` is the
 one exception to the convention rather than to the rule: it is a second
-module against `chitragupta/enrich/embed_index.py`, split out because it
+module against `chitragupta/core/corpus/enrich/embed_index.py`, split out because it
 runs against the real libraries where the first mocks them.)
 Capping it would push tests into new files for no reason other than the
 cap.
@@ -381,7 +381,7 @@ should not get one.
 | --- | --- |
 | Keep configurable data at high levels | Already here: `config.toml` is the single source, every key overridable by an env var |
 | Prefer polymorphism to if/else | **N/A as stated**: `chitragupta/` has no class hierarchies; its classes are dataclasses, exceptions and a few small wrappers. Its functional equivalent *is* used: `review.AIDS` is a dispatch table, and a new aid is added by registering it rather than by editing a branch |
-| Separate multi-threading code | Already here: the process pool lives in `chitragupta/pdf_text/` and `chitragupta/sync_pool.py`, and nothing else in the codebase knows about it |
+| Separate multi-threading code | Already here: the process pool lives in `chitragupta/core/corpus/pdf_text/` and `chitragupta/core/corpus/sync_pool.py`, and nothing else in the codebase knows about it |
 | Prevent over-configurability | Review. A `config.toml` key with one caller and no user asking for it is a maintenance cost, not flexibility |
 | Use dependency injection | Already here as **the probe pattern**: a stage depends on "is pandoc on PATH?", answered at run time, never on a `--target` flag naming its environment |
 | Follow Law of Demeter | Already here as module boundaries: `references.py` reads the ledger's `bib_fields` column and must not reach through to `bibliography.bib` |

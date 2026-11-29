@@ -29,10 +29,10 @@ def test_no_module_outside_enrich_imports_a_private_enrich_module():
         for path in _modules(PACKAGE)
         if enrich not in path.parents
         for name in _imported_modules(path)
-        if name.startswith("chitragupta.enrich.") and name.split(".")[2].startswith("_")
+        if name.startswith("chitragupta.core.corpus.enrich.") and name.split(".")[2].startswith("_")
     )
     assert not offenders, (
-        "a module outside chitragupta/enrich/ imports one of its private modules; "
+        "a module outside chitragupta/core/corpus/enrich/ imports one of its private modules; "
         f"reach it through a public name instead: {offenders}"
     )
 

@@ -262,7 +262,7 @@ PROVENANCE_GOOD_SCORE = _get_float(
     "PROVENANCE_GOOD_SCORE", "provenance", "good_score", default=0.50
 )
 
-# Heavier optional pipeline (pyproject.toml's "enrich" extra), per chitragupta/enrich/.
+# Heavier optional pipeline (pyproject.toml's "enrich" extra), per chitragupta/core/corpus/enrich/.
 DOCLING_DIR = CONTENT_DIR / "docling"
 # PDF stat fingerprint, so Docling's slow models re-run only on change.
 DOCLING_CACHE_PATH = CONTENT_DIR / "docling_cache.json"

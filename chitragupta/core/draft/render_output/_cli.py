@@ -7,7 +7,8 @@ import sys
 
 from pathlib import Path
 
-from chitragupta import config, ledger, reference_entries
+from chitragupta import config, reference_entries
+from chitragupta.core.corpus import ledger
 from chitragupta.page import ARTICLE
 from chitragupta.core.draft.render_output._errors import (
     ConversionError,
@@ -239,7 +240,7 @@ def _report_looks(draft: Path, pdf: Path, output_dir: str | None) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point -- deliberately independent of chitragupta/enrich/__main__.py.
+    """CLI entry point -- deliberately independent of chitragupta/core/corpus/enrich/__main__.py.
 
     That one drags in the multi-GB `.venv-full`; this must run under bare `python`.
     """

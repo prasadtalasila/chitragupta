@@ -5,7 +5,7 @@
    these tests are about what the browser code does with a payload, and
    a fixture small enough to reason about is what lets an expectation be
    written by hand instead of copied from the code under test. The
-   shapes are pinned by `chitragupta/discover/_page.py` (the join) and
+   shapes are pinned by `chitragupta/core/corpus/discover/_page.py` (the join) and
    `_app.py` (the `origin` annotation) -- if either changes, this file
    is where the browser tests find out. */
 "use strict";

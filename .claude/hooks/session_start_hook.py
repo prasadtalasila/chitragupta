@@ -92,7 +92,7 @@ except ModuleNotFoundError as exc:
 FABRICATED = "preflight_probe_not_a_real_citekey"
 
 # `corpus ledger`'s exit for a ledger that is there but cannot be read
-# (#1066), `EXIT_UNREADABLE` in `chitragupta/ledger_refusals.py`. Spelled here
+# (#1066), `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`. Spelled here
 # because `chitragupta` may not be importable at all (above), and pinned
 # to it by a test.
 LEDGER_UNREADABLE = 3

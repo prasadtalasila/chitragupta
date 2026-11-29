@@ -31,9 +31,9 @@ venv, while still passing CI. So `VERBS` holds module names.
 `runlock.pipeline_lock()`; `ledger` takes none, so it works during a
 sync. This file takes nothing.
 
-`chitragupta/ledger.py` is a library all layers import; dispatching its
+`chitragupta/core/corpus/ledger.py` is a library all layers import; dispatching its
 command here does not make it corpus-only (#143). Not to be confused
-with `chitragupta/enrich/corpus.py`. Flags are each verb's own and
+with `chitragupta/core/corpus/enrich/corpus.py`. Flags are each verb's own and
 forwarded verbatim. Exit codes are each command's own: `sync` 0 clean,
 1 a parse failed, 2 lock held; `ledger` 0, or 1 for an unknown citekey.
 """
@@ -51,9 +51,9 @@ VERBS = {
     verb: (module, verbs("corpus")[verb])
     for verb, module in {
         "sync": "chitragupta.sync",
-        "ledger": "chitragupta.ledger_cli",
-        "topics": "chitragupta.seed_topics",
-        "discover": "chitragupta.discover",
+        "ledger": "chitragupta.core.corpus.ledger_cli",
+        "topics": "chitragupta.core.corpus.seed_topics",
+        "discover": "chitragupta.core.corpus.discover",
     }.items()
 }
 

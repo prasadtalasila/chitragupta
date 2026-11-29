@@ -333,7 +333,7 @@ Three of the summary's `no-PDF breakdown` reasons set the exit code:
 
 | `no-PDF breakdown` reason | Exit | Why |
 | --- | --- | --- |
-| `PDF path no longer exists on disk` | **3** | The bib file claims a PDF the disk does not have. `chitragupta/bib_reader.py` calls it "a silent data-loss failure". Fix the path, or drop the `file` field |
+| `PDF path no longer exists on disk` | **3** | The bib file claims a PDF the disk does not have. `chitragupta/core/corpus/bib_reader.py` calls it "a silent data-loss failure". Fix the path, or drop the `file` field |
 | `PDF is on disk but could not be read` | **3** | Permissions, or a failing device. The file is there, so fixing the path is *not* the remedy; check the mode, the mount, the disk |
 | `PDF path resolves outside the bib file's own directory` | **3** | The bib file claims an attachment this corpus will not open (see below). Move it beside the `.bib`, point `[bib] path` at the tree it is really in, or drop the `file` field |
 | `no file field in bib entry` | 0 | An item with no attachment saved. An ordinary state of a bibliography |

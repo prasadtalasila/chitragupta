@@ -32,18 +32,18 @@ bash scripts/install_full_pipeline.sh dev-deps
     --cov-fail-under=0
 ```
 
-`tests/` covers both the corpus layer and `chitragupta/enrich/*`. The
+`tests/` covers both the corpus layer and `chitragupta/core/corpus/enrich/*`. The
 enrich group's dependencies (docling, chromadb, bertopic,
 sentence-transformers) are mocked via `sys.modules` for fast,
 deterministic unit tests, so the `dev-deps` group alone is *not*
 enough: the `enrich` group
 (`bash scripts/install_full_pipeline.sh python-deps`) must already be
 installed too, since
-`tests/test_bib_reader.py` needs `bibtexparser` and the `chitragupta/enrich/` test
+`tests/core/corpus/test_bib_reader.py` needs `bibtexparser` and the `chitragupta/core/corpus/enrich/` test
 modules need docling/chromadb/bertopic/sentence-transformers.
 
 One module is the deliberate exception.
-`tests/test_enrich_real_libraries.py` drives the *real* `chromadb` through
+`tests/core/corpus/test_enrich_real_libraries.py` drives the *real* `chromadb` through
 `build_index()`/`search()`, and asks the real
 `sentence_transformers`/`bertopic` classes whether they still accept the
 keywords the fakes accept. The fakes are faithful enough that the
@@ -57,7 +57,7 @@ them, and skip automatically when the dependency is absent:
 `TestExtractTextReal` classes elsewhere probe for the
 `pdftotext`, `pandoc` and `lualatex` binaries on `PATH` (and
 `test_feature_workflows.py` for `pdflatex`, to build a fixture PDF);
-`tests/test_enrich_real_libraries.py` probes for an importable library
+`tests/core/corpus/test_enrich_real_libraries.py` probes for an importable library
 instead, which is the same idiom against a different kind of absence.
 
 ## ⚡ Benchmarking the parser
@@ -103,7 +103,7 @@ that the next conclusion is measured too.
 
 ## 🧠 Writing a script that drives the enrichment layer
 
-`chitragupta.enrich.docling_parse.parse_corpus` and `python -m
+`chitragupta.core.corpus.enrich.docling_parse.parse_corpus` and `python -m
 chitragupta.corpus sync` both use
 a worker pool when `[parser].workers` is above 1, and every start method
 they can pick (`forkserver` or `spawn`; see `[parser].start_method`)
@@ -116,7 +116,7 @@ if __name__ == "__main__":
 ```
 
 Without it, every worker re-runs the script on startup and the pool dies
-with `BrokenProcessPool`. `chitragupta/enrich/__main__.py` and `chitragupta/sync.py`
+with `BrokenProcessPool`. `chitragupta/core/corpus/enrich/__main__.py` and `chitragupta/sync.py`
 are both guarded already; this only bites ad-hoc scripts, and it bites
 immediately rather than subtly.
 
@@ -273,7 +273,7 @@ chitragupta/                      the corpus and drafting layers (sync needs bib
                           as numbered IEEE entries ordered by first appearance -- the same order (and
                           so the same numbers) pandoc's citeproc assigns when the draft is rendered
   render_output/            Pandoc/TeX Live rendering + standalone CLI -- stdlib-only, no enrich group
-                          needed, which is why it sits here and not in chitragupta/enrich/. `--format md` on a
+                          needed, which is why it sits here and not in chitragupta/core/corpus/enrich/. `--format md` on a
                           Markdown draft skips pandoc entirely and emits references.numbered_markdown's
                           plain numbered copy instead
 chitragupta/core/review/                the review layer -- one command, `python -m chitragupta.review <aid>`, eleven aids
@@ -306,7 +306,7 @@ chitragupta/core/review/                the review layer -- one command, `python
   _units.py                 what a "unit" is per genre, and how each genre treats uncited prose --
                           the two per-genre policy tables, pinned against dossier.GENRES
   _synthesis_render.py      how a synthesis report reads; _uncited_render.py is the same for uncited
-chitragupta/enrich/                the enrichment layer (pyproject.toml's "enrich" extra), optional
+chitragupta/core/corpus/enrich/                the enrichment layer (pyproject.toml's "enrich" extra), optional
   __main__.py               the layer's entry point, `python -m chitragupta.enrich --stages …`; orchestrates
                           the stages below, which carry no __main__ block of their own
   corpus.py                 the enrichment layer's view of the ledger -- one CorpusDoc per bib item,
@@ -321,7 +321,7 @@ content/                  generated, gitignored (regenerate with sync)
   ledger.sqlite, parsed/<citekey>.txt, drafts/, dossiers/, rendered/, review/,
   retrieval_index.json, overlap/,
   docling/, chroma/, topics.json, topic_seeds.json, topic_set.json,
-  topic_embed_cache.json  (chitragupta/enrich/ outputs)
+  topic_embed_cache.json  (chitragupta/core/corpus/enrich/ outputs)
 logs/                     gitignored -- pipeline.log, rotated at 5MB x 5 backups. Level from
                           config.toml's [logging]; relocate with the LOGS_DIR env var
 .claude/skills/           drafting layer: six that write a draft (survey-writer,
@@ -402,7 +402,7 @@ Full design rationale, including the measurements behind those choices:
 
 Running this pipeline on a schedule is supported: a rotating
 `logs/pipeline.log`, shared by the
-corpus and enrichment layers (see `chitragupta/logging_setup.py`), a pages/s
+corpus and enrichment layers (see `chitragupta/core/corpus/logging_setup.py`), a pages/s
 throughput figure, exit codes an unattended caller can branch
 on, and worked cron and systemd units in
 [docs/CLI.md](docs/CLI.md#-running-sync-on-a-schedule), including the
@@ -420,8 +420,8 @@ the export stays a deliberate human step.
 
 ### 🚫 `content/topics.json` has no drafting consumer
 
-`chitragupta/enrich/topic_model.py` writes it. Only `corpus discover`
-(`chitragupta/discover/_data.py`, for its c-TF-IDF terms) and sync's residue
+`chitragupta/core/corpus/enrich/topic_model.py` writes it. Only `corpus discover`
+(`chitragupta/core/corpus/discover/_data.py`, for its c-TF-IDF terms) and sync's residue
 report read it; no genre skill does. `survey-writer` groups themes by
 judgement and says so explicitly ("With a small corpus there's no BERTopic
 step"). That is defensible today: clustering is whole-corpus, so assignments

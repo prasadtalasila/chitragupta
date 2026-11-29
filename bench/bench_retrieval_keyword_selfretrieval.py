@@ -15,8 +15,8 @@ This script sidesteps the problem instead of correcting for it: the
 query for each paper is *that paper's own author-assigned keywords*
 (`bibliography.bib`'s `keywords` field, present on 285 of 646 entries,
 absent from `content/ledger.sqlite` by the same
-"per-host noise" exclusion `chitragupta/ledger.py` applies to `abstract` -- read
-via `chitragupta.bib_reader.read_library()`, the project's one sanctioned bib
+"per-host noise" exclusion `chitragupta/core/corpus/ledger.py` applies to `abstract` -- read
+via `chitragupta.core.corpus.bib_reader.read_library()`, the project's one sanctioned bib
 parser, not a second one). The correct answer is the paper itself. No
 method's search history decided that -- the paper's own author did, once,
 independent of every retrieval method compared here.
@@ -47,7 +47,7 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import bib_reader, ledger  # noqa: E402
+from chitragupta.core.corpus import bib_reader, ledger  # noqa: E402
 from chitragupta.core.draft import retrieval, retrieval_cache  # noqa: E402
 from bench_retrieval_compare import (  # noqa: E402
     FIELD_WEIGHT_GRID,
@@ -281,7 +281,7 @@ def field_weight_rows(ground_truth, tag, fields=None):
 
 def _dense_worker(ground_truth):
     from sentence_transformers import CrossEncoder
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     reranker = CrossEncoder(RERANK_MODEL)
     dense_ranked, reranked = {}, {}
@@ -353,7 +353,7 @@ def specter2_row(ground_truth):
 def _cascade_worker(ground_truth, shortlist_size):
     import embed_models as em
     from sentence_transformers import CrossEncoder, SentenceTransformer
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     all_citekeys = [r[0] for r in ledger.connect().execute("SELECT citekey FROM items")]
     paper_vectors = em.embed_paper(all_citekeys)

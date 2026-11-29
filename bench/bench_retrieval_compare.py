@@ -129,7 +129,7 @@ def arm_table_field(tag):
     """Install the field, build its index cold, and refuse to sweep until
     both are demonstrably real. Called by every script that runs
     FIELD_WEIGHT_GRID, before its first arm."""
-    from chitragupta import ledger
+    from chitragupta.core.corpus import ledger
     from chitragupta.core.draft import retrieval_cache
 
     index_path = BENCH_DIR / "results" / Path(tag).name / "_table_field_index.json"
@@ -340,7 +340,7 @@ def _dense_worker(ground_truth):
     its environment -- config.EMBEDDING_MODEL is read at import, so this
     function must not be called from the orchestrating process."""
     from sentence_transformers import CrossEncoder
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     reranker = CrossEncoder(RERANK_MODEL)
     dense_ranked, reranked = {}, {}
@@ -435,12 +435,12 @@ def _cascade_worker(ground_truth, shortlist_size):
     close, rather than the whole corpus."""
     import embed_models as em
     from sentence_transformers import CrossEncoder
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     # A corpus-wide SPECTER2 shortlist needs the whole ledger, not just
     # this ground truth's own citekeys -- otherwise every shortlist is
     # trivially exactly right by construction.
-    from chitragupta import ledger
+    from chitragupta.core.corpus import ledger
 
     all_citekeys = [r[0] for r in ledger.connect().execute("SELECT citekey FROM items")]
     paper_vectors = em.embed_paper(all_citekeys)

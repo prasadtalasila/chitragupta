@@ -211,7 +211,7 @@ Every command above and its flags are in [docs/CLI.md](CLI.md).
 papers a draft happens to cite.** One flag changes that, for one of the
 seven stages.
 
-`chitragupta/enrich/__main__.py` calls `corpus.build_corpus()`, which
+`chitragupta/core/corpus/enrich/__main__.py` calls `corpus.build_corpus()`, which
 returns **every row in the ledger, and nothing else** (`ledger.all_items()`
 is a bare `SELECT * FROM items`): every citekey your BibTeX export
 produced, including entries with no PDF attached.
@@ -329,8 +329,8 @@ has nothing to quote. See
 this document?
 
 **Where:** `embed_index.get_text()` in
-`chitragupta/enrich/embed_index.py`, also used by
-`chitragupta/enrich/topic_model.py`.
+`chitragupta/core/corpus/enrich/embed_index.py`, also used by
+`chitragupta/core/corpus/enrich/topic_model.py`.
 
 | # | Rung | Note |
 | --- | --- | --- |
@@ -355,7 +355,7 @@ corpus.
 
 **The question:** which device parses this PDF?
 
-**Where:** `chitragupta/pdf_text/`, for both the corpus layer's docling
+**Where:** `chitragupta/core/corpus/pdf_text/`, for both the corpus layer's docling
 backend and the enrichment layer's docling stage.
 
 | # | Rung                                            | Falls when                           |
@@ -443,7 +443,7 @@ worked. A `.pdf` you asked for and did not get is a fact you need to see.
 
 Two near-misses, listed so they aren't mistaken for rungs:
 
-- **The ledger's change detection** (`chitragupta/ledger.py`) checks size
+- **The ledger's change detection** (`chitragupta/core/corpus/ledger.py`) checks size
   and mtime before hashing a PDF. That is an *optimisation* with one
   answer: hashing is the fallback stat merely defers, and both agree. A
   ladder's rungs disagree; these don't.
@@ -460,7 +460,7 @@ settled before a PDF is opened. Two more things stand out.
 
 The parser backend is the only decision that reaches into two others. It
 decides whether the evidence ladder has a rung 2 to land on, and it
-shares `chitragupta/pdf_text/` with the accelerator ladder.
+shares `chitragupta/core/corpus/pdf_text/` with the accelerator ladder.
 
 Two decisions leave nothing on disk at all. They change what you are
 *allowed to do* with the files, or how long it takes to get them, so
@@ -472,9 +472,9 @@ implemented there, and shows up on disk as that.*
 | Decision | Kind | Selects | Decided | Implemented in | Artefact |
 | --- | --- | --- | --- | --- | --- |
 | Evidence passages | ladder, 4 rungs | what may be quoted | at read time, per citekey | `chitragupta/core/draft/passages.py` | `*.passages.json`, else nothing |
-| Enrichment text source | ladder, 3 rungs | what gets embedded | at index time, per doc | `chitragupta/enrich/embed_index.py` | `content/chroma/` |
-| Accelerator | ladder, 2 rungs (+2 pre-flight checks) | which device parses | per worker, per run | `chitragupta/pdf_text/` | none; affects time only |
-| Parser backend | tier | how PDFs become text | `[parser].backend` | `chitragupta/pdf_text/` | `content/parsed/*.txt` |
+| Enrichment text source | ladder, 3 rungs | what gets embedded | at index time, per doc | `chitragupta/core/corpus/enrich/embed_index.py` | `content/chroma/` |
+| Accelerator | ladder, 2 rungs (+2 pre-flight checks) | which device parses | per worker, per run | `chitragupta/core/corpus/pdf_text/` | none; affects time only |
+| Parser backend | tier | how PDFs become text | `[parser].backend` | `chitragupta/core/corpus/pdf_text/` | `content/parsed/*.txt` |
 | Interpreter | tier | what can run at all | the command you type | `pyproject.toml` groups | none |
 | Render format | tier | what the draft becomes | `--format` | `chitragupta/core/draft/render_output/` | `content/rendered/` |
 

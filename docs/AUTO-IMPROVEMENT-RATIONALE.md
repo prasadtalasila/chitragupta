@@ -391,7 +391,7 @@ that has to be right normalises whitespace per file first and then
 matches; the grep above is for finding where to look.
 
 It also hits phrases with nothing to do with the review layer, such as
-`AGENTS.md`'s "reads it back out of the ledger", a `tests/test_sync.py`
+`AGENTS.md`'s "reads it back out of the ledger", a `tests/cli/corpus/test_sync.py`
 docstring's "never invoked", and `chitragupta/core/draft/dossier/_acronyms.py`'s
 "still never automatic" (a **drafting**-layer rule about
 `acronyms-suggest --apply`, and untouched by this). It hits these

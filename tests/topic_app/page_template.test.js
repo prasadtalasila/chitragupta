@@ -1,4 +1,4 @@
-/* chitragupta/discover/_page_template.py: the --html page's escaper.
+/* chitragupta/core/corpus/discover/_page_template.py: the --html page's escaper.
 
    That page is one Python string with its script inline, so there is no
    module to require(); the function is lifted out of the template text

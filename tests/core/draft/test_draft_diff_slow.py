@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, draft, ledger, programs
+from chitragupta import config, draft, programs
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import _versions, dossier_dir
 from tests.conftest import REPO_ROOT, add_citable, content_draft
 

@@ -69,7 +69,7 @@ flowchart TB
 ```
 
 - **One entrance.** Citekeys come from your reference manager's export,
-  read by exactly one module (`chitragupta/bib_reader.py`). Nothing in
+  read by exactly one module (`chitragupta/core/corpus/bib_reader.py`). Nothing in
   the pipeline fetches a paper, invents a citekey, or renames one.
 - **One exit.** `chitragupta draft gate` sits on the single path between
   a draft and a rendered document, and a `FAIL` is treated like a

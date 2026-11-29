@@ -328,7 +328,7 @@ def main(argv=None) -> int:
     # Imported after self_check() and inside main(), like every bench
     # script: config resolves PROJECT_ROOT from the cwd at import time.
     from chitragupta import config
-    from chitragupta.discover import _data
+    from chitragupta.core.corpus.discover import _data
 
     gold_path = Path(args.gold) if args.gold else config.CONTENT_DIR / "topic_gold.toml"
     absent = _missing(gold_path)

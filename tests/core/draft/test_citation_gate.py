@@ -4,7 +4,7 @@ import time
 import pytest
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 
 from tests.conftest import add_citable, content_draft, make_reference, run_python
 from tests.ledger_faults import damage_past_the_header, leave_hot_journal

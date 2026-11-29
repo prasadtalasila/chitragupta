@@ -91,7 +91,7 @@ def build_corpus(docs: int, seed: int = 0) -> int:
     generated vocabulary stays ASCII, which is not a property this file
     should silently depend on.
     """
-    from chitragupta import ledger
+    from chitragupta.core.corpus import ledger
 
     rng = random.Random(seed)
     config.PARSED_DIR.mkdir(parents=True, exist_ok=True)

@@ -184,7 +184,7 @@ class TestSourceSentences:
     def test_a_source_with_no_sidecar_yields_nothing_rather_than_page_text(
         self, ledger_con, tmp_path
     ):
-        from chitragupta import ledger
+        from chitragupta.core.corpus import ledger
 
         parsed = config.PARSED_DIR / "smith_2024.txt"
         parsed.parent.mkdir(parents=True, exist_ok=True)

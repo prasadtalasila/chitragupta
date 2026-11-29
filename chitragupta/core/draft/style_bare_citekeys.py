@@ -17,7 +17,7 @@ import sqlite3
 from pathlib import Path
 
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, citation_gate
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta import references_section
 from chitragupta.core.draft import style_elements
 from chitragupta.ledger_citable import unparsed_citekeys

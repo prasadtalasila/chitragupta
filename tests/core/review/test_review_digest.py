@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core import review
 from chitragupta.core.review import __main__ as review_main
 from chitragupta.core.review import _digest_match as match

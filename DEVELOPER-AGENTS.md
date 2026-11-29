@@ -25,7 +25,7 @@ needs all of it:
   is the checklist the rest of the file explains.
 - Before writing code: [Module boundaries](#-module-boundaries),
   [Environment constraints](#-environment-constraints-on-this-host), and,
-  for anything under `chitragupta/enrich/`,
+  for anything under `chitragupta/core/corpus/enrich/`,
   [the enrichment layer](#-the-enrichment-layer-chitraguptaenrich-chitraguptaenrich__main__py)
   and [the stage conventions](#-conventions-a-new-stage-has-to-follow).
 - Before claiming done: [the local
@@ -188,7 +188,7 @@ for why `bib_reader` is the sole reader.
 What a part *does* and what it *costs to install* are separate axes:
 `chitragupta/core/draft/render_output/` is drafting-layer code that needs no
 package from the `enrich` group, which is why it sits in `chitragupta/` rather
-than `chitragupta/enrich/`. `chitragupta/core/review/verbatim_check/` is the same
+than `chitragupta/core/corpus/enrich/`. `chitragupta/core/review/verbatim_check/` is the same
 axis read the other way: it sits beside the two aids it belongs with, not in
 `scripts/`, which holds dev tooling and no layer entry point at all.
 
@@ -261,9 +261,9 @@ the probe:
   not only inside `docker/`; there is nothing docker-exclusive about
   any of them.
 - **When they're absent:** don't hang, stack-trace, or silently skip
-  without saying so. Every `chitragupta/enrich/*` stage already self-probes its
+  without saying so. Every `chitragupta/core/corpus/enrich/*` stage already self-probes its
   own prerequisites and reports honestly (`ok`/`partial`/`skipped`/`error`)
-  via `chitragupta/enrich/__main__.py` rather than assuming the target
+  via `chitragupta/core/corpus/enrich/__main__.py` rather than assuming the target
   implies availability. Keep any new stage consistent with that pattern
   instead of inventing a new fallback policy.
 
@@ -355,7 +355,7 @@ the editable shape; running `pip install chitragupta-cli` into the same
 venv afterwards is the mistake this warns against, not a supported
 combination to debug around.
 
-## 🧠 The enrichment layer (`chitragupta/enrich/`, `chitragupta/enrich/__main__.py`)
+## 🧠 The enrichment layer (`chitragupta/core/corpus/enrich/`, `chitragupta/core/corpus/enrich/__main__.py`)
 
 The layer implements seven stages (Docling -> sentence-transformers/Chroma
 -> BERTopic -> declared keywords -> seeded topics -> converged topic set
@@ -370,9 +370,9 @@ words changes the run's exit code is
 `--target host|docker` is **informational only** for exactly that reason:
 the probes decide, not the flag, so nothing branches on it.
 
-`chitragupta/enrich/embed_index.py`, `chitragupta/enrich/topic_model.py`, and
-`chitragupta/enrich/docling_parse.py` are all incremental, mirroring
-`chitragupta/ledger.py`'s own skip-what-hasn't-changed logic for the corpus
+`chitragupta/core/corpus/enrich/embed_index.py`, `chitragupta/core/corpus/enrich/topic_model.py`, and
+`chitragupta/core/corpus/enrich/docling_parse.py` are all incremental, mirroring
+`chitragupta/core/corpus/ledger.py`'s own skip-what-hasn't-changed logic for the corpus
 layer: a doc whose text hasn't changed since the last run isn't
 re-embedded, and a PDF whose `(size, mtime_ns)` hasn't changed since the
 last run (`config.DOCLING_CACHE_PATH`) isn't re-parsed by Docling.
@@ -395,7 +395,7 @@ step are all local/deterministic. Any LLM-backed synthesis happens only
 via the `.claude/skills/` drafting layer, invoked through a Claude Code
 session rather than a standalone API call.
 
-`chitragupta/enrich/corpus.py` sources the enrichment corpus from the ledger and
+`chitragupta/core/corpus/enrich/corpus.py` sources the enrichment corpus from the ledger and
 nothing else, so every document it yields is citable and keyed by its
 citekey alone. Keep it that way: the enrichment layer must never index a
 document a draft would not be allowed to cite. If a paper is
@@ -621,7 +621,7 @@ Before saying so, run, in this repo:
   `tests/topic_app/browser_load.test.js` loads every script `index.html`
   names except the DOM wiring, the way the page does; a new module is
   in the report, and held to the bar, from the commit that adds it to
-  the page. `tests/test_discover_app.py` can only pin source-level
+  the page. `tests/core/corpus/test_discover_app.py` can only pin source-level
   tripwires over the shipped text.
   Every module in that directory except `search.js`, `pickers.js`,
   `canvas.js`, `sidepanel.js` and `app.js` is written to run without a
@@ -656,11 +656,11 @@ Before saying so, run, in this repo:
   regressions in logic; smoke tests catch wrong assumptions about how the
   real library behaves (this project's test suite has caught real
   fake-vs-real behaviour drift this way before; see
-  `tests/test_enrich_embed_index.py` and `tests/test_enrich_topic_model.py`'s
+  `tests/core/corpus/test_enrich_embed_index.py` and `tests/core/corpus/test_enrich_topic_model.py`'s
   own comments).
 
-  **For `chitragupta/enrich/*` this is partly automated, and it
-  matters which part.** `tests/test_enrich_real_libraries.py` runs
+  **For `chitragupta/core/corpus/enrich/*` this is partly automated, and it
+  matters which part.** `tests/core/corpus/test_enrich_real_libraries.py` runs
   on every leg that has the `enrich` group installed, which is both of
   CI's: it drives the real `chromadb` through `build_index()`/`search()`,
   and asks the real `sentence_transformers`/`bertopic` classes whether

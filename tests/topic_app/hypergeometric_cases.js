@@ -1,7 +1,7 @@
 /* The contract between two runtimes computing one number.
 
    `assets/webapp/absence.js` recomputes, in the browser, the same
-   hypergeometric tail `chitragupta/enrich/topic_graph.py` used to
+   hypergeometric tail `chitragupta/core/corpus/enrich/topic_graph.py` used to
    decide whether an overlap edge was worth drawing. If the two ever
    disagree the app is telling the reader something the pipeline did not
    do, which is worse than telling them nothing.
@@ -9,7 +9,7 @@
    Every row below is `scipy.stats.hypergeom.sf(k - 1, docs, a, b)` --
    the exact call the stage makes -- recorded to full double precision.
    `tests/topic_app/absence.test.js` asserts the JavaScript reproduces
-   them; `tests/test_webapp_hypergeometric.py` asserts scipy still does.
+   them; `tests/core/corpus/test_webapp_hypergeometric.py` asserts scipy still does.
    Neither suite needs the other's runtime, and neither side can drift
    without one of them going red.
 

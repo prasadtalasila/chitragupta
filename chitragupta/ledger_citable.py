@@ -10,7 +10,7 @@ the definition cannot drift.
 
 import sqlite3
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 
 # The one status meaning a real PDF was read; only `mark_parsed` writes it.
 PARSED = "parsed"

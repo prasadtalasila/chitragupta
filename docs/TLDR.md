@@ -200,7 +200,7 @@ top ~600 words. It was rejected, heaviest reason first:
 3. **The long-document literature argues for seeing everything.** Koh
    et al.'s *An Empirical Survey on Long Document Summarization* (ACM
    Computing Surveys 55:8, 2022), also cited in prose in
-   `chitragupta/enrich/doc_vectors.py`, reports that the layout bias
+   `chitragupta/core/corpus/enrich/doc_vectors.py`, reports that the layout bias
    that makes prefixes work is *absent* in long documents (uniformity
    0.89-0.93 long against 0.78-0.86 short), so sampling risks missing
    scattered content. It is cited as prose, not a citekey, because a

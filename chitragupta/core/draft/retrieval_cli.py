@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from chitragupta import collection_filter, ledger
+from chitragupta import collection_filter
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval_added, retrieval_cache
 from chitragupta.core.draft import retrieval_iterative
 from chitragupta.ledger_citable import PARSED

@@ -334,7 +334,7 @@ it.
 `chitragupta <layer> <verb>`, with `python -m chitragupta.<layer> <verb>`
 alongside it for the hooks and skills ([PACKAGING.md](PACKAGING.md)). A
 layer's code may nest as deep as it likes; its command surface does not.
-The submodules inside `chitragupta/enrich/` and `chitragupta/core/review/`
+The submodules inside `chitragupta/core/corpus/enrich/` and `chitragupta/core/review/`
 carry no `__main__` block, so `python -m chitragupta.enrich.docling_parse`
 imports the module and exits 0 having done nothing, a silent trap for
 which the price is exactly one `--help` per layer. Under the review
@@ -346,7 +346,7 @@ and carry no `__main__` block either. The one module that refuses instead is
 `chitragupta/sync.py`, because it is the spelling that sits in a
 crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.
 `tests/cli/review/test_review_entrypoint.py`, `tests/test_draft_entrypoint.py`,
-`tests/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
+`tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
 pin the rule in code and prose.
 
 Every `--help` uses `ClickParser` from `chitragupta/help_format.py`:

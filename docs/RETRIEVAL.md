@@ -22,7 +22,7 @@ The sweeps behind the defaults below, with their full tables, are in
 
 | | **BM25** | **embeddings** | **topic model** |
 | --- | --- | --- | --- |
-| Module | `chitragupta/core/draft/retrieval.py`, `chitragupta/core/draft/retrieval_passages.py` | `chitragupta/enrich/embed_index.py` | `chitragupta/enrich/topic_model.py` |
+| Module | `chitragupta/core/draft/retrieval.py`, `chitragupta/core/draft/retrieval_passages.py` | `chitragupta/core/corpus/enrich/embed_index.py` | `chitragupta/core/corpus/enrich/topic_model.py` |
 | Question it answers | which sources match this query? | *the same question* | what clusters exist in my corpus? |
 | Takes a query | yes | yes | **no** |
 | Method | Okapi BM25 over whitespace tokens | dense vectors, cosine distance | UMAP then HDBSCAN over one vector per document |
@@ -584,7 +584,7 @@ to lower it.
 
 ## 🧠 Embeddings -- a replacement for BM25, not an addition
 
-`chitragupta/enrich/embed_index.py` chunks each document into 200 words
+`chitragupta/core/corpus/enrich/embed_index.py` chunks each document into 200 words
 with 40 words of overlap, encodes each chunk with a sentence-transformers
 model (`sentence-transformers/all-MiniLM-L6-v2` by default), and stores
 the vectors in a Chroma collection under `content/chroma/`, namespaced by
@@ -621,7 +621,7 @@ skills use BM25 only.
 
 ## 🗂 Topic model -- a different question
 
-`chitragupta/enrich/topic_model.py` takes no query. It embeds each
+`chitragupta/core/corpus/enrich/topic_model.py` takes no query. It embeds each
 document as the mean of its chunk vectors, reduces with UMAP, clusters
 with HDBSCAN, and writes `content/topics.json`: one topic assignment per
 document, plus a topic table. It needs at least two documents with text.

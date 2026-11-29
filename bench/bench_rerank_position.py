@@ -52,7 +52,8 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(BENCH_DIR))
 
-from chitragupta import config, ledger  # noqa: E402
+from chitragupta import config  # noqa: E402
+from chitragupta.core.corpus import ledger  # noqa: E402
 from chitragupta.core.draft import retrieval  # noqa: E402
 from bench_retrieval_compare import RERANK_MODEL, ndcg_at_k, collapse_to_citekeys  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402
@@ -285,7 +286,7 @@ def dense_pools(queries, k):
     with the pipeline instead of leaving it measuring last release's
     shape.
     """
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     client, model = embed_index.get_client_and_model()
     collection = client.get_or_create_collection(embed_index.collection_name())
@@ -311,7 +312,7 @@ def assert_replication_matches_shipped(pools, queries, cap, k, sample=5):
     against the real collection, because that is the only place the two
     could diverge; a sample, because each call re-encodes a query.
     """
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     for query, pool in list(zip(queries, pools))[:sample]:
         shipped = [hit["citekey"] for hit in embed_index.search(query, k=k)]

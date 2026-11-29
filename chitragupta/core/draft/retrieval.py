@@ -34,7 +34,8 @@ from chitragupta.core.draft import (
     retrieval_scoring,
     retrieval_tables,
 )
-from chitragupta import collection_filter, ledger, ledger_paths
+from chitragupta import collection_filter, ledger_paths
+from chitragupta.core.corpus import ledger
 
 # Dropped from queries, never from the index: `_tokens.INTERROGATIVES`.
 _INTERROGATIVES = _tokens.INTERROGATIVES

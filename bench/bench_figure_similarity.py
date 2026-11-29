@@ -97,7 +97,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
 from PIL import Image
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 
 # The real figure this benchmark's planted case redraws. Named once here
 # so the "does the source rank above the floor" check does not have to

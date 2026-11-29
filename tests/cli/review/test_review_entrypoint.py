@@ -83,9 +83,9 @@ class TestTheCommandSurfaceStaysOneLevelDeep:
 
     def test_the_enrichment_layer_keeps_the_same_shape(self):
         for module in ["docling_parse", "embed_index", "topic_model"]:
-            source = (REPO_ROOT / "chitragupta" / "enrich" / f"{module}.py").read_text(
-                encoding="utf-8"
-            )
+            source = (
+                REPO_ROOT / "chitragupta" / "core" / "corpus" / "enrich" / f"{module}.py"
+            ).read_text(encoding="utf-8")
             assert not _MAIN_BLOCK.search(source), module
 
 

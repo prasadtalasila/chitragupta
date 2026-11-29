@@ -2,10 +2,10 @@
   "comment": [
     "The contract between two runtimes walking one neighbourhood.",
     "assets/webapp/ego.js (hopsFrom, reachedVia) lays out the app's ego",
-    "rings; chitragupta/discover/_hops.py is the terminal twin behind",
+    "rings; chitragupta/core/corpus/discover/_hops.py is the terminal twin behind",
     "`discover TOPIC --hops N`. Node asserts ego.js reproduces",
     "every row (tests/topic_app/ego.test.js), pytest asserts the port does",
-    "(tests/test_discover_hops.py), so neither can drift alone.",
+    "(tests/core/corpus/test_discover_hops.py), so neither can drift alone.",
     "A row may name the families walked. Absent means both, which is",
     "what every row meant before either surface could switch one off."
   ],

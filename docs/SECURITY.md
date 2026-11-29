@@ -85,7 +85,7 @@ no LLM API key requirement.
 recorded. The bibliography is the only citekey source: the pipeline does
 not generate, rename, or fetch citekeys.
 
-Before sync creates derived filenames, `chitragupta/bib_reader.py`
+Before sync creates derived filenames, `chitragupta/core/corpus/bib_reader.py`
 rejects citekeys unsafe for filesystem use. An unsafe entry is skipped
 with a warning rather than silently rewritten. The same validator
 (`chitragupta/citekey_safety.py`) also guards the review layer's reads:

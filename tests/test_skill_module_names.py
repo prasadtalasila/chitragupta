@@ -8,7 +8,7 @@ ENTRY_POINTS = frozenset(
     {"corpus", "draft", "review", "enrich", "figure", "sync", "doctor", "init"}
 )
 EXEMPT = {
-    "chitragupta.enrich.embed_index": (
+    "chitragupta.core.corpus.enrich.embed_index": (
         "embed_index.search() has no CLI verb yet; plans/1281-core-move.md Q5 rewrites "
         "these mentions in the slice that moves enrich/"
     ),
@@ -84,12 +84,12 @@ def test_a_planted_module_name_is_found_and_the_allowed_forms_are_not():
     internal = internal_names()
     planted = (
         "via chitragupta.retrieval.search(), chitragupta.core.draft.retrieval, "
-        "chitragupta.ledger_refusals.EXIT_UNREADABLE and chitragupta.review.figure_layout"
+        "chitragupta.core.corpus.ledger_refusals.EXIT_UNREADABLE and chitragupta.review.figure_layout"
     )
     assert named_modules(planted, internal) == [
         "chitragupta.retrieval",
         "chitragupta.core",
-        "chitragupta.ledger_refusals",
+        "chitragupta.core.corpus.ledger_refusals",
         "chitragupta.review.figure_layout",
     ]
     allowed = (

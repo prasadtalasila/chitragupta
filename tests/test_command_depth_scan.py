@@ -117,7 +117,7 @@ def test_a_guard_does_not_license_a_real_invocation_after_it():
 
 def test_two_mentions_sharing_one_guard_are_both_allowed():
     assert not unguarded(
-        "The submodules inside `chitragupta/enrich/` and `chitragupta/core/review/` carry no "
+        "The submodules inside `chitragupta/core/corpus/enrich/` and `chitragupta/core/review/` carry no "
         "`__main__` block, so `python -m chitragupta.enrich.docling_parse` or "
         "`python -m chitragupta.core.review.verbatim_check` imports a module and exits 0."
     )
@@ -141,7 +141,7 @@ def test_an_offender_is_reported_with_enough_context_to_find_it():
 def test_a_dotted_python_api_reference_is_not_flagged():
     assert not unguarded(
         "Search the corpus with `chitragupta.core.draft.retrieval.search()`, or "
-        "`chitragupta.enrich.embed_index.search()` when content/chroma/ exists."
+        "`chitragupta.core.corpus.enrich.embed_index.search()` when content/chroma/ exists."
     )
 
 

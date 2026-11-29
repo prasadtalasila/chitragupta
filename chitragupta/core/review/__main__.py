@@ -18,7 +18,7 @@ Exit codes are the aids' own: `0` on any successful run, findings or not;
 import argparse
 import sys
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.progname import prog_for
 from chitragupta.core.review._registry import AIDS
 from chitragupta.help_format import ClickParser

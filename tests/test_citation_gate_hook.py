@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 
 from tests.conftest import _IS_COVERAGE_BOOTSTRAP, add_citable
 from tests.ledger_faults import leave_hot_journal

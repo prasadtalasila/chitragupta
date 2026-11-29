@@ -23,7 +23,7 @@ parse this benchmark drives never writes into the corpus it reads.
 **The watchdog arm now terminates and is still off by default.**
 `arm_stall` used to sit in `futex_wait_queue` for hours after the healthy
 documents were done, even with a working `terminate_workers` -- because
-`chitragupta/sync_pool.py`'s stall-timeout branch called
+`chitragupta/core/corpus/sync_pool.py`'s stall-timeout branch called
 `executor.shutdown(wait=False, cancel_futures=True)` *before*
 `pdf_text.terminate_workers(executor)`, and `ProcessPoolExecutor.shutdown()`
 sets `executor._processes = None` unconditionally, even with `wait=False`
@@ -33,7 +33,7 @@ ran there was nothing left to kill -- the FIFO-blocked worker was never
 actually terminated, its death was never observed, and the executor's own
 manager thread blocked forever waiting for a result that would never
 arrive. That was issue #698, fixed by reordering those two calls (and
-their two sibling copies in `chitragupta/enrich/_docling_pool.py` and
+their two sibling copies in `chitragupta/core/corpus/enrich/_docling_pool.py` and
 `sync_pool.py`'s own `_drain_pool`) so `terminate_workers` runs while
 `executor._processes` is still populated. `arm_stall` is kept opt-in via
 `--with-stall-arm` regardless -- it still blocks a real worker in a real
@@ -88,7 +88,7 @@ def lost_documents(status: dict) -> list:
     exactly that case. Counted from the status map rather than from
     'expected minus parsed', so a document that failed for an unrelated
     reason is not miscounted as a pool casualty."""
-    from chitragupta.enrich.docling_parse import POOL_DEATH_ERROR
+    from chitragupta.core.corpus.enrich.docling_parse import POOL_DEATH_ERROR
 
     return sorted(key for key, value in status.items() if value == POOL_DEATH_ERROR)
 
@@ -105,7 +105,7 @@ def self_check() -> None:
     assert overhead(10.0, 15.0) == 1.5, overhead(10.0, 15.0)
     assert overhead(10.0, 10.0) == 1.0, "an unchanged run must read as 1.0, not 0.0"
     assert overhead(0.0, 5.0) == 0.0, "a zero baseline must not divide"
-    from chitragupta.enrich.docling_parse import POOL_DEATH_ERROR
+    from chitragupta.core.corpus.enrich.docling_parse import POOL_DEATH_ERROR
 
     status = {"a": "ok", "b": POOL_DEATH_ERROR, "c": POOL_DEATH_ERROR}
     assert lost_documents(status) == ["b", "c"], lost_documents(status)
@@ -120,7 +120,7 @@ def _sample_docs(limit: int) -> list:
     real parse make the rebuild's model reload the dominant term, which
     is the cost being measured.
     """
-    from chitragupta.enrich import corpus
+    from chitragupta.core.corpus.enrich import corpus
 
     docs = [d for d in corpus.build_corpus() if d.pdf_path and Path(d.pdf_path).exists()]
     # An empty sample is the #698 failure mode and must not be a quiet
@@ -155,7 +155,7 @@ def arm_parse(kill: bool, limit: int, workers: int) -> dict:
     """One parse of `limit` documents through the real docling pool,
     optionally with a worker killed partway. Returns the timings and
     counts, never the parsed text."""
-    from chitragupta.enrich import _docling_pool
+    from chitragupta.core.corpus.enrich import _docling_pool
 
     docs = _sample_docs(limit)
     executors, builds, killed = [], [], []
@@ -203,7 +203,8 @@ def arm_stall(limit: int, timeout: float, workers: int) -> dict:
     the healthy documents are done -- the same shape as a real hang at
     the tail of a run.
     """
-    from chitragupta import config, sync_pool
+    from chitragupta import config
+    from chitragupta.core.corpus import sync_pool
     from types import SimpleNamespace
 
     docs = _sample_docs(limit)

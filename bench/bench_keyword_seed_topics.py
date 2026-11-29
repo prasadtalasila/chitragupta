@@ -2,7 +2,7 @@
 own `content/topics.toml` phrases, produce more meaningful matches than
 `content/topics.toml` alone?
 
-Runs `chitragupta/enrich/topic_seeding.py`'s own `assign()` three times
+Runs `chitragupta/core/corpus/enrich/topic_seeding.py`'s own `assign()` three times
 over the same document embeddings -- one arm per phrase set (topics
 only, keywords only, both combined) -- and reports, per arm:
 
@@ -38,14 +38,15 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, seed_topics  # noqa: E402
-from chitragupta.enrich import corpus, doc_vectors, embed_index, topic_seeding  # noqa: E402
+from chitragupta import config  # noqa: E402
+from chitragupta.core.corpus import seed_topics  # noqa: E402
+from chitragupta.core.corpus.enrich import corpus, doc_vectors, embed_index, topic_seeding  # noqa: E402
 
 
 def _dedup(*phrase_lists) -> tuple:
     """Case-insensitive union of one or more phrase lists, first
     spelling wins, order preserved -- the same rule
-    `chitragupta/seed_topics.py:load()` applies within one file, extended
+    `chitragupta/core/corpus/seed_topics.py:load()` applies within one file, extended
     here to combining two."""
     seen: set[str] = set()
     merged: list[str] = []

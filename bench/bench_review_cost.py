@@ -124,7 +124,7 @@ def entailment_pairs(draft: Path) -> dict:
     measured that way (#693); `bench/bench_support_topk.py` is what
     sweeps it deliberately.
     """
-    from chitragupta import ledger
+    from chitragupta.core.corpus import ledger
     from chitragupta.core.draft.passages import source_passages
     from chitragupta.core.review import citation_provenance
     from chitragupta.core.review.claim_support import _quotable

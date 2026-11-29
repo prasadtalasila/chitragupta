@@ -267,6 +267,6 @@ package, `miktex-upmendex-bin-x64` ([WINDOWS.md](../WINDOWS.md)).
   preferred over its first mention in prose.
 - **Choose terms for you.** Statistical keyword extraction was weighed
   and set aside: on this project's own corpus it produced generic words
-  and body-text noise (`chitragupta/enrich/keyword_extract.py`'s
+  and body-text noise (`chitragupta/core/corpus/enrich/keyword_extract.py`'s
   docstring). A term worth indexing that no glossary defines goes in
   `[add]`.

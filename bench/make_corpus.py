@@ -29,7 +29,7 @@ BENCH_DIR = Path(__file__).resolve().parent
 # the root put back first.
 sys.path.insert(0, str(BENCH_DIR.parent))
 
-from chitragupta import bib_reader  # noqa: E402 -- needs the repo root on sys.path first
+from chitragupta.core.corpus import bib_reader  # noqa: E402 -- needs the repo root on sys.path first
 
 
 def build_corpus() -> list[dict]:

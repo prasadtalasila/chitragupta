@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import spec, unit
 from tests.conftest import make_reference
 

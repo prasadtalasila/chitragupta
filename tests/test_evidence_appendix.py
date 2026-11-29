@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import citation_gate, references
-from chitragupta import evidence_appendix, ledger
+from chitragupta import evidence_appendix
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import dossier_dir
 
 from tests.conftest import content_draft, make_reference, pandoc_available

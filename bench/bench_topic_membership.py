@@ -15,7 +15,7 @@ artefact contradicting each other is worse than one field saying less.
     approximate_distribution  BERTopic's own, c-TF-IDF over token windows
     centroid-embed            cosine to cluster centroids, centred, in the
                               embedding space -- **what the pipeline now
-                              ships**, as chitragupta/enrich/topic_model.py's
+                              ships**, as chitragupta/core/corpus/enrich/topic_model.py's
                               topic_descriptors()
     centroid-umap             the same, in the reduced space the
                               clustering actually happened in
@@ -41,7 +41,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta import config  # noqa: E402
-from chitragupta.enrich import corpus, doc_vectors, embed_index, topic_model  # noqa: E402
+from chitragupta.core.corpus.enrich import corpus, doc_vectors, embed_index, topic_model  # noqa: E402
 
 
 def unit(matrix):
@@ -188,7 +188,7 @@ def main(argv=None):
 
     # HDBSCAN's columns are its own cluster ids. The mapping onto
     # BERTopic's topic ids is recovered from the documents, each of which
-    # carries both, exactly as chitragupta/enrich/topic_model.py does it.
+    # carries both, exactly as chitragupta/core/corpus/enrich/topic_model.py does it.
     cluster_labels = [int(label) for label in fitted.hdbscan_model.labels_]
     cluster_columns = sorted(set(cluster_labels) - {-1})
     renumbered = {cluster: topic for cluster, topic in zip(cluster_labels, labels)}

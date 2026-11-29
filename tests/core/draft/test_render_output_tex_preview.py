@@ -3,7 +3,8 @@ import subprocess
 
 import pytest
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output._tex_preview import (
     pandoc_args,

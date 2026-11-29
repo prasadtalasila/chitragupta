@@ -15,12 +15,12 @@ one row per citekey by construction; the dense side is collapsed with
 the same `collapse_to_citekeys` bench_retrieval_compare.py's own dense
 rows use, over a pool already capped at
 `config.EMBED_MAX_PASSAGES_PER_SOURCE` passages per citekey
-(`chitragupta.enrich.embed_index.search()`). Fusing two citekey-once
+(`chitragupta.core.corpus.enrich.embed_index.search()`). Fusing two citekey-once
 rankings can only ever produce a citekey-once result -- #617's "per-source
 cap and cross-query deduplication hold after fusion" holds by
 construction, not by a check added after the fact.
 
-RRF reuses `chitragupta.discover._resolve.rrf_fuse`/`RRF_K` (Cormack et
+RRF reuses `chitragupta.core.corpus.discover._resolve.rrf_fuse`/`RRF_K` (Cormack et
 al., 2009) rather than reimplementing it -- the same fusion the
 topic-discovery ladder already runs at topic level (issue #617's own
 "the mechanism exists in the codebase"). The convex arm min-max
@@ -60,8 +60,8 @@ sys.path.insert(0, str(REPO))
 os.environ["EMBEDDING_MODEL"] = "sentence-transformers/all-MiniLM-L6-v2"
 
 from chitragupta.core.draft import retrieval  # noqa: E402
-from chitragupta.enrich import embed_index  # noqa: E402
-from chitragupta.discover._resolve import RRF_K, rrf_fuse  # noqa: E402
+from chitragupta.core.corpus.enrich import embed_index  # noqa: E402
+from chitragupta.core.corpus.discover._resolve import RRF_K, rrf_fuse  # noqa: E402
 
 import bench_retrieval_ground_truth as gt_pairs  # noqa: E402
 import bench_retrieval_keyword_selfretrieval as gt_self  # noqa: E402

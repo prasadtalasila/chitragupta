@@ -3,7 +3,8 @@ import math
 import pytest
 
 from chitragupta.core.draft import _abstract, passages, retrieval, retrieval_scoring
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 
 from tests.conftest import make_reference, parsed_text, plant_sidecar
 

@@ -148,7 +148,7 @@ class TestTheHelpTree:
             "chitragupta.draft",
             "chitragupta.corpus",
             "chitragupta.core.review.__main__",
-            "chitragupta.enrich.__main__",
+            "chitragupta.core.corpus.enrich.__main__",
             "chitragupta.core.figure.__main__",
         ):
             assert f"'{layer}'" not in loaded

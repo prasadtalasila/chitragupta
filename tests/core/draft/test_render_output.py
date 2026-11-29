@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 import pytest
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from tests.conftest import content_draft, pdf_text
 from tests.conftest import (
