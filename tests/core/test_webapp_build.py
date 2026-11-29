@@ -1,6 +1,6 @@
 import os
 
-from chitragupta import config
+from chitragupta.core import config
 from chitragupta.core import webapp_build
 
 
