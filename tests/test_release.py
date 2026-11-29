@@ -151,6 +151,12 @@ class TestTrackedFiles:
         paths = release.tracked_files()
         assert "coveragerc-windows.toml" not in paths
 
+    def test_excludes_the_pylintrc(self, repo):
+        (repo / ".pylintrc").write_text("[MAIN]\n")
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "pylintrc"], cwd=repo, check=True)
+        assert ".pylintrc" not in release.tracked_files()
+
     def test_ships_all_three_agent_guidance_files(self, repo):
         paths = release.tracked_files()
         assert "SOUL.md" in paths
