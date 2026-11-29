@@ -30,6 +30,11 @@ jobs:
             exit 1
           fi
 
+      # release.py builds the webapp, and `uv build` below ships that build.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.nvmrc
+
       - name: Build release archives
         run: python3 scripts/release.py
 
@@ -41,6 +46,20 @@ jobs:
 
       - name: Build wheel and sdist
         run: uv build
+
+      - name: Check the wheel and sdist carry the built webapp and not its source
+        shell: python3 {0}
+        run: |
+          import glob, sys, tarfile, zipfile
+          (wheel,) = glob.glob("dist/chitragupta_cli-*.whl")
+          (sdist,) = glob.glob("dist/chitragupta_cli-*.tar.gz")
+          with zipfile.ZipFile(wheel) as zf, tarfile.open(sdist) as tf:
+              names = {wheel: zf.namelist(), sdist: [n.partition("/")[2] for n in tf.getnames()]}
+          for dist, inside in names.items():
+              if "assets/webapp/app/index.html" not in inside:
+                  sys.exit(f"{dist} has no assets/webapp/app/index.html")
+              if any(n.startswith("frontend/") for n in inside):
+                  sys.exit(f"{dist} carries frontend/ source")
 
       # Underscore, not hyphen: wheel filenames normalise the name, so `chitragupta-cli-*` matches nothing.
       - name: Show what will be attached

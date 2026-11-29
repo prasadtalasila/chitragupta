@@ -4,9 +4,11 @@
 Version comes from pyproject.toml's [project].version -- the single
 source of truth for it, the same value `uv build` stamps on the wheel.
 
-Bundles every git-tracked file (`git ls-files`, so .gitignore's exclusions
--- content/parsed/, papers/bibliography.bib, .venv-full/, etc. -- are
-already handled) except:
+Builds the webapp first (`npm --prefix frontend ci --ignore-scripts`, then
+`npm --prefix frontend run build`) and bundles its gitignored output,
+assets/webapp/app/, alongside every git-tracked file (`git ls-files`, so
+.gitignore's exclusions -- content/parsed/, papers/bibliography.bib,
+.venv-full/, etc. -- are already handled) except:
 
 - this repo's own machinery, which does something only in a git checkout
   of it: tests/, bench/ (parser wall-clock measurement against *this*
@@ -53,7 +55,7 @@ never git-tracked (.gitignore), and this is the one place it is written.
 
 Stdlib only (tomllib, zipfile, shutil, re) -- runs with bare `python3`,
 no venv, same as citation_gate.py/references.py. Needs `git` on PATH to
-list tracked files; nothing else.
+list tracked files, and Node with `npm` to build the webapp; nothing else.
 
 Usage:
     python3 scripts/release.py
@@ -135,6 +137,8 @@ EXCLUDE_TOP_LEVEL = {
 # -- see module docstring.
 EMPTY_TOP_LEVEL = {"content", "papers"}
 
+APP_DIR = "assets/webapp/app"
+
 
 def _project_table() -> dict:
     with open(REPO_ROOT / "pyproject.toml", "rb") as f:
@@ -168,6 +172,22 @@ def tracked_files() -> list[str]:
     ]
 
 
+def build_frontend() -> None:
+    for args in (["ci", "--ignore-scripts"], ["run", "build"]):
+        subprocess.run(["npm", "--prefix", "frontend", *args], cwd=REPO_ROOT, check=True)
+    if not (REPO_ROOT / APP_DIR / "index.html").is_file():
+        raise SystemExit(
+            f"`npm --prefix frontend run build` wrote no {APP_DIR}/index.html; "
+            "the release would ship without the webapp."
+        )
+
+
+def built_app_files() -> list[str]:
+    """The webapp build: gitignored, so `tracked_files()` cannot see it."""
+    app = REPO_ROOT / APP_DIR
+    return sorted(p.relative_to(REPO_ROOT).as_posix() for p in app.rglob("*") if p.is_file())
+
+
 def build_release() -> tuple[Path, int]:
     version = get_version()
     name = f"chitragupta-{version}"
@@ -178,7 +198,7 @@ def build_release() -> tuple[Path, int]:
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
 
-    paths = tracked_files()
+    paths = tracked_files() + built_app_files()
     for rel_path in paths:
         src = REPO_ROOT / rel_path
         dst = staging / rel_path
@@ -265,6 +285,7 @@ def render_pypi_readme(version: str) -> str:
 
 def main() -> int:
     version = get_version()
+    build_frontend()
     zip_path, n_files = build_release()
     print(f"Release archive: {zip_path} ({n_files} files)")
     docker_zip_path, n_docker_files = build_docker_release()

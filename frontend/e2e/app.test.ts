@@ -140,6 +140,12 @@ describe("the built webapp, served by chitragupta webapp, in headless Chrome", (
     expect(await fresh.evaluate(() => sessionStorage.getItem("chitragupta.token"))).toBeNull();
   });
 
+  it("serves the third-party licence notices without the token", async () => {
+    const response = await fetch(new URL("/THIRD-PARTY-LICENSES.txt", url));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("Name: @vue/runtime-core");
+  });
+
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
     expect(problems).toEqual([]);
   });

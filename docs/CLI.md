@@ -1857,6 +1857,9 @@ it ignores while building the archive anyway:
 python3 scripts/release.py
 ```
 
+It first builds the webapp (`npm --prefix frontend ci --ignore-scripts`,
+then `npm --prefix frontend run build`), so it needs Node, and it ships
+that build, `assets/webapp/app/`, although git ignores it.
 `tests/`, `bench/`, `plans/`, `.github/`, `.gitignore` and a few
 root-level tooling files are excluded (`EXCLUDE_TOP_LEVEL`). Every
 prose document ships: `docs/`, `README.md`, `SOUL.md`, `AGENTS.md`,
