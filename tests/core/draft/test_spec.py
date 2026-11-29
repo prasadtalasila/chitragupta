@@ -452,7 +452,7 @@ def test_a_refused_id_contributes_no_unit_but_the_rest_of_the_spec_still_parses(
 
 
 def test_the_verb_is_reachable_through_the_drafting_layers_front_door(book, capsys):
-    from chitragupta import draft
+    from chitragupta.cli import draft
 
     write_spec(book)
     assert draft.main(["spec", "show", str(book)]) == 0

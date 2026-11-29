@@ -59,7 +59,7 @@ answer.
   judgment calls." `corpus ledger` is untouched.
 - **Not a dossier.** A summary belongs to a citekey, not to one draft,
   so there is no draft path to mirror.
-- **A `chitragupta/draft.py` verb**, because the drafting layer is where
+- **A `chitragupta/cli/draft/__init__.py` verb**, because the drafting layer is where
   LLM output already lives, and the skill session that composes the
   words is drafting-layer by definition.
 

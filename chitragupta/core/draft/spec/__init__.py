@@ -233,7 +233,7 @@ def parse(text: str) -> dict:
     }
 
 
-# Re-exported for `chitragupta/draft.py`, as `core/draft/dossier/` does; placed last
+# Re-exported for `chitragupta/cli/draft/__init__.py`, as `core/draft/dossier/` does; placed last
 # because `_cli` imports the names above from this module.
 # pylint: disable=wrong-import-position
 # `_signoff` before `_cli`, load-bearing: `_cli` imports
@@ -243,4 +243,4 @@ from chitragupta.core.draft.spec._signoff import (
     recorded_digest,
     signed_off_chapters,
 )
-from chitragupta.core.draft.spec._cli import main
+from chitragupta.cli.draft.spec import main

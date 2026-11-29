@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import review
-from chitragupta.draft import VERBS as DRAFT_VERBS
+from chitragupta.cli.draft import VERBS as DRAFT_VERBS
 from tests.test_skill_harness_copies import USER_SKILLS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -61,7 +61,7 @@ class TestEveryDraftingVerbIsListed:
     def test_it_is_named(self, verb):
         assert f"draft {verb}" in FEATURES_TEXT, (
             f"docs/FEATURES.md does not mention `draft {verb}`, which "
-            "chitragupta/draft.py's VERBS declares."
+            "chitragupta/cli/draft/__init__.py's VERBS declares."
         )
 
 

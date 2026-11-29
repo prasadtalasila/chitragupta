@@ -251,4 +251,4 @@ def sections(book: Path) -> list[dict]:
 # Re-exported as `core/draft/spec/` and `core/draft/dossier/` do; placed last because `_cli`
 # imports the names above from this module.
 # pylint: disable=wrong-import-position
-from chitragupta.core.draft.unit._cli import main
+from chitragupta.cli.draft.unit import main

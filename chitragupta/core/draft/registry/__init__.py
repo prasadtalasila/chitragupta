@@ -201,7 +201,7 @@ def excerpt(book, unit_id: str) -> dict:
     }
 
 
-# Re-exported for `chitragupta/draft.py`; placed last because `_cli`
+# Re-exported for `chitragupta/cli/draft/__init__.py`; placed last because `_cli`
 # imports the names above from here.
 # pylint: disable=wrong-import-position
-from chitragupta.core.draft.registry._cli import main
+from chitragupta.cli.draft.registry import main

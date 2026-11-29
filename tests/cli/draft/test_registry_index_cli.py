@@ -76,7 +76,7 @@ def typeset(book, tmp_path, monkeypatch):
     from chitragupta.core.draft.registry import _index_finish
 
     monkeypatch.setattr(
-        "chitragupta.core.draft.registry._index_cli.markdown_to_latex", lambda texts: list(texts)
+        "chitragupta.cli.draft._registry_index.markdown_to_latex", lambda texts: list(texts)
     )
     monkeypatch.setattr(_index_finish.programs, "resolve_program", lambda name: f"/bin/{name}")
     monkeypatch.setattr(_index_finish.subprocess, "run", FakeUpmendex())
@@ -125,7 +125,7 @@ def test_index_without_pandoc_is_a_missing_binary(typeset, monkeypatch, capsys):
     def missing(texts):
         raise MissingBinary("pandoc not found")
 
-    monkeypatch.setattr("chitragupta.core.draft.registry._index_cli.markdown_to_latex", missing)
+    monkeypatch.setattr("chitragupta.cli.draft._registry_index.markdown_to_latex", missing)
     book, idx = typeset
     assert registry.main(["index", str(book), "--idx", str(idx)]) == 1
     assert "[missing-binary] pandoc not found" in capsys.readouterr().err
@@ -137,7 +137,7 @@ def test_index_with_a_failing_conversion_says_so(typeset, monkeypatch, capsys):
     def failing(texts):
         raise ConversionError("lost a text")
 
-    monkeypatch.setattr("chitragupta.core.draft.registry._index_cli.markdown_to_latex", failing)
+    monkeypatch.setattr("chitragupta.cli.draft._registry_index.markdown_to_latex", failing)
     book, idx = typeset
     assert registry.main(["index", str(book), "--idx", str(idx)]) == 1
     assert "[conversion] pandoc could not convert the index: lost a text" in capsys.readouterr().err

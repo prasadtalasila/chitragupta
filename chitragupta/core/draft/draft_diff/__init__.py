@@ -5,6 +5,6 @@ The output (change report and redline) is a review copy: never gated,
 never a deliverable, never a source.
 """
 
-from chitragupta.core.draft.draft_diff._cli import main
+from chitragupta.cli.draft.diff import main
 
 __all__ = ["main"]

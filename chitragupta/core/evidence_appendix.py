@@ -173,7 +173,7 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
 def main(argv: list[str] | None = None) -> int:
     # Deferred like `emit`'s import. `_format_arg` is render's own (#389):
     # a comma list became a literal `.md,tex,pdf` extension.
-    from chitragupta.core.draft.render_output._cli import _format_arg
+    from chitragupta.cli.draft.render import _format_arg
 
     parser = ClickParser(
         prog=f"{prog_for('draft')} evidence",

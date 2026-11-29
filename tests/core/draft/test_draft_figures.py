@@ -157,6 +157,6 @@ class TestLayerBoundary:
         assert not [name for name in imported if "enrich" in name], imported
 
     def test_the_verb_is_registered(self):
-        from chitragupta.draft import VERBS
+        from chitragupta.cli.draft import VERBS
 
         assert VERBS["figures"][0] is draft_figures

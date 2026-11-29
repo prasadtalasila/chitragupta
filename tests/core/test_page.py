@@ -7,7 +7,8 @@ import pytest
 
 from chitragupta.core import page, tex_engine
 from chitragupta.core.draft import spec
-from chitragupta.core.draft.render_output import _cli, render
+from chitragupta.cli.draft import render as _cli
+from chitragupta.core.draft.render_output import render
 from tests.conftest import needs_tikz, run_python
 from tests.conftest import REPO_ROOT
 

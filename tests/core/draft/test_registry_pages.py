@@ -263,7 +263,7 @@ def build(book, tmp_path, *extra):
 
 @pytest.fixture
 def no_pandoc_needed(monkeypatch):
-    monkeypatch.setattr("chitragupta.core.draft.registry._cli.markdown_to_latex", identity)
+    monkeypatch.setattr("chitragupta.cli.draft.registry.markdown_to_latex", identity)
 
 
 def test_build_writes_both_pages(book, tmp_path, no_pandoc_needed, capsys):
@@ -338,7 +338,7 @@ def test_a_missing_pandoc_refuses_with_the_render_layers_error(book, tmp_path, m
     def missing(texts):
         raise MissingBinary("'pandoc' is not on PATH.")
 
-    monkeypatch.setattr("chitragupta.core.draft.registry._cli.markdown_to_latex", missing)
+    monkeypatch.setattr("chitragupta.cli.draft.registry.markdown_to_latex", missing)
     accept(book, "ch-model", "", glossary="- **Model** -- a description.")
     code, glossary, _ = build(book, tmp_path)
     assert code == 1
@@ -355,7 +355,7 @@ def test_a_failed_conversion_refuses_without_a_traceback(
     def failing(texts):
         raise error
 
-    monkeypatch.setattr("chitragupta.core.draft.registry._cli.markdown_to_latex", failing)
+    monkeypatch.setattr("chitragupta.cli.draft.registry.markdown_to_latex", failing)
     accept(book, "ch-model", "", glossary="- **Model** -- a description.")
     code, glossary, _ = build(book, tmp_path)
     assert code == 1

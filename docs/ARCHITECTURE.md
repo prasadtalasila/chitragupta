@@ -171,7 +171,7 @@ accepted units, `figure-drawer` draws the figures the others ask for,
 and `ai-images` makes a picture from a prompt, drafts nothing and runs
 none of the chain below. [GENRE.md](GENRE.md) says what each produces.
 The layer's code lives in `chitragupta/core/draft/`, and
-`chitragupta/draft.py` is its one entry point.
+`chitragupta/cli/draft/__init__.py` is its one entry point.
 
 Each skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:
@@ -374,7 +374,7 @@ review layers' own names the same spelling is an error instead:
 `chitragupta/enrich.py` and `chitragupta/review.py` are one-file shims,
 not packages, so `python -m chitragupta.enrich.<module>` and
 `python -m chitragupta.review.<aid>` exit 1. The drafting layer's
-modules sit in `chitragupta/core/draft/` behind `chitragupta/draft.py`
+modules sit in `chitragupta/core/draft/` behind `chitragupta/cli/draft/__init__.py`
 and carry no `__main__` block either. The one module that refuses instead is
 `chitragupta/sync.py`, because it is the spelling that sits in a
 crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.

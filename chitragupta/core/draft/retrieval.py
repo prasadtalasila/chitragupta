@@ -258,7 +258,7 @@ def search(
 # run stays a silent no-op. (A package `__init__.py` never hits this.)
 def __getattr__(name: str) -> Any:
     if name == "main":
-        from chitragupta.core.draft.retrieval_cli import main
+        from chitragupta.cli.draft.retrieve import main
 
         return main
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

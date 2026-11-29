@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from chitragupta import draft as entrypoint
+from chitragupta.cli import draft as entrypoint
 from tests.conftest import run_python
 from tests.conftest import REPO_ROOT
 

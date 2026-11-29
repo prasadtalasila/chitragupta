@@ -287,4 +287,4 @@ from chitragupta.core.draft.dossier._versions import (
     resolve,
     take,
 )
-from chitragupta.core.draft.dossier._cli import main
+from chitragupta.cli.draft.dossier import main

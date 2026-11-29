@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from chitragupta.core.draft import render_output
 from chitragupta.core import tex_engine
-from chitragupta.core.draft.render_output._cli import _unicode_repair_hint
+from chitragupta.cli.draft.render import _unicode_repair_hint
 from tests.conftest import content_draft
 from tests.conftest import MARKED_MD
 from tests.conftest import lualatex_available, pandoc_available, pdflatex_available

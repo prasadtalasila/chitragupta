@@ -5,7 +5,8 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _cli, _drift, _renames
+from chitragupta.core.draft.dossier import DossierError, _drift, _renames
+from chitragupta.cli.draft import dossier as _cli
 
 
 @pytest.fixture

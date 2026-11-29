@@ -86,7 +86,7 @@ from chitragupta.core.draft.render_output._figures import (
     _tikz_alt_refs,
     _with_figures_for,
 )
-from chitragupta.core.draft.render_output._cli import main
+from chitragupta.cli.draft.render import main
 from chitragupta.core.draft.render_output._pandoc import (
     _has_code_block,
     _pandoc_command,

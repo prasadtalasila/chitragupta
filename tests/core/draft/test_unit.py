@@ -433,7 +433,7 @@ def test_a_units_directory_symlinked_out_of_the_spec_tree_is_refused(book, tmp_p
 
 
 def test_the_verb_is_reachable_through_the_drafting_layers_front_door(book, capsys):
-    from chitragupta import draft
+    from chitragupta.cli import draft
 
     assert draft.main(["unit", "contract", str(book), "ch-model"]) == 0
     assert "The model half" in capsys.readouterr().out

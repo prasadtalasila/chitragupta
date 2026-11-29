@@ -179,7 +179,7 @@ def _run_search(args) -> tuple[int, int]:
     """The search subcommand: prints the ranking, returns (results, chars)."""
     if args.unit == "passage":
         # `--y-prev` with this unit was refused in `main`, which can exit.
-        from chitragupta.core.draft import retrieval_passages_cli
+        from chitragupta.cli.draft import _retrieve_passages as retrieval_passages_cli
 
         return retrieval_passages_cli.run(args)
     if args.y_prev:

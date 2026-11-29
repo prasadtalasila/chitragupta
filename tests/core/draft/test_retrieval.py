@@ -8,12 +8,12 @@ from chitragupta.core.draft import (
     acronyms,
     retrieval,
     retrieval_cache,
-    retrieval_cli,
     retrieval_passages,
     retrieval_scoring,
     retrieval_spelling,
     retrieval_tables,
 )
+from chitragupta.cli.draft import retrieve as retrieval_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 

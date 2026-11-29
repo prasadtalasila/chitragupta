@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _index_terms
-from chitragupta.core.draft.render_output._cli import main
+from chitragupta.cli.draft.render import main
 from tests.conftest import pandoc_available
 
 needs_pandoc = pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")

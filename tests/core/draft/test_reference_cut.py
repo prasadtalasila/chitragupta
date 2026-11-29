@@ -2,13 +2,8 @@ import json
 
 import pytest
 
-from chitragupta.core.draft import (
-    _reference_cut,
-    passages,
-    retrieval,
-    retrieval_cache,
-    retrieval_cli,
-)
+from chitragupta.core.draft import _reference_cut, passages, retrieval, retrieval_cache
+from chitragupta.cli.draft import retrieve as retrieval_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
