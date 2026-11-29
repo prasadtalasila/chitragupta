@@ -175,7 +175,7 @@ gives you 12 — a trap that hid a measured 1.41x for a whole release.
 `run_parallel.py` launches N **independent** worker processes, each
 handed a shard and a GPU via `CUDA_VISIBLE_DEVICES`. That predates
 `[parser].workers` and is deliberately a different thing from the pool
-`chitragupta/sync.py` actually uses -- no shared counter, no pool initialiser, no
+`chitragupta/cli/corpus/sync.py` actually uses -- no shared counter, no pool initialiser, no
 `start_method`. It answers "how does this workload scale across
 processes and cards", not "what does the shipped pool cost".
 

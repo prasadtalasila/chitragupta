@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import config
-from chitragupta import sync
+from chitragupta.cli.corpus import sync
 from chitragupta.core import overlap_chroma
 from chitragupta.core.corpus import ledger, pdf_text, sync_pool, sync_residue
 from chitragupta.core.corpus.enrich import embed_text

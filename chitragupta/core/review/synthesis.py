@@ -145,7 +145,7 @@ def _command(draft: Path, unit: str | None, as_json: bool, write: bool) -> str:
 def build_parser(parser=None) -> argparse.ArgumentParser:
     """This aid's flags, declared once for chitragupta/core/review/__main__.py."""
     if parser is None:
-        # Not this module's docstring (#152; see chitragupta/corpus.py).
+        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
         parser = ClickParser(
             description="Report how many sources each unit of a draft rests on.",
         )

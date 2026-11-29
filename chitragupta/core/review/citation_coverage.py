@@ -147,7 +147,7 @@ def coverage_payload(
 def build_parser(parser=None) -> argparse.ArgumentParser:
     """This aid's flags, hung off the subparser `__main__` created."""
     if parser is None:
-        # Not this module's docstring (#152; see chitragupta/corpus.py).
+        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
         parser = ClickParser(
             description="Report whether a draft cites the sources retrieval surfaces for a query.",
         )

@@ -178,7 +178,7 @@ deletes its entry, in the PR that pays it.
 ### Size held exactly at the limit
 
 - **R16.** **Fourteen functions at exactly 25 statements**, so the next edit to
-  any of them must split it first. They are `sync.py::run`,
+  any of them must split it first. They are `cli/corpus/sync.py::run`,
   `sync_pool.py::_drain_pool`, `core/draft/render_output/__init__.py::render`,
   `core/draft/passages.py::source_passages`, `seed_topics.py::report`,
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,

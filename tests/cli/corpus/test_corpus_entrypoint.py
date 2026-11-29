@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from chitragupta import corpus as entrypoint
+from chitragupta.cli import corpus as entrypoint
 from chitragupta.core import runlock
 from tests.conftest import make_reference, run_python
 from tests.conftest import REPO_ROOT
@@ -10,12 +10,12 @@ from tests.conftest import REPO_ROOT
 
 BACKING_MODULES = {
     "sync": "sync",
-    "ledger": "ledger_cli",
+    "ledger": "ledger",
     "topics": "seed_topics",
     "discover": "discover",
 }
 
-SILENT_NO_OP_MODULES = ["ledger_cli", "seed_topics"]
+SILENT_NO_OP_MODULES = ["ledger", "seed_topics"]
 
 LOCATED = {module.rsplit(".", 1)[-1]: module for module, _ in entrypoint.VERBS.values()}
 
@@ -92,8 +92,8 @@ class TestLedgerKeepsItsBarePythonTier:
         result = run_python(
             "-c",
             "import sys; from chitragupta import corpus; "
-            "print('chitragupta.sync' in sys.modules, "
-            "'chitragupta.core.corpus.ledger_cli' in sys.modules)",
+            "print('chitragupta.cli.corpus.sync' in sys.modules, "
+            "'chitragupta.cli.corpus.ledger' in sys.modules)",
         )
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == "False False"
@@ -107,7 +107,7 @@ class TestLedgerKeepsItsBarePythonTier:
             "    corpus.main(['ledger', '--help'])\n"
             "except SystemExit:\n"
             "    pass\n"
-            "print('bibtexparser' in sys.modules, 'chitragupta.sync' in sys.modules)\n",
+            "print('bibtexparser' in sys.modules, 'chitragupta.cli.corpus.sync' in sys.modules)\n",
         )
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip().endswith("False False")
@@ -137,7 +137,7 @@ class TestTheExitCodeContractSurvivesTheDispatch:
 
     def test_sync_forwards_its_flags_and_returns_runs_exit_code(self, isolated_config, monkeypatch):
         from chitragupta.core.corpus import logging_setup
-        from chitragupta import sync
+        from chitragupta.cli.corpus import sync
 
         seen = {}
         monkeypatch.setattr(logging_setup, "configure", lambda: None)
@@ -148,7 +148,7 @@ class TestTheExitCodeContractSurvivesTheDispatch:
 
     def test_sync_with_no_flags_defaults_both_off(self, isolated_config, monkeypatch):
         from chitragupta.core.corpus import logging_setup
-        from chitragupta import sync
+        from chitragupta.cli.corpus import sync
 
         seen = {}
         monkeypatch.setattr(logging_setup, "configure", lambda: None)

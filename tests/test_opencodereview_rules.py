@@ -54,7 +54,7 @@ def test_no_rule_glob_matches_nothing():
 def test_the_globs_reach_every_tree_a_rule_claims():
     covered = {path for entry in _rules()["rules"] for path in _matches(entry["path"])}
     for wanted in (
-        "chitragupta/sync.py",
+        "chitragupta/cli/corpus/sync.py",
         "tests/conftest.py",
         "scripts/release.py",
         "scripts/install_full_pipeline.sh",

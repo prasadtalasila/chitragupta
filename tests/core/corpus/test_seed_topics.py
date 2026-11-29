@@ -184,7 +184,7 @@ class TestMain:
 
 class TestDispatch:
     def test_corpus_layer_routes_topics_here(self):
-        from chitragupta import corpus
+        from chitragupta.cli import corpus
 
         assert corpus.VERBS["topics"][0] == "chitragupta.core.corpus.seed_topics"
 

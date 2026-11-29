@@ -134,7 +134,7 @@ second.
 
 ## Three code facts behind the numbers
 
-1. **`chitragupta/sync.py`'s parse loop is serial** -- a plain
+1. **`chitragupta/cli/corpus/sync.py`'s parse loop is serial** -- a plain
    `for ref in references:`. Its own comment names `ProcessPoolExecutor`
    as the deferred candidate and pre-commits to the right shape (ledger
    writes stay on the main thread). The reasons it gives for deferring

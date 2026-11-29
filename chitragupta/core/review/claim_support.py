@@ -150,7 +150,7 @@ def _command(draft: Path, as_json: bool, write: bool) -> str:
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
     if parser is None:
-        # Not this module's docstring (#152; see chitragupta/corpus.py).
+        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
         parser = ClickParser(
             description="Does the cited source actually entail the claim citing it?",
         )

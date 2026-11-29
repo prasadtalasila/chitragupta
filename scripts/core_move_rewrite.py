@@ -186,7 +186,8 @@ def _split_from(node, modules):
     for alias in node.names:
         new = renamed(f"{node.module}.{alias.name}", modules)
         parent, name = new.rsplit(".", 1) if new else (node.module, alias.name)
-        groups.setdefault(parent, []).append((name, alias.asname))
+        asname = alias.asname or (alias.name if name != alias.name else None)
+        groups.setdefault(parent, []).append((name, asname))
     return groups
 
 

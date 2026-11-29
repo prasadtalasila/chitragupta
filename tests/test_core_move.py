@@ -80,6 +80,19 @@ class TestImports:
             "    from chitragupta import gamma\n"
         )
 
+    def test_a_renamed_module_keeps_the_name_it_was_bound_to(self):
+        plan = rw.Plan(
+            modules=rw.module_pairs([("chitragupta/p/a_cli.py", "chitragupta/cli/p/a.py")]),
+            paths=[],
+        )
+        source = "from chitragupta.p import a, a_cli\nfrom chitragupta.p import a_cli as c\n"
+        assert _py(source, plan).text == (
+            "from chitragupta.p import a\n"
+            "from chitragupta.cli.p import a as a_cli\n"
+            "from chitragupta.cli.p import a as c\n"
+        )
+        assert core_move.canonical(source, plan) == core_move.canonical(_py(source, plan).text)
+
     def test_a_split_import_keeps_its_comment_on_every_statement(self):
         flat = "from chitragupta import alpha, gamma  # noqa: E402\nX = 1  # chitragupta.alpha\n"
         wrapped = "from chitragupta import (  # noqa: E402\n    alpha,\n    gamma,\n)\n"
@@ -282,6 +295,10 @@ moves = [
     ["tests/web/a.test.js", "tests/topic/a.test.js"],
 ]
 
+[slices.shim]
+moves = [["chitragupta/alpha.py", "chitragupta/core/alpha.py"]]
+shims = ["chitragupta/alpha.py"]
+
 [slices.bad]
 moves = [["chitragupta/uses.py", "chitragupta/alpha.py"]]
 
@@ -370,6 +387,21 @@ class TestASlice:
             capsys.readouterr().out
         )
 
+    def test_a_listed_shim_at_the_old_path_counts_as_moved(self, repo, capsys):
+        assert repo("shim") == 0
+        _write(repo.root, {"chitragupta/alpha.py": "from chitragupta.core.alpha import X\n"})
+        before = _snapshot(repo.root)
+        capsys.readouterr()
+        assert repo("shim") == 0
+        assert _snapshot(repo.root) == before
+        assert capsys.readouterr().out == "core_move shim: 0 moved, 0 files rewritten\n"
+
+    def test_an_unlisted_file_at_the_old_path_stops_the_run(self, repo):
+        repo()
+        _write(repo.root, {"chitragupta/alpha.py": "X = 2\n"})
+        with pytest.raises(SystemExit, match="cannot move chitragupta/alpha.py"):
+            repo()
+
     @pytest.mark.parametrize("name", ["bad", "gone"])
     def test_a_move_that_cannot_happen_stops_the_run(self, repo, name):
         with pytest.raises(SystemExit, match="cannot move"):
@@ -448,14 +480,16 @@ class TestFormat:
 
 
 class TestTheRealMapping:
-    def test_every_s6b_move_has_landed(self):
-        moves, plan, skip = core_move.load_slice("s6b")
-        assert len(moves) == 6
-        assert [old for old, _ in moves if (REPO_ROOT / old).exists()] == []
+    def test_every_s1_move_has_landed(self):
+        moves, plan, skip, shims = core_move.load_slice("s1")
+        assert len(moves) == 3
+        assert [old for old, _ in moves if (REPO_ROOT / old).exists() and old not in shims] == []
         assert [new for _, new in moves if not (REPO_ROOT / new).exists()] == []
-        assert plan.modules["chitragupta.config"] == "chitragupta.core.config"
-        assert plan.modules["chitragupta.config_enrich"] == "chitragupta.core.config_enrich"
-        assert plan.modules["tests.test_config"] == "tests.core.test_config"
+        assert shims == {"chitragupta/corpus.py", "chitragupta/sync.py"}
+        assert plan.modules["chitragupta.corpus"] == "chitragupta.cli.corpus"
+        assert plan.modules["chitragupta.sync"] == "chitragupta.cli.corpus.sync"
+        assert plan.modules["chitragupta.core.corpus.ledger_cli"] == "chitragupta.cli.corpus.ledger"
         assert "chitragupta.install" in plan.entry_points
+        assert "chitragupta.__main__" in plan.entry_points
         assert "plans/" in skip
         assert "docs/examples/sample-project/content/" in skip

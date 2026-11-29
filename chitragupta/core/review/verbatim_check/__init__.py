@@ -104,7 +104,7 @@ def _bounded_int(minimum: int, name: str) -> Callable[[str], int]:
 def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.ArgumentParser:
     """The `verbatim` aid's four modes, declared once for __main__."""
     if parser is None:
-        # Not this module's docstring (#152; see chitragupta/corpus.py).
+        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
         parser = ClickParser(
             description="Report how much wording a draft shares with the sources it cites.",
         )

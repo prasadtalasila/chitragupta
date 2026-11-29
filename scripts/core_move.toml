@@ -4,8 +4,11 @@
 # to rewrite beyond the moved files. A `decisions` key is "file:line" on
 # the post-move path, and its value is "keep" or the replacement string;
 # a site whose line the rewrite shifts is keyed twice, so a second run is clean.
+# A move whose old path is in the slice's `shims` counts as done once its
+# new path exists, since a hand commit puts a shim back at the old path.
 
 entry_points = [
+    "chitragupta.__main__",
     "chitragupta.corpus",
     "chitragupta.doctor",
     "chitragupta.draft",
@@ -36,12 +39,22 @@ skip = [
     "tests/test_core_move.py",
 ]
 
-[slices.s6b]
+[slices.s1]
 moves = [
-    ["chitragupta/config.py", "chitragupta/core/config.py"],
-    ["chitragupta/config_enrich.py", "chitragupta/core/config_enrich.py"],
-    ["chitragupta/config_load.py", "chitragupta/core/config_load.py"],
-    ["chitragupta/config_path.py", "chitragupta/core/config_path.py"],
-    ["tests/test_config.py", "tests/core/test_config.py"],
-    ["tests/test_path_confinement.py", "tests/core/test_path_confinement.py"],
+    ["chitragupta/corpus.py", "chitragupta/cli/corpus/__init__.py"],
+    ["chitragupta/sync.py", "chitragupta/cli/corpus/sync.py"],
+    ["chitragupta/core/corpus/ledger_cli.py", "chitragupta/cli/corpus/ledger.py"],
 ]
+shims = ["chitragupta/corpus.py", "chitragupta/sync.py"]
+
+[slices.s1.decisions]
+".claude/hooks/session_start_hook.py:175" = "keep"
+"bench/skill_bench_tasks.py:156" = "keep"
+"chitragupta/__main__.py:50" = "keep"
+"chitragupta/cli/corpus/__init__.py:53" = "keep"
+"tests/cli/test_python_m_targets.py:40" = "keep"
+"tests/cli/test_python_m_targets.py:76" = "keep"
+"tests/test_cli_help_is_short.py:12" = "keep"
+"tests/test_cli_help_is_short.py:13" = "keep"
+"tests/test_hook_modules.py:479" = "keep"
+"tests/test_package_entrypoint.py:155" = "keep"

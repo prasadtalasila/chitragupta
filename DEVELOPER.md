@@ -115,9 +115,9 @@ if __name__ == "__main__":
 ```
 
 Without it, every worker re-runs the script on startup and the pool dies
-with `BrokenProcessPool`. `chitragupta/core/corpus/enrich/__main__.py` and `chitragupta/sync.py`
-are both guarded already; this only bites ad-hoc scripts, and it bites
-immediately rather than subtly.
+with `BrokenProcessPool`. `chitragupta/core/corpus/enrich/__main__.py` and
+the `chitragupta/corpus.py` shim are both guarded already; this only bites
+ad-hoc scripts, and it bites immediately rather than subtly.
 
 ## 📁 Repository layout
 
@@ -217,13 +217,8 @@ chitragupta/              the package: the public entry points at the top level,
                           them in core/ (docs/ARCHITECTURE.md, "Where the code lives")
   __main__.py               the `chitragupta`/`cg` console script: dispatches corpus, draft, review,
                           enrich, init, doctor, install and figure
-  corpus.py                 the corpus layer's single entry point, `python -m chitragupta.corpus sync|ledger|topics|discover`.
-                          sync.py and ledger.py carry no __main__ block of their own. Imports the verb
-                          it was given rather than both, so asking for `ledger` never pays for sync's
-                          bibtexparser -- see docs/ARCHITECTURE.md on why that one is not like the
-                          other dispatchers
-  sync.py                   orchestrates a sync over core/corpus/ -- the corpus layer's `sync` verb; --remove-stale
-                          opts into deleting stale ledger rows (default: report only, see docs/ZOTERO.md)
+  corpus.py, sync.py        shims for `python -m chitragupta.corpus`, whose code is cli/corpus/, and for
+                          the removed `chitragupta.sync`, which refuses with exit 64
   draft.py                  the drafting layer's single entry point, `python -m chitragupta.draft
                           gate|dossier|retrieve|references|render|...`, twelve verbs (see --help);
                           same rule, same reasons
@@ -234,6 +229,15 @@ chitragupta/              the package: the public entry points at the top level,
   command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
                           and the ClickParser every --help is laid out with
   webapp/                   the loopback-only webapp (docs/SECURITY.md)
+  cli/                      the command-line front ends, moving here from the top level and core/ (#1279)
+    corpus/                   the corpus layer's single entry point, `python -m chitragupta.corpus
+                          sync|ledger|topics|discover`. Imports the verb it was given rather than both,
+                          so asking for `ledger` never pays for sync's bibtexparser -- see
+                          docs/ARCHITECTURE.md on why that one is not like the other dispatchers
+      sync.py                   orchestrates a sync over core/corpus/ -- the corpus layer's `sync` verb;
+                          --remove-stale opts into deleting stale ledger rows (default: report only,
+                          see docs/ZOTERO.md)
+      ledger.py                 the read-only `ledger` verb; no __main__ block, like sync.py
   core/                     every module behind the entry points, grouped by layer; the ones more
                           than one layer reads sit here directly
     config.py                 every setting, as config.NAME; env var overrides

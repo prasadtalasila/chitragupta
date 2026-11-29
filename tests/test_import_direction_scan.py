@@ -13,14 +13,12 @@ LEGACY_CLI = frozenset(
     {
         "chitragupta/__main__.py",
         "chitragupta/command_help.py",
-        "chitragupta/corpus.py",
         "chitragupta/core/draft/dossier/_cli.py",
         "chitragupta/draft.py",
         "chitragupta/core/draft/draft_diff/_cli.py",
         "chitragupta/core/corpus/enrich/__main__.py",
         "chitragupta/core/figure/__main__.py",
         "chitragupta/help_format.py",
-        "chitragupta/core/corpus/ledger_cli.py",
         "chitragupta/core/draft/registry/_cli.py",
         "chitragupta/core/draft/registry/_index_cli.py",
         "chitragupta/core/draft/render_output/_cli.py",
@@ -28,19 +26,20 @@ LEGACY_CLI = frozenset(
         "chitragupta/core/draft/retrieval_passages_cli.py",
         "chitragupta/core/review/__main__.py",
         "chitragupta/core/draft/spec/_cli.py",
-        "chitragupta/sync.py",
         "chitragupta/core/draft/unit/_cli.py",
     }
 )
 
 SHIMS = frozenset(
     {
+        "chitragupta/corpus.py",
         "chitragupta/doctor.py",
         "chitragupta/enrich.py",
         "chitragupta/figure.py",
         "chitragupta/init.py",
         "chitragupta/install.py",
         "chitragupta/review.py",
+        "chitragupta/sync.py",
     }
 )
 
@@ -490,6 +489,8 @@ def test_the_scan_reaches_the_source_tree():
     assert "chitragupta/enrich.py" in scanned
     assert "chitragupta/doctor.py" in scanned
     assert "chitragupta/core/init.py" in scanned
+    assert "chitragupta/cli/corpus/ledger.py" in scanned
+    assert "chitragupta/corpus.py" in scanned
     assert "tests/core/corpus/test_ledger.py" in scanned
     assert "tests/cli/corpus/test_sync.py" in scanned
     assert "tests/core/review/test_review.py" in scanned
@@ -514,7 +515,7 @@ def test_every_cli_module_on_disk_is_classified_as_cli():
 def test_a_file_is_classified_by_its_path():
     assert file_layer("chitragupta/webapp/app.py") == "webapp"
     assert file_layer("chitragupta/cli/draft.py") == "cli"
-    assert file_layer("chitragupta/corpus.py") == "cli"
+    assert file_layer("chitragupta/cli/corpus/__init__.py") == "cli"
     assert file_layer("chitragupta/core/draft/dossier/_cli.py") == "cli"
     assert file_layer("chitragupta/core/ledger.py") == "core"
     assert file_layer("chitragupta/core/corpus/ledger.py") == "core"

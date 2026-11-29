@@ -64,7 +64,7 @@ def process_pool_context() -> tuple[multiprocessing.context.BaseContext, str | N
 
 def docling_process_pool(workers: int, warn: Callable[[str], None]) -> ProcessPoolExecutor:
     """The one docling ProcessPoolExecutor builder, shared by
-    chitragupta/sync.py and chitragupta/core/corpus/enrich/docling_parse.py so they
+    chitragupta/cli/corpus/sync.py and chitragupta/core/corpus/enrich/docling_parse.py so they
     cannot drift on what `init_worker` is handed (#290).
 
     `usable_devices(docling=True)` unconditionally, not re-derived from

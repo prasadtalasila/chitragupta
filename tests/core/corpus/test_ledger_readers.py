@@ -8,7 +8,8 @@ from chitragupta.core.draft import citation_gate, references, retrieval, retriev
 from chitragupta.core import config
 from chitragupta import draft
 from chitragupta.core import overlap_index_ledger
-from chitragupta.core.corpus import ledger, ledger_cli
+from chitragupta.core.corpus import ledger
+from chitragupta.cli.corpus import ledger as ledger_cli
 from chitragupta.core.draft import dossier, render_output
 from chitragupta.core.corpus.discover import _data as discover_data
 from chitragupta.core.corpus.enrich import __main__ as enrich_script
