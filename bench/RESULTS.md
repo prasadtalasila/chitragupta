@@ -4651,7 +4651,7 @@ parsed documents (the 2026-09-01 content snapshot), the same
   keywords-only and topics-only arms both reproduce exactly, so the gap
   sits in which phrases survive the union's dedup plus the tail
   difference above, not in the union mechanism (which
-  `tests/cli/corpus/test_enrich_script.py` pins directly).
+  `tests/cli/test_enrich_script.py` pins directly).
 
 The full sequence also closes #605's converge criterion on this corpus:
 after a `bertopic` re-fit, `converge` reports 62 seed-named and 69

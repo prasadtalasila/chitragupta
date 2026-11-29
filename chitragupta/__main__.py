@@ -42,15 +42,16 @@ from chitragupta.command_help import HELP, verbs
 from chitragupta.help_format import dispatcher_parser
 from chitragupta.core.progname import prog_for
 
-# Imported lazily by name, as corpus.py does: `draft gate` must run on a
-# bare interpreter and never pay for `enrich`'s optional imports.
+# Imported lazily by name, as cli/corpus/__init__.py does: `draft gate`
+# must run on a bare interpreter and never pay for `enrich`'s optional
+# imports.
 LAYERS = {
     name: (module, HELP[name][0])
     for name, module in {
-        "corpus": "chitragupta.corpus",
-        "draft": "chitragupta.draft",
-        "review": "chitragupta.core.review.__main__",
-        "enrich": "chitragupta.core.corpus.enrich.__main__",
+        "corpus": "chitragupta.cli.corpus",
+        "draft": "chitragupta.cli.draft",
+        "review": "chitragupta.cli.review",
+        "enrich": "chitragupta.cli.enrich",
     }.items()
 }
 
@@ -62,7 +63,7 @@ COMMANDS = {
         "init": "chitragupta.core.init",
         "doctor": "chitragupta.core.doctor",
         "install": "chitragupta.core.install",
-        "figure": "chitragupta.core.figure.__main__",
+        "figure": "chitragupta.cli.figure",
         "webapp": "chitragupta.webapp.__main__",
     }.items()
 }

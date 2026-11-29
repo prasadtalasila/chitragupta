@@ -86,3 +86,11 @@ shims = ["chitragupta/draft.py"]
 "tests/test_import_direction_scan.py:566" = "keep"
 "tests/test_import_direction_scan.py:761" = "keep"
 "tests/test_package_entrypoint.py:154" = "keep"
+
+[slices.s3]
+moves = [
+    ["chitragupta/core/review/__main__.py", "chitragupta/cli/review/__init__.py"],
+    ["chitragupta/core/corpus/enrich/__main__.py", "chitragupta/cli/enrich.py"],
+    ["chitragupta/core/figure/__main__.py", "chitragupta/cli/figure/__init__.py"],
+    ["tests/cli/corpus/test_enrich_script.py", "tests/cli/test_enrich_script.py"],
+]

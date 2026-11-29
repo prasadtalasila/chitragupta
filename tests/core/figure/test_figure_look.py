@@ -11,7 +11,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import page, pdf_fonts
 from chitragupta.core.figure import _look
-from chitragupta.core.figure import __main__ as cli
+from chitragupta.cli import figure as cli
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from tests.conftest import REPO_ROOT, needs_tikz
 

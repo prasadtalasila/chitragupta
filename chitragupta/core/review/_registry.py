@@ -2,8 +2,8 @@
 
 `review.AIDS` owns the names and suffixes and stays import-light for
 `dossier`; this maps each aid to its module and `--help` line. Kept out of
-`__main__` so `agenda/_refresh.py` can import it at call time without a
-cycle.
+`chitragupta/cli/review/` so `agenda/_refresh.py` can import it at call
+time without a cycle.
 """
 
 from chitragupta.core import review

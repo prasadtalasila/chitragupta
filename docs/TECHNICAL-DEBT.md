@@ -183,7 +183,7 @@ deletes its entry, in the PR that pays it.
   `core/draft/passages.py::source_passages`, `seed_topics.py::report`,
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,
   `core/corpus/enrich/docling_parse.py::parse_corpus`, `core/corpus/discover/_render.py::render_topic`,
-  `core/figure/__main__.py::_look_in_draft`, `core/corpus/pdf_text/_converter.py::_docling_converter`,
+  `cli/figure/__init__.py::_look_in_draft`, `core/corpus/pdf_text/_converter.py::_docling_converter`,
   `core/review/verbatim_check/__init__.py::build_parser`,
   `core/review/figure_layout/_report.py::_figure_lines`,
   `core/draft/_markdown_inert.py::_Container._item` and
@@ -191,7 +191,7 @@ deletes its entry, in the PR that pays it.
 - **R17.** **Six modules at exactly 250 code lines:**
   `core/draft/unit/__init__.py`, `sync_residue.py`,
   `core/review/verbatim_check/__init__.py`, `core/draft/render_output/_pandoc.py`,
-  `core/figure/__main__.py` and `core/draft/dossier/_outline.py`. Another 77 are
+  `cli/figure/__init__.py` and `core/draft/dossier/_outline.py`. Another 77 are
   between 200 and 249. The cost is already visible: R14's
   scattered code, and `tests/conftest.py`'s table, which exists to dodge C1.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
@@ -203,7 +203,7 @@ deletes its entry, in the PR that pays it.
   into 240 code lines:** `status` (23), `_cmd_status` (23) and
   `_print_status_drift` (24). *Refactor:* split computing the status
   from printing it.
-- **R20.** **`core/figure/__main__.py` is at 250 code lines with
+- **R20.** **`cli/figure/__init__.py` is at 250 code lines with
   `_look_in_draft` (25) and `_look` (23).** *Refactor:* move the `look`
   command into `core/figure/_look.py`, beside its model.
 

@@ -255,7 +255,3 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     _print(outcomes)
     return 1 if args.check and any(o.action != "current" for o in outcomes) else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

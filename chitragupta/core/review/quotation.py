@@ -118,7 +118,7 @@ def run_text(draft: Path) -> str:
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/core/review/__main__.py."""
+    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
     if parser is None:
         # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
         parser = ClickParser(

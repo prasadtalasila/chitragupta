@@ -229,7 +229,7 @@ The values in full:
   rejected. Terminal output is unaffected. See
   [CLI.md's "Running sync on a schedule"](CLI.md#-running-sync-on-a-schedule).
 
-  `python -m chitragupta.corpus sync` and `chitragupta/core/corpus/enrich/__main__.py`
+  `python -m chitragupta.corpus sync` and `chitragupta/cli/enrich.py`
   share the file, and each line names its source (`chitragupta.sync`,
   `chitragupta.enrich`, `chitragupta.enrich.docling_parse`), so
   `grep 'chitragupta\.sync' logs/pipeline.log` recovers a per-command

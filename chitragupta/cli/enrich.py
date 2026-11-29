@@ -24,7 +24,7 @@ import logging
 from chitragupta.core.corpus.enrich import corpus
 from chitragupta.core.corpus.enrich._scope import SCOPE_REFUSED, resolve_scope, scope_corpus
 
-# Re-exported for tests/cli/corpus/test_enrich_script.py.
+# Re-exported for tests/cli/test_enrich_script.py.
 # pylint: disable=unused-import
 from chitragupta.core.corpus.enrich._scope import (  # noqa: F401
     CORPUS_STAGES,
@@ -34,7 +34,7 @@ from chitragupta.core.corpus.enrich._scope import (  # noqa: F401
 
 # pylint: enable=unused-import
 
-# Re-exported: tests/cli/corpus/test_enrich_script.py reaches the wrappers. pylint
+# Re-exported: tests/cli/test_enrich_script.py reaches the wrappers. pylint
 # ignores a flake8 noqa, hence its own disable.
 # pylint: disable=unused-import
 from chitragupta.core.corpus.enrich.stages import (  # noqa: F401
@@ -55,8 +55,8 @@ from chitragupta.core.corpus import ledger, logging_setup
 from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
-# A fixed name, not __name__ ("__main__" here), which sits outside the
-# logger tree logging_setup.configure() pins: lines would miss the console.
+# A fixed name, not __name__: logs/pipeline.log lines carry this name, and
+# docs/CONFIG.md tells readers to grep for it.
 logger = logging.getLogger("chitragupta.enrich")
 
 STAGE_ORDER = [
@@ -117,7 +117,7 @@ def _say(message: str, *, level: int = logging.INFO, log_as: str | None = None) 
 def main(configure_logging: bool = False) -> int:
     """Run the selected stages under the pipeline lock.
 
-    `configure_logging` is set only by the `__main__` block: configure()
+    `configure_logging` is set only by the chitragupta/enrich.py shim: configure()
     must happen inside the lock, which is taken here, and tests calling
     main() must not attach handlers or create logs/.
     """
@@ -231,7 +231,3 @@ def _report_stage_result(result) -> None:
         level=logging.WARNING if result["status"] == "error" else logging.INFO,
         log_as=None if is_text else f"[{result['status']}] " + json.dumps(detail, default=str),
     )
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(configure_logging=True))

@@ -113,8 +113,9 @@ sync|check|new|look` sit on the package rather than in a layer. None of
 them reads or writes the ledger or takes the write lock. `figure` works on
 one figure file rather than a draft, so it is not a `draft` verb
 ([figure-checks/README.md](figure-checks/README.md)). Its code lives in
-`chitragupta/core/figure/`; `chitragupta/figure.py` is a shim that only
-delegates to it, so `python -m chitragupta.figure` keeps working.
+`chitragupta/core/figure/` and its parser in `chitragupta/cli/figure/`;
+`chitragupta/figure.py` is a shim that only delegates to the parser, so
+`python -m chitragupta.figure` keeps working.
 `init`, `doctor` and `install` live in `chitragupta/core/` the same way,
 behind the shims `chitragupta/init.py`, `doctor.py` and `install.py`, and
 the modules more than one layer reads sit beside them there.
@@ -130,11 +131,14 @@ if it is a command's front end.
 | Path under `chitragupta/` | What it holds |
 | --- | --- |
 | `__init__.py`, `__main__.py` | the package, and the `chitragupta`/`cg` command tree |
-| `corpus.py`, `sync.py`, `draft.py` | shims: each delegates to `cli/corpus/` or `cli/draft/`, so `python -m chitragupta.corpus` and `.draft` keep working; `sync.py` only refuses (exit 64) |
-| `review.py`, `enrich.py`, `figure.py`, `doctor.py`, `init.py`, `install.py` | shims: each delegates to its module in `core/`, so `python -m chitragupta.<name>` keeps working |
+| `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py` | shims: each delegates to its front end in `cli/`, so `python -m chitragupta.<name>` keeps working; `sync.py` only refuses (exit 64) |
+| `doctor.py`, `init.py`, `install.py` | shims: each delegates to its module in `core/`, so `python -m chitragupta.<name>` keeps working |
 | `command_help.py`, `help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync` and `ledger` verbs |
 | `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
+| `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser from `core/review/` off one parser |
+| `cli/enrich.py` | the enrichment layer's parser, which runs the stages in `core/corpus/enrich/` |
+| `cli/figure/` | the `figure` command (`__init__.py`): one parser for `sync`, `new`, `look` and `check`, and their handlers |
 | `core/corpus/`, `core/draft/`, `core/review/`, `core/figure/` | each layer's code; enrichment is `core/corpus/enrich/` |
 | `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, and `init`, `doctor` and `install` |
 | `webapp/` | the loopback-only webapp |
@@ -205,7 +209,7 @@ teaching genres ask whether to continue uncited.
 This layer extends the corpus layer. Nothing in it is generative, no
 skill runs it, and it takes the *same write lock* as `sync`. Its one entry
 point is `python -m chitragupta.enrich`, a shim that only delegates to
-`chitragupta/core/corpus/enrich/__main__.py`:
+`chitragupta/cli/enrich.py`:
 
 ```bash
 .venv-full/bin/python -m chitragupta.enrich --stages docling,embed
@@ -249,8 +253,10 @@ to read its report; this section is the layer's boundary only:
 Output lands in `content/review/`, mirroring the draft's path, with
 `chitragupta/core/review/__init__.py` owning that contract. The layer's
 code, and the seven modules only it imports, live in
-`chitragupta/core/review/`; `chitragupta/review.py` is a shim that only
-delegates to it, so `python -m chitragupta.review` keeps working. The layer is
+`chitragupta/core/review/`, and its dispatcher in
+`chitragupta/cli/review/`; `chitragupta/review.py` is a shim that only
+delegates to the dispatcher, so `python -m chitragupta.review` keeps
+working. The layer is
 called *review*, not *verification*, because the gate is the
 verification and lives in the drafting layer.
 

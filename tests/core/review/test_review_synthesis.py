@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core import review
-from chitragupta.core.review import __main__ as review_main
+from chitragupta.cli import review as review_main
 from chitragupta.core.review import _synthesis_render, synthesis
 from tests.core.review.test_review_units import a_draft
 

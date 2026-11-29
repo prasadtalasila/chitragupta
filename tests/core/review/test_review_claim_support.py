@@ -9,7 +9,7 @@ from chitragupta.core.review import entailment
 from chitragupta.core import review
 from chitragupta.core.review import _claim_support_render as render
 from chitragupta.core.review import claim_support
-from chitragupta.core.review import __main__ as review_main
+from chitragupta.cli import review as review_main
 from tests.conftest import add_item, plant_sidecar
 
 

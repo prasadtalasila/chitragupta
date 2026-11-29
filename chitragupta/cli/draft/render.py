@@ -241,7 +241,7 @@ def _report_looks(draft: Path, pdf: Path, output_dir: str | None) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point -- deliberately independent of chitragupta/core/corpus/enrich/__main__.py.
+    """CLI entry point -- deliberately independent of chitragupta/cli/enrich.py.
 
     That one drags in the multi-GB `.venv-full`; this must run under bare `python`.
     """

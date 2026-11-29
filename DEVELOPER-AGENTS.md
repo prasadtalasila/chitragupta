@@ -26,7 +26,7 @@ needs all of it:
 - Before writing code: [Module boundaries](#-module-boundaries),
   [Environment constraints](#-environment-constraints-on-this-host), and,
   for anything under `chitragupta/core/corpus/enrich/`,
-  [the enrichment layer](#-the-enrichment-layer-chitraguptacorecorpusenrich-chitraguptacorecorpusenrich__main__py)
+  [the enrichment layer](#-the-enrichment-layer-chitraguptacorecorpusenrich-chitraguptaclienrichpy)
   and [the stage conventions](#-conventions-a-new-stage-has-to-follow).
 - Before claiming done: [the local
   checks](#-before-claiming-a-task-complete-run-all-local-checks),
@@ -264,7 +264,7 @@ the probe:
 - **When they're absent:** don't hang, stack-trace, or silently skip without
   saying so. Every `chitragupta/core/corpus/enrich/*` stage already self-probes
   its own prerequisites and reports honestly (`ok`/`partial`/`skipped`/`error`)
-  via `chitragupta/core/corpus/enrich/__main__.py` rather than assuming the
+  via `chitragupta/cli/enrich.py` rather than assuming the
   target implies availability. Keep any new stage consistent with that pattern
   instead of inventing a new fallback policy.
 
@@ -357,7 +357,7 @@ the editable shape; running `pip install chitragupta-cli` into the same
 venv afterwards is the mistake this warns against, not a supported
 combination to debug around.
 
-## 🧠 The enrichment layer (`chitragupta/core/corpus/enrich/`, `chitragupta/core/corpus/enrich/__main__.py`)
+## 🧠 The enrichment layer (`chitragupta/core/corpus/enrich/`, `chitragupta/cli/enrich.py`)
 
 The layer implements seven stages (Docling -> sentence-transformers/Chroma
 -> BERTopic -> declared keywords -> seeded topics -> converged topic set

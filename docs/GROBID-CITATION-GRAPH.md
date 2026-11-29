@@ -82,7 +82,7 @@ one PDF in, one `.txt` out. GROBID's TEI is structurally different data
 that table would mean either discarding everything but body text
 (defeating the point) or making `pdf_text/` non-uniform in its return
 type. The right precedent is `docling_parse.py`: a corpus-wide stage
-under `chitragupta/core/corpus/enrich/`, run from `chitragupta/core/corpus/enrich/__main__.py`,
+under `chitragupta/core/corpus/enrich/`, run from `chitragupta/cli/enrich.py`,
 independent of `[parser].backend`.
 
 ## ⚖ Why GROBID and docling, not GROBID instead of docling
@@ -191,7 +191,7 @@ It must follow the same three conventions every stage here follows:
   observably making progress (`[done/total] <citekey>`), per
   [DESIGN.md](DESIGN.md)'s concurrency policy.
 
-Status vocabulary, matching `chitragupta/core/corpus/enrich/__main__.py`:
+Status vocabulary, matching `chitragupta/cli/enrich.py`:
 
 | Condition | Report |
 | --- | --- |
