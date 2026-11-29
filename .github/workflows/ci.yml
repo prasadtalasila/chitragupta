@@ -213,7 +213,6 @@ jobs:
         run: >-
           node --test --experimental-test-coverage
           --test-coverage-include="assets/webapp/*.js"
-          --test-coverage-include="assets/webapp/workbench/*.js"
           --test-coverage-lines=100
           tests/topic_app/*.test.js
 
@@ -258,6 +257,50 @@ jobs:
           name: frontend-lcov
           path: frontend/coverage/lcov.info
           retention-days: 1
+
+  # Not in scripts/check_local.sh: it starts a server and a browser (DEVELOPER-AGENTS.md).
+  e2e:
+    name: Webapp end-to-end
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # The webapp extra only, from the lock: no enrich extra, no torch.
+      - name: Install the webapp's Python dependencies
+        run: |
+          pip install --only-binary ':all:' uv==0.13.9
+          uv sync --locked --no-build --no-install-project --extra webapp
+
+      - name: Create config.toml from the tracked example
+        run: cp config.toml.example config.toml
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.nvmrc
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci --ignore-scripts
+
+      - name: Build the frontend
+        run: npm --prefix frontend run build
+
+      - name: Restore the pinned Chrome
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.cache/puppeteer
+          key: chrome-headless-shell-${{ runner.os }}-${{ hashFiles('frontend/e2e/chrome-version') }}
+
+      - name: Install the pinned Chrome
+        run: npm --prefix frontend run e2e:browser
+
+      - name: Run the end-to-end test
+        env:
+          CHITRAGUPTA_PYTHON: ${{ github.workspace }}/.venv/bin/python
+        run: npm --prefix frontend run e2e
 
   # No path filter: narrowing filters fail invisibly. TORCH_VARIANT=cpu keeps the image small.
   docker-build:

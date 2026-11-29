@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from starlette.routing import Mount
 
 from chitragupta.core import config
-from chitragupta.webapp._app import WORKBENCH_DIR, build_app, status_payload
+from chitragupta.webapp._app import build_app, status_payload
 
 PORT = 8123
 TOKEN = "t" * 43
@@ -12,8 +12,8 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
 @pytest.fixture
-def app():
-    return build_app(port=PORT, token=TOKEN)
+def app(app_dir):
+    return build_app(port=PORT, token=TOKEN, static_dir=app_dir)
 
 
 @pytest.fixture
@@ -43,14 +43,16 @@ def test_debug_off(app):
     assert app.app.debug is False
 
 
-def test_the_workbench_directory_ships():
-    assert (WORKBENCH_DIR / "index.html").is_file()
-
-
-def test_index_served_without_token(client):
+def test_index_served_without_token(client, app_dir):
     response = client.get("/")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
+    assert response.content == (app_dir / "index.html").read_bytes()
+
+
+def test_the_static_directory_has_no_default():
+    with pytest.raises(TypeError, match="static_dir"):
+        build_app(port=PORT, token=TOKEN)
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["node_modules/", "coverage/", "src/api/generated/"] },
+  { ignores: ["node_modules/", "coverage/", ".cache/", "src/api/generated/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs["flat/essential"],
@@ -28,5 +28,5 @@ export default tseslint.config(
   },
   // shadcn-vue's own names: Button, Card.
   { files: ["src/components/ui/**"], rules: { "vue/multi-word-component-names": "off" } },
-  { files: ["*.config.{js,ts}"], languageOptions: { globals: globals.node } },
+  { files: ["*.config.{js,ts}", "e2e/**"], languageOptions: { globals: globals.node } },
 );

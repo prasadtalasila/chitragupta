@@ -3,7 +3,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 
 import pytest
 
@@ -18,6 +17,19 @@ pytestmark = pytest.mark.skipif(
     reason="runs the POSIX install script's functions in bash",
 )
 
+FAKE_NVM = """\
+nvm() {
+    echo "$*" >> "$NVM_DIR/nvm-calls"
+    if [ "$1" = use ] && [ -d "$NVM_DIR/node-bin" ]; then PATH="$NVM_DIR/node-bin:$PATH"; fi
+}
+"""
+
+FAKE_INSTALLER = """\
+echo "PROFILE=$PROFILE" > "$NVM_DIR/installer-ran"
+cat > "$NVM_DIR/nvm.sh" <<'NVM'
+{nvm}NVM
+"""
+
 
 def _function(name: str) -> str:
     return re.search(rf"{name}\(\) \{{.*?\n\}}\n", SCRIPT, re.S).group(0)
@@ -28,148 +40,179 @@ def _pin(name: str) -> str:
 
 
 def _stub(bin_dir, name: str, body: str) -> None:
-    bin_dir.mkdir(exist_ok=True)
+    bin_dir.mkdir(parents=True, exist_ok=True)
     path = bin_dir / name
     path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
     path.chmod(0o755)
 
 
-def _node_archive(tmp_path, version: str) -> tuple[str, str]:
-    top = tmp_path / "pack" / f"node-v{version}-linux-x64"
-    for part in ("bin", "include", "lib", "share"):
-        (top / part).mkdir(parents=True)
-    (top / "README.md").write_text("not installed\n", encoding="utf-8")
-    _stub(top / "bin", "node", f"echo v{version}")
-    archive = tmp_path / "node.tar.xz"
-    with tarfile.open(archive, "w:xz") as tar:
-        tar.add(top, arcname=top.name)
-    return str(archive), hashlib.sha256(archive.read_bytes()).hexdigest()
+class Host:
+    def __init__(self, tmp_path, system="Linux"):
+        self.tmp = tmp_path
+        self.nvm_dir = tmp_path / "nvm"
+        self.repo = tmp_path / "repo"
+        (self.repo / "frontend").mkdir(parents=True)
+        shutil.copy(REPO_ROOT / "frontend" / ".nvmrc", self.repo / "frontend" / ".nvmrc")
+        _stub(tmp_path / "bin", "uname", f"echo {system}")
+        self.installer = tmp_path / "served-install.sh"
+        self.installer.write_text(FAKE_INSTALLER.format(nvm=FAKE_NVM), encoding="utf-8")
+        self.sha = hashlib.sha256(self.installer.read_bytes()).hexdigest()
+        _stub(
+            tmp_path / "bin", "curl", f'echo "$4" >> "{tmp_path}/urls"; cp "{self.installer}" "$3"'
+        )
 
+    def nvm_present(self):
+        self.nvm_dir.mkdir()
+        (self.nvm_dir / "nvm.sh").write_text(FAKE_NVM, encoding="utf-8")
 
-class TestNodeIsInstalled:
-    VERSION = _pin("NODE_VERSION")
+    def npm_after_nvm_use(self, directory="node-bin"):
+        _stub(self.nvm_dir / directory, "npm", f'echo "$PWD: $*" >> "{self.tmp}/npm-calls"')
 
-    def _run(self, tmp_path, *, sha: str = "0" * 64, extra: str = ""):
-        prefix = tmp_path / "prefix"
-        prefix.mkdir(exist_ok=True)
+    def run(self, *, sha=None, nvm_sh_sha=None):
+        fake_nvm_sha = hashlib.sha256(FAKE_NVM.encode()).hexdigest()
         snippet = (
-            f'NODE_VERSION="{self.VERSION}"\nNODE_SHA256_X64="{sha}"\nNODE_SHA256_ARM64="{sha}"\n'
-            + _function("sudo_if_needed")
-            + _function("install_node")
-            + extra
-            + "install_node"
-        )
-        env = {"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "NODE_PREFIX": str(prefix)}
-        return subprocess.run(
-            [BASH, "-c", snippet], env=env, capture_output=True, text=True, check=False
-        )
-
-    def _linux_x64(self, tmp_path):
-        _stub(tmp_path / "bin", "uname", 'case "$1" in -m) echo x86_64 ;; *) echo Linux ;; esac')
-
-    def test_the_pin_is_the_major_version_nvmrc_names(self):
-        assert self.VERSION.split(".")[0] == NVMRC
-
-    def test_a_node_of_the_pinned_major_is_left_alone(self, tmp_path):
-        _stub(tmp_path / "bin", "node", f"echo v{NVMRC}.0.1")
-        _stub(tmp_path / "bin", "curl", "exit 99")
-        result = self._run(tmp_path)
-        assert result.returncode == 0
-        assert f"node already installed: v{NVMRC}.0.1" in result.stdout
-
-    def test_a_verified_archive_is_unpacked_into_the_prefix(self, tmp_path):
-        archive, sha = _node_archive(tmp_path, self.VERSION)
-        self._linux_x64(tmp_path)
-        _stub(tmp_path / "bin", "curl", f'echo "$4" > "{tmp_path}/url"; cp "{archive}" "$3"')
-        result = self._run(tmp_path, sha=sha)
-        assert result.returncode == 0, result.stderr
-        assert f"node installed: v{self.VERSION}" in result.stdout
-        assert (tmp_path / "prefix" / "bin" / "node").exists()
-        assert not (tmp_path / "prefix" / "README.md").exists()
-        url = (tmp_path / "url").read_text(encoding="utf-8").strip()
-        assert url == (
-            f"https://nodejs.org/dist/v{self.VERSION}/node-v{self.VERSION}-linux-x64.tar.xz"
-        )
-
-    def test_an_older_node_on_path_is_replaced_and_the_path_order_is_named(self, tmp_path):
-        archive, sha = _node_archive(tmp_path, self.VERSION)
-        self._linux_x64(tmp_path)
-        _stub(tmp_path / "bin", "node", "echo v20.1.0")
-        _stub(tmp_path / "bin", "curl", f'cp "{archive}" "$3"')
-        result = self._run(tmp_path, sha=sha)
-        assert result.returncode == 0
-        assert (tmp_path / "prefix" / "bin" / "node").exists()
-        assert f"{tmp_path / 'prefix' / 'bin'} ahead of" in result.stderr
-
-    def test_a_checksum_mismatch_refuses_and_unpacks_nothing(self, tmp_path):
-        archive, _ = _node_archive(tmp_path, self.VERSION)
-        self._linux_x64(tmp_path)
-        _stub(tmp_path / "bin", "curl", f'cp "{archive}" "$3"')
-        result = self._run(tmp_path, sha="0" * 64)
-        assert result.returncode == 1
-        assert "checksum mismatch" in result.stderr
-        assert not (tmp_path / "prefix" / "bin").exists()
-
-    def test_a_failed_download_warns_and_does_not_fail_the_stage(self, tmp_path):
-        self._linux_x64(tmp_path)
-        _stub(tmp_path / "bin", "curl", "exit 22")
-        result = self._run(tmp_path)
-        assert result.returncode == 0
-        assert "could not download" in result.stderr
-
-    def test_a_host_that_is_not_linux_is_told_and_skipped(self, tmp_path):
-        _stub(tmp_path / "bin", "uname", "echo Darwin")
-        _stub(tmp_path / "bin", "curl", "exit 99")
-        result = self._run(tmp_path)
-        assert result.returncode == 0
-        assert "Darwin" in result.stderr
-
-    def test_an_unwritable_prefix_without_root_or_sudo_is_told_and_skipped(self, tmp_path):
-        archive, sha = _node_archive(tmp_path, self.VERSION)
-        self._linux_x64(tmp_path)
-        _stub(tmp_path / "bin", "curl", f'cp "{archive}" "$3"')
-        _stub(tmp_path / "bin", "id", "echo 1000")
-        (tmp_path / "prefix").mkdir()
-        (tmp_path / "prefix").chmod(0o555)
-        hide_sudo = 'command() { if [ "$2" = sudo ]; then return 1; fi; builtin command "$@"; }\n'
-        try:
-            result = self._run(tmp_path, sha=sha, extra=hide_sudo)
-        finally:
-            (tmp_path / "prefix").chmod(0o755)
-        assert result.returncode == 0
-        assert "NODE_PREFIX" in result.stderr
-        assert not (tmp_path / "prefix" / "bin").exists()
-
-
-class TestTheNodePackagesAreInstalled:
-    def _run(self, tmp_path):
-        snippet = (
-            "install_node() { echo node-checked; }\n"
+            f'NVM_VERSION="{_pin("NVM_VERSION")}"\n'
+            f'NVM_INSTALL_SHA256="{sha or self.sha}"\n'
+            f'NVM_SH_SHA256="{nvm_sh_sha or fake_nvm_sha}"\n'
+            + _function("sha256_of")
+            + _function("install_nvm")
             + _function("install_frontend_deps")
             + "install_frontend_deps"
         )
-        env = {"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "REPO_ROOT": str(tmp_path)}
+        env = {
+            "PATH": f"{self.tmp / 'bin'}:/usr/bin:/bin",
+            "HOME": str(self.tmp),
+            "NVM_DIR": str(self.nvm_dir),
+            "PROFILE": "/dev/null",
+            "REPO_ROOT": str(self.repo),
+        }
         return subprocess.run(
             [BASH, "-c", snippet], env=env, capture_output=True, text=True, check=False
         )
 
-    def test_both_manifests_are_installed_from_their_lock_files_without_scripts(self, tmp_path):
-        _stub(tmp_path / "bin", "npm", f'echo "$PWD: $*" >> "{tmp_path}/npm-calls"')
-        result = self._run(tmp_path)
-        assert result.returncode == 0
-        assert "node-checked" in result.stdout
-        assert (tmp_path / "npm-calls").read_text(encoding="utf-8").splitlines() == [
-            f"{tmp_path}: ci --ignore-scripts",
-            f"{tmp_path}: --prefix frontend ci --ignore-scripts",
+    def nvm_calls(self):
+        path = self.nvm_dir / "nvm-calls"
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+    def npm_calls(self):
+        path = self.tmp / "npm-calls"
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+
+class TestThePins:
+    def test_nvm_is_pinned_to_a_release_and_its_installer_to_a_checksum(self):
+        assert re.fullmatch(r"\d+\.\d+\.\d+", _pin("NVM_VERSION"))
+        assert re.fullmatch(r"[0-9a-f]{64}", _pin("NVM_INSTALL_SHA256"))
+        assert re.fullmatch(r"[0-9a-f]{64}", _pin("NVM_SH_SHA256"))
+
+    def test_the_node_tarball_is_gone(self):
+        for name in ("NODE_VERSION", "NODE_SHA256_X64", "NODE_SHA256_ARM64", "NODE_PREFIX"):
+            assert name not in SCRIPT
+
+
+class TestNodeComesFromNvm:
+    @pytest.mark.parametrize("system", ["Linux", "Darwin"])
+    def test_an_installed_nvm_is_used_without_a_download(self, tmp_path, system):
+        host = Host(tmp_path, system)
+        host.nvm_present()
+        host.npm_after_nvm_use()
+        result = host.run()
+        assert result.returncode == 0, result.stderr
+        assert not (tmp_path / "urls").exists()
+        assert host.nvm_calls() == [f"install {NVMRC}", f"alias default {NVMRC}", f"use {NVMRC}"]
+
+    def test_an_nvm_sh_that_is_not_the_pinned_one_is_never_sourced(self, tmp_path):
+        host = Host(tmp_path)
+        host.npm_after_nvm_use()
+        result = host.run(nvm_sh_sha="0" * 64)
+        assert result.returncode == 1
+        assert "nvm.sh checksum mismatch" in result.stderr
+        assert (host.nvm_dir / "installer-ran").exists()
+        assert host.nvm_calls() == []
+        assert host.npm_calls() == []
+
+    def test_the_major_is_the_one_nvmrc_names(self, tmp_path):
+        host = Host(tmp_path)
+        host.nvm_present()
+        host.npm_after_nvm_use()
+        (host.repo / "frontend" / ".nvmrc").write_text("31\n", encoding="utf-8")
+        assert host.run().returncode == 0
+        assert host.nvm_calls()[0] == "install 31"
+
+    def test_a_missing_nvm_is_fetched_from_the_pin_verified_and_installed(self, tmp_path):
+        host = Host(tmp_path)
+        host.npm_after_nvm_use()
+        result = host.run()
+        assert result.returncode == 0, result.stderr
+        assert (tmp_path / "urls").read_text(encoding="utf-8").splitlines() == [
+            f"https://raw.githubusercontent.com/nvm-sh/nvm/v{_pin('NVM_VERSION')}/install.sh"
         ]
+        assert (host.nvm_dir / "installer-ran").read_text(encoding="utf-8") == (
+            "PROFILE=/dev/null\n"
+        )
+        assert host.nvm_calls() == [f"install {NVMRC}", f"alias default {NVMRC}", f"use {NVMRC}"]
+
+    def test_a_checksum_mismatch_runs_nothing(self, tmp_path):
+        host = Host(tmp_path)
+        result = host.run(sha="0" * 64)
+        assert result.returncode == 1
+        assert "checksum mismatch" in result.stderr
+        assert not (host.nvm_dir / "installer-ran").exists()
+        assert host.nvm_calls() == []
+        assert host.npm_calls() == []
+
+    def test_a_failed_download_fails_the_stage(self, tmp_path):
+        host = Host(tmp_path)
+        _stub(tmp_path / "bin", "curl", "exit 22")
+        result = host.run()
+        assert result.returncode == 1
+        assert "could not download" in result.stderr
+        assert host.nvm_calls() == []
+
+    def test_a_failing_nvm_fails_the_stage(self, tmp_path):
+        host = Host(tmp_path)
+        host.nvm_present()
+        host.npm_after_nvm_use()
+        (host.nvm_dir / "nvm.sh").write_text("nvm() { return 3; }\n", encoding="utf-8")
+        assert host.run().returncode != 0
+        assert host.npm_calls() == []
+
+    def test_a_host_nvm_does_not_run_on_is_told_the_major_and_skipped(self, tmp_path):
+        host = Host(tmp_path, "MINGW64_NT-10.0")
+        _stub(tmp_path / "bin", "npm", f'echo "$PWD: $*" >> "{tmp_path}/npm-calls"')
+        result = host.run()
+        assert result.returncode == 0
+        assert "MINGW64_NT-10.0" in result.stderr
+        assert f"Node {NVMRC}" in result.stderr
+        assert not (tmp_path / "urls").exists()
+        assert len(host.npm_calls()) == 2
+        assert "nvm.sh" not in result.stdout
+
+
+class TestTheNodePackagesAreInstalled:
+    def test_both_manifests_are_installed_with_nvms_node_and_the_shell_is_named(self, tmp_path):
+        host = Host(tmp_path)
+        host.nvm_present()
+        host.npm_after_nvm_use()
+        result = host.run()
+        assert result.returncode == 0, result.stderr
+        assert host.npm_calls() == [
+            f"{host.repo}: ci --ignore-scripts",
+            f"{host.repo}: --prefix frontend ci --ignore-scripts",
+        ]
+        assert "open a new shell" in result.stdout
+        assert f'source "{host.nvm_dir}/nvm.sh"' in result.stdout
 
     def test_a_failing_npm_fails_the_stage(self, tmp_path):
-        _stub(tmp_path / "bin", "npm", "exit 7")
-        assert self._run(tmp_path).returncode != 0
+        host = Host(tmp_path)
+        host.nvm_present()
+        _stub(host.nvm_dir / "node-bin", "npm", "exit 7")
+        assert host.run().returncode != 0
 
-    def test_without_npm_the_stage_says_so_and_fails(self, tmp_path):
-        (tmp_path / "bin").mkdir()
-        result = self._run(tmp_path)
+    def test_without_npm_after_nvm_the_stage_says_so_and_fails(self, tmp_path):
+        host = Host(tmp_path)
+        host.nvm_present()
+        result = host.run()
         assert result.returncode == 1
         assert "npm" in result.stderr
 

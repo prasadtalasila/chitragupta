@@ -53,7 +53,7 @@ def write_open_file(directory: Path, url: str) -> Path:
     page = (
         '<!doctype html>\n<meta charset="utf-8">\n'
         f'<meta http-equiv="refresh" content="0;url={safe}">\n'
-        f'<p><a href="{safe}">Open the chitragupta workbench</a></p>\n'
+        f'<p><a href="{safe}">Open the chitragupta webapp</a></p>\n'
     )
     return _write_private(directory / OPEN_FILE, page)
 

@@ -1,0 +1,36 @@
+"""Where the built webapp lives, and what to say when it is missing or stale.
+
+Path logic only: doctor and the webapp both read it, and no web import may.
+"""
+
+from pathlib import Path
+
+from chitragupta.core import config
+
+APP_DIR = config.shipped("assets", "webapp", "app")
+FRONTEND_DIR = config.shipped("frontend")
+BUILD_COMMAND = "npm ci --ignore-scripts && npm run build"
+
+
+def is_checkout() -> bool:
+    return (FRONTEND_DIR / "package.json").is_file()
+
+
+def missing_build_message(app_dir: Path) -> str | None:
+    if (app_dir / "index.html").is_file():
+        return None
+    if is_checkout():
+        return (
+            f"the webapp is not built: {app_dir} has no index.html. "
+            f"In {FRONTEND_DIR}, run '{BUILD_COMMAND}'"
+        )
+    return (
+        f"this installed package has no built webapp: {app_dir} has no index.html. "
+        "Reinstall it from PyPI with pip install 'chitragupta-cli[webapp]'; "
+        "a build from a git URL carries no built app"
+    )
+
+
+def stale_build(app_dir: Path, source_dir: Path) -> bool:
+    built = (app_dir / "index.html").stat().st_mtime
+    return any(path.stat().st_mtime > built for path in source_dir.rglob("*") if path.is_file())

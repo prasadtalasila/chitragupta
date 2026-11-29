@@ -280,7 +280,7 @@ bash scripts/install_full_pipeline.sh gpu-torch    # match torch to this host's 
 bash scripts/install_full_pipeline.sh vale         # the Vale prose linter alone -- opt-in
 bash scripts/install_full_pipeline.sh actionlint   # the workflow linter alone -- opt-in
 bash scripts/install_full_pipeline.sh stix-two     # the STIX Two font alone -- opt-in
-bash scripts/install_full_pipeline.sh frontend-deps # Node (the frontend/.nvmrc major) and both npm manifests -- opt-in
+bash scripts/install_full_pipeline.sh frontend-deps # nvm, Node (the frontend/.nvmrc major) and both npm manifests -- opt-in
 ```
 
 This is **the single install script for both the host and Docker and CI**:
@@ -653,6 +653,16 @@ Before saying so, run, in this repo:
   the same command: it is `assets/webapp/`'s C1/C2 ratchet (see "Code
   standards" above), not a behavioural test, but there is no separate
   webapp check suite for it to live in instead.
+
+  The webapp that `chitragupta webapp` serves, built from `frontend/`,
+  has its own end-to-end test, `frontend/e2e/app.test.ts`. CI's `e2e`
+  job runs it and `check_local.sh` does not. To run it locally, from
+  `frontend/`: `npm run build`, `npm run e2e:browser` once (it installs
+  the chrome-headless-shell build `e2e/chrome-version` pins into the
+  gitignored `.cache/`), then
+  `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`.
+  `CHROME_PATH` overrides the pinned browser, and a missing build or
+  browser fails the run rather than skipping it.
 
 - `uv lock --check` (uv.lock still matches pyproject.toml).
 - At least one real end-to-end smoke test that exercises the actual

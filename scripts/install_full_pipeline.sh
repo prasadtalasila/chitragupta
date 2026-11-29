@@ -39,9 +39,11 @@
 #                reason `vale` is a stage of its own.
 #   stix-two     -- the STIX Two font alone (#996), pinned and
 #                checksum-verified; os-deps runs it too.
-#   frontend-deps -- Node at the major version frontend/.nvmrc names,
-#                pinned and checksum-verified, then `npm ci
-#                --ignore-scripts` for the root manifest and frontend/.
+#   frontend-deps -- nvm (pinned, its installer checksum-verified, on
+#                Linux and macOS) installs Node at the major version
+#                frontend/.nvmrc names and makes it the default, then
+#                `npm ci --ignore-scripts` for the root manifest and
+#                frontend/.
 #                Needed to build or test frontend/ and to run
 #                scripts/check_local.sh. Opt-in, and not part of
 #                `dev-deps`: the Python test suite needs no Node.
@@ -338,11 +340,14 @@ check_book_index_tools() {
 ACTIONLINT_VERSION="1.7.12"
 ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
 
-# Node builds and tests frontend/ and runs the topic app's node tests.
-# The major version must be the one frontend/.nvmrc names, which CI reads.
-NODE_VERSION="26.13.1"
-NODE_SHA256_X64="5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864"
-NODE_SHA256_ARM64="89e1853138db51e8b82d3e98ba9c0d3f2956a28e5e55ea1b7e12d25aae92d5dd"
+# nvm installs the Node that builds and tests frontend/ and runs the topic
+# app's node tests, at the major version frontend/.nvmrc names (CI reads it
+# too). Two checksums: the release's install.sh, checked before it runs, and
+# the nvm.sh it fetches by tag, checked before it is sourced, because a tag
+# can be moved and a checksum cannot.
+NVM_VERSION="0.41.0"
+NVM_INSTALL_SHA256="045932fe05f0d4247c946f2ec0ec4026dbfd8ce88a5f67ea28d8ea833227f48b"
+NVM_SH_SHA256="e7ffd3d192735da61e5eb04e68f1aca4a293af4cd0000864568d6de7aa8f6fc4"
 
 VALE_VERSION="3.26.0"
 VALE_SHA256="22aa69a556558e4a9dfc63c17030777383d8d3c48dcdfad655fa98e839d666ed"
@@ -541,72 +546,80 @@ install_actionlint() {
     rm -rf "$actionlint_tmp"
 }
 
-# NODE_PREFIX (default /usr/local) is where bin/, include/, lib/ and share/
-# land; point it at a directory you own to install without root.
-install_node() {
-    local want="${NODE_VERSION%%.*}" have="" arch sha name url tmp
-    local prefix="${NODE_PREFIX:-/usr/local}"
-    if command -v node >/dev/null 2>&1; then
-        have="$(node --version)"
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d' ' -f1
+    else
+        shasum -a 256 "$1" | cut -d' ' -f1
     fi
-    if [[ "$have" == "v${want}."* ]]; then
-        echo "node already installed: ${have}"
-        return 0
-    fi
-    if [[ "$(uname -s)" != "Linux" ]]; then
-        echo "NOTE: only Linux node builds are pinned here; skipping on $(uname -s)." >&2
-        echo "      Install node ${want} yourself: https://nodejs.org/" >&2
-        return 0
-    fi
-    case "$(uname -m)" in
-        x86_64|amd64) arch="x64"; sha="$NODE_SHA256_X64" ;;
-        aarch64|arm64) arch="arm64"; sha="$NODE_SHA256_ARM64" ;;
-        *)
-            echo "WARNING: no pinned node build for $(uname -m); skipping." >&2
-            return 0
-            ;;
-    esac
-    name="node-v${NODE_VERSION}-linux-${arch}"
-    url="https://nodejs.org/dist/v${NODE_VERSION}/${name}.tar.xz"
+}
+
+install_nvm() {
+    local url="https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh" tmp digest
     tmp="$(mktemp -d)"
-    if ! curl -fsSL -o "${tmp}/node.tar.xz" "$url"; then
-        echo "WARNING: could not download node from $url; skipping." >&2
-        rm -rf "$tmp"
-        return 0
-    fi
-    # Verified before it is unpacked, not after.
-    if ! echo "${sha}  ${tmp}/node.tar.xz" | sha256sum -c --status; then
-        echo "ERROR: node checksum mismatch -- refusing to install." >&2
-        echo "       expected ${sha}" >&2
+    if ! curl -fsSL -o "${tmp}/install.sh" "$url"; then
+        echo "ERROR: could not download nvm's installer from $url." >&2
         rm -rf "$tmp"
         return 1
     fi
-    local -a unpack=(tar -xJf "${tmp}/node.tar.xz" -C "$prefix" --strip-components=1
-        "${name}/bin" "${name}/include" "${name}/lib" "${name}/share")
-    if [[ -w "$prefix" ]]; then
-        "${unpack[@]}"
-    elif [[ "$(id -u)" == "0" ]] || command -v sudo >/dev/null 2>&1; then
-        sudo_if_needed "${unpack[@]}"
-    else
-        echo "NOTE: ${prefix} is not writable and there is no root or sudo, so node was not installed." >&2
-        echo "      Set NODE_PREFIX to a directory you own and put its bin/ on PATH." >&2
+    # Verified before it runs, not after.
+    digest="$(sha256_of "${tmp}/install.sh")"
+    if [[ "$digest" != "$NVM_INSTALL_SHA256" ]]; then
+        echo "ERROR: nvm installer checksum mismatch -- refusing to run it." >&2
+        echo "       expected ${NVM_INSTALL_SHA256}" >&2
+        echo "       got      ${digest}" >&2
         rm -rf "$tmp"
-        return 0
+        return 1
     fi
+    # The installer refuses a NVM_DIR that does not exist yet. It adds the
+    # nvm loader to the shell profile, or to $PROFILE when that is set.
+    mkdir -p "$NVM_DIR"
+    bash "${tmp}/install.sh"
+    local status=$?
     rm -rf "$tmp"
-    echo "node installed: $("${prefix}/bin/node" --version) in ${prefix}/bin"
-    if [[ "$(command -v node)" != "${prefix}/bin/node" ]]; then
-        echo "NOTE: put ${prefix}/bin ahead of any other node on PATH." >&2
+    [[ "$status" == 0 ]] || return "$status"
+    digest="$(sha256_of "${NVM_DIR}/nvm.sh")"
+    if [[ "$digest" != "$NVM_SH_SHA256" ]]; then
+        echo "ERROR: nvm.sh checksum mismatch in ${NVM_DIR} -- refusing to source it." >&2
+        echo "       expected ${NVM_SH_SHA256}" >&2
+        echo "       got      ${digest}" >&2
+        return 1
     fi
 }
 
 install_frontend_deps() {
-    install_node
+    local major system nvm_used=""
+    major="$(tr -d '[:space:]' < "${REPO_ROOT}/frontend/.nvmrc")"
+    system="$(uname -s)"
+    if [[ "$system" == "Linux" || "$system" == "Darwin" ]]; then
+        export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+        if [[ ! -s "${NVM_DIR}/nvm.sh" ]]; then
+            install_nvm || return 1
+        fi
+        # nvm.sh breaks under set -euo pipefail, so they are lifted around it.
+        local restore status
+        restore="$(set +o)"
+        set +euo pipefail
+        # shellcheck source=/dev/null
+        . "${NVM_DIR}/nvm.sh" && nvm install "$major" && nvm alias default "$major" \
+            && nvm use "$major"
+        status=$?
+        eval "$restore"
+        [[ "$status" == 0 ]] || return 1
+        nvm_used=1
+    else
+        echo "NOTE: nvm runs on Linux and macOS only; skipping it on ${system}." >&2
+        echo "      Install Node ${major} yourself: https://nodejs.org/" >&2
+    fi
     if ! command -v npm >/dev/null 2>&1; then
         echo "No npm on PATH, so the node packages were not installed." >&2
         return 1
     fi
-    (cd "$REPO_ROOT" && npm ci --ignore-scripts && npm --prefix frontend ci --ignore-scripts)
+    (cd "$REPO_ROOT" && npm ci --ignore-scripts && npm --prefix frontend ci --ignore-scripts) || return 1
+    if [[ -n "$nvm_used" ]]; then
+        echo "Node ${major} is now nvm's default. To use it here, open a new shell or run:"
+        echo "    source \"${NVM_DIR}/nvm.sh\""
+    fi
 }
 
 install_git_hooks() {

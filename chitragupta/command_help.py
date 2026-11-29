@@ -98,7 +98,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         },
     ),
     "webapp": (
-        "serve the browser workbench on 127.0.0.1 only, behind a printed token",
+        "serve the webapp on 127.0.0.1 only, behind a printed token",
         {},
     ),
 }

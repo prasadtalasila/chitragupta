@@ -18,6 +18,8 @@ status word and a detail per line; only a `PATH` probe can say
 7. Can LuaLaTeX find every pdf font? (#996) Looked up with
    `luaotfload-tool`, the render's own database; `dpkg` once reported an
    empty font package as installed.
+8. Is the webapp built, and in a checkout, is the build older than
+   `frontend/src/`? (#1283)
 """
 
 import argparse
@@ -27,13 +29,14 @@ import json
 import sys
 from pathlib import Path
 
-from chitragupta.core import install, launcher_configs, pdf_fonts, programs
+from chitragupta.core import install, launcher_configs, pdf_fonts, programs, webapp_build
 from chitragupta.core.progname import prog_for
 from chitragupta.help_format import ClickParser
 
 DESCRIPTION = (
     "Report the toolchain's state -- OS binaries, the enrich "
-    "extra, torch vs. the GPU driver, a competing distribution, hook launchers."
+    "extra, torch vs. the GPU driver, a competing distribution, hook launchers, "
+    "the webapp build."
 )
 
 # The binaries render, style, figure and a book build run (#1052, #1168),
@@ -220,6 +223,20 @@ def _check_pdf_fonts() -> list[str]:
     return lines
 
 
+def _check_webapp_build() -> str:
+    app_dir = webapp_build.APP_DIR
+    problem = webapp_build.missing_build_message(app_dir)
+    if problem:
+        return f"[missing] {problem}"
+    source = webapp_build.FRONTEND_DIR
+    if webapp_build.is_checkout() and webapp_build.stale_build(app_dir, source / "src"):
+        return (
+            f"[stale] the webapp build in {app_dir} is older than {source / 'src'}, so it "
+            f"serves the old front end -- in {source}, run 'npm run build'"
+        )
+    return f"[ok] the webapp is built: {app_dir}"
+
+
 def build_parser() -> argparse.ArgumentParser:
     return ClickParser(prog=prog_for("doctor"), description=DESCRIPTION)
 
@@ -235,6 +252,7 @@ def main(argv=None) -> int:
         *_check_launchers(Path.cwd()),
         *_check_opencode_skills(Path.cwd()),
         *_check_pdf_fonts(),
+        _check_webapp_build(),
     ]
     print("\n".join(lines))
     return 0
