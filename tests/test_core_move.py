@@ -448,14 +448,15 @@ class TestFormat:
 
 
 class TestTheRealMapping:
-    def test_every_s4b_move_has_landed(self):
-        moves, plan, skip = core_move.load_slice("s4b")
-        assert len(moves) == 65
+    def test_every_s5_move_has_landed(self):
+        moves, plan, skip = core_move.load_slice("s5")
+        assert len(moves) == 80
         left = [old for old, _ in moves if (REPO_ROOT / old).is_file()]
         assert left + [old for old, _ in moves if (REPO_ROOT / old / "__init__.py").exists()] == []
         assert [new for _, new in moves if not (REPO_ROOT / new).exists()] == []
-        assert plan.modules["chitragupta.dossier"] == "chitragupta.core.draft.dossier"
-        assert plan.modules["chitragupta.render_output"] == "chitragupta.core.draft.render_output"
-        assert plan.modules["tests.test_draft_diff_cli"] == "tests.cli.draft.test_draft_diff_cli"
+        assert plan.modules["chitragupta.enrich"] == "chitragupta.core.corpus.enrich"
+        assert plan.modules["chitragupta.ledger"] == "chitragupta.core.corpus.ledger"
+        assert plan.modules["tests.test_sync"] == "tests.cli.corpus.test_sync"
+        assert "chitragupta.bib_latex_table" not in plan.modules
         assert "plans/" in skip
         assert "docs/examples/sample-project/content/" in skip
