@@ -480,15 +480,15 @@ class TestFormat:
 
 
 class TestTheRealMapping:
-    def test_every_s6b_move_has_landed(self):
-        moves, plan, skip, shims = core_move.load_slice("s6b")
-        assert len(moves) == 6
-        assert [old for old, _ in moves if (REPO_ROOT / old).exists()] == []
+    def test_every_s1_move_has_landed(self):
+        moves, plan, skip, shims = core_move.load_slice("s1")
+        assert len(moves) == 3
+        assert [old for old, _ in moves if (REPO_ROOT / old).exists() and old not in shims] == []
         assert [new for _, new in moves if not (REPO_ROOT / new).exists()] == []
-        assert plan.modules["chitragupta.config"] == "chitragupta.core.config"
-        assert plan.modules["chitragupta.config_enrich"] == "chitragupta.core.config_enrich"
-        assert plan.modules["tests.test_config"] == "tests.core.test_config"
-        assert shims == frozenset()
+        assert shims == {"chitragupta/corpus.py", "chitragupta/sync.py"}
+        assert plan.modules["chitragupta.corpus"] == "chitragupta.cli.corpus"
+        assert plan.modules["chitragupta.sync"] == "chitragupta.cli.corpus.sync"
+        assert plan.modules["chitragupta.core.corpus.ledger_cli"] == "chitragupta.cli.corpus.ledger"
         assert "chitragupta.install" in plan.entry_points
         assert "chitragupta.__main__" in plan.entry_points
         assert "plans/" in skip
