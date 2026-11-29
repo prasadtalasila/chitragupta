@@ -160,10 +160,11 @@ def test_no_ledger_takes_an_exit_code_and_keeps_its_message():
 def test_an_unreadable_ledger_takes_an_exit_code_and_keeps_its_message():
     error = sqlite3.DatabaseError("file is not a database")
     error.sqlite_errorname = "SQLITE_NOTADB"
-    plain = ledger.UnreadableLedger(Path("x/ledger.sqlite"), error)
-    passed = ledger.UnreadableLedger(Path("x/ledger.sqlite"), error, exit_code=3)
+    path = Path("x/ledger.sqlite")
+    plain = ledger.UnreadableLedger(path, error)
+    passed = ledger.UnreadableLedger(path, error, exit_code=3)
     assert str(passed) == str(plain)
-    assert str(plain).startswith("The ledger at x/ledger.sqlite exists but could not be read")
+    assert str(plain).startswith(f"The ledger at {path} exists but could not be read")
     assert (plain.exit_code, passed.exit_code) == (1, 3)
 
 
