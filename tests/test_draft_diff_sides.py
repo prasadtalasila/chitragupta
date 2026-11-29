@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta import citation_gate, ledger
+from chitragupta.core.draft import citation_gate
+from chitragupta import ledger
 from chitragupta.draft_diff._sides import WITHDRAWN, key_status, prepare, withdraw
 from chitragupta.draft_diff._views import FigureForms, VersionView
 from chitragupta.render_output import OutsideContentDir

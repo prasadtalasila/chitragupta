@@ -76,7 +76,7 @@ try:
     from chitragupta import launcher_configs
 except ModuleNotFoundError as exc:
     # Narrowed to the one case #891 gap 2 names: `chitragupta` itself --
-    # not `chitragupta.launcher_configs` or one of its own dependencies --
+    # not `launcher_configs` or one of its own dependencies --
     # could not be found at all, the unactivated-venv shape #563 names.
     # `exc.name` is which module the failed import was actually looking
     # for; re-raising anything else is what keeps a genuine breakage (a
@@ -92,7 +92,7 @@ except ModuleNotFoundError as exc:
 FABRICATED = "preflight_probe_not_a_real_citekey"
 
 # `corpus ledger`'s exit for a ledger that is there but cannot be read
-# (#1066), `chitragupta.ledger_refusals.EXIT_UNREADABLE`. Spelled here
+# (#1066), `EXIT_UNREADABLE` in `chitragupta/ledger_refusals.py`. Spelled here
 # because `chitragupta` may not be importable at all (above), and pinned
 # to it by a test.
 LEDGER_UNREADABLE = 3

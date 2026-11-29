@@ -354,7 +354,7 @@ enrichment layer is optional and nothing above it needs it.
   reports and never blocks however mechanical its answer, because blocking on it
   would refuse a correct draft on a bad target. That holds whichever
   layer the check lives in, and it is why DEVELOPER-AGENTS.md bars
-  promoting any new check into a gate beside `chitragupta/citation_gate.py`.
+  promoting any new check into a gate beside `chitragupta/core/draft/citation_gate.py`.
   docs/ARCHITECTURE.md's "Layer 4" has the argument.
 
   `verbatim`'s `scan` mode is the whole-draft × whole-corpus one,
@@ -371,20 +371,20 @@ enrichment layer is optional and nothing above it needs it.
 
 ## 🔎 Retrieval
 
-`chitragupta/retrieval.py` (BM25 over a cached term-frequency index, stdlib-only,
-no venv or model download needed) is what the genre skills use by
+`chitragupta/core/draft/retrieval.py` (BM25 over a cached term-frequency index,
+stdlib-only, no venv or model download needed) is what the genre skills use by
 default. `chitragupta/enrich/embed_index.py` (sentence-transformers + Chroma) is
-a working upgrade path with a matching `search(query, k)` shape, to swap
-in when BM25 stops being enough. That is a judgement call, not a
-corpus-size threshold. docs/RETRIEVAL.md has the caching mechanics and the
-choose-between-them guidance.
+a working upgrade path with a matching `search(query, k)` shape, to swap in when
+BM25 stops being enough. That is a judgement call, not a corpus-size threshold.
+docs/RETRIEVAL.md has the caching mechanics and the choose-between-them
+guidance.
 
-Retrieval finds a *document*; `chitragupta/passages.py` decides which part of it
-may be shown. Anything that needs to point at a span of a source instead
-of the whole of it (`citation_provenance`, `verbatim_check`, the
-enrichment layer) goes through that one ladder instead of re-deriving
-passages, so a caller cannot accidentally quote from a rung that isn't
-quotable. See docs/LADDERS.md.
+Retrieval finds a *document*; `chitragupta/core/draft/passages.py` decides which
+part of it may be shown. Anything that needs to point at a span of a source
+instead of the whole of it (`citation_provenance`, `verbatim_check`, the
+enrichment layer) goes through that one ladder instead of re-deriving passages,
+so a caller cannot accidentally quote from a rung that isn't quotable. See
+docs/LADDERS.md.
 
 Log what you retrieve: `python -m chitragupta.draft retrieve search
 "<query>" --log <draft>` appends the call to the dossier's

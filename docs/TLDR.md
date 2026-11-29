@@ -17,7 +17,7 @@ here:** the flags ([CLI.md](CLI.md#-chitragupta-draft-tldr)).
 
 ## 📦 What's built
 
-`chitragupta/tldr.py` is a `write`/`show` pair over a JSON sidecar at
+`chitragupta/core/draft/tldr.py` is a `write`/`show` pair over a JSON sidecar at
 `content/tldr/<citekey>.json`, keyed to a `sha256` of the citekey's
 *current parsed text* (`content/parsed/<citekey>.txt`), not a stat of
 the PDF: a backend switch or `--reparse` can change the text without
@@ -70,7 +70,7 @@ makes no LLM call and writes nothing, so it does not touch it.
 
 ## 🔍 The abstract fallback
 
-`chitragupta/_abstract.py` finds the authors' own abstract in the
+`chitragupta/core/draft/_abstract.py` finds the authors' own abstract in the
 citekey's passage sidecar and returns it verbatim. Nothing is
 summarised or rewritten, so nothing can be hallucinated. It resolves an
 abstract for **318 of this project's 498 parsed documents (63.9%)**;
@@ -81,7 +81,7 @@ the other 180 report `none` or `unknown`
 
 Docling resolves reading order and labels every item, and
 `content/docling/<citekey>.passages.json` already carries both.
-`structural_passages()` in `chitragupta/passages.py` is the one
+`structural_passages()` in `chitragupta/core/draft/passages.py` is the one
 resolver, so this module never re-derives the "enrichment sidecar
 before corpus sidecar" order itself. A regex over the flattened
 `content/parsed/<citekey>.txt` has the same recall (337 of 498 against
@@ -193,7 +193,7 @@ top ~600 words. It was rejected, heaviest reason first:
    constraint 3 keeps behind the `enrich` extra, and `tldr` is a tier-1
    command that must run under bare `python3`
    ([ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why)).
-   `_abstract.py` imports only the stdlib-only `chitragupta.passages`.
+   `_abstract.py` imports only the stdlib-only `chitragupta.core.draft.passages`.
 2. **A centroid is weakest on long documents.** It picks the *typical*
    chunk, which in a 28,000-word standards deliverable is boilerplate:
    a contribution stated once loses to filler stated forty times.

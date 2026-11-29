@@ -6,7 +6,7 @@ Status: **reference.** An element file of the
 Assumes the core, §1–9 of [WRITING-STANDARDS.md](../WRITING-STANDARDS.md).
 This file holds §13, under the number it had in the core, so a
 citation reads `docs/writing-standards/tables.md` §13.
-`chitragupta/style_tables.py` reports its decidable part as
+`chitragupta/core/draft/style_tables.py` reports its decidable part as
 `draft style` findings.
 
 ## 🔢 13. Tables

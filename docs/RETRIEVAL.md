@@ -22,7 +22,7 @@ The sweeps behind the defaults below, with their full tables, are in
 
 | | **BM25** | **embeddings** | **topic model** |
 | --- | --- | --- | --- |
-| Module | `chitragupta/retrieval.py`, `chitragupta/retrieval_passages.py` | `chitragupta/enrich/embed_index.py` | `chitragupta/enrich/topic_model.py` |
+| Module | `chitragupta/core/draft/retrieval.py`, `chitragupta/core/draft/retrieval_passages.py` | `chitragupta/enrich/embed_index.py` | `chitragupta/enrich/topic_model.py` |
 | Question it answers | which sources match this query? | *the same question* | what clusters exist in my corpus? |
 | Takes a query | yes | yes | **no** |
 | Method | Okapi BM25 over whitespace tokens | dense vectors, cosine distance | UMAP then HDBSCAN over one vector per document |
@@ -93,9 +93,9 @@ flowchart TB
 
 ## 🔎 BM25 -- the default, and always available
 
-`chitragupta/retrieval.py` ranks whole documents by Okapi BM25 over
+`chitragupta/core/draft/retrieval.py` ranks whole documents by Okapi BM25 over
 whitespace-separated tokens; the scoring lives in
-`chitragupta/retrieval_scoring.py`. It is stdlib-only: no model download,
+`chitragupta/core/draft/retrieval_scoring.py`. It is stdlib-only: no model download,
 no venv, nothing to build. `search(query, k)` returns
 `SearchResult(citekey, title, score, snippet)`, and the snippet is a
 window of the real text around the matched terms, so a skill can judge
@@ -121,7 +121,7 @@ keyed by a cheap per-document fingerprint (title, `parsed_path`, ledger
 `status`, and the parsed file's size and mtime), so a call re-tokenizes
 only documents that changed. The cache's version is a hand-bumped number
 joined to a digest of the floor and stopwords in
-`chitragupta/_tokens.py`'s `INDEX` setting, and
+`chitragupta/core/draft/_tokens.py`'s `INDEX` setting, and
 `content/retrieval_passage_index.json` carries the same digest, so editing
 the tokenizer invalidates both files without anyone having to remember to.
 
@@ -361,7 +361,7 @@ measured, 18.7% of indexed tokens sat after a reference heading.
 
 The indexed text therefore stops at that heading, and so does every
 snippet and every `evidence` window: one cut in
-`chitragupta/_reference_cut.py` is applied where all three read their
+`chitragupta/core/draft/_reference_cut.py` is applied where all three read their
 text. No Docling label identifies the span, so the cut is structural: a
 `section_header` passage in `content/parsed/<citekey>.passages.json`
 whose text *is* `References` / `Bibliography` / `Works Cited` /
@@ -412,7 +412,7 @@ would cut one row and miss the header naming the columns. A chosen window
 that touches a run of two or more consecutive lines beginning with `|`
 therefore widens to that whole block, rendered **line
 by line** rather than whitespace-normalised onto one line. A window that
-touches no such block is unchanged. `chitragupta/retrieval_tables.py`
+touches no such block is unchanged. `chitragupta/core/draft/retrieval_tables.py`
 owns it. Two consequences follow:
 
 - **A table hit can exceed the requested width**, capped at 4000
@@ -481,7 +481,7 @@ ranks is what is shown, and the page comes free with the sidecar record.
 
 ### 📚 Where the paragraphs come from
 
-They come from `chitragupta/passages.py`'s rung 2,
+They come from `chitragupta/core/draft/passages.py`'s rung 2,
 `content/parsed/<citekey>.passages.json`, the corpus layer's own parse.
 The enrichment layer's richer rung 1 is deliberately not used, because
 BM25 promises that running `chitragupta.enrich` does not change what it

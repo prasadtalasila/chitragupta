@@ -23,7 +23,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import citation_gate
+from chitragupta.core.draft import citation_gate
 from chitragupta.dossier import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.dossier._sections import sections

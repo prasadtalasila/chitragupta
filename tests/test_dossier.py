@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import acronyms, config, dossier
+from chitragupta.core.draft import acronyms
+from chitragupta import config, dossier
 from chitragupta.dossier import (
     _acronyms,
     _archive,
@@ -2019,7 +2020,7 @@ class TestEphemeralIndex:
 
     def test_a_warm_cache_entry_is_reused_rather_than_re_tokenized(self, grounded):
         _seed_corpus([("cached_paper_2026", "Cached", "sourdough starter")])
-        from chitragupta import retrieval_cache
+        from chitragupta.core.draft import retrieval_cache
 
         con = __import__("sqlite3").connect(config.LEDGER_PATH)
         con.row_factory = __import__("sqlite3").Row

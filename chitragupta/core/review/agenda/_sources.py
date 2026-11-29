@@ -13,7 +13,8 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import dossier, style_check
+from chitragupta import dossier
+from chitragupta.core.draft import style_check
 from chitragupta.core import review
 from chitragupta.dossier._draft_fingerprint import recorded_but_uncited
 from chitragupta.dossier._drift import Drift

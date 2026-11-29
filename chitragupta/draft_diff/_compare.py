@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta import references_section
-from chitragupta.citation_gate import extract_citekeys_for
+from chitragupta.core.draft.citation_gate import extract_citekeys_for
 from chitragupta.draft_diff import _sections
 from chitragupta.draft_diff._sections import Section
 from chitragupta.draft_diff._views import FigureForms, VersionView

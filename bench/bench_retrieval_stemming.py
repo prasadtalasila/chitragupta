@@ -91,8 +91,9 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import ledger, retrieval, retrieval_scoring  # noqa: E402
-from chitragupta._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
+from chitragupta import ledger  # noqa: E402
+from chitragupta.core.draft import retrieval, retrieval_scoring  # noqa: E402
+from chitragupta.core.draft._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
 from chitragupta.porter_stemmer import stem  # noqa: E402
 from bench_retrieval_compare import ndcg_at_k, recall_at_k  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402
@@ -103,7 +104,7 @@ OVERMERGE_ROWS = 15
 
 
 def _unstemmed_tokens(text: str) -> list[str]:
-    """`chitragupta.retrieval._tokenize`'s rule **as of 2026-09-15**,
+    """`chitragupta.core.draft.retrieval._tokenize`'s rule **as of 2026-09-15**,
     pinned here as this script's "before" arm -- see the module docstring
     for why it is a copy rather than an import, and note that #790 has
     since lowered the shipped floor to 2, which is the drift this copy

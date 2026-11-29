@@ -6,7 +6,8 @@ markers.
 import re
 from dataclasses import dataclass
 
-from chitragupta import citation_gate, quote_spans, references_section
+from chitragupta.core.draft import citation_gate
+from chitragupta import quote_spans, references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 
 # Double-quoted spans come from `chitragupta/quote_spans.py`, shared with

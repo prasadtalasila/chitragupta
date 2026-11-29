@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.citation_gate import extract_citekeys_from_line
+from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 from chitragupta.dossier import SCOPE_MD, dossier_dir
 from chitragupta.dossier._draft_fingerprint import _DRAFT_DIGEST_LINE
 from chitragupta.render_output._math_symbols import glossary_section

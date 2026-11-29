@@ -289,7 +289,7 @@ An uncaptioned marker renders as ["Figure substitution"
 above](#-figure-substitution-four-combinations-one-left-to-latex)
 describes: no float, no number, no `\label`. A `figureref` naming an
 uncaptioned or undeclared figure is left as written;
-`python -m chitragupta.draft style` (`chitragupta/style_figures.py`)
+`python -m chitragupta.draft style` (`chitragupta/core/draft/style_figures.py`)
 reports it, and the render does not fail.
 
 The `.tex` fragment carries neither marker and hand-authors a real
@@ -368,7 +368,7 @@ moves one equation marker relative to another.
 **Numbering breaks the "the `md` path is a no-op" rule, on purpose and
 only for numbering.** The content stays untouched on the `md` path, but
 the number is written there as `**Equation N:**`, as `**Table N:**` is.
-`python -m chitragupta.draft style` (`chitragupta/style_equations.py`)
+`python -m chitragupta.draft style` (`chitragupta/core/draft/style_equations.py`)
 reports a numbered equation nobody refers to, or an id problem; unlike
 `style_tables.py`/`style_figures.py` it does not blank fenced code first,
 because a marked equation is itself a fence.

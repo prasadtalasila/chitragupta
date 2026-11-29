@@ -500,7 +500,7 @@ def test_accept_names_every_unknown_source_not_just_the_first(book, example_ledg
 
 
 def test_accept_gates_the_very_text_it_records(book, example_ledger, monkeypatch, capsys):
-    from chitragupta import citation_gate
+    from chitragupta.core.draft import citation_gate
 
     sign_off(book)
     write_unit_draft(book, "ch-model", "Citing @smith_example_2024.\n")

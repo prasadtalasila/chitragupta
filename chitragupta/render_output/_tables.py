@@ -51,7 +51,7 @@ _LATEX_BOUND = {"tex", "latex", "pdf"}
 
 
 class Table(NamedTuple):
-    """One declared table. `line` is for `chitragupta/style_tables.py`'s
+    """One declared table. `line` is for `chitragupta/core/draft/style_tables.py`'s
     reports; nothing in this module reads it.
     """
 

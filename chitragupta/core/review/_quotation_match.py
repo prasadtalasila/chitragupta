@@ -34,7 +34,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-from chitragupta.passages import Passage, distinctive
+from chitragupta.core.draft.passages import Passage, distinctive
 
 # Numeric-only: stripping `[sic]` would eat content a quote may carry, and
 # author-year forms would need parsing.

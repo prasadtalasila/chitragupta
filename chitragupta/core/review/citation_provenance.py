@@ -6,7 +6,7 @@ cited source supports it, and where.
 citekey passes. Not a gate: lexical matching cannot tell "the source
 doesn't say this" from "it says it in other words", and a check blocking
 on that would train people to work around it. Passages come from
-`chitragupta/passages.py`'s ladder, which also decides when a source
+`chitragupta/core/draft/passages.py`'s ladder, which also decides when a source
 reports a page rather than a quotation. Stdlib only.
 
 Usage:
@@ -20,10 +20,11 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import citation_gate, config, ledger
+from chitragupta.core.draft import citation_gate
+from chitragupta import config, ledger
 from chitragupta.core import review
 from chitragupta.core.review import _emit
-from chitragupta.passages import Passage, distinctive, source_passages
+from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
 from chitragupta.help_format import ClickParser
 

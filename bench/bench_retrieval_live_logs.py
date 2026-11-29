@@ -6,7 +6,7 @@ bench_retrieval_ground_truth.py/bench_retrieval_compare.py score against
 restored book and joining it back onto committed judgments -- a real but
 indirect proxy. This script uses what a drafting session actually
 *logged* while it ran: every real `search`-mode query in each restored
-chapter's `retrieval.md` (`chitragupta.retrieval`/`embed_index`'s own append-only
+chapter's `retrieval.md` (`chitragupta.core.draft.retrieval`/`embed_index`'s own append-only
 call log), scored against that chapter's real kept-citekey set
 (`evidence.md`). No claim-text re-extraction, no book-restore-and-rejoin
 risk -- the queries and the outcomes were both written by the real run.
@@ -40,7 +40,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, ledger, retrieval  # noqa: E402
+from chitragupta import config, ledger  # noqa: E402
+from chitragupta.core.draft import retrieval  # noqa: E402
 from bench_retrieval_compare import (  # noqa: E402
     FIELD_WEIGHT_GRID,
     arm_table_field,
@@ -197,7 +198,7 @@ def bm25_row(ground_truth):
         results = retrieval.search(row["query"], k=K_REPORT)
         ranked_by_query[key] = [r.citekey for r in results]
     return {
-        "row": "BM25 (chitragupta/retrieval.py)",
+        "row": "BM25 (chitragupta/core/draft/retrieval.py)",
         **score_live_rows(ranked_by_query, ground_truth),
     }
 

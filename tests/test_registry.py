@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta import citation_gate, dossier, registry, unit
+from chitragupta.core.draft import citation_gate
+from chitragupta import dossier, registry, unit
 
 
 GOOD_SPEC = """# Composable Digital Twins

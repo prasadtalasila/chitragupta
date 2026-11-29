@@ -21,9 +21,9 @@ from chitragupta import spec, unit
 
 # Borrowed private conventions rather than a second regex for the same
 # shape (docs/CODE-STANDARDS.md's highest-value review finding).
-from chitragupta.acronyms import _REFERENCES_HEADING
+from chitragupta.core.draft.acronyms import _REFERENCES_HEADING
 from chitragupta.dossier._glossary import _GLOSSARY_TERM
-from chitragupta.citation_gate import extract_citekeys_from_line, is_latex
+from chitragupta.core.draft.citation_gate import extract_citekeys_from_line, is_latex
 from chitragupta.registry import _symbols, _terms
 from chitragupta.sentences import split as split_sentences
 
@@ -51,7 +51,7 @@ def registry_dir(book) -> Path:
 def _prose(text: str) -> str:
     """`text` with the parts no claim is made in removed.
 
-    Drops the reference list (as `chitragupta/acronyms.py` does) and
+    Drops the reference list (as `chitragupta/core/draft/acronyms.py` does) and
     definition-shaped bullets, whose home is the glossary.
     """
     cut = _REFERENCES_HEADING.search(text)

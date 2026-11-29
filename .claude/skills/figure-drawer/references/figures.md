@@ -79,7 +79,7 @@ by typing the letter after the figure reference.
 
 A three-panel figure, relative placement throughout. It is the
 example `docs/TIKZ-STYLE.md` carries, which
-`tests/test_tikz_subcaptions.py` compiles:
+`tests/core/review/test_tikz_subcaptions.py` compiles:
 
 ```latex
 \usetikzlibrary{positioning,fit}

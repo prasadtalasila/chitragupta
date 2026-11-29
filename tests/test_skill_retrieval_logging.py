@@ -4,7 +4,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CLAUDE_DIR = REPO_ROOT / ".claude"
 
-_INVOCATION = re.compile(r"python -m chitragupta\.draft retrieve (search|evidence)\b")
+_INVOCATION = re.compile(r"python -m chitragupta\.draft retrieve (search|evidence)\b(?!`)")
 
 _LOOKAHEAD_CHARS = 220
 
@@ -76,3 +76,10 @@ def test_a_nested_worktree_is_not_scanned(tmp_path):
 def test_the_fixture_would_otherwise_be_reported(tmp_path):
     nested_doc = _worktree_fixture(tmp_path)
     assert _invocations_missing_log(nested_doc.read_text(encoding="utf-8"))
+
+
+def test_a_bare_command_name_is_a_reference_and_a_runnable_call_still_needs_log():
+    assert not _invocations_missing_log("via `python -m chitragupta.draft retrieve search`, never")
+    assert _invocations_missing_log('`python -m chitragupta.draft retrieve search "q"`')
+    assert _invocations_missing_log("python -m chitragupta.draft retrieve evidence\n")
+    assert _invocations_missing_log("python -m chitragupta.draft retrieve search --k 3")

@@ -13,7 +13,8 @@ import importlib.util
 import re
 from pathlib import Path
 
-from chitragupta import config, install, passages, programs
+from chitragupta import config, install, programs
+from chitragupta.core.draft import passages
 from chitragupta.citekey_safety import citekey_path
 
 

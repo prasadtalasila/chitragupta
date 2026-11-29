@@ -10,7 +10,6 @@ from chitragupta import (
     config,
     ledger,
     ledger_upsert,
-    passages,
     pdf_text,
     runlock,
     sync,
@@ -18,6 +17,7 @@ from chitragupta import (
     sync_pool,
     sync_residue,
 )
+from chitragupta.core.draft import passages
 from tests.conftest import make_reference, run_python
 
 

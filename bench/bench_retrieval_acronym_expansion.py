@@ -2,7 +2,7 @@
 corpus -- recall *and* precision, over every ground truth this host can
 build, plus a derived set that isolates the case the issue is about.
 
-`chitragupta/retrieval_expansion.py` adds an acronym's expansion to a
+`chitragupta/core/draft/retrieval_expansion.py` adds an acronym's expansion to a
 query's terms when `[retrieval].acronym_expansion` is on, so that a query
 saying `DT` can reach a paper that spells "digital twin" out and never
 writes the abbreviation. Expansion *adds matches*, so it is the change
@@ -102,14 +102,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import (  # noqa: E402
-    acronyms,
-    config,
-    ledger,
-    retrieval,
-    retrieval_expansion,
-    retrieval_scoring,
-)
+from chitragupta.core.draft import acronyms, retrieval, retrieval_expansion, retrieval_scoring  # noqa: E402
+from chitragupta import config, ledger  # noqa: E402
 from bench_retrieval_compare import ndcg_at_k, recall_at_k, with_field_weights  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402
 from bench_retrieval_live_logs import build_live_ground_truth  # noqa: E402

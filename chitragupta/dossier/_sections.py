@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import _pandoc_cites, citation_gate
+from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.dossier import SECTIONS_MD, _SECTIONS_TEMPLATE, dossier_dir, draft_relpath
 
 # A citekey as the dossier templates write one: backticked or `@`-prefixed

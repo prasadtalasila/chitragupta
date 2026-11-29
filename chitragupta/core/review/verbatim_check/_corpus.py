@@ -14,7 +14,8 @@ from subprocess import CalledProcessError, TimeoutExpired
 from subprocess import run as _run
 from pathlib import Path
 
-from chitragupta import citation_gate, config, ledger, ledger_paths, programs
+from chitragupta.core.draft import citation_gate
+from chitragupta import config, ledger, ledger_paths, programs
 from chitragupta.citekey_safety import citekey_path, citekey_problem
 
 

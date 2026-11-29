@@ -582,12 +582,12 @@ different: a cited key fails with exit 1 and a citation-free draft
 passes.
 
 **Check the spelling in any script or CI step that runs this.**
-`chitragupta/citation_gate.py` has no `__main__` block
+`chitragupta/core/draft/citation_gate.py` has no `__main__` block
 ([ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why)), so
-`python -m chitragupta.citation_gate <draft>` imports the module and
-exits **0** with empty stdout: a **silent, unconditional pass** on a
-draft nothing checked. `chitragupta draft` with no arguments prints the
-layer's usage, the fastest way to confirm a spelling.
+`python -m chitragupta.core.draft.citation_gate <draft>` imports the module and
+exits **0** with empty stdout: a **silent, unconditional pass** on a draft
+nothing checked. `chitragupta draft` with no arguments prints the layer's usage,
+the fastest way to confirm a spelling.
 
 ### 📚 `chitragupta draft references`
 
@@ -893,7 +893,7 @@ assembly procedure.
 Report where a draft's prose departs from
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md): Vale's prose rules, the
 recorded dialect, acronym drift, and checks computed in plain Python
-(listed in `chitragupta/style_rules.py`'s `PYTHON_CHECKS`). **A review
+(listed in `chitragupta/core/draft/style_rules.py`'s `PYTHON_CHECKS`). **A review
 aid: it exits 0 whatever it finds**, and nothing blocks on it.
 
 | Rule | What it means |
@@ -1778,7 +1778,7 @@ there.
 
 `--for-draft` narrows `docling` from the whole corpus to the papers one
 draft cites, read with the citation gate's own
-`chitragupta.citation_gate.extract_citekeys`, so a draft resting on
+`chitragupta.core.draft.citation_gate.extract_citekeys`, so a draft resting on
 twenty-three papers costs twenty-three parses:
 
 ```console

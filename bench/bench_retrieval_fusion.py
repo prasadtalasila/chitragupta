@@ -10,7 +10,7 @@ one arm at a time (Ni et al.'s protocol).
 cap/dedup, not raw chunks.** Every ground truth here scores recall/nDCG
 over *citekeys* (bench_retrieval_compare.py's `collapse_to_citekeys`), so
 fusing chunk-level dense hits before collapsing would optimize an order
-no metric here reads. BM25 (`chitragupta.retrieval.search()`) is already
+no metric here reads. BM25 (`chitragupta.core.draft.retrieval.search()`) is already
 one row per citekey by construction; the dense side is collapsed with
 the same `collapse_to_citekeys` bench_retrieval_compare.py's own dense
 rows use, over a pool already capped at
@@ -59,7 +59,7 @@ sys.path.insert(0, str(REPO))
 # regardless of what config.toml names as the project default.
 os.environ["EMBEDDING_MODEL"] = "sentence-transformers/all-MiniLM-L6-v2"
 
-from chitragupta import retrieval  # noqa: E402
+from chitragupta.core.draft import retrieval  # noqa: E402
 from chitragupta.enrich import embed_index  # noqa: E402
 from chitragupta.discover._resolve import RRF_K, rrf_fuse  # noqa: E402
 

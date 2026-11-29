@@ -4,7 +4,8 @@ import pytest
 
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
 from chitragupta.core.review import citation_provenance as cp
-from chitragupta import config, passages
+from chitragupta import config
+from chitragupta.core.draft import passages
 from tests.conftest import add_item, plant_sidecar
 
 

@@ -12,7 +12,8 @@ import difflib
 from dataclasses import dataclass
 from typing import Any
 
-from chitragupta import config, reranker, retrieval
+from chitragupta import config, reranker
+from chitragupta.core.draft import retrieval
 from chitragupta.discover import _data
 
 # The standard RRF constant: each ranking contributes 1/(k + rank), so

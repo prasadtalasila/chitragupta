@@ -55,7 +55,7 @@ has no check at all.
 
 ## 🧱 The design: three checks over one gate
 
-Every check calls `chitragupta/citation_gate.py`. No gate logic is
+Every check calls `chitragupta/core/draft/citation_gate.py`. No gate logic is
 copied into a skill, a hook launcher or a plugin.
 
 1. **Self-check (asked).** Before presenting, each skill runs

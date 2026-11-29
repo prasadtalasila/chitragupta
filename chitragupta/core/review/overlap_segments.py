@@ -14,7 +14,8 @@ import operator
 import re
 from dataclasses import dataclass
 
-from chitragupta import dossier, passages, sentences
+from chitragupta import dossier, sentences
+from chitragupta.core.draft import passages
 
 # --------------------------------------------------------------------------
 # Draft side: sections, their sentences, and the word spans they cover

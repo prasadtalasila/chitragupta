@@ -3,7 +3,7 @@ a fairness correction to bench_retrieval_compare.py and
 bench_retrieval_live_logs.py, not a third opinion alongside them.
 
 Both of those score against citekeys that were *kept during a real
-drafting session that only ever ran BM25* (`chitragupta.retrieval.search()` is
+drafting session that only ever ran BM25* (`chitragupta.core.draft.retrieval.search()` is
 the only retrieval tool either session's `retrieval.md` log shows in
 use). A paper dense retrieval or SPECTER2 would have surfaced but BM25
 never did was never shown to a human to judge -- so it can never be
@@ -47,7 +47,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import bib_reader, ledger, retrieval, retrieval_cache  # noqa: E402
+from chitragupta import bib_reader, ledger  # noqa: E402
+from chitragupta.core.draft import retrieval, retrieval_cache  # noqa: E402
 from bench_retrieval_compare import (  # noqa: E402
     FIELD_WEIGHT_GRID,
     arm_table_field,
@@ -195,7 +196,7 @@ def bm25_row(ground_truth):
         results = retrieval.search(row["query"], k=K_REPORT)
         ranked_by_query[row["citekey"]] = [r.citekey for r in results]
     return {
-        "row": "BM25 (chitragupta/retrieval.py)",
+        "row": "BM25 (chitragupta/core/draft/retrieval.py)",
         **score_keyword_rows(ranked_by_query, ground_truth),
     }
 

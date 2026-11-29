@@ -66,13 +66,13 @@ import safe_path
 
 IMPORT_PROBE_TIMEOUT = 5.0
 
-# Read by chitragupta/gate_liveness.py, which holds the same literal: this
+# Read by chitragupta/core/draft/gate_liveness.py, which holds the same literal: this
 # adapter must not import layer 1 at load time (docs/HOOKS.md), and a test
 # pins that the two agree.
 GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
 
 # The gate's "could not read the ledger, so checked nothing" exit (#1066),
-# `chitragupta.ledger_refusals.EXIT_UNREADABLE`; spelled here for the same
+# `EXIT_UNREADABLE` in `chitragupta/ledger_refusals.py`; spelled here for the same
 # no-import reason, and pinned to it by a test.
 GATE_COULD_NOT_RUN = 3
 
@@ -184,7 +184,7 @@ def main() -> int:
 
     # GATE_CALLER_ENV tells the gate a hook ran it, so it records what it
     # checked; a later hand-run of the gate uses that to notice a draft no
-    # hook ever saw (chitragupta/gate_liveness.py).
+    # hook ever saw (chitragupta/core/draft/gate_liveness.py).
     env = {**safe_path.child_env(draft_target.REPO_ROOT), GATE_CALLER_ENV: "hook"}
     try:
         result = subprocess.run(

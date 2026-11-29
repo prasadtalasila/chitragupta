@@ -440,7 +440,7 @@ report only under `--write`.
 `python -m chitragupta.draft dossier status --all` is meant to run
 **after every sync**, so it has to be cheap enough to be habitual. It
 builds a BM25 index in memory and discards it rather than calling
-`chitragupta.retrieval.search()`, which would rewrite
+`chitragupta.core.draft.retrieval.search()`, which would rewrite
 `content/retrieval_index.json` on every inspection;
 [DRAFT-ITERATION.md](DRAFT-ITERATION.md#-why-the-new-papers-are-not-found-with-search)
 is the argument, and this is the price.

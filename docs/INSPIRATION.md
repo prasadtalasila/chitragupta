@@ -82,7 +82,7 @@ came from.
   Retrieval-Augmented Large Language Models with Iterative
   Retrieval-Generation Synergy"*, Findings of EMNLP 2023, pp. 9248-9274.
   The idea behind `draft-reviser`'s hand-edit re-grounding round
-  (`chitragupta/retrieval_iterative.py`; [RAG.md](RAG.md)): form the
+  (`chitragupta/core/draft/retrieval_iterative.py`; [RAG.md](RAG.md)): form the
   next retrieval query by concatenating the previous generation with the
   question, so **no model call is needed to write a query**. Credited as
   a published method rather than a codebase; the adaptation (a person's

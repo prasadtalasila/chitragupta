@@ -292,7 +292,11 @@ class TestTheMarkdownPathLeavesTheAsciiAlone:
 
 class TestImportBoundary:
     def test_imports_stay_inside_the_bare_python_set(self):
-        allowed = {"chitragupta.config", "chitragupta.citation_gate", "chitragupta.references"}
+        allowed = {
+            "chitragupta.config",
+            "chitragupta.core.draft.citation_gate",
+            "chitragupta.core.draft.references",
+        }
         source = Path(_math.__file__).read_text(encoding="utf-8")
         self._assert_imports_within(source, allowed, "chitragupta.config", "_math.py")
 

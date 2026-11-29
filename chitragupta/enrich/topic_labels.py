@@ -6,7 +6,7 @@ The name is in the prose, so dropping back matter can't fix it; the
 remedy is labels drawn from domain terms, and a person's name is not one.
 
 **The name list is the corpus's own bibliography, not a gazetteer**, read
-through the ledger's `bib_fields` (as `chitragupta/references.py` does):
+through the ledger's `bib_fields` (as `chitragupta/core/draft/references.py` does):
 a general list would be too large and miss the field's own authors. It
 costs five surnames that are ordinary English words;
 `[enrich].topic_exclude_author_names` turns it off. It cannot reach

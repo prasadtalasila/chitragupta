@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, install, passages, pdf_text
+from chitragupta import config, install, pdf_text
+from chitragupta.core.draft import passages
 
 
 class TestExtractTextPdftotext:

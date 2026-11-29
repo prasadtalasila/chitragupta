@@ -25,7 +25,8 @@ import shlex
 import sys
 from pathlib import Path
 
-from chitragupta import config, ledger, passages
+from chitragupta import config, ledger
+from chitragupta.core.draft import passages
 from chitragupta.core import review
 from chitragupta.core.review import (
     _digest_match,

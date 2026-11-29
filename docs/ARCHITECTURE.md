@@ -231,7 +231,7 @@ re-parse or a switched backend can change, so it needs a third outcome,
 lives in. A harness may guarantee that it runs and that its findings are
 seen, never that they were obeyed, which is why `DEVELOPER-AGENTS.md`
 bars promoting any new check into a gate beside
-`chitragupta/citation_gate.py`.
+`chitragupta/core/draft/citation_gate.py`.
 
 `verbatim scan` is the gate's complement: the gate proves each citekey is
 *real*, and the scan reports what *wording* came with it. It stays a
@@ -266,7 +266,7 @@ come back byte-identical, some equivalent, and one genuinely different.
 | `content/chroma/` | Persistent and incremental; inherits its input text's instability |
 
 **The passage sidecar.** Docling groups elements slightly differently
-under load, and `chitragupta/passages.py` writes one passage per element,
+under load, and `chitragupta/core/draft/passages.py` writes one passage per element,
 so a bibliography entry can split in two or two can merge. About 1% of
 across-configuration comparisons changed a passage's text. So:
 

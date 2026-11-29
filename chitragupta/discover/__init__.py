@@ -10,8 +10,8 @@ It computes no topic and no edge: `chitragupta enrich` did that, and
 import argparse
 import sys
 
-from chitragupta import retrieval, retrieval_added
-from chitragupta.retrieval_added import SPELLING
+from chitragupta.core.draft import retrieval, retrieval_added
+from chitragupta.core.draft.retrieval_added import SPELLING
 from chitragupta.discover import (
     _data,
     _export,

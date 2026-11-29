@@ -26,7 +26,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import citation_gate, config, evidence_appendix, ledger, passages
+from chitragupta.core.draft import citation_gate, passages
+from chitragupta import config, evidence_appendix, ledger
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.dossier import DossierError, dossier_dir

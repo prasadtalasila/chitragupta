@@ -12,7 +12,7 @@ import shlex
 
 from chitragupta import config
 from chitragupta.core import review
-from chitragupta.passages import Passage
+from chitragupta.core.draft.passages import Passage
 
 
 def _band(score: float) -> str:
@@ -118,6 +118,8 @@ def _finding_lines(finding) -> list[str]:
         lines += [f"> {finding.passage.text}", ""]
     else:
         page = finding.passage.page
+        # The pre-move path on purpose: a path-only move must change neither
+        # this report's bytes nor the sample reports committed from it.
         lines += [
             f"Best match is on **page {page}** of the source. The text for "
             "this citekey has no reading order (see chitragupta/passages.py), "

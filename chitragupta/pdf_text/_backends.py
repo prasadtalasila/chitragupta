@@ -8,7 +8,8 @@ before the import that reaches this module.
 import subprocess
 from pathlib import Path
 
-from chitragupta import config, passages, programs
+from chitragupta import config, programs
+from chitragupta.core.draft import passages
 from chitragupta._atomic_write import write_atomically
 from chitragupta.pdf_text import ExtractionError, write_failed
 from chitragupta.pdf_text._converter import _docling_converter, check_docling_status
@@ -32,7 +33,7 @@ def _extract_pdftotext(pdf_path: str, out_path: Path, threads: int | None = None
     # threads is ignored (single-threaded binary); it keeps _EXTRACTORS a
     # uniform table. Returns None, not [], meaning "no reading order":
     # `-layout` spans can splice two columns, so must not be quoted (see
-    # chitragupta/passages.py). To stdout, not `out_path`, so the write is
+    # chitragupta/core/draft/passages.py). To stdout, not `out_path`, so the write is
     # atomic and a full disk is distinguishable from an unreadable PDF (#894).
     try:
         completed = subprocess.run(
@@ -64,7 +65,7 @@ def _extract_docling(pdf_path: str, out_path: Path, threads: int | None = None) 
     `export_to_markdown()` drops docling's per-item pages, boxes and
     labels; the returned records become
     `content/parsed/<citekey>.passages.json` (rung 2 of
-    chitragupta/passages.py's ladder), written by `extract_text`.
+    chitragupta/core/draft/passages.py's ladder), written by `extract_text`.
 
     `page_break_placeholder="\\f"` gives the same shape as pdftotext, so
     page-splitting consumers report a real page. Docling breaks only

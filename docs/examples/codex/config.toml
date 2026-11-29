@@ -384,7 +384,7 @@ embed_top_k = 5
 # The most chunks of one citekey embed_index.search() will return among
 # its top k (#305): a per-citekey cap applied to the ranked list before
 # it's truncated, so one thoroughly-matched paper can't fill every
-# slot. BM25's chitragupta.retrieval.search() needs no matching key --
+# slot. BM25's chitragupta.core.draft.retrieval.search() needs no matching key --
 # it's already one-per-citekey by construction. Lower to 1 for maximal
 # source diversity per query; raise it where a single paper legitimately
 # deserves more of the result.

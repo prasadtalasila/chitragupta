@@ -357,7 +357,7 @@ Check your own file. See
 
 **`docling_formulas` is not the only formula switch, and probably not the
 one you want first.** It configures the *enrichment* parse, which writes
-`content/docling/`. The corpus parse, the one `chitragupta/retrieval.py`
+`content/docling/`. The corpus parse, the one `chitragupta/core/draft/retrieval.py`
 indexes and a drafting skill reads, has its own
 [`[parser].formulas`](#-formulas-and-why-it-is-not-the-enrich-key).
 
@@ -576,7 +576,7 @@ document; see
 
 `sync` warns when an implausible share of a freshly extracted document's
 words are unusually long, the signature of a backend that lost the
-spaces between words. `chitragupta/retrieval.py` tokenises on runs of
+spaces between words. `chitragupta/core/draft/retrieval.py` tokenises on runs of
 `[a-z0-9]`, so two run-together words become one token that matches
 neither. `long_word_chars`, `long_word_ratio` and `min_tokens` are its
 thresholds. It is **a warning, never a failure**, and it will not catch a
@@ -598,7 +598,7 @@ We clarify that the NO(tk) metric above quantifies…
 ```
 
 On a 497-document corpus with this key off, 148 documents carried the
-marker. `chitragupta/retrieval.py` indexes `content/parsed/*.txt` and
+marker. `chitragupta/core/draft/retrieval.py` indexes `content/parsed/*.txt` and
 **nothing else**
 ([RETRIEVAL.md](RETRIEVAL.md#-a-papers-own-bibliography-is-not-indexed)),
 so with this off an equation is absent from the only artefact a drafting

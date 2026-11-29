@@ -64,7 +64,7 @@ already answered:
 Only one hook is ever in the gate class. [SOUL.md](../SOUL.md) (*"A gate
 `FAIL` is a failing test, not a lint warning"*) and
 `DEVELOPER-AGENTS.md` both bar promoting any new check into a gate beside
-`chitragupta/citation_gate.py`. The gate compares a citekey against the
+`chitragupta/core/draft/citation_gate.py`. The gate compares a citekey against the
 ledger, which is ground truth. Every other check compares prose against
 something a human typed, which can be wrong, stale or deliberately
 overridden, so blocking on it refuses a *correct* draft on a *bad
@@ -431,7 +431,7 @@ when the ledger is there but cannot be read. `citation_gate_hook.py`
 still blocks, because nothing passed, but passes on the gate's
 diagnosis, never "fix the offending citekey(s)". The hook does not
 import `chitragupta`, so it spells the code as `GATE_COULD_NOT_RUN`, and
-a test pins that to `chitragupta.ledger_refusals.EXIT_UNREADABLE`.
+a test pins that to `EXIT_UNREADABLE` in `chitragupta/ledger_refusals.py`.
 
 **Emit only the field this host consumes.** Claude Code reads
 `hookSpecificOutput.additionalContext`, Cursor a top-level
@@ -554,7 +554,7 @@ Advisory hooks may use it. The gate may not. The in-script path check
 stays either way.
 
 **A `jq` dependency.** Incompatible with the stdlib-only posture
-`chitragupta/style_check.py` documents, and `jq` is not reliably present.
+`chitragupta/core/draft/style_check.py` documents, and `jq` is not reliably present.
 Python's `json` module builds the envelope.
 
 **A per-hook enable/disable config.** Rejected because the gate must not

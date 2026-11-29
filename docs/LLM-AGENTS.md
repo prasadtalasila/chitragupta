@@ -11,7 +11,7 @@ how early they catch a broken key.
 ## 🛡 The three checks
 
 Every agent gets the same three checks, all of them calls to one gate in
-`chitragupta/citation_gate.py` ([HARNESS.md](HARNESS.md) has the design):
+`chitragupta/core/draft/citation_gate.py` ([HARNESS.md](HARNESS.md) has the design):
 
 1. **Self-check.** Each skill tells the model to run `chitragupta draft
    gate` on its draft and fix what it reports. The model can skip it.

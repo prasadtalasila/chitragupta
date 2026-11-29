@@ -3,7 +3,8 @@ import re
 
 import pytest
 
-from chitragupta import _code_regions, citation_gate, style_typeset
+from chitragupta import _code_regions
+from chitragupta.core.draft import citation_gate, style_typeset
 from chitragupta.render_output._tables import line_of
 
 GATE_ORACLE = re.compile(r"\\begin\{(verbatim|lstlisting|minted)\*?\}.*?\\end\{\1\*?\}", re.DOTALL)

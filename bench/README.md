@@ -30,7 +30,7 @@ it is unlike every other script here in what it consumes: not a corpus
 and a sample, but **two finished drafts and their dossiers** from a
 two-arm run that was pre-registered before either arm was written. It
 measures a drafting session after the fact rather than driving one, and
-it re-runs `chitragupta.retrieval.search()` only to reconstruct what those
+it re-runs `chitragupta.core.draft.retrieval.search()` only to reconstruct what those
 sessions already saw -- which is sound only while the ledger has not
 moved since, so `--hashes` checks that and reports `replay_sound`.
 

@@ -852,8 +852,8 @@ each test twice.
 ## E. Risks and open questions
 
 Each had a recommended answer. Q1 to Q10 were decided on 2026-11-28,
-for the owner, before S1: the recommendation as written. Q11 is still
-open.
+for the owner, before S1: the recommendation as written. Q11 was
+decided on 2026-11-29, before S4a.
 
 **Q1. `doctor.py` and `init.py`: move with a shim, or stay until
 issue #1279?** The checklist allows only shims at the top level, and
@@ -958,8 +958,13 @@ search`). The longest is 967 characters and grows by about 13, under
 Recommended: no `skill-bench` run, because only a parenthetical changes
 and the trigger words do not; the owner's carry-over rule from #1091
 says to bench a skill edit, so this needs the owner's yes.
-**Open**: the owner decides before S4a. Nothing in S1 to S3 depends on
-it.
+**Decided 2026-11-29**, for the owner: no `skill-bench` run for S4a's
+skill-text edits. The owner said on 2026-11-28 that the skills must
+always work and are fixed alongside the code that moves; the edits
+replace a module path with the CLI command the skill already runs and
+change no step, field name or trigger word. This exempts S4a from the
+owner's standing rule to bench a skill edit; the owner may still ask
+for a bench.
 
 Risks with no question attached:
 
@@ -1191,3 +1196,121 @@ Lessons for S4a:
   stale paths above go in the same commit.
 - Grep `config.toml.example`, `*.tex` and paths followed by an
   attribute; the script reads none of them.
+
+### S4a, draft modules (7.3.6)
+
+Landed in eight commits: the `s4a` table alone, the script's output
+alone (`core_move s4a: 85 moved, 227 files rewritten`, nothing refused,
+a second run `0 moved, 0 files rewritten`, `--verify` on that commit
+`189 equal, 0 differ`), the hand repairs, the skill and agent text with
+the new scan, the docs sweep, the lint repair, the bump, and this
+outcome. 278 files: 85 renames (9 byte-identical), 3 new, 190 edited.
+Differences, each the smallest change that worked:
+
+- **34 tests moved, not about 36.** Every test whose subject is one of
+  the 51 modules: `test_abstract`, `test_acronyms`, the two
+  `test_citation_gate*`, `test_draft_figures`, `test_gate_liveness`,
+  `test_json_cache`, `test_passages`, `test_reference_cut`,
+  `test_references`, the eight `test_retrieval*`, the fourteen
+  `test_style_*` except `test_style_check_hook` (a hook, Q7),
+  `test_tldr` and `test_tokens`. `test_cached_artefact_corruption`
+  tests the enrich caches and moves in S5; `test_code_regions` follows
+  `_code_regions.py` in S6a. None went to `tests/cli/draft/`. The four
+  on `"tests/core imports cli"` are exactly the four section D names.
+- **`skip` now holds the three examples' `content/`.** The first run
+  rewrote four committed provenance reports in the sample project and
+  a recorded dossier in the OpenCode example, which are pipeline
+  output and never edited. The mapping commit was amended and the
+  script run again.
+- **One printed string was a path.** The provenance report says "see
+  chitragupta/passages.py"; the script rewrote it, which changes the
+  report and would make the four committed sample reports stale. It
+  is kept byte-identical by hand, with a comment saying why. Whether
+  to update the pointer and regenerate those reports is for the owner,
+  outside a path-only move.
+- **A documented non-command became an error, as Q6 decided for the
+  others.** `python -m chitragupta.citation_gate` imported and exited 0
+  (`docs/CLI.md` warned of it); it now exits 1 with "No module named".
+  `docs/CLI.md` and `NOT_COMMANDS` name
+  `chitragupta.core.draft.citation_gate`, which still imports and does
+  nothing. The same holds for every other moved module run with
+  `python -m`.
+- **The scan reads every module stem, not only the top level.** As
+  section C words it, the test would have passed on the unedited text
+  after the move: `retrieval` is no longer an entry under
+  `chitragupta/`. It flags `chitragupta.<x>` for any module or package
+  name anywhere under `chitragupta/` plus `core`, and
+  `chitragupta.<entry point>.<module>`, so Q5's exemption
+  (`chitragupta.enrich.embed_index`) is a live name the test checks is
+  still used. It was red on the unedited text with 20 sites.
+- **The descriptions name the command in backticks**, as each
+  description already does for `gate`: `chitragupta.retrieval` grows by
+  24 characters, `...search()` by 15. The longest is now 1,008
+  (`review-digest`, OpenCode copy), under 1,024; every SKILL.md stays
+  under its size cap.
+- **`test_skill_retrieval_logging` met the new text.** It required
+  `--log` within 220 characters of every `python -m chitragupta.draft
+  retrieve search` under `.claude/`. A bare command name closed by a
+  backtick takes no query, so it cannot run; the scan now skips that
+  shape and still catches any call with a query or a flag.
+- **The hook comments name the path, not the dotted module**:
+  `` `EXIT_UNREADABLE` in `chitragupta/ledger_refusals.py` ``. The S5
+  run rewrites that path, which a rewording to "exit 3" would not need
+  but would lose the pointer to the pinned constant.
+- **Four stale paths in skill references**, the two S3 left and two
+  this move made (`genre-steps.md`, `draft-reviser/references/
+  acronyms.md`), were updated by hand. References live only under
+  `.claude/`, so there were no copies to keep in step.
+- **The script drops a trailing comment when it splits an import.**
+  Eighteen bench imports lost `# noqa: E402`; a separate commit puts
+  them back. CI lints neither `bench/` nor `tests/`, so nothing failed.
+  The REPO_ROOT anchor also left `pathlib.Path` unused in two moved
+  tests.
+- **Suffixes and spellings the script does not reach**:
+  `config.toml.example`, `assets/vale/vale.ini` and
+  `assets/vale/VENDORED.sha256` (rewritten with the script's own
+  `rewrite_text`); the Python inside strings in `test_tokens` and
+  `test_retrieval`; `test_gate_liveness`'s
+  `gate_liveness.Path(__file__)...`, which the anchor turned into an
+  attribute; `test_style_check`'s single-`.parent` fixture path and
+  its `f"chitragupta.{stem}"` module names; and the bare basenames in
+  `docs/TECHNICAL-DEBT.md`, now `core/draft/...` as S2 and S3 did.
+  `test_draft_entrypoint` now locates each backing module from the
+  module its verb dispatches to, so S4b and S6a need no edit there.
+
+Proof, on 19bb1b148 and the branch head: all 11,057 test IDs still
+exist once the 34 renamed files are mapped (1,573 IDs), less
+`test_every_s3_move_has_landed`, now `..._s4a_...`; the four
+`test_skill_module_names` tests and one logging test are new. 11,048
+passed and 9 skipped before, 11,053 and 9 after; coverage 100% line and
+branch on both. The 88 `--help` invocations (S3's 84 plus `draft
+retrieve search` and `evidence` by both forms) were byte-identical. On
+a throwaway synced copy of the sample project, `draft gate` (a passing
+Markdown draft, a passing LaTeX draft, and the hook's
+`preflight_probe_not_a_real_citekey`), `retrieve search` (document and
+passage units), `retrieve evidence`, `style` (text and `--json`),
+`references` and `evidence`, by both forms, gave byte-identical stdout,
+stderr, exit codes and file trees (20 runs, 2,726 file hashes).
+`review provenance` on three drafts matched except the report's
+version line. The wheel went from 1,193 to 1,194 entries:
+`chitragupta/core/draft/__init__.py`. Every allowlist rule kept its
+count (74, 29, 29, 2); `LEGACY_CLI` kept 19 with two paths renamed;
+`"tests/core imports cli"` went from 11 to 15. At the head `--verify`
+reports 11 differ, exactly the hand edits.
+
+Lessons for S4b:
+
+- Keep the `docs/examples/*/content/` skip; grep the run's output for
+  any other committed pipeline output before committing it.
+- Check that no non-docstring string literal under
+  `chitragupta/` changed except module names in imports: a path
+  inside a message is output.
+- Fix, or expect, the dropped trailing comment on split imports
+  (`noqa`), and run `ruff check bench tests` against the base's
+  findings, since CI does not.
+- `dossier/` and the other packages hold `_cli.py` modules in
+  `LEGACY_CLI` and are named by `python -m chitragupta.dossier` in
+  `draft.py`'s docstring and `bench/RESULTS.md` (a `NOT_COMMANDS`
+  entry): decide those by hand.
+- `docs/ARCHITECTURE.md`'s drafting section gains the "code lives in
+  `chitragupta/core/draft/`" sentence once the whole layer is there.

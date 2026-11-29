@@ -8,7 +8,8 @@ import json
 import sys
 from pathlib import Path
 
-from chitragupta import citation_gate, ledger, spec
+from chitragupta.core.draft import citation_gate
+from chitragupta import ledger, spec
 from chitragupta.ledger_citable import citable_citekeys, unparsed_citekeys
 from chitragupta.dossier import dossier_dir
 from chitragupta.dossier._draft_fingerprint import recorded_draft_digest

@@ -79,7 +79,8 @@ Never run `python -m chitragupta.corpus sync`, `python -m chitragupta.enrich`,
 or any `chitragupta/enrich/*`
 build stage. Both take the pipeline's write lock and can run for tens of
 minutes, and several of you run in parallel. Use `content/chroma/` only if
-it already exists; if it doesn't, fall back to `chitragupta.retrieval.search()`
+it already exists; if it doesn't, fall back to
+`python -m chitragupta.draft retrieve search`
 and
 say so in your packet -- do not build one.
 

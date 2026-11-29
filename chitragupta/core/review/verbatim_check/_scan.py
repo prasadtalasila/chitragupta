@@ -4,7 +4,8 @@ severity, and the published finding shape both `scan` and `recheck` read.
 
 from pathlib import Path
 
-from chitragupta import citation_gate, overlap_index, style_exceptions
+from chitragupta.core.draft import citation_gate, style_exceptions
+from chitragupta import overlap_index
 from chitragupta.core.review.verbatim_check._allowlist import _load_allowlist_phrases
 from chitragupta.core.review.verbatim_check._citekeys import _known_citekeys
 from chitragupta.core.review.verbatim_check._corpus import norm

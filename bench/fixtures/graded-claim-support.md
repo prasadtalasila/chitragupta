@@ -7,7 +7,7 @@ same way `bench_overlap_embed.py`'s own graded fixture exists to give that
 script's self-check a section to key on. Paired with the two source
 fixtures under `bench/fixtures/graded-claim-support-sources/`, one per
 citekey below, which `self_check()` reads directly rather than through
-`chitragupta/passages.py`'s content-backed sidecar ladder.
+`chitragupta/core/draft/passages.py`'s content-backed sidecar ladder.
 
 ## Entailed
 

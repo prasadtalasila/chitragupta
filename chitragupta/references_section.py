@@ -7,7 +7,7 @@ back.
 
 import re
 
-from chitragupta import citation_gate
+from chitragupta.core.draft import citation_gate
 
 
 # The References heading, bare or numbered, at any heading level.

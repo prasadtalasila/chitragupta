@@ -4,18 +4,15 @@ import sys
 
 import pytest
 
+from chitragupta.core.draft import citation_gate, references, retrieval, retrieval_cli
 from chitragupta import (
-    citation_gate,
     config,
     dossier,
     draft,
     ledger,
     ledger_cli,
     overlap_index_ledger,
-    references,
     render_output,
-    retrieval,
-    retrieval_cli,
 )
 from chitragupta.discover import _data as discover_data
 from chitragupta.enrich import __main__ as enrich_script

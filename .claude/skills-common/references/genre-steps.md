@@ -17,7 +17,7 @@ What the run reads, and never regenerates:
   truth for citekeys and their metadata. The sync reads it; nothing
   regenerates it.
 - `content/parsed/<citekey>.txt`: the text extracted from each PDF.
-- `chitragupta/retrieval.py`, behind the retrieval commands the step
+- `chitragupta/core/draft/retrieval.py`, behind the retrieval commands the step
   names. A search returns a citekey, a title, a score and a
   500-character snippet per candidate; the evidence command reads more
   of one document when a snippet is not enough to judge it.

@@ -41,9 +41,9 @@ def test_discover_does_not_import_the_drafting_layers_references():
     offenders = sorted(
         str(path.relative_to(REPO_ROOT))
         for path in _modules(PACKAGE / "discover")
-        if "chitragupta.references" in _imported_modules(path)
+        if "chitragupta.core.draft.references" in _imported_modules(path)
     )
     assert not offenders, (
         "discover is a corpus-layer command; format entries through "
-        f"chitragupta.reference_entries, not chitragupta.references: {offenders}"
+        f"chitragupta.reference_entries, not chitragupta.core.draft.references: {offenders}"
     )

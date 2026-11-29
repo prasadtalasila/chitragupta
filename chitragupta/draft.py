@@ -20,20 +20,22 @@ Exit codes are each module's own (0 success, 1 refusal, 2 bad usage,
 import argparse
 import sys
 
-from chitragupta import (
+from chitragupta.core.draft import (
     citation_gate,
-    dossier,
-    draft_diff,
     draft_figures,
-    evidence_appendix,
-    ledger,
     references,
-    registry,
-    render_output,
     retrieval,
-    spec,
     style_check,
     tldr,
+)
+from chitragupta import (
+    dossier,
+    draft_diff,
+    evidence_appendix,
+    ledger,
+    registry,
+    render_output,
+    spec,
     unit,
 )
 from chitragupta.command_help import verbs

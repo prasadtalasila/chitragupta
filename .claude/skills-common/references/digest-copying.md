@@ -11,7 +11,7 @@ root.
 `review digest` matches a run against the source after reducing both
 to lower-case letters and digits, and it drops the source's own
 reference markers (`[2]`, `[16, 34]`) before comparing
-(`chitragupta/review/_quotation_match.py`). So the words and numbers
+(`chitragupta/core/review/_quotation_match.py`). So the words and numbers
 are what must be exact; the type is yours to clean. Keep every letter
 and every digit in the source's order, and fix the parse's noise:
 

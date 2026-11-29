@@ -90,7 +90,7 @@ deletes its entry, in the PR that pays it.
 
 - **R1.** **Six temp-file-then-`os.replace` writers.** `_atomic_write.write_atomically`
   is the shared one, and its own docstring says it is "not yet shared".
-  The others are `_json_cache.py:77`, `overlap_index_doc.py:99` and
+  The others are `core/draft/_json_cache.py:77`, `overlap_index_doc.py:99` and
   `:143` (`_atomic_write_json`, `_atomic_write_bytes`), `enrich/doc_vectors.py:46`
   and `registry/_pages.py:168`. They differ in cleanup on failure, and
   `doc_vectors.py` uses a fixed `.json.tmp` name, so two concurrent
@@ -154,7 +154,7 @@ deletes its entry, in the PR that pays it.
   documents this by pointing at `check_version_bump`. *Refactor:* one
   `scripts/_proc.py`.
 - **R13.** **Three functions called `sidecar_path`.** Two are citekey-keyed
-  paths, `_passage_sidecar.py:17` and `tldr.py:39`, the second
+  paths, `core/draft/_passage_sidecar.py:17` and `core/draft/tldr.py:39`, the second
   re-implementing the first's naming "the same way". The third,
   `evidence_appendix.py:118`, is a different thing under the same name.
   *Refactor:* one citekey-sidecar helper, and rename the third.
@@ -177,13 +177,13 @@ deletes its entry, in the PR that pays it.
 - **R16.** **Fourteen functions at exactly 25 statements**, so the next edit to
   any of them must split it first. They are `sync.py::run`,
   `sync_pool.py::_drain_pool`, `render_output/__init__.py::render`,
-  `passages.py::source_passages`, `seed_topics.py::report`,
+  `core/draft/passages.py::source_passages`, `seed_topics.py::report`,
   `enrich/topic_converge.py::run_topic_converge`,
   `enrich/docling_parse.py::parse_corpus`, `discover/_render.py::render_topic`,
   `core/figure/__main__.py::_look_in_draft`, `pdf_text/_converter.py::_docling_converter`,
   `core/review/verbatim_check/__init__.py::build_parser`,
   `core/review/figure_layout/_report.py::_figure_lines`,
-  `_markdown_inert.py::_Container._item` and
+  `core/draft/_markdown_inert.py::_Container._item` and
   `scripts/check_version_bump.py::main`. A further 82 sit at 20 to 24.
 - **R17.** **Six modules at exactly 250 code lines:**
   `unit/__init__.py`, `sync_residue.py`,
@@ -250,14 +250,14 @@ deletes its entry, in the PR that pays it.
 - **R31.** **The functions with the most branches:**
   `scripts/generate_unicode_sty.py::_styled` (14),
   `hook_launchers.py::faults` (12), `core/review/agenda/_render.py::_aid_note`
-  (11), `_passage_records.py::passage_records` (11) and
+  (11), `core/draft/_passage_records.py::passage_records` (11) and
   `discover/_render.py::render_topic` (11, and at 25 statements).
   *Refactor:* table-driven dispatch where the branches are cases, as
   `_aid_note`'s are.
-- **R32.** **`_markdown_inert.py` holds two of them:** `_Container._item` (25
-  statements) and `_container` (10 branches), in a 247-line module.
-  It is the code every gate run uses to tell prose from code and
-  comments. *Refactor:* split the block scanner from the inline one.
+- **R32.** **`core/draft/_markdown_inert.py` holds two of them:**
+  `_Container._item` (25 statements) and `_container` (10 branches), in a
+  247-line module. It is the code every gate run uses to tell prose from code
+  and comments. *Refactor:* split the block scanner from the inline one.
 
 ## 🧱 Tier 5: continuous integration and the linters
 
@@ -377,7 +377,7 @@ worse.
 | Very long comments; `.github/workflows/ci.yml` roughly half prose | Debt, paid down deliberately. [The comment rules](CODE-STANDARDS.md#-the-comment-rules-record-only-what-binds) keep only constraints that still bind; the rest is trimmed when a change touches it or in a dedicated PR (#1259), never as a drive-by |
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/ledger.py:98`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
-| `_load_cache`/`_save_cache` duplicated in `retrieval_cache.py` and `enrich/_docling_cache.py` | Different requirements, and each docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
+| `_load_cache`/`_save_cache` duplicated in `core/draft/retrieval_cache.py` and `enrich/_docling_cache.py` | Different requirements, and each docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
 | 19 broad `except Exception` handlers in `chitragupta`/`scripts` (2 more in `bench/`) | Each has a stated cause and a `# noqa: BLE001` marker that `ruff` reads. See [5.4](#-54-ruff-a-measured-baseline) |
 | `--target host\|docker` accepted but never branched on | Deliberate: the probes decide, the flag is informational. Removing it is a CLI break for no gain |
 | C2 permits a registered module to grow | [Deliberate](CODE-STANDARDS.md#-what-a-ratchet-is-and-the-debt-register). Pinning each to today's size fails on every ordinary edit and gets the rule turned off |

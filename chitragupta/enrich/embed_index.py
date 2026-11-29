@@ -1,6 +1,6 @@
 """Stage 3: sentence-transformers embeddings persisted in a Chroma collection.
 
-The embedding retrieval chitragupta/retrieval.py deferred. build_index()
+The embedding retrieval chitragupta/core/draft/retrieval.py deferred. build_index()
 is incremental: each chunk records a hash of the *text* that produced it
 (not the PDF bytes, since a re-parse can change the text), unchanged docs
 skip model.encode(), and a changed doc is deleted then reinserted so a
@@ -176,7 +176,7 @@ def build_index(docs: list[CorpusDoc]) -> dict[str, int]:
 
 
 def search(query: str, k: "int | None" = None, snippet_chars: int = 500) -> list[dict]:
-    """Embedding search, the same shape as `chitragupta.retrieval.search()`.
+    """Embedding search, the same shape as `chitragupta.core.draft.retrieval.search()`.
 
     `k` defaults to `config.EMBED_TOP_K` via `None`, so a test or env var
     can change it. Every hit is citable: both searches draw on the ledger,
