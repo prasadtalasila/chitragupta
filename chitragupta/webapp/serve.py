@@ -8,7 +8,7 @@ import sys
 from chitragupta.core import config, webapp_build
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.webapp import _launch
-from chitragupta.core.progname import prog_for
+from chitragupta.core.progname import prog_for_command
 
 EXIT_REFUSED = 2
 REQUIRED_MODULES = ("fastapi", "uvicorn")
@@ -20,7 +20,7 @@ def missing_extra() -> list[str]:
 
 
 def _refuse(message: str) -> int:
-    print(f"{prog_for('webapp')}: {message}", file=sys.stderr)
+    print(f"{prog_for_command('webapp')}: {message}", file=sys.stderr)
     return EXIT_REFUSED
 
 

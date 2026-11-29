@@ -24,3 +24,9 @@ def prog_for(layer: str) -> str:
     if invoked in CONSOLE_SCRIPTS:
         return f"{invoked} {layer}" if layer else invoked
     return f"python -m chitragupta.{layer}" if layer else "python -m chitragupta"
+
+
+def prog_for_command(name: str) -> str:
+    """For a command with no `python -m chitragupta.<name>` module, such as
+    `webapp`: the module form is `python -m chitragupta <name>`."""
+    return f"{prog_for('')} {name}"

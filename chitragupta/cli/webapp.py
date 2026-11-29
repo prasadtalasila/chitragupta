@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from chitragupta.help_format import ClickParser
-from chitragupta.core.progname import prog_for
+from chitragupta.core.progname import prog_for_command
 
 DESCRIPTION = (
     "Serve the webapp on 127.0.0.1 only. The URL it prints carries "
@@ -24,7 +24,7 @@ def port_arg(value: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = ClickParser(prog=prog_for("webapp"), description=DESCRIPTION)
+    parser = ClickParser(prog=prog_for_command("webapp"), description=DESCRIPTION)
     parser.add_argument(
         "--port",
         type=port_arg,

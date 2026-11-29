@@ -27,3 +27,13 @@ class TestProgFor:
     def test_a_lookalike_name_is_not_a_console_script(self, monkeypatch):
         monkeypatch.setattr(progname.sys, "argv", ["/usr/local/bin/chitragupta-old"])
         assert progname.prog_for("draft") == "python -m chitragupta.draft"
+
+
+class TestProgForCommand:
+    def test_module_form_names_the_package_and_the_command(self, monkeypatch):
+        monkeypatch.setattr(progname.sys, "argv", ["/usr/bin/python3", "-m"])
+        assert progname.prog_for_command("webapp") == "python -m chitragupta webapp"
+
+    def test_console_script_form_matches_prog_for(self, monkeypatch):
+        monkeypatch.setattr(progname.sys, "argv", ["/venv/bin/cg"])
+        assert progname.prog_for_command("webapp") == "cg webapp"
