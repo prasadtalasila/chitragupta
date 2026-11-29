@@ -14,7 +14,7 @@ EXEMPT = {
     ),
 }
 DOTTED = re.compile(r"(?<![\w.])chitragupta((?:\.\w+)+)")
-FROM_IMPORT = re.compile(r"\bfrom\s+(chitragupta(?:\.\w+)+)\s+import\s+(\w+)")
+FROM_IMPORT = re.compile(r"\bfrom\s+(chitragupta(?:\.\w+)+)\s+import\s+(\w+(?:\s*,\s*\w+)*)")
 
 
 def internal_names():
@@ -26,7 +26,10 @@ def internal_names():
 
 def named_modules(text, internal):
     found = []
-    for match in DOTTED.finditer(FROM_IMPORT.sub(r"\1.\2", text)):
+    qualified = FROM_IMPORT.sub(
+        lambda m: " ".join(f"{m[1]}.{name.strip()}" for name in m[2].split(",")), text
+    )
+    for match in DOTTED.finditer(qualified):
         parts = match.group(1)[1:].split(".")
         exempt = [name for name in EXEMPT if f"{match.group(0)}.".startswith(f"{name}.")]
         if exempt:
@@ -107,13 +110,14 @@ def test_an_exempt_name_is_found_by_its_whole_path_and_its_old_path_is_not_exemp
     internal = internal_names()
     text = (
         "chitragupta.core.corpus.enrich.embed_index.search(), "
-        "from chitragupta.core.corpus.enrich import embed_index; "
+        "from chitragupta.core.corpus.enrich import embed_index, embed_text; "
         "chitragupta.core.corpus.enrich.embed_text and chitragupta.enrich.embed_index.search(); "
         "from chitragupta.enrich import embed_index; from chitragupta import launcher_configs"
     )
     assert named_modules(text, internal) == [
         "chitragupta.core.corpus.enrich.embed_index",
         "chitragupta.core.corpus.enrich.embed_index",
+        "chitragupta.core",
         "chitragupta.core",
         "chitragupta.enrich.embed_index",
         "chitragupta.enrich.embed_index",
