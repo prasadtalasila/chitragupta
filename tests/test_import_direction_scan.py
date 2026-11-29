@@ -13,20 +13,10 @@ LEGACY_CLI = frozenset(
     {
         "chitragupta/__main__.py",
         "chitragupta/command_help.py",
-        "chitragupta/cli/draft/dossier.py",
-        "chitragupta/cli/draft/__init__.py",
-        "chitragupta/cli/draft/diff.py",
         "chitragupta/core/corpus/enrich/__main__.py",
         "chitragupta/core/figure/__main__.py",
         "chitragupta/help_format.py",
-        "chitragupta/cli/draft/registry.py",
-        "chitragupta/cli/draft/_registry_index.py",
-        "chitragupta/cli/draft/render.py",
-        "chitragupta/cli/draft/retrieve.py",
-        "chitragupta/cli/draft/_retrieve_passages.py",
         "chitragupta/core/review/__main__.py",
-        "chitragupta/cli/draft/spec.py",
-        "chitragupta/cli/draft/unit.py",
     }
 )
 
@@ -34,6 +24,7 @@ SHIMS = frozenset(
     {
         "chitragupta/corpus.py",
         "chitragupta/doctor.py",
+        "chitragupta/draft.py",
         "chitragupta/enrich.py",
         "chitragupta/figure.py",
         "chitragupta/init.py",
@@ -175,7 +166,6 @@ ALLOWLIST = {
             "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
-            "chitragupta/core/draft/draft_diff/__init__.py",
             "chitragupta/core/draft/draft_figures.py",
             "chitragupta/core/evidence_appendix.py",
             "chitragupta/core/init.py",
@@ -550,7 +540,7 @@ def test_a_relative_import_is_resolved_before_it_is_classified():
 def test_a_relative_import_in_a_package_init_resolves_against_the_package_itself():
     tree = ast.parse("from ._cli import main\n")
     assert imports(tree, "chitragupta/core/draft/dossier/__init__.py")[0] == (
-        "chitragupta.cli.draft.dossier",
+        "chitragupta.core.draft.dossier._cli",
         False,
     )
 
@@ -592,7 +582,7 @@ def test_core_importing_the_cli_layer_is_a_violation():
         "from chitragupta.cli import draft\n",
         "from chitragupta import draft\n",
         "from chitragupta.corpus import main\n",
-        "from ._cli import main\n",
+        "from ....cli.draft import dossier\n",
     ):
         assert violations(source, "chitragupta/core/draft/dossier/model.py") == {
             "core imports the cli layer"

@@ -1,6 +1,6 @@
 """`python -m chitragupta.draft spec`'s six commands and their argparse tree.
 
-Reads the parse; parses nothing. Named `_cli.py`, not `__main__.py`:
+Reads the parse; parses nothing. No `__main__.py`:
 `python -m chitragupta.draft spec` is this layer's one front door
 (docs/ARCHITECTURE.md's one-entry-point-per-layer invariant).
 """

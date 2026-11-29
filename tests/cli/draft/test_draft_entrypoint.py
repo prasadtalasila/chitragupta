@@ -10,17 +10,17 @@ from tests.conftest import REPO_ROOT
 BACKING_MODULES = {
     "gate": "citation_gate",
     "dossier": "dossier",
-    "retrieve": "retrieval",
+    "retrieve": "retrieve",
     "references": "references",
     "evidence": "evidence_appendix",
-    "render": "render_output",
+    "render": "render",
     "style": "style_check",
     "spec": "spec",
     "unit": "unit",
     "registry": "registry",
     "tldr": "tldr",
     "figures": "draft_figures",
-    "diff": "draft_diff",
+    "diff": "diff",
 }
 
 LOCATED = {

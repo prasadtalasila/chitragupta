@@ -173,7 +173,7 @@ def _full_text(item: sqlite3.Row) -> str:
         try:
             raw = parsed.read_text(encoding="utf-8", errors="replace")
         except OSError:
-            # Counted, not reported here: `retrieval_cli` prints it as a
+            # Counted, not reported here: `cli/draft/retrieve.py` prints it as a
             # note (issue 844).
             pass
         else:
@@ -249,7 +249,7 @@ def search(
     return results
 
 
-# `evidence` and the CLI live in retrieval_cli.py (#441), which imports
+# `evidence` and the CLI live in cli/draft/retrieve.py (#441), which imports
 # `_windows`, `_full_text` and `search` from here. `main` is re-exported
 # via PEP 562 `__getattr__`, not a bottom-of-file import: under
 # `python -m chitragupta.core.draft.retrieval` this file runs as `__main__`, and a

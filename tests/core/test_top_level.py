@@ -12,11 +12,11 @@ SHIM_FILES = {
     "install.py",
     "corpus.py",
     "sync.py",
+    "draft.py",
 }
-DISPATCHERS = {"draft.py"}
 CLI_HELPERS = {"command_help.py", "help_format.py"}
 PARTS = {"cli", "core", "webapp"}
-TOP_LEVEL = {"__init__.py", "__main__.py", *SHIM_FILES, *DISPATCHERS, *CLI_HELPERS, *PARTS}
+TOP_LEVEL = {"__init__.py", "__main__.py", *SHIM_FILES, *CLI_HELPERS, *PARTS}
 
 
 def _entries():
@@ -37,6 +37,6 @@ def test_the_shims_are_the_ratchets_shims():
     assert {f"chitragupta/{name}" for name in SHIM_FILES} == SHIMS
 
 
-def test_main_the_dispatchers_and_the_help_modules_are_still_legacy_cli():
-    names = {"__main__.py", *DISPATCHERS, *CLI_HELPERS}
+def test_main_and_the_help_modules_are_still_legacy_cli():
+    names = {"__main__.py", *CLI_HELPERS}
     assert {f"chitragupta/{name}" for name in names} <= LEGACY_CLI

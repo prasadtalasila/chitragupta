@@ -2,7 +2,7 @@
 subcommand to the `_cmd_*` handler that lives beside the data it
 handles, and nothing else (no flag is restated here).
 
-Named `_cli.py`, not `__main__.py`: `python -m chitragupta.draft dossier`
+No `__main__.py`: `python -m chitragupta.draft dossier`
 is the layer's one front door (`docs/ARCHITECTURE.md`), and a package
 `__main__.py` would quietly open a second.
 """

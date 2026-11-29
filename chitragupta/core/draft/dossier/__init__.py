@@ -12,6 +12,7 @@ import hashlib
 import re
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
@@ -287,4 +288,13 @@ from chitragupta.core.draft.dossier._versions import (
     resolve,
     take,
 )
-from chitragupta.cli.draft.dossier import main
+
+
+# Lazy, as in `retrieval.py`: an eager import is circular once
+# `chitragupta.cli.draft` is imported first.
+def __getattr__(name: str) -> Any:
+    if name == "main":
+        from chitragupta.cli.draft.dossier import main
+
+        return main
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

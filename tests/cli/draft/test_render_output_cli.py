@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from chitragupta.core.draft import render_output
 from chitragupta.core import tex_engine
+from chitragupta.cli.draft import render as _cli
 from chitragupta.cli.draft.render import _unicode_repair_hint
 from tests.conftest import content_draft
 from tests.conftest import MARKED_MD
@@ -129,17 +130,17 @@ class TestMainCli:
 
 class TestFormatArg:
     def test_a_single_format_passes_through(self):
-        assert render_output._cli._format_arg("pdf") == "pdf"
+        assert _cli._format_arg("pdf") == "pdf"
 
     def test_a_comma_list_is_a_usage_error(self):
         with pytest.raises(argparse.ArgumentTypeError) as exc:
-            render_output._cli._format_arg("md,tex,pdf")
+            _cli._format_arg("md,tex,pdf")
         assert "md,tex,pdf" in str(exc.value)
         assert "--formats" in str(exc.value)
 
     def test_the_cli_rejects_a_comma_list_with_exit_code_2(self, tmp_path, capsys):
         with pytest.raises(SystemExit) as exc:
-            render_output._cli.main(["--format", "md,tex,pdf", str(tmp_path / "x.md")])
+            _cli.main(["--format", "md,tex,pdf", str(tmp_path / "x.md")])
         assert exc.value.code == 2
         assert "md,tex,pdf" in capsys.readouterr().err
 
@@ -148,17 +149,17 @@ class TestFigureRepairHint:
     def test_names_the_figure_and_points_at_draft_reviser(self, tmp_path):
         draft = tmp_path / "draft.md"
         draft.write_text(MARKED_MD)
-        hint = render_output._cli._figure_repair_hint(str(draft))
+        hint = _cli._figure_repair_hint(str(draft))
         assert "figures/fig1.tex" in hint
         assert "draft-reviser" in hint
 
     def test_a_draft_with_no_figure_gets_no_hint(self, tmp_path):
         draft = tmp_path / "draft.md"
         draft.write_text("# Title\n\nJust prose.\n")
-        assert render_output._cli._figure_repair_hint(str(draft)) == ""
+        assert _cli._figure_repair_hint(str(draft)) == ""
 
     def test_an_unreadable_input_gets_no_hint(self, tmp_path):
-        assert render_output._cli._figure_repair_hint(str(tmp_path / "absent.md")) == ""
+        assert _cli._figure_repair_hint(str(tmp_path / "absent.md")) == ""
 
 
 class TestFragmentOutput:
@@ -243,9 +244,7 @@ class TestFragmentOutput:
             "render",
             lambda *args, **kwargs: seen.update(kwargs) or tmp_path / "out.tex",
         )
-        assert (
-            render_output._cli.main(["--fragment", "--format", "tex", str(tmp_path / "x.md")]) == 0
-        )
+        assert _cli.main(["--fragment", "--format", "tex", str(tmp_path / "x.md")]) == 0
         assert seen["fragment"] is True
 
 
@@ -638,9 +637,7 @@ class TestOutputDirFlag:
 
         monkeypatch.setattr(render_output, "render", fake_render)
         assert (
-            render_output._cli.main(
-                ["--format", "tex", "--output-dir", str(tmp_path), str(tmp_path / "x.md")]
-            )
+            _cli.main(["--format", "tex", "--output-dir", str(tmp_path), str(tmp_path / "x.md")])
             == 0
         )
         assert str(tmp_path) in seen["positional"]

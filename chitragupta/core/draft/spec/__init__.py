@@ -14,6 +14,7 @@ slice with no venv.
 import hashlib
 import re
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core.citekey_safety import citekey_problem
@@ -233,14 +234,21 @@ def parse(text: str) -> dict:
     }
 
 
-# Re-exported for `chitragupta/cli/draft/__init__.py`, as `core/draft/dossier/` does; placed last
-# because `_cli` imports the names above from this module.
+# Placed last because `_signoff` imports the names above from this module;
+# `cli/draft/spec.py` imports `recorded_digest` from here.
 # pylint: disable=wrong-import-position
-# `_signoff` before `_cli`, load-bearing: `_cli` imports
-# `recorded_digest` from this module.
 from chitragupta.core.draft.spec._signoff import (
     recorded_chapter_digests,
     recorded_digest,
     signed_off_chapters,
 )
-from chitragupta.cli.draft.spec import main
+
+
+# Lazy, as in `retrieval.py`: an eager import is circular once
+# `chitragupta.cli.draft` is imported first.
+def __getattr__(name: str) -> Any:
+    if name == "main":
+        from chitragupta.cli.draft.spec import main
+
+        return main
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

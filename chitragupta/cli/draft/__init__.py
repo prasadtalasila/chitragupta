@@ -6,7 +6,7 @@ registry, tldr, figures, diff) are listed in `VERBS`, with help text in
 chitragupta/command_help.py.
 
 One entry point, one level deep, like `corpus` and `review`: no module
-under chitragupta/core/draft/ has a `__main__` block, so
+under chitragupta/core/draft/ or chitragupta/cli/draft/ has a `__main__` block, so
 `python -m chitragupta.core.draft.dossier` runs no command
 (docs/ARCHITECTURE.md states the invariant). This parses
 only the verb and forwards the rest verbatim to the module's own
@@ -21,15 +21,8 @@ Exit codes are each module's own (0 success, 1 refusal, 2 bad usage,
 import argparse
 import sys
 
-from chitragupta.core.draft import (
-    citation_gate,
-    draft_figures,
-    references,
-    retrieval,
-    style_check,
-    tldr,
-)
-from chitragupta.core.draft import dossier, draft_diff, registry, render_output, spec, unit
+from chitragupta.cli.draft import diff, dossier, registry, render, retrieve, spec, unit
+from chitragupta.core.draft import citation_gate, draft_figures, references, style_check, tldr
 from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.command_help import verbs
@@ -42,17 +35,17 @@ VERBS = {
     for verb, module in {
         "gate": citation_gate,
         "dossier": dossier,
-        "retrieve": retrieval,
+        "retrieve": retrieve,
         "references": references,
         "evidence": evidence_appendix,
-        "render": render_output,
+        "render": render,
         "style": style_check,
         "spec": spec,
         "unit": unit,
         "registry": registry,
         "tldr": tldr,
         "figures": draft_figures,
-        "diff": draft_diff,
+        "diff": diff,
     }.items()
 }
 
@@ -81,7 +74,3 @@ def main(argv=None) -> int:
     except ledger.NoLedger as exc:
         print(f"[error] {exc}", file=sys.stderr)
         return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -27,8 +27,6 @@ class TestRequire:
 def _raised_classes():
     package = Path(render_output.__file__).parent
     for source in sorted(package.glob("*.py")):
-        if source.name == "_cli.py":
-            continue
         module = (
             render_output
             if source.name == "__init__.py"
@@ -46,6 +44,11 @@ def _raised_classes():
 def _is_the_caller_mistake(name, line, cls):
     lines, first = inspect.getsourcelines(render_output._refuse_misdeferred)
     return (name, cls) == ("__init__.py", ValueError) and first <= line < first + len(lines)
+
+
+def _is_the_lazy_main(name, line, cls):
+    lines, first = inspect.getsourcelines(render_output.__getattr__)
+    return (name, cls) == ("__init__.py", AttributeError) and first <= line < first + len(lines)
 
 
 def _instance(failure):
@@ -68,7 +71,9 @@ class TestRenderFailures:
         strays = [
             (name, line, cls.__name__)
             for name, line, cls in sites
-            if not issubclass(cls, RENDER_FAILURES) and not _is_the_caller_mistake(name, line, cls)
+            if not issubclass(cls, RENDER_FAILURES)
+            and not _is_the_caller_mistake(name, line, cls)
+            and not _is_the_lazy_main(name, line, cls)
         ]
         assert not strays
 
