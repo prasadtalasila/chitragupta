@@ -230,7 +230,8 @@ chitragupta/              the package: the public entry points at the top level,
                           core/init.py, core/doctor.py and core/install.py (docs/PACKAGING.md)
   command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
                           and the ClickParser every --help is laid out with
-  webapp/                   the loopback-only webapp (docs/SECURITY.md)
+  webapp/                   the loopback-only webapp (docs/SECURITY.md); serve.py refuses or starts the
+                          server for cli/webapp.py
   cli/                      the command-line front ends, moving here from the top level and core/ (#1279)
     corpus/                   the corpus layer's single entry point, `python -m chitragupta.corpus
                           sync|ledger|topics|discover`. Imports the verb it was given rather than both,
@@ -254,12 +255,15 @@ chitragupta/              the package: the public entry points at the top level,
     figure/                   `chitragupta figure sync|check|new|look`: the dispatcher's one parser, and
                           one module per verb with its subparser and handler, over the toolkit in
                           core/figure/
+    webapp.py                 `chitragupta webapp`'s parser; imports chitragupta.webapp only inside main,
+                          so parsing never loads the web stack
   core/                     every module behind the entry points, grouped by layer; the ones more
                           than one layer reads sit here directly
     config.py                 every setting, as config.NAME; env var overrides
     config_load.py            the config.toml load and the typed getters config.py reads each setting through
     config_enrich.py          the [enrich]/[discover] knobs, re-exported by config.py as config.NAME
     config_path.py            whether a path lies inside content/, re-exported by config.py (docs/SECURITY.md)
+    version.py                the installed distribution's version, for --version and the webapp's status
     runlock.py                one-writer-at-a-time lock over content/, held by `chitragupta.corpus sync` and
                           `chitragupta.enrich` -- the only two commands that write to it;
                           a dedicated sqlite file, so a killed holder releases it with no
