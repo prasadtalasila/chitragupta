@@ -190,12 +190,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/unit/__init__.py",
         }
     ),
-    "webapp imports the cli layer": frozenset(
-        {
-            "chitragupta/webapp/__main__.py",
-            "chitragupta/webapp/_app.py",
-        }
-    ),
     "tests/core imports cli": frozenset(
         {
             "tests/core/corpus/test_bib_collections.py",
@@ -467,7 +461,8 @@ def test_the_allowlist_holds_no_entry_that_is_already_fixed():
 def test_the_scan_reaches_the_source_tree():
     scanned = {_relative(path) for path in _python_files(SCAN_ROOTS)}
     assert "chitragupta/core/config.py" in scanned
-    assert "chitragupta/webapp/__main__.py" in scanned
+    assert "chitragupta/webapp/serve.py" in scanned
+    assert "chitragupta/cli/webapp.py" in scanned
     assert "chitragupta/core/review/citation_provenance.py" in scanned
     assert "tests/webapp/test_webapp_app.py" in scanned
     assert "tests/core/test_package_paths.py" in scanned
@@ -495,7 +490,6 @@ def test_every_legacy_cli_and_shim_path_exists():
 def test_every_cli_module_on_disk_is_classified_as_cli():
     on_disk = {_relative(p) for p in _python_files(("chitragupta",))}
     expected = {p for p in on_disk if p.endswith("_cli.py") or p.endswith("/__main__.py")}
-    expected -= {"chitragupta/webapp/__main__.py"}
     assert {p for p in expected if file_layer(p) != "cli"} == set()
 
 
