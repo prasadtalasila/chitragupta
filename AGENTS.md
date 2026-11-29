@@ -247,7 +247,8 @@ enrichment layer is optional and nothing above it needs it.
   `tutorial-writer` and `review-digest` do not, and docs/GENRE.md records
   why for each. A
   sidecar is never committed and never shipped (`.gitignore` excludes
-  it, and `scripts/release.py` archives only git-tracked paths), because
+  it, and `scripts/release.py` archives only git-tracked paths and the
+  built webapp), because
   it carries wording from copyrighted sources. Never add a `quote:` after
   the fact to make one appear (a reviser adds one only when a person asks
   for that quotation), and never copy a span out of one back into body
