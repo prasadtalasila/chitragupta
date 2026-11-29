@@ -6,8 +6,9 @@ registry, tldr, figures, diff) are listed in `VERBS`, with help text in
 chitragupta/command_help.py.
 
 One entry point, one level deep, like `corpus` and `review`: no module
-beside this one has a `__main__` block, so `python -m chitragupta.dossier`
-does nothing (docs/ARCHITECTURE.md states the invariant). This parses
+under chitragupta/core/draft/ has a `__main__` block, so
+`python -m chitragupta.core.draft.dossier` runs no command
+(docs/ARCHITECTURE.md states the invariant). This parses
 only the verb and forwards the rest verbatim to the module's own
 `main(argv)`, so flags cannot drift between two parsers. `retrieve`, not
 `retrieval`, keeps verbs imperative or noun-like.
@@ -28,16 +29,8 @@ from chitragupta.core.draft import (
     style_check,
     tldr,
 )
-from chitragupta import (
-    dossier,
-    draft_diff,
-    evidence_appendix,
-    ledger,
-    registry,
-    render_output,
-    spec,
-    unit,
-)
+from chitragupta.core.draft import dossier, draft_diff, registry, render_output, spec, unit
+from chitragupta import evidence_appendix, ledger
 from chitragupta.command_help import verbs
 from chitragupta.help_format import dispatcher_parser
 from chitragupta.progname import prog_for

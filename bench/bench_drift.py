@@ -119,7 +119,7 @@ def build_corpus(docs: int, seed: int = 0) -> int:
 
 def build_dossiers(count: int, queries_each: int) -> None:
     """`count` dossiers, each having logged `queries_each` retrieval calls."""
-    from chitragupta import dossier
+    from chitragupta.core.draft import dossier
 
     for n in range(count):
         draft = config.DRAFTS_DIR / f"topic{n}" / "survey.md"
@@ -170,9 +170,9 @@ def _time(fn, repeats: int, clock=time.perf_counter) -> dict:
 def _sweep_target():
     """The module whose `all_dossiers` `dossier.drift_all()` actually calls.
 
-    Not the `chitragupta.dossier` package, which is the intuitive answer
+    Not the `chitragupta.core.draft.dossier` package, which is the intuitive answer
     and the wrong one. `_drift.py` binds the name into its own globals at
-    import time (`from chitragupta.dossier import ..., all_dossiers, ...`),
+    import time (`from chitragupta.core.draft.dossier import ..., all_dossiers, ...`),
     so `drift_all` never consults the package attribute. Patching the
     package attribute is what this script did until #294, and it worked
     until #224 split the module into a package on 2026-08-17 -- after
@@ -185,7 +185,7 @@ def _sweep_target():
     `self_check` has to override exactly what `run`'s `sweep` overrides:
     a probe against a different name would prove nothing about the sweep.
     """
-    from chitragupta.dossier import _drift
+    from chitragupta.core.draft.dossier import _drift
 
     return _drift
 
@@ -217,7 +217,7 @@ def self_check() -> None:
                       set and the table prints a flat curve, which is not
                       a null result but a finding, and a false one.
     """
-    from chitragupta import dossier
+    from chitragupta.core.draft import dossier
 
     ticks = iter((0.0, 3.0, 10.0, 11.0, 20.0, 22.0))
     stats = _time(lambda: None, 3, clock=lambda: next(ticks))
@@ -295,7 +295,7 @@ def run(
     copied, and is reported back in the result rather than taken on
     trust.
     """
-    from chitragupta import dossier
+    from chitragupta.core.draft import dossier
     from chitragupta.core.draft import retrieval
 
     if real_ledger is not None:

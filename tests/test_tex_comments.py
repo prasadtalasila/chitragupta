@@ -1,5 +1,5 @@
 from chitragupta import _tex_comments
-from chitragupta.render_output import _tikz_libraries
+from chitragupta.core.draft.render_output import _tikz_libraries
 
 
 class TestStripComments:

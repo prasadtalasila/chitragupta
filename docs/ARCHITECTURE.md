@@ -140,6 +140,8 @@ three revise an existing one, `book-assembler` composes a book from
 accepted units, `figure-drawer` draws the figures the others ask for,
 and `ai-images` makes a picture from a prompt, drafts nothing and runs
 none of the chain below. [GENRE.md](GENRE.md) says what each produces.
+The layer's code lives in `chitragupta/core/draft/`, and
+`chitragupta/draft.py` is its one entry point.
 
 Each skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:
@@ -339,8 +341,8 @@ which the price is exactly one `--help` per layer. Under the review
 layer's own name the same spelling is an error instead:
 `chitragupta/review.py` is a one-file shim, not a package, so
 `python -m chitragupta.review.<aid>` exits 1. The drafting layer's
-modules sit flat in `chitragupta/` behind `chitragupta/draft.py` and
-carry no `__main__` block either. The one module that refuses instead is
+modules sit in `chitragupta/core/draft/` behind `chitragupta/draft.py`
+and carry no `__main__` block either. The one module that refuses instead is
 `chitragupta/sync.py`, because it is the spelling that sits in a
 crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.
 `tests/cli/review/test_review_entrypoint.py`, `tests/test_draft_entrypoint.py`,

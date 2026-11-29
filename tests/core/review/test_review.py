@@ -3,9 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, ledger, render_output
+from chitragupta import config, ledger
+from chitragupta.core.draft import render_output
 from chitragupta.core import review
-from chitragupta.render_output._failures import RENDER_FAILURES
+from chitragupta.core.draft.render_output._failures import RENDER_FAILURES
 from tests.conftest import lualatex_available, make_reference, pandoc_available
 
 
@@ -137,7 +138,7 @@ class TestWrite:
         assert written["md"].read_text() == "# body\n"
 
     def test_renders_beside_the_report_not_into_rendered(self, isolated_config, monkeypatch):
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         seen = {}
 
@@ -154,7 +155,7 @@ class TestWrite:
         assert written["tex"].parent == written["md"].parent
 
     def test_a_missing_binary_degrades_to_the_md(self, isolated_config, monkeypatch, capsys):
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         def raise_missing(*a, **k):
             raise render_output.MissingBinary("pandoc not found")
@@ -201,7 +202,7 @@ class TestWrite:
         assert "not_a_real_citekey_2026" in capsys.readouterr().err
 
     def test_json_is_never_rendered(self, isolated_config, monkeypatch):
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         def fail(*a, **k):  # never called: that is the point
             raise AssertionError("json reached render_output.render")

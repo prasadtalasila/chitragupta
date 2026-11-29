@@ -7,14 +7,14 @@ it on re-run, which is what lets `prose` be an unattended class. There is
 no `FigureNoId`: a marker's id is its base name, so it always has one.
 
 A `.tex` fragment is out of scope, as for tables. The marker syntax lives
-only in `render_output/_figure_captions.py`, and id and reference checks
+only in `core/draft/render_output/_figure_captions.py`, and id and reference checks
 are `style_elements.py`'s.
 """
 
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate, style_elements
-from chitragupta.render_output import _figure_captions, _figures, _paths, _tables
+from chitragupta.core.draft.render_output import _figure_captions, _figures, _paths, _tables
 
 RULES = {
     "no-caption": "chitragupta.FigureNoCaption",

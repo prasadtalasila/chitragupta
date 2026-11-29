@@ -307,7 +307,7 @@ the loose one, only added to.
 ## 💡 Why Markdown
 
 A model and a human both read Markdown natively, and a restored tarball
-stays legible without this code. `chitragupta/dossier/` parses only the
+stays legible without this code. `chitragupta/core/draft/dossier/` parses only the
 corpus fingerprint line and backticked citekeys, and both degrade to
 "unavailable" rather than an error after free hand edits. There is no
 schema, so nothing validates `evidence.md`; a check that blocked on what
@@ -406,7 +406,7 @@ says what each genre otherwise produces.
 any citekey carrying more than one block and any block that repeats
 `relevance:`, `claim:` or `support:`, then compares each block's
 `claim:` against each of its `quote:` lines
-(`chitragupta/dossier/_evidence_check.py`, reusing
+(`chitragupta/core/draft/dossier/_evidence_check.py`, reusing
 `chitragupta/overlap_skipgram.py`'s stemmed word stream) and warns when
 the claim reads like a quote with its words moved. It is
 advisory and prints no score by default:
@@ -537,8 +537,8 @@ only on what they agree to. It **never applies a repair unasked, and
 never blocks the revision on one going unanswered.** A digest never
 stamped reports `not recorded`, which is not drift to chase.
 
-The draft digest is `chitragupta.spec.digest`, a plain sha256[:12] of the
-text, not the corpus fingerprint's order-independent digest over a set of
+The draft digest is `chitragupta.core.draft.spec.digest`, a plain sha256[:12] of
+the text, not the corpus fingerprint's order-independent digest over a set of
 citekeys, which would not move for a reworded sentence.
 
 ### 🧹 The second row has a command, and a second reader

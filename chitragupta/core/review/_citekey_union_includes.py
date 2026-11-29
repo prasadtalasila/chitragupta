@@ -7,7 +7,7 @@ out?" is which units the assembly includes; omitting one drops every
 source only it stood on. Citekeys in included non-unit files (title page,
 appendix, preamble) entered outside any record, which `appeared` reports.
 
-Not a second `\\input` parser: `render_output/_figures.py` owns include
+Not a second `\\input` parser: `core/draft/render_output/_figures.py` owns include
 spelling and the no-escape rule. Only Markdown links and the suffix a bare
 `\\input{foo}` leaves off are local.
 """
@@ -15,8 +15,8 @@ spelling and the no-escape rule. Only Markdown links and the suffix a bare
 import re
 from pathlib import Path
 
-from chitragupta.render_output._assets import _URI_SCHEME_RE
-from chitragupta.render_output._figures import _local_tex_include_refs, _resolve_sibling
+from chitragupta.core.draft.render_output._assets import _URI_SCHEME_RE
+from chitragupta.core.draft.render_output._figures import _local_tex_include_refs, _resolve_sibling
 
 # A link, not `_local_image_refs`: `book.md` links its chapters.
 _MD_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")

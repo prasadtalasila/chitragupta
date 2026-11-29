@@ -6,7 +6,7 @@ from pathlib import Path
 
 from chitragupta import config
 from chitragupta.core import review
-from chitragupta.dossier import draft_relpath
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.review.passage_diff import annotate, one_line
 from chitragupta.core.review.verbatim_check._scan import (
     BUCKET_ORDER,

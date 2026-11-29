@@ -80,6 +80,17 @@ class TestImports:
             "    from chitragupta import gamma\n"
         )
 
+    def test_a_split_import_keeps_its_comment_on_every_statement(self):
+        flat = "from chitragupta import alpha, gamma  # noqa: E402\nX = 1  # chitragupta.alpha\n"
+        wrapped = "from chitragupta import (  # noqa: E402\n    alpha,\n    gamma,\n)\n"
+        expected = (
+            "from chitragupta.core import alpha  # noqa: E402\n"
+            "from chitragupta import gamma  # noqa: E402\n"
+        )
+        assert _py(flat).text == expected + "X = 1  # chitragupta.core.alpha\n"
+        assert _py(wrapped).text == expected
+        assert _py(expected).text == expected
+
     def test_unmapped_and_relative_imports_stay_and_a_moved_test_module_follows(self):
         source = (
             "from chitragupta import gamma\nfrom . import alpha\nfrom tests import test_alpha\n"
@@ -110,6 +121,18 @@ class TestStrings:
         result = _py(source)
         assert result.text == source
         assert result.refused == []
+
+    def test_a_module_after_dash_m_in_a_split_literal_is_kept(self):
+        source = (
+            'X = (\n    "run `python -m "\n    "chitragupta.alpha x`, see chitragupta.alpha"\n)\n'
+        )
+        assert _py(source).text == source.replace(
+            "see chitragupta.alpha", "see chitragupta.core.alpha"
+        )
+
+    def test_an_escaped_module_after_dash_m_keeps_its_whole_literal(self):
+        source = 'X = ("chitragupta\\x2ealpha python -m " "chitragupta.alpha")\n'
+        assert _py(source).text == source
 
     def test_an_undecided_public_entry_point_is_refused(self):
         result = _py('\nNAME = "chitragupta.figure"\n', path="m.py")
@@ -425,14 +448,14 @@ class TestFormat:
 
 
 class TestTheRealMapping:
-    def test_every_s4a_move_has_landed(self):
-        moves, plan, skip = core_move.load_slice("s4a")
-        assert len(moves) == 85
+    def test_every_s4b_move_has_landed(self):
+        moves, plan, skip = core_move.load_slice("s4b")
+        assert len(moves) == 65
         left = [old for old, _ in moves if (REPO_ROOT / old).is_file()]
         assert left + [old for old, _ in moves if (REPO_ROOT / old / "__init__.py").exists()] == []
         assert [new for _, new in moves if not (REPO_ROOT / new).exists()] == []
-        assert plan.modules["chitragupta.retrieval"] == "chitragupta.core.draft.retrieval"
-        assert plan.modules["chitragupta.citation_gate"] == "chitragupta.core.draft.citation_gate"
-        assert plan.modules["tests.test_retrieval"] == "tests.core.draft.test_retrieval"
+        assert plan.modules["chitragupta.dossier"] == "chitragupta.core.draft.dossier"
+        assert plan.modules["chitragupta.render_output"] == "chitragupta.core.draft.render_output"
+        assert plan.modules["tests.test_draft_diff_cli"] == "tests.cli.draft.test_draft_diff_cli"
         assert "plans/" in skip
         assert "docs/examples/sample-project/content/" in skip

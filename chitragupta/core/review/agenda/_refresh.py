@@ -15,9 +15,10 @@ import os
 import sys
 from pathlib import Path
 
-from chitragupta import dossier, ledger
+from chitragupta.core.draft import dossier
+from chitragupta import ledger
 from chitragupta.core import review
-from chitragupta.dossier._retrieval import recorded_queries
+from chitragupta.core.draft.dossier._retrieval import recorded_queries
 from chitragupta.core.review.agenda._sources import AID_NAMES
 
 

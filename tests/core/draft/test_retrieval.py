@@ -684,7 +684,7 @@ class TestOneQueryOneSetOfTerms:
 
     @pytest.mark.parametrize("query", QUERIES)
     def test_the_drift_report_replays_the_terms_search_ranks_on(self, corpus, monkeypatch, query):
-        from chitragupta.dossier import _drift
+        from chitragupta.core.draft.dossier import _drift
 
         searched = self._ranked_on(monkeypatch, lambda: retrieval.search(query))
         with ledger.reading() as con:
@@ -705,7 +705,7 @@ class TestOneQueryOneSetOfTerms:
         assert "digital twin" in window
 
     def test_the_cli_logs_the_expansion_evidence_actually_used(self, corpus, capsys):
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
 
         draft = config.DRAFTS_DIR / "survey.md"
         draft.parent.mkdir(parents=True, exist_ok=True)
@@ -755,7 +755,7 @@ class TestSpellingCorrection:
         assert "structural model" in window
 
     def test_the_drift_report_replays_the_correction(self, corpus, on):
-        from chitragupta.dossier import _drift
+        from chitragupta.core.draft.dossier import _drift
 
         with ledger.reading() as con:
             rows = ledger.all_items(con)
@@ -763,7 +763,7 @@ class TestSpellingCorrection:
         assert sorted(matches) == ["a2024", "b2024"]
 
     def test_the_cli_notes_and_logs_the_correction(self, corpus, on, capsys):
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
 
         draft = config.DRAFTS_DIR / "survey.md"
         draft.parent.mkdir(parents=True, exist_ok=True)
@@ -812,7 +812,7 @@ class TestCli:
         assert "acronym expansion" not in capsys.readouterr().err
 
     def test_the_logged_row_records_what_was_added(self, ledger_con, tmp_path, monkeypatch):
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
 
         self._seed(ledger_con, tmp_path)
         monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {"DT": "digital twin"})
@@ -922,7 +922,7 @@ class TestCli:
         assert "no parsed text" in out
 
     def test_log_records_the_call_in_the_dossier(self, ledger_con, tmp_path, capsys):
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
 
         self._seed(ledger_con, tmp_path)
         draft = config.DRAFTS_DIR / "survey.md"
@@ -938,8 +938,8 @@ class TestCli:
     def test_log_records_the_collection_the_search_was_scoped_to(
         self, ledger_con, tmp_path, capsys
     ):
-        from chitragupta import dossier
-        from chitragupta.dossier import _retrieval
+        from chitragupta.core.draft import dossier
+        from chitragupta.core.draft.dossier import _retrieval
 
         parsed = parsed_file("a2024")
         parsed.write_text("padding " * 50 + "digital twin architecture patterns catalog")
@@ -971,8 +971,8 @@ class TestCli:
         ]
 
     def test_evidence_log_records_no_collection(self, ledger_con, tmp_path, capsys):
-        from chitragupta import dossier
-        from chitragupta.dossier import _retrieval
+        from chitragupta.core.draft import dossier
+        from chitragupta.core.draft.dossier import _retrieval
 
         self._seed(ledger_con, tmp_path)
         draft = config.DRAFTS_DIR / "survey.md"
@@ -988,8 +988,8 @@ class TestCli:
         ]
 
     def test_log_records_the_origin_the_search_was_declared_with(self, ledger_con, tmp_path):
-        from chitragupta import dossier
-        from chitragupta.dossier import _retrieval
+        from chitragupta.core.draft import dossier
+        from chitragupta.core.draft.dossier import _retrieval
 
         self._seed(ledger_con, tmp_path)
         draft = config.DRAFTS_DIR / "survey.md"
@@ -1014,8 +1014,8 @@ class TestCli:
         ]
 
     def test_evidence_also_takes_origin(self, ledger_con, tmp_path):
-        from chitragupta import dossier
-        from chitragupta.dossier import _retrieval
+        from chitragupta.core.draft import dossier
+        from chitragupta.core.draft.dossier import _retrieval
 
         self._seed(ledger_con, tmp_path)
         draft = config.DRAFTS_DIR / "survey.md"
@@ -1093,8 +1093,8 @@ class TestCli:
         assert "[note]" not in capsys.readouterr().out
 
     def test_log_records_reground_origin(self, ledger_con, tmp_path):
-        from chitragupta import dossier
-        from chitragupta.dossier import _retrieval
+        from chitragupta.core.draft import dossier
+        from chitragupta.core.draft.dossier import _retrieval
 
         self._seed(ledger_con, tmp_path)
         draft = config.DRAFTS_DIR / "survey.md"
@@ -1120,7 +1120,7 @@ class TestCli:
         assert ("digital twin architecture", "reground") in pairs
 
     def test_log_records_one_row_not_two_for_a_y_prev_call(self, ledger_con, tmp_path):
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
 
         self._seed(ledger_con, tmp_path)
         draft = config.DRAFTS_DIR / "survey.md"
@@ -1183,7 +1183,7 @@ class TestLogNeverFailsTheSearch:
     def test_an_oserror_while_logging_is_reported_not_raised(
         self, ledger_con, tmp_path, capsys, monkeypatch
     ):
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
 
         self._seed(ledger_con, tmp_path)
         draft = config.DRAFTS_DIR / "survey.md"

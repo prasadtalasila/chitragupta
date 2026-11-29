@@ -75,7 +75,7 @@ def mirrored_dir(path: Path, source_root: Path, target_root: Path) -> "Path | No
     (render/review fall back flat, the dossier raises). Only the part
     below `source_root` is carried, so the result holds no `..`, but the
     caller must still confine it to `target_root`. Lives here because
-    render_output cannot import `dossier/`, and copies of the rule let two
+    render_output cannot import `core/draft/dossier/`, and copies of the rule let two
     `survey.md` drafts share one report.
     """
     try:

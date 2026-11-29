@@ -17,7 +17,7 @@ Further normalisations, measured (70 raw findings to 33 on the 189 spans):
 `fragments` splits the quote on an elision or editorial insertion, still
 matched in order and exactly. An elision at either end of a quote leaves
 one fragment (#775; see the guard in `locate`). Upstream,
-`dossier/_evidence_check.normalise_quote` strips a trailing `(p. 24)`
+`core/draft/dossier/_evidence_check.normalise_quote` strips a trailing `(p. 24)`
 and enclosing quotation marks (#1174). Declined: stripping an
 abbreviation gloss like "(DT)" recovers 1 span and loses 12
 (`plans/775-quotation-residual-absents.md`). #775's re-run over 206 spans
@@ -48,7 +48,7 @@ _ELISION = re.compile(r"\s*(?:\[[^\]]*\]|\.\.\.|…)\s*")
 # from 6 to 15. The low end is taken because a larger value drops short
 # real anchors (`"operators [who] can start"` leaves 9 characters) and the
 # corpus held no such span. Published with its sensitivity, per R3, as
-# `dossier/_evidence_check.py`'s `_NGRAM`.
+# `core/draft/dossier/_evidence_check.py`'s `_NGRAM`.
 SLIVER = 8
 
 # The bound *is* the safety property (see the module docstring).

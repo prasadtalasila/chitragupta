@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, dossier
+from chitragupta import config
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check, style_language, style_rules
 from tests.conftest import REPO_ROOT, content_draft
 

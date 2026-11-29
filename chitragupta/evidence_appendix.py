@@ -25,9 +25,9 @@ from pathlib import Path
 
 from chitragupta import _private_use, config, ledger, reference_entries
 from chitragupta.core.draft import citation_gate, references
-from chitragupta.dossier import citekeys_by_section, dossier_dir
-from chitragupta.dossier._citekeys import evidence_blocks
-from chitragupta.dossier._evidence_check import quotes
+from chitragupta.core.draft.dossier import citekeys_by_section, dossier_dir
+from chitragupta.core.draft.dossier._citekeys import evidence_blocks
+from chitragupta.core.draft.dossier._evidence_check import quotes
 from chitragupta.help_format import ClickParser
 from chitragupta.progname import prog_for
 
@@ -35,7 +35,7 @@ from chitragupta.progname import prog_for
 # never dropped or misfiled.
 UNASSIGNED = "Unassigned"
 
-# Also stripped by dossier/_archive.py and excluded in .gitignore so a
+# Also stripped by core/draft/dossier/_archive.py and excluded in .gitignore so a
 # quoted span never reaches a commit; tests/test_evidence_appendix.py
 # checks the gitignore agrees.
 SUFFIX = "evidence"
@@ -156,7 +156,7 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
     which is also why a thesis fragment can have one.
     """
     # Deferred to avoid an import cycle with render_output (as its _cli does).
-    from chitragupta.render_output import _target_dir, render
+    from chitragupta.core.draft.render_output import _target_dir, render
 
     draft = config.require_inside_content(draft)
     # _target_dir confines --output-dir to content/: the sidecar is
@@ -171,7 +171,7 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
 def main(argv: list[str] | None = None) -> int:
     # Deferred like `emit`'s import. `_format_arg` is render's own (#389):
     # a comma list became a literal `.md,tex,pdf` extension.
-    from chitragupta.render_output._cli import _format_arg
+    from chitragupta.core.draft.render_output._cli import _format_arg
 
     parser = ClickParser(
         prog=f"{prog_for('draft')} evidence",
@@ -194,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     # Deferred, as above.
-    from chitragupta.render_output._errors import MissingBinary
+    from chitragupta.core.draft.render_output._errors import MissingBinary
 
     try:
         out_path = emit(Path(args.input), args.output_format, args.output_dir)
@@ -206,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[missing-binary] {exc}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as exc:
-        # As render_output/_cli.py: skills warn on `[error]` and carry on,
+        # As core/draft/render_output/_cli.py: skills warn on `[error]` and carry on,
         # and the Markdown sidecar is already on disk.
         print(f"[error] pandoc failed: {exc.stderr or exc}", file=sys.stderr)
         return 1

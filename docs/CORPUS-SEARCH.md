@@ -41,7 +41,7 @@ PDFs**, so they carry high IDF and compete against the terms you meant.
 **Fixed query-side, in `_query_terms()` (`chitragupta/core/draft/retrieval.py`).**
 The document tokenizer `_tokenize` does not strip them, since a
 symmetric fix would re-rank every query for no further gain. `search()`,
-`evidence()`, the passage unit and `dossier/_drift.py`'s replay of a
+`evidence()`, the passage unit and `core/draft/dossier/_drift.py`'s replay of a
 recorded query all score through `query_terms()`: `_tokenize()` minus a
 small hand-maintained set of wh-words and question auxiliaries, plus
 [acronym

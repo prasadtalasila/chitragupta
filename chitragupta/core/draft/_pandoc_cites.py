@@ -18,7 +18,7 @@ from chitragupta.core.draft._braced_keys import braced_keys
 # key: `@*` cites everything, so it is reported as key `*` and fails. A
 # `:` or `/` may precede `/`, so URL-shaped keys read whole.
 # A hyphen *run* is matched whole, unlike pandoc: bibtexparser produces
-# `--` keys, and render_output/_citeproc.py aliases them for pandoc using
+# `--` keys, and core/draft/render_output/_citeproc.py aliases them for pandoc using
 # this pattern. Matching pandoc here would refuse the key and drop it.
 PANDOC_KEY = r"[\w*](?:\w|-+(?=\w)|[:.#$%&+?<>~/](?=\w)|[:/](?=/))*"
 

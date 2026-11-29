@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta.core.draft import citation_gate, references
 from chitragupta import evidence_appendix, ledger
-from chitragupta.dossier import dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir
 
 from tests.conftest import content_draft, make_reference, pandoc_available
 
@@ -647,11 +647,11 @@ class TestRenderFailuresAreReportedNotRaised:
         return draft
 
     def test_a_missing_pandoc_is_reported_not_raised(self, isolated_config, monkeypatch, capsys):
-        from chitragupta.render_output._errors import MissingBinary
+        from chitragupta.core.draft.render_output._errors import MissingBinary
 
         draft = self._quoted_draft(isolated_config)
         monkeypatch.setattr(
-            "chitragupta.render_output.render",
+            "chitragupta.core.draft.render_output.render",
             lambda *a, **k: (_ for _ in ()).throw(MissingBinary("pandoc not found")),
         )
 
@@ -664,7 +664,7 @@ class TestRenderFailuresAreReportedNotRaised:
         def boom(*_args, **_kwargs):
             raise subprocess.CalledProcessError(1, ["pandoc"], stderr="pandoc said no")
 
-        monkeypatch.setattr("chitragupta.render_output.render", boom)
+        monkeypatch.setattr("chitragupta.core.draft.render_output.render", boom)
 
         assert evidence_appendix.main([str(draft), "--format", "pdf"]) == 1
         assert "pandoc said no" in capsys.readouterr().err
@@ -677,7 +677,7 @@ class TestRenderFailuresAreReportedNotRaised:
         def boom(*_args, **_kwargs):
             raise subprocess.CalledProcessError(1, ["pandoc"], stderr="pandoc said no")
 
-        monkeypatch.setattr("chitragupta.render_output.render", boom)
+        monkeypatch.setattr("chitragupta.core.draft.render_output.render", boom)
         evidence_appendix.main([str(draft), "--format", "pdf"])
 
         sidecar = isolated_config.RENDERED_DIR / "topic" / "survey.evidence.md"

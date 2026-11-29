@@ -6,7 +6,7 @@ pattern: a table with no caption renders unnumbered (WRITING-STANDARDS.md
 Only decidable checks: that a sentence explains a table is not.
 
 A `.tex` fragment is out of scope (§13's carve-out): it carries a real
-`\\begin{table}`. The marker syntax lives only in `render_output/_tables.py`,
+`\\begin{table}`. The marker syntax lives only in `core/draft/render_output/_tables.py`,
 and id and reference checks are `style_elements.py`'s.
 """
 
@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate, style_elements
-from chitragupta.render_output import _paths, _tables
+from chitragupta.core.draft.render_output import _paths, _tables
 
 RULES = {
     "no-caption": "chitragupta.TableNoCaption",

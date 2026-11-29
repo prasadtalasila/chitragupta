@@ -8,11 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, dossier
+from chitragupta import config
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check
 from chitragupta.core import review
-from chitragupta.dossier import _retrieval
-from chitragupta.dossier._drift import Candidate, Drift
+from chitragupta.core.draft.dossier import _retrieval
+from chitragupta.core.draft.dossier._drift import Candidate, Drift
 from chitragupta.core.review import _registry, agenda, citation_provenance, quotation
 from chitragupta.core.review.agenda import (
     _accept,

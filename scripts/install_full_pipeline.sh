@@ -237,7 +237,7 @@ install_os_deps() {
     # by hand rendering a real draft after the rest of the toolchain
     # reported fine.
     # texlive-pictures ships tikz.sty (Debian/Ubuntu, confirmed via
-    # `dpkg -S`) -- chitragupta/render_output/ loads it conditionally for a
+    # `dpkg -S`) -- chitragupta/core/draft/render_output/ loads it conditionally for a
     # draft with a \input/\include'd TikZ figure (#222), and none of the
     # packages above pull it in.
     # latexdiff is for `draft diff --format pdf`'s redline, and is its
@@ -245,7 +245,7 @@ install_os_deps() {
     # 1.3.2): texlive-extra-utils only Suggests it, so naming that
     # package instead would install no latexdiff at all. latexdiff's
     # default markup underlines with ulem.sty, which nothing here
-    # installs, so chitragupta/draft_diff/_redline.py redefines the
+    # installs, so chitragupta/core/draft/draft_diff/_redline.py redefines the
     # markup with lua-ul, already present from texlive-luatex above.
     # texlive-binaries owns /usr/bin/bibtex (confirmed via `dpkg -S` on
     # the alternative's target) and texlive-publishers ships IEEEtran.bst.

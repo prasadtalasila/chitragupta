@@ -441,7 +441,7 @@ class TestWriteReportAndCli:
     def test_missing_render_binary_warns_and_still_returns_md(
         self, isolated_config, monkeypatch, capsys
     ):
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         def raise_missing(*a, **k):
             raise render_output.MissingBinary("pandoc not found")
@@ -461,7 +461,7 @@ class TestWriteReportAndCli:
     def test_an_escaping_render_target_warns_and_still_returns_md(
         self, isolated_config, monkeypatch, capsys
     ):
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         def raise_outside(*a, **k):
             raise render_output.OutsideContentDir("content/rendered resolves to /elsewhere")
@@ -481,7 +481,7 @@ class TestWriteReportAndCli:
     def test_pandoc_failure_warns_and_still_returns_md(self, isolated_config, monkeypatch, capsys):
         import subprocess
 
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         def raise_called_process_error(*a, **k):
             raise subprocess.CalledProcessError(
@@ -513,7 +513,7 @@ class TestWriteReportAndCli:
     ):
         import subprocess
 
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         def raise_called_process_error(*a, **k):
             raise subprocess.CalledProcessError(43, ["pandoc"])
@@ -687,7 +687,7 @@ class TestEdgeShapes:
         assert set(cp.write_report(path, ["md"])) == {"md"}
 
     def test_renders_tex_when_the_renderer_succeeds(self, isolated_config, monkeypatch, tmp_path):
-        from chitragupta import render_output
+        from chitragupta.core.draft import render_output
 
         out = tmp_path / "r.tex"
         out.write_text("tex")

@@ -4,7 +4,7 @@ A `\\chapter{}` that states its own number, so the document it is
 `\\input` into numbers it twice (docs/WRITING-STANDARDS.md §15). Plain
 Python, since a `\\chapter{}` is markup Vale does not see.
 
-A Markdown draft is deliberately silent: `render_output/_chapter_number.py`
+A Markdown draft is deliberately silent: `core/draft/render_output/_chapter_number.py`
 drops the prefix on a `--fragment` render, and a `prose` finding is
 unattended on the agenda, so reporting it would authorise
 `agenda-reviser` to edit a heading doing its job. A `.tex` unit is
@@ -15,9 +15,12 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate, style_elements
-from chitragupta.render_output import _paths
-from chitragupta.render_output._chapter_number import CHAPTER_COMMAND, SELF_NUMBERED_TITLE
-from chitragupta.render_output._tables import line_of
+from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output._chapter_number import (
+    CHAPTER_COMMAND,
+    SELF_NUMBERED_TITLE,
+)
+from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {
     "chapter-self-numbered": "chitragupta.ChapterSelfNumbered",

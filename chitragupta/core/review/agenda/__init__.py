@@ -27,7 +27,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import config, dossier
+from chitragupta import config
+from chitragupta.core.draft import dossier
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review.agenda import (

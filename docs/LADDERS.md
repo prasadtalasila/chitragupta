@@ -476,7 +476,7 @@ implemented there, and shows up on disk as that.*
 | Accelerator | ladder, 2 rungs (+2 pre-flight checks) | which device parses | per worker, per run | `chitragupta/pdf_text/` | none; affects time only |
 | Parser backend | tier | how PDFs become text | `[parser].backend` | `chitragupta/pdf_text/` | `content/parsed/*.txt` |
 | Interpreter | tier | what can run at all | the command you type | `pyproject.toml` groups | none |
-| Render format | tier | what the draft becomes | `--format` | `chitragupta/render_output/` | `content/rendered/` |
+| Render format | tier | what the draft becomes | `--format` | `chitragupta/core/draft/render_output/` | `content/rendered/` |
 
 And the same decisions against the layer that makes them:
 

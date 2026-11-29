@@ -147,8 +147,8 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
     # Lazy, only to keep the import cost off the md-only path.
     import subprocess
 
-    from chitragupta import render_output
-    from chitragupta.render_output._failures import RENDER_FAILURES
+    from chitragupta.core.draft import render_output
+    from chitragupta.core.draft.render_output._failures import RENDER_FAILURES
 
     for fmt in remaining:
         try:

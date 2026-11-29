@@ -47,7 +47,7 @@ Three properties hold for all of them:
   can be trusted: the same standing
   `chitragupta/ledger.py` has as a reading of a real bib file.
 - **The conventions are borrowed.** The glossary parser is the one
-  the acronym checks use (`chitragupta/dossier/_glossary.py`), the
+  the acronym checks use (`chitragupta/core/draft/dossier/_glossary.py`), the
   sentence splitter is the provenance aid's,
   and everything from a `## References` heading onward is cut the way
   `chitragupta/core/draft/acronyms.py` cuts it, measured there against the real
@@ -57,7 +57,7 @@ Three properties hold for all of them:
 
 **A cross-reference is never spelled `@id`.** That is a citekey position:
 a section id reaching it would put something the ledger has never seen
-where only a real bibliography entry may go. `tests/test_registry.py`
+where only a real bibliography entry may go. `tests/core/draft/test_registry.py`
 pins that the citation gate reads neither supported reference syntax as a
 citekey.
 

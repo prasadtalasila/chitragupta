@@ -1314,3 +1314,115 @@ Lessons for S4b:
   entry): decide those by hand.
 - `docs/ARCHITECTURE.md`'s drafting section gains the "code lives in
   `chitragupta/core/draft/`" sentence once the whole layer is there.
+
+### S4b, draft packages (7.3.7)
+
+Landed in ten commits: two script fixes, the `s4b` table alone, the
+script's output alone (`core_move s4b: 65 moved, 216 files rewritten`,
+nothing refused, a second run `0 moved, 0 files rewritten`, `--verify`
+on that commit `209 equal, 0 differ`), the hand repairs, the skill
+text, the docs sweep, the bump, a revert the smoke run asked for, and a
+third script fix from review. 254 files: 143 renames (84 package files
+and 59 tests, 12 byte-identical), 1 new, 110 edited. Differences, each
+the smallest change that worked:
+
+- **59 tests moved, not about 61.** 57 to `tests/core/draft/` (every
+  `test_dossier*`, `test_draft_diff*`, `test_registry*`,
+  `test_render_output*`, `test_spec*`, `test_unit*` and
+  `test_acceptance_unit`) and two to `tests/cli/draft/`
+  (`test_render_output_cli`, `test_draft_diff_cli`). The six on
+  `"tests/core imports cli"` are exactly the six section D names.
+  `test_evidence_appendix`, `test_page`, `test_code_regions` and
+  `test_tex_comments` import the packages but test shared modules
+  (S6a); `test_bib_collections`, `test_ledger_readers` and `test_sync`
+  go with corpus (S5).
+- **The trailing-comment defect is fixed in the script**, with a test:
+  a split import's comment, trailing or inside the parentheses, now
+  ends every statement it becomes. One new E402 still appeared: a
+  split of an uncommented import after `sys.path.insert` adds a second
+  statement ruff flags; it got its `noqa` by hand. `ruff check bench
+  tests` otherwise matches the base.
+- **A second script defect: a module after `-m` in a split literal.**
+  `"... python -m " "chitragupta.dossier sections ..."` in
+  `core/review/verbatim_check/_embed.py` (two report reasons) was
+  rewritten, because the text pass saw only the second literal;
+  `--verify` reported it as the one file that differed. The script now
+  protects a module that follows `-m` in the string's value, the run
+  was repeated from the mapping commit, and those report strings keep
+  their bytes with no hand edit. They still name `python -m
+  chitragupta.dossier`, a removed command; rewording a printed message
+  is outside a path-only move.
+- **No hand-kept string otherwise.** Every other string the run
+  changed under `chitragupta/` is a docstring nothing prints; no
+  module in the six has a logger, `__name__`, `__file__` or cache key
+  derived from its path, and every asset lookup goes through
+  `config.shipped()`.
+- **Two synthetic ratchet examples were restored**: the
+  relative-import resolver's `chitragupta/dossier/model.py`, where the
+  deeper path made `..webapp` resolve inside `core/draft/`, and
+  `target_layer("chitragupta.draft_diff")`, a lookalike of the `draft`
+  dispatcher that the rewrite had made into an ordinary core name.
+- **Non-commands, as Q6 decided.** `python -m chitragupta.dossier`
+  still exits 1 (now "No module named" instead of "cannot be directly
+  executed"); `NOT_COMMANDS` keeps the name, since `bench/RESULTS.md`
+  quotes it. `draft.py`'s docstring names
+  `python -m chitragupta.core.draft.dossier`.
+- **Paths inside LaTeX headers are output.** The docs sweep updated a
+  comment in `assets/latex/chitragupta-floats.tex`; `draft render`
+  copies that header into every `.tex` it writes, and the smoke run
+  caught the changed byte. Both headers were reverted (a TeX comment
+  saying why would change the output too). The Lua filters' comments
+  never reach output and were updated.
+- **Package-relative paths**: 48 mentions (`dossier/_renames.py`,
+  `render_output/_figures.py`, ...) in comments, docstrings and five
+  docs became `core/draft/...` by hand, as S2 to S4a did. The
+  `ladders-mapping` diagram's `render_output/` label is a basename, like
+  its `passages.py`, and was left alone, so no export changed. The
+  module tree in `DEVELOPER.md` still lists `dossier/` and
+  `render_output/` beside `figure/` and `passages.py`; S6b's layout
+  edit is the place for it.
+- **Skill text**: one stale path, `chitragupta/dossier/`, in
+  draft-reviser's SKILL.md (three copies), `no-dossier.md` and
+  `genre-steps.md`.
+
+Proof, on 2b929b5b5 and the branch head: all 11,063 test IDs (the base
+plus the first script fix's test) still exist once the 59 renamed files
+are mapped (1,939 IDs), less `test_every_s4a_move_has_landed`, now
+`..._s4b_...`; two more script tests are new, three in all against
+main. 11,054 passed and 9 skipped before (with the first fix's test),
+11,056 and 9 at the head; coverage 100% line and branch on
+both. 148 `--help` invocations (S4a's 88 plus every subverb of
+`dossier`, `spec`, `unit` and `registry` by both forms) were
+byte-identical. On a throwaway synced copy of the sample project, 38
+commands by each form (`dossier status` text and `--json`, `--all`,
+`versions`, `sections`, `outline`, `brief`, `list`, `check-evidence`,
+`snapshot`, `export`; `spec show` and `status`; `unit status`;
+`registry build`, `check`, `index`; `render` to tex, pdf, docx, html and
+a fragment; `diff` as report, `--json`, redline and `--against`) gave
+byte-identical stdout, stderr, exit codes and file trees (229 output
+files, 177 project files), with the date frozen and three kinds of
+run-to-run noise normalised (latexdiff's mtime header, a temp CSL path
+in docx, the export's compressed size), each shown to differ between two
+runs of the base too. No written file carries the version. The wheel
+kept its 1,194 entries, renamed. Every allowlist rule kept its count
+(74, 29, 29, 2); `LEGACY_CLI` kept 19 with seven paths renamed;
+`"tests/core imports cli"` went from 15 to 21. At the head `--verify`
+reports 24 differ: 18 docstring-only sweep edits, `draft.py`'s
+docstring and five test hand edits.
+
+Lessons for S5:
+
+- Run `--verify <base>` on the script's commit before anything else:
+  here it found a script defect, not a hand edit.
+- Re-running the script at the head re-applies hand-reverted rewrites
+  (`NOT_COMMANDS`, the ratchet examples); re-run only on the script's
+  own commit.
+- A synthetic example path in a test is not a real path: check what a
+  rewritten example still tests (relative-import depth, lookalike
+  prefixes).
+- An asset that the pipeline copies into its output (LaTeX headers,
+  and probably `assets/latex/cg-figure-probe.tex`, which S3 edited) is
+  output: do not edit even its comments. Grep the run's assets against
+  what `render` and the figure probe inline.
+- `bib_parse`'s logger and `browser_smoke.test.js:54` are S5's own
+  known items; `enrich/`'s ten literal logger names are kept.

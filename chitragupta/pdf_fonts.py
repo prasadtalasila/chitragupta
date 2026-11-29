@@ -21,7 +21,7 @@ MONO_OPTIONS = "Scale=1"
 # The main font's fallbacks, in order (luaotfload `<family>:<features>`).
 # Measured against all 1,873 characters #948's chitragupta-unicode.sty
 # prints, so a draft that rendered before #996 still renders
-# (tests/test_render_output_fonts.py). Scripts are shaped with HarfBuzz
+# (tests/core/draft/test_render_output_fonts.py). Scripts are shaped with HarfBuzz
 # (`mode=harf`); Unifont is the last resort for six Unicode 14 modifier
 # letters. A character none has stops the build by name
 # (assets/latex/chitragupta-lualatex.tex).

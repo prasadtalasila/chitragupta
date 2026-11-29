@@ -6,7 +6,7 @@ judgement (WRITING-STANDARDS.md §12), not decidable here. Advisory, not
 part of `_math.py`'s `MathMappingError` gate: an unreferenced equation
 still renders. There is no caption or id companion; the nearest is
 `EquationOrphanMarker`, a marker with no `<!-- math -->` block below it.
-Marker syntax lives in `render_output/_equation_captions.py`; `.tex`
+Marker syntax lives in `core/draft/render_output/_equation_captions.py`; `.tex`
 fragments are out of scope, as for tables.
 
 Fenced code is not blanked first, unlike tables and figures: an
@@ -18,7 +18,7 @@ real equation; accepted, as no fence pattern avoids that.
 from pathlib import Path
 
 from chitragupta.core.draft import style_elements
-from chitragupta.render_output import _equation_captions, _paths
+from chitragupta.core.draft.render_output import _equation_captions, _paths
 
 RULES = {
     "orphan-marker": "chitragupta.EquationOrphanMarker",

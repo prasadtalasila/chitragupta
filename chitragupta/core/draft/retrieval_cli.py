@@ -207,7 +207,7 @@ def _run_search(args) -> tuple[int, int]:
 
 def _log_call(args, results: int, chars: int, expanded: str) -> None:
     """--log's dossier bookkeeping, reported but never fatal."""
-    from chitragupta import dossier
+    from chitragupta.core.draft import dossier
 
     try:
         # The logged `k` is how much was asked for: `--windows` for

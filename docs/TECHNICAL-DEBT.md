@@ -92,7 +92,7 @@ deletes its entry, in the PR that pays it.
   is the shared one, and its own docstring says it is "not yet shared".
   The others are `core/draft/_json_cache.py:77`, `overlap_index_doc.py:99` and
   `:143` (`_atomic_write_json`, `_atomic_write_bytes`), `enrich/doc_vectors.py:46`
-  and `registry/_pages.py:168`. They differ in cleanup on failure, and
+  and `core/draft/registry/_pages.py:168`. They differ in cleanup on failure, and
   `doc_vectors.py` uses a fixed `.json.tmp` name, so two concurrent
   writers share one temp file. *Refactor:* route the other five through
   `write_atomically`. (The `retrieval_cache`/`_docling_cache` pair is a
@@ -127,15 +127,15 @@ deletes its entry, in the PR that pays it.
   leave out `--write`, five others record it, and the sample project's
   reports show both. *Refactor:* derive the line from the parsed
   `argparse` namespace in one place.
-- **R7.** **`_grouped` is identical** in `registry/_pages.py:29` and
-  `registry/_terms.py:53`. *Refactor:* keep one, in `registry/__init__.py`.
-- **R8.** **The caption modules repeat one interface.** `render_output/_equation_captions.py`,
+- **R7.** **`_grouped` is identical** in `core/draft/registry/_pages.py:29` and
+  `core/draft/registry/_terms.py:53`. *Refactor:* keep one, in `core/draft/registry/__init__.py`.
+- **R8.** **The caption modules repeat one interface.** `core/draft/render_output/_equation_captions.py`,
   `_figure_captions.py` and `_tables.py` each define `references` and
   `warnings`, and `_equation_captions.py:75` and `_tables.py:78` are
   identical. *Refactor:* one caption-kind table driving the three.
 - **R9.** **The same `drifted` property is defined twice,** on
-  `dossier/_drift.py:78` and `dossier/_status.py:62`. *Refactor:* a
-  shared mixin, or a function both call.
+  `core/draft/dossier/_drift.py:78` and `core/draft/dossier/_status.py:62`.
+  *Refactor:* a shared mixin, or a function both call.
 - **R10.** **Two TikZ node-declaration scanners.** `core/review/figure_layout/_scan.py::declaration`
   (12 branches) and `core/figure/_focal.py::declaration` (12 branches) walk
   the same grammar: nested options, the first parenthesised group not
@@ -176,7 +176,7 @@ deletes its entry, in the PR that pays it.
 
 - **R16.** **Fourteen functions at exactly 25 statements**, so the next edit to
   any of them must split it first. They are `sync.py::run`,
-  `sync_pool.py::_drain_pool`, `render_output/__init__.py::render`,
+  `sync_pool.py::_drain_pool`, `core/draft/render_output/__init__.py::render`,
   `core/draft/passages.py::source_passages`, `seed_topics.py::report`,
   `enrich/topic_converge.py::run_topic_converge`,
   `enrich/docling_parse.py::parse_corpus`, `discover/_render.py::render_topic`,
@@ -186,18 +186,18 @@ deletes its entry, in the PR that pays it.
   `core/draft/_markdown_inert.py::_Container._item` and
   `scripts/check_version_bump.py::main`. A further 82 sit at 20 to 24.
 - **R17.** **Six modules at exactly 250 code lines:**
-  `unit/__init__.py`, `sync_residue.py`,
-  `core/review/verbatim_check/__init__.py`, `render_output/_pandoc.py`,
-  `core/figure/__main__.py` and `dossier/_outline.py`. Another 77 are
+  `core/draft/unit/__init__.py`, `sync_residue.py`,
+  `core/review/verbatim_check/__init__.py`, `core/draft/render_output/_pandoc.py`,
+  `core/figure/__main__.py` and `core/draft/dossier/_outline.py`. Another 77 are
   between 200 and 249. The cost is already visible: R14's
   scattered code, and `tests/conftest.py`'s table, which exists to dodge C1.
-- **R18.** **`render_output/__init__.py` is the hub of the render path:** 247
-  code lines, `render` at 25 statements and 10 parameters, and 50
+- **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
+  path:** 247 code lines, `render` at 25 statements and 10 parameters, and 50
   private names imported from its own siblings. *Refactor:* a
   `RenderRequest` value passed down, so `render` sequences steps and
   does not thread arguments.
-- **R19.** **`dossier/_status.py` crowds three near-limit functions into 240
-  code lines:** `status` (23), `_cmd_status` (23) and
+- **R19.** **`core/draft/dossier/_status.py` crowds three near-limit functions
+  into 240 code lines:** `status` (23), `_cmd_status` (23) and
   `_print_status_drift` (24). *Refactor:* split computing the status
   from printing it.
 - **R20.** **`core/figure/__main__.py` is at 250 code lines with
@@ -206,7 +206,7 @@ deletes its entry, in the PR that pays it.
 
 ### Signatures that thread state
 
-- **R21.** **`render_output/_pandoc.py::_pandoc_command` takes 14 parameters.**
+- **R21.** **`core/draft/render_output/_pandoc.py::_pandoc_command` takes 14 parameters.**
   *Refactor:* the same `RenderRequest` as R18.
 - **R22.** **The exact tier's three functions take 11, 11 and 8 parameters:**
   `verbatim_check/_exact.py`'s `_exact_finding:142`,
@@ -220,8 +220,8 @@ deletes its entry, in the PR that pays it.
   (7), and `_scan_render.render_scan_markdown` (7),** pass the same
   findings, limits and command trio from hand to hand. *Refactor:* one
   scan result value.
-- **R25.** **`dossier/_retrieval.py::log_retrieval` takes 9 parameters,** one
-  per column of the row it writes. *Refactor:* pass the row.
+- **R25.** **`core/draft/dossier/_retrieval.py::log_retrieval` takes 9
+  parameters,** one per column of the row it writes. *Refactor:* pass the row.
 - **R26.** **`core/figure/_check.py::apply` takes 7, and so does
   `core/review/_emit.py::emit`,** on every aid's output path. *Refactor:*
   `emit` takes an aid-output value, so adding a format means changing
@@ -230,9 +230,9 @@ deletes its entry, in the PR that pays it.
 ### Private names used as public API
 
 - **R27.** **273 distinct `_`-prefixed names are imported across module
-  boundaries.** The leaders are `render_output/__init__.py` (50),
+  boundaries.** The leaders are `core/draft/render_output/__init__.py` (50),
   `overlap_index.py` (26), `core/review/verbatim_check/__init__.py` (19)
-  and `dossier/_cli.py` (14). A leading underscore no longer tells a
+  and `core/draft/dossier/_cli.py` (14). A leading underscore no longer tells a
   reader what is safe to change. *Refactor:* promote the cross-module
   ones, or re-export them through each package's `__init__`.
 - **R28.** **`chitragupta.core.review._emit` is imported by 13

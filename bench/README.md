@@ -17,7 +17,7 @@ Needs the "enrich" extra (`bash scripts/install_full_pipeline.sh
 python-deps`), since it drives the real Docling stack.
 
 `bench_drift.py` and `bench_overlap.py` are the exceptions: they measure
-`chitragupta.dossier` and `chitragupta.overlap_index`/`chitragupta/core/review/verbatim_check.py`, all
+`chitragupta.core.draft.dossier` and `chitragupta.overlap_index`/`chitragupta/core/review/verbatim_check.py`, all
 stdlib-only, so both run under bare `python` with no corpus built and no
 GPU. `bench_drift.py` generates its own throwaway corpus and never
 touches `content/`; `bench_overlap.py` reads this host's real
@@ -368,7 +368,7 @@ silently missed prints a flat curve that reads as a finding rather than
 as an absence of one. Each of those has happened here, and the third was
 found by writing this convention down --
 `bench_drift.py`'s subset override had reached nothing since the
-`chitragupta/dossier/` split, so its three dossier counts were three
+`chitragupta/core/draft/dossier/` split, so its three dossier counts were three
 measurements of the same whole set.
 
 Copy the shape, not the assertions: `repro_check.py`'s nine are about

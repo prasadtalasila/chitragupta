@@ -20,9 +20,9 @@ from chitragupta import programs
 from chitragupta._atomic_write import write_atomically
 from chitragupta.config_path import OutsideContentDir
 from chitragupta.core.figure._look import DPI, Look, _png_size, look
-from chitragupta.render_output._figure_anchor import pages
-from chitragupta.render_output._figures import _figure_refs, _resolve_sibling
-from chitragupta.render_output._paths import _output_dir
+from chitragupta.core.draft.render_output._figure_anchor import pages
+from chitragupta.core.draft.render_output._figures import _figure_refs, _resolve_sibling
+from chitragupta.core.draft.render_output._paths import _output_dir
 
 _INSTALL = "chitragupta install os-deps"
 NO_MARK = "no page PNG: the PDF does not mark where it printed"

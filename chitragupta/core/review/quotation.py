@@ -30,7 +30,7 @@ from chitragupta.core.draft import citation_gate, passages
 from chitragupta import config, evidence_appendix, ledger
 from chitragupta.core import review
 from chitragupta.core.review import _emit
-from chitragupta.dossier import DossierError, dossier_dir
+from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.review import _quotation_render
 from chitragupta.core.review._quotation_match import Checked, check_one
 from chitragupta.help_format import ClickParser

@@ -8,7 +8,7 @@ file makes a character no font in that chain has a build error that
 names the character, instead of a silent gap in the PDF:
 `\tracinglostchars=3`, plus a `glyph_not_found` callback whose message
 (`! Missing character: There is no X (U+XXXX) ...`) is the one line
-pandoc shows. `chitragupta/render_output/_cli.py` reads that message
+pandoc shows. `chitragupta/core/draft/render_output/_cli.py` reads that message
 for its `[unicode]` hint. A `tex` or `--fragment` output never gets this
 file: whoever compiles those chooses their own engine.
 
@@ -25,7 +25,7 @@ it by hand. `tests/test_unicode_sty.py` fails when the two disagree.
 
 **Who it is for, since #996.** chitragupta's own `pdf` renders run
 LuaLaTeX, which prints these characters from its font chain
-(`tests/test_render_output_fonts.py` renders all 1,873), so a pdf render
+(`tests/core/draft/test_render_output_fonts.py` renders all 1,873), so a pdf render
 no longer loads this file. It is kept because a `.tex` output or a
 `--fragment` is compiled later by someone else's document, and many
 university thesis templates are pdflatex. Since #1037 it is the opt-in
@@ -35,7 +35,7 @@ assembles a fragment, and a fragment that needs either file gets
 `\input` after `fontspec` and `unicode-math`.
 `chitragupta draft render` copies it beside such an output when the
 draft contains one of these characters
-(`chitragupta/render_output/_unicode.py`); the document that `\input`s a
+(`chitragupta/core/draft/render_output/_unicode.py`); the document that `\input`s a
 fragment loads it with `\usepackage{chitragupta-unicode}`. It costs
 nothing to keep: under LuaLaTeX or XeLaTeX it ends at its `\ifPDFTeX`
 guard.

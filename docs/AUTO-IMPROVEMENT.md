@@ -58,7 +58,7 @@ whatever it finds.
 
 - the eight aids' `.json` for this draft, each optional, and skipped
   with a note when absent;
-- `chitragupta.dossier.drift(dossier_dir)`, for missing citekeys;
+- `chitragupta.core.draft.dossier.drift(dossier_dir)`, for missing citekeys;
 - `recorded_but_uncited(draft)`, for the citekeys the dossier still
   records and the draft no longer cites, deliberately read without a
   `dossier stamp` baseline;

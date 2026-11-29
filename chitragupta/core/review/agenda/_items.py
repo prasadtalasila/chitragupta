@@ -5,8 +5,8 @@ The aid-reading extractors are `_items_findings.py`.
 
 from dataclasses import dataclass, field
 
-from chitragupta.dossier._drift import Drift
-from chitragupta.dossier._sections import Section
+from chitragupta.core.draft.dossier._drift import Drift
+from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review.agenda._identity import item_id
 from chitragupta.core.review.agenda._sources import RecordedSource
 

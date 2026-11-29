@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft import acronyms, citation_gate, style_elements
-from chitragupta.render_output._tables import line_of
+from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {"acronym-case": "chitragupta.AcronymCase"}
 

@@ -108,8 +108,19 @@ class _PythonPass:
             return
         groups = _split_from(node, self.plan.modules)
         if list(groups) != [node.module]:
+            end, suffix = self.comments(start, end)
             indent = "\n" + " " * node.col_offset
-            self.splice(start, end, indent.join(_from_lines(groups)), "import")
+            lines = [line + suffix for line in _from_lines(groups)]
+            self.splice(start, end, indent.join(lines), "import")
+
+    def comments(self, start, end):
+        found = re.findall(r"#[^\n]*", self.text[start:end])
+        trailing = re.match(r"[ \t]*(#[^\n]*)", self.text[end:])
+        if trailing:
+            found.append(trailing.group(1))
+            end += trailing.end()
+        unique = dict.fromkeys(comment.rstrip() for comment in found)
+        return end, "".join(f"  {comment}" for comment in unique)
 
     def string(self, node, quiet):
         start, end = self.source.span(node)
@@ -119,6 +130,8 @@ class _PythonPass:
             quiet = new is None
         if quiet:
             self.protected.append((start, end))
+        else:
+            self.protect_after_dash_m(node.value, start, end)
         if not new:
             return
         segment = self.text[start:end]
@@ -127,6 +140,19 @@ class _PythonPass:
             self.protected.append((start, end))
             return
         self.splice(start, end, segment.replace(node.value, new, 1), "string")
+
+    def protect_after_dash_m(self, value, start, end):
+        segment = self.text[start:end]
+        for match in DOTTED.finditer(value):
+            if not AFTER_DASH_M.search(value[max(0, match.start() - 8) : match.start()]):
+                continue
+            if segment.count(match.group(0)) != value.count(match.group(0)):
+                self.protected.append((start, end))
+                return
+            at = -1
+            for _ in range(value[: match.start()].count(match.group(0)) + 1):
+                at = segment.find(match.group(0), at + 1)
+            self.protected.append((start + at, start + at + len(match.group(0))))
 
     def decide(self, node):
         site = f"{self.path}:{node.lineno}"

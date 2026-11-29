@@ -36,8 +36,8 @@ from pathlib import Path
 from chitragupta import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
-from chitragupta.render_output._errors import MissingBinary, _require
-from chitragupta.render_output._figures import (
+from chitragupta.core.draft.render_output._errors import MissingBinary, _require
+from chitragupta.core.draft.render_output._figures import (
     _figure_refs,
     _require_tikz,
     _resolve_sibling,
@@ -127,7 +127,7 @@ __all__ = [
 def figures_in(draft_path: Path) -> list[Path]:
     """Every TikZ figure file `draft_path` references, as real paths.
 
-    Reuses `render_output/_figures.py`'s marker parsing and sibling-only
+    Reuses `core/draft/render_output/_figures.py`'s marker parsing and sibling-only
     resolution rather than a second parser. A dangling reference is
     dropped: `render_output` already warns about it.
     """

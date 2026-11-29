@@ -8,7 +8,7 @@ Parameterised by a `noun` and a `\\label{}` `prefix` (`tab`, `fig`, `eq`).
 
 import re
 
-from chitragupta.render_output._tables import line_of
+from chitragupta.core.draft.render_output._tables import line_of
 
 # A Markdown heading, to bound a section. Not `core/review/_blocks.HEADING`:
 # the review layer sits above this one (docs/ARCHITECTURE.md).

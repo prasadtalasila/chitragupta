@@ -15,7 +15,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta import _code_regions, dossier
+from chitragupta import _code_regions
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate
 
 # The genre-to-unit table, the whole per-genre policy. Keyed by `dossier
