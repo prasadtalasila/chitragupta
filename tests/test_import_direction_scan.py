@@ -13,14 +13,12 @@ LEGACY_CLI = frozenset(
     {
         "chitragupta/__main__.py",
         "chitragupta/command_help.py",
-        "chitragupta/cli/corpus/__init__.py",
         "chitragupta/core/draft/dossier/_cli.py",
         "chitragupta/draft.py",
         "chitragupta/core/draft/draft_diff/_cli.py",
         "chitragupta/core/corpus/enrich/__main__.py",
         "chitragupta/core/figure/__main__.py",
         "chitragupta/help_format.py",
-        "chitragupta/cli/corpus/ledger.py",
         "chitragupta/core/draft/registry/_cli.py",
         "chitragupta/core/draft/registry/_index_cli.py",
         "chitragupta/core/draft/render_output/_cli.py",
@@ -28,19 +26,20 @@ LEGACY_CLI = frozenset(
         "chitragupta/core/draft/retrieval_passages_cli.py",
         "chitragupta/core/review/__main__.py",
         "chitragupta/core/draft/spec/_cli.py",
-        "chitragupta/cli/corpus/sync.py",
         "chitragupta/core/draft/unit/_cli.py",
     }
 )
 
 SHIMS = frozenset(
     {
+        "chitragupta/corpus.py",
         "chitragupta/doctor.py",
         "chitragupta/enrich.py",
         "chitragupta/figure.py",
         "chitragupta/init.py",
         "chitragupta/install.py",
         "chitragupta/review.py",
+        "chitragupta/sync.py",
     }
 )
 
@@ -490,6 +489,8 @@ def test_the_scan_reaches_the_source_tree():
     assert "chitragupta/enrich.py" in scanned
     assert "chitragupta/doctor.py" in scanned
     assert "chitragupta/core/init.py" in scanned
+    assert "chitragupta/cli/corpus/ledger.py" in scanned
+    assert "chitragupta/corpus.py" in scanned
     assert "tests/core/corpus/test_ledger.py" in scanned
     assert "tests/cli/corpus/test_sync.py" in scanned
     assert "tests/core/review/test_review.py" in scanned
@@ -656,7 +657,7 @@ def test_clean_webapp_is_not_a_violation():
     assert violations(source, "chitragupta/webapp/app.py") == set()
 
 
-SHIM = "chitragupta/cli/corpus/__init__.py"
+SHIM = "chitragupta/corpus.py"
 
 
 @pytest.fixture

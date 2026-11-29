@@ -15,6 +15,7 @@ _INVOCATION = re.compile(
 
 _ALLOWED = {
     Path("chitragupta/cli/corpus/sync.py"),
+    Path("chitragupta/sync.py"),
     Path("tests/cli/corpus/test_corpus_entrypoint.py"),
     Path("tests/test_removed_command_scan.py"),
 }
@@ -103,7 +104,7 @@ class TestANestedWorktreeIsNotScanned:
         (nested / "docs" / "OLD.md").write_text(
             "run python -m chitragupta.sync nightly\n", encoding="utf-8"
         )
-        (nested / "chitragupta" / "cli" / "corpus" / "sync.py").write_text(
+        (nested / "chitragupta" / "sync.py").write_text(
             'subprocess.run([python, "-m", "chitragupta.sync"])\n', encoding="utf-8"
         )
 

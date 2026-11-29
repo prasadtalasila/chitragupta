@@ -265,7 +265,3 @@ def refuse_direct_invocation() -> int:
         file=sys.stderr,
     )
     return EXIT_COMMAND_REMOVED
-
-
-if __name__ == "__main__":
-    raise SystemExit(refuse_direct_invocation())

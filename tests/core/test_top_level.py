@@ -3,10 +3,19 @@ from tests.test_import_direction_scan import LEGACY_CLI, SHIMS
 
 PACKAGE = REPO_ROOT / "chitragupta"
 
-SHIM_FILES = {"review.py", "enrich.py", "figure.py", "doctor.py", "init.py", "install.py"}
-DISPATCHERS = {"corpus.py", "draft.py", "sync.py"}
+SHIM_FILES = {
+    "review.py",
+    "enrich.py",
+    "figure.py",
+    "doctor.py",
+    "init.py",
+    "install.py",
+    "corpus.py",
+    "sync.py",
+}
+DISPATCHERS = {"draft.py"}
 CLI_HELPERS = {"command_help.py", "help_format.py"}
-PARTS = {"core", "webapp"}
+PARTS = {"cli", "core", "webapp"}
 TOP_LEVEL = {"__init__.py", "__main__.py", *SHIM_FILES, *DISPATCHERS, *CLI_HELPERS, *PARTS}
 
 

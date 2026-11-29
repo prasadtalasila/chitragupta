@@ -17,10 +17,11 @@ and the topics found in them:
         resolve a phrase to a topic and walk its papers and neighbours.
 
 **One entry point, one level deep**, like `draft` and `review`
-(docs/ARCHITECTURE.md states the invariant). `ledger_cli.py` has no
-`__main__` block, so running it directly does nothing; `sync.py` instead
-refuses out loud (#153, `sync.refuse_direct_invocation`), because its old
-spelling plausibly runs unattended from a crontab.
+(docs/ARCHITECTURE.md states the invariant). `ledger.py` has no
+`__main__` block, so running it directly does nothing; the
+`chitragupta/sync.py` shim instead refuses out loud (#153,
+`sync.refuse_direct_invocation`), because its old spelling plausibly
+runs unattended from a crontab.
 
 **The verbs are imported lazily.** `sync` needs bibtexparser, while
 `ledger` must stay on the bare-`python` rung (docs/LADDERS.md); a
@@ -50,7 +51,7 @@ from chitragupta.core.progname import prog_for
 VERBS = {
     verb: (module, verbs("corpus")[verb])
     for verb, module in {
-        "sync": "chitragupta.sync",
+        "sync": "chitragupta.cli.corpus.sync",
         "ledger": "chitragupta.cli.corpus.ledger",
         "topics": "chitragupta.core.corpus.seed_topics",
         "discover": "chitragupta.core.corpus.discover",
@@ -78,7 +79,3 @@ def main(argv=None) -> int:
         parser.print_help()
         return 0
     return importlib.import_module(VERBS[args.verb][0]).main(args.rest)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

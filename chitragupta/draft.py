@@ -57,7 +57,7 @@ VERBS = {
 }
 
 
-# Not the module docstring (#152); see corpus.py's DESCRIPTION.
+# Not the module docstring (#152); see cli/corpus/__init__.py's DESCRIPTION.
 DESCRIPTION = "The drafting layer: work on one draft -- gate it, cite it, render it."
 
 

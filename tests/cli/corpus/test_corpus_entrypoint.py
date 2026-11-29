@@ -10,12 +10,12 @@ from tests.conftest import REPO_ROOT
 
 BACKING_MODULES = {
     "sync": "sync",
-    "ledger": "ledger_cli",
+    "ledger": "ledger",
     "topics": "seed_topics",
     "discover": "discover",
 }
 
-SILENT_NO_OP_MODULES = ["ledger_cli", "seed_topics"]
+SILENT_NO_OP_MODULES = ["ledger", "seed_topics"]
 
 LOCATED = {module.rsplit(".", 1)[-1]: module for module, _ in entrypoint.VERBS.values()}
 
@@ -92,7 +92,7 @@ class TestLedgerKeepsItsBarePythonTier:
         result = run_python(
             "-c",
             "import sys; from chitragupta import corpus; "
-            "print('chitragupta.sync' in sys.modules, "
+            "print('chitragupta.cli.corpus.sync' in sys.modules, "
             "'chitragupta.cli.corpus.ledger' in sys.modules)",
         )
         assert result.returncode == 0, result.stderr
@@ -107,7 +107,7 @@ class TestLedgerKeepsItsBarePythonTier:
             "    corpus.main(['ledger', '--help'])\n"
             "except SystemExit:\n"
             "    pass\n"
-            "print('bibtexparser' in sys.modules, 'chitragupta.sync' in sys.modules)\n",
+            "print('bibtexparser' in sys.modules, 'chitragupta.cli.corpus.sync' in sys.modules)\n",
         )
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip().endswith("False False")
