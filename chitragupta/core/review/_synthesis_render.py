@@ -1,5 +1,5 @@
-"""How a multi-source synthesis report reads: the Markdown document,
-the plain-text stdout form, and the same findings as a JSON payload.
+"""How a multi-source synthesis report reads: the Markdown document and
+the same findings as a JSON payload.
 
 Takes `findings()` as an argument, so `synthesis` imports this one-way.
 Two sentences of the report are load-bearing, not boilerplate: which unit
@@ -79,27 +79,6 @@ def render_markdown(report, command: str, found: list[dict]) -> str:
     lines += _how_to_read(report)
     lines += _summary(report)
     lines += _finding_lines(report, found)
-    return "\n".join(lines)
-
-
-def format_report(report, found: list[dict]) -> str:
-    """The same report as plain text, for stdout, which wants no syntax."""
-    lines = [
-        f"Multi-source synthesis for {report.draft}",
-        f"Unit: {report.kind} (from {report.source})",
-    ]
-    if report.single_source_pct is None:
-        lines.append(f"This draft cites nothing: {len(report.units)} {report.kind}s.")
-        return "\n".join(lines)
-    lines.append(
-        f"{report.single_source}/{len(report.citing)} citing {report.kind}s rest on "
-        f"one source ({report.single_source_pct:.0f}%); "
-        f"{report.declared} of those are declared."
-    )
-    for entry in found:
-        keys = ", ".join(entry["citekeys"])
-        note = " [declared]" if entry["declared"] else ""
-        lines.append(f"  - line {entry['line']}: {entry['kind']} -- {keys}{note}")
     return "\n".join(lines)
 
 

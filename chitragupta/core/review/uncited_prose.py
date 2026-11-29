@@ -19,18 +19,38 @@ Usage:
     python -m chitragupta.review uncited <draft.md> --genre survey --write
 """
 
-import argparse
 import hashlib
 import shlex
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
-from chitragupta.core import config
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.review import _claims, _uncited_render, _units
-from chitragupta.cli.help_format import ClickParser
+
+ORDINARY = "ordinary"
+
+
+class UncitedFinding(TypedDict):
+    id: str
+    line: int
+    sentence: str
+    block_cites: bool
+
+
+class UncitedReport(review.Envelope):
+    genre: str | None
+    genre_source: str
+    standing: str
+    sentences_total: int
+    uncited: int
+    bare: int
+    findings: list[UncitedFinding]
+
+
+class UncitedPayload(UncitedReport):
+    written: dict[str, str]
 
 
 @dataclass
@@ -71,14 +91,16 @@ def finding_id(sentence: str) -> str:
     return hashlib.sha256(sentence.encode()).hexdigest()[:12]
 
 
-def findings(report: Report) -> list[dict]:
+def findings(report: Report) -> list[UncitedFinding]:
     """One object per uncited sentence -- none when the genre treats
     uncited prose as ordinary -- bare blocks first, then by line.
     """
-    if report.standing == "ordinary":
+    if report.standing == ORDINARY:
         return []
     found = [
-        {"id": finding_id(s.text), "line": s.line, "sentence": s.text, "block_cites": s.block_cites}
+        UncitedFinding(
+            id=finding_id(s.text), line=s.line, sentence=s.text, block_cites=s.block_cites
+        )
         for s in report.uncited
     ]
     return sorted(found, key=lambda f: (f["block_cites"], f["line"]))
@@ -97,7 +119,7 @@ def _command(draft: Path, genre: str | None, as_json: bool, write: bool) -> str:
     return shlex.join(parts)
 
 
-def uncited_payload(report: Report, command: str) -> dict:
+def uncited_payload(report: Report, command: str) -> UncitedReport:
     """The findings as data: a serialisation, never a second computation."""
     payload = review.envelope(report.draft, "uncited", command)
     payload.update(
@@ -114,62 +136,26 @@ def uncited_payload(report: Report, command: str) -> dict:
     return payload
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
-    if parser is None:
-        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
-        parser = ClickParser(
-            description="Report which sentences of a draft carry no citation.",
-        )
-    parser.add_argument("draft", help="Path to the draft to check")
-    parser.add_argument(
-        "--genre",
-        choices=sorted(_units.UNCITED_PROSE),
-        help="Read the draft under this genre instead of the one "
-        "its dossier records. The genre decides whether "
-        "uncited prose raises findings at all; this is for a "
-        "draft with no dossier, or to read one strictly on "
-        "purpose.",
-    )
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of as text. "
-        "--write files it beside the report either way.",
-    )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    return run(build_parser().parse_args(argv))
-
-
-def run(args: argparse.Namespace) -> int:
-    """Dispatch already-parsed arguments (for __main__). Exits 0 whatever
-    it finds: a non-zero exit is how a gate speaks.
-    """
-    try:
-        draft_path = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-
-    report = build_report(draft_path, *resolve(draft_path, args.genre))
+# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+def build_uncited(
+    draft: Path,
+    *,
+    genre: str | None = None,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+    write: bool = False,
+) -> UncitedPayload:
+    draft_path = review.reviewable(draft)
+    report = build_report(draft_path, *resolve(draft_path, genre))
     found = findings(report)
-
-    return _emit.emit(
+    command = _command(draft_path, genre, record_json, write)
+    payload = uncited_payload(report, command)
+    written = review.show_then_file(
         draft_path,
         "uncited",
-        args,
-        text=lambda: _uncited_render.format_report(report, found),
-        command=lambda: _command(draft_path, args.genre, args.json, args.write),
-        payload=lambda command: uncited_payload(report, command),
-        markdown=lambda command: _uncited_render.render_markdown(report, command, found),
+        payload,
+        lambda: _uncited_render.render_markdown(report, command, found),
+        formats,
+        filing=write,
     )
+    return UncitedPayload(**payload, written=written)

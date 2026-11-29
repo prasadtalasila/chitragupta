@@ -4,7 +4,8 @@ import pytest
 
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
 from chitragupta.core.review import citation_provenance as cp
-from chitragupta.core import config
+from chitragupta.core import config, events, review
+from chitragupta.core.refusals import NotFound, OutsideProject
 from chitragupta.core.draft import passages
 from tests.conftest import add_item, plant_sidecar
 
@@ -530,101 +531,6 @@ class TestWriteReportAndCli:
         assert "pdf" not in written
         assert "pandoc failed" in capsys.readouterr().err
 
-    def test_cli_reports_missing_draft(self, isolated_config, capsys):
-        assert cp.main([str(config.CONTENT_DIR / "nope.md")]) == 1
-        assert "No such draft" in capsys.readouterr().err
-
-    def test_cli_writes_and_lists_outputs(self, isolated_config, capsys):
-        add_item("a_2024", parsed_text="hysteresis band\fpage two")
-        path = config.CONTENT_DIR / "d.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("The hysteresis band matters [@a_2024].\n")
-
-        assert cp.main([str(path), "--formats", "md"]) == 0
-        assert "d.provenance.md" in capsys.readouterr().out
-
-
-class TestJsonPayload:
-    def test_json_sibling_is_written_even_without_the_json_flag(self, isolated_config):
-        add_item("a_2024", parsed_text="hysteresis band\fpage two")
-        path = config.CONTENT_DIR / "d.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("The hysteresis band matters [@a_2024].\n")
-
-        assert cp.main([str(path), "--formats", "md"]) == 0
-        assert (config.REVIEW_DIR / "d.provenance.json").is_file()
-
-    def test_json_flag_prints_the_envelope(self, isolated_config, ledger_con, capsys):
-        path = config.CONTENT_DIR / "d.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("No citations here.\n")
-
-        assert cp.main([str(path), "--json", "--formats", "md"]) == 0
-        payload = json.loads(capsys.readouterr().out)
-
-        assert payload["aid"] == "provenance"
-        assert payload["draft"] == str(path)
-        assert "notice" in payload
-        assert payload["findings"] == []
-
-    def test_json_findings_match_the_markdown_report_one_for_one(self, isolated_config, capsys):
-        add_item("a_2024", parsed_text="alpha content")
-        add_item("b_2024", parsed_text="beta content")
-        path = config.CONTENT_DIR / "d.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("Alpha claim [@a_2024]. Beta claim [@b_2024].\n")
-        report = cp.build_report(path)
-
-        assert cp.main([str(path), "--json", "--formats", "md"]) == 0
-        payload = json.loads(capsys.readouterr().out)
-
-        assert [f["citekey"] for f in payload["findings"]] == [f.citekey for f in report.findings]
-        assert [f["line"] for f in payload["findings"]] == [f.line for f in report.findings]
-        assert [f["claim"] for f in payload["findings"]] == [f.claim for f in report.findings]
-
-    def test_finding_ids_are_stable_across_runs_and_distinct_from_each_other(
-        self, isolated_config, capsys
-    ):
-        add_item("a_2024", parsed_text="alpha content")
-        add_item("b_2024", parsed_text="beta content")
-        path = config.CONTENT_DIR / "d.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("Alpha claim [@a_2024]. Beta claim [@b_2024].\n")
-
-        cp.main([str(path), "--json", "--formats", "md"])
-        first_ids = [f["id"] for f in json.loads(capsys.readouterr().out)["findings"]]
-        cp.main([str(path), "--json", "--formats", "md"])
-        second_ids = [f["id"] for f in json.loads(capsys.readouterr().out)["findings"]]
-
-        assert first_ids == second_ids
-        assert len(set(first_ids)) == len(first_ids)
-
-    def test_two_runs_over_unchanged_input_write_byte_identical_json(self, isolated_config):
-        add_item("a_2024", parsed_text="hysteresis band\fpage two")
-        path = config.CONTENT_DIR / "d.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("The hysteresis band matters [@a_2024].\n")
-
-        cp.main([str(path), "--formats", "md"])
-        first = (config.REVIEW_DIR / "d.provenance.json").read_bytes()
-        cp.main([str(path), "--formats", "md"])
-        second = (config.REVIEW_DIR / "d.provenance.json").read_bytes()
-
-        assert first == second
-
-    def test_json_flag_moves_the_written_summary_to_stderr(self, isolated_config, capsys):
-        add_item("a_2024", parsed_text="hysteresis band\fpage two")
-        path = config.CONTENT_DIR / "d.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("The hysteresis band matters [@a_2024].\n")
-
-        cp.main([str(path), "--json", "--formats", "md"])
-        out, err = capsys.readouterr()
-
-        json.loads(out)
-        assert "provenance.md" in err
-        assert "provenance.json" in err
-
 
 class TestBands:
     @pytest.mark.parametrize(
@@ -767,3 +673,48 @@ class TestReportPathMirrorsTheDraft:
         written = cp.write_report(draft, ["md"])
 
         assert written["md"] == config.REVIEW_DIR / "loose.provenance.md"
+
+
+class TestBuildProvenance:
+    def _draft(self):
+        add_item("a_2024", parsed_text="hysteresis band\fpage two")
+        path = config.CONTENT_DIR / "d.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("The hysteresis band matters [@a_2024].\n")
+        return path
+
+    def test_a_missing_draft_is_not_found(self, isolated_config):
+        with pytest.raises(NotFound, match="No such draft"):
+            cp.build_provenance(config.CONTENT_DIR / "nope.md")
+
+    def test_a_draft_outside_content_is_refused(self, isolated_config, tmp_path):
+        outside = tmp_path / "outside.md"
+        outside.write_text("[@a_2024]\n")
+        with pytest.raises(OutsideProject, match="outside the content directory"):
+            cp.build_provenance(outside)
+
+    def test_it_files_both_and_returns_the_filed_json_then_what_was_written(self, isolated_config):
+        path = self._draft()
+        payload = cp.build_provenance(path, formats=["md"])
+        filed = review.report_path(path, "provenance", "json")
+        assert json.loads(filed.read_text(encoding="utf-8")) == {
+            key: value for key, value in payload.items() if key != "written"
+        }
+        assert list(payload)[-1] == "written"
+        assert payload["written"] == {
+            "md": str(review.report_path(path, "provenance")),
+            "json": str(filed),
+        }
+
+    def test_the_command_records_json(self, isolated_config):
+        payload = cp.build_provenance(self._draft(), formats=["md"], record_json=True)
+        assert payload["command"].endswith(" --json")
+
+    def test_the_report_is_shown_once_it_is_filed(self, isolated_config):
+        path = self._draft()
+        seen = []
+        with events.sink(
+            lambda e: seen.append((e["kind"], review.report_path(path, "provenance").exists()))
+        ):
+            cp.build_provenance(path, formats=["md"])
+        assert seen == [(review.REPORT_READY, True)]
