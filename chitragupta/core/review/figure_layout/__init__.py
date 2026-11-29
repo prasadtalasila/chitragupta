@@ -193,7 +193,6 @@ def _command(draft_path: Path, as_json: bool, write: bool) -> str:
     return shlex.join(parts)
 
 
-# **Returns whatever it finds**: `citation_gate.py` is the only gate.
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
 def build_figure(
     draft: Path,

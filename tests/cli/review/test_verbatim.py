@@ -967,14 +967,15 @@ class TestRecheck:
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", self.SOURCE)
         add_parsed_item(ledger_con, tmp_path, "other_2024", self.OTHER)
         draft = content_draft(config, "draft.md")
-        draft.write_text(f"First: {self.SOURCE}.\n\nSecond: {self.OTHER}.\n")
+        draft.write_text(f"First: {self.SOURCE}.\n\nSecond: {self.OTHER}.\n", encoding="utf-8")
         return draft
 
     def _baseline(self, draft, tmp_path):
         payload = vc.build_verbatim_scan(draft, record_json=True)
         path = tmp_path / "baseline.json"
         path.write_text(
-            json.dumps({k: v for k, v in payload.items() if k not in UNPRINTED}, indent=2)
+            json.dumps({k: v for k, v in payload.items() if k not in UNPRINTED}, indent=2),
+            encoding="utf-8",
         )
         return path
 
@@ -1123,7 +1124,10 @@ class TestTheTextPath:
             ledger_con, tmp_path, "uncited_2024", "alpha beta gamma delta epsilon zeta eta theta"
         )
         draft = content_draft(config, "draft.md")
-        draft.write_text("Prose citing nobody: alpha beta gamma delta epsilon zeta eta theta.\n")
+        draft.write_text(
+            "Prose citing nobody: alpha beta gamma delta epsilon zeta eta theta.\n",
+            encoding="utf-8",
+        )
         cmd_scan(draft)
         out = capsys.readouterr().out
         assert "uncited_2024" in out
@@ -1131,7 +1135,7 @@ class TestTheTextPath:
 
     def test_the_allowlist_name_is_kept_off_the_json(self, isolated_config, capsys):
         draft = content_draft(config, "draft.md")
-        draft.write_text("Nothing to see here at all.\n")
+        draft.write_text("Nothing to see here at all.\n", encoding="utf-8")
         cmd_scan(draft, write=True, formats=("md",), as_json=True)
         captured = capsys.readouterr()
         filed = review.report_path(draft, "verbatim", "json").read_text(encoding="utf-8")
@@ -1145,7 +1149,10 @@ class TestRenderText:
             ledger_con, tmp_path, "uncited_2024", "alpha beta gamma delta epsilon zeta eta theta"
         )
         draft = content_draft(config, "draft.md")
-        draft.write_text("As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta.\n")
+        draft.write_text(
+            "As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta.\n",
+            encoding="utf-8",
+        )
         return draft
 
     def test_scan_renders_from_its_payload(self, ledger_con, tmp_path, monkeypatch):
@@ -1179,7 +1186,9 @@ class TestRenderText:
     def test_overlap_renders_from_its_payload(self, ledger_con, tmp_path, monkeypatch):
         add_parsed_item(ledger_con, tmp_path, "smith_2024", "Intro. brown fox jumps over. More.")
         draft = content_draft(config, "draft.md")
-        draft.write_text("As shown [@smith_2024], brown fox jumps over the rest.\n")
+        draft.write_text(
+            "As shown [@smith_2024], brown fox jumps over the rest.\n", encoding="utf-8"
+        )
         payload = vc.build_verbatim_overlap(draft, "smith_2024", 4)
         assert payload["runs"]
         assert_renders_from_its_payload(
@@ -1188,7 +1197,7 @@ class TestRenderText:
 
     def test_overlap_without_a_source_renders_too(self, isolated_config, tmp_path, monkeypatch):
         draft = content_draft(config, "draft.md")
-        draft.write_text("Some claim citing smith_2024.\n")
+        draft.write_text("Some claim citing smith_2024.\n", encoding="utf-8")
         payload = vc.build_verbatim_overlap(draft, "smith_2024")
         assert payload["source_found"] is False
         assert_renders_from_its_payload(
@@ -1196,10 +1205,14 @@ class TestRenderText:
         )
 
     def test_locate_renders_from_its_payload(self, fixture_repo, tmp_path, monkeypatch):
-        config.BIB_FILE_PATH.write_text("@article{smith_2024,\n  title = {T},\n}\n")
+        config.BIB_FILE_PATH.write_text(
+            "@article{smith_2024,\n  title = {T},\n}\n", encoding="utf-8"
+        )
         parsed_dir = fixture_repo / "content" / "parsed"
         parsed_dir.mkdir(parents=True)
-        (parsed_dir / "smith_2024.txt").write_text("nothing relevant\fdigital twin platform")
+        (parsed_dir / "smith_2024.txt").write_text(
+            "nothing relevant\fdigital twin platform", encoding="utf-8"
+        )
         payload = vc.build_verbatim_locate("smith_2024", ["digital twin"])
         assert payload["pages"] == 2
         assert_renders_from_its_payload(

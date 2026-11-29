@@ -149,6 +149,8 @@ def main(argv: list[str] | None = None) -> int:
     return run(parser.parse_args(sys.argv[1:] if argv is None else argv))
 
 
+# Catches `UsageRefused` alone: `cli/_run.run` would also catch `NoLedger`,
+# which the dispatcher prints with its own `[error]` prefix.
 def _show(
     build: Callable[[], Mapping[str, Any]], render: Callable[[Any], str], as_json: bool
 ) -> int:

@@ -107,8 +107,6 @@ def scan_payload(
     return payload
 
 
-# The payload is built on every path, the plain one included: it costs a
-# `review.version()` read and `corpus_key()`, a few milliseconds.
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
 def build_verbatim_scan(
     draft: Path,
