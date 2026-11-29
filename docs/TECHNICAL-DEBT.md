@@ -144,11 +144,11 @@ deletes its entry, in the PR that pays it.
   introduced by `at`, and the label brace. They return different
   tuples. A spelling one learns, the other misses, which is the shape
   of #1162. *Refactor:* one scanner returning `(options, name, label, end)`.
-- **R11.** **Three ways to read the version.** `chitragupta/__main__.py:85` and
+- **R11.** **Three ways to read the version.** `core/version.py:11` and
   `core/install.py:113` ask the installed metadata, while `core/review/__init__.py:56`
   reads `pyproject.toml`. Under an editable install of another checkout,
   `--version` and the report headers name different versions.
-  *Refactor:* one `chitragupta.version()`.
+  *Refactor:* one reader, in `core/version.py`.
 - **R12.** **Two subprocess wrappers in `scripts/`:**
   `check_version_bump.py:168` (`_git`) and `merge_pr.py:197` (`_gh`); a
   third, `relock.py`'s `_run`, went with that script in the move to uv.

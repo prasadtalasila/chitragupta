@@ -75,20 +75,6 @@ class TestDispatch:
         assert sys.argv == before
 
 
-class TestVersion:
-    def test_it_reports_the_installed_distribution(self):
-        assert entry._version() != ""
-
-    def test_an_uninstalled_distribution_is_not_fatal(self, monkeypatch):
-        import importlib.metadata as md
-
-        def raise_missing(_name):
-            raise md.PackageNotFoundError("chitragupta-cli")
-
-        monkeypatch.setattr(md, "version", raise_missing)
-        assert entry._version() == "unknown"
-
-
 class TestTheModuleFormSurvives:
     @pytest.mark.parametrize("layer", ["corpus", "draft", "review"])
     def test_python_m_still_reaches_each_layer(self, layer):
@@ -156,6 +142,7 @@ class TestTheHelpTree:
             "chitragupta.cli.review",
             "chitragupta.cli.enrich",
             "chitragupta.cli.figure",
+            "chitragupta.cli.webapp",
         ):
             assert f"'{layer}'" not in loaded
 

@@ -139,9 +139,10 @@ if it is a command's front end.
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser from `core/review/` off one parser |
 | `cli/enrich.py` | the enrichment layer's parser, which runs the stages in `core/corpus/enrich/` |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
+| `cli/webapp.py` | the `webapp` command's parser, which imports `webapp/` only once it has parsed |
 | `core/corpus/`, `core/draft/`, `core/review/`, `core/figure/` | each layer's code; enrichment is `core/corpus/enrich/` |
-| `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, and `init`, `doctor` and `install` |
-| `webapp/` | the loopback-only webapp |
+| `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, the installed version (`version.py`), and `init`, `doctor` and `install` |
+| `webapp/` | the loopback-only webapp: `serve.py` refuses or starts the server, the rest is the server and its app |
 
 `__main__.py` and the two help modules are the rest of the
 command-line layer that #1279 moves into `cli/`, with the parsers that

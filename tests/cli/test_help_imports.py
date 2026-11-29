@@ -18,6 +18,7 @@ LOADED_BY_HELP = {
     "chitragupta.help_format",
     "chitragupta.core",
     "chitragupta.core.progname",
+    "chitragupta.core.version",
 }
 
 

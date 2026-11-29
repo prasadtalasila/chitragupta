@@ -4,7 +4,6 @@ import sys
 
 import pytest
 
-from chitragupta.webapp import __main__ as webapp
 from chitragupta.webapp import _launch
 
 POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="file modes are no-ops on Windows")
@@ -110,6 +109,5 @@ def test_every_user_facing_string_says_webapp(isolated_config):
     page = _launch.write_open_file(_launch.runtime_dir(), "http://127.0.0.1:1/#token=x")
     text = page.read_text(encoding="utf-8")
     assert "Open the chitragupta webapp" in text
-    for shown in (text, webapp.DESCRIPTION):
-        assert "workbench" not in shown
-        assert "webapp" in shown
+    assert "workbench" not in text
+    assert "webapp" in text

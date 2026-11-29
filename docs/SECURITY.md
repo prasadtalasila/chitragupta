@@ -309,10 +309,10 @@ submit a form. The single-file `--html` page carries no policy: its
 script is inline by design, so `script-src 'self'` would block the page
 itself.
 
-### Local web workbench
+### Local webapp
 
-`chitragupta webapp` (#1262, from the optional `webapp` extra) serves a
-browser workbench that will later run the project's coding agent
+`chitragupta webapp` (#1262, from the optional `webapp` extra) serves the
+webapp, which will later run the project's coding agent
 (WA-1, #1261). Anyone who can send it an authenticated request could prompt
 that agent, so the server is built to be reachable only from the
 author's own browser, on the author's own machine, with a secret it
@@ -520,7 +520,7 @@ references, and final rendered output before publication. The review
 commands are evidence for a human decision and deliberately do not block
 a draft.
 
-### The web workbench's remaining exposure
+### The webapp's remaining exposure
 
 The controls above stop other machines, other web pages and other users
 who cannot read your files. They do not stop:
