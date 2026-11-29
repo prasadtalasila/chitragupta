@@ -69,8 +69,11 @@ def main(argv=None) -> int:
         return 0
     # Every verb reads through `ledger.read_connection` (#843), which
     # refuses rather than creates; said as an `[error]` line, not a traceback.
-    try:
-        return VERBS[args.verb][0].main(args.rest)
-    except ledger.NoLedger as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
+    from chitragupta.cli._run import notices
+
+    with notices():
+        try:
+            return VERBS[args.verb][0].main(args.rest)
+        except ledger.NoLedger as exc:
+            print(f"[error] {exc}", file=sys.stderr)
+            return 1

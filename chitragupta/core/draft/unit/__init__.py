@@ -17,12 +17,13 @@ from typing import Any
 from chitragupta.core import config
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._align import chapters, section_described
+from chitragupta.core.refusals import Conflict
 
 # Records live beside the outline they are accepted against.
 UNITS_DIRNAME = "units"
 
 
-class UnitError(Exception):
+class UnitError(Conflict):
     """A book with no readable outline, or a unit that outline does not hold."""
 
 

@@ -17,6 +17,7 @@ from typing import Any
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.ledger_citable import PARSED
+from chitragupta.core.refusals import Refusal
 
 # One constant per dossier filename: a filename spelled at every use
 # site is a rename that misses one.
@@ -84,7 +85,7 @@ FILES: dict[str, str] = {
 }
 
 
-class DossierError(Exception):
+class DossierError(Refusal):
     """A path that isn't a draft, or an archive that isn't safe to unpack."""
 
 

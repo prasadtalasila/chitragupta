@@ -18,6 +18,7 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import Refusal
 from chitragupta.cli.help_format import ClickParser
 
 DESCRIPTION = "Show which corpus papers each hand-authored seed topic matched."
@@ -28,7 +29,7 @@ DESCRIPTION = "Show which corpus papers each hand-authored seed topic matched."
 TOPICS_KEY = "topics"
 
 
-class SeedTopicsError(RuntimeError):
+class SeedTopicsError(Refusal, RuntimeError):
     """`content/seed_topics.toml` exists but cannot be read as a seed list.
 
     Raised, not skipped: falling back to "no seeds" would produce a

@@ -209,6 +209,13 @@ console scripts and `python -m chitragupta`, and one per public
 `cli/`, never in a shim or in `core/`; the verbs whose parser still
 sits in `core/` wait for #1280.
 
+A core function never prints, exits or writes a standard stream. It
+raises a `Refusal` (`core/refusals.py`) when it cannot do its work,
+emits an event (`core/events.py`) for a note or a progress line, and
+returns its result; `cli/_run.py` prints all three and exits. The
+ratchet's rules hold the old code that still prints, and #1280 splits
+it command by command.
+
 ## 📂 The committed sample project is pipeline output, not prose
 
 `docs/examples/sample-project/` is the worked example the user documentation

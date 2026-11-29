@@ -6,13 +6,14 @@ importing the package root, which imports everything else.
 
 from chitragupta.core import config
 from chitragupta.core import programs
+from chitragupta.core.refusals import Refusal, ToolMissing
 
 
-class MissingBinary(RuntimeError):
+class MissingBinary(ToolMissing, RuntimeError):
     pass
 
 
-class ConversionError(RuntimeError):
+class ConversionError(Refusal, RuntimeError):
     """`_pandoc.markdown_to_latex` could not return one LaTeX text per input (#1138)."""
 
 

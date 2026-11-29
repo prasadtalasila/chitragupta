@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core.refusals import WriterBusy
 
 
 # Past this a run is probably wedged. Generous, as a first full parse is
@@ -31,7 +32,7 @@ from chitragupta.core import config
 _STUCK_AFTER_SECONDS = 6 * 60 * 60
 
 
-class AlreadyRunning(RuntimeError):
+class AlreadyRunning(WriterBusy, RuntimeError):
     """Another sync or enrichment run holds the lock."""
 
 

@@ -11,9 +11,10 @@ hit a partially initialised `config`.
 import os
 import sys
 from pathlib import Path
+from chitragupta.core.refusals import OutsideProject
 
 
-class OutsideContentDir(RuntimeError):
+class OutsideContentDir(OutsideProject, RuntimeError):
     """A path a tool was asked to read or write lies outside CONTENT_DIR.
 
     Raised, not worked around: `content/` being the whole record of the

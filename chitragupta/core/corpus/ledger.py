@@ -14,6 +14,7 @@ from contextlib import contextmanager
 
 from chitragupta.core import config
 from chitragupta.core import ledger_paths, ledger_tables
+from chitragupta.core.refusals import Conflict
 
 # Re-exported so `ledger.upsert_reference(...)` call sites keep working (#441).
 from chitragupta.core.corpus.ledger_upsert import upsert_reference  # noqa: F401  # pylint: disable=unused-import
@@ -245,7 +246,7 @@ def find_stale(con: sqlite3.Connection, seen_citekeys: set[str]) -> list[tuple[s
     return [(citekey, parsed_path) for citekey, parsed_path in rows if citekey not in seen_citekeys]
 
 
-class PruneRefused(RuntimeError):
+class PruneRefused(Conflict, RuntimeError):
     """The bib file yielded 0 references against a non-empty ledger. A
     distinct type so sync.py can catch it without swallowing other
     RuntimeErrors."""

@@ -10,9 +10,10 @@ import sqlite3
 from chitragupta.core import config
 from chitragupta.core import reference_entries
 from chitragupta.core.corpus import ledger
+from chitragupta.core.refusals import NotFound
 
 
-class MissingArtefact(ValueError):
+class MissingArtefact(NotFound, ValueError):
     """An artefact the reader needs has not been produced yet. The
     message names the command that produces it, not just what is absent."""
 

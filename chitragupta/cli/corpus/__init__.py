@@ -78,4 +78,7 @@ def main(argv=None) -> int:
     if args.verb is None:
         parser.print_help()
         return 0
-    return importlib.import_module(VERBS[args.verb][0]).main(args.rest)
+    from chitragupta.cli._run import notices
+
+    with notices():
+        return importlib.import_module(VERBS[args.verb][0]).main(args.rest)

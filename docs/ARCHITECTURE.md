@@ -142,8 +142,10 @@ if it is a command's front end.
 | `cli/enrich.py` | the enrichment layer's parser, which runs the stages in `core/corpus/enrich/` |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
 | `cli/webapp.py` | the `webapp` command's parser, which imports `webapp/` only once it has parsed |
+| `cli/_run.py` | the end every split command's `main` shares: call the builder, print its text or JSON, print a refusal, exit with the verdict; and the sink that prints the core's notices |
 | `core/corpus/`, `core/draft/`, `core/review/`, `core/figure/` | each layer's code; enrichment is `core/corpus/enrich/` |
 | `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, the installed version (`version.py`), and `init`, `doctor` and `install` |
+| `core/refusals.py`, `core/events.py`, `core/verdicts.py` | how a command's core reports without `print` or `sys.exit`: a refusal is a raised `Refusal`, carrying its exit code and HTTP status; a note or progress line is an event emitted to the sink the caller installed; a verdict is a value the payload holds, turned into the exit code by `verdicts.exit_code` |
 | `webapp/` | the loopback-only webapp: `serve.py` refuses or starts the server, the rest is the server and its app |
 
 Every argparse front end that is a module of its own is in `cli/`. The
@@ -151,6 +153,13 @@ parsers of the verbs that have none yet (`corpus topics` and `discover`;
 `draft gate`, `references`, `evidence`, `style`, `tldr` and `figures`;
 the eleven review aids; `init`, `doctor` and `install`) still sit beside
 their code in `core/` until #1280 separates them.
+
+Issue #1280 separates each command's core from its printing: a
+`build_<verb>` in the core returns a payload, and its `cli/` module
+prints it through `cli/_run.py`. Every `cli/` entry point (`cli/main.py`,
+the four layer dispatchers, `enrich`, `figure` and `webapp`) already
+runs the command inside the sink, so a note the core emits reaches the
+terminal on the stream it used before.
 
 ## 📚 Layer 1: the corpus layer
 

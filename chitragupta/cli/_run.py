@@ -1,0 +1,70 @@
+"""The shared end of a split command's `main`: build, print, exit.
+
+Prints what the builder returned and nothing it did not: the payload's
+final shape is the builder's (#1275 attaches the envelope there).
+"""
+
+import json
+import sys
+from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager
+from functools import partial
+from typing import Any, TextIO
+
+from chitragupta.core import events
+from chitragupta.core.refusals import Refusal
+from chitragupta.core.verdicts import exit_code
+
+Style = tuple[str, str]
+DEFAULT_STYLE: Style = ("", "stderr")
+
+
+def _stream(name: str) -> TextIO:
+    # Looked up per call, not bound at import: tests and redirects swap them.
+    return sys.stdout if name == "stdout" else sys.stderr
+
+
+def render_event(event: events.Event, *, as_json: bool = False) -> None:
+    """A notice's text on the stream it used before the split; stdout is
+    the JSON document's alone under `--json`."""
+    if event.get("kind") != "notice":
+        raise ValueError(f"no renderer for event kind {event.get('kind')!r}")
+    stream = sys.stderr if as_json or event["channel"] == "note" else sys.stdout
+    stream.write(f"{event['text']}\n")
+    stream.flush()
+
+
+def notices(*, as_json: bool = False) -> AbstractContextManager[None]:
+    return events.sink(partial(render_event, as_json=as_json))
+
+
+def refusal_style(exc: Refusal, table: Mapping[type, Style]) -> Style:
+    return next((table[cls] for cls in type(exc).__mro__ if cls in table), DEFAULT_STYLE)
+
+
+def print_refusal(exc: Refusal, table: Mapping[type, Style]) -> int:
+    prefix, stream = refusal_style(exc, table)
+    print(f"{prefix}{exc}", file=_stream(stream))
+    return exc.exit_code
+
+
+def run(
+    verb: str,
+    build: Callable[[], Mapping[str, Any]],
+    render_text: Callable[[Any], str],
+    *,
+    as_json: bool = False,
+    refusals: Mapping[type, Style] | None = None,
+    json_options: Mapping[str, Any] | None = None,
+) -> int:
+    """`verb` is the help-tree path `core/verdicts.py` keys its table by."""
+    with notices(as_json=as_json):
+        try:
+            payload = build()
+        except Refusal as exc:
+            return print_refusal(exc, refusals or {})
+    if as_json:
+        print(json.dumps(payload, indent=2, **(json_options or {})))
+    else:
+        sys.stdout.write(render_text(payload))
+    return exit_code(verb, payload)

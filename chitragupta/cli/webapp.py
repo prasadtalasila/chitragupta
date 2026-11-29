@@ -43,4 +43,7 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
     from chitragupta.webapp import serve
 
-    return serve.serve(port=args.port, open_browser=not args.no_browser)
+    from chitragupta.cli._run import notices
+
+    with notices():
+        return serve.serve(port=args.port, open_browser=not args.no_browser)

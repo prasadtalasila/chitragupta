@@ -19,6 +19,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import OutsideProject
 from chitragupta.cli.help_format import ClickParser
 
 # Names the stage: a full `python -m chitragupta.enrich` is a much longer
@@ -30,7 +31,7 @@ _NOT_ENRICHED = (
 )
 
 
-class FigureIndexError(ValueError):
+class FigureIndexError(OutsideProject, ValueError):
     """A figure index names an image outside `content/docling/`.
 
     Raised, not skipped or rewritten (issue 875): a tampered index once

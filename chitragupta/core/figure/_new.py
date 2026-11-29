@@ -14,6 +14,7 @@ from chitragupta.core import config
 from chitragupta.core.figure._block import House
 from chitragupta.core.figure._layout import declared_layout
 from chitragupta.core.figure._sync import Outcome, sync_file
+from chitragupta.core.refusals import Refusal
 
 SCAFFOLD_DIR: Path = config.shipped("assets", "tikz")
 
@@ -22,8 +23,10 @@ SCAFFOLD_DIR: Path = config.shipped("assets", "tikz")
 _NAME_RE = re.compile(r"[\w-]+")
 
 
-class Refused(ValueError):
+class Refused(Refusal, ValueError):
     """A usage error: nothing was written, and the message says why."""
+
+    exit_code = 2
 
 
 @dataclass(frozen=True)

@@ -520,6 +520,14 @@ The detectors that extend the enforced half, each at a binary bar.
    `tests/feature-parity/` once they exist. It fails when:
    - a core module imports `argparse`, the CLI or a web dependency, or
      calls `print` or `sys.exit`;
+   - a core module writes to a standard stream other than through
+     `print`'s `file=`, which the `print` rule already counts: it names
+     `sys.stdout`, `sys.stderr` or their `__stdout__`/`__stderr__`
+     (calls `.write` or `.flush` on one, passes one as a stream, hands
+     one to a `logging.StreamHandler`, or assigns them), imports one
+     from `sys`, or uses `contextlib.redirect_stdout` or
+     `redirect_stderr`. A core function emits an event
+     (`core/events.py`) instead, and `cli/` prints it;
    - a CLI module imports `fastapi`, `starlette` or `uvicorn`, or imports
      `chitragupta.webapp` outside a function body;
    - a webapp module imports the CLI;
@@ -549,6 +557,10 @@ The detectors that extend the enforced half, each at a binary bar.
    and no module under `cli/` has a `__main__` block.
    `tests/cli/test_command_order.py` pins the order `--help` lists the
    top-level commands and each layer's verbs in.
+   `tests/cli/test_census.py` walks the parsers to every command and
+   mode (68 leaves) and fails on one that is neither split into a core
+   builder and a `cli/` renderer nor listed in its `NOT_YET_SPLIT`, a set
+   that, like the allowlist, only shrinks.
 
    `tests/core/test_top_level.py` holds the other end: the top level of
    `chitragupta/` is `__init__.py`, `__main__.py`, the nine shims,

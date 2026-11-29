@@ -1,0 +1,1567 @@
+# PL-4: separate each command's core from argparse and `print` (#1280)
+
+Status: **in progress.** Written 2026-11-29 on `origin/main` at
+0f988008b (#1300, #1279's S2). Its open questions were decided, and its
+claims checked against e0ea3fc25 (#1307, #1279's S6), on 2026-11-29
+before S0: section F, and "Corrections after #1279" below. Epic #1278,
+step 4 of 5: after #1279, and the step that closes the epic.
+
+**Written for** whoever implements #1280, one PR at a time, and for the
+owner reviewing those PRs. It says what every command's core function
+takes and returns, what each of the 74 printing modules becomes, how a
+refusal, a verdict and a progress line each leave the core, in which
+order the PRs land, and how each PR proves that no output changed.
+
+**Assumed:** the ten decisions below; `plans/1281-core-move.md` and
+`plans/1279-cli.md`, whose Outcomes and lessons this plan builds on;
+the layout #1279 **ends** with (its section A table and Outcome: S3 to
+S6 not yet merged when this was written); #1274's owner comment
+("Proposed file layout"); the ratchet in
+`tests/test_import_direction_scan.py`.
+
+**Not covered here:** the shared envelope fields (`verb`, `command`,
+`version` on every payload), `--json` on the 43 commands that lack it,
+JSON Lines for `corpus sync` and `enrich` (all #1275); generating JSON
+Schema and TypeScript from the payloads (#1276); fixing the thread-safety
+findings in B10 (#1269 decides how in-process calls run); `frontend/`.
+
+## Intent
+
+Every command and mode in `command_help.HELP` gets a core function that
+takes typed arguments and returns a payload declared as a `TypedDict`,
+never prints, never exits and never touches argparse. Each
+`cli/<layer>/<verb>.py` parses, calls it, prints `render_text(payload)`
+(or the JSON it already prints) and exits. A refusal is an exception
+raised in the core; a verdict is a value in the payload. Text output is
+byte-identical throughout; the JSON of the 24 `--json` commands keeps
+every field and may only gain some. When the last PR lands, every
+ratchet allowlist is empty and the epic closes.
+
+## Decisions this plan builds on
+
+Made by the owner and not reopened here:
+
+1. One core function `build_<verb>(...)` per command: typed arguments
+   in, result out, no `print`, `sys.exit` or `argparse`. The
+   `cli/<layer>/<verb>.py` module keeps `build_parser()` and `main()`.
+2. The payload is a `typing.TypedDict` beside its builder; standard
+   library only in the core.
+3. For the 24 `--json` commands the payload **is** today's JSON
+   document. Where the text shows something the JSON lacks, the JSON
+   gains a field. The text stays byte-identical.
+4. A refusal is a typed exception; `cli/` maps it to today's exit code
+   and the webapp to an HTTP status, from one definition. A verdict is
+   returned, and one core function `exit_code(payload)` gives the code.
+5. Progress leaves the core as events through an `on_event` callback
+   (`corpus sync`, `enrich`); `cli/` renders each to today's line.
+6. The worklist is all 74 printing modules; the plan classifies each.
+7. Tests split alongside, into `tests/core/<layer>/` and
+   `tests/cli/<layer>/`, assertions unchanged; the 29 "tests/core
+   imports cli" entries leave as their subjects split.
+8. The envelope, new `--json` flags and JSON Lines are #1275's.
+9. At the end: every allowlist and `SHIM_TARGETS` empty, the lazy
+   `main` re-exports gone, no `core/` module imports `argparse`, calls
+   `print` or `sys.exit`, coverage 100% line and branch on Linux and
+   Windows.
+10. Every PR carries a PATCH bump, J included, and the closing PR,
+    S14, carries the series' one MINOR bump and is followed by a
+    release (owner, 2026-11-29; section D).
+
+## How this was measured
+
+**Verified by running a script** (on 0f988008b, from the worktree with
+`PYTHONPATH=.`, scripts kept in an untracked folder, not committed):
+
+- **The help tree's leaves.** Patching `ArgumentParser.print_help`,
+  calling `chitragupta.__main__.main([*path, "--help"])` for every path
+  in `HELP`, and walking each caught parser's subparsers: **68 leaves**,
+  67 commands and modes plus `webapp`, matching #1275's census of 67;
+  **24 accept `--json`**. `draft gate` is hand-rolled and has no parser.
+- **The allowlists today:** "core calls print" 74, "core imports
+  argparse" 29 (every one of them also prints), "core imports the cli
+  layer" 28, "webapp imports the cli layer" 2, "tests/core imports cli"
+  29; `LEGACY_CLI` 6, `SHIMS` 9, `SHIM_TARGETS` 3. At #1279's end
+  (e0ea3fc25): the four rules at 74, 29, 28 and 29, "webapp imports the
+  cli layer" gone (S5), `LEGACY_CLI` gone (S6), `SHIMS` 10 with the
+  `__main__.py` shim, `SHIM_TARGETS` 3.
+- **Every `print` and `logging_setup.say` call** in `core/` and `cli/`,
+  with its function, stream and `end=` (630 lines of output): the
+  source of section A's "text is made of" column and the
+  classification in A3.
+- **Every non-zero `return <code>`** in command code with its enclosing
+  `except` clause or `if` test: 125 sites, the refusal inventory in B2.
+- **Module-level state in `core/`**: `global` writes,
+  `functools.cache`/`lru_cache`, module-level containers, reads of
+  `sys.argv`, `sys.stdout`, `sys.stdin` and `os.environ`, `signal`
+  calls: section B10.
+- **The 29 "tests/core imports cli" files**: the CLI names each
+  imports. **Calls to a core package's lazy `main`** in `tests/core/`:
+  25 files, 18 of them not on the allowlist (224 call sites by regex).
+  **67 `tests/core/` files call some `.main(`**: the test-split
+  surface.
+- The five kept-old-bytes strings and the LaTeX header comments, and the
+  four committed sample provenance reports that carry one of them.
+
+**Inferred, not run:** the payload contents in A1 for modules read only
+through their `print` calls (marked "confirm" where the slice must
+check); per-PR file counts; that `render_text` for every review aid can
+be fed from its payload without reading the result object (true for the
+three read in full: agenda, provenance, digest).
+
+### Corrections after #1279
+
+Issue #1279 finished after this plan was written. Checked against
+e0ea3fc25 on 2026-11-29, before S0, each corrected where it stands:
+
+- **No `main` in `core/` can install the sink.** `doctor`, `init` and
+  `install` keep their `main` in `core/` until S13, and a core module
+  may not import `cli/_run.py`. `chitragupta doctor` (and `init`,
+  `install`) gets the sink from `cli/main.py`; `python -m
+  chitragupta.doctor` (and the other two) runs with none until S13
+  points their shims at `cli/` (B4, S0's row in D).
+- **`prog_for_command`** (#1279 S5, `core/progname.py`) reads
+  `sys.argv[0]` as `prog_for` does; B9 and B10 name both.
+- **`EXIT_COMMAND_REMOVED`** is `cli/corpus/sync.py`'s, not a core
+  `sync` module's (B2).
+- **The harness** grew past `s1/` and `s2/`: #1279's last slices left it
+  in the scratchpad's `c3/`, `c5/` and `c6/`, and the invocation set is
+  380, not 235 (C).
+- **The standard-stream rule's offenders** are eight, measured in S0,
+  not `_annotate.py` alone (S0's row in D).
+
+## A. The inventory
+
+### A1. Commands
+
+"Logic" is where the command's code sits at the end of #1279. "One
+value" means text and JSON are already rendered from one object;
+"side by side" means two computations. Exit codes: **R** a refusal,
+**V** a verdict, with what produces it.
+
+| # | Command | Logic (end of #1279) | `--json` | Text is made of | Exit codes | Text and JSON | Payload must hold |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `corpus sync` | `cli/corpus/sync.py::run`, `sync_decide`, `sync_report`, `sync_residue`, `bib_reader` (via `bib_integrity`, `bib_tables`), `sync_pool`, `logging_setup` | no | progress lines on stdout while running; `logger` WARNING/ERROR and `[k/N]` INFO on stderr; a summary tail | V 1 parse failure, V 3 bib integrity (`_exit_code`); R 2 lock held, R 1 `PruneRefused` (stderr) | -- | B8 |
+| 2 | `corpus ledger` | `cli/corpus/ledger.py` | no | one of five views: counts summary, one item, item list and count, collection lines, empty or no-ledger instruction | V 1 unknown `--citekey` (stdout); R 2 collection (stderr); R 3 unreadable (stderr); no ledger is exit 0 on stdout | -- | B7 |
+| 3 | `corpus topics` | `core/corpus/seed_topics.py` | no | `report()` text, or a hint naming `prog_for('enrich')` | V 1 no report, unknown `--topic` (stdout) | -- | seed-topics path, `--topic`, the report data (`topics`, `unmatched`, `n_docs`) or none |
+| 4 | `corpus discover` | `core/corpus/discover/` | yes | a view's prose, rendered from its `data`; a `note:` line (text only) | R 1 missing artefact, no match, write failure; R 2 flags that do not compose (14 sites) | one value, except `note` | each view's `data` as today, plus `note` |
+| 5 | `draft gate` | `core/draft/citation_gate.py`, `citation_gate_report.py`, `gate_liveness.py` | no | per file an `OK`/`FAIL` block (stdout); empty-ledger WARNING and liveness notes (stderr) | V 1 unresolved key or path outside `content/`; R 2 no argument; R 3 unreadable ledger; missing file: traceback (#1302) | -- | per file: path, verdict, citation count, unknown keys with line and reason, the outside-content message; the ledger problem |
+| 6 | `draft dossier init` | `dossier/_create.py` | no | `Dossier:` line, created files, no-ledger note | R 1 `DossierError` | -- | dossier path, complete or created names, fingerprint recorded |
+| 7 | `draft dossier status` | `dossier/_status.py`, `_drift_report.py` | yes | single: files, versions summary, retrieval, outline, drift, fingerprint; `--all`: drift summary | text: V 1 no dossier (stdout), R 2 neither or both arguments; `--json`: 0 always | **side by side**: text from `status()`, JSON from `drift()` | F Q3 |
+| 8 | `draft dossier mark-revision` | `dossier/_retrieval.py` | no | one line; `[warning] ... no snapshot taken` (stderr) | R 1 `DossierError` | -- | path, label, snapshot problem |
+| 9 | `draft dossier apply-renames` | `dossier/_renames.py` | yes | `renamed` lines, `[refused]` (stderr), re-check note | V 1 any refused | one value | `applied`, `refused` as today |
+| 10 | `draft dossier snapshot` | `dossier/_versions.py` | no | one line | R 1 no draft | -- | snapshot name, draft |
+| 11 | `draft dossier versions` | `dossier/_versions.py` | yes | one line per snapshot | 0 | one value | a **list** of snapshot entries (F Q4) |
+| 12 | `draft dossier stamp` | `dossier/_draft_fingerprint.py` | no | one line | R 1 no draft, no dossier (both on **stdout**) | -- | draft, digest |
+| 13 | `draft dossier sections` | `dossier/_sections.py` | no | span table and hint; `--citekeys` table | R 1 no draft, `--write` without `--citekeys`, no headings, no dossier | -- | spans, lines, depth, titles; per-section citekeys; unattributed keys |
+| 14 | `draft dossier prune` | `dossier/_prune.py` | no | per-key lines, dry-run hint | R 1 no draft (stdout); V 1 a refused key | -- | per key a message; applied or dry run |
+| 15 | `draft dossier outline` | `dossier/_outline.py` | no | sections (stdout); problems and the count line (stderr) | R 1 no `outline.md`; V 1 problems | -- | path, sections (brief, claims, queries), problems |
+| 16 | `draft dossier brief` | `dossier/_brief.py` | no | header lines (**stderr**), blocks (stdout), gap warnings (stderr) | R 1 no arguments, no dossier, unknown section; V 1 nothing resolved | -- | label, asked count, blocks, missing keys, section |
+| 17 | `draft dossier set-language` | `dossier/_language.py` | no | one line | R 1 (stderr) | -- | language, scope |
+| 18 | `draft dossier acronyms-suggest` | `dossier/_acronyms.py` | no | suggestions or written entries, case reminder | 0 (refusal text on stdout, confirm) | -- | suggested or written entries, target path |
+| 19 | `draft dossier check-evidence` | `dossier/_evidence_check.py` | no | `[warn]` lines (stdout) | R 1 no dossier (stdout) | -- | repeated blocks, repeated fields, reworded claims with scores |
+| 20 | `draft dossier list` | `dossier/__init__.py::_cmd_list` | no | names and a count | 0 | -- | dossiers directory, names with markers |
+| 21 | `draft dossier export` | `dossier/_archive.py` | no | archive path, size, restore hint | R 1 `DossierError` (stderr) | -- | archive path, file count, size |
+| 22 | `draft dossier restore` | `dossier/_archive.py` | no | plan summary, dry-run hint | R 1 no archive, `DossierError`, `TarError` | -- | archive, performed, new and overwritten paths |
+| 23 | `draft retrieve search` | `cli/draft/retrieve.py`, `_retrieve_passages.py`, `retrieval*`, `retrieval_added`, `retrieval_cache`, `collection_filter` | no | ranked results, judge hint, count line, `Logged to` (stdout); notes (stderr) | R 1 no ledger, `--y-prev` with passages, no outcome; R 2 collection | -- | query, unit, results (citekey, score, title, snippet or passage), chars, log path or log error; notes as events |
+| 24 | `draft retrieve evidence` | `cli/draft/retrieve.py` | no | passages | R 1 | -- | citekey, passages |
+| 25 | `draft references` | `core/draft/references.py` | no | the draft with its References section applied | R 1 `KeyError`, outside `content/`, no ledger | -- | the rendered Markdown (the text is the object) |
+| 26 | `draft evidence` | `core/evidence_appendix.py` | no | written path, or "no quoted evidence" | R 1 four sites | -- | input, written path or none |
+| 27 | `draft render` | `cli/draft/render.py`, `render_output/` | no | output path (stdout); renderer notes (stderr); refusals `[error]`/`[missing-binary]` on **stdout** | R 1 | -- | output path, format, look lines |
+| 28 | `draft style` | `core/draft/style_check.py` | yes | `report(payload)` lines, `WARNING:` lines | R 2 `ValueError` | one value | as today |
+| 29 | `draft spec init` | `cli/draft/spec.py` | no | `Wrote` line and the skeleton's lines | R 1 exists, `SpecError` | -- | path, lines |
+| 30 | `draft spec show` | `cli/draft/spec.py` | no | the tree, or one unit | R 1 unknown unit, problems | -- | title, author, units, or one unit |
+| 31 | `draft spec sign` | `cli/draft/spec.py` | no | breakdown, digest, moved chapters | R 1 problems | -- | breakdown counts, digest, path, moved and gone chapters |
+| 32 | `draft spec status` | `cli/draft/spec.py` | no | breakdown and sign-off state | V 1 not signed, changed | -- | title, breakdown, recorded and current digest |
+| 33 | `draft spec align` | `spec/_align.py` | yes | header `spec: title`, chapters | V 1 findings; R 1 problems | one value, but the header | report as today, plus `spec` and `title` |
+| 34 | `draft spec seed` | `spec/_seed.py` | no | per chapter lines | R 1 not signed, problems | -- | chapters with verbs and titles |
+| 35 | `draft unit contract` | `cli/draft/unit.py` | yes | the contract | R 1 | one value (`sort_keys`) | as today |
+| 36 | `draft unit accept` | `cli/draft/unit.py` | no | two lines | R 1 `_refuse` | -- | unit, digest, path |
+| 37 | `draft unit status` | `cli/draft/unit.py` | yes | rows, count, orphans | V 1 not all accepted | one value (`sort_keys`) | as today |
+| 38 | `draft registry build` | `cli/draft/registry.py` | no | `Wrote` lines, coverage | R 1 problems, missing binary, conversion | -- | written paths, coverage, problems |
+| 39 | `draft registry index` | `cli/draft/_registry_index.py` | no | summary; problems (stderr) | R 1 | -- | entries, sources, problems, warnings |
+| 40 | `draft registry check` | `cli/draft/registry.py` | no | findings | 0 | -- | coverage, findings |
+| 41 | `draft registry excerpt` | `cli/draft/registry.py` | no | Markdown excerpt | R 1 | -- | terms, symbols, anchors |
+| 42 | `draft tldr write` | `core/draft/tldr.py` (reads **stdin**) | no | `wrote` line | R 1 `TldrError` | -- | path; the summary is an argument |
+| 43 | `draft tldr show` | `core/draft/tldr.py` | yes | description | R 1 | one value (`sort_keys`) | as today |
+| 44 | `draft figures` | `core/draft/draft_figures.py` | yes | figure records or the reason | R 1 two sites | one value | as today |
+| 45 | `draft diff` | `cli/draft/diff.py` | yes | the report; redline PDF path (stdout, or stderr under `--json`) | R 1 `_FAILURES` | one value, but the PDF path | as today, plus `redline` |
+| 46 | `review provenance` | `core/review/citation_provenance.py` | yes | the written-files summary | R 1 missing draft or outside `content/` | **side by side** | the aid payload, plus `written` |
+| 47 | `review verbatim overlap` | `verbatim_check/_overlap.py` | no | runs found | 0 | -- | citekey, n, runs |
+| 48 | `review verbatim scan` | `verbatim_check/_scan_cmd.py` | yes | `format_scan`; summary under `--write` | R 1, R 2 `--min-run` | side by side | as today, plus `written` |
+| 49 | `review verbatim recheck` | `verbatim_check/_recheck.py` | yes | `format_recheck` (reads the loaded baseline too) | R 2 bad baseline | side by side | as today; confirm what of the baseline the text shows |
+| 50 | `review verbatim locate` | `verbatim_check/_overlap.py` | no | page count, phrase hits | 0 | -- | citekey, pages, hits |
+| 51 | `review coverage` | `citation_coverage.py` | yes | `format_report`; summary under `--write` | R 1 | side by side (`_emit.emit`) | as today, plus `written`; confirm |
+| 52 | `review synthesis` | `synthesis.py` | yes | as 51 | R 1 | side by side | as 51 |
+| 53 | `review figure` | `figure_layout/__init__.py` | yes | as 51 | R 1 | side by side | as 51 |
+| 54 | `review uncited` | `uncited_prose.py` | yes | as 51 | R 1 | side by side | as 51 |
+| 55 | `review quotation` | `quotation.py` | yes | as 51 | R 1 | side by side | as 51 |
+| 56 | `review agenda` | `agenda/` | yes | written summary; `--baseline`: `format_recheck` and summary; `--accept` messages | R 1, R 2 baseline, R 2 not acceptable | side by side | B6 |
+| 57 | `review support` | `claim_support.py` | yes | as 51; "support: not run" (stderr) | R 1 | side by side | as 51 |
+| 58 | `review union` | `citekey_union.py` | yes | as 51 | R 1 | side by side | as 51 |
+| 59 | `review digest` | `verbatim_digest.py` | yes | written summary; `--baseline`: `format_recheck` | R 1, R 2 | side by side | as today, plus `written` |
+| 60 | `enrich` | `cli/enrich.py`, the stage modules, `_scope.py`, `embed_index.py`, the `docling_*` modules | no | `Target`/`Corpus` lines, `=== stage ===`, per-document progress (partial lines), `[status]` results, summary | V 1 a stage errored; R 2 lock, R 1 no ledger (both on **stdout**); scope refusals | -- | stage results, summary; events for the rest |
+| 61 | `init` | `core/init.py` | no | one line per file | R 1 scaffold refusals | -- | the report lines |
+| 62 | `doctor` | `core/doctor.py` | no | one line per check | 0 | -- | checks (tag, message) |
+| 63 | `install` | `core/install.py` | no | `About to run` line, then the child's own output (inherited file descriptors) | R 1 refused stage, no bash; the child's code | -- | stage, command; the child's return code |
+| 64 | `figure sync` | `cli/figure/sync.py` (after #1279 S4) | no | per-file actions, counts | V 1 `--check` and a stale file; R 2 house block | -- | outcomes (action, path, detail) |
+| 65 | `figure new` | `cli/figure/new.py` | no | `created` lines | R 2 | -- | created figure and twin, or the missing twin |
+| 66 | `figure look` | `cli/figure/look.py` | no | look lines, page lines, notes | R 2 five sites | -- | looks, pages, notes |
+| 67 | `figure check` | `cli/figure/check.py` | yes | path, page row, findings | R 2 unreadable, missing binary; 0 otherwise | one value (from `result`) | as today; confirm `path` |
+| 68 | `webapp` | `cli/webapp.py`, `webapp/serve.py` | no | the URL line; a server | as #1279 left it | -- | **not a payload command**: it serves until stopped |
+
+### A2. Where the text shows what the JSON lacks
+
+Each is a field the JSON gains (decision 3), always appended at the end
+of the object it extends, so the old document is an unchanged prefix:
+
+| Command | Text shows | Field added | Evidence |
+| --- | --- | --- | --- |
+| `review provenance`, `agenda`, `digest` (bare mode) | the written-files summary is the whole text | `written: {format: path}` | `_emit.announce`: text is `print_written` alone |
+| the eight `--write` aids and `verbatim scan --write` | the summary after the report | `written` | `_emit.emit`, `_scan_cmd.cmd_scan` |
+| `review agenda --accept` | `accepted \`id\` [class]: summary` lines | `accepted_now: list[str]` | `_accept.apply` |
+| `draft dossier status <draft>` | files, versions, retrieval, outline, fingerprint | the status fields, in `.dossiers[0]` | `_status._cmd_status`: two functions (Q3) |
+| `draft spec align` | `spec_path: title` | `spec`, `title` | `_align._cmd_align` |
+| `draft diff --format pdf` | the redline PDF's path | `redline` | `cli/draft/diff.py::_diff` |
+| `corpus discover <phrase>` (topic view) | `note: ...` | `note` (the search view has it already) | `discover/__init__._run` |
+
+To confirm in their slices, each by the purity check in section C
+(the text must render from the JSON-round-tripped payload): the seven
+`format_report` aids, `verbatim recheck` (its text reads the loaded
+baseline), `figure check` (its first line is a path).
+
+Past cases of drift (#580, #587, #594, #331, `c1275.md`) were all
+refusals or write notes printed into a JSON stdout, or a name spelled
+two ways. All four are fixed on `main`; B2's refusal path and B5's
+"one constant per status name" keep them fixed.
+
+### A3. The 74 modules, classified
+
+Classes, from decision 6:
+
+- **C, command**: holds a command's logic and its text. Splits into a
+  `build_*` in the core and `render_text` in `cli/`.
+- **P, progress**: prints stdout lines while `sync` or `enrich` runs.
+  Becomes events.
+- **D, diagnostic**: a note or warning on stderr from library code that
+  several commands reach. Becomes a `Notice` event (B4), rendered by
+  `cli/` on the stream it uses today.
+- **F, refusal helper**: prints a refusal and returns a code. Raises.
+- **X, process-level**: runs in a signal handler or a child process,
+  where no caller's callback can be reached (F Q6).
+
+| Module | Serves | Class | What happens to its output |
+| --- | --- | --- | --- |
+| `core/collection_filter.py` | `retrieve search` | F | `resolve_args` raises `UsageRefused` |
+| `core/config_path.py` | sync, every path read from the ledger | D | `confined_path`'s WARNING, a note |
+| `core/corpus/bib_integrity.py` | sync | P | three stdout WARNINGs, report notices |
+| `core/corpus/bib_tables.py` | sync | P | four stdout WARNINGs, report notices |
+| `core/corpus/discover/__init__.py` | discover | C | build and refusals |
+| `core/corpus/discover/_export.py` | discover `--html`, `--app` | C | write failure raises |
+| `core/corpus/discover/_views.py` | discover | C | `emit` goes; 14 usage refusals raise |
+| `core/corpus/enrich/_scope.py` | enrich `--for-draft` | P, F | scope lines are events; refusals raise |
+| `core/corpus/enrich/embed_index.py` | enrich | P | partial-line progress events |
+| `core/corpus/logging_setup.py` | sync, enrich | P | `say()` emits and logs; the print is `cli/`'s |
+| `core/corpus/pdf_text/_interrupt.py` | sync, enrich | X | SIGINT runs in the main thread: an event (B4) |
+| `core/corpus/pdf_text/_worker.py` | sync | X | child process: F Q6 |
+| `core/corpus/seed_topics.py` | topics | C | |
+| `core/corpus/sync_decide.py` | sync | P | `no-pdf`, `pruned`, `stale`, refusal-to-prune lines |
+| `core/corpus/sync_report.py` | sync | P, C | preflight are events; the tail is `render_text` |
+| `core/corpus/sync_residue.py` | sync | P | the residue block, one event |
+| `core/doctor.py` | doctor | C | |
+| `core/draft/acronyms.py` | retrieve, style, dossier | D | the once-per-path note (B10) |
+| `core/draft/citation_gate.py` | gate | C | |
+| `core/draft/citation_gate_report.py` | gate | C | moves to `cli/` as the renderer |
+| `core/draft/dossier/__init__.py` | dossier `list` | C | plus the lazy `main` |
+| `core/draft/dossier/_acronyms.py` | `acronyms-suggest` | C | |
+| `core/draft/dossier/_archive.py` | `export`, `restore` | C | |
+| `core/draft/dossier/_brief.py` | `brief` | C | stderr headers and warnings are rendered by `cli/` |
+| `core/draft/dossier/_create.py` | `init` | C | |
+| `core/draft/dossier/_draft_fingerprint.py` | `stamp` | C | |
+| `core/draft/dossier/_drift_report.py` | `status --all` | C | moves to `cli/` as the renderer |
+| `core/draft/dossier/_evidence_check.py` | `check-evidence` | C | |
+| `core/draft/dossier/_language.py` | `set-language` | C | |
+| `core/draft/dossier/_outline.py` | `outline` | C | |
+| `core/draft/dossier/_prune.py` | `prune` | C | |
+| `core/draft/dossier/_renames.py` | `apply-renames` | C | |
+| `core/draft/dossier/_retrieval.py` | `mark-revision` | C | its `[warning]` is a payload field |
+| `core/draft/dossier/_sections.py` | `sections` | C | |
+| `core/draft/dossier/_status.py` | `status` | C | |
+| `core/draft/dossier/_versions.py` | `snapshot`, `versions` | C | |
+| `core/draft/draft_figures.py` | `figures` | C | |
+| `core/draft/gate_liveness.py` | gate | D | two stderr notes |
+| `core/draft/references.py` | references | C | |
+| `core/draft/render_output/__init__.py` | render and everything that renders | D | `[prefix] warning`; plus the lazy `main` |
+| `core/draft/render_output/_floats.py` | same | D | `[floats]`, `[float-page]` |
+| `core/draft/render_output/_pandoc.py` | same | D | `[pandoc] line` |
+| `core/draft/render_output/_substitution.py` | same | D | `[math]` |
+| `core/draft/render_output/_tex_preview.py` | same | D | `[preamble]` |
+| `core/draft/render_output/_tikz_libraries.py` | same | D | `[tikz-libraries]` |
+| `core/draft/render_output/_unicode.py` | same | D | `[unicode]` |
+| `core/draft/retrieval_added.py` | retrieve, discover | D | `announce` emits; `describe` stays |
+| `core/draft/retrieval_cache.py` | retrieve | D | `note_missing_parsed` (B10: a global) |
+| `core/draft/spec/_align.py` | `spec align` | C | |
+| `core/draft/spec/_read.py` | spec, unit, registry | F | `report_problems` raises `SpecProblems` |
+| `core/draft/spec/_seed.py` | `spec seed` | C | |
+| `core/draft/style_check.py` | style | C | |
+| `core/draft/tldr.py` | tldr | C | stdin is read by `cli/` |
+| `core/evidence_appendix.py` | evidence | C | plus the private-use note (D) |
+| `core/init.py` | init | C | |
+| `core/install.py` | install | C | `remedy()` stays in the core |
+| `core/review/__init__.py` | every aid | C, D | `print_written` moves to `cli/`; skipped-format warnings are notes |
+| `core/review/_emit.py` | every aid | C | splits: filing to the core, printing to `cli/review/_emit.py` |
+| `core/review/agenda/__init__.py` | agenda | C | |
+| `core/review/agenda/_accept.py` | agenda `--accept` | C, F | messages are events; `NotAcceptable` raises |
+| `core/review/agenda/_refresh.py` | agenda `--baseline` | D, F | `ledger_refusal` raises; `[warn]` a note; no more `main(argv)` calls |
+| `core/review/citation_coverage.py` | coverage | C | |
+| `core/review/citation_provenance.py` | provenance | C | |
+| `core/review/citekey_union.py` | union | C | |
+| `core/review/claim_support.py` | support | C | "support: not run" a note |
+| `core/review/figure_layout/__init__.py` | review figure | C | |
+| `core/review/quotation.py` | quotation | C | |
+| `core/review/synthesis.py` | synthesis | C | |
+| `core/review/uncited_prose.py` | uncited | C | |
+| `core/review/verbatim_check/__init__.py` | verbatim | C | |
+| `core/review/verbatim_check/_overlap.py` | `overlap`, `locate` | C | |
+| `core/review/verbatim_check/_recheck.py` | `recheck` | C | |
+| `core/review/verbatim_check/_scan_cmd.py` | `scan` | C | |
+| `core/review/verbatim_digest.py` | digest | C | |
+
+**Counts**, by the first class listed: C 49, P 8, D 13, F 2, X 2
+(74). Every module that imports
+`argparse` is a C. No module is "not a command at all" except the two
+X modules; the D modules serve commands but are not one.
+
+### A4. Command code the allowlists do not see
+
+The ratchet counts `print` calls by module, so it misses these, and
+this issue must split them all the same:
+
+- **Indirect printers**, through `logging_setup.say()`:
+  `enrich/_docling_cache.py`, `_docling_crops.py`, `_docling_figures.py`,
+  `_docling_pool.py`, `docling_parse.py`. They become events when `say`
+  does (D, S4).
+- **Logic in `cli/`**, moved there whole by #1279: `cli/corpus/sync.py`
+  (`run`, which #1279 named), `cli/corpus/ledger.py`,
+  `cli/draft/retrieve.py`, `_retrieve_passages.py`, `render.py`,
+  `spec.py`, `unit.py`, `registry.py`, `_registry_index.py`, `diff.py`,
+  `cli/enrich.py`, and the four `cli/figure/` verbs. `plans/1279-cli.md`
+  said #1280's worklist did not include figure; decision 1 makes it
+  include every command, so it does (S12).
+- **Terminal formatters in the core** that print nothing themselves:
+  `_citation_coverage_render.format_report` and its six siblings,
+  `agenda/_recheck.format_recheck`, `verbatim_check/_recheck.format_recheck`,
+  `_scan_cmd.format_scan`, `_digest_recheck.format_recheck`,
+  `seed_topics.report`. Each becomes a function of the payload (B9).
+
+## B. The design
+
+### B1. Where things live
+
+| What | Where | Imports |
+| --- | --- | --- |
+| `Refusal` and its subclasses | `core/refusals.py` (new); existing exceptions such as `ledger.NoLedger` gain it as a base | standard library |
+| `Event`, `Notice`, `OnEvent`, `emit`, `sink` | `core/events.py` (new) | standard library |
+| verdict functions and `exit_code(verb, payload)` | each command's module, plus the table in `core/verdicts.py` (new) | lazy, by module name |
+| `build_<verb>` and `<Verb>Payload` | beside today's logic, in the core module that holds it | core only |
+| Markdown, `.tex`, `.pdf`, `.json` reports a command files | core (unchanged: `core/review/_<aid>_render.py`) | core |
+| `build_parser`, `main`, `render_text` | `cli/<layer>/<verb>.py` | core |
+| the shared runner (parse, call, print, exit, refusal) | `cli/_run.py` (new) | core |
+| the aid filing and the written-files summary | `core/review/__init__.py` (filing), `cli/review/_emit.py` (printing, `--formats`) | |
+
+### B2. Refusals
+
+A refusal means the command could not do its work: nothing it was
+asked for exists on stdout. **The exit code is decided where it is
+decided today**: each class carries the code most of its sites use,
+a site that uses another code today passes it when it raises, and the
+webapp reads only the class's HTTP status.
+
+```python
+# chitragupta/core/refusals.py
+from typing import ClassVar
+
+
+class Refusal(Exception):
+    """The command could not do its work. Never a verdict."""
+
+    exit_code: int = 1
+    http_status: ClassVar[int] = 422
+
+    def __init__(self, message: str, *, exit_code: int | None = None) -> None:
+        super().__init__(message)
+        if exit_code is not None:
+            self.exit_code = exit_code
+
+
+class NotFound(Refusal):          # 1, 404: a named draft, dossier, file
+    http_status = 404
+
+class OutsideProject(Refusal):    # 1, 403: config.OutsideContentDir
+    http_status = 403
+
+class UsageRefused(Refusal):      # 2, 400: flags that do not combine
+    exit_code = 2
+    http_status = 400
+
+class Conflict(Refusal):          # 1, 409: exists already, not signed
+    http_status = 409
+
+class ToolMissing(Refusal):       # 1, 503: pandoc, LuaLaTeX, bash
+    http_status = 503
+
+class WriterBusy(Refusal):        # 2, 409: runlock.AlreadyRunning
+    exit_code = 2
+    http_status = 409
+
+class CommandRemoved(Refusal):    # 64, 410: python -m chitragupta.sync
+    exit_code = 64
+    http_status = 410
+```
+
+Existing exceptions keep their names and their current base, and gain
+a second, so every `except` that catches them today still does:
+`NoLedger(Refusal, RuntimeError)` (1, 409), `StaleLedger` and
+`UnreadableLedger` under it (1, 503 for the second),
+`AlreadyRunning(WriterBusy, RuntimeError)`,
+`OutsideContentDir(OutsideProject, RuntimeError)`,
+`PruneRefused(Conflict, RuntimeError)`, render's and style's
+`MissingBinary(ToolMissing, RuntimeError)`, `ConversionError`,
+`DossierError` (and `RenamesRefused` under it), `VersionError`,
+`SpecError`, `UnitError`, `TldrError`, `SeedTopicsError`,
+`ScaffoldSourceMissing`, `ScaffoldTargetUnsafe`, `NotAcceptable`,
+`figure._new.Refused`, `FigureIndexError` and `_data.MissingArtefact`,
+each under the class its message describes. Two do **not** become
+refusals: `pdf_text.MissingBinary` (a `BackendUnavailable`, counted per
+document inside a sync that carries on) and `RenamesRefused`'s partial
+result, which `apply-renames` turns into a verdict. A refusal raised as
+a built-in today (`FileNotFoundError` from `require_reviewable`, the
+`ValueError`s of `style`, `verbatim` and the baselines) is converted at
+the builder's own `except`, `raise NotFound(str(exc)) from exc`, since a
+built-in cannot take a base. `ledger.EXIT_UNREADABLE`,
+`runlock.EXIT_ALREADY_RUNNING` and `cli/corpus/sync.py`'s
+`EXIT_COMMAND_REMOVED` stay as names, equal to the codes, because hooks
+restate them.
+
+S0 chose the class each message describes: `DossierError`,
+`VersionError`, `ConversionError`, `TldrError`, `SeedTopicsError` and
+the two `Scaffold*` are plain `Refusal`s; `SpecError` and
+`FigureIndexError` are `OutsideProject`; `UnitError` is `Conflict`;
+`NotAcceptable` is `UsageRefused`; `MissingArtefact` is `NotFound`;
+`figure._new.Refused` is a `Refusal` whose class sets `exit_code = 2`,
+since every one of its sites exits 2. `NoLedger` and `UnreadableLedger`
+have their own `__init__`, so each takes `exit_code` and passes it on.
+`RenamesRefused` is a `Refusal` by inheritance from `DossierError`;
+S8b's builder catches it, as `_cmd_apply_renames` does today, so it
+never reaches the runner. `tests/core/test_refusals.py` pins each.
+
+**The sites** (125 non-zero returns, from the scan), by class:
+
+| Class | Sites today | Code | Overrides |
+| --- | --- | --- | --- |
+| `NotFound` | the 11 review aids' `require_reviewable` (`FileNotFoundError`); dossier `brief`, `stamp` (two), `check-evidence`, `outline`, `prune`, `sections` (three), `snapshot`, `restore`; `draft figures` `KeyError`; `references`, `evidence` `KeyError`; spec unknown unit; discover `MissingArtefact`, no topic match (four), paper in no topic, no partition, no path matrices; `corpus ledger` none (its unknown key is a verdict); figure verbs' unreadable file (`OSError`) | 1 | figure: 2 at all its sites |
+| `OutsideProject` | the review aids (same `except`), `references`, `evidence`, `set-language`, figure `look` | 1 | figure: 2 |
+| `UsageRefused` | discover's 14 flag-combination sites; `dossier status` neither or both; `gate` no argument; `style` `ValueError`; agenda and digest bad baseline; `--accept` not acceptable; verbatim `ValueError`; `--collection` unknown or ambiguous | 2 | 1 at four sites today: discover `--origins` `ValueError`, `sections --write` without `--citekeys`, `brief` with no key or section, `retrieve --y-prev` with `--unit passage` |
+| `NoLedger` family | draft dispatcher, review dispatcher, `references`, `retrieve`, agenda `--baseline`, enrich | 1 | gate and `corpus ledger`: 3, raised where they catch it by name today |
+| `Conflict` | `spec init` exists, `spec seed` not signed, `PruneRefused`, `unit accept` refusals, spec problems (`report_problems`), registry problems | 1 | |
+| `ToolMissing` | `evidence`, registry pages and index, `render`, figure `check`, `look` | 1 | figure: 2 |
+| `WriterBusy` | sync, enrich | 2 | |
+| `CommandRemoved` | `python -m chitragupta.sync` | 64 | |
+| `Refusal` (other) | `install`'s five; `init` scaffold; `tldr`; `diff` `_FAILURES`; registry conversion; `render` with no output; `figure new`; house block; enrich scope | 1 | figure: 2 |
+
+**Where a refusal is printed is `cli/`'s, per command**, because the
+same exception is printed differently by different commands today:
+`[error] {exc}` on stderr (draft and review dispatchers,
+`references`), bare on stderr (`retrieve`, the aids), indented by
+two spaces on stderr (`sync`) or on **stdout** (`enrich`), `[error]`
+and `[missing-binary]` on **stdout** (`render`), and after
+`figure <verb>:` on stderr. Each `cli/` verb module declares a table,
+read by the runner:
+
+```python
+# chitragupta/cli/draft/render.py
+REFUSALS = {ToolMissing: ("[missing-binary] ", "stdout"), Refusal: ("[error] ", "stdout")}
+```
+
+The default is `("", "stderr")`. The message is the bare text; a
+prefix that names the command (`figure check:`) is `cli/`'s too.
+
+**Tests.** `tests/core/test_refusals.py` pins each class's
+`exit_code` and `http_status` from a literal table, and fails on a
+class missing from it. `tests/cli/test_refusal_codes.py` is the table
+the issue asks for: one row per site above, the invocation that reaches
+it, and its exit code, stream and first line, harvested from the
+existing tests that reach each site (C), so it states today's codes
+rather than new ones.
+
+### B3. Verdicts
+
+A verdict is returned: the payload carries the facts, and a pure
+function turns them into the code. Commands with a verdict today:
+`corpus sync` (1, 3), `corpus ledger --citekey` (1), `corpus topics`
+(1), `draft gate` (1), `dossier apply-renames` (1), `prune` (1),
+`outline` (1), `brief` (1), `spec status` (1), `spec align` (1),
+`unit status` (1), `figure sync --check` (1), `enrich` (1), and
+`dossier status` (1, text only; F Q3). Every other command exits 0 when
+it returns.
+
+```python
+# chitragupta/core/verdicts.py
+VERDICTS = {  # HELP path -> "module:function"; imported only for that verb
+    "corpus sync": "chitragupta.core.corpus.sync:sync_verdict",
+    "draft gate": "chitragupta.core.draft.citation_gate:gate_verdict",
+    # ... one row per command above
+}
+
+def exit_code(verb: str, payload: Mapping) -> int:
+    """The code `cli/` exits with and the webapp shows; 0 without a verdict."""
+```
+
+One function, as decision 4 says, keyed by the HELP path because a
+`TypedDict` is a plain dict at runtime and carries no type to dispatch
+on; when #1275 adds `verb` to every payload, the first argument can go.
+A census test fails when a command returns a non-zero code without a
+row. F Q9 has the alternative.
+
+### B4. Events
+
+```python
+# chitragupta/core/events.py
+from collections.abc import Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Callable, Literal, TypedDict
+
+
+class Notice(TypedDict):
+    kind: Literal["notice"]
+    channel: Literal["report", "note"]   # stdout today, stderr today
+    text: str                            # exactly the line printed today
+
+
+Event = Mapping[str, object]             # every event is a TypedDict with `kind`
+OnEvent = Callable[[Event], None]
+
+
+def ignore(_event: Event) -> None:
+    pass
+
+
+_SINK: ContextVar[OnEvent] = ContextVar("chitragupta_event_sink", default=ignore)
+
+
+def emit(event: Event) -> None:
+    _SINK.get()(event)
+
+
+@contextmanager
+def sink(on_event: OnEvent):
+    token = _SINK.set(on_event)
+    try:
+        yield
+    finally:
+        _SINK.reset(token)
+```
+
+- **Why a context variable and not a parameter threaded through.** A
+  diagnostic is raised forty calls down (`render_output._pandoc`, under
+  `review.write`, under an aid). A context variable reaches it without
+  changing forty signatures, and it is per thread and per task, so two
+  webapp requests never see each other's sink. The builders that decision
+  5 names take `on_event` as a parameter and install it with `sink()`.
+- **No sink means no output.** The core never prints, so an event with
+  no sink is dropped. Every `cli/` entry point installs one; S0 adds it
+  to `cli/main.py`, each layer dispatcher and the top-level `main`s in
+  `cli/` (`enrich`, `figure`, `webapp`), so a converted diagnostic is
+  never lost from a command not yet split. `doctor`, `init` and
+  `install` get it from `cli/main.py` alone: their `main` is in `core/`
+  until S13, so `python -m chitragupta.doctor` and the other two run
+  with no sink until then, and a slice that converts a diagnostic they
+  reach (`config_path`'s, in S3) checks that form. Each installs it after
+  its parse, importing `cli/_run.py` there, so no `--help` loads more. A
+  test that calls a core function directly and wants its notes passes
+  a collector.
+- **Rendering is `cli/`'s**: `cli/_run.py::render_event(event, *,
+  as_json)` writes `text` to stdout for `report` and stderr for `note`,
+  flushed, and dispatches the typed events of sync and enrich to their
+  renderers. The `--json` mode moves a `report` notice to stderr where
+  a command does so today (the `--accept` messages, B6).
+- **Worker threads.** `ContextVar` values do not follow into a
+  `ThreadPoolExecutor` thread. Every emit site found runs on the main
+  thread (sync's commit callback, docling's `_drain`); a test pins it.
+- **Logging stays logging.** `logger.warning` lines go to stderr
+  through `logging_setup`'s console handler and to `logs/pipeline.log`;
+  they are not prints and do not change. `say()` becomes "emit a report
+  notice, and log the record file-only", its print moving to the
+  renderer.
+
+### B5. Payloads
+
+- **Names.** `build_` plus the HELP path, hyphens to underscores, with
+  the layer dropped for `corpus`, `draft` and `review` (their verbs are
+  unique across the three) and kept for `figure` (whose `sync` would
+  collide with `corpus sync`): `build_sync`, `build_ledger`,
+  `build_dossier_status`, `build_dossier_set_language`,
+  `build_retrieve_search`, `build_verbatim_scan`, `build_agenda`,
+  `build_figure_check`, `build_doctor`. The payload type is the same
+  name in CamelCase plus `Payload`: `DossierStatusPayload`. A verb with
+  modes has one builder per mode; `draft dossier` has 17. One existing
+  name collides: `agenda.build_agenda` (the `Agenda` dataclass) is
+  renamed `collect_agenda` in S2c. A census test checks every leaf of
+  `HELP` against the rule.
+- **Values are JSON types.** `str`, `int`, `float`, `bool`, `None`,
+  lists and `TypedDict`s. A path is the string printed today (absolute
+  where today's text is absolute: `corpus ledger` prints
+  `config.LEDGER_PATH` whole, so its payload does). No `Path`, set,
+  tuple, dataclass or `Counter` crosses the boundary; a set that text
+  iterates becomes a list in the order the text iterates it.
+- **One constant per status name**, defined in the core and used by
+  the payload and the renderer, so #331's singular and plural cannot
+  return.
+- **Text as a value**, only where the text is the object: a Markdown
+  report or excerpt (`references`, `registry excerpt`, `brief` blocks).
+  Elsewhere a field is data; where a slice keeps pre-rendered lines
+  (`ledger --collections` from `bib_collections.report`, doctor's
+  checks), it says so in the PR and F Q11 records it.
+- **What a write returns** is what it wrote, never the content:
+  `written: dict[str, str]` (format to path) for the review aids,
+  `output` for `render`, `archive` for `export`, `path` for one file.
+- **Inputs the payload records.** The review aids' `command` field
+  names `--json` and `--write` when they were passed, so their builders
+  take `record_json: bool` and `write: bool`. Canonicalising `command`
+  changes output and is #1275's.
+- **`exit_code` reads the payload only**, and `render_text` reads the
+  payload only (section C proves the second).
+
+### B6. Worked example 1: `review agenda`, a review aid with `--json`
+
+Today `agenda.run(args)` builds the `Agenda`, files `.md` and `.json`,
+then prints through `_emit.announce` or `_print_recheck`; the `.json`
+it files and the document `--json` prints are the same dict,
+`_render.agenda_payload(...)`.
+
+```python
+# chitragupta/core/review/agenda/__init__.py
+class AgendaReport(TypedDict):         # today's .json and --json, field for field
+    notice: str
+    aid: Literal["agenda"]
+    draft: str
+    command: str
+    version: str
+    sources: AgendaSources             # _sources_dict()
+    pass_bound: int
+    objective_class_count: int
+    items: list[AgendaItem]            # _item_dict()
+    stale_spans: list[StaleSpan]
+    accepted: list[AcceptedRecord]
+
+
+class AgendaPayload(AgendaReport):     # what build_agenda returns
+    written: dict[str, str]            # added: md, tex, pdf, json -> path
+    accepted_now: list[str]            # added: the --accept messages
+
+
+class AgendaRecheckPayload(TypedDict):        # recheck_payload(), field for field
+    notice: str
+    aid: Literal["agenda"]
+    draft: str
+    command: str
+    version: str
+    baseline: str
+    objective_before: int
+    objective_after: int
+    objective_delta: int
+    objective_new: int
+    resolved: list[AgendaItem]
+    persisting: list[AgendaItem]
+    new: list[AgendaItem]
+    accepted: list[AgendaItem]
+    not_refreshed: list[str]
+    refresh_errors: dict[str, str]
+    written: dict[str, str]            # added
+
+
+def build_agenda(
+    draft: Path,
+    *,
+    accept: Sequence[str] = (),
+    formats: Sequence[str] = ("md", "tex", "pdf"),
+    record_json: bool = False,
+    on_event: OnEvent = ignore,
+) -> AgendaPayload: ...
+
+
+def build_agenda_recheck(
+    draft: Path,
+    baseline: Path,
+    *,
+    accept: Sequence[str] = (),
+    formats: Sequence[str] = ("md", "tex", "pdf"),
+    record_json: bool = False,
+    on_event: OnEvent = ignore,
+) -> AgendaRecheckPayload: ...
+```
+
+- **Two builders for one verb.** `--baseline` selects a different
+  shape, so it has its own builder, named for the verb and the flag's
+  meaning; `cli/review/agenda.py` lists both in `BUILDS`, which the
+  census and #1276's generator read (E).
+- **Order kept.** The draft is checked (`NotFound`, `OutsideProject`:
+  1), then the baseline (`UsageRefused`: 2), then the ledger (`NoLedger`:
+  1), then `--accept` (`NotAcceptable`, a `UsageRefused`: 2), then the
+  refresh, then filing: today's sequence, each step a raise.
+- **The filed `.json` stays byte-identical**: `review.write_json` files
+  the `AgendaReport` part, without `written` or `accepted_now` (F Q5).
+- **`--accept` messages are events** (`AcceptedNotice`, emitted before
+  the refresh), because today they reach stdout, or stderr under
+  `--json`, before any refresh warning; `accepted_now` repeats them in
+  the payload for the webapp.
+- **The refresh stops calling `main(argv)`.** `_refresh.refresh_aids`
+  calls the eight aids' builders with `write=True, formats=("md",)` and
+  no longer wraps them in `contextlib.redirect_stdout`, which swaps
+  `sys.stdout` for every thread (B10). An aid's `Refusal` counts as "not
+  refreshed" with no error entry, exactly as its non-zero return does
+  today; only other exceptions reach `refresh_errors` (F, risks).
+- **`_emit`'s two callables become one payload and one renderer.**
+  `_emit.emit(draft, aid, args, text=..., command=..., payload=...,
+  markdown=...)` builds the text and the payload side by side. After:
+
+```python
+# chitragupta/core/review/__init__.py: filing, no printing
+def file_report(draft, aid, payload, markdown, formats) -> dict[str, str]:
+    """Write .md (+ renders) and .json; return {format: path}."""
+
+# chitragupta/cli/review/_emit.py: printing, argparse
+def add_formats(parser): ...           # FORMATS_HELP moves here
+def formats(args) -> list[str]: ...
+def print_written(written, stream): ...  # was review.print_written
+```
+
+  and each aid's `cli/` module does `payload = build_<aid>(...)`, then
+  prints `json.dumps(payload, indent=2)` or `render_text(payload)`, and
+  `print_written(payload["written"], stream)` on stderr or stdout as
+  today. The core's `_emit.py` is deleted when the last aid moves (S2c).
+
+```python
+# chitragupta/cli/review/agenda.py
+def render_text(payload: AgendaPayload) -> str:
+    """Bare mode: the written-files summary alone; the --accept lines
+    already left as events, before the refresh."""
+    return written_lines(payload["written"])
+
+
+def render_recheck(payload: AgendaRecheckPayload) -> str:
+    """--baseline: today's format_recheck, from the payload's groups,
+    counts and refresh failures, then the written-files summary."""
+```
+
+  `main()` picks the builder by `--baseline`, prints
+  `json.dumps(payload, indent=2)` under `--json` (with the summary on
+  stderr) or the renderer's text, and exits 0: the agenda has no
+  verdict.
+
+### B7. Worked example 2: `corpus ledger`, no `--json` today
+
+```python
+# chitragupta/core/corpus/ledger_view.py   (the logic of cli/corpus/ledger.py)
+STATUSES = ("parsed", "no_pdf", "discovered", "parse_failed")
+
+
+class LedgerFailures(TypedDict):
+    deterministic: int
+    transient: int
+
+
+class LedgerSummary(TypedDict):
+    view: Literal["summary"]
+    ledger: str                 # str(config.LEDGER_PATH), as printed
+    bib_file: str               # config.BIB_FILE_PATH.name
+    total: int                  # every row, whatever its status
+    counts: dict[str, int]      # each of STATUSES, 0 when absent
+    failures: LedgerFailures    # zeros on a ledger that predates failure_kind
+
+
+class LedgerRow(TypedDict):
+    citekey: str
+    status: str
+    failure_kind: str | None
+    item_type: str | None
+    year: str | int | None
+    doi: str | None
+    pdf_path: str | None
+    parsed_path: str | None
+    parse_error: str | None
+    last_synced: str | None
+
+
+class LedgerItem(TypedDict):
+    view: Literal["item"]
+    citekey: str
+    row: LedgerRow | None       # None: "<key> is not in the ledger."
+
+
+class LedgerItems(TypedDict):
+    view: Literal["items"]
+    status: str | None
+    collection: str | None      # the resolved slug the empty message names
+    rows: list[LedgerRow]
+
+
+class LedgerCollections(TypedDict):
+    view: Literal["collections"]
+    lines: list[str]            # bib_collections.report(): F Q11
+
+
+class LedgerAbsent(TypedDict):
+    view: Literal["no_ledger"]
+    message: str                # NoLedger's own text
+
+
+LedgerPayload = LedgerSummary | LedgerItem | LedgerItems | LedgerCollections | LedgerAbsent
+
+
+def build_ledger(
+    *,
+    citekey: str | None = None,
+    status: str | None = None,
+    collection: str | None = None,
+    list_all: bool = False,
+    collections: bool = False,
+) -> LedgerPayload:
+    """Raises UnreadableLedger(exit_code=3) and UsageRefused (an unknown or
+    ambiguous collection, exit 2). No ledger is a view, not a refusal."""
+
+
+def ledger_verdict(payload: LedgerPayload) -> int:
+    return 1 if payload["view"] == "item" and payload["row"] is None else 0
+```
+
+- `view` is a discriminator the payload needs because one command has
+  five shapes. #1275's illustrative `corpus ledger --json` has no
+  `view`; this plan adds it while nothing prints the payload, so it
+  costs no output change. #1275 should show it.
+- `render_text` keeps `_STATUS_LABELS` (presentation) and prints only
+  a non-zero status, the falsy-field rule of `_print_item`, the
+  "empty" sentence for `total == 0`, and the attention paragraph.
+- The `no_ledger` view prints its message on stdout and exits 0, as
+  today: the session-start hook reads non-zero as "will not start".
+- The second `sqlite3.Error` catch (a damaged page found mid-read)
+  becomes the same `UnreadableLedger(..., exit_code=3)` raise.
+
+### B8. Worked example 3: `corpus sync`, a long-running writer
+
+```python
+# chitragupta/core/corpus/sync.py   (cli/corpus/sync.py's run, moved)
+class BibReading(TypedDict):
+    kind: Literal["bib_reading"]
+    path: str
+
+
+class BibFound(TypedDict):
+    kind: Literal["bib_found"]
+    count: int
+
+
+class DocParsing(TypedDict):
+    kind: Literal["parsing"]
+    count: int
+    workers: int
+
+
+class DocParsed(TypedDict):
+    kind: Literal["parsed"]
+    citekey: str
+
+
+class DocListed(TypedDict):            # no-pdf, stale, pruned
+    kind: Literal["no_pdf", "stale", "pruned"]
+    citekey: str
+    detail: str
+
+
+class Interrupted(TypedDict):          # pdf_text/_interrupt, in the handler
+    kind: Literal["interrupted"]
+    detail: str
+
+
+SyncEvent = Notice | BibReading | BibFound | DocParsing | DocParsed | DocListed | Interrupted
+
+
+class SyncPayload(TypedDict):
+    bib_file: str
+    found: int
+    parsed: int
+    failed: int
+    skipped: int
+    no_pdf: int
+    backend_unavailable: int
+    total_pages: int
+    parse_elapsed: float
+    workers: int
+    low_quality: list[str]
+    timed_out: list[str]
+    no_pdf_reasons: dict[str, int]
+    bib_problems: dict[str, list[str]]
+    failures: LedgerFailures
+    stale_count: int
+    stale_label: str
+    remove_stale: bool
+    suspicious: bool
+    ledger: str
+    parsed_dir: str
+
+
+def build_sync(
+    *,
+    remove_stale: bool = False,
+    reparse: bool = False,
+    on_event: OnEvent = ignore,
+    configure_logging: bool = False,
+) -> SyncPayload:
+    with runlock.pipeline_lock():          # raises AlreadyRunning, a WriterBusy (2)
+        if configure_logging:              # inside the lock, as today
+            logging_setup.configure()
+        with events.sink(on_event):
+            return _run(remove_stale, reparse)   # may raise PruneRefused (1)
+
+
+def sync_verdict(payload: SyncPayload) -> int:   # _exit_code, on the payload
+```
+
+- **The lock moves into the builder**, so any caller is serialised;
+  `configure_logging` keeps `enrich`'s existing shape
+  (`main(configure_logging)`) and today's order (lock, then the log
+  file). The webapp runs sync as a subprocess (#1271), so it never
+  passes `True` in-process.
+- **The refusal.** `runlock.pipeline_lock().__enter__` already raises
+  `AlreadyRunning` with the message printed today; it gains the
+  `WriterBusy` base and nothing else. `cli/corpus/sync.py` declares
+  `REFUSALS = {Refusal: ("  ", "stderr")}`; `cli/enrich.py` declares
+  stdout, as today.
+- **Events, in the order printed today.** `bib_reading`, `bib_found`,
+  the bib read's WARNINGs (report notices from `bib_integrity`,
+  `bib_tables`), preflight warnings, the parser-unavailable WARNING,
+  `no_pdf` lines, `parsing`, `parsed` (in bib order, after the pool, as
+  today), then `stale`/`pruned`, the refusal to prune, `SUSPICIOUS` and
+  the residue block (report notices). The `[k/N]` progress stays a
+  `logger.info` on stderr (B4).
+- **The tail is `render_text(payload)`**: the summary line
+  (`sync_report._summary_line`, now a function of the payload, which
+  the core also calls to log it file-only), the timeout and low-quality
+  warnings, the no-PDF breakdown, the "Review the N stale" hint, the
+  `Ledger:` and `Parsed text:` lines. All print after the work today.
+- **The tally becomes the payload**, so `sync_verdict` reads the same
+  counters `_exit_code` reads: `failed`, `backend_unavailable`,
+  `failures.deterministic` for 1; `suspicious`, a lost-PDF reason in
+  `no_pdf_reasons`, `bib_problems` for 3.
+- `cli/corpus/sync.py` keeps a `run(remove_stale, reparse)` with today's
+  signature that installs the renderer and prints the tail, so the
+  tests that call `sync.run(...)` and read `capsys` keep their
+  assertions; they move to `tests/cli/corpus/`.
+
+### B9. Where `render_text` lives
+
+The owner's layout in #1274 shows `core/review/_<aid>_render.py` holding
+Markdown, and decision 1 puts `render_text` in `cli/`. Both hold, read
+from the code:
+
+- **A file a command writes is the command's work.** The aid's `.md`
+  (and its `.tex`/`.pdf` renders) and `.json` are artefacts the next
+  run reads (`agenda` reads the `.json`; a person reads the `.md`), and
+  `review.write` files them whatever the output mode. Their renderers
+  (`render_markdown`, `*_payload`) stay in the core.
+- **What reaches the terminal is presentation.** `format_report`,
+  `format_recheck`, `format_scan`, `citation_gate_report.report`,
+  `_drift_report`, `seed_topics.report` and `print_written` move to
+  `cli/`, rewritten as functions of the payload.
+- **A helper both use stays in the core**, and `cli/` imports it, which
+  the ratchet allows. `render_text` may call core functions that are
+  pure functions of their arguments; it may not read a file, the
+  ledger, `config` paths, the clock or the environment. `prog_for` and
+  `prog_for_command` (both read `sys.argv[0]`) are allowed in
+  `render_text`, since that is
+  where the program's name belongs: `corpus topics`'s hint names
+  `prog_for('enrich')` today from inside the core, which B10 counts as
+  argv-dependent core output and which the split moves to `cli/`.
+
+### B10. Safe to call from a server thread
+
+**Rules every `build_*` keeps:** no `sys.argv` (`prog_for` and
+`prog_for_command` are `cli/`'s),
+no `sys.stdout`, `sys.stderr` or `sys.stdin` (`tldr write`'s summary
+is read by `cli/` and passed in), no `os.chdir`, no signal handler
+outside the main thread (`_interrupt` already skips it there), no
+logging configuration (the writers' `configure_logging` is `False` for
+in-process callers), events through the context-variable sink, and no
+new module-level mutable state.
+
+**What the check found** (issue #1269 asks for the check, not the fix;
+none of these is fixed here):
+
+| Finding | Where | Effect on a server |
+| --- | --- | --- |
+| Project paths computed once at import | `config.PROJECT_ROOT`, `CONFIG_PATH`, every `*_PATH`/`*_DIR`; `config_load._toml` (a `global`) | safe for one project per process if nothing reassigns them; tests monkeypatch them, a server must not |
+| A count left in a module global between two calls | `retrieval_cache._MISSING_PARSED` (written by `_load_index`, read by `note_missing_parsed`) | one request's note shows another's count |
+| In-memory memos of JSON files, saved back | `retrieval_cache._CACHE`, `retrieval_passages_cache._CACHE` (`MemoisedJson`), `_READ_ONLY_MEMO` | unsynchronised load and save of the same file |
+| Unlocked memo dicts | `retrieval_spelling._MEMO`, `discover/_resolve._FAILED`, `overlap_source_text._PAGES` | check-then-set races; values deterministic, so mostly benign |
+| "Note once per process" | `acronyms._NOTED` | the webapp's second request never gets the note the CLI prints every run: a parity difference |
+| Cached heavyweight handles | `_index_reader._handles` (a Chroma client and an embedding model, `lru_cache`), `reranker.load_reranker` | shared across threads; their libraries' thread safety is unestablished |
+| Pure caches | `bib_latex._tables`, `_unicode.font_header_path`, `figure_layout._tips.house_styles` | safe |
+| Process-wide stream swap | `pdf_text/_annotate.py` replaces `sys.stdout`/`sys.stderr` during a parse (under its own lock) | every thread's output is wrapped; writers only, and the webapp runs them as subprocesses |
+| Process-wide stream redirect | `agenda/_refresh.py` wraps aid `main()` calls in `redirect_stdout` | swallows other threads' stdout; **removed by S2c** |
+| `sys.argv` in output | `seed_topics.report` (`prog_for`) | **moved to `cli/` by S1** |
+| Environment read per call | `gate_liveness` (`GATE_CALLER_ENV`), `tex_engine`, `programs`, `import_probe`, `pdf_text/_gpu` | the server's environment, not a hook's: by design |
+| SQLite | `ledger.reading()`/`read_connection()` open per call; `runlock` per instance | safe: no shared connection |
+| Signal handling | `_interrupt` | main thread only, already guarded |
+| Worker processes | `_docling_pool._WORKER_CONVERTER`, `_worker._WORKER_DEVICE`, `_converter._DOCLING_CONVERTER` | per child process; writers only |
+
+## C. Proving byte-identical output, per PR
+
+**Reused**, from #1281 and #1279 (scripts in the scratchpad's `s1/`,
+`s2/`, `c3/`, `c5/` and `c6/`):
+
+1. **The same parsers**: `parser_dump.py` over every `HELP` path by the
+   console form and every layer by the module form. A split moves no
+   parser line, so the dump is byte-identical on every slice.
+2. **The same CLI**: the invocation set (380 at #1279's S6: every `--help`,
+   `cg`, `python -m chitragupta`, `sync`'s 64, `doctor`, `init`,
+   `install`, bad flags, missing arguments), from one fixed checkout
+   path and from one fixed install of each wheel, stdout, stderr and
+   exit code compared.
+3. **The same project**: `sample.py` runs per layer on copies of the
+   sample project, by both forms, from a checkout and a wheel;
+   `compare.py` checks outputs, the project tree, ledger rows and Chroma
+   records, with each normalisation shown to differ between two base
+   runs.
+4. **The same tests**: node IDs mapped through moves; pass and skip
+   counts; the ratchet's counts; `tests/cli/test_help_imports.py`'s
+   import set (a split must not make `--help` or `draft gate` heavier);
+   100% line and branch on Linux and Windows; `check_local.sh` green.
+
+**New for a split**, numbered on from the reused four, since the
+PRs cite them as C5 to C9:
+
+<!-- markdownlint-disable MD029 -->
+
+5. **A trace of every command the test suite runs.** A throwaway pytest
+   plugin (`-p trace_commands`, not committed) wraps each command's
+   `main` (base: the core or `cli/` module holding it; head: the `cli/`
+   module, mapped by HELP path), tees `sys.stdout` and `sys.stderr`
+   while it runs, and writes one JSON line per call: test node ID, verb,
+   argv, stdout bytes, stderr bytes, return code. Base and head traces
+   must be identical, keyed by mapped node ID. The existing tests already
+   build every fixture project that reaches a branch, so their inputs are
+   the input matrix, with no replay outside pytest.
+6. **Every branch of every `render_text` is reached**: 100% branch
+   coverage of the new `cli/` renderers under the full suite, read from
+   the coverage report for the slice's files. With 5, that is every
+   rendering branch reached and unchanged.
+7. **JSON, field by field.** For each `--json` invocation in 2, 3 and
+   5, parse base and head; delete the keys the PR lists as added; the
+   rest must be byte-identical when re-serialised with the command's
+   own options (`indent=2` everywhere; `sort_keys=True` for `spec
+   align`, `unit contract`, `unit status`, `tldr show`;
+   `ensure_ascii=False` for `diff`), and the head's raw bytes must equal
+   the base's with only the added lines inserted at the ends of their
+   objects. Until the PR that prints them (D, "J"), split PRs list no
+   added keys at all.
+8. **`render_text` takes the payload and nothing else.** A helper in
+   `tests/cli/_purity.py`, used by every split command's tests:
+   `render_text(json.loads(json.dumps(payload)))` must equal
+   `render_text(payload)`, run with `builtins.open`, `sqlite3.connect`,
+   `subprocess.run`, `Path.read_text` and `time.time` patched to raise,
+   the working directory changed to an empty folder and every
+   `config.*_PATH`/`*_DIR` pointed at it. A census test walks `HELP`
+   and checks each split command's `render_text` has one parameter
+   annotated with its builder's return type.
+9. **Merged streams**, for the commands that write both (A1: `gate`,
+   `brief`, `outline`, `retrieve`, `render`, `diff`, the aids under
+   `--write`, `sync`, `enrich`, `figure look`): the invocations of 2 and
+   3 once more with stderr into the same pipe as stdout, compared as
+   one stream, after two base runs agree. It proves the events and
+   notices kept their interleaving, which separate captures cannot see.
+
+<!-- markdownlint-enable MD029 -->
+
+Each PR description carries 1 to 9, as #1279's did, plus the list of
+allowlist entries it removed.
+
+## D. The PR sequence
+
+### The slices
+
+Starts after #1279's S6 merges. Every slice removes the allowlist
+entries listed and adds none; "print", "argparse", "cli layer" and
+"tests" name the four allowlist rules.
+
+| PR | Modules split | Commands | Allowlist entries removed | Tests split or moved | Files, roughly |
+| --- | --- | --- | --- | --- | --- |
+| S0 groundwork | none | none | none | adds `test_refusals`, the census and purity helpers | 25 |
+| S1 corpus readers (pilot) | `cli/corpus/ledger.py`, `seed_topics.py` | `ledger`, `topics` | print, argparse, cli layer: `seed_topics`; tests: `test_seed_topics` | `test_ledger_cli` split; `test_seed_topics` | 15 |
+| S2a review, first four | `citation_provenance`, `citation_coverage`, `synthesis`, `uncited_prose`; new `cli/review/_emit.py` | 4 aids | print, argparse, cli layer: those 4; tests: `test_review_synthesis`, `test_review_uncited` | the four aids' tests | 35 |
+| S2b review, the rest | `quotation`, `claim_support`, `citekey_union`, `figure_layout`, `verbatim_check/{__init__,_overlap,_recheck,_scan_cmd}`, `verbatim_digest` | 9 aids and modes | print: those 9; argparse, cli layer: the 6 packages; tests: `test_review_quotation`, `_claim_support`, `_digest` | their tests | 50 |
+| S2c agenda | `agenda/{__init__,_accept,_refresh}`, `review/__init__`, `review/_emit`, `_registry` | `agenda` | print: those 5; argparse: `agenda`, `_emit`; cli layer: `agenda`, `_registry` | agenda tests | 30 |
+| S3 sync | `cli/corpus/sync.py::run`, `sync_decide`, `sync_report`, `sync_residue`, `bib_integrity`, `bib_tables`, `config_path`, `logging_setup`, `pdf_text/_interrupt`, `_worker` | `sync` | print: those 9; tests: `test_ledger_relocation`, `test_sync_renames`, `test_feature_workflows`, `test_ledger_tables` | `test_sync*` | 35 |
+| S4 enrich | `cli/enrich.py`'s logic, `_scope`, `embed_index`, the five `docling_*` | `enrich` | print: `_scope`, `embed_index` | `test_enrich_script`, stage tests that read stdout | 25 |
+| S5 discover | `discover/{__init__,_export,_views}` | `discover` | print: 3; argparse, cli layer: `discover`; tests: `test_discover` | `test_discover` | 20 |
+| S6 small draft verbs | `citation_gate`, `citation_gate_report`, `gate_liveness`, `references`, `evidence_appendix`, `style_check`, `tldr`, `draft_figures`, `acronyms` | `gate`, `references`, `evidence`, `style`, `tldr` (2), `figures` | print: those 9; cli layer: `draft_figures`, `evidence_appendix`, `references`, `style_check`, `tldr`; tests: `test_draft_figures` | their tests | 40 |
+| G #1302 | `citation_gate` | `gate` | none | one new test | 5 |
+| S7 retrieve | `cli/draft/retrieve.py`, `_retrieve_passages.py`, `retrieval_added`, `retrieval_cache`, `collection_filter`; the lazy `main` in `retrieval.py` | `retrieve search`, `evidence` | print: 3; cli layer: `retrieval`; tests: `test_bib_collections`, `test_ledger_readers`, `test_reference_cut`, `test_retrieval`, `test_retrieval_expansion` | and `test_retrieval_passages` | 30 |
+| S8a dossier reads | `_status`, `_drift_report`, `_versions`, `_sections`, `_outline`, `_brief`, `_evidence_check`, `_acronyms` | `status`, `versions`, `snapshot`, `sections`, `outline`, `brief`, `check-evidence`, `acronyms-suggest` | print: those 8; argparse: `_status`, `_versions`, `_sections`, `_outline`, `_brief`, `_evidence_check` | `test_dossier` (part), `test_dossier_outline`, `test_dossier_versions` | 40 |
+| S8b dossier writes | `dossier/__init__`, `_create`, `_retrieval`, `_renames`, `_draft_fingerprint`, `_prune`, `_language`, `_archive`; the lazy `main` | `init`, `mark-revision`, `apply-renames`, `stamp`, `prune`, `set-language`, `export`, `restore`, `list` | print: those 8; argparse: `__init__`, `_create`, `_retrieval`, `_draft_fingerprint`, `_prune`, `_archive`; cli layer: `dossier/__init__`; tests: `test_dossier_renames` | `test_dossier` (rest), `test_dossier_paper` | 40 |
+| S9 render | `cli/draft/render.py`'s logic, `render_output/{__init__,_floats,_pandoc,_substitution,_tex_preview,_tikz_libraries,_unicode}`; the lazy `main` | `render` | print: those 7; cli layer: `render_output/__init__`; tests: `test_render_output_index_terms`, `test_page` | `test_render_output*` | 30 |
+| S10 spec, unit, registry | `cli/draft/{spec,unit,registry,_registry_index}.py`'s logic, `spec/{_align,_read,_seed}`; three lazy `main`s | 14 modes | print: those 3; cli layer: `spec`, `unit`, `registry`; tests: `test_registry`, `test_spec`, `test_unit` | and the ten lazy-`main` callers | 55 |
+| S11 diff | `cli/draft/diff.py`'s logic | `diff` | tests: `test_draft_diff_slow` | `test_draft_diff_cli` | 10 |
+| S12 figure | `cli/figure/{sync,new,look,check}.py`'s logic | 4 verbs | tests: the five figure tests | them | 20 |
+| S13 top level | `doctor`, `init`, `install` | 3 | print, argparse, cli layer: those 3; `SHIM_TARGETS` emptied | `test_doctor`, `test_init`, `test_install` | 20 |
+| J JSON fields | `cli/` printers only | the A2 commands | none | the JSON tests gain the fields | 15 |
+| K kept-old-bytes | strings and headers | see below | none | sample reports regenerated | 15 |
+| S14 close | the ratchet | all | `ALLOWLIST` removed | -- | 10 |
+
+Counts check, by slice in table order: print 1, 4, 9, 5, 9, 2, 3, 9, 3,
+8, 8, 7, 3, 3 (74); argparse 1, 4, 6, 2, 1, 6, 6, 3 (29); cli layer 1,
+4, 6, 2, 1, 5, 1, 1, 1, 3, 3 (28); tests 1, 2, 3, 4, 1, 1, 5, 1, 2, 3,
+1, 5 (29).
+
+### Why this order
+
+- **S0 first, with nothing split**: the hierarchy, the event sink, the
+  runner, the verdict table and the tests' helpers, plus the existing
+  exceptions gaining their bases. It changes no behaviour, so the
+  machinery is reviewed alone, and it installs the notice sink in every
+  `cli/` entry point before any module emits.
+- **S1 is the pilot**, as corpus was for #1279: two small readers with
+  no `--json`, one verdict (`--citekey`), refusals at 2 and 3, a
+  no-ledger view at 0, and an argv-dependent string moving out.
+- **The review layer next (S2a to S2c)**: it has the shared emitter, the
+  largest share of side-by-side text and JSON, and 18 of the 74
+  modules. S2a builds `cli/review/_emit.py` beside the old one, so the
+  unsplit aids keep working; S2c deletes the old one and can call the
+  aids' builders from `_refresh`, which needs S2a and S2b.
+- **S3 before S4**: `say()` becomes an event in S3, and S0 has already
+  installed the renderer in `cli/enrich.py`, so enrich prints the same
+  until S4 splits it.
+- **S6 before G, G before S7**: #1302 is fixed on a gate that already
+  raises refusals, in a PR whose only change is that fix.
+- **Each lazy `main` goes in the slice that splits the tests that call
+  it** (S7, S8b, S9, S10), so no test is left pointing at nothing.
+- **J after every split**: field additions are output changes, kept out
+  of the behaviour-preserving PRs (F Q2).
+- **S13 near the end**: `install.remedy()` is imported by eight core
+  modules for their hints, and the split must leave it in the core.
+
+### What each slice does beyond moving code
+
+| PR | Particular work | Risk |
+| --- | --- | --- |
+| S0 | `core/refusals.py`, `core/events.py`, `core/verdicts.py`, `cli/_run.py`; bases on 22 existing exceptions (19 directly, `StaleLedger`, `UnreadableLedger` and `RenamesRefused` through their parent); the sink in `cli/main.py`, the four layer dispatchers and `cli/`'s top-level mains (`enrich`, `figure`, `webapp`); the census of `HELP` leaves with a shrinking set of unsplit commands; a new ratchet rule "core writes to a standard stream" (`sys.stdout`, `sys.stderr`, `.write` on either, assigning them, redirecting them) with an allowlist of today's eight offenders: `logging_setup` and `pdf_text/_annotate` (S3), `render_output/_gate` (S6 or S9, with the gate's report), `verbatim_check/_scan_cmd` (S2b), `review/_emit`, `agenda/__init__`, `agenda/_accept` and `agenda/_refresh` (S2c) | a base class changes `isinstance` answers: grep every `except` that catches `RuntimeError`, `ValueError` or `Exception` near a command (the agenda refresh is one) |
+| S1 | `view` discriminator; `prog_for` out of the core | `--collection`'s slug lookup happens before the empty message |
+| S2a | the new emitter; `record_json`, `write` arguments; `written` built but not printed (J prints it) | a payload built on the plain-text path costs a version read (F) |
+| S2b | `verbatim scan`'s fast path; `recheck`'s text from the baseline | `corpus_key()` imports `embed_index` |
+| S2c | `collect_agenda` rename; `_refresh` calls builders; `_registry` to `cli/review/` with a core `aids` table | refusals inside the refresh (F) |
+| S3 | events; the lock in the builder; `say()`; `_interrupt` emits; F Q6 for `_worker` | pool order; prints before `PruneRefused` |
+| S4 | partial-line events (`embed_index`'s `end=""`); scope refusals on stdout | the docling pool's `[k/N]` on stdout arrives in completion order |
+| S6 | `gate` per-file results; `tldr write` stdin to `cli/`; `_format_arg` from `cli/draft/render.py` to the core (evidence imports it) | `draft gate` must stay on a bare interpreter: its `cli/` module and builder import only the standard library (`test_gate_adds_only_the_stdlib_help_modules`) |
+| G | #1302: see "Output-changing PRs" | an exit code hooks read |
+| S7 | notes as events; `_MISSING_PARSED` returned, not read back (the one state fix the split needs, because the note now leaves through the payload) | `retrieve`'s stdout is a contract genre skills parse |
+| S8a, S8b | 17 builders; `cli/draft/dossier.py` is 279 lines already, so renderers go in `cli/draft/_dossier_<group>.py` helpers (C2: 250) | `test_dossier.py`'s 104 `main` calls split across two PRs |
+| S9 | every renderer note becomes a notice; the aids, `evidence`, registry pages and `figure look` all reach them | Windows `pragma` markers travel with their lines |
+| S10 | `report_problems` raises `SpecProblems` carrying the list; three lazy `main`s | ten more test files |
+| S12 | four builders in `core/figure/`; refusal code 2 at every site | the `look` pragmas |
+| S13 | the three shims point at `cli/doctor.py`, `cli/init.py`, `cli/install.py`; `SHIM_TARGETS` empty; `install`'s plan and run split so the "About to run" line prints before the child starts | `install`'s child output is inherited, never captured |
+
+### Output-changing PRs
+
+Each is its own PR, labelled in its title, with before and after in its
+description.
+
+- **G, #1302** (PATCH: a traceback becomes a refusal, a bug fix). A
+  draft path inside `content/` that does not exist: today a traceback
+  and exit 1. Recommended (F Q7): `draft gate` checks every argument
+  exists before reading the ledger and, if any does not, prints one
+  line per missing path on stderr (`gate: no such file: <path>`) and
+  exits **2**, checking nothing. `docs/CLI.md`'s gate exit-code block
+  gains the case; the citation-gate and session-start hooks already
+  treat 2 as "not a verdict".
+- **J, the fields of A2** (PATCH bump; the functionality that makes
+  the series' release a MINOR, see below). Removes the per-command
+  `NOT_YET_PRINTED` tuples the split PRs used to keep added fields off
+  stdout, so the fields print. The PR lists every field, its command
+  and its type, and C7 shows each JSON document is the old one with
+  lines inserted.
+- **K, kept old bytes** (PATCH: wrong text corrected). One commit per
+  change, so each can be dropped alone:
+
+  | Where | Before | After |
+  | --- | --- | --- |
+  | provenance report, `_citation_provenance_render.py:125` | `(see chitragupta/passages.py)` | `(see chitragupta/core/draft/passages.py)`, and the four committed sample `.provenance.md` reports regenerated (32 lines) |
+  | Docling refusal, `pdf_text/_converter.py:121` (stored in the ledger's `parse_error`) | `chitragupta/pdf_text/_converter.py` | `chitragupta/core/corpus/pdf_text/_converter.py` |
+  | `--min-run` refusal, `verbatim_check/_exact.py:38` | `chitragupta.overlap_index.DEFAULT_N` | `chitragupta.core.overlap_index.DEFAULT_N` |
+  | two verbatim-scan reasons, `verbatim_check/_embed.py:88,163` | `python -m chitragupta.dossier sections <draft> --citekeys --write` (a command that does not exist) | `python -m chitragupta.draft dossier sections <draft> --citekeys --write` |
+  | `assets/latex/chitragupta-floats.tex:55`, copied into every rendered `.tex` | `chitragupta/render_output/_floats.py` | its path after S9 |
+  | `assets/latex/chitragupta-lualatex.tex:17,20-21` | `render_output/_cli.py`, `chitragupta/pdf_fonts.py`, `tests/test_render_output_fonts.py` | the paths after S9 |
+
+  Recommended: all of them. The two verbatim reasons tell a user to run
+  a removed command, which is a bug; the others are wrong paths in text
+  a person reads to find the code. The cost is the four regenerated
+  sample reports and one comment line in every newly rendered `.tex`.
+  K goes after S9 (the last slice touching those files) and before S14.
+
+**The bump for J.** DEVELOPER-AGENTS.md's versioning rules:
+
+> - **MINOR** (x.Y.0): new backward-compatible functionality: a new
+>   script, a new `chitragupta/` module, a new optional config key, a
+>   performance improvement that doesn't change output shape.
+> - **MAJOR** (X.0.0): breaking changes: anything that changes an
+>   existing citekey/output format, ...
+
+A field appended to a JSON document changes the output's shape without
+breaking a reader, and #1276's rule (owner, 2026-11-28) is that adding
+an optional field is not MAJOR. So J is new backward-compatible
+functionality, which makes the series a **MINOR** release. The new
+modules of S0 and the splits add no functionality, by the precedent
+of #1281 and #1279 (Decision 8 there): a module created by moving code
+is not a feature.
+
+**Decided (owner, 2026-11-29): fix versions throughout, one MINOR
+release at the end.** The owner's rule is that an issue has one MINOR
+bump however many PRs it makes. Every PR in this plan, J included, takes the
+next PATCH version and is merged with no tag. The closing PR, S14,
+takes the next MINOR version (`x.Y.0`) and is followed by the tag, the
+GitHub Release and the PyPI upload. This fits the rule that a version
+is "bumped according to the most significant change in the release,
+not the number of commits", and that a PATCH version is merged and
+never released: J's fields reach users with S14's release, whose notes
+cover them. PRs #1293 and #1296 are the precedent for a feature
+landing under a PATCH number ahead of the release that announces it.
+The cost: between J and S14, `main` prints the new fields under a
+PATCH number.
+
+### The closing PR, S14
+
+- **The MINOR bump and the release** (owner, 2026-11-29). S14 sets the
+  version to the next `x.Y.0`. After it merges: read `main`'s
+  `pyproject.toml` again, tag `v<version>`, confirm `release.yml`
+  completed, and confirm the GitHub Release carries its assets and the
+  version is on PyPI (DEVELOPER-AGENTS.md, "Shipping a code change",
+  steps 9 and 10). The release notes cover every PATCH merged since
+  v7.3.0: the PL epic (#1282, #1281, #1279, #1280), the front-end
+  toolchain (#1283) and the fields J printed.
+
+- `ALLOWLIST`, `_fixed_offenders` and their two tests go, as
+  `LEGACY_CLI` went in #1279 (its Q8): an empty set that may only
+  shrink is dead weight. The rules stay, now hard: no `argparse`, no
+  `print`, no `sys.exit`, no CLI import and no standard-stream write in
+  `core/` (the last with F Q6's named exemption, if the owner keeps it);
+  each rule shown red on a planted file once.
+- The census of unsplit commands is empty and removed; the census of
+  `render_text` signatures and builder names stays.
+- `SHIM_TARGETS` is empty (S13) and removed with its tests.
+- The lazy `main` re-exports are gone (S7 to S10); a test asserts no
+  core package defines `main` or a module `__getattr__` that returns one.
+- Verified: the issue's checklist item by item; #1278's success
+  criteria, by running C2 and C3 from the epic's base (5603ea4a7, the
+  ratchet) to the head, with the named exceptions only: the `webapp`
+  wording, the J fields, G and K, and traceback frames; coverage 100%
+  line and branch on Linux and Windows; `docs/CLI.md`,
+  `docs/ARCHITECTURE.md` ("Where the code lives") and
+  `docs/CODE-STANDARDS.md`'s build-order section describe the end state.
+- `plans/1280-core-split.md` records the outcome, and the epic's last
+  checklist box is ticked by the owner.
+
+## E. What #1275 and #1276 inherit
+
+- **Payloads that exist but are not printed** after #1280 (43, the
+  commands without `--json`): `corpus sync`, `ledger`, `topics`;
+  `draft gate`, `references`, `evidence`, `render`, `retrieve search`,
+  `retrieve evidence`; `draft dossier init`, `mark-revision`,
+  `snapshot`, `stamp`, `sections`, `prune`, `outline`, `brief`,
+  `set-language`, `acronyms-suggest`, `check-evidence`, `list`,
+  `export`, `restore`; `draft spec init`, `show`, `sign`, `status`,
+  `seed`; `draft unit accept`; `draft registry build`, `index`, `check`,
+  `excerpt`; `draft tldr write`; `review verbatim overlap`, `locate`;
+  `figure sync`, `new`, `look`; `enrich`, `doctor`, `init`, `install`.
+  #1275 adds `--json` to each by printing what the builder returns.
+- **The envelope attaches in one place, and it is #1275's to say
+  where.** `review.envelope()` already writes `command` and `version`
+  for the aids. This plan first had `cli/_run.py` attach a core
+  `envelope(verb, command)` when printing JSON. #1275's own plan
+  (`plans/1275-structured-results.md`, on branch `pl-1275-plan`)
+  attaches it in the core builder instead, by a decorator, because a
+  webapp route and the filed reports need it as well as the terminal.
+  So nothing in #1280 may assume `cli/_run.py` owns the payload's final
+  shape: the runner prints what the builder returned, and S0's runner
+  does exactly that (noted 2026-11-29). Two shapes will not take an
+  envelope without wrapping: `dossier versions` (a top-level array) and
+  `corpus ledger`'s union (fine: each member is an object). F Q4.
+- **JSON Lines** for `sync` and `enrich` is `cli/_run.py` writing each
+  event as one line instead of rendering it; the events are already
+  `TypedDict`s with `kind`.
+- **What `scripts/gen_schemas.py` reads**: walk `HELP`; for each leaf,
+  import its `cli/` module and read `BUILD` (or `BUILDS[mode]`); the
+  builder's return annotation, by `typing.get_type_hints`, is the
+  payload type; the event union is the `on_event` parameter's
+  annotation. Unions (`LedgerPayload`, agenda's two builders) become
+  `anyOf`. Everything it needs is declared by #1280; nothing in the core
+  imports pydantic.
+- **What counts as breaking**, for #1276's check: every field present on
+  `main` at the end of #1280 is the baseline, including those J added.
+
+## F. Risks and open questions
+
+Each with a recommended answer and its evidence. Q2 was decided by the
+owner and the rest for the owner, on 2026-11-29, before S0.
+
+**Q1. Where a refusal's exit code is decided.** Same-cause refusals
+exit differently by command today: a missing figure file exits 2, a
+missing draft for an aid 1; an unreadable ledger exits 3 from `gate`
+and `ledger` and 1 from every other draft and review verb, through the
+dispatchers' `except NoLedger`; four usage refusals exit 1, not 2. A
+class-to-code table alone cannot hold that. Recommended: the code is on
+the instance, defaulting from the class, and the about 20 sites in B2's
+"Overrides" column pass the code they have today; the HTTP status is
+the class's alone. Alternative: a `(verb, class) -> code` table in
+`core/refusals.py`, which keeps codes out of raise sites but needs a
+verb at the raise site's caller.
+**Decided 2026-11-29**, for the owner: as recommended. The code is on
+the exception, defaulting from its class, and the sites that exit
+otherwise today pass their code when they raise; every code stays what
+it is. The HTTP status is the class's alone.
+
+**Q2. JSON fields: their own PR, or in each split.** Recommended: the
+split PRs build the added fields into the payload (the text renders
+from them) but keep them off stdout with a per-command
+`NOT_YET_PRINTED`, and one PR, J, prints them all: every split stays a
+PATCH that changes no byte, and the only MINOR is one reviewable list.
+Alternative: each split that adds a field is MINOR (S2a, S2b, S2c, S5,
+S8a, S10, S11).
+**Decided 2026-11-29** by the owner: as recommended. Split PRs build
+the added fields and keep them off stdout; J prints them, with a PATCH
+bump; S14 carries the issue's one MINOR bump and the release (D).
+
+**Q3. `dossier status <draft>`: text and JSON are two computations.**
+The text comes from `status()` (files, versions, retrieval, outline,
+drift, fingerprint); `--json` prints `{"dossiers": [drift(...)]}`, the
+`--all` shape; and the text exits 1 for a missing dossier where JSON
+exits 0 "either way" (`docs/CLI.md`). Recommended: one builder for the
+single-draft mode whose payload is the `--all` shape with the status
+fields appended to `.dossiers[0]` (J prints them; `draft-reviser` reads
+`.dossiers[0]`, whose existing keys do not move), and the exit-code
+difference kept as a named exception in `cli/draft/dossier.py`
+(`0 if as_json else exit_code(...)`), pinned by a test. Unifying the
+codes changes an exit code and is not #1280's.
+**Decided 2026-11-29**, for the owner: as recommended. The status
+fields go into `.dossiers[0]`, and the mode-dependent exit code (1 as
+text, 0 under `--json`) stays, as a named exception with its own test.
+
+**Q4. `dossier versions --json` is a top-level array.** Its payload is
+`list[VersionEntry]`, and #1275's envelope cannot be added to it without
+wrapping, which is a MAJOR change under #1276's rule. Recommended: keep
+the array here and tell #1275, which must choose between an exception
+and a MAJOR bump.
+**Decided 2026-11-29**, for the owner: as recommended. `dossier
+versions --json` stays a top-level array; #1275 decides its envelope.
+
+**Q5. The filed review `.json` and the printed payload.** `written`
+cannot be in the `.json` it lists without changing every filed report
+and baseline. Recommended: the filed document stays exactly as today;
+the printed payload is it plus `written` (and `accepted_now`), appended
+at the end.
+**Decided 2026-11-29**, for the owner: as recommended. The aids' filed
+`.json` stays byte-identical; only the printed payload gains `written`.
+
+**Q6. Output from a child process.** `pdf_text/_worker._demote_to_cpu`
+prints a stderr warning inside a parse worker, which no callback in the
+parent can reach; routing it back through the result would move the
+line in stderr relative to the `[k/N]` log lines. `_interrupt` runs in
+the main thread and becomes an event. Recommended: `_worker` writes
+through one named helper (`core/_child_stderr.py`), the "standard
+stream" rule exempts that file by name for good, and S14 records it.
+Alternative: route it through the result and accept the reordering.
+**Decided 2026-11-29**, for the owner: as recommended. The worker's
+stderr warning stays, written through one named helper that the
+standard-stream rule exempts by name.
+
+**Q7. #1302's exit code.** Recommended **2**: `docs/CLI.md` gives 3
+only to "the ledger could not be read", and a path that names no file
+is bad usage, argparse's 2. Checked up front, so the run checks
+nothing, as a refusal must.
+**Decided 2026-11-29**, for the owner: as recommended. In slice G a
+missing draft file exits 2, checked before anything else.
+
+**Q8. The kept-old-bytes strings.** Recommended: fix all, in K, as
+listed in D. Alternative: fix only the two verbatim reasons (a wrong
+instruction) and leave the path mentions, which mislead no user.
+**Decided 2026-11-29**, for the owner: as recommended. Every
+kept-old-bytes string is corrected, in slice K.
+
+**Q9. One `exit_code` function.** Decision 4 names one; a `TypedDict`
+carries no runtime type, so B3 keys it by HELP path. Alternative: one
+`exit_code` per command module, called by its `cli/` module and its
+webapp route, simpler to read but with no single place a census can
+check.
+**Decided 2026-11-29**, for the owner: as recommended. One
+`exit_code` function, keyed by the help-tree path.
+
+**Q10. Inputs that only shape the `command` field.** `--json` and
+`--write` appear in the aids' recorded `command`, so their builders take
+`record_json` and `write`. Recommended: keep them, documented as
+recording the invocation; #1275's canonical `command` removes
+`record_json`.
+**Decided 2026-11-29**, for the owner: as recommended. The builders
+take `record_json` and `write` until #1275 makes `command` canonical.
+
+**Q11. Pre-rendered lines in a payload.** `ledger --collections`
+(`bib_collections.report`), `doctor`, `init` and `install` build lines,
+not data. Recommended: structured fields where the renderer is a plain
+projection (doctor's `[tag] message` splits cleanly; confirm in S13),
+lines kept and listed where the producer is shared with another output
+(`bib_collections.report`), for #1276 to revisit.
+**Decided 2026-11-29**, for the owner: as recommended. Pre-rendered
+lines are allowed in a payload where the text is the object, and each
+is listed in the PR that keeps it.
+
+Risks with no question attached:
+
+- **Interleaving across streams.** `brief` writes headers to stderr
+  and blocks to stdout; `outline` its count to stderr; `gate`, `retrieve`,
+  `render`, the aids under `--write`, `diff --format pdf`, `sync` and
+  `enrich` both. Anything printed before the command's last stdout write
+  and interleaved with the other stream leaves as an event; anything
+  printed after the work is the payload's tail. C9 checks it.
+- **Order from a worker pool.** `sync`'s `[k/N]` log lines arrive in
+  completion order (already normalised by `compare.py`); its `parsed`
+  lines print in bib order after the pool, which the payload keeps;
+  `enrich`'s docling `[k/N]` say lines are stdout and arrive in
+  completion order: events keep arrival order, so the same
+  normalisation applies.
+- **Commands that print before they fail.** `sync` streams, then may
+  raise `PruneRefused`; `discover --out` prints the view, then fails to
+  write (exit 1); `render` and the aids print notes, then a format
+  fails. Streamed output already left as events; `discover`'s case is a
+  payload field (`out_error`) with a verdict of 1, since the view is
+  the answer and only the extra file failed.
+- **Refusals on stdout**: `render`, `enrich`, `dossier stamp`, `prune`,
+  `check-evidence`, `status`. Each keeps its stream through its
+  `REFUSALS` table; moving them to stderr is #1275's.
+- **The plain-text path gets slower.** `_emit.emit` and `verbatim
+  scan` skip building the payload when neither `--json` nor `--write`
+  is given; a payload built always adds a `pyproject.toml` read and
+  `overlap_chroma.corpus_key()` (which imports `embed_index`, "costs
+  nothing", per its docstring). Measured per slice with the `--help`
+  import-set test and a timing of the sample runs.
+- **`isinstance` changes from new bases.** `NoLedger` becoming a
+  `Refusal` changes nothing it was; a catch-all `except Exception` that
+  used to see a return code now sees a raise: the agenda refresh must
+  catch `Refusal` as "not refreshed, no error", or `refresh_errors` and
+  its stderr `[warn]` lines change.
+- **Floats, sets and order.** A float rendered with a format spec
+  survives a JSON round trip; text that iterates a set depends on
+  `PYTHONHASHSEED` today (the harness pins 0), and its payload must hold
+  the iteration order as a list.
+- **Note-once state.** `acronyms._NOTED` makes the note per process; the
+  split keeps it (B10), so a test that calls two builders in one
+  process sees what it sees today.
+- **C1 and C2.** New builders and renderers must stay under 25
+  statements a function and 250 code lines a module; the dossier, spec
+  and registry renderers need helper modules in `cli/draft/`.
+- **Volume of test moves.** 67 `tests/core/` files call some `main`;
+  each slice lists the test IDs it moved or split, mapped, as #1279 did.
+- **Concurrent work.** Any open branch touching a split module conflicts;
+  a split is hand work, so a rebase redoes it, and the trace (C5) is
+  rerun on the rebased head.
+
+## Outcome
+
+### S0, groundwork (7.3.21)
+
+Landed in ten commits: section F's decisions and the corrections after
+issue #1279, the refusals with their bases, the event sink and its
+installation, the verdict table, the runner, the standard-stream rule,
+the census and purity helpers, the docs, the bump, and this outcome. No
+command is split; no allowlist entry was removed, none was added to the
+four existing rules, and the new rule starts with eight. Differences
+from the plan, each the smallest change that worked:
+
+- **Bases on 22 exceptions, not 20**: 19 directly and three by
+  inheritance (`StaleLedger`, `UnreadableLedger`, `RenamesRefused`).
+  The class each takes is in B2. `figure._new.Refused` sets
+  `exit_code = 2` on its class, since all its sites exit 2. `NoLedger`
+  and `UnreadableLedger` take `exit_code` in their own `__init__`.
+- **Why no handler changed.** `tests/core/test_refusals.py` checks, per
+  class, that its MRO without the `core/refusals.py` classes is exactly
+  its MRO before, so `isinstance` and `except` give the same answer for
+  every class that existed; and the only code naming a
+  `core/refusals.py` class is the runner, which no command calls yet.
+  The webapp's `_guards.Refusal` is an unrelated class of the same name.
+- **The sink is imported past each parse**, in every entry point, so
+  `chitragupta --help` loads the nine modules it did. A verb's
+  `--help`, and a console-form layer's, now loads `cli._run`,
+  `core.events`, `core.refusals`, `core.verdicts` and `contextvars`,
+  because it passes through a dispatcher's sink; the module form of a
+  layer's `--help` adds only `core.refusals`, which the ledger's
+  refusals import.
+- **The sink reaches the webapp's request handlers.** `cli/webapp.py`
+  runs the server inside it, and asyncio tasks and Starlette's thread
+  pool copy the context, so a note a route's core call emits prints on
+  the server's terminal, as its `print` does today. #1269 decides
+  whether a route installs its own.
+- **`render_event` refuses an event kind it has no renderer for**, so a
+  slice that emits a typed event before adding its renderer fails
+  loudly rather than dropping the line.
+- **The standard-stream rule** flags any `sys.stdout`/`sys.stderr` (and
+  dunder) reference outside `print`'s `file=`, a `from sys import`, and
+  `contextlib.redirect_stdout`/`redirect_stderr`. Eight offenders, each
+  a real one: `logging_setup` (a `StreamHandler(sys.stderr)`),
+  `pdf_text/_annotate` (assigns both), `render_output/_gate` and
+  `agenda/_refresh` (redirect stdout), `review/_emit`,
+  `agenda/__init__`, `agenda/_accept` and `verbatim_check/_scan_cmd`
+  (pass a stream). `test_clean_core_is_not_a_violation` lost its
+  `sys.stdout.write`, which the rule no longer calls clean.
+- **The census** keys a leaf's verb module off the dispatchers' tables
+  (`cli/main.py`'s `CHOICES`, `corpus.VERBS`, `draft.VERBS`, the review
+  `AIDS`, `cli/figure/<verb>.py`), reads `BUILD` with `render_text`, or
+  `BUILDS` with `RENDERS` keyed alike (by mode for a mode, by the flag's
+  meaning for agenda's two builders), and exempts `webapp` as `SERVES`.
+  The payload-name check of B5 is not built: a union payload
+  (`LedgerPayload`) has no runtime name; the census compares
+  `render_text`'s annotation with the builder's return annotation
+  instead.
+- **The purity helper** also refuses `Path.open` and `Path.read_bytes`,
+  and raises a `BaseException`, so a renderer's `except Exception`
+  cannot hide a reach past its payload.
+
+Proof, on dea351c9f and 034804907: 11,119 test IDs before and 11,252
+after, none removed, 133 added; 11,110 passed and 9 skipped before,
+11,243 and 9 after, 100% line and branch on both; for `-m "not slow"`
+with `coveragerc-windows.toml`, 10,705 and 10,838, 100% on both. The
+parser dump (149 paths) is byte-identical. The 380 invocations are
+byte-identical from one checkout path and from one install of each
+wheel, except `draft gate` on a missing file, whose traceback (#1302)
+moves two line numbers, and `--version`. On copies of the sample
+project, 92 commands by both forms from a checkout and a wheel (refusals
+with no ledger, a clean and a no-op sync, six `ledger` modes, `topics`,
+the gate passing, on the probe key, outside `content/` and on a missing
+file, `references`, `retrieve`, `style`, seven dossier reads, `render`
+to tex with and without `pandoc` on `PATH`, `figure check` and `look`,
+`doctor`, the eleven aids as text, `--json` and filed, the seven enrich
+stages on CPU, `sync` and `enrich` against a held lock, four commands on
+an unreadable ledger, `python -m chitragupta.sync`) left the same
+outputs, project tree, ledger rows and log, with the same named noise
+two base runs show, the version string and that traceback. The wheel
+gains the four new modules (1,210 to 1,214). Allowlists 74, 29, 28, 29
+unchanged; the new rule 8.
+
+Lessons for S1:
+
+- `tests/cli/test_census.py`'s `NOT_YET_SPLIT` loses `corpus ledger`
+  and `corpus topics`; the census then checks `build_ledger` and
+  `build_topics` and their `render_text` annotations.
+- `VERDICTS` gains `"corpus ledger"` and `"corpus topics"`;
+  `test_verdicts.py` pins the table literally, so it changes with them.
+- `UnreadableLedger(..., exit_code=3)` is ready for `corpus ledger`.
+- The runner prints `render_text`'s string as is: return the text with
+  its trailing newline.
+- `tests/cli/_purity.py`'s `assert_renders_from_its_payload` is the C8
+  check; call it from each split command's tests.
+- The sample harness is `s0/smoke/` (`runall.sh`, `sample0.py`,
+  `compare.py`), the CLI harness `s0/cap.sh`.

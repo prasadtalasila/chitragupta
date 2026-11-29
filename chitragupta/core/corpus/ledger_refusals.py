@@ -9,6 +9,7 @@ import sqlite3
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core.refusals import Refusal
 
 # A command that could not read the ledger checked nothing (#1066). Not 1
 # (an unresolved citekey) or 2 (bad usage): "could not check" must never
@@ -18,17 +19,20 @@ EXIT_UNREADABLE = 3
 _SYNC = "python -m chitragupta.corpus sync"
 
 
-class NoLedger(RuntimeError):
+class NoLedger(Refusal, RuntimeError):
     """There is no ledger to read: `read_connection`'s refusal."""
+
+    http_status = 409
 
     # The default message is what skills and the session-start hook tell
     # apart from "the ledger is empty".
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, *, exit_code: int | None = None) -> None:
         super().__init__(
             detail
             or f"No ledger at {config.LEDGER_PATH}.\n"
-            "Run `python -m chitragupta.corpus sync` to build it from your bib file."
+            "Run `python -m chitragupta.corpus sync` to build it from your bib file.",
+            exit_code=exit_code,
         )
 
 
@@ -73,7 +77,9 @@ class UnreadableLedger(NoLedger):
     so callers print it as an `[error]` line, not a traceback.
     """
 
-    def __init__(self, path: Path, error: sqlite3.Error) -> None:
+    http_status = 503
+
+    def __init__(self, path: Path, error: sqlite3.Error, *, exit_code: int | None = None) -> None:
         name = getattr(error, "sqlite_errorname", None) or ""
         journal = path.name + "-journal"
         # The fallback is SQLite's own words, kept out of `format`: a brace
@@ -90,4 +96,7 @@ class UnreadableLedger(NoLedger):
                 f"and run `{_SYNC}` to rebuild it from your bib file.",
             ),
         )
-        super().__init__(f"The ledger at {path} exists but could not be read: {cause}\n{fix}")
+        super().__init__(
+            f"The ledger at {path} exists but could not be read: {cause}\n{fix}",
+            exit_code=exit_code,
+        )
