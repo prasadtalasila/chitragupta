@@ -1,8 +1,12 @@
+"""Hooks scaffolded by an older version import `hook_launchers` and
+`launcher_configs` from here, and session_start_hook re-raises the
+ImportError, so `__getattr__` resolves those two names lazily to their
+`core/` modules. Kept for good.
+"""
+
 import importlib
 from types import ModuleType
 
-# Hooks scaffolded by an older version import these from the top level,
-# and session_start_hook re-raises the ImportError. Kept for good.
 _MOVED = {
     "hook_launchers": "chitragupta.core.hook_launchers",
     "launcher_configs": "chitragupta.core.launcher_configs",
