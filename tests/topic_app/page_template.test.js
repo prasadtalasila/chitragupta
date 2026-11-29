@@ -15,7 +15,7 @@ const path = require("node:path");
 const panel = require("../../assets/webapp/panel.js");
 
 const TEMPLATE = fs.readFileSync(
-  path.join(__dirname, "..", "..", "chitragupta", "discover", "_page_template.py"),
+  path.join(__dirname, "..", "..", "chitragupta", "core", "corpus", "discover", "_page_template.py"),
   "utf8"
 );
 
