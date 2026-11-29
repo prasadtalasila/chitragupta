@@ -33,7 +33,7 @@ export function touchesDrafts(payload) {
   return DRAFT_MARKERS.some((marker) => text.includes(marker));
 }
 
-// chitragupta/programs.py's rule, in Node (#1025): a bare name handed to
+// chitragupta/core/programs.py's rule, in Node (#1025): a bare name handed to
 // spawnSync is looked up by the OS, and on Windows `CreateProcess` tries
 // the current directory -- a cloned project -- before PATH. So only PATH's
 // absolute entries are searched, and the absolute path is what is spawned.
