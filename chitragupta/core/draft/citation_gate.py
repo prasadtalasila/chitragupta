@@ -24,7 +24,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import _code_regions, config, ledger
+from chitragupta import _code_regions, config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, gate_liveness
 from chitragupta.core.draft.citation_gate_report import report
 from chitragupta.ledger_citable import citable_citekeys, unparsed_citekeys

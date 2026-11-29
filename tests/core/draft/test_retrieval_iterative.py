@@ -1,4 +1,4 @@
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval, retrieval_iterative
 
 from tests.conftest import add_citable, make_reference, parsed_file

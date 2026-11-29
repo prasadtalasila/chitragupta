@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, ledger, overlap_index, overlap_index_doc
+from chitragupta import config, overlap_index, overlap_index_doc
+from chitragupta.core.corpus import ledger
 from tests.conftest import add_parsed_item, parsed_text
 
 from tests.conftest import (

@@ -1,6 +1,6 @@
 """What shape is the topic graph, and does that shape survive a resample?
 
-`chitragupta/enrich/topic_graph.py` builds one graph, at one `p_value`
+`chitragupta/core/corpus/enrich/topic_graph.py` builds one graph, at one `p_value`
 and one `neighbors`, and reports only how many edges of each family it
 produced. That is the right output for a stage -- the tier-1 reader
 consumes edges, not statistics about them -- but it leaves three
@@ -40,7 +40,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta import config  # noqa: E402
-from chitragupta.enrich import corpus, doc_vectors, embed_index, topic_graph  # noqa: E402
+from chitragupta.core.corpus.enrich import corpus, doc_vectors, embed_index, topic_graph  # noqa: E402
 
 P_VALUES = (0.05, 0.01, 0.001)
 NEIGHBOUR_COUNTS = (3, 5, 8)

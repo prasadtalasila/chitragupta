@@ -629,13 +629,13 @@ principles above imply. §5 has the status table.
 ### 📚 4.1 Corpus substrate first
 
 1. **Ingestion**: parse the reference manager's export (BibTeX).
-   `chitragupta/bib_reader.py` handles the real format quirks. Zotero's
+   `chitragupta/core/corpus/bib_reader.py` handles the real format quirks. Zotero's
    `file` field is `Description:path:mimetype`, `;`-separated per attachment,
    with relative paths anchored to the `.bib` file's own directory
    (`docs/ZOTERO.md` documents the trap this avoids); brace-matches
    entries to their true end rather than naive `\n}` matching, which
    truncates entries with multi-line fields.
-2. **Parsing**: `chitragupta/pdf_text/` extracts text per PDF (`pdftotext
+2. **Parsing**: `chitragupta/core/corpus/pdf_text/` extracts text per PDF (`pdftotext
    -layout` or `docling`), preserving page boundaries (form-feed splits)
    so every downstream check can report page numbers.
 3. **Ledger**: `content/ledger.sqlite` content-hashes every artifact

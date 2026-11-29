@@ -13,7 +13,8 @@ import re
 import sqlite3
 from pathlib import Path
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.ledger_citable import PARSED
 
 # One constant per dossier filename: a filename spelled at every use

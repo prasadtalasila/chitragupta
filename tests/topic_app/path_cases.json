@@ -2,9 +2,9 @@
   "comment": [
     "The contract between two runtimes walking one family.",
     "assets/webapp/families.js (computePath) is the browser's Dijkstra",
-    "over 1 - strength; chitragupta/enrich/topic_paths.py stores the",
+    "over 1 - strength; chitragupta/core/corpus/enrich/topic_paths.py stores the",
     "same trees as next-hop edge-index matrices and",
-    "chitragupta/discover/_paths.py walks them (#714). Node asserts the",
+    "chitragupta/core/corpus/discover/_paths.py walks them (#714). Node asserts the",
     "browser reproduces every row (tests/topic_app/families.test.js),",
     "pytest asserts the stored walk does (tests/test_enrich_topic_paths",
     ".py), so neither can drift alone. Expected values are the path's",

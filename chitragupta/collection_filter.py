@@ -11,7 +11,8 @@ from __future__ import annotations
 import sqlite3
 import sys
 
-from chitragupta import bib_collections, ledger, ledger_tables
+from chitragupta.core.corpus import bib_collections, ledger
+from chitragupta import ledger_tables
 
 REFUSED = 2
 

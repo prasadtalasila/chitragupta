@@ -13,11 +13,11 @@
    scope -- and unnecessary, because the payload already carries every
    input the test needs: each topic's `members`, and `n_docs`.
 
-   The arithmetic must agree with `chitragupta/enrich/topic_graph.py`,
+   The arithmetic must agree with `chitragupta/core/corpus/enrich/topic_graph.py`,
    which calls `scipy.stats.hypergeom.sf(k - 1, n_docs, |A|, |B|)`. A
    browser-side number that disagreed with the stage that drew the
    edges would be worse than no number at all, so the expectations
-   below are scipy's own output, and `tests/test_webapp_hypergeometric.py`
+   below are scipy's own output, and `tests/core/corpus/test_webapp_hypergeometric.py`
    re-derives this same table from scipy so neither side can drift. */
 "use strict";
 

@@ -1,7 +1,7 @@
 """BM25-ranked keyword retrieval over the shared corpus layer.
 
 The default retrieval genre skills call (AGENTS.md's "Retrieval"),
-stdlib-only. `enrich/embed_index.py` is a drop-in *replacement* with the
+stdlib-only. `core/corpus/enrich/embed_index.py` is a drop-in *replacement* with the
 same `search(query, k)` shape, never fused with this (docs/RETRIEVAL.md).
 
 Reads `content/parsed/*.txt` (and this layer's sidecar, only for
@@ -34,7 +34,8 @@ from chitragupta.core.draft import (
     retrieval_scoring,
     retrieval_tables,
 )
-from chitragupta import collection_filter, ledger, ledger_paths
+from chitragupta import collection_filter, ledger_paths
+from chitragupta.core.corpus import ledger
 
 # Dropped from queries, never from the index: `_tokens.INTERROGATIVES`.
 _INTERROGATIVES = _tokens.INTERROGATIVES
@@ -194,7 +195,7 @@ def _tokenize_item(item: sqlite3.Row) -> dict:
 
 def _bm25_scores(index: dict, terms: list[str]) -> dict[str, float]:
     """Delegates to `retrieval_scoring.bm25_scores` (#762) rather than
-    aliasing it: `core/draft/dossier/_drift.py` and `discover/_resolve.py` use this
+    aliasing it: `core/draft/dossier/_drift.py` and `core/corpus/discover/_resolve.py` use this
     name, and an alias would not see a test patching the new module."""
     return retrieval_scoring.bm25_scores(index, terms)
 

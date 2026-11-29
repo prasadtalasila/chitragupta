@@ -72,7 +72,7 @@ Paths resolve **relative to the project directory** (the one holding
 | `[bib] path` | `BIB_FILE` | path | `papers/bibliography.bib` |
 | `[content] dir` | `CONTENT_DIR` | path | `content` |
 
-- **`[bib] path`**: the BibTeX export `chitragupta/bib_reader.py` parses.
+- **`[bib] path`**: the BibTeX export `chitragupta/core/corpus/bib_reader.py` parses.
   The only source of citekeys; nothing in the pipeline invents or renames
   one. Gitignored per-host data.
   Collections are read from the `cg-collections` field chitragupta-importer
@@ -227,7 +227,7 @@ The values in full:
   rejected. Terminal output is unaffected. See
   [CLI.md's "Running sync on a schedule"](CLI.md#-running-sync-on-a-schedule).
 
-  `python -m chitragupta.corpus sync` and `chitragupta/enrich/__main__.py`
+  `python -m chitragupta.corpus sync` and `chitragupta/core/corpus/enrich/__main__.py`
   share the file, and each line names its source (`chitragupta.sync`,
   `chitragupta.enrich`, `chitragupta.enrich.docling_parse`), so
   `grep 'chitragupta\.sync' logs/pipeline.log` recovers a per-command
@@ -315,7 +315,7 @@ memory, so the cap already walks the fully ranked list.
 
 ### 🧠 `[enrich]` -- the optional enrichment layer
 
-Used only by `chitragupta/enrich/*` (the `enrich` dependency group),
+Used only by `chitragupta/core/corpus/enrich/*` (the `enrich` dependency group),
 never by `sync` or the citation gate.
 
 | Key | Env var | Accepts | Default in code | In `config.toml.example` |
@@ -371,7 +371,7 @@ a phrase worth keeping into `content/seed_topics.toml`
 
 `embed_top_k`, `embed_max_passages_per_source` and
 `embed_overfetch_multiplier` are the stages of
-`chitragupta.enrich.embed_index.search()`, in order:
+`chitragupta.core.corpus.enrich.embed_index.search()`, in order:
 
 ```text
 over-fetch (k x multiplier)  ->  [rerank]  ->  cap per citekey  ->  keep k
@@ -481,9 +481,9 @@ so this setting alone buys quotable passages
 [PDF-PARSER.md](PDF-PARSER.md) has the full comparison.
 
 **`backend = "docling"` does not fold docling into the enrichment
-layer.** The corpus layer (`chitragupta/pdf_text/`, on `sync`) writes
+layer.** The corpus layer (`chitragupta/core/corpus/pdf_text/`, on `sync`) writes
 `content/parsed/` for BM25; the opt-in
-`chitragupta/enrich/docling_parse.py` writes structured Markdown into
+`chitragupta/core/corpus/enrich/docling_parse.py` writes structured Markdown into
 `content/docling/`, **always** with docling, over the same ledger
 documents. With this setting on `docling`, the enrichment stage adopts
 the corpus layer's output, a file copy in place of 6.65s per document,
@@ -608,7 +608,7 @@ skill reads. On, it is LaTeX, which the index already handles.
 same docling option on **two different parses**: this one writes
 `content/parsed/`, the `[enrich]` one `content/docling/`. They are
 deliberately separate: the corpus parse matters to someone who never
-installs the enrichment group, and `chitragupta/pdf_text/` reading an
+installs the enrichment group, and `chitragupta/core/corpus/pdf_text/` reading an
 `[enrich]` setting would cross the layer boundary
 [ARCHITECTURE.md](ARCHITECTURE.md) draws. Set both for decoded formulae
 in both places.
@@ -657,7 +657,7 @@ is removed: stop-word removal and lowercasing destroy multiword domain
 terms. A document with no detectable `References` heading (9% here)
 keeps its whole text.
 
-`chitragupta/enrich/embed_index.py` calls
+`chitragupta/core/corpus/enrich/embed_index.py` calls
 `SentenceTransformer(config.EMBEDDING_MODEL).encode(...)`
 **symmetrically**: the same call embeds a 200-word chunk (40-word
 overlap) and a query, with no prefix on either side. That decides which

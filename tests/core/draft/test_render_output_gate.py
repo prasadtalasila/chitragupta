@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.render_output import _gate
 from tests.conftest import add_citable, content_draft, make_reference
 

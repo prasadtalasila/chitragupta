@@ -3,10 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import bib_reader, config, ledger, ledger_upsert, overlap_index_ledger
+from chitragupta.core.corpus import bib_reader, ledger, ledger_upsert
+from chitragupta import config, overlap_index_ledger
 from chitragupta.core.draft import passages, retrieval, retrieval_cache, tldr
-from chitragupta.discover import _overview
-from chitragupta.enrich import corpus as enrich_corpus
+from chitragupta.core.corpus.discover import _overview
+from chitragupta.core.corpus.enrich import corpus as enrich_corpus
 from chitragupta.core.review.verbatim_check import _corpus as verbatim_corpus
 
 SECRET = "brahmastra ssh private key material"
@@ -111,7 +112,7 @@ class TestRelativeRowsAreRead:
     def test_enrich_reuses_a_relative_corpus_parse(
         self, relative_row, monkeypatch, tmp_path_factory
     ):
-        from chitragupta.enrich import _docling_reuse
+        from chitragupta.core.corpus.enrich import _docling_reuse
 
         pdf = relative_row.BIB_FILE_PATH.parent / "rel2024.pdf"
         pdf.write_bytes(b"%PDF")

@@ -43,7 +43,7 @@ synced corpus, simulating one editorial angle on the topic.
    this corpus):
 
    ```bash
-   python -c "from chitragupta.enrich import embed_index; [print(r) for r in embed_index.search('<query>', k=15)]"
+   python -c "from chitragupta.core.corpus.enrich import embed_index; [print(r) for r in embed_index.search('<query>', k=15)]"
    ```
 
    Where a 500-character snippet is not enough to decide on a source you
@@ -76,7 +76,7 @@ synced corpus, simulating one editorial angle on the topic.
 ## The corpus is read-only, and you don't own any file
 
 Never run `python -m chitragupta.corpus sync`, `python -m chitragupta.enrich`,
-or any `chitragupta/enrich/*`
+or any `chitragupta/core/corpus/enrich/*`
 build stage. Both take the pipeline's write lock and can run for tens of
 minutes, and several of you run in parallel. Use `content/chroma/` only if
 it already exists; if it doesn't, fall back to

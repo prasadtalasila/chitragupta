@@ -50,7 +50,7 @@ LAYERS = {
         "corpus": "chitragupta.corpus",
         "draft": "chitragupta.draft",
         "review": "chitragupta.core.review.__main__",
-        "enrich": "chitragupta.enrich.__main__",
+        "enrich": "chitragupta.core.corpus.enrich.__main__",
     }.items()
 }
 

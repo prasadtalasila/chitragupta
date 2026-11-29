@@ -120,6 +120,8 @@ delegates to it, so `python -m chitragupta.figure` keeps working.
 
 One entry point, `python -m chitragupta.corpus`, with four verbs: `sync`
 does the work, and `ledger`, `topics` and `discover` read what it recorded.
+The layer's code lives in `chitragupta/core/corpus/`; `chitragupta/corpus.py`
+dispatches the verbs and `chitragupta/sync.py` keeps the run itself.
 
 `sync` reads `papers/bibliography.bib`, updates one ledger row per
 citekey, resolves each PDF from the entry's `file` field, and extracts
@@ -173,7 +175,8 @@ teaching genres ask whether to continue uncited.
 
 This layer extends the corpus layer. Nothing in it is generative, no
 skill runs it, and it takes the *same write lock* as `sync`. Its one entry
-point is `python -m chitragupta.enrich`:
+point is `python -m chitragupta.enrich`, a shim that only delegates to
+`chitragupta/core/corpus/enrich/__main__.py`:
 
 ```bash
 .venv-full/bin/python -m chitragupta.enrich --stages docling,embed
@@ -334,19 +337,21 @@ it.
 `chitragupta <layer> <verb>`, with `python -m chitragupta.<layer> <verb>`
 alongside it for the hooks and skills ([PACKAGING.md](PACKAGING.md)). A
 layer's code may nest as deep as it likes; its command surface does not.
-The submodules inside `chitragupta/enrich/` and `chitragupta/core/review/`
-carry no `__main__` block, so `python -m chitragupta.enrich.docling_parse`
-imports the module and exits 0 having done nothing, a silent trap for
-which the price is exactly one `--help` per layer. Under the review
-layer's own name the same spelling is an error instead:
-`chitragupta/review.py` is a one-file shim, not a package, so
-`python -m chitragupta.review.<aid>` exits 1. The drafting layer's
+The submodules inside `chitragupta/core/corpus/enrich/` and
+`chitragupta/core/review/` carry no `__main__` block, so
+`python -m chitragupta.core.corpus.enrich.docling_parse` imports the
+module and exits 0 having done nothing, a silent trap for which the
+price is exactly one `--help` per layer. Under the enrichment and
+review layers' own names the same spelling is an error instead:
+`chitragupta/enrich.py` and `chitragupta/review.py` are one-file shims,
+not packages, so `python -m chitragupta.enrich.<module>` and
+`python -m chitragupta.review.<aid>` exit 1. The drafting layer's
 modules sit in `chitragupta/core/draft/` behind `chitragupta/draft.py`
 and carry no `__main__` block either. The one module that refuses instead is
 `chitragupta/sync.py`, because it is the spelling that sits in a
 crontab: it prints `python -m chitragupta.corpus sync` and exits **64**.
 `tests/cli/review/test_review_entrypoint.py`, `tests/test_draft_entrypoint.py`,
-`tests/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
+`tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
 pin the rule in code and prose.
 
 Every `--help` uses `ClickParser` from `chitragupta/help_format.py`:

@@ -33,7 +33,7 @@ before step 0.
 ## Before you start
 
 **The corpus is read-only: never run `python -m chitragupta.corpus sync`,
-and never run `python -m chitragupta.enrich` or any `chitragupta/enrich/*`
+and never run `python -m chitragupta.enrich` or any `chitragupta/core/corpus/enrich/*`
 build stage.** Before the first retrieval, read
 `.claude/skills-common/references/genre-steps.md` §1: what the corpus
 holds, and why those are the user's to run.

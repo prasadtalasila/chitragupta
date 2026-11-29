@@ -133,15 +133,15 @@ the dossier, so steering that was only ever said dies with the session.
 
 ## 📚 The bib file is the source of truth (not this pipeline)
 
-`papers/bibliography.bib` (path configurable via `config.toml`'s
-`[bib].path` or the `BIB_FILE` env var; gitignored, per-host data; see
-docs/CONFIG.md) is a manual export from your reference manager's BibTeX
-export feature. No auto-sync plugin is installed, so it is not
-continuously auto-synced. Whatever citekey BibTeX assigns there
-(e.g. `talasila_composable_2025`, or `noauthor_digital_nodate` for an item
-with no discoverable author) is the citekey everywhere downstream.
-`chitragupta/bib_reader.py` parses it and is the only place that reads it; nothing
-else should ever generate or guess a citekey.
+`papers/bibliography.bib` (path configurable via `config.toml`'s `[bib].path` or
+the `BIB_FILE` env var; gitignored, per-host data; see docs/CONFIG.md) is a
+manual export from your reference manager's BibTeX export feature. No auto-sync
+plugin is installed, so it is not continuously auto-synced. Whatever citekey
+BibTeX assigns there (e.g. `talasila_composable_2025`, or
+`noauthor_digital_nodate` for an item with no discoverable author) is the
+citekey everywhere downstream. `chitragupta/core/corpus/bib_reader.py` parses it
+and is the only place that reads it; nothing else should ever generate or guess
+a citekey.
 
 One constraint follows from that, enforced in `bib_reader.citekey_problem()`:
 a citekey is also a **filename stem** (`content/parsed/<citekey>.txt`, its
@@ -374,11 +374,11 @@ enrichment layer is optional and nothing above it needs it.
 
 `chitragupta/core/draft/retrieval.py` (BM25 over a cached term-frequency index,
 stdlib-only, no venv or model download needed) is what the genre skills use by
-default. `chitragupta/enrich/embed_index.py` (sentence-transformers + Chroma) is
-a working upgrade path with a matching `search(query, k)` shape, to swap in when
-BM25 stops being enough. That is a judgement call, not a corpus-size threshold.
-docs/RETRIEVAL.md has the caching mechanics and the choose-between-them
-guidance.
+default. `chitragupta/core/corpus/enrich/embed_index.py`
+(sentence-transformers + Chroma) is a working upgrade path with a matching
+`search(query, k)` shape, to swap in when BM25 stops being enough. That is a
+judgement call, not a corpus-size threshold. docs/RETRIEVAL.md has the caching
+mechanics and the choose-between-them guidance.
 
 Retrieval finds a *document*; `chitragupta/core/draft/passages.py` decides which
 part of it may be shown. Anything that needs to point at a span of a source

@@ -15,9 +15,9 @@
 flowchart TB
 
   BIB[/"<b>papers/bibliography.bib</b>"/]
-  READER["<code>chitragupta/bib_reader.py</code>"]
+  READER["<code>chitragupta/core/corpus/bib_reader.py</code>"]
   LEDGER[("<b>content/ledger.sqlite</b><br/><small>one row per citekey</small>")]
-  CORPUS["<code>chitragupta/enrich/corpus.py</code><br/><small>one CorpusDoc per bib item</small>"]
+  CORPUS["<code>chitragupta/core/corpus/enrich/corpus.py</code><br/><small>one CorpusDoc per bib item</small>"]
 
   BIB --> READER --> LEDGER --> CORPUS
 

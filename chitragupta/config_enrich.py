@@ -104,7 +104,7 @@ TOPIC_NEIGHBORS = _get_int(
 # Record every topic a document belongs to, not only fit_transform's one
 # id: 140 of 497 documents belong to more than one. Measured as cosine to
 # each topic's centroid; HDBSCAN soft clustering was rejected as nearly
-# binary (`MEMBERSHIP_MECHANISM` in enrich/topic_model.py, docs/CONFIG.md).
+# binary (`MEMBERSHIP_MECHANISM` in core/corpus/enrich/topic_model.py, docs/CONFIG.md).
 TOPIC_DISTRIBUTION = _get_bool(
     "TOPIC_DISTRIBUTION",
     "enrich",

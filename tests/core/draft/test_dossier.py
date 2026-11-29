@@ -38,7 +38,7 @@ def draft(isolated_config):
 
 
 def _seed_ledger(citekeys):
-    from chitragupta import ledger
+    from chitragupta.core.corpus import ledger
 
     con = ledger.connect()
     try:
@@ -1271,7 +1271,7 @@ class TestRevisionMarker:
 def _seed_corpus(entries):
     import json
 
-    from chitragupta import ledger
+    from chitragupta.core.corpus import ledger
 
     config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
     con = ledger.connect()
@@ -1768,7 +1768,7 @@ class TestSeparatorFreeCitekeys:
 
 
 def _seed_unparsed(citekey, status="no_pdf"):
-    from chitragupta import ledger
+    from chitragupta.core.corpus import ledger
 
     con = ledger.connect()
     try:
@@ -2590,7 +2590,7 @@ class TestRestoreCLIOutput:
         (dossier.dossier_dir(draft) / "evidence.md").write_text(
             "# Kept evidence\n\n## `a_paper_2024`\n\nkept.\n\n## `b_paper_2024`\n\nkept.\n"
         )
-        from chitragupta import ledger
+        from chitragupta.core.corpus import ledger
 
         con = ledger.connect()
         con.execute("DELETE FROM items WHERE citekey = 'b_paper_2024'")

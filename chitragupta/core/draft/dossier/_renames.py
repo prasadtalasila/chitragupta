@@ -1,7 +1,7 @@
 """Citekeys the corpus layer recorded as renamed, found in a draft and
 swapped for their replacement (plans/1211-cg-collections-and-renames.md).
 
-`chitragupta/sync_renames.py` records `old -> new` and edits nothing;
+`chitragupta/core/corpus/sync_renames.py` records `old -> new` and edits nothing;
 this swaps them in the draft, `evidence.md`, `sections.md` and
 `rejected.md` (so a declined paper stays declined).
 
@@ -20,7 +20,8 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
-from chitragupta import ledger, ledger_tables
+from chitragupta.core.corpus import ledger
+from chitragupta import ledger_tables
 from chitragupta._atomic_write import temp_sibling
 from chitragupta.ledger_citable import citable_citekeys
 from chitragupta.citekey_safety import citekey_pattern

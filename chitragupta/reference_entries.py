@@ -7,7 +7,7 @@ so none imports another (#853). Reads only the ledger, never
 
 import json
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.references_ieee import format_entry
 
 

@@ -10,7 +10,7 @@ import io
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 from chitragupta.ledger_citable import citable_citekeys, unparsed_citekeys
 from chitragupta.core.draft.render_output._substitution import _draft_warnings
 

@@ -107,7 +107,7 @@ test("a family with no edges at all gives every topic its own cluster", () => {
   assert.equal(families.cluster(bare, "overlap", 2).clusters.length, TOPICS.length);
 });
 
-// chitragupta/discover/_app.py writes data.js with json.dumps, whose
+// chitragupta/core/corpus/discover/_app.py writes data.js with json.dumps, whose
 // default writes a float inf as a bare `Infinity`, and data.js is a
 // script rather than JSON, so the page evaluates it. An infinite weight
 // normalises its columns to NaN, no attractor holds them, and
@@ -316,9 +316,9 @@ test("the path panel never reports one distance over both families", () => {
 // ---------- the cross-runtime MCL contract (#712) ----------
 
 /* mcl_cases.json holds the browser's clustering and the builder's
-   stored partitions (chitragupta/enrich/topic_mcl.py) to the same
+   stored partitions (chitragupta/core/corpus/enrich/topic_mcl.py) to the same
    assignments: this block asserts the browser side,
-   tests/test_enrich_topic_mcl.py the Python side. */
+   tests/core/corpus/test_enrich_topic_mcl.py the Python side. */
 const MCL_CASES = require("./mcl_cases.json").cases;
 
 function mclData(row) {
@@ -349,7 +349,7 @@ test("every shared MCL case matches the browser's own clustering", () => {
 
 /* path_cases.json holds the browser's Dijkstra and the builder's
    stored next-hop matrices to the same routes: this block asserts the
-   browser side, tests/test_enrich_topic_paths.py the stored walk. */
+   browser side, tests/core/corpus/test_enrich_topic_paths.py the stored walk. */
 const PATH_CASES = require("./path_cases.json").cases;
 
 test("every shared path case matches the browser's own walk", () => {

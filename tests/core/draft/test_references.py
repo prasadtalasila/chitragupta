@@ -2,7 +2,8 @@ import sys
 
 import pytest
 
-from chitragupta import ledger, reference_entries, references_ieee, references_section
+from chitragupta.core.corpus import ledger
+from chitragupta import reference_entries, references_ieee, references_section
 from chitragupta.core.draft import references, references_renumber
 
 from tests.conftest import content_draft, make_reference, run_python

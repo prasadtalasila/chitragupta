@@ -9,14 +9,15 @@ from pathlib import Path
 import pytest
 
 
-from chitragupta import config, ledger, programs
+from chitragupta import config, programs
+from chitragupta.core.corpus import ledger
 from tests import content_guard
 
 
 # A dependency's sys.path entry can shadow stdlib for every later spawn child;
 # test_runlock spawns directly, so sanitise once here.
 def pytest_sessionstart(session):
-    from chitragupta import pdf_text
+    from chitragupta.core.corpus import pdf_text
 
     pdf_text.drop_stdlib_shadowing_path_entries()
     content_guard.record(session, config.CONTENT_DIR)
@@ -60,7 +61,7 @@ def _no_real_forkserver(monkeypatch):
 # download on CI (#861); opt out with @pytest.mark.real_resolver_loaders.
 @pytest.fixture(autouse=True)
 def _no_real_resolver_models(request, monkeypatch):
-    monkeypatch.setattr("chitragupta.discover._resolve._FAILED", {})
+    monkeypatch.setattr("chitragupta.core.corpus.discover._resolve._FAILED", {})
     if request.node.get_closest_marker("real_resolver_loaders"):
         return
 
@@ -71,8 +72,8 @@ def _no_real_resolver_models(request, monkeypatch):
             pytrace=False,
         )
 
-    monkeypatch.setattr("chitragupta.discover._resolve._load_model", refuse)
-    monkeypatch.setattr("chitragupta.discover._resolve._load_reranker", refuse)
+    monkeypatch.setattr("chitragupta.core.corpus.discover._resolve._load_model", refuse)
+    monkeypatch.setattr("chitragupta.core.corpus.discover._resolve._load_reranker", refuse)
 
 
 @pytest.fixture
@@ -165,7 +166,7 @@ def real_bibliography_path() -> Path:
 
 
 def make_reference(citekey="smith_example_2024", **overrides):
-    from chitragupta.bib_reader import Reference
+    from chitragupta.core.corpus.bib_reader import Reference
 
     fields = dict(
         citekey=citekey,
@@ -229,7 +230,7 @@ def add_parsed_item(ledger_con, tmp_path, citekey, text, pdf_bytes=b"%PDF-1.4 du
 
 
 def make_docs(tmp_path, texts: dict):
-    from chitragupta.enrich.corpus import CorpusDoc
+    from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
     docs = []
     for citekey, text in texts.items():

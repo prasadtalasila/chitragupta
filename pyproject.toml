@@ -3,7 +3,7 @@
 # poetry-core is the build backend only (docs/PACKAGING.md).
 [project]
 name = "chitragupta-cli"
-version = "7.3.7"
+version = "7.3.8"
 description = "Bib-sync, citation-gate, and genre-writing pipeline for a research corpus."
 authors = [{ name = "Prasad Talasila" }]
 license = { text = "MIT" }
@@ -19,7 +19,7 @@ classifiers = [
 ]
 dependencies = [
     # 2.x only splits blocks; bib_parse/bib_latex restate 1.x's output.
-    # Before lifting the cap, rerun tests/test_bib_parse.py and test_bib_latex.py.
+    # Before lifting the cap, rerun tests/core/corpus/test_bib_parse.py and test_bib_latex.py.
     "bibtexparser>=2.1,<3.0",
 ]
 

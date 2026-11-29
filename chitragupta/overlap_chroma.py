@@ -45,7 +45,7 @@ def existing_collection(client) -> Any:
     """The configured model's collection through `client`, or `None`;
     asked, never created. Shared with `embed_index.search()` (#853).
     """
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     wanted = embed_index.collection_name()
     # chromadb 0.5 lists objects, 1.0 bare names; both handled, no pin.
@@ -55,12 +55,12 @@ def existing_collection(client) -> Any:
 
 def corpus_key() -> str:
     """The Chroma collection name tier 3 would read or write right now,
-    without importing `chitragupta/enrich/` directly.
+    without importing `chitragupta/core/corpus/enrich/` directly.
 
     Costs nothing and works without the enrich group; `recheck` records it
     so a baseline can tell a model change from an edit.
     """
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     return embed_index.collection_name()
 
@@ -81,7 +81,7 @@ class Embedder:
     @property
     def model(self) -> Any:
         if self._model is None:
-            from chitragupta.enrich import embed_index
+            from chitragupta.core.corpus.enrich import embed_index
 
             _client, self._model = embed_index.get_client_and_model()
         return self._model
@@ -109,7 +109,7 @@ def shortlist(collection, embedder, citekeys: list[str], text: str, limit: int) 
     ~5.5 ms a query on chromadb 1.5.9. Only distances are read: chunks
     carry no page, so ranking documents is all this can honestly answer.
     """
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     if len(citekeys) <= 1:
         # Nothing to rank.

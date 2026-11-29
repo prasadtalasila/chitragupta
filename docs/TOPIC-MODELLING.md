@@ -38,7 +38,7 @@ declare their keywords.
 ## 🔀 How the topic stages fit together
 
 Five of the seven enrichment stages build the topics, in this order
-(`STAGE_ORDER` in `chitragupta/enrich/__main__.py`):
+(`STAGE_ORDER` in `chitragupta/core/corpus/enrich/__main__.py`):
 
 1. **`bertopic`** clusters the document vectors into emergent topics and
    writes `content/topics.json`.
@@ -133,7 +133,7 @@ extracts domain-specific terms first and then chooses each topic's label
 from the recognised terms by C-Value scoring, and Silvello et al. (2016),
 which ranks candidates by both corpus-level and document-level TF-IDF.
 
-This is built, as `chitragupta/enrich/topic_labels.py`. It fixed two
+This is built, as `chitragupta/core/corpus/enrich/topic_labels.py`. It fixed two
 things at once: the author-name labels above, and BERTopic's own topic
 names, which on this corpus were stopwords (`0_the_and_of_to`) because no
 `CountVectorizer(stop_words=...)` was configured. A person's name is not
@@ -257,7 +257,7 @@ granularity (6 topics against 79) and a lower outlier share, not
 stability. The 0.14 itself was measured on an earlier state of the
 corpus; on the 2026-09-07 corpus the same settings score 0.68 on the
 UMAP-fixed arm. `bench/RESULTS.md`'s 2026-09-07 (B4b) entry has the
-grid. `chitragupta/enrich/topic_model.py`'s own docstring admits topic
+grid. `chitragupta/core/corpus/enrich/topic_model.py`'s own docstring admits topic
 ids are not stable *between* runs (membership has to be
 read by label or citekey, not id), but which *settings* reproduce is
 measured instead of assumed.

@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _cli, _drift, _renames
 

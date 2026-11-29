@@ -6,7 +6,8 @@ import types
 
 import pytest
 
-from chitragupta import chroma_paging, config, install, ledger, overlap_chroma
+from chitragupta import chroma_paging, config, install, overlap_chroma
+from chitragupta.core.corpus import ledger
 from chitragupta.core.review import overlap_embed, overlap_segments
 from tests.conftest import add_citable
 
@@ -117,7 +118,7 @@ class TestBuiltCollection:
     def test_an_empty_collection_is_none_rather_than_a_tier_that_finds_nothing(
         self, isolated_config, fake_chromadb
     ):
-        from chitragupta.enrich import embed_index
+        from chitragupta.core.corpus.enrich import embed_index
 
         config.CHROMA_DIR.mkdir(parents=True)
         client = fake_chromadb({embed_index.collection_name(): FakeCollection(count=0)})
@@ -125,7 +126,7 @@ class TestBuiltCollection:
         assert overlap_chroma.built_collection(chromadb) is None
 
     def test_a_built_collection_comes_back(self, isolated_config, fake_chromadb):
-        from chitragupta.enrich import embed_index
+        from chitragupta.core.corpus.enrich import embed_index
 
         config.CHROMA_DIR.mkdir(parents=True)
         collection = FakeCollection(count=17)
@@ -134,7 +135,7 @@ class TestBuiltCollection:
         assert overlap_chroma.built_collection(chromadb) is collection
 
     def test_a_client_listing_bare_names_is_handled_too(self, isolated_config, fake_chromadb):
-        from chitragupta.enrich import embed_index
+        from chitragupta.core.corpus.enrich import embed_index
 
         config.CHROMA_DIR.mkdir(parents=True)
         collection = FakeCollection(count=3)
@@ -151,7 +152,7 @@ class TestBuiltCollection:
 
 class TestCorpusKey:
     def test_it_matches_the_collection_name_with_no_chroma_installed(self, monkeypatch):
-        from chitragupta.enrich import embed_index
+        from chitragupta.core.corpus.enrich import embed_index
 
         monkeypatch.setitem(sys.modules, "chromadb", None)
         assert overlap_chroma.corpus_key() == embed_index.collection_name()
@@ -199,7 +200,7 @@ class TestEmbedder:
             loads.append(True)
             return None, TestEmbedder.FakeModel()
 
-        from chitragupta.enrich import embed_index
+        from chitragupta.core.corpus.enrich import embed_index
 
         monkeypatch.setattr(embed_index, "get_client_and_model", fake_get_client_and_model)
         embedder = overlap_chroma.Embedder()

@@ -36,7 +36,7 @@ trusting at all before that question even arises.
 
 Needs the "enrich" extra and a synced corpus with parsed text; it
 drives the real UMAP/HDBSCAN stack. Reuses the document vectors
-chitragupta/enrich/doc_vectors.py caches, so a warm
+chitragupta/core/corpus/enrich/doc_vectors.py caches, so a warm
 content/topic_embed_cache.json makes it minutes rather than tens of
 minutes -- and a cold one pays a full corpus embed first.
 
@@ -53,7 +53,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta.enrich import corpus, doc_vectors, embed_index  # noqa: E402
+from chitragupta.core.corpus.enrich import corpus, doc_vectors, embed_index  # noqa: E402
 
 # (n_neighbors, n_components, min_cluster_size, min_samples). min_samples
 # None leaves HDBSCAN's own default, which is min_cluster_size.
@@ -162,7 +162,7 @@ def stability_full_refit(
 ):
     """Mean ARI when **both** stages are re-fitted per resample.
 
-    This is what `chitragupta/enrich/`'s topic stage actually does on a
+    This is what `chitragupta/core/corpus/enrich/`'s topic stage actually does on a
     changed corpus: it does not carry a fitted UMAP forward. `stability`
     above holds the reduction fixed, so the gap between the two is the
     share of the instability that belongs to the dimensionality

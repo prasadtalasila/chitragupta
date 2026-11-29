@@ -2,7 +2,7 @@
 NOT what the shipped `extract-keywords` stage runs.
 
 `chitragupta enrich --stages extract-keywords`
-(`chitragupta/enrich/keyword_extract.py`, #604) extracts from each
+(`chitragupta/core/corpus/enrich/keyword_extract.py`, #604) extracts from each
 paper's own declared `Keywords:`/`Index Terms` line instead: both
 sources were built and compared side by side (bench/RESULTS.md,
 2026-09-03c) and the declared-keywords source won on coverage,
@@ -22,7 +22,7 @@ topic model and seed-topic matcher both read), ranked by summed weight
 across the corpus, with the author's own seed phrases excluded so this
 never just re-proposes what `--exclude` already names. The result is
 `content/keywords.toml`, written in the exact `topics = [...]` shape
-`chitragupta/seed_topics.py:load()` reads, so it can be pointed at like
+`chitragupta/core/corpus/seed_topics.py:load()` reads, so it can be pointed at like
 any other seed file -- see `bench/bench_keyword_seed_topics.py`, which is
 the actual question this script exists to feed: does seeding with these
 too, alongside the hand-written list, produce more meaningful matches?
@@ -49,9 +49,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, seed_topics  # noqa: E402
-from chitragupta.enrich import corpus, doc_vectors  # noqa: E402
-from chitragupta.enrich.topic_labels import stop_words  # noqa: E402
+from chitragupta import config  # noqa: E402
+from chitragupta.core.corpus import seed_topics  # noqa: E402
+from chitragupta.core.corpus.enrich import corpus, doc_vectors  # noqa: E402
+from chitragupta.core.corpus.enrich.topic_labels import stop_words  # noqa: E402
 
 # `CITATION_NOISE` (topic_labels.py) catches bibliography scaffolding
 # that appears mid-sentence -- "et al", a DOI fragment. What it does not
@@ -184,7 +185,7 @@ def self_check() -> None:
 
 def _render_toml(keywords: "list[str]", exclude_path: Path) -> str:
     """`content/keywords.toml`'s exact text, in the `topics = [...]` shape
-    `chitragupta/seed_topics.py:load()` reads. Kept separate from
+    `chitragupta/core/corpus/seed_topics.py:load()` reads. Kept separate from
     `main()` so the sweep in `bench/RESULTS.md` can print candidates
     without ever touching disk -- `--write` is what commits to a file,
     printing is not."""

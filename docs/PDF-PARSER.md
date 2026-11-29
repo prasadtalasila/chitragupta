@@ -142,14 +142,14 @@ corpus, the measurement that removed markitdown and GROBID.
 
 GROBID only ever called `/api/processHeaderDocument`, for
 title/authors/abstract: metadata `papers/bibliography.bib` already
-supplies, via `chitragupta/bib_reader.py`, for every PDF the project
+supplies, via `chitragupta/core/corpus/bib_reader.py`, for every PDF the project
 parses.
 
 What only GROBID offered was parsing a paper's reference list into
 structured records (`/api/processFulltextDocument`, never called here).
 That serves corpus discovery, not grounding. Extracted references are not
 in the bib file, so per AGENTS.md's citekey invariant no draft may cite
-them, and `chitragupta/enrich/corpus.py` sources the enrichment corpus
+them, and `chitragupta/core/corpus/enrich/corpus.py` sources the enrichment corpus
 from the ledger only, so there is nowhere to index them either. A
 discovered paper enters the way every other one does: catalogue it,
 re-export, and re-run `python -m chitragupta.corpus sync`.
@@ -219,7 +219,7 @@ $ python -c "import sys; sys.OpenCV_LOADER = True; import cv2"
 ImportError: ERROR: recursion is detected during loading of "cv2" binary extensions.
 ```
 
-`prestart_pool()` (`chitragupta/pdf_text/_startup.py`) preloads
+`prestart_pool()` (`chitragupta/core/corpus/pdf_text/_startup.py`) preloads
 `docling` in a forkserver, whose `main()` discards the `ImportError`, so
 every forked worker inherits the poisoned flag.
 

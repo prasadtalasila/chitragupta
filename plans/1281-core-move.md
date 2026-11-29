@@ -1426,3 +1426,142 @@ Lessons for S5:
   what `render` and the figure probe inline.
 - `bib_parse`'s logger and `browser_smoke.test.js:54` are S5's own
   known items; `enrich/`'s ten literal logger names are kept.
+
+### S5, corpus (7.3.8)
+
+Landed in eleven commits: rule change 1 with its tests, the `s5` table
+alone, the script's output alone (`core_move s5: 80 moved, 280 files
+rewritten`, nothing refused, a second run `0 moved, 0 files
+rewritten`, `--verify` on that commit `252 equal, 0 differ`), the shim
+and hand repairs, the skill, agent and docs text (Q5), the docs sweep,
+the bump, a lint repair, a review fix, a node-test path, and this
+outcome. 331 files: 130 renames (77 package files and 53 tests, 24
+byte-identical), 4 new, 197 edited. Differences, each the smallest change that worked:
+
+- **53 tests moved, not about 54.** 48 to `tests/core/corpus/` (every
+  `test_bib_*`, `test_discover*`, `test_enrich_*` but the script test,
+  `test_ledger`, `_read`, `_readers`, `_relocation`, `test_dedup`,
+  `test_logging_setup`, `test_pdf_text*`, `test_seed_topics`,
+  `test_sync_renames`, `_residue`, `test_optional_tiers` (three of its
+  five classes are discover's), the two S3 and S4a deferred,
+  `test_bib_exporter_shapes` and `test_cached_artefact_corruption`, and
+  `test_webapp_hypergeometric`) and 5 to `tests/cli/corpus/`
+  (`test_corpus_entrypoint`, `test_enrich_script`, `test_ledger_cli`,
+  `test_sync`, `test_sync_durability`: their subject is a dispatcher, a
+  `__main__`, a `_cli` module or `sync.py`). `test_path_confinement`
+  tests `config.confined_path` across three layers and waits for S6b;
+  `test_ledger_citable`, `test_ledger_tables`, `test_runlock` and
+  `test_overlap_index` follow their shared subjects (S6a). The six on
+  `"tests/core imports cli"` are exactly the six section D names.
+  `test_draft_entrypoint` and `test_help_format` still sit in `tests/`;
+  S6a or #1279 moves them beside `tests/cli/corpus/`.
+- **`assets/webapp/` is now in `skip`.** The first run rewrote comments
+  in `payload.js`, `absence.js` and `vendor/README.md`, which
+  `corpus discover --app` copies into its output (`_app.APP_FILES`).
+  The mapping commit was amended and the script run again.
+- **The `--verify` count needed decisions it can read.** A decision
+  that replaces an entry point string (`test_package_entrypoint.py:157`,
+  the broken-enrich simulation) makes `--verify` report the file, since
+  it keeps exact entry points. It is `keep` in the table and edited by
+  hand, so the script's commit verifies at 0 differ. Two decisions in
+  `test_draft_figures.py` are keyed twice, at the line before and after
+  the rewrite shifts it, so the idempotence run refuses nothing.
+- **One printed string was a path**: `pdf_text/_converter.py`'s refusal
+  when Docling returns no `status`, which sync logs and stores in the
+  ledger's error column. It keeps `chitragupta/pdf_text/_converter.py`,
+  with a comment saying why. `bib_latex_table.json`'s `_source` note
+  was rewritten: `_tables()` skips `_` keys, so nothing reads it.
+- **Logger names stayed, in code and in prose.** `bib_parse` now names
+  its logger `"chitragupta.bib_parse"`, and its test asserts the
+  record's name (red on `__name__`). The script also rewrote
+  `docs/CONFIG.md`'s list of the names a log line carries; that list
+  was restored by hand.
+- **Three guards had gone blind or loud, as section B predicted.**
+  `test_layer_imports`' private-enrich rule passed on the script's
+  output with a planted `from chitragupta.core.corpus.enrich import
+  _scope` in `dedup.py` (its `split(".")[2]` read `core`); it now strips
+  the package prefix, and exempts `__main__`, which the shim imports.
+  `test_package_entrypoint`'s broken-enrich simulation passed with a
+  planted lazy enrich import in `__main__.main` until it named
+  `chitragupta.core.corpus.enrich`. `browser_smoke.test.js`'s embedded
+  import was rewritten by the text pass (it matched the dotted name);
+  the old form fails with `ModuleNotFoundError` under Chrome.
+- **`config.py:345` was not this slice's.** It reloads
+  `chitragupta.config_enrich`, which moves in S6b; the script left it.
+- **The Q5 exemption could not be seen by the scan as written.**
+  `named_modules` reported any `chitragupta.core.*` as `chitragupta.core`
+  and read `from chitragupta.enrich import embed_index` as the entry
+  point alone, so the new path failed and the old one passed. The scan
+  now matches an exemption by its whole dotted name and reads `from X
+  import a, b` as `X.a` and `X.b`; the old path is flagged on the
+  unedited text, the new one is exempt, and a second imported name is
+  still caught.
+- **A non-command became an error, as Q6 decided.** `python -m
+  chitragupta.enrich.docling_parse` now exits 1 ("`__path__` attribute
+  not found"); `NOT_COMMANDS`, `docs/ARCHITECTURE.md` and the
+  command-depth scan name `chitragupta.core.corpus.enrich.docling_parse`,
+  and the doc says the shim's submodule spelling exits 1.
+- **Paths the script does not reach**: `config.toml.example` and
+  `.pylintrc` (`chitragupta/enrich/`), package-relative `enrich/`,
+  `discover/` and `pdf_text/` in seven comments or docstrings and two
+  docs, the renamed heading's anchor in DEVELOPER-AGENTS.md, and skill
+  text in `skip` (`chitragupta/enrich/*` in review-digest's three copies,
+  three agents and `genre-steps.md`). `chitragupta/pdf_text.py` and
+  `chitragupta/pdf_text.quality_warning` in `config.toml.example`,
+  `docs/PDF-PARSER.md` and bench were stale before this slice and were
+  left.
+- **A path built from `path.join` pieces in a node test**
+  (`tests/topic_app/page_template.test.js` reads `_page_template.py`)
+  is out of the script's reach; `check_local.sh` failed on ENOENT.
+- **A split import moved its `noqa` off the line ruff reads**
+  (`bench_topic_converged_stability.py`), and four test strings passed
+  100 columns; a lint commit restores `ruff check bench tests` to
+  main's findings.
+
+Proof, on 2e2df3a6e and the branch head: all 11,065 test IDs still
+exist once the 53 renamed files are mapped (1,747 IDs), less
+`test_every_s4b_move_has_landed`, now `..._s5_...`; four ratchet tests
+(three parametrised) and one skill-scan test are new. 11,056 passed and
+9 skipped before, 11,061 and 9 after; coverage 100% line and branch on
+both. 162 `--help` invocations (S4b's 148 plus `enrich --stages <s>
+--help` for each of the seven stages by both forms) were byte-identical,
+`python -m chitragupta.sync`'s exit 64 and message among them, once
+both trees ran from one fixed path. On throwaway copies of the sample
+project, 44 commands by each form (`corpus sync` from a clean
+`content/`, a no-op sync, a two-worker `sync --reparse`, eight `ledger`
+modes, `topics` before and after, all seven enrich stages on CPU with a
+two-worker pool, and 21 `discover` modes including `--json`, `--out`,
+`--html` and `--app`) left the same project trees (186 files), the same
+ledger rows in its four tables, the same Chroma records and the same
+`logs/pipeline.log`, with ten kinds of noise normalised, each shown to
+differ between two runs of the base. The one difference is a numpy
+`RuntimeWarning` on stderr from `topic-graph`, whose location line
+prints the moved file's path. The module form writes 48 enrichment
+lines to the log and the console form none, before and after. The
+wheel went from 1,194 to 1,196 entries: the same files renamed, plus
+`core/corpus/__init__.py` and the shim; the table is read from
+`core/corpus/` in an installed wheel. Every allowlist rule kept its
+count (74, 29, 29, 2); `LEGACY_CLI` kept 19 with two paths renamed;
+`SHIMS` gained the shim and `"tests/core imports cli"` went from 21 to
+27. At the head `--verify` reports 20 differ, exactly the hand edits
+that change a syntax tree.
+
+Lessons for S6a:
+
+- Run `--verify` on the script's commit first; make every decision
+  that replaces a string a `keep` plus a hand edit, or it shows there.
+- Key a decision at both lines when the rewrite shifts it.
+- `assets/webapp/` is in `skip` now; S6a's `hook_launchers` and
+  `install` are named by `scripts/install_full_pipeline.sh:680` and
+  `ci.yml:149`, which the text pass may rewrite inside a string, as it
+  did `browser_smoke.test.js`: check each by running it.
+- A scan keyed on `chitragupta.<x>` sees every `core/` path as
+  `chitragupta.core`; S6a's alias test and any new exemption need the
+  whole dotted name.
+- Grep the node tests and shell for paths built from pieces
+  (`path.join(..., "chitragupta", "<module>")`); the script reads only
+  joined strings and Python's `/` chains.
+- Sample-project proofs: copy the code to one fixed path for both base
+  and head (render's `--help` prints the CSL path under the checkout),
+  run the base twice to find the noise, and compare the ledger and
+  Chroma by content.

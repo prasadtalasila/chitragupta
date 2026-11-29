@@ -271,7 +271,7 @@ A `bibliography.bib`, written by the importer or exported, is the
 There is no directory you can drop a raw PDF into: the enrichment layer's
 corpus is the bibliography, so anything it can retrieve is something a
 draft may cite (see
-[`chitragupta/enrich/corpus.py`](https://github.com/prasadtalasila/chitragupta/blob/main/chitragupta/enrich/corpus.py)
+[`chitragupta/core/corpus/enrich/corpus.py`](https://github.com/prasadtalasila/chitragupta/blob/main/chitragupta/enrich/corpus.py)
 and AGENTS.md's citekey invariant). A PDF without a `.bib` entry pointing
 at it is ignored.
 

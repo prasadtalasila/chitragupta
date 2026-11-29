@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages

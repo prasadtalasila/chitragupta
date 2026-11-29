@@ -19,17 +19,16 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import (
+from chitragupta.core.corpus import (
     bib_reader,
-    config,
     ledger,
     logging_setup,
     pdf_text,
-    runlock,
     sync_decide,
     sync_pool,
     sync_report,
 )
+from chitragupta import config, runlock
 from chitragupta.help_format import ClickParser
 from chitragupta.progname import prog_for
 

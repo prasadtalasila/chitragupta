@@ -7,7 +7,8 @@ writer lock" contract; opened through `ledger.read_connection` (#552).
 
 import sqlite3
 
-from chitragupta import ledger, ledger_paths
+from chitragupta.core.corpus import ledger
+from chitragupta import ledger_paths
 
 
 def _ledger_connect_ro() -> sqlite3.Connection | None:

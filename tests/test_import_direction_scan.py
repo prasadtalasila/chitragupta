@@ -17,10 +17,10 @@ LEGACY_CLI = frozenset(
         "chitragupta/core/draft/dossier/_cli.py",
         "chitragupta/draft.py",
         "chitragupta/core/draft/draft_diff/_cli.py",
-        "chitragupta/enrich/__main__.py",
+        "chitragupta/core/corpus/enrich/__main__.py",
         "chitragupta/core/figure/__main__.py",
         "chitragupta/help_format.py",
-        "chitragupta/ledger_cli.py",
+        "chitragupta/core/corpus/ledger_cli.py",
         "chitragupta/core/draft/registry/_cli.py",
         "chitragupta/core/draft/registry/_index_cli.py",
         "chitragupta/core/draft/render_output/_cli.py",
@@ -33,7 +33,7 @@ LEGACY_CLI = frozenset(
     }
 )
 
-SHIMS = frozenset({"chitragupta/figure.py", "chitragupta/review.py"})
+SHIMS = frozenset({"chitragupta/enrich.py", "chitragupta/figure.py", "chitragupta/review.py"})
 
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
@@ -48,15 +48,15 @@ ALLOWLIST = {
     "core calls print": frozenset(
         {
             "chitragupta/core/draft/acronyms.py",
-            "chitragupta/bib_integrity.py",
-            "chitragupta/bib_tables.py",
+            "chitragupta/core/corpus/bib_integrity.py",
+            "chitragupta/core/corpus/bib_tables.py",
             "chitragupta/core/draft/citation_gate.py",
             "chitragupta/core/draft/citation_gate_report.py",
             "chitragupta/collection_filter.py",
             "chitragupta/config_path.py",
-            "chitragupta/discover/__init__.py",
-            "chitragupta/discover/_export.py",
-            "chitragupta/discover/_views.py",
+            "chitragupta/core/corpus/discover/__init__.py",
+            "chitragupta/core/corpus/discover/_export.py",
+            "chitragupta/core/corpus/discover/_views.py",
             "chitragupta/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_acronyms.py",
@@ -75,15 +75,15 @@ ALLOWLIST = {
             "chitragupta/core/draft/dossier/_status.py",
             "chitragupta/core/draft/dossier/_versions.py",
             "chitragupta/core/draft/draft_figures.py",
-            "chitragupta/enrich/_scope.py",
-            "chitragupta/enrich/embed_index.py",
+            "chitragupta/core/corpus/enrich/_scope.py",
+            "chitragupta/core/corpus/enrich/embed_index.py",
             "chitragupta/evidence_appendix.py",
             "chitragupta/core/draft/gate_liveness.py",
             "chitragupta/init.py",
             "chitragupta/install.py",
-            "chitragupta/logging_setup.py",
-            "chitragupta/pdf_text/_interrupt.py",
-            "chitragupta/pdf_text/_worker.py",
+            "chitragupta/core/corpus/logging_setup.py",
+            "chitragupta/core/corpus/pdf_text/_interrupt.py",
+            "chitragupta/core/corpus/pdf_text/_worker.py",
             "chitragupta/core/draft/references.py",
             "chitragupta/core/draft/render_output/__init__.py",
             "chitragupta/core/draft/render_output/_floats.py",
@@ -112,20 +112,20 @@ ALLOWLIST = {
             "chitragupta/core/review/verbatim_check/_recheck.py",
             "chitragupta/core/review/verbatim_check/_scan_cmd.py",
             "chitragupta/core/review/verbatim_digest.py",
-            "chitragupta/seed_topics.py",
+            "chitragupta/core/corpus/seed_topics.py",
             "chitragupta/core/draft/spec/_align.py",
             "chitragupta/core/draft/spec/_read.py",
             "chitragupta/core/draft/spec/_seed.py",
             "chitragupta/core/draft/style_check.py",
-            "chitragupta/sync_decide.py",
-            "chitragupta/sync_report.py",
-            "chitragupta/sync_residue.py",
+            "chitragupta/core/corpus/sync_decide.py",
+            "chitragupta/core/corpus/sync_report.py",
+            "chitragupta/core/corpus/sync_residue.py",
             "chitragupta/core/draft/tldr.py",
         }
     ),
     "core imports argparse": frozenset(
         {
-            "chitragupta/discover/__init__.py",
+            "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_archive.py",
@@ -153,12 +153,12 @@ ALLOWLIST = {
             "chitragupta/core/review/uncited_prose.py",
             "chitragupta/core/review/verbatim_check/__init__.py",
             "chitragupta/core/review/verbatim_digest.py",
-            "chitragupta/seed_topics.py",
+            "chitragupta/core/corpus/seed_topics.py",
         }
     ),
     "core imports the cli layer": frozenset(
         {
-            "chitragupta/discover/__init__.py",
+            "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/draft_diff/__init__.py",
@@ -182,7 +182,7 @@ ALLOWLIST = {
             "chitragupta/core/review/uncited_prose.py",
             "chitragupta/core/review/verbatim_check/__init__.py",
             "chitragupta/core/review/verbatim_digest.py",
-            "chitragupta/seed_topics.py",
+            "chitragupta/core/corpus/seed_topics.py",
             "chitragupta/core/draft/spec/__init__.py",
             "chitragupta/core/draft/style_check.py",
             "chitragupta/core/draft/tldr.py",
@@ -197,6 +197,12 @@ ALLOWLIST = {
     ),
     "tests/core imports cli": frozenset(
         {
+            "tests/core/corpus/test_bib_collections.py",
+            "tests/core/corpus/test_discover.py",
+            "tests/core/corpus/test_ledger_readers.py",
+            "tests/core/corpus/test_ledger_relocation.py",
+            "tests/core/corpus/test_seed_topics.py",
+            "tests/core/corpus/test_sync_renames.py",
             "tests/core/draft/test_dossier_renames.py",
             "tests/core/draft/test_draft_diff_slow.py",
             "tests/core/draft/test_draft_figures.py",
@@ -320,7 +326,11 @@ def _delegating_call(stmt):
         exc = stmt.exc
         if isinstance(exc, ast.Call) and getattr(exc.func, "id", None) == "SystemExit":
             value = exc.args[0] if len(exc.args) == 1 else None
-    return isinstance(value, ast.Call) and not value.args and not value.keywords
+    return (
+        isinstance(value, ast.Call)
+        and not value.args
+        and all(kw.arg and isinstance(kw.value, ast.Constant) for kw in value.keywords)
+    )
 
 
 def _main_guard(stmt):
@@ -450,6 +460,9 @@ def test_the_scan_reaches_the_source_tree():
     assert "tests/core/test_package_paths.py" in scanned
     assert "chitragupta/figure.py" in scanned
     assert "chitragupta/review.py" in scanned
+    assert "chitragupta/enrich.py" in scanned
+    assert "tests/core/corpus/test_ledger.py" in scanned
+    assert "tests/cli/corpus/test_sync.py" in scanned
     assert "tests/core/review/test_review.py" in scanned
     assert "tests/cli/review/test_review_entrypoint.py" in scanned
     assert "tests/core/figure/test_figure_check.py" in scanned
@@ -475,11 +488,14 @@ def test_a_file_is_classified_by_its_path():
     assert file_layer("chitragupta/corpus.py") == "cli"
     assert file_layer("chitragupta/core/draft/dossier/_cli.py") == "cli"
     assert file_layer("chitragupta/core/ledger.py") == "core"
-    assert file_layer("chitragupta/ledger.py") == "core"
+    assert file_layer("chitragupta/core/corpus/ledger.py") == "core"
     assert file_layer("chitragupta/figure.py") == "shim"
     assert file_layer("chitragupta/core/figure/__main__.py") == "cli"
     assert file_layer("chitragupta/core/figure/_check.py") == "core"
     assert file_layer("chitragupta/review.py") == "shim"
+    assert file_layer("chitragupta/enrich.py") == "shim"
+    assert file_layer("chitragupta/core/corpus/enrich/__main__.py") == "cli"
+    assert file_layer("chitragupta/core/corpus/enrich/stages.py") == "core"
     assert file_layer("chitragupta/core/review/__main__.py") == "cli"
     assert file_layer("chitragupta/core/review/_emit.py") == "core"
     assert file_layer("tests/core/test_ledger.py") == "tests/core"
@@ -523,6 +539,9 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("chitragupta.core.review") == "core"
     assert target_layer("chitragupta.review") == "cli"
     assert target_layer("chitragupta.figure") == "cli"
+    assert target_layer("chitragupta.enrich") == "cli"
+    assert target_layer("chitragupta.core.corpus.enrich.__main__") == "cli"
+    assert target_layer("chitragupta.core.corpus.enrich") == "core"
     assert target_layer("chitragupta.core.figure.__main__") == "cli"
     assert target_layer("chitragupta.core.figure._check") == "core"
     assert target_layer("chitragupta") == "core"
@@ -530,7 +549,7 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("argparse") == "argparse"
 
 
-CORE = "chitragupta/ledger.py"
+CORE = "chitragupta/core/corpus/ledger.py"
 
 
 def test_core_importing_argparse_is_a_violation():
@@ -639,6 +658,26 @@ def test_a_shim_doing_more_than_delegating_is_a_violation(as_shim):
     ):
         source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
         assert as_shim(source) == {"shim does more than delegate"}, body
+
+
+@pytest.mark.parametrize(
+    "call",
+    ["main(True)", "main(configure_logging=flag)", "main(**options)"],
+    ids=["positional", "non-constant-keyword", "double-star"],
+)
+def test_a_shim_forwarding_more_than_a_constant_keyword_is_a_violation(as_shim, call):
+    for body in (f"{call}\n", f"if __name__ == '__main__':\n    raise SystemExit({call})\n"):
+        source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
+        assert as_shim(source) == {"shim does more than delegate"}, body
+
+
+def test_a_shim_forwarding_a_constant_keyword_only_delegates(as_shim):
+    for body in (
+        "main(configure_logging=True)\n",
+        "if __name__ == '__main__':\n    raise SystemExit(main(configure_logging=True))\n",
+    ):
+        source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
+        assert as_shim(source) == set(), body
 
 
 def test_a_shim_that_only_delegates_is_not_a_violation(as_shim):

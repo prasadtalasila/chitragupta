@@ -15,7 +15,7 @@ _INVOCATION = re.compile(
 
 _ALLOWED = {
     Path("chitragupta/sync.py"),
-    Path("tests/test_corpus_entrypoint.py"),
+    Path("tests/cli/corpus/test_corpus_entrypoint.py"),
     Path("tests/test_removed_command_scan.py"),
 }
 

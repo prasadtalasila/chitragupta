@@ -40,7 +40,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, ledger  # noqa: E402
+from chitragupta import config  # noqa: E402
+from chitragupta.core.corpus import ledger  # noqa: E402
 from chitragupta.core.draft import retrieval  # noqa: E402
 from bench_retrieval_compare import (  # noqa: E402
     FIELD_WEIGHT_GRID,
@@ -205,7 +206,7 @@ def bm25_row(ground_truth):
 
 def _dense_worker(ground_truth):
     from sentence_transformers import CrossEncoder
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     reranker = CrossEncoder(RERANK_MODEL)
     dense_ranked, reranked = {}, {}
@@ -274,7 +275,7 @@ def specter2_row(ground_truth):
 def _cascade_worker(ground_truth, shortlist_size):
     import embed_models as em
     from sentence_transformers import CrossEncoder, SentenceTransformer
-    from chitragupta.enrich import embed_index
+    from chitragupta.core.corpus.enrich import embed_index
 
     all_citekeys = [r[0] for r in ledger.connect().execute("SELECT citekey FROM items")]
     paper_vectors = em.embed_paper(all_citekeys)

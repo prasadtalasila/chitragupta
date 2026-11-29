@@ -1,4 +1,5 @@
-from chitragupta import ledger, ledger_citable
+from chitragupta.core.corpus import ledger
+from chitragupta import ledger_citable
 
 from tests.conftest import add_parsed_item, make_reference
 

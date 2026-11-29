@@ -214,7 +214,7 @@ python -m chitragupta.draft retrieve search "<the section's declared query>" \
 
 The CLI bounds `--y-prev` and merges the two rounds itself;
 `--origin reground` is what lets `dossier status` count the section's
-declared query as run. (`chitragupta.enrich.embed_index.search()` may
+declared query as run. (`chitragupta.core.corpus.enrich.embed_index.search()` may
 stand in for `search` where the embedding index has been built.)
 `evidence` is optional: reach for it when a snippet cannot settle a
 source you are minded to cite. Before recording what you kept and what

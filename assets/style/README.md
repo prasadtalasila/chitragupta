@@ -82,4 +82,4 @@ and read the result with `chitragupta corpus topics`. If your Zotero
 export carries collection labels, `chitragupta corpus ledger
 --collections` prints the candidates worth pasting in. See
 `docs/CONFIG.md` for `[enrich].seed_topic_min_similarity`, and
-`chitragupta/seed_topics.py` for why the file is TOML.
+`chitragupta/core/corpus/seed_topics.py` for why the file is TOML.

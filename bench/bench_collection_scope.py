@@ -1,4 +1,4 @@
-"""What `--collection` (#195, chitragupta/bib_collections.py) buys a drafting run:
+"""What `--collection` (#195, chitragupta/core/corpus/bib_collections.py) buys a drafting run:
 the same chapter written once against the whole corpus (Arm F) and once
 against a curated shelf (Arm C), from the same pre-registered queries at
 the same `--k`/`--chars`.
@@ -60,7 +60,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import bib_collections, config, ledger  # noqa: E402
+from chitragupta.core.corpus import bib_collections, ledger  # noqa: E402
+from chitragupta import config  # noqa: E402
 from chitragupta.core.draft import retrieval  # noqa: E402
 from chitragupta.core.draft.dossier._retrieval import _retrieval_rows  # noqa: E402
 

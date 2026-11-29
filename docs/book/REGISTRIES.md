@@ -45,7 +45,7 @@ Three properties hold for all of them:
   of accepted units and their dossiers' glossaries and `math.md`
   files, which is why they
   can be trusted: the same standing
-  `chitragupta/ledger.py` has as a reading of a real bib file.
+  `chitragupta/core/corpus/ledger.py` has as a reading of a real bib file.
 - **The conventions are borrowed.** The glossary parser is the one
   the acronym checks use (`chitragupta/core/draft/dossier/_glossary.py`), the
   sentence splitter is the provenance aid's,

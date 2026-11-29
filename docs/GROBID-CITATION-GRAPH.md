@@ -55,13 +55,13 @@ and is the main cost weighed in
 
 Two layers touch PDFs, and neither produces bibliographic structure:
 
-- The corpus layer (`chitragupta/pdf_text/`, via
+- The corpus layer (`chitragupta/core/corpus/pdf_text/`, via
   `python -m chitragupta.corpus sync`) extracts plain text per citekey to
   `content/parsed/<citekey>.txt`, which BM25 retrieval in
   `chitragupta/core/draft/retrieval.py` reads. It dispatches through
   `_EXTRACTORS` to `pdftotext` (default) or `docling`. One file in, one text
   file out.
-- The enrichment layer (`chitragupta/enrich/docling_parse.py`, via
+- The enrichment layer (`chitragupta/core/corpus/enrich/docling_parse.py`, via
   `python -m chitragupta.enrich --stages docling`) always uses docling
   regardless of `[parser].backend`, producing
   `content/docling/<citekey>.md` plus a `.passages.json` sidecar of
@@ -70,7 +70,7 @@ Two layers touch PDFs, and neither produces bibliographic structure:
 
 What neither produces is **structured bibliographic metadata and a
 citation graph**. The only metadata source is `papers/bibliography.bib`
-itself, parsed by `chitragupta/bib_reader.py`: whatever your reference
+itself, parsed by `chitragupta/core/corpus/bib_reader.py`: whatever your reference
 manager exported. There are no in-text citation contexts, no resolved reference
 list per paper, and no way to ask "does paper A cite paper B" *within
 this corpus*.
@@ -82,7 +82,7 @@ one PDF in, one `.txt` out. GROBID's TEI is structurally different data
 that table would mean either discarding everything but body text
 (defeating the point) or making `pdf_text/` non-uniform in its return
 type. The right precedent is `docling_parse.py`: a corpus-wide stage
-under `chitragupta/enrich/`, run from `chitragupta/enrich/__main__.py`,
+under `chitragupta/core/corpus/enrich/`, run from `chitragupta/core/corpus/enrich/__main__.py`,
 independent of `[parser].backend`.
 
 ## ⚖ Why GROBID and docling, not GROBID instead of docling
@@ -130,9 +130,9 @@ separate artefact, so it does not compete for the same CPU-bound budget.
 flowchart TB
 
   BIB[/"<b>papers/bibliography.bib</b>"/]
-  READER["<code>chitragupta/bib_reader.py</code>"]
+  READER["<code>chitragupta/core/corpus/bib_reader.py</code>"]
   LEDGER[("<b>content/ledger.sqlite</b><br/><small>one row per citekey</small>")]
-  CORPUS["<code>chitragupta/enrich/corpus.py</code><br/><small>one CorpusDoc per bib item</small>"]
+  CORPUS["<code>chitragupta/core/corpus/enrich/corpus.py</code><br/><small>one CorpusDoc per bib item</small>"]
 
   BIB --> READER --> LEDGER --> CORPUS
 
@@ -168,12 +168,12 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-The two new modules are shaded. Both read `chitragupta/enrich/corpus.py`,
+The two new modules are shaded. Both read `chitragupta/core/corpus/enrich/corpus.py`,
 which sources the corpus from the ledger and nothing else, so every
 document GROBID sees is one a draft is allowed to cite. That is a
 deliberate constraint; see [AGENTS.md](../AGENTS.md).
 
-### 🐍 `chitragupta/enrich/grobid_parse.py`
+### 🐍 `chitragupta/core/corpus/enrich/grobid_parse.py`
 
 Modelled on `docling_parse.py`: corpus-wide, incremental, self-probing.
 It calls GROBID's `/api/processFulltextDocument` per PDF and writes the
@@ -191,7 +191,7 @@ It must follow the same three conventions every stage here follows:
   observably making progress (`[done/total] <citekey>`), per
   [DESIGN.md](DESIGN.md)'s concurrency policy.
 
-Status vocabulary, matching `chitragupta/enrich/__main__.py`:
+Status vocabulary, matching `chitragupta/core/corpus/enrich/__main__.py`:
 
 | Condition | Report |
 | --- | --- |
@@ -200,7 +200,7 @@ Status vocabulary, matching `chitragupta/enrich/__main__.py`:
 | TEI written | `ok` |
 | GROBID returns malformed or empty TEI for one PDF | `partial`, with a warning naming the citekey; one bad document does not fail the corpus |
 
-### 🐍 `chitragupta/enrich/citation_graph.py`
+### 🐍 `chitragupta/core/corpus/enrich/citation_graph.py`
 
 Parses each TEI's `<listBibl>`, extracts each referenced work's
 title/DOI, and resolves it against the ledger's existing citekeys.
@@ -246,7 +246,7 @@ this corpus]`.
 
 Nothing else in the pipeline can fill this gap. BM25 in
 `chitragupta/core/draft/retrieval.py` and the embedding index in
-`chitragupta/enrich/embed_index.py` both rank on body-text similarity.
+`chitragupta/core/corpus/enrich/embed_index.py` both rank on body-text similarity.
 Neither can answer "what does this corpus treat as foundational" or
 "cluster these papers by citation structure rather than by topic model",
 because there is no citation-structure data to answer from.

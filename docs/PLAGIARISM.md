@@ -503,7 +503,7 @@ detect paraphrase, and an empty findings list is not a clean bill of health.
 
 `[parser].backend` (`config.toml`) is `pdftotext` or `docling`. Both
 backends' output gets the same `\f` page-break convention
-(`chitragupta/pdf_text/`), so nothing about `overlap`/`scan`'s page-locating
+(`chitragupta/core/corpus/pdf_text/`), so nothing about `overlap`/`scan`'s page-locating
 breaks either way. The two do extract different text, though, and this
 project's own corpus is configured for `docling`.
 
@@ -514,7 +514,7 @@ project's two full-length benchmark chapters
 were extracted fresh with `pdftotext -layout` and compared against the
 corpus's existing `docling`-parsed text, with `scan` run over both.
 
-Page counts matched exactly for all 26 documents. `chitragupta/pdf_text/`'s
+Page counts matched exactly for all 26 documents. `chitragupta/core/corpus/pdf_text/`'s
 own comment warns that docling can under-count pages relative to
 pdftotext when a page contributes no extracted item at all (a blank
 page, or a pure-image one). That is a real risk in principle but was not

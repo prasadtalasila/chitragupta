@@ -6,7 +6,7 @@ the ledger or imports back from `references.py`.
 
 import re
 
-from chitragupta import bib_names
+from chitragupta.core.corpus import bib_names
 
 
 def _initials(first: str) -> str:

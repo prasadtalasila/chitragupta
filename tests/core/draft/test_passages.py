@@ -5,7 +5,8 @@ import types
 
 import pytest
 
-from chitragupta import _atomic_write, config, ledger
+from chitragupta import _atomic_write, config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from tests.conftest import add_item, plant_sidecar
 

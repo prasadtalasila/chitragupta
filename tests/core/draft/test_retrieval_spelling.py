@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval, retrieval_cache, retrieval_spelling
 from chitragupta.core.draft.retrieval_spelling import correct, one_slip_variants
 

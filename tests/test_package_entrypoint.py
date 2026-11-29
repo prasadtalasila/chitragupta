@@ -148,13 +148,13 @@ class TestTheHelpTree:
             "chitragupta.draft",
             "chitragupta.corpus",
             "chitragupta.core.review.__main__",
-            "chitragupta.enrich.__main__",
+            "chitragupta.core.corpus.enrich.__main__",
             "chitragupta.core.figure.__main__",
         ):
             assert f"'{layer}'" not in loaded
 
     def test_help_survives_a_broken_enrich(self, monkeypatch, capsys):
-        monkeypatch.setitem(sys.modules, "chitragupta.enrich", None)
+        monkeypatch.setitem(sys.modules, "chitragupta.core.corpus.enrich", None)
         assert "enrich" in self._help(monkeypatch, capsys)
 
     def test_review_and_figure_help_come_from_the_index(self):

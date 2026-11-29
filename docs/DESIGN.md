@@ -170,7 +170,7 @@ Five distinct failure modes:
   **rebuilds the pool and hands the unfinished documents back to it**, up
   to twice, narrower each time and smallest-document-first, so a dead
   worker costs only the document it held (without the rebuild, one death
-  failed 460 of 642 documents). `chitragupta/sync_pool.py` does not
+  failed 460 of 642 documents). `chitragupta/core/corpus/sync_pool.py` does not
   rebuild: its unfinished documents are *transient* and retried next
   run, which costs seconds rather than a docling parse's minutes. Only
   what no pool landed is reported a failure.
@@ -233,18 +233,18 @@ run. A second writer gets `SQLITE_BUSY`, and a killed holder releases
 the lock immediately, so staleness needs no PID liveness check and no
 platform-specific branch.
 
-Two rejected alternatives: an `O_EXCL` lock file needs exactly that
-staleness heuristic, and locking the ledger itself would force a run
-into one transaction, discarding the incremental commit points on a
-crash. There are six of those: three in `chitragupta/ledger.py`, one in
+Two rejected alternatives: an `O_EXCL` lock file needs exactly that staleness
+heuristic, and locking the ledger itself would force a run into one transaction,
+discarding the incremental commit points on a crash. There are six of those:
+three in `chitragupta/core/corpus/ledger.py`, one in
 `chitragupta/ledger_paths.py` (`mark_parsed`), one in
-`chitragupta/ledger_upsert.py`, and one in `chitragupta/sync_decide.py`
-that closes the whole bibliography-upsert loop in a single transaction,
-so a no-op sync commits once rather than once per bib entry. That last
-one is a *batch*, not a run, and it commits in a `finally`, so the
-guarantee this paragraph turns on still holds: what finished is on disk.
-A row is written whole or not at all, and the parse phase that follows
-still commits per document.
+`chitragupta/core/corpus/ledger_upsert.py`, and one in
+`chitragupta/core/corpus/sync_decide.py` that closes the whole
+bibliography-upsert loop in a single transaction, so a no-op sync commits once
+rather than once per bib entry. That last one is a *batch*, not a run, and it
+commits in a `finally`, so the guarantee this paragraph turns on still holds:
+what finished is on disk. A row is written whole or not at all, and the parse
+phase that follows still commits per document.
 
 Contention is detected by `sqlite_errorcode ==
 SQLITE_BUSY` and not by message, since `OperationalError` also covers a

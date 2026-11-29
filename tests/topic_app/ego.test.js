@@ -543,8 +543,8 @@ test("an outer ring stays outside the ring it follows, however crowded that is",
 // ---------- the cross-runtime hop contract (#716) ----------
 
 /* hop_cases.json holds hopsFrom/reachedVia and the terminal port
-   (chitragupta/discover/_hops.py) to the same answers: this block
-   asserts the browser side, tests/test_discover_hops.py the Python
+   (chitragupta/core/corpus/discover/_hops.py) to the same answers: this block
+   asserts the browser side, tests/core/corpus/test_discover_hops.py the Python
    side. */
 const HOP_CASES = require("./hop_cases.json").cases;
 
@@ -569,8 +569,8 @@ test("every shared hop case matches the browser's own walk", () => {
 // ---------- the cross-runtime brokerage contract (#713) ----------
 
 /* brokerage_cases.json holds egoStats and the builder's networkx twin
-   (chitragupta/enrich/topic_brokerage.py) to the same answers: this
-   block asserts the browser side, tests/test_enrich_topic_brokerage.py
+   (chitragupta/core/corpus/enrich/topic_brokerage.py) to the same answers: this
+   block asserts the browser side, tests/core/corpus/test_enrich_topic_brokerage.py
    the Python side. */
 const BROKERAGE_CASES = require("./brokerage_cases.json").cases;
 

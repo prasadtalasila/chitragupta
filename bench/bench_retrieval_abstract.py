@@ -84,7 +84,7 @@ from chitragupta.core.draft import (  # noqa: E402
     retrieval_passages_cache,
     retrieval_scoring,
 )
-from chitragupta import ledger  # noqa: E402
+from chitragupta.core.corpus import ledger  # noqa: E402
 from bench_retrieval_compare import K_REPORT, ndcg_at_k, recall_at_k  # noqa: E402
 from bench_retrieval_passage import _ground_truths, _key, _pin_parser_settings, _relevant  # noqa: E402
 

@@ -87,8 +87,8 @@ unexplained.
 
 ## 🪜 The four stages
 
-`chitragupta/enrich/embed_index.py::search(query, k)` is four stages, of
-which the second is optional and off by default.
+`chitragupta/core/corpus/enrich/embed_index.py::search(query, k)` is four
+stages, of which the second is optional and off by default.
 
 <!-- diagram: corpus-search-stages -->
 ```mermaid
@@ -204,7 +204,7 @@ document* survives; rerank after, and it can only permute the papers the
 bi-encoder already chose. Over 256 real queries, the two orders return
 a **different set of papers on 217 of them (85%)**, and the correct
 order scores better (nDCG@5 0.5281 against 0.4962).
-`tests/test_enrich_embed_index.py::TestSearchReranks` pins it so a
+`tests/core/corpus/test_enrich_embed_index.py::TestSearchReranks` pins it so a
 refactor cannot swap the two unnoticed.
 
 ## 📊 What reranking does and does not buy
@@ -346,7 +346,7 @@ embed_overfetch_multiplier = 4
 Or for one run:
 
 ```bash
-RERANK=true python -c "from chitragupta.enrich import embed_index; print(embed_index.search('digital twin composability'))"
+RERANK=true python -c "from chitragupta.core.corpus.enrich import embed_index; print(embed_index.search('digital twin composability'))"
 ```
 
 Two keys, because `rerank_model = ""` cannot safely mean "off": a string

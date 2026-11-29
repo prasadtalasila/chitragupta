@@ -44,7 +44,7 @@ stores it in `content/topic_graph.json`. A number that changes when the
 reader clicks something else belongs to the view, so the browser
 computes it.
 
-**Stored by the stage** (`chitragupta/enrich/topic_graph.py`):
+**Stored by the stage** (`chitragupta/core/corpus/enrich/topic_graph.py`):
 
 | Field | What it holds | Computed in |
 | --- | --- | --- |
@@ -78,8 +78,8 @@ and the stage in agreement.
    is reproducible from the artefact alone;
 3. a shared case file pins every runtime that computes or consumes it.
 
-The precompute lives in `chitragupta/enrich/`. The discover layer
-computes nothing about topics: `chitragupta/discover/_data.py` only
+The precompute lives in `chitragupta/core/corpus/enrich/`. The discover layer
+computes nothing about topics: `chitragupta/core/corpus/discover/_data.py` only
 reads.
 
 ---

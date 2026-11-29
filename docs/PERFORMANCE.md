@@ -259,7 +259,7 @@ Turning it on has two costs:
 docling retains every crop it produces (as a PIL bitmap and a base64
 URI) until the end of the parse, so its memory grows with a document's
 figure count. The pipeline instead takes the bounding boxes docling
-reports anyway, and `chitragupta/enrich/_docling_crops.py` renders each
+reports anyway, and `chitragupta/core/corpus/enrich/_docling_crops.py` renders each
 one with pypdfium2, writes it, and releases it. Peak RSS, one document
 per process, on the worst document (a 99-page slide deck, 280 figures)
 and the longest (the 675-page OMG SysML specification):
@@ -291,7 +291,7 @@ renders only the box.
 
 The enrichment corpus is the bibliography alone, so there is nothing to
 measure. A config file still naming the key is ignored;
-`chitragupta/enrich/corpus.py` has the reasoning.
+`chitragupta/core/corpus/enrich/corpus.py` has the reasoning.
 
 ## 🏁 Where it all ended up
 

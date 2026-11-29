@@ -14,7 +14,7 @@ different mechanisms, and keeps them apart on purpose.
 
 | Term | What it means here | Where it lives |
 | --- | --- | --- |
-| **Parallelism** | Several documents parsed at the same instant across several CPUs and GPUs, to cut the wall clock of **one** run | `chitragupta/sync_pool.py`'s worker pool, `chitragupta/pdf_text/` |
+| **Parallelism** | Several documents parsed at the same instant across several CPUs and GPUs, to cut the wall clock of **one** run | `chitragupta/core/corpus/sync_pool.py`'s worker pool, `chitragupta/core/corpus/pdf_text/` |
 | **Concurrency control** | Stopping two **separate** runs from corrupting `content/` when they overlap | `chitragupta/runlock.py` |
 
 Parallelism is an opt-in speed feature, off by default; concurrency
@@ -38,24 +38,24 @@ Two entry points reach it, sharing the same machinery:
   python -m chitragupta.corpus sync                     python -m chitragupta.enrich
   (corpus layer: bib ──► text)           (enrichment layer, opt-in)
           │                                        │
-          │ chitragupta/sync_pool.py                       │ chitragupta/enrich/docling_parse.py
+          │ chitragupta/core/corpus/sync_pool.py                       │ chitragupta/core/corpus/enrich/docling_parse.py
           │ _parse_parallel()                      │ parse_corpus()
-          │ _executor_for()                        │ chitragupta/enrich/_docling_pool.py
+          │ _executor_for()                        │ chitragupta/core/corpus/enrich/_docling_pool.py
           │                                        │ _executor_for()
           └────────────────┬───────────────────────┘
                            ▼
-                   chitragupta/pdf_text/
+                   chitragupta/core/corpus/pdf_text/
         resolve_workers · worker_ceiling · docling_threads
    process_pool_context · prestart_pool · init_worker · usable_devices
 ```
 
-`chitragupta/enrich/_docling_pool.py` keeps its own `_executor_for` so
-that `chitragupta/enrich/` never depends on the core entry point. Both
-delegate every *policy* decision to `pdf_text`, so "how many workers,
-which start method, which GPU" is answered in one place.
+`chitragupta/core/corpus/enrich/_docling_pool.py` keeps its own `_executor_for`
+so that `chitragupta/core/corpus/enrich/` never depends on the core entry point.
+Both delegate every *policy* decision to `pdf_text`, so "how many workers, which
+start method, which GPU" is answered in one place.
 
 **The two entry points disagree on what `[parser].backend` means.**
-`chitragupta/sync.py` follows it; `chitragupta/enrich/` always runs
+`chitragupta/sync.py` follows it; `chitragupta/core/corpus/enrich/` always runs
 Docling. So `resolve_workers`, `worker_ceiling`, `gpu_count` and
 `usable_devices` take an explicit `docling: bool` (sync passes
 `config.PARSER == "docling"`, enrich passes `True`). Reading
@@ -108,7 +108,7 @@ and bibliography-order replay makes identical runs print identically.
 
 ## 🧩 Components
 
-All in `chitragupta/pdf_text/` unless noted.
+All in `chitragupta/core/corpus/pdf_text/` unless noted.
 
 ### 🧮 `resolve_workers(n_docs, docling) -> (workers, complaint)`
 
@@ -205,7 +205,7 @@ applying `CUDA_VISIBLE_DEVICES` by hand since nvidia-smi ignores it, and
 falls back to torch only where the driver's CLI is absent, so the parent
 need not import torch.
 
-### ⏱ `_as_they_land()` in `chitragupta/sync_pool.py`
+### ⏱ `_as_they_land()` in `chitragupta/core/corpus/sync_pool.py`
 
 Yields futures as they complete, abandoning the run if the **whole pool**
 goes silent for `[parser].stall_timeout`. Deliberately not a
@@ -257,7 +257,7 @@ workers on a 96-CPU host whatever its memory. A memory ceiling floors at
 one worker, and a single worker whose memory grows with the document
 exceeds RAM at any width, so it would make failure rarer without making
 it impossible. The per-document term is bounded instead:
-`chitragupta/enrich/_docling_crops.py` renders each figure crop and
+`chitragupta/core/corpus/enrich/_docling_crops.py` renders each figure crop and
 releases it, so a docling worker peaks at about 4.2 GiB whatever the
 document ([PERFORMANCE.md](PERFORMANCE.md#-memory-bounded-per-document)).
 At that bound, 24 workers is ~101 GiB against 251 GB on that host.
@@ -280,14 +280,14 @@ narrowing the affinity mask, so set `[parser].workers` explicitly there.
 | The pool goes silent | Watchdog warns at half `stall_timeout`, then abandons the outstanding documents as **transient** failures, retried next run |
 | Ctrl+C | `interrupt_guard` terminates workers (SIGTERM, grace period, then kill) and `os._exit`s |
 
-These rows are the corpus layer's. **The enrichment pool answers a dead
-worker differently:** `chitragupta/enrich/_docling_pool.py` rebuilds the
-pool up to `_MAX_POOL_REBUILDS` (2) more times, halving `workers` each
-time (memory pressure is the realistic cause) and resubmitting
-smallest-first (the unidentifiable culprit was likely submitted early by
-biggest-first). A rebuilt pool that lands nothing ends the loop early. `sync_pool.py`
-deliberately does not do this: its unfinished documents are retried next
-run, and each costs seconds where a docling parse costs minutes.
+These rows are the corpus layer's. **The enrichment pool answers a dead worker
+differently:** `chitragupta/core/corpus/enrich/_docling_pool.py` rebuilds the
+pool up to `_MAX_POOL_REBUILDS` (2) more times, halving `workers` each time
+(memory pressure is the realistic cause) and resubmitting smallest-first (the
+unidentifiable culprit was likely submitted early by biggest-first). A rebuilt
+pool that lands nothing ends the loop early. `sync_pool.py` deliberately does
+not do this: its unfinished documents are retried next run, and each costs
+seconds where a docling parse costs minutes.
 
 Ctrl+C needs an explicit SIGINT handler because `except KeyboardInterrupt`
 around the result loop **does not work**: the loop stops consuming and

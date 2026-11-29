@@ -2,7 +2,8 @@ import sqlite3
 
 import pytest
 
-from chitragupta import bib_collections, ledger, ledger_tables
+from chitragupta.core.corpus import bib_collections, ledger
+from chitragupta import ledger_tables
 
 from tests.conftest import make_reference
 

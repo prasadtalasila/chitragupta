@@ -89,7 +89,7 @@ def test_a_guarded_mention_is_what_keeps_the_architecture_doc_legal():
     assert _NESTED.search(text), (
         "docs/ARCHITECTURE.md no longer names the nested form at all. The "
         "invariant is worth stating with the trap it forbids -- a reader who "
-        "has never seen `python -m chitragupta.enrich.docling_parse` cannot be warned "
+        "has never seen `python -m chitragupta.core.corpus.enrich.docling_parse` cannot be warned "
         "off it."
     )
     assert not unguarded(text)
@@ -109,7 +109,7 @@ def test_a_nested_invocation_is_allowed_when_the_prose_disarms_it():
 def test_a_guard_does_not_license_a_real_invocation_after_it():
     assert unguarded(
         "Submodules carry no `__main__` block, so "
-        "`python -m chitragupta.enrich.docling_parse` imports the module and exits 0. "
+        "`python -m chitragupta.core.corpus.enrich.docling_parse` imports the module and exits 0. "
         + "x" * 80
         + " For a one-off run, try `python -m chitragupta.draft.dossier init` instead."
     )
@@ -117,8 +117,9 @@ def test_a_guard_does_not_license_a_real_invocation_after_it():
 
 def test_two_mentions_sharing_one_guard_are_both_allowed():
     assert not unguarded(
-        "The submodules inside `chitragupta/enrich/` and `chitragupta/core/review/` carry no "
-        "`__main__` block, so `python -m chitragupta.enrich.docling_parse` or "
+        "The submodules inside `chitragupta/core/corpus/enrich/` and "
+        "`chitragupta/core/review/` carry no `__main__` block, so "
+        "`python -m chitragupta.core.corpus.enrich.docling_parse` or "
         "`python -m chitragupta.core.review.verbatim_check` imports a module and exits 0."
     )
 
@@ -141,7 +142,7 @@ def test_an_offender_is_reported_with_enough_context_to_find_it():
 def test_a_dotted_python_api_reference_is_not_flagged():
     assert not unguarded(
         "Search the corpus with `chitragupta.core.draft.retrieval.search()`, or "
-        "`chitragupta.enrich.embed_index.search()` when content/chroma/ exists."
+        "`chitragupta.core.corpus.enrich.embed_index.search()` when content/chroma/ exists."
     )
 
 

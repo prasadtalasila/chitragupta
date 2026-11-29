@@ -98,7 +98,7 @@ def test_the_scan_reaches_the_source_tree():
     assert "chitragupta/sync.py" in scanned
     assert "scripts/release.py" in scanned
     assert "tests/test_code_standards_scan.py" in scanned
-    assert "chitragupta/enrich/docling_parse.py" in scanned
+    assert "chitragupta/core/corpus/enrich/docling_parse.py" in scanned
     assert "chitragupta/core/review/citation_provenance.py" in scanned
     assert not any(name.startswith("bench/") for name in scanned)
 

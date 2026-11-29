@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from chitragupta import config, ledger
+from chitragupta import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.review import entailment
 from chitragupta.core import review
 from chitragupta.core.review import _claim_support_render as render

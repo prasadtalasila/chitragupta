@@ -27,17 +27,17 @@ the dossier's `retrieval.md`. That is what makes the cost of a run
 measurable instead of estimated, so no call goes unlogged.
 
 The ranker is keyword overlap, not embeddings, unless
-`chitragupta/enrich/embed_index.py` has been built for this corpus. A
-high score means the query's words are in the document, not that the
-document supports your claim. That is why every candidate is judged
-before it counts (§5).
+`chitragupta/core/corpus/enrich/embed_index.py` has been built for this corpus.
+A high score means the query's words are in the document, not that the document
+supports your claim. That is why every candidate is judged before it counts
+(§5).
 
 **Read-only means read-only.** The corpus sync and every
-`chitragupta/enrich/*` build stage belong to the corpus layer: both take
-the pipeline's write lock, and either can run for tens of minutes (a
-first full-corpus parse, or building the embedding index). They are the
-user's to run, not yours. If a semantic index would help and none
-exists, say so and use the keyword search; do not build one.
+`chitragupta/core/corpus/enrich/*` build stage belong to the corpus layer: both
+take the pipeline's write lock, and either can run for tens of minutes (a first
+full-corpus parse, or building the embedding index). They are the user's to run,
+not yours. If a semantic index would help and none exists, say so and use the
+keyword search; do not build one.
 
 **An empty ledger stops the run.** If the ledger reports no items, or
 none with status `parsed`, say so plainly, naming what you checked and

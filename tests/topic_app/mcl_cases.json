@@ -2,10 +2,10 @@
   "comment": [
     "The contract between two runtimes clustering one family.",
     "assets/webapp/families.js (computeCluster) is the browser's MCL;",
-    "chitragupta/enrich/topic_mcl.py is the builder's numpy port that",
+    "chitragupta/core/corpus/enrich/topic_mcl.py is the builder's numpy port that",
     "stores partitions at every slider inflation (#712). Node asserts",
     "the browser reproduces every row (tests/topic_app/families.test.js),",
-    "pytest asserts the port does (tests/test_enrich_topic_mcl.py), so",
+    "pytest asserts the port does (tests/core/corpus/test_enrich_topic_mcl.py), so",
     "neither can drift alone. Expected values are one cluster index per",
     "topic in payload order -- the stored encoding itself. Generated",
     "from families.js, the implementation the app has always shown."

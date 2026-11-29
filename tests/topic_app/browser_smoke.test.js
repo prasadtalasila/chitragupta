@@ -51,7 +51,7 @@ const [BROWSER, skip] = headless.findBrowser();
 // needs (DEVELOPER-AGENTS.md, "Finish the checkout").
 function exportPage(dir) {
   const code = "import json, sys\n" +
-    "from chitragupta.discover import _app\n" +
+    "from chitragupta.core.corpus.discover import _app\n" +
     "_app.write_app_dir(sys.argv[1], json.load(sys.stdin))\n";
   const run = childProcess.spawnSync("python3", ["-c", code, dir], {
     cwd: ROOT, input: JSON.stringify(DATA), encoding: "utf8",

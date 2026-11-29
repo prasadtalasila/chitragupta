@@ -56,7 +56,7 @@ class TestReadersAreNotBlocked:
     def test_a_reader_can_still_read_the_ledger_while_a_run_holds_the_lock(
         self, isolated_config, tmp_path
     ):
-        from chitragupta import ledger
+        from chitragupta.core.corpus import ledger
 
         con = ledger.connect()
         con.close()

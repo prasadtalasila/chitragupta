@@ -1,4 +1,4 @@
-/* chitragupta/discover/_page_template.py: the --html page's escaper.
+/* chitragupta/core/corpus/discover/_page_template.py: the --html page's escaper.
 
    That page is one Python string with its script inline, so there is no
    module to require(); the function is lifted out of the template text
@@ -15,7 +15,7 @@ const path = require("node:path");
 const panel = require("../../assets/webapp/panel.js");
 
 const TEMPLATE = fs.readFileSync(
-  path.join(__dirname, "..", "..", "chitragupta", "discover", "_page_template.py"),
+  path.join(__dirname, "..", "..", "chitragupta", "core", "corpus", "discover", "_page_template.py"),
   "utf8"
 );
 

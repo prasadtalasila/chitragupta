@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import ledger
+from chitragupta.core.corpus import ledger
 
 from tests.conftest import load_hook
 

@@ -497,10 +497,10 @@ max_passages_per_source = 3
 min_passage_tokens = 20
 
 [enrich]
-# Used only by chitragupta/enrich/* (the "enrich" dependency group), never by sync
-# or the citation gate. The table name is matched exactly and there is no
-# fallback: a config.toml spelling this header anything else gets the
-# defaults below, silently, rather than an error.
+# Used only by chitragupta/core/corpus/enrich/* (the "enrich" dependency
+# group), never by sync or the citation gate. The table name is matched
+# exactly and there is no fallback: a config.toml spelling this header
+# anything else gets the defaults below, silently, rather than an error.
 
 # Which sentence-transformers model backs semantic search.
 #
