@@ -80,6 +80,17 @@ class TestImports:
             "    from chitragupta import gamma\n"
         )
 
+    def test_a_split_import_keeps_its_comment_on_every_statement(self):
+        flat = "from chitragupta import alpha, gamma  # noqa: E402\nX = 1  # chitragupta.alpha\n"
+        wrapped = "from chitragupta import (  # noqa: E402\n    alpha,\n    gamma,\n)\n"
+        expected = (
+            "from chitragupta.core import alpha  # noqa: E402\n"
+            "from chitragupta import gamma  # noqa: E402\n"
+        )
+        assert _py(flat).text == expected + "X = 1  # chitragupta.core.alpha\n"
+        assert _py(wrapped).text == expected
+        assert _py(expected).text == expected
+
     def test_unmapped_and_relative_imports_stay_and_a_moved_test_module_follows(self):
         source = (
             "from chitragupta import gamma\nfrom . import alpha\nfrom tests import test_alpha\n"

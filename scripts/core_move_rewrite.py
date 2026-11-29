@@ -108,8 +108,19 @@ class _PythonPass:
             return
         groups = _split_from(node, self.plan.modules)
         if list(groups) != [node.module]:
+            end, suffix = self.comments(start, end)
             indent = "\n" + " " * node.col_offset
-            self.splice(start, end, indent.join(_from_lines(groups)), "import")
+            lines = [line + suffix for line in _from_lines(groups)]
+            self.splice(start, end, indent.join(lines), "import")
+
+    def comments(self, start, end):
+        found = re.findall(r"#[^\n]*", self.text[start:end])
+        trailing = re.match(r"[ \t]*(#[^\n]*)", self.text[end:])
+        if trailing:
+            found.append(trailing.group(1))
+            end += trailing.end()
+        unique = dict.fromkeys(comment.rstrip() for comment in found)
+        return end, "".join(f"  {comment}" for comment in unique)
 
     def string(self, node, quiet):
         start, end = self.source.span(node)
