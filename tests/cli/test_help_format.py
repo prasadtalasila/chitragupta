@@ -6,8 +6,7 @@ import pytest
 
 from chitragupta.cli import help_format
 from chitragupta.cli.help_format import commands_block, truncate
-from tests.conftest import run_python
-from tests.conftest import REPO_ROOT
+from tests.conftest import REPO_ROOT, run_python
 
 
 class TestTruncate:
@@ -65,6 +64,7 @@ def test_help_index_is_import_light():
     loaded = set(ast.literal_eval(result.stdout.strip()))
     assert loaded <= {
         "chitragupta",
+        "chitragupta.cli",
         "chitragupta.cli.command_help",
         "chitragupta.cli.help_format",
         "chitragupta.core",

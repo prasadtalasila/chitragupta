@@ -130,7 +130,3 @@ def main(argv=None) -> int:
         finally:
             sys.argv = saved
     return module.main(args.rest)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

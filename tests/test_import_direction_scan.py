@@ -9,16 +9,9 @@ from tests.test_code_standards_scan import REPO_ROOT, _python_files, _relative
 
 WEB_DEPENDENCIES = ("fastapi", "starlette", "uvicorn")
 
-LEGACY_CLI = frozenset(
-    {
-        "chitragupta/cli/main.py",
-        "chitragupta/cli/command_help.py",
-        "chitragupta/cli/help_format.py",
-    }
-)
-
 SHIMS = frozenset(
     {
+        "chitragupta/__main__.py",
         "chitragupta/corpus.py",
         "chitragupta/doctor.py",
         "chitragupta/draft.py",
@@ -233,7 +226,7 @@ def module_name(path):
     return ".".join(parts)
 
 
-_CLI_MODULES = ("chitragupta.cli", *sorted(module_name(p) for p in LEGACY_CLI | SHIMS))
+_CLI_MODULES = ("chitragupta.cli", *sorted(module_name(p) for p in SHIMS))
 
 
 def _within(name, package):
@@ -260,7 +253,7 @@ def misplaced_shim_targets(targets):
 def file_layer(path):
     if path in SHIMS:
         return "shim"
-    if path in LEGACY_CLI or path.startswith("chitragupta/cli/"):
+    if path.startswith("chitragupta/cli/"):
         return "cli"
     if path.startswith("chitragupta/webapp/"):
         return "webapp"
@@ -482,15 +475,9 @@ def test_the_scan_reaches_the_source_tree():
     assert not any(name.startswith("tests/test_") for name in scanned)
 
 
-def test_every_legacy_cli_and_shim_path_exists():
-    missing = sorted(path for path in LEGACY_CLI | SHIMS if not (REPO_ROOT / path).is_file())
-    assert not missing, f"LEGACY_CLI or SHIMS names files that do not exist: {missing}"
-
-
-def test_every_cli_module_on_disk_is_classified_as_cli():
-    on_disk = {_relative(p) for p in _python_files(("chitragupta",))}
-    expected = {p for p in on_disk if p.endswith("_cli.py") or p.endswith("/__main__.py")}
-    assert {p for p in expected if file_layer(p) != "cli"} == set()
+def test_every_shim_path_exists():
+    missing = sorted(path for path in SHIMS if not (REPO_ROOT / path).is_file())
+    assert not missing, f"SHIMS names files that do not exist: {missing}"
 
 
 def test_no_module_under_cli_has_a_main_block():
@@ -639,7 +626,11 @@ def test_clean_cli_is_not_a_violation():
 
 
 def test_webapp_importing_the_cli_layer_is_a_violation():
-    for source in ("from chitragupta.cli import draft\n", "from chitragupta import help_format\n"):
+    for source in (
+        "from chitragupta.cli import draft\n",
+        "from chitragupta.cli.help_format import ClickParser\n",
+        "from chitragupta import __main__\n",
+    ):
         assert violations(source, "chitragupta/webapp/app.py") == {
             "webapp imports the cli layer"
         }, source

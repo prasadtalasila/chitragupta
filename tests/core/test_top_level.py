@@ -1,5 +1,5 @@
 from tests.conftest import REPO_ROOT
-from tests.test_import_direction_scan import LEGACY_CLI, SHIMS
+from tests.test_import_direction_scan import SHIMS
 
 PACKAGE = REPO_ROOT / "chitragupta"
 
@@ -14,9 +14,8 @@ SHIM_FILES = {
     "sync.py",
     "draft.py",
 }
-CLI_HELPERS = {"command_help.py", "help_format.py"}
 PARTS = {"cli", "core", "webapp"}
-TOP_LEVEL = {"__init__.py", "__main__.py", *SHIM_FILES, *CLI_HELPERS, *PARTS}
+TOP_LEVEL = {"__init__.py", "__main__.py", *SHIM_FILES, *PARTS}
 
 
 def _entries():
@@ -34,9 +33,4 @@ def test_the_parts_are_directories_and_the_rest_are_modules():
 
 
 def test_the_shims_are_the_ratchets_shims():
-    assert {f"chitragupta/{name}" for name in SHIM_FILES} == SHIMS
-
-
-def test_main_and_the_help_modules_are_still_legacy_cli():
-    names = {"__main__.py", *CLI_HELPERS}
-    assert {f"chitragupta/{name}" for name in names} <= LEGACY_CLI
+    assert {f"chitragupta/{name}" for name in {"__main__.py", *SHIM_FILES}} == SHIMS

@@ -14,6 +14,8 @@ PROBE = (
 LOADED_BY_HELP = {
     "chitragupta",
     "chitragupta.__main__",
+    "chitragupta.cli",
+    "chitragupta.cli.main",
     "chitragupta.cli.command_help",
     "chitragupta.cli.help_format",
     "chitragupta.core",
@@ -34,4 +36,4 @@ def test_chitragupta_help_loads_exactly_the_listed_modules():
 
 def test_the_probe_sees_one_more_module_when_one_is_loaded():
     loaded = own_modules_loaded_by_help("import chitragupta.cli.corpus\n")
-    assert loaded - LOADED_BY_HELP == {"chitragupta.cli", "chitragupta.cli.corpus"}
+    assert loaded - LOADED_BY_HELP == {"chitragupta.cli.corpus"}
