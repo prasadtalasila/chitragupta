@@ -170,7 +170,7 @@ deletes its entry, in the PR that pays it.
   `stages.py`.
 - **R15.** **`tests/conftest.py`'s `isolated_config` restates config's paths
   by hand:** 24 entries, `CONTENT_DIR` and the 23 paths derived from it in
-  `config.py` and `config_enrich.py`, "diffable by eye". A path added
+  `core/config.py` and `core/config_enrich.py`, "diffable by eye". A path added
   to config and missed there leaves a test writing to the real
   `content/`. *Refactor:* have config expose its derived-path table,
   and build both from it.

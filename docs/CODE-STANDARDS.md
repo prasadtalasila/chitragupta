@@ -542,6 +542,12 @@ The detectors that extend the enforced half, each at a binary bar.
    only shrinks, a test fails if it names a target outside `core/`, and
    #1279 or #1280 points each shim it lists at `cli/` instead.
 
+   `tests/core/test_top_level.py` holds the other end: the top level of
+   `chitragupta/` is `__init__.py`, `__main__.py`, the shims, the
+   `LEGACY_CLI` dispatchers and help modules, `core/` and `webapp/`, and
+   nothing else. A new module goes into `core/`, or into `cli/` once
+   #1279 creates it, never beside the entry points.
+
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is
 nothing binary to check such a claim against, and

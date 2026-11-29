@@ -19,10 +19,10 @@ for an installed project; in a git checkout you create it, once:
 cp config.toml.example config.toml
 ```
 
-`chitragupta/core/config.py` reads it at import time and **fails with that exact
-command** if it is missing, instead of silently falling back to the
-example: a machine running settings its owner never chose is a worse
-failure than one that refuses to start.
+`chitragupta/core/config.py` reads it at import time and **fails with
+that exact command** if it is missing, instead of silently falling back
+to the example: a machine running settings its owner never chose is a
+worse failure than one that refuses to start.
 
 - The file is read **once, at import**, into module-level constants.
   Editing `config.toml` mid-run changes nothing until the next run.
@@ -36,9 +36,11 @@ failure than one that refuses to start.
   `[bib] path` still resolves against the project directory.
 - The **project directory**, which relative paths resolve against, is
   the nearest directory holding a `config.toml` above the working
-  directory, or **`CHITRAGUPTA_PROJECT`** if set. Files that ship with the
-  code (the CSL style, the Vale rules, the default acronym list) resolve
-  from the installation; [PACKAGING.md](PACKAGING.md) says why.
+  directory, or **`CHITRAGUPTA_PROJECT`** if set. Failing both, it is the
+  directory that holds the `chitragupta/` package, when that directory
+  has a `config.toml`: a git checkout, run from anywhere. Files that ship
+  with the code (the CSL style, the Vale rules, the default acronym list)
+  resolve from the installation; [PACKAGING.md](PACKAGING.md) says why.
 - **Every key is optional.** An absent key takes the default below.
 
 `config.toml.example` is the tracked template, with longer commentary;
