@@ -80,6 +80,19 @@ class TestImports:
             "    from chitragupta import gamma\n"
         )
 
+    def test_a_renamed_module_keeps_the_name_it_was_bound_to(self):
+        plan = rw.Plan(
+            modules=rw.module_pairs([("chitragupta/p/a_cli.py", "chitragupta/cli/p/a.py")]),
+            paths=[],
+        )
+        source = "from chitragupta.p import a, a_cli\nfrom chitragupta.p import a_cli as c\n"
+        assert _py(source, plan).text == (
+            "from chitragupta.p import a\n"
+            "from chitragupta.cli.p import a as a_cli\n"
+            "from chitragupta.cli.p import a as c\n"
+        )
+        assert core_move.canonical(source, plan) == core_move.canonical(_py(source, plan).text)
+
     def test_a_split_import_keeps_its_comment_on_every_statement(self):
         flat = "from chitragupta import alpha, gamma  # noqa: E402\nX = 1  # chitragupta.alpha\n"
         wrapped = "from chitragupta import (  # noqa: E402\n    alpha,\n    gamma,\n)\n"
