@@ -62,6 +62,7 @@ def make_repo(tmp_path):
 def repo(tmp_path, monkeypatch):
     repo_dir = make_repo(tmp_path)
     monkeypatch.setattr(release, "REPO_ROOT", repo_dir)
+    monkeypatch.setattr(release, "build_frontend", lambda: None)
     return repo_dir
 
 

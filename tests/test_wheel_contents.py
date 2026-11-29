@@ -15,6 +15,8 @@ STUBS = {
     "chitragupta/__init__.py": "",
 }
 
+COPIED = ["pyproject.toml", ".gitignore", "README.md"]
+
 TOPIC_APP = ["assets/webapp/index.html", "assets/webapp/app.js", "assets/webapp/vendor/"]
 
 
@@ -28,14 +30,13 @@ def _isolated_source(source):
         capture_output=True,
         check=True,
     ).stdout.decode()
-    for rel in [p for p in tracked.split("\0") if p] + ["pyproject.toml", ".gitignore", "README.md"]:
+    for rel in [p for p in tracked.split("\0") if p] + COPIED:
         (source / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / rel, source / rel)
     for rel, text in STUBS.items():
         (source / rel).parent.mkdir(parents=True, exist_ok=True)
         (source / rel).write_text(text, encoding="utf-8")
     _git(source, "init", "-q")
-    _git(source, "add", "-A")
 
 
 def _names(dist):
@@ -63,6 +64,7 @@ def built(tmp_path_factory):
         capture_output=True,
         encoding="utf-8",
         errors="replace",
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     return _names(dist)
