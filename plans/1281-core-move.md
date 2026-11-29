@@ -988,8 +988,7 @@ Risks with no question attached:
 
 ## Outcome
 
-**#1281 was closed by PR #____ (S6b), merged on ____.** *Placeholder:
-fill in the PR number and date when it merges.*
+**#1281 was closed by PR #1295 (S6b), opened on 2026-11-29.**
 
 Eight PRs, each a PATCH: S1 in #1286 (7.3.3), S2 in #1287 (7.3.4),
 S3 in #1288 (7.3.5), S4a in #1289 (7.3.6), S4b in #1290 (7.3.7), S5 in
@@ -1850,4 +1849,5 @@ added, exactly the hand edits.
   sample reports.
 - **The move script** stays until #1279's last PR (Q9), with
   `core_move.toml` holding `s6b`.
-- **Not done here** (from S1): Q10's edit to #1279's body.
+- **Q10's edit to #1279's body** (from S1) was made on 2026-11-28: it
+  names the four `workbench_*.test.js` files at `tests/topic_app/`.
