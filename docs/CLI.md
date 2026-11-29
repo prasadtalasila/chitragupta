@@ -1821,7 +1821,7 @@ One install path for both a bare machine and the Docker image. Takes
 | `actionlint` | Installs the pinned workflow linter alone, without the venv `dev-deps` also builds |
 | `vale` | Installs Vale alone, without the rest of `os-deps` |
 | `stix-two` | Installs the pinned STIX Two font alone, for a host whose TeX Live and Noto fonts came from somewhere else |
-| `frontend-deps` | Installs Node at the major version `frontend/.nvmrc` names, pinned and checksum-verified, then runs `npm ci --ignore-scripts` for the root manifest and for `frontend/`. For building and testing `frontend/` and for `scripts/check_local.sh`. Never part of `dev-deps`. `NODE_PREFIX` (default `/usr/local`) chooses where Node lands |
+| `frontend-deps` | On Linux and macOS, installs [nvm](https://github.com/nvm-sh/nvm) into `NVM_DIR` (default `~/.nvm`) if it is not there, from a pinned release whose installer is checksum-verified before it runs and which adds nvm to your shell profile. nvm then installs Node at the major version `frontend/.nvmrc` names and makes it the default, and the stage runs `npm ci --ignore-scripts` for the root manifest and for `frontend/`. Elsewhere it names that Node version for you to install. For building and testing `frontend/` and for `scripts/check_local.sh`. Never part of `dev-deps` |
 | `all` | `os-deps` + `python-deps`. **Does not include `dev-deps`** |
 
 ```bash

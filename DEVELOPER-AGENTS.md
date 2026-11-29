@@ -280,7 +280,7 @@ bash scripts/install_full_pipeline.sh gpu-torch    # match torch to this host's 
 bash scripts/install_full_pipeline.sh vale         # the Vale prose linter alone -- opt-in
 bash scripts/install_full_pipeline.sh actionlint   # the workflow linter alone -- opt-in
 bash scripts/install_full_pipeline.sh stix-two     # the STIX Two font alone -- opt-in
-bash scripts/install_full_pipeline.sh frontend-deps # Node (the frontend/.nvmrc major) and both npm manifests -- opt-in
+bash scripts/install_full_pipeline.sh frontend-deps # nvm, Node (the frontend/.nvmrc major) and both npm manifests -- opt-in
 ```
 
 This is **the single install script for both the host and Docker and CI**:
