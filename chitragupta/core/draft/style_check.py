@@ -38,9 +38,10 @@ from chitragupta.core.draft.style_language import resolve_language, rule_filter
 from chitragupta.core.draft.style_report import report
 from chitragupta.core.draft.style_rules import PYTHON_CHECKS, with_repair
 from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import ToolMissing
 
 
-class MissingBinary(RuntimeError):
+class MissingBinary(ToolMissing, RuntimeError):
     """Vale is not on PATH. Reported to the caller as a warning, as
     render_output does, never raised past the CLI."""
 

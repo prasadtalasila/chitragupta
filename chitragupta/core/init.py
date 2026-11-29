@@ -21,6 +21,7 @@ from pathlib import Path
 import chitragupta
 from chitragupta.core.developer_skills import developer_skills, is_developer_only
 from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import Refusal
 from chitragupta.cli.help_format import ClickParser
 
 # Not imported from chitragupta.core.config: it raises without a `config.toml`,
@@ -50,12 +51,12 @@ AGENT_TREES = {"claude": (), "codex": (".codex", ".agents"), "opencode": (".open
 DEFAULT_AGENTS = ("claude",)
 
 
-class ScaffoldSourceMissing(Exception):
+class ScaffoldSourceMissing(Refusal):
     """An installation that cannot write a complete scaffold -- see
     `scaffold`, which refuses rather than writing a partial one."""
 
 
-class ScaffoldTargetUnsafe(Exception):
+class ScaffoldTargetUnsafe(Refusal):
     """A target holding a `chitragupta` import the hooks would pick up."""
 
 

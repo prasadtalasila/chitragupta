@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core import review
+from chitragupta.core.refusals import UsageRefused
 
 # Not derived from `Item.unattended`, which says whether a tool may act,
 # not whether a person has a judgement to record.
@@ -47,7 +48,7 @@ ACCEPTABLE = (
 SUFFIX = "accepted"
 
 
-class NotAcceptable(ValueError):
+class NotAcceptable(UsageRefused, ValueError):
     """An id that cannot be accepted: unknown, of a class that may not be
     accepted, or held in a record file this run could not read."""
 

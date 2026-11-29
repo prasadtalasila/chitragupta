@@ -18,6 +18,7 @@ from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core.citekey_safety import citekey_problem
+from chitragupta.core.refusals import OutsideProject
 
 # Fence tracking reused from `_prose_lines` rather than a second copy: a
 # `# comment` in a brief's fenced block would otherwise refuse the outline.
@@ -39,7 +40,7 @@ _KINDS = {2: "part", 3: "chapter", 4: "section"}
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*(?:\{#([^}\s]+)\})?\s*$")
 
 
-class SpecError(Exception):
+class SpecError(OutsideProject):
     """A book path outside `content/drafts/`, a book with no spec yet, or a
     chapter path that leaves its book."""
 

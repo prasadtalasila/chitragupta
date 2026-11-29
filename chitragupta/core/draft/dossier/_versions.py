@@ -29,6 +29,7 @@ from chitragupta.core.draft.render_output._figures import (
     _resolve_sibling,
 )
 from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
+from chitragupta.core.refusals import Refusal
 
 VERSIONS_DIR = "versions"
 
@@ -44,7 +45,7 @@ _FIGURE_FORMS = (".tex", ".txt")
 _VERSION_DIR_RE = re.compile(r"^(\d{3,})(?:-|$)")
 
 
-class VersionError(ValueError):
+class VersionError(Refusal, ValueError):
     """A snapshot that cannot be taken or found; `str()` is the user-facing message."""
 
 

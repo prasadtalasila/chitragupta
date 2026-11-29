@@ -32,9 +32,10 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import UnsafeCitekey, citekey_path
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import Refusal
 
 
-class TldrError(Exception):
+class TldrError(Refusal):
     """A citekey the ledger doesn't hold, one with no parsed text yet, or
     an empty summary."""
 
