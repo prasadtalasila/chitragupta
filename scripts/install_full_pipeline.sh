@@ -39,6 +39,12 @@
 #                reason `vale` is a stage of its own.
 #   stix-two     -- the STIX Two font alone (#996), pinned and
 #                checksum-verified; os-deps runs it too.
+#   frontend-deps -- Node at the major version frontend/.nvmrc names,
+#                pinned and checksum-verified, then `npm ci
+#                --ignore-scripts` for the root manifest and frontend/.
+#                Needed to build or test frontend/ and to run
+#                scripts/check_local.sh. Opt-in, and not part of
+#                `dev-deps`: the Python test suite needs no Node.
 #   gpu-torch    -- calls ensure_gpu_torch (below) directly, pointed at
 #                CHITRAGUPTA_PYTHON rather than this script's own venv --
 #                what `chitragupta install gpu-torch` (#265) reaches, for
@@ -50,6 +56,7 @@
 # Host usage:
 #   bash scripts/install_full_pipeline.sh all
 #   bash scripts/install_full_pipeline.sh dev-deps   # optional, to run tests
+#   bash scripts/install_full_pipeline.sh frontend-deps   # optional, for frontend/
 #   then: .venv-full/bin/python -m chitragupta.corpus sync
 #         .venv-full/bin/python -m chitragupta.enrich
 #         .venv-full/bin/python -m pytest
@@ -331,6 +338,12 @@ check_book_index_tools() {
 ACTIONLINT_VERSION="1.7.12"
 ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
 
+# Node builds and tests frontend/ and runs the topic app's node tests.
+# The major version must be the one frontend/.nvmrc names, which CI reads.
+NODE_VERSION="26.13.1"
+NODE_SHA256_X64="5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864"
+NODE_SHA256_ARM64="89e1853138db51e8b82d3e98ba9c0d3f2956a28e5e55ea1b7e12d25aae92d5dd"
+
 VALE_VERSION="3.26.0"
 VALE_SHA256="22aa69a556558e4a9dfc63c17030777383d8d3c48dcdfad655fa98e839d666ed"
 
@@ -526,6 +539,74 @@ install_actionlint() {
         echo "      $actionlint_url" >&2
     fi
     rm -rf "$actionlint_tmp"
+}
+
+# NODE_PREFIX (default /usr/local) is where bin/, include/, lib/ and share/
+# land; point it at a directory you own to install without root.
+install_node() {
+    local want="${NODE_VERSION%%.*}" have="" arch sha name url tmp
+    local prefix="${NODE_PREFIX:-/usr/local}"
+    if command -v node >/dev/null 2>&1; then
+        have="$(node --version)"
+    fi
+    if [[ "$have" == "v${want}."* ]]; then
+        echo "node already installed: ${have}"
+        return 0
+    fi
+    if [[ "$(uname -s)" != "Linux" ]]; then
+        echo "NOTE: only Linux node builds are pinned here; skipping on $(uname -s)." >&2
+        echo "      Install node ${want} yourself: https://nodejs.org/" >&2
+        return 0
+    fi
+    case "$(uname -m)" in
+        x86_64|amd64) arch="x64"; sha="$NODE_SHA256_X64" ;;
+        aarch64|arm64) arch="arm64"; sha="$NODE_SHA256_ARM64" ;;
+        *)
+            echo "WARNING: no pinned node build for $(uname -m); skipping." >&2
+            return 0
+            ;;
+    esac
+    name="node-v${NODE_VERSION}-linux-${arch}"
+    url="https://nodejs.org/dist/v${NODE_VERSION}/${name}.tar.xz"
+    tmp="$(mktemp -d)"
+    if ! curl -fsSL -o "${tmp}/node.tar.xz" "$url"; then
+        echo "WARNING: could not download node from $url; skipping." >&2
+        rm -rf "$tmp"
+        return 0
+    fi
+    # Verified before it is unpacked, not after.
+    if ! echo "${sha}  ${tmp}/node.tar.xz" | sha256sum -c --status; then
+        echo "ERROR: node checksum mismatch -- refusing to install." >&2
+        echo "       expected ${sha}" >&2
+        rm -rf "$tmp"
+        return 1
+    fi
+    local -a unpack=(tar -xJf "${tmp}/node.tar.xz" -C "$prefix" --strip-components=1
+        "${name}/bin" "${name}/include" "${name}/lib" "${name}/share")
+    if [[ -w "$prefix" ]]; then
+        "${unpack[@]}"
+    elif [[ "$(id -u)" == "0" ]] || command -v sudo >/dev/null 2>&1; then
+        sudo_if_needed "${unpack[@]}"
+    else
+        echo "NOTE: ${prefix} is not writable and there is no root or sudo, so node was not installed." >&2
+        echo "      Set NODE_PREFIX to a directory you own and put its bin/ on PATH." >&2
+        rm -rf "$tmp"
+        return 0
+    fi
+    rm -rf "$tmp"
+    echo "node installed: $("${prefix}/bin/node" --version) in ${prefix}/bin"
+    if [[ "$(command -v node)" != "${prefix}/bin/node" ]]; then
+        echo "NOTE: put ${prefix}/bin ahead of any other node on PATH." >&2
+    fi
+}
+
+install_frontend_deps() {
+    install_node
+    if ! command -v npm >/dev/null 2>&1; then
+        echo "No npm on PATH, so the node packages were not installed." >&2
+        return 1
+    fi
+    (cd "$REPO_ROOT" && npm ci --ignore-scripts && npm --prefix frontend ci --ignore-scripts)
 }
 
 install_git_hooks() {
@@ -1022,6 +1103,8 @@ for stage in "${STAGES[@]}"; do
         # whose TeX Live and Noto fonts came from somewhere else can get the
         # one font os-deps fetches by hand without re-running apt.
         stix-two) install_stix_two ;;
+        # Never part of dev-deps: the Python test job installs no Node.
+        frontend-deps) install_frontend_deps ;;
         # `chitragupta install gpu-torch` (#265) reaches ensure_gpu_torch
         # the same way vale above reaches install_vale -- a stage of its
         # own, for the same reason the comment above vale gives: sourcing
@@ -1042,7 +1125,7 @@ for stage in "${STAGES[@]}"; do
         all) install_os_deps; install_python_deps ;;
         *)
             echo "Unknown stage: $stage" >&2
-            echo "Expected one of: os-deps, python-deps, dev-deps, cpu-torch, vale, actionlint, stix-two, gpu-torch, all" >&2
+            echo "Expected one of: os-deps, python-deps, dev-deps, cpu-torch, vale, actionlint, stix-two, frontend-deps, gpu-torch, all" >&2
             exit 1
             ;;
     esac
