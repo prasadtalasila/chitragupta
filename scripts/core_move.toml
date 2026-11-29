@@ -94,3 +94,18 @@ moves = [
     ["chitragupta/core/figure/__main__.py", "chitragupta/cli/figure/__init__.py"],
     ["tests/cli/corpus/test_enrich_script.py", "tests/cli/test_enrich_script.py"],
 ]
+
+[slices.s6]
+moves = [
+    ["chitragupta/__main__.py", "chitragupta/cli/main.py"],
+    ["chitragupta/command_help.py", "chitragupta/cli/command_help.py"],
+    ["chitragupta/help_format.py", "chitragupta/cli/help_format.py"],
+    ["tests/test_cli_help_is_short.py", "tests/cli/test_cli_help_is_short.py"],
+    ["tests/test_help_format.py", "tests/cli/test_help_format.py"],
+    ["tests/test_package_entrypoint.py", "tests/cli/test_package_entrypoint.py"],
+]
+shims = ["chitragupta/__main__.py"]
+
+[slices.s6.decisions]
+"tests/cli/test_help_imports.py:16" = "keep"
+"tests/test_import_direction_scan.py:830" = "keep"
