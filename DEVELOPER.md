@@ -251,8 +251,9 @@ chitragupta/              the package: the public entry points at the top level,
     enrich.py                 the enrichment layer's entry point, `python -m chitragupta.enrich --stages …`;
                           orchestrates the stages in core/corpus/enrich/, which carry no __main__
                           block of their own
-    figure/                   `chitragupta figure sync|check|new|look`: one parser with four verbs and
-                          their handlers, over the toolkit in core/figure/
+    figure/                   `chitragupta figure sync|check|new|look`: the dispatcher's one parser, and
+                          one module per verb with its subparser and handler, over the toolkit in
+                          core/figure/
   core/                     every module behind the entry points, grouped by layer; the ones more
                           than one layer reads sit here directly
     config.py                 every setting, as config.NAME; env var overrides

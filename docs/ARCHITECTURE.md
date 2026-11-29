@@ -138,7 +138,7 @@ if it is a command's front end.
 | `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser from `core/review/` off one parser |
 | `cli/enrich.py` | the enrichment layer's parser, which runs the stages in `core/corpus/enrich/` |
-| `cli/figure/` | the `figure` command (`__init__.py`): one parser for `sync`, `new`, `look` and `check`, and their handlers |
+| `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
 | `core/corpus/`, `core/draft/`, `core/review/`, `core/figure/` | each layer's code; enrichment is `core/corpus/enrich/` |
 | `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, and `init`, `doctor` and `install` |
 | `webapp/` | the loopback-only webapp |
