@@ -60,9 +60,10 @@ candidates were kept and **which were turned down and why**. It belongs
 on disk, not in the conversation. Without it the next revision has to
 re-retrieve and re-score the whole topic to change one paragraph.
 
-`chitragupta/dossier/` owns that state, in Markdown, one directory per
-draft at `content/dossiers/<the draft's path, minus its suffix>/`.
-Create it before you search and fill it in as you go, not at the end,
+`chitragupta/core/draft/dossier/` owns that state, in Markdown, one
+directory per draft at
+`content/dossiers/<the draft's path, minus its suffix>/`. Create it before
+you search and fill it in as you go, not at the end,
 when what you rejected has already fallen out of your context.
 `docs/DRAFT-ITERATION.md` is the full design.
 

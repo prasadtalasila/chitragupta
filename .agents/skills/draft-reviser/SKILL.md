@@ -417,8 +417,8 @@ work through its R1 to R5 in order.
 
 ## When there is no dossier
 
-Drafts written before `chitragupta/dossier/` existed have none, and so do
-drafts written by hand. Bootstrap one rather than refusing: read
+Drafts written before `chitragupta/core/draft/dossier/` existed have none,
+and so do drafts written by hand. Bootstrap one rather than refusing: read
 `.claude/skills/draft-reviser/references/no-dossier.md` and follow it.
 Leave `evidence.md` and `rejected.md` empty, say so in chat, and never
 invent evidence entries to fill them.

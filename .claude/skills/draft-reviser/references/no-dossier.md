@@ -3,8 +3,8 @@
 Read this only when the draft you were asked to revise has no dossier
 under `content/dossiers/`. Paths here are from the project root.
 
-Drafts written before `chitragupta/dossier/` existed have none, and so do
-drafts written by hand. Bootstrap one rather than refusing:
+Drafts written before `chitragupta/core/draft/dossier/` existed have none,
+and so do drafts written by hand. Bootstrap one rather than refusing:
 
 ```bash
 python -m chitragupta.draft dossier init content/drafts/<path> --genre <genre>
