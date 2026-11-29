@@ -3,7 +3,7 @@
 A review aid, never a gate, no write lock; chitragupta/core/review/__init__.py
 owns where a written report goes. Reached only through
 chitragupta/core/review/__main__.py: this package has no __main__ block, so
-`python -m chitragupta.review.verbatim_check` would exit 0 doing nothing
+`python -m chitragupta.core.review.verbatim_check` would exit 0 doing nothing
 (docs/ARCHITECTURE.md: command surfaces stay one level deep).
 
 Four modes:

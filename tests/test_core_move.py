@@ -425,11 +425,13 @@ class TestFormat:
 
 
 class TestTheRealMapping:
-    def test_every_s2_move_has_landed(self):
-        moves, plan, skip = core_move.load_slice("s2")
-        assert len(moves) == 25
-        assert [old for old, _ in moves if (REPO_ROOT / old).is_dir()] == []
+    def test_every_s3_move_has_landed(self):
+        moves, plan, skip = core_move.load_slice("s3")
+        assert len(moves) == 43
+        left = [old for old, _ in moves if (REPO_ROOT / old).is_file()]
+        assert left + [old for old, _ in moves if (REPO_ROOT / old / "__init__.py").exists()] == []
         assert [new for _, new in moves if not (REPO_ROOT / new).exists()] == []
-        assert plan.modules["chitragupta.figure"] == "chitragupta.core.figure"
-        assert plan.modules["tests.test_figure_look"] == "tests.core.figure.test_figure_look"
+        assert plan.modules["chitragupta.review"] == "chitragupta.core.review"
+        assert plan.modules["chitragupta.entailment"] == "chitragupta.core.review.entailment"
+        assert plan.modules["tests.test_review"] == "tests.core.review.test_review"
         assert "plans/" in skip

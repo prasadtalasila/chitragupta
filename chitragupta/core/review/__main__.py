@@ -6,7 +6,7 @@ which are also the report suffixes (`survey.provenance.md`), so command and
 file share one vocabulary.
 
 One entry point, one level deep: the aid modules have no `__main__`, so
-`python -m chitragupta.review.verbatim_check` would import and exit 0
+`python -m chitragupta.core.review.verbatim_check` would import and exit 0
 doing nothing. docs/ARCHITECTURE.md states the invariant. Each aid owns its
 flags (`build_parser`) and work (`run`); this file never restates a flag.
 

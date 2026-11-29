@@ -119,7 +119,7 @@ def test_two_mentions_sharing_one_guard_are_both_allowed():
     assert not unguarded(
         "The submodules inside `chitragupta/enrich/` and `chitragupta/core/review/` carry no "
         "`__main__` block, so `python -m chitragupta.enrich.docling_parse` or "
-        "`python -m chitragupta.review.verbatim_check` imports a module and exits 0."
+        "`python -m chitragupta.core.review.verbatim_check` imports a module and exits 0."
     )
 
 

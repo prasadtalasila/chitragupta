@@ -72,7 +72,7 @@ class TestTheCommandSurfaceStaysOneLevelDeep:
 
     @pytest.mark.parametrize("module", AID_MODULES)
     def test_running_an_aid_module_directly_does_nothing(self, module):
-        result = run_python("-m", f"chitragupta.review.{module}")
+        result = run_python("-m", f"chitragupta.core.review.{module}")
 
         assert result.stdout == ""
         if (REPO_ROOT / "chitragupta" / "core" / "review" / module).is_dir():
