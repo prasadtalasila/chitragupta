@@ -480,6 +480,17 @@ def test_every_shim_path_exists():
     assert not missing, f"SHIMS names files that do not exist: {missing}"
 
 
+def test_no_cli_or_main_module_exists_but_the_package_entry_point():
+    on_disk = {_relative(path) for path in _python_files(("chitragupta",))}
+    assert "chitragupta/cli/main.py" in on_disk
+    found = {
+        path
+        for path in on_disk
+        if path.endswith("_cli.py") or path.rsplit("/", 1)[-1] == "__main__.py"
+    }
+    assert found == {"chitragupta/__main__.py"}
+
+
 def test_no_module_under_cli_has_a_main_block():
     scanned = _python_files(("chitragupta/cli",))
     assert "chitragupta/cli/enrich.py" in {_relative(path) for path in scanned}
