@@ -61,13 +61,14 @@ def load_slice(name, mapping=MAPPING):
         raise SystemExit(f"core_move: {mapping.name} has no slice {name!r}")
     chosen = data["slices"][name]
     moves = [tuple(pair) for pair in chosen.get("moves", [])]
+    shims = frozenset(chosen.get("shims", []))
     plan = rewrite.Plan(
         modules=rewrite.module_pairs(moves),
         paths=sorted({*moves, *(tuple(pair) for pair in chosen.get("paths", []))}),
         entry_points=frozenset(data.get("entry_points", [])),
         decisions=dict(chosen.get("decisions", {})),
     )
-    return moves, plan, tuple(data.get("skip", []))
+    return moves, plan, tuple(data.get("skip", [])), shims
 
 
 def _git(root, *args):
@@ -81,10 +82,10 @@ def _is_python(path):
     return path.endswith(".py") or "." not in path.rsplit("/", 1)[-1]
 
 
-def move(root, moves, report):
+def move(root, moves, report, shims=frozenset()):
     for old, new in moves:
         source, target = root / old, root / new
-        if target.exists() and not source.exists():
+        if target.exists() and (old in shims or not source.exists()):
             continue
         if target.exists() or not source.exists():
             raise SystemExit(f"core_move: cannot move {old} -> {new}")
@@ -276,12 +277,12 @@ def main(argv=None, root=REPO_ROOT, mapping=MAPPING):
         help="move nothing; list the Python files whose syntax trees differ from BASE",
     )
     args = parser.parse_args(argv)
-    moves, plan, skip = load_slice(args.slice, mapping)
+    moves, plan, skip, shims = load_slice(args.slice, mapping)
     if args.verify:
         print(render_verify(args.slice, args.verify, verify(root, moves, plan, args.verify)))
         return 0
     report = Report()
-    move(root, moves, report)
+    move(root, moves, report, shims)
     add_packages(root, moves, report)
     rewrite_tree(root, moves, plan, skip, report)
     format_python(root, report.files)

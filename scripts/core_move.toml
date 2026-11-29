@@ -4,8 +4,11 @@
 # to rewrite beyond the moved files. A `decisions` key is "file:line" on
 # the post-move path, and its value is "keep" or the replacement string;
 # a site whose line the rewrite shifts is keyed twice, so a second run is clean.
+# A move whose old path is in the slice's `shims` counts as done once its
+# new path exists, since a hand commit puts a shim back at the old path.
 
 entry_points = [
+    "chitragupta.__main__",
     "chitragupta.corpus",
     "chitragupta.doctor",
     "chitragupta.draft",
