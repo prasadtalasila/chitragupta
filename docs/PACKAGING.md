@@ -169,6 +169,13 @@ not resolve produces *nothing at all*, no error and no log entry.
 Routing the citation gate through a `PATH` lookup that can silently miss
 would be worse than not packaging at all.
 
+The hooks also import one module by name, `from chitragupta import
+launcher_configs`, and older hooks and the installer imported
+`hook_launchers` the same way. Both now live in `chitragupta/core/`, and
+`chitragupta/__init__.py` resolves those two top-level names lazily to the
+same module objects, so a project scaffolded by an older release keeps its
+working hooks. That alias is kept for good.
+
 The module form has one cost. `python -m` puts its working directory
 first on `sys.path`, and a hook's child runs from the project root; in
 an `init`-ed project a committed `chitragupta/` would shadow the

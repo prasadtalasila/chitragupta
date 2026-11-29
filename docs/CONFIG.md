@@ -738,7 +738,8 @@ citation-integrity aid. `cross-encoder/nli-deberta-v3-xsmall` publishes
 models** are `transformers.pipeline("zero-shot-classification")` models
 (per their model-card metadata), not `CrossEncoder`-wrapped ones. Using
 one would mean a second ML code path beside the `CrossEncoder` path
-`chitragupta/core/review/entailment.py` and `chitragupta/core/overlap_chroma.py` share.
+`chitragupta/core/review/entailment.py` and
+`chitragupta/core/overlap_chroma.py` share.
 This is an API-shape rejection; no claim is made about their accuracy.
 
 ### 🔄 Switching entailment models

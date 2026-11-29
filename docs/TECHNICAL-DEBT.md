@@ -90,17 +90,19 @@ deletes its entry, in the PR that pays it.
 
 - **R1.** **Six temp-file-then-`os.replace` writers.** `_atomic_write.write_atomically`
   is the shared one, and its own docstring says it is "not yet shared".
-  The others are `core/draft/_json_cache.py:77`, `overlap_index_doc.py:99` and
-  `:143` (`_atomic_write_json`, `_atomic_write_bytes`), `core/corpus/enrich/doc_vectors.py:46`
+  The others are `core/draft/_json_cache.py:77`,
+  `core/overlap_index_doc.py:99` and `:143` (`_atomic_write_json`,
+  `_atomic_write_bytes`), `core/corpus/enrich/doc_vectors.py:46`
   and `core/draft/registry/_pages.py:168`. They differ in cleanup on failure, and
   `doc_vectors.py` uses a fixed `.json.tmp` name, so two concurrent
   writers share one temp file. *Refactor:* route the other five through
   `write_atomically`. (The `retrieval_cache`/`_docling_cache` pair is a
   decision, under What is not debt.)
-- **R2.** **`overlap_index_doc.py` and `overlap_skipgram.py` share three function
-  bodies, identical down to the AST:** `fingerprint_document`
+- **R2.** **`core/overlap_index_doc.py` and `core/overlap_skipgram.py`
+  share three function bodies, identical down to the AST:**
+  `fingerprint_document`
   (`:241`/`:316`), `_save_doc_cache` (`:197`/`:279`) and
-  `postings_for_gram` (`overlap_index_query.py:29`/`overlap_skipgram.py:280`).
+  `postings_for_gram` (`core/overlap_index_query.py:29`/`core/overlap_skipgram.py:280`).
   *Refactor:* one implementation, parameterised by the fingerprint type.
 - **R3.** **`_area(box)` is defined four times:** `core/figure/_advisory.py:208`,
   `core/figure/_connectors.py:163`, `core/figure/_contrast.py:167` and
@@ -143,7 +145,7 @@ deletes its entry, in the PR that pays it.
   tuples. A spelling one learns, the other misses, which is the shape
   of #1162. *Refactor:* one scanner returning `(options, name, label, end)`.
 - **R11.** **Three ways to read the version.** `chitragupta/__main__.py:85` and
-  `install.py:112` ask the installed metadata, while `core/review/__init__.py:56`
+  `core/install.py:113` ask the installed metadata, while `core/review/__init__.py:56`
   reads `pyproject.toml`. Under an editable install of another checkout,
   `--version` and the report headers name different versions.
   *Refactor:* one `chitragupta.version()`.
@@ -156,7 +158,7 @@ deletes its entry, in the PR that pays it.
 - **R13.** **Three functions called `sidecar_path`.** Two are citekey-keyed
   paths, `core/draft/_passage_sidecar.py:17` and `core/draft/tldr.py:39`, the second
   re-implementing the first's naming "the same way". The third,
-  `evidence_appendix.py:118`, is a different thing under the same name.
+  `core/evidence_appendix.py:121`, is a different thing under the same name.
   *Refactor:* one citekey-sidecar helper, and rename the third.
 - **R14.** **Four enrich stages hand-build the same result dict.** `run_stage`
   in `core/corpus/enrich/keyword_extract.py`, `topic_converge.py`,
@@ -232,7 +234,7 @@ deletes its entry, in the PR that pays it.
 
 - **R27.** **273 distinct `_`-prefixed names are imported across module
   boundaries.** The leaders are `core/draft/render_output/__init__.py` (50),
-  `overlap_index.py` (26), `core/review/verbatim_check/__init__.py` (19)
+  `core/overlap_index.py` (26), `core/review/verbatim_check/__init__.py` (19)
   and `core/draft/dossier/_cli.py` (14). A leading underscore no longer tells a
   reader what is safe to change. *Refactor:* promote the cross-module
   ones, or re-export them through each package's `__init__`.
@@ -250,7 +252,7 @@ deletes its entry, in the PR that pays it.
 
 - **R31.** **The functions with the most branches:**
   `scripts/generate_unicode_sty.py::_styled` (14),
-  `hook_launchers.py::faults` (12), `core/review/agenda/_render.py::_aid_note`
+  `core/hook_launchers.py::faults` (12), `core/review/agenda/_render.py::_aid_note`
   (11), `core/draft/_passage_records.py::passage_records` (11) and
   `core/corpus/discover/_render.py::render_topic` (11, and at 25 statements).
   *Refactor:* table-driven dispatch where the branches are cases, as
