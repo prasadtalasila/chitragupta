@@ -2,7 +2,7 @@
 
 `breakable_inline_code.lua` is loaded on every pandoc invocation that can
 produce LaTeX/PDF output, via `--lua-filter` in
-`chitragupta/render_output/_pandoc.py:_pandoc_command()`. It re-escapes
+`chitragupta/core/draft/render_output/_pandoc.py:_pandoc_command()`. It re-escapes
 each inline Markdown code span (`` `like/this` ``) with a `\penalty0`
 break point after every `/` and `_`, so a long, space-free span -- a URL,
 a REST path, a file path -- can wrap instead of bleeding past the right
@@ -37,7 +37,7 @@ node as the `.bib` text: walking that node turned an author's
 `[\emph{cf.} @key]` into visible `\emph{cf.}` (#1022).
 
 `unit_labels.lua` (#1122) is loaded on a `--fragment` render only, via
-`chitragupta/render_output/_unit_labels.py`, which passes the draft's
+`chitragupta/core/draft/render_output/_unit_labels.py`, which passes the draft's
 stem plus a hyphen as `chitragupta-label-prefix` metadata. It prefixes
 every heading label pandoc derived from the heading's text, and every
 in-unit link to one, so two book units that both have a "Summary"

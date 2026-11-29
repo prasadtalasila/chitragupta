@@ -23,7 +23,8 @@ import sys
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta import config, spec, unit
+from chitragupta import config
+from chitragupta.core.draft import spec, unit
 from chitragupta.core import review
 from chitragupta.core.review import _emit
 from chitragupta.core.review import _book_paths, _citekey_union_includes, _citekey_union_render

@@ -27,7 +27,7 @@ Keeping the file on disk unmodified is what makes it possible to re-fetch
 the URL above and `diff` it, or bump to a newer CSL release, without first
 having to work out which local edits were deliberate. The one deviation
 lives in code, where it is commented and covered by a test
-(`tests/test_render_output.py::TestCollapsedCsl`), instead of being
+(`tests/core/draft/test_render_output.py::TestCollapsedCsl`), instead of being
 an invisible diff against upstream.
 
 Render with the unmodified upstream behaviour via

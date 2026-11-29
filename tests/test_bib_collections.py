@@ -338,7 +338,7 @@ class TestRetrievalFilter:
         assert "u.medical\n" in err and "u.medical-1" in err
 
     def test_the_log_records_the_resolved_slug(self, corpus, capsys):
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
         from chitragupta.core.draft import retrieval_cli
 
         con = ledger.connect()

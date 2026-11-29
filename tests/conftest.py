@@ -246,7 +246,7 @@ def draft_with(body: str, tmp_path: Path) -> Path:
 
 
 def retrieval_cost(target):
-    from chitragupta.dossier import _retrieval
+    from chitragupta.core.draft.dossier import _retrieval
 
     segments = _retrieval.retrieval_cost_by_revision(target)
     return sum(s.calls for s in segments), sum(s.chars for s in segments)
@@ -313,7 +313,7 @@ def book_dir(isolated_config):
 
 
 def write_book_spec(book_path: Path, text: str) -> Path:
-    from chitragupta import spec
+    from chitragupta.core.draft import spec
 
     spec_file = spec.spec_path(book_path)
     spec_file.parent.mkdir(parents=True, exist_ok=True)
@@ -335,7 +335,7 @@ def example_ledger(ledger_con):
 
 @pytest.fixture
 def signed_book(book_dir, example_ledger, request):
-    from chitragupta import spec
+    from chitragupta.core.draft import spec
 
     write_book_spec(book_dir, _book_spec_of(request))
     spec.main(["sign", str(book_dir)])

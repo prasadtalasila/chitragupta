@@ -33,9 +33,9 @@ from chitragupta.core.figure._sync import Outcome, run
 from chitragupta.config_path import OutsideContentDir
 from chitragupta.page import PAGES, page_for
 from chitragupta.progname import prog_for
-from chitragupta.render_output._cli import _build_parser as _render_parser, _rendered
-from chitragupta.render_output._errors import MissingBinary, _require
-from chitragupta.render_output._figures import _require_tikz
+from chitragupta.core.draft.render_output._cli import _build_parser as _render_parser, _rendered
+from chitragupta.core.draft.render_output._errors import MissingBinary, _require
+from chitragupta.core.draft.render_output._figures import _require_tikz
 from chitragupta.help_format import ClickParser
 
 

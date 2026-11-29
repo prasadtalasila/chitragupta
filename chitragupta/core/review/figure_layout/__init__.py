@@ -36,8 +36,8 @@ from pathlib import Path
 from chitragupta import config
 from chitragupta.core import review
 from chitragupta.core.review import _emit
-from chitragupta.render_output._errors import MissingBinary, _require
-from chitragupta.render_output._figures import (
+from chitragupta.core.draft.render_output._errors import MissingBinary, _require
+from chitragupta.core.draft.render_output._figures import (
     _figure_refs,
     _require_tikz,
     _resolve_sibling,

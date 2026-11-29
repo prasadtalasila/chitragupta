@@ -33,7 +33,7 @@ Related reading:
 ## ⚖ The asymmetry
 
 `chitragupta/core/draft/citation_gate.py`, `chitragupta/core/draft/references.py`,
-`chitragupta/render_output/` and
+`chitragupta/core/draft/render_output/` and
 `chitragupta/core/review/citation_provenance.py` are stateless with respect to
 *how* a draft was written. Hand any of them last month's `.md` file and
 they work.
@@ -435,7 +435,7 @@ restore protects you, and how to move a project.
 ## 🚫 What this deliberately does not do
 
 **It is not a gate and it takes no lock.** Nothing in
-`chitragupta/dossier/` blocks a draft or writes to the corpus layer. A
+`chitragupta/core/draft/dossier/` blocks a draft or writes to the corpus layer. A
 missing, stale or hand-edited dossier degrades the next revision's
 efficiency and can never make a draft wrong.
 

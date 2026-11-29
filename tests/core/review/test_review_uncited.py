@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import config, dossier
+from chitragupta import config
+from chitragupta.core.draft import dossier
 from chitragupta.core import review
 from chitragupta.core.review import __main__ as review_main
 from chitragupta.core.review import _blocks, _claims, _uncited_render, _units, uncited_prose

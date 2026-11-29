@@ -111,7 +111,7 @@ class TestAnUnreadableVocabularyIsSkipped:
 
     @staticmethod
     def _status_all() -> int:
-        from chitragupta import dossier
+        from chitragupta.core.draft import dossier
 
         draft = config.DRAFTS_DIR / "survey.md"
         draft.parent.mkdir(parents=True, exist_ok=True)

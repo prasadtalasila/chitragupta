@@ -5,8 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta import page, spec, tex_engine
-from chitragupta.render_output import _cli, render
+from chitragupta import page, tex_engine
+from chitragupta.core.draft import spec
+from chitragupta.core.draft.render_output import _cli, render
 from tests.conftest import needs_tikz, run_python
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -60,7 +61,7 @@ def test_the_spec_file_name_is_the_spec_modules():
 
 
 def test_render_output_imports_in_a_fresh_interpreter():
-    result = run_python("-c", "import chitragupta.render_output", check=False)
+    result = run_python("-c", "import chitragupta.core.draft.render_output", check=False)
 
     assert result.returncode == 0, result.stderr
 

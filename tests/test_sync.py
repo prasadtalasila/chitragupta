@@ -365,7 +365,7 @@ class TestRun:
         assert "Reported, not repaired" in out
         assert "mention(s)" not in out
         assert "Drafts and dossiers citing these: chitragupta draft dossier status --all" in out
-        from chitragupta.dossier import _drift
+        from chitragupta.core.draft.dossier import _drift
 
         report = _drift.drift(evidence.parent)
         assert "noauthor_page_nodate" in report.missing

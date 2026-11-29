@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from chitragupta import config, dossier, install, ledger, overlap_chroma
+from chitragupta import config, install, ledger, overlap_chroma
+from chitragupta.core.draft import dossier
 
 
 @dataclass

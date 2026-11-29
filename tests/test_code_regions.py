@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta import _code_regions
 from chitragupta.core.draft import citation_gate, style_typeset
-from chitragupta.render_output._tables import line_of
+from chitragupta.core.draft.render_output._tables import line_of
 
 GATE_ORACLE = re.compile(r"\\begin\{(verbatim|lstlisting|minted)\*?\}.*?\\end\{\1\*?\}", re.DOTALL)
 FENCE_ORACLE = re.compile(

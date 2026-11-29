@@ -13,11 +13,11 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta import dossier
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check
 from chitragupta.core import review
-from chitragupta.dossier._draft_fingerprint import recorded_but_uncited
-from chitragupta.dossier._drift import Drift
+from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
+from chitragupta.core.draft.dossier._drift import Drift
 from chitragupta.core.review.agenda import _accept
 
 # The aids agenda reads, in `review.AIDS` order, derived (#850) so a new aid

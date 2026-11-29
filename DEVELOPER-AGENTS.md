@@ -186,7 +186,7 @@ directly is pandoc's `--citeproc`, which is not this codebase. See
 for why `bib_reader` is the sole reader.
 
 What a part *does* and what it *costs to install* are separate axes:
-`chitragupta/render_output/` is drafting-layer code that needs no package from
+`chitragupta/core/draft/render_output/` is drafting-layer code that needs no package from
 the `enrich` group, which is why it sits in `chitragupta/` rather than
 `chitragupta/enrich/`. `chitragupta/core/review/verbatim_check/` is the same
 axis read the other way: it sits beside the two aids it belongs with, not in

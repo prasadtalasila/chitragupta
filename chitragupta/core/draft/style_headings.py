@@ -15,9 +15,12 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate, style_elements
-from chitragupta.render_output import _paths
-from chitragupta.render_output._chapter_number import CHAPTER_COMMAND, SELF_NUMBERED_TITLE
-from chitragupta.render_output._tables import line_of
+from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output._chapter_number import (
+    CHAPTER_COMMAND,
+    SELF_NUMBERED_TITLE,
+)
+from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {
     "chapter-self-numbered": "chitragupta.ChapterSelfNumbered",

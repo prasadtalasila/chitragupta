@@ -54,7 +54,8 @@ REPO = Path(__file__).resolve().parent.parent
 BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-from chitragupta import config, dossier
+from chitragupta import config
+from chitragupta.core.draft import dossier
 from chitragupta.core.review import overlap_embed  # noqa: E402
 
 # Same recorded-field discipline as bench_overlap_gate.py and

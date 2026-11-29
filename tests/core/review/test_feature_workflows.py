@@ -6,9 +6,10 @@ import subprocess
 
 import pytest
 
-from chitragupta import bib_reader, config, dossier, ledger, sync
+from chitragupta import bib_reader, config, ledger, sync
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate, references
-from chitragupta import render_output
+from chitragupta.core.draft import render_output
 
 from tests.conftest import (
     _IS_COVERAGE_BOOTSTRAP,

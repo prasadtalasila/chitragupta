@@ -18,7 +18,7 @@ real equation; accepted, as no fence pattern avoids that.
 from pathlib import Path
 
 from chitragupta.core.draft import style_elements
-from chitragupta.render_output import _equation_captions, _paths
+from chitragupta.core.draft.render_output import _equation_captions, _paths
 
 RULES = {
     "orphan-marker": "chitragupta.EquationOrphanMarker",

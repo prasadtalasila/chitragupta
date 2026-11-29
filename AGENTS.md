@@ -199,7 +199,7 @@ enrichment layer is optional and nothing above it needs it.
   whether to proceed uncited, and wait. Each run writes a **dossier**
   beside its draft
   (`content/dossiers/<the draft's path minus its suffix>/`, Markdown,
-  owned by `chitragupta/dossier/`) holding the reader, scope, glossary, kept
+  owned by `chitragupta/core/draft/dossier/`) holding the reader, scope, glossary, kept
   evidence, **rejected candidates and why**, and the steering the user
   gave in chat; `docs/examples/sample-project/content/dossiers/dt-overview/`
   holds four real ones, exactly as drafting filled them. The dossier

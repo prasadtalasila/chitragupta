@@ -62,7 +62,7 @@ sys.path.insert(0, str(REPO))
 
 from chitragupta import bib_collections, config, ledger  # noqa: E402
 from chitragupta.core.draft import retrieval  # noqa: E402
-from chitragupta.dossier._retrieval import _retrieval_rows  # noqa: E402
+from chitragupta.core.draft.dossier._retrieval import _retrieval_rows  # noqa: E402
 
 CITEKEY_RE = re.compile(r"\[@([a-zA-Z0-9_:-]+)\]")
 REFERENCES_RE = re.compile(r"^#{1,3} (?:\d+\.\s*)?References\s*$", re.MULTILINE)

@@ -7,7 +7,7 @@ after an edit, and survival across revisions could not be decided (R2).
 
 import hashlib
 
-from chitragupta.dossier._sections import Section
+from chitragupta.core.draft.dossier._sections import Section
 
 
 def item_id(aid: str, cls: str, section: str | None, citekey: str | None, span: str) -> str:

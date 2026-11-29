@@ -713,7 +713,7 @@ principles above imply. §5 has the status table.
     each designed in full in their own issue before being closed "not a
     priority." None of the three is built: verified directly, there is
     no babel/polyglossia or other language-metadata plumbing anywhere in
-    `chitragupta/render_output/`. A draft in a language other than
+    `chitragupta/core/draft/render_output/`. A draft in a language other than
     English gets nothing automatic: pandoc renders it with English hyphenation
     rules and an English-locale CSL regardless of the draft's own content,
     its reference list joins authors with English "and", and its

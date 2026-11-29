@@ -14,7 +14,7 @@ are `style_elements.py`'s.
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate, style_elements
-from chitragupta.render_output import _figure_captions, _figures, _paths, _tables
+from chitragupta.core.draft.render_output import _figure_captions, _figures, _paths, _tables
 
 RULES = {
     "no-caption": "chitragupta.FigureNoCaption",

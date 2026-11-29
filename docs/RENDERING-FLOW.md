@@ -6,7 +6,7 @@ How `python -m chitragupta.draft render` turns a draft into
 `.md`/`.tex`/`.pdf`/`.docx`, where a rendered draft's bibliography comes
 from, and what happens to a figure on the way through.
 
-**Written for** someone changing `chitragupta/render_output/`, or tracing
+**Written for** someone changing `chitragupta/core/draft/render_output/`, or tracing
 which store on disk a rendered file's bibliography or figure came from.
 **Assumed** you have read [ARCHITECTURE.md's drafting
 layer](ARCHITECTURE.md#-layer-2-the-drafting-layer). **Not covered here:**
@@ -16,7 +16,7 @@ pass ([WRITE-A-BOOK.md](WRITE-A-BOOK.md)).
 
 ## 🔀 The two paths through `render()`
 
-`render()` (`chitragupta/render_output/__init__.py`) takes one of two
+`render()` (`chitragupta/core/draft/render_output/__init__.py`) takes one of two
 routes, decided by `output_format` and the draft's own suffix:
 
 - **`--format md` on a Markdown draft never reaches pandoc.** It is a
@@ -60,14 +60,14 @@ would mark each as a change. Both sides render to `.tex` with
 `defer_citations=True`, latexdiff compares them, and the result compiles
 with LuaLaTeX, `bibtexu` (only when the first pass found a citation),
 then LuaLaTeX twice more. A LuaLaTeX failure is retried once with
-`--math-markup=whole` (`chitragupta/draft_diff/_redline.py`).
+`--math-markup=whole` (`chitragupta/core/draft/draft_diff/_redline.py`).
 
 The deferred path writes `config.BIB_FILE_PATH` beside the output as well
 (`_assets._copy_book_bibliography`), because `bibtex` resolves
 `\bibliography{...}` against the directory it runs in.
 
 Two fixups run first, on temp copies only (`_safe_render_inputs`,
-`chitragupta/render_output/_citeproc.py`). A citekey containing `--` is
+`chitragupta/core/draft/render_output/_citeproc.py`). A citekey containing `--` is
 aliased, because pandoc's tokenizer otherwise truncates it and silently
 drops the citation (under `--natbib` it emits
 `\citep[art_2019]{tygesen_state}`, a truncated key plus a spurious
@@ -91,7 +91,7 @@ Mono first). The chain is set in the shipped header
 `mainfontfallback` variable, which older pandoc templates (Ubuntu 24.04's
 pandoc 3.1.3) silently drop. It prints every one of the 1,873 characters
 `chitragupta-unicode.sty` prints under pdflatex
-(`tests/test_render_output_fonts.py`), plus Telugu, Devanagari and
+(`tests/core/draft/test_render_output_fonts.py`), plus Telugu, Devanagari and
 Chinese.
 
 A character no font in the chain has stops the build, by name: the
@@ -132,7 +132,7 @@ which builds the font cache).
 
 ## 🔢 Mathematics: substituted on the pandoc path only
 
-`chitragupta/render_output/_math.py` runs on the same temp copy, between
+`chitragupta/core/draft/render_output/_math.py` runs on the same temp copy, between
 the figure swap and `_safe_render_inputs`, and turns a draft's ASCII into
 mathematics pandoc can read (`` `tau` `` into `$\tau$`, a
 `<!-- math -->` fence into `$$…$$`), using the table in the dossier's
@@ -186,7 +186,7 @@ fragment on disk, unresolved markers and all.
 Five of the six prose genres run `python -m chitragupta.draft references
 <draft>` after the gate, writing a citekey-labelled `## References`
 section. At render time `_swap_manual_refs_for_citeproc`
-(`chitragupta/render_output/_citeproc.py`) replaces its entries with
+(`chitragupta/core/draft/render_output/_citeproc.py`) replaces its entries with
 pandoc's placement anchor (`::: {#refs}\n:::\n`), keeping the heading,
 so citeproc's numbered list lands there instead of as a second, untitled
 list at the end.
@@ -206,7 +206,7 @@ returns the text unchanged, so that genre needs no exemption.
 
 ## 🖼 Figure substitution: four combinations, one left to LaTeX
 
-`_with_figures_for` (`chitragupta/render_output/_figures.py`) switches
+`_with_figures_for` (`chitragupta/core/draft/render_output/_figures.py`) switches
 every figure marker to the form the target format can draw, depending on
 the draft's kind and whether the output is LaTeX-bound
 (`tex`/`latex`/`pdf`):
@@ -260,7 +260,7 @@ What sits beside the table:
 ## 🔢 Figure numbering: a caption wraps the marker, in two passes
 
 A captioned figure gets the same "author writes no number" contract §13
-gives a table, via `chitragupta/render_output/_figure_captions.py`. The
+gives a table, via `chitragupta/core/draft/render_output/_figure_captions.py`. The
 Markdown contract is a `figure:` marker followed directly by its caption,
 no blank line between (`_FIGURE_CAPTION_PAIR_RE`):
 
@@ -270,7 +270,7 @@ One reading path under three delivery modes.
 ```
 
 Two passes run before `_with_figures_for`, in `_substituted`
-(`chitragupta/render_output/_substitution.py`), because both read the
+(`chitragupta/core/draft/render_output/_substitution.py`), because both read the
 original `[marker, caption]` adjacency that substitution destroys:
 
 | Pass | What it resolves | LaTeX-bound (`tex`/`latex`/`pdf`) | Everything else |
@@ -311,7 +311,7 @@ the drafting skills tell the author not to add one.
 
 ## 🔢 Table numbering: four cases, and pandoc numbers in only one
 
-`_tables.substitute` (`chitragupta/render_output/_tables.py`) resolves
+`_tables.substitute` (`chitragupta/core/draft/render_output/_tables.py`) resolves
 [WRITING-STANDARDS.md §13](WRITING-STANDARDS.md)'s two markers (the
 `<!-- table: <id> -->` under a caption line, and the inline
 `<!-- tableref: <id> -->`) into whatever the target format can count
@@ -346,7 +346,7 @@ it would catch a raw span if a pass ever emitted one.
 ## 🔢 Equation numbering: the one pass that reads what `_math` left behind
 
 A marked equation gets the same "author writes no number" contract via
-`chitragupta/render_output/_equation_captions.py`. An author opts an
+`chitragupta/core/draft/render_output/_equation_captions.py`. An author opts an
 equation in with `<!-- equation: id -->` directly above its
 `<!-- math -->` marker (`docs/WRITING-STANDARDS.md` §12); an unmarked
 block (a derivation step) is untouched.
@@ -375,7 +375,7 @@ because a marked equation is itself a fence.
 
 ## ✂ Three rewrites only a fragment gets
 
-`_substituted` (`chitragupta/render_output/_substitution.py`) makes two
+`_substituted` (`chitragupta/core/draft/render_output/_substitution.py`) makes two
 changes to the temp copy of a `--fragment` render, never to the draft on
 disk:
 
@@ -384,7 +384,7 @@ disk:
   that `\input`s the fragment resolves citations once, so a per-chapter
   list would be a second, differently numbered answer.
 - **A chapter number the top heading states is dropped**
-  (`chitragupta/render_output/_chapter_number.py`), in Markdown or
+  (`chitragupta/core/draft/render_output/_chapter_number.py`), in Markdown or
   `\chapter{}` spelling, since the `book` class supplies "Chapter 1" too.
   The draft on disk keeps it, for the unit's standalone pdf.
 
@@ -396,7 +396,7 @@ exist until pandoc's reader has run:
 
 - **A derived heading label is prefixed with the unit id**
   (`assets/pandoc/unit_labels.lua`, loaded by
-  `chitragupta/render_output/_unit_labels.py`). pandoc labels a heading
+  `chitragupta/core/draft/render_output/_unit_labels.py`). pandoc labels a heading
   without `{#id}` from its text, so units that each have a "Summary"
   section all define `\label{summary}`, and a `\ref` resolves to
   whichever chapter LaTeX read last. `u1.md`'s Summary becomes
@@ -411,7 +411,7 @@ exist until pandoc's reader has run:
 A thesis-chapter fragment's `tex`/`pdf` render is the only place its
 author sees it typeset before building the thesis. Pandoc's LaTeX reader
 used to lose four things on the way, each with exit `0`, so
-`chitragupta/render_output/_tex_preview.py` changes the non-fragment
+`chitragupta/core/draft/render_output/_tex_preview.py` changes the non-fragment
 render of a `.tex` draft, and nothing else (a Markdown draft and every
 `--fragment` render are as they were):
 

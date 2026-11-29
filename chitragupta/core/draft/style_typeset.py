@@ -16,8 +16,8 @@ from pathlib import Path
 
 from chitragupta import _code_regions, references_section
 from chitragupta.core.draft import citation_gate, style_elements
-from chitragupta.render_output import _paths
-from chitragupta.render_output._tables import line_of
+from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {
     "bare-url": "chitragupta.BareUrl",

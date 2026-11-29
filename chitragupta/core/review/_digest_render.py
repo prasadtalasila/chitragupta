@@ -11,7 +11,7 @@ next `--baseline` reads; no timestamp (see `review/__init__.py`).
 from dataclasses import asdict
 from pathlib import Path
 
-from chitragupta import dossier
+from chitragupta.core.draft import dossier
 from chitragupta.core import review
 from chitragupta.core.review._digest_match import CLASSES, Checked, Finding
 from chitragupta.core.review.agenda._identity import item_id, section_anchor

@@ -164,7 +164,7 @@ every time, including for a gate failure that touches one citekey.
 
 ### 🚫 4. No revision path at all
 
-This is the largest cost, and it is what `chitragupta/dossier/` plus the
+This is the largest cost, and it is what `chitragupta/core/draft/dossier/` plus the
 `draft-reviser` skill exist to remove. A genre skill has no branch for
 "an existing draft plus a change request", so without a reviser the only
 way to alter a paragraph is to run every step again. That is a
@@ -314,7 +314,7 @@ eliminations are each recorded elsewhere:
 
 | Lever | Status for this skill |
 | --- | --- |
-| Remove the structural cost (no revision path) | Done: `chitragupta/dossier/` plus `draft-reviser` |
+| Remove the structural cost (no revision path) | Done: `chitragupta/core/draft/dossier/` plus `draft-reviser` |
 | Trim what retrieval returns (two-stage triage) | Withdrawn. See [REJECTION.md](REJECTION.md): `deep-research`'s reads already happen inside subagents, so triage optimises the *cheap* pool, adds an estimated 270 further process starts at standard depth, and discards exactly the qualifying passages contradiction mapping exists to find |
 | Move reads behind the subagent boundary | Done: Phases 2, 5 and 7 all dispatch |
 | Cut the fan-out payload the orchestrator carries and re-emits | Done: `dossier brief`, an estimated 15k equivalents |
@@ -426,10 +426,10 @@ reason narrower than "the module is safe".
 - **One writer.** The orchestrator is single-threaded with respect to its
   own tool calls, and it is the only dossier writer. Concurrent
   modification of `evidence.md` or `rejected.md` cannot arise.
-- **`init` cannot clobber.** `chitragupta.dossier.init` only creates files that
+- **`init` cannot clobber.** `chitragupta.core.draft.dossier.init` only creates files that
   are missing, so re-running it against a part-filled dossier adds what
   is absent and touches nothing else.
-- **No locks, deliberately.** `chitragupta/dossier/` takes no lock and is not a
+- **No locks, deliberately.** `chitragupta/core/draft/dossier/` takes no lock and is not a
   gate. It must not block behind a `sync` that is mid-run, and a
   bookkeeping write is never allowed to fail the work it was recording.
 

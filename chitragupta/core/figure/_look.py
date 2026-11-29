@@ -33,9 +33,9 @@ from pathlib import Path
 from chitragupta import config, pdf_fonts, programs, tex_engine
 from chitragupta.page import ARTICLE, Page, page_for
 from chitragupta._atomic_write import write_atomically
-from chitragupta.render_output import _target_dir
-from chitragupta.render_output._paths import _output_dir
-from chitragupta.render_output._tikz_libraries import libraries_in
+from chitragupta.core.draft.render_output import _target_dir
+from chitragupta.core.draft.render_output._paths import _output_dir
+from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
 from chitragupta.core.review.figure_layout._probe import _compile_error_detail
 
 DPI = 300

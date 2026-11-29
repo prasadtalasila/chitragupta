@@ -7,7 +7,7 @@ table (a doc-scope decision), and `figure_layout`'s findings carry no `id`
 or severity to hang an identity or ranking on.
 """
 
-from chitragupta.dossier._sections import Section
+from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review._quotation_render import which
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 from chitragupta.core.review.agenda._items import Item

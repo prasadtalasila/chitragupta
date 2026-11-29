@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 from chitragupta import config, pdf_fonts, programs, tex_engine
-from chitragupta.render_output._tikz_libraries import libraries_in
+from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
 from chitragupta.core.review.figure_layout._drawn import Drawn, parse_drawn
 from chitragupta.core.review.figure_layout._geometry import BBOX_NAME, Box
 from chitragupta.core.review.figure_layout._source import named_nodes

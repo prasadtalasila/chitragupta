@@ -10,7 +10,7 @@ see docs/WRITING-STANDARDS.md §9 and #190.
 from pathlib import Path
 
 from chitragupta.core.draft import acronyms
-from chitragupta import dossier
+from chitragupta.core.draft import dossier
 
 RULE = "chitragupta.AcronymDrift"
 

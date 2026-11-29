@@ -14,22 +14,22 @@ LEGACY_CLI = frozenset(
         "chitragupta/__main__.py",
         "chitragupta/command_help.py",
         "chitragupta/corpus.py",
-        "chitragupta/dossier/_cli.py",
+        "chitragupta/core/draft/dossier/_cli.py",
         "chitragupta/draft.py",
-        "chitragupta/draft_diff/_cli.py",
+        "chitragupta/core/draft/draft_diff/_cli.py",
         "chitragupta/enrich/__main__.py",
         "chitragupta/core/figure/__main__.py",
         "chitragupta/help_format.py",
         "chitragupta/ledger_cli.py",
-        "chitragupta/registry/_cli.py",
-        "chitragupta/registry/_index_cli.py",
-        "chitragupta/render_output/_cli.py",
+        "chitragupta/core/draft/registry/_cli.py",
+        "chitragupta/core/draft/registry/_index_cli.py",
+        "chitragupta/core/draft/render_output/_cli.py",
         "chitragupta/core/draft/retrieval_cli.py",
         "chitragupta/core/draft/retrieval_passages_cli.py",
         "chitragupta/core/review/__main__.py",
-        "chitragupta/spec/_cli.py",
+        "chitragupta/core/draft/spec/_cli.py",
         "chitragupta/sync.py",
-        "chitragupta/unit/_cli.py",
+        "chitragupta/core/draft/unit/_cli.py",
     }
 )
 
@@ -58,22 +58,22 @@ ALLOWLIST = {
             "chitragupta/discover/_export.py",
             "chitragupta/discover/_views.py",
             "chitragupta/doctor.py",
-            "chitragupta/dossier/__init__.py",
-            "chitragupta/dossier/_acronyms.py",
-            "chitragupta/dossier/_archive.py",
-            "chitragupta/dossier/_brief.py",
-            "chitragupta/dossier/_create.py",
-            "chitragupta/dossier/_draft_fingerprint.py",
-            "chitragupta/dossier/_drift_report.py",
-            "chitragupta/dossier/_evidence_check.py",
-            "chitragupta/dossier/_language.py",
-            "chitragupta/dossier/_outline.py",
-            "chitragupta/dossier/_prune.py",
-            "chitragupta/dossier/_renames.py",
-            "chitragupta/dossier/_retrieval.py",
-            "chitragupta/dossier/_sections.py",
-            "chitragupta/dossier/_status.py",
-            "chitragupta/dossier/_versions.py",
+            "chitragupta/core/draft/dossier/__init__.py",
+            "chitragupta/core/draft/dossier/_acronyms.py",
+            "chitragupta/core/draft/dossier/_archive.py",
+            "chitragupta/core/draft/dossier/_brief.py",
+            "chitragupta/core/draft/dossier/_create.py",
+            "chitragupta/core/draft/dossier/_draft_fingerprint.py",
+            "chitragupta/core/draft/dossier/_drift_report.py",
+            "chitragupta/core/draft/dossier/_evidence_check.py",
+            "chitragupta/core/draft/dossier/_language.py",
+            "chitragupta/core/draft/dossier/_outline.py",
+            "chitragupta/core/draft/dossier/_prune.py",
+            "chitragupta/core/draft/dossier/_renames.py",
+            "chitragupta/core/draft/dossier/_retrieval.py",
+            "chitragupta/core/draft/dossier/_sections.py",
+            "chitragupta/core/draft/dossier/_status.py",
+            "chitragupta/core/draft/dossier/_versions.py",
             "chitragupta/core/draft/draft_figures.py",
             "chitragupta/enrich/_scope.py",
             "chitragupta/enrich/embed_index.py",
@@ -85,13 +85,13 @@ ALLOWLIST = {
             "chitragupta/pdf_text/_interrupt.py",
             "chitragupta/pdf_text/_worker.py",
             "chitragupta/core/draft/references.py",
-            "chitragupta/render_output/__init__.py",
-            "chitragupta/render_output/_floats.py",
-            "chitragupta/render_output/_pandoc.py",
-            "chitragupta/render_output/_substitution.py",
-            "chitragupta/render_output/_tex_preview.py",
-            "chitragupta/render_output/_tikz_libraries.py",
-            "chitragupta/render_output/_unicode.py",
+            "chitragupta/core/draft/render_output/__init__.py",
+            "chitragupta/core/draft/render_output/_floats.py",
+            "chitragupta/core/draft/render_output/_pandoc.py",
+            "chitragupta/core/draft/render_output/_substitution.py",
+            "chitragupta/core/draft/render_output/_tex_preview.py",
+            "chitragupta/core/draft/render_output/_tikz_libraries.py",
+            "chitragupta/core/draft/render_output/_unicode.py",
             "chitragupta/core/draft/retrieval_added.py",
             "chitragupta/core/draft/retrieval_cache.py",
             "chitragupta/core/review/__init__.py",
@@ -113,9 +113,9 @@ ALLOWLIST = {
             "chitragupta/core/review/verbatim_check/_scan_cmd.py",
             "chitragupta/core/review/verbatim_digest.py",
             "chitragupta/seed_topics.py",
-            "chitragupta/spec/_align.py",
-            "chitragupta/spec/_read.py",
-            "chitragupta/spec/_seed.py",
+            "chitragupta/core/draft/spec/_align.py",
+            "chitragupta/core/draft/spec/_read.py",
+            "chitragupta/core/draft/spec/_seed.py",
             "chitragupta/core/draft/style_check.py",
             "chitragupta/sync_decide.py",
             "chitragupta/sync_report.py",
@@ -127,18 +127,18 @@ ALLOWLIST = {
         {
             "chitragupta/discover/__init__.py",
             "chitragupta/doctor.py",
-            "chitragupta/dossier/__init__.py",
-            "chitragupta/dossier/_archive.py",
-            "chitragupta/dossier/_brief.py",
-            "chitragupta/dossier/_create.py",
-            "chitragupta/dossier/_draft_fingerprint.py",
-            "chitragupta/dossier/_evidence_check.py",
-            "chitragupta/dossier/_outline.py",
-            "chitragupta/dossier/_prune.py",
-            "chitragupta/dossier/_retrieval.py",
-            "chitragupta/dossier/_sections.py",
-            "chitragupta/dossier/_status.py",
-            "chitragupta/dossier/_versions.py",
+            "chitragupta/core/draft/dossier/__init__.py",
+            "chitragupta/core/draft/dossier/_archive.py",
+            "chitragupta/core/draft/dossier/_brief.py",
+            "chitragupta/core/draft/dossier/_create.py",
+            "chitragupta/core/draft/dossier/_draft_fingerprint.py",
+            "chitragupta/core/draft/dossier/_evidence_check.py",
+            "chitragupta/core/draft/dossier/_outline.py",
+            "chitragupta/core/draft/dossier/_prune.py",
+            "chitragupta/core/draft/dossier/_retrieval.py",
+            "chitragupta/core/draft/dossier/_sections.py",
+            "chitragupta/core/draft/dossier/_status.py",
+            "chitragupta/core/draft/dossier/_versions.py",
             "chitragupta/init.py",
             "chitragupta/install.py",
             "chitragupta/core/review/_emit.py",
@@ -160,15 +160,15 @@ ALLOWLIST = {
         {
             "chitragupta/discover/__init__.py",
             "chitragupta/doctor.py",
-            "chitragupta/dossier/__init__.py",
-            "chitragupta/draft_diff/__init__.py",
+            "chitragupta/core/draft/dossier/__init__.py",
+            "chitragupta/core/draft/draft_diff/__init__.py",
             "chitragupta/core/draft/draft_figures.py",
             "chitragupta/evidence_appendix.py",
             "chitragupta/init.py",
             "chitragupta/install.py",
             "chitragupta/core/draft/references.py",
-            "chitragupta/registry/__init__.py",
-            "chitragupta/render_output/__init__.py",
+            "chitragupta/core/draft/registry/__init__.py",
+            "chitragupta/core/draft/render_output/__init__.py",
             "chitragupta/core/draft/retrieval.py",
             "chitragupta/core/review/_registry.py",
             "chitragupta/core/review/agenda/__init__.py",
@@ -183,10 +183,10 @@ ALLOWLIST = {
             "chitragupta/core/review/verbatim_check/__init__.py",
             "chitragupta/core/review/verbatim_digest.py",
             "chitragupta/seed_topics.py",
-            "chitragupta/spec/__init__.py",
+            "chitragupta/core/draft/spec/__init__.py",
             "chitragupta/core/draft/style_check.py",
             "chitragupta/core/draft/tldr.py",
-            "chitragupta/unit/__init__.py",
+            "chitragupta/core/draft/unit/__init__.py",
         }
     ),
     "webapp imports the cli layer": frozenset(
@@ -467,7 +467,7 @@ def test_a_file_is_classified_by_its_path():
     assert file_layer("chitragupta/webapp/app.py") == "webapp"
     assert file_layer("chitragupta/cli/draft.py") == "cli"
     assert file_layer("chitragupta/corpus.py") == "cli"
-    assert file_layer("chitragupta/dossier/_cli.py") == "cli"
+    assert file_layer("chitragupta/core/draft/dossier/_cli.py") == "cli"
     assert file_layer("chitragupta/core/ledger.py") == "core"
     assert file_layer("chitragupta/ledger.py") == "core"
     assert file_layer("chitragupta/figure.py") == "shim"
@@ -484,21 +484,21 @@ def test_a_file_is_classified_by_its_path():
 
 def test_a_relative_import_is_resolved_before_it_is_classified():
     tree = ast.parse("from . import _cli\nfrom ..webapp import app\nfrom .x import y\n")
-    names = [name for name, _ in imports(tree, "chitragupta/dossier/model.py")]
+    names = [name for name, _ in imports(tree, "chitragupta/core/draft/dossier/model.py")]
     assert names == [
-        "chitragupta.dossier",
-        "chitragupta.dossier._cli",
+        "chitragupta.core.draft.dossier",
+        "chitragupta.core.draft.dossier._cli",
         "chitragupta.webapp",
         "chitragupta.webapp.app",
-        "chitragupta.dossier.x",
-        "chitragupta.dossier.x.y",
+        "chitragupta.core.draft.dossier.x",
+        "chitragupta.core.draft.dossier.x.y",
     ]
 
 
 def test_a_relative_import_in_a_package_init_resolves_against_the_package_itself():
     tree = ast.parse("from ._cli import main\n")
-    assert imports(tree, "chitragupta/dossier/__init__.py")[0] == (
-        "chitragupta.dossier._cli",
+    assert imports(tree, "chitragupta/core/draft/dossier/__init__.py")[0] == (
+        "chitragupta.core.draft.dossier._cli",
         False,
     )
 
@@ -512,7 +512,7 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("chitragupta.webapp._launch") == "webapp"
     assert target_layer("chitragupta.cli.draft") == "cli"
     assert target_layer("chitragupta.draft") == "cli"
-    assert target_layer("chitragupta.draft_diff") == "core"
+    assert target_layer("chitragupta.core.draft.draft_diff") == "core"
     assert target_layer("chitragupta.core.review.__main__") == "cli"
     assert target_layer("chitragupta.core.review") == "core"
     assert target_layer("chitragupta.review") == "cli"
@@ -539,7 +539,7 @@ def test_core_importing_the_cli_layer_is_a_violation():
         "from chitragupta.corpus import main\n",
         "from ._cli import main\n",
     ):
-        assert violations(source, "chitragupta/dossier/model.py") == {
+        assert violations(source, "chitragupta/core/draft/dossier/model.py") == {
             "core imports the cli layer"
         }, source
 

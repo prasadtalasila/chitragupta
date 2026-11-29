@@ -106,7 +106,7 @@ reference manager, re-export, and re-run `sync`; see
 
 ### 📐 `[render]` -- citation style
 
-Used only by `chitragupta/render_output/`, never by `sync` or the
+Used only by `chitragupta/core/draft/render_output/`, never by `sync` or the
 citation gate.
 
 | Key | Env var | Accepts | Default |

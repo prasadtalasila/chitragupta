@@ -14,7 +14,8 @@ import operator
 import re
 from dataclasses import dataclass
 
-from chitragupta import dossier, sentences
+from chitragupta.core.draft import dossier
+from chitragupta import sentences
 from chitragupta.core.draft import passages
 
 # --------------------------------------------------------------------------

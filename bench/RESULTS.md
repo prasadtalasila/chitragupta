@@ -813,7 +813,7 @@ and a cold one costs one corpus tokenization *shared across every
 dossier*. This is the stopwatch.
 
 Host: the multi-GPU machine (48 allowed CPUs, 251 GB RAM), bare
-`python3` 3.12.3, no GPU involved -- `chitragupta.dossier` is stdlib-only, so
+`python3` 3.12.3, no GPU involved -- `chitragupta.core.draft.dossier` is stdlib-only, so
 this needs no venv. Medians of 5 runs.
 
 **These numbers predate a bug in the harness, and are on the right side

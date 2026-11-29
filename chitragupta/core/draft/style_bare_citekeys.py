@@ -21,8 +21,8 @@ from chitragupta import ledger
 from chitragupta import references_section
 from chitragupta.core.draft import style_elements
 from chitragupta.ledger_citable import unparsed_citekeys
-from chitragupta.render_output import _paths
-from chitragupta.render_output._tables import line_of
+from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {"bare-citekey": "chitragupta.BareCitekey"}
 
