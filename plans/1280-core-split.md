@@ -61,8 +61,9 @@ Made by the owner and not reopened here:
    `main` re-exports gone, no `core/` module imports `argparse`, calls
    `print` or `sys.exit`, coverage 100% line and branch on Linux and
    Windows.
-10. Every PR is a behaviour-preserving PATCH, except where a JSON
-    payload gains a field (section D says which bump that is).
+10. Every PR carries a PATCH bump, J included, and the closing PR,
+    S14, carries the series' one MINOR bump and is followed by a
+    release (owner, 2026-11-29; section D).
 
 ## How this was measured
 
@@ -1134,7 +1135,8 @@ description.
   exits **2**, checking nothing. `docs/CLI.md`'s gate exit-code block
   gains the case; the citation-gate and session-start hooks already
   treat 2 as "not a verdict".
-- **J, the fields of A2** (MINOR, see below). Removes the per-command
+- **J, the fields of A2** (PATCH bump; the functionality that makes
+  the series' release a MINOR, see below). Removes the per-command
   `NOT_YET_PRINTED` tuples the split PRs used to keep added fields off
   stdout, so the fields print. The PR lists every field, its command
   and its type, and C7 shows each JSON document is the old one with
@@ -1167,13 +1169,36 @@ description.
 
 A field appended to a JSON document changes the output's shape without
 breaking a reader, and #1276's rule (owner, 2026-11-28) is that adding
-an optional field is not MAJOR. So J is **MINOR**: new
-backward-compatible functionality. Every other PR is PATCH. The new
-modules of S0 and the splits are PATCH by the precedent of #1281
-and #1279 (Decision 8 there): a module created by moving code adds no
-functionality.
+an optional field is not MAJOR. So J is new backward-compatible
+functionality, which makes the series a **MINOR** release. The new
+modules of S0 and the splits add no functionality, by the precedent
+of #1281 and #1279 (Decision 8 there): a module created by moving code
+is not a feature.
+
+**Decided (owner, 2026-11-29): fix versions throughout, one MINOR
+release at the end.** The owner's rule is that an issue has one MINOR
+bump however many PRs it makes. Every PR in this plan, J included, takes the
+next PATCH version and is merged with no tag. The closing PR, S14,
+takes the next MINOR version (`x.Y.0`) and is followed by the tag, the
+GitHub Release and the PyPI upload. This fits the rule that a version
+is "bumped according to the most significant change in the release,
+not the number of commits", and that a PATCH version is merged and
+never released: J's fields reach users with S14's release, whose notes
+cover them. PRs #1293 and #1296 are the precedent for a feature
+landing under a PATCH number ahead of the release that announces it.
+The cost: between J and S14, `main` prints the new fields under a
+PATCH number.
 
 ### The closing PR, S14
+
+- **The MINOR bump and the release** (owner, 2026-11-29). S14 sets the
+  version to the next `x.Y.0`. After it merges: read `main`'s
+  `pyproject.toml` again, tag `v<version>`, confirm `release.yml`
+  completed, and confirm the GitHub Release carries its assets and the
+  version is on PyPI (DEVELOPER-AGENTS.md, "Shipping a code change",
+  steps 9 and 10). The release notes cover every PATCH merged since
+  v7.3.0: the PL epic (#1282, #1281, #1279, #1280), the front-end
+  toolchain (#1283) and the fields J printed.
 
 - `ALLOWLIST`, `_fixed_offenders` and their two tests go, as
   `LEGACY_CLI` went in #1279 (its Q8): an empty set that may only
