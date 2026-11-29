@@ -120,7 +120,6 @@ DELIBERATE_DIFFERENCES = frozenset(
         "mkdocs.yml",
         ".gitattributes",
         ".markdownlint.yaml",
-        ".pylintrc",
         ".opencodereview",
         # Ships for pipeline developers; an `init`-ed project has no
         # `chitragupta/` or `scripts/` whose sizes it could describe.
