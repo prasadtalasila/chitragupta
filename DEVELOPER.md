@@ -247,6 +247,7 @@ chitragupta/              the package: the public entry points at the top level,
       ledger.py                 the read-only `ledger` verb's parser and text; its views are
                           core/corpus/ledger_view.py's. No __main__ block, like sync.py
       topics.py                 the read-only `topics` verb's parser and text, over core/corpus/seed_topics.py
+      discover.py               the read-only `discover` verb's parser and text, over core/corpus/discover/
     draft/                    the drafting layer's single entry point; one module per verb with its own
                           parser (dossier, retrieve, render, spec, unit, registry, diff), plus the
                           private _registry_index.py and _retrieve_passages.py helpers; the other
