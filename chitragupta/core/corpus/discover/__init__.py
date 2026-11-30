@@ -25,9 +25,8 @@ from chitragupta.core.corpus.discover import (
 from chitragupta.core.corpus.discover._views import hops_view, note, own_view, show
 from chitragupta.core.refusals import NotFound, UsageRefused
 
-# Kept off --json's stdout until slice J prints them (plans/1280-core-split.md,
-# F Q2). The search view printed its `note` before the split; the topic view
-# did not.
+# Kept off --json's stdout until slice J prints them. The search view's
+# `note` is already printed; only the topic view's waits.
 NOT_YET_PRINTED = ("view", "out_error")
 NOT_YET_PRINTED_TOPIC = ("note",)
 
