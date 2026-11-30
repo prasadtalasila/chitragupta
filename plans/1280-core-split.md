@@ -4075,3 +4075,29 @@ Lessons for the release:
   (S12's), `ec2.sh`, `classify_epic.py` (C2 classes),
   `c3/run.sh` with every slice's sample script and `c3/cmp_c3.py` (C3
   classes, per invocation and per written file).
+
+### install flush (7.4.1, with #1283 PR 4)
+
+Output-changing, decided by the owner after S13. Opened as #1330 for
+7.3.41, which J took; bundled into #1283's PR 4 at the owner's request,
+as one commit (the fix with its test), with PR 4's bump.
+`cli/install.py`'s `render_event` prints the "About to run" line with
+`flush=True`, so it reaches a block-buffered stdout before the child
+starts; the core still touches no stream, and the child's output is
+still inherited. `docs/CLI.md` does not describe the line, so it is
+unchanged. The new test runs `python -m chitragupta install os-deps`
+and `python -m chitragupta.install os-deps` as real subprocesses with
+stdout piped, `PYTHONUNBUFFERED` unset and a fake `bash` and `apt-get`
+on `PATH`, exiting 0 and 3, and asserts the line comes first; it was
+red before the fix and skips on Windows, where the fakes (POSIX shell
+scripts) cannot run.
+
+Proof on #1330's branch, from 602a3532f: 11,980 passed and 9 skipped
+before, 11,984 and 9 after, 100% line and branch on both, and a harness
+of 120 `install` runs (`os-deps`, `gpu-torch` and `enrich`, five forms,
+four stdout modes) in which only the piped and merged runs without
+`PYTHONUNBUFFERED` of `os-deps` and `enrich` changed, the line moving
+from last to first. On PR 4's branch, `python -m chitragupta install
+os-deps` with a fake `bash` exiting 3 and stdout to a file printed the
+line after the child's two lines before the commit and before them
+after it, with exit 3 and empty stderr both times.
