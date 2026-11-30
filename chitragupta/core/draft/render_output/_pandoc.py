@@ -5,12 +5,11 @@ uses, the argv/environment pandoc runs under, and running it (#441).
 import os
 import re
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core import install, pdf_fonts, programs, tex_engine
+from chitragupta.core import events, install, pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._csl import _collapsed_csl, _resolve_csl
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output import _floats, _index_terms, _tex_preview, _unit_labels
@@ -301,8 +300,8 @@ def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
     result = subprocess.run(argv, check=True, capture_output=True, text=True, env=env)
     if result.stderr.strip():
         for line in result.stderr.splitlines():
-            print(f"[pandoc] {line}", file=sys.stderr)
+            events.note(f"[pandoc] {line}")
     # A figure alone on a float-only page, recorded in the pdf since its log is
     # gone (#1065). Advisory: printed, never raised.
     if "--pdf-engine" in argv:
-        _floats.print_report(Path(argv[argv.index("-o") + 1]))
+        _floats.note_float_pages(Path(argv[argv.index("-o") + 1]))

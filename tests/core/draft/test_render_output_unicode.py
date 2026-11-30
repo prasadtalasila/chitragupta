@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _floats, _unicode
+from tests.conftest import reported
 from tests.conftest import (
     content_draft,
     lualatex_available,
@@ -48,30 +49,30 @@ class TestPreambleFiles:
         assert (out / "chitragupta-unicode.sty").read_bytes() == _unicode.sty_path().read_bytes()
         assert len(files) == 1
 
-    def test_a_fragment_gets_the_sty_and_a_notice_but_no_preamble(self, tmp_path, capsys):
+    def test_a_fragment_gets_the_sty_and_a_notice_but_no_preamble(self, tmp_path, emitted):
         out = tmp_path / "out"
         out.mkdir()
         assert _unicode.preamble_files("CO₂", "tex", True, tmp_path, out) == []
         assert (out / "chitragupta-unicode.sty").is_file()
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert err.startswith("[unicode] ")
         assert "\\usepackage{chitragupta-unicode}" in err
 
-    def test_a_fragment_also_gets_the_lualatex_font_header(self, tmp_path, capsys):
+    def test_a_fragment_also_gets_the_lualatex_font_header(self, tmp_path, emitted):
         out = tmp_path / "out"
         out.mkdir()
         assert _unicode.preamble_files("CO₂", "tex", True, tmp_path, out) == []
         header = out / "chitragupta-lualatex.tex"
         assert header.read_bytes() == _unicode.font_header_path().read_bytes()
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert "\\input{chitragupta-lualatex}" in err
         assert err.index("lualatex") < err.index("pdflatex")
 
-    def test_a_fragment_without_a_mapped_character_is_silent(self, tmp_path, capsys):
+    def test_a_fragment_without_a_mapped_character_is_silent(self, tmp_path, emitted):
         out = tmp_path / "out"
         out.mkdir()
         assert _unicode.preamble_files("CO2", "tex", True, tmp_path, out) == []
-        assert capsys.readouterr().err == ""
+        assert reported(emitted, "note") == ""
         assert not (out / "chitragupta-unicode.sty").exists()
 
     def test_the_project_s_own_extra_file_comes_last_behind_the_shim(

@@ -19,10 +19,9 @@ renders are left alone.
 """
 
 import re
-import sys
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._figures import _TEX_FORMATS
 from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
@@ -96,7 +95,7 @@ def pandoc_args(input_path: Path, output_format: str, fragment: bool) -> list[st
         preamble = preamble_file(input_path)
         if preamble is not None:
             # Named, so a shared `preamble.tex` is never loaded silently.
-            print(f"[preamble] {preamble}", file=sys.stderr)
+            events.note(f"[preamble] {preamble}")
             args += ["--include-in-header", str(preamble)]
     return args
 

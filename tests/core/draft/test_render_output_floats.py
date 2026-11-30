@@ -6,6 +6,7 @@ import pytest
 
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _floats
+from tests.conftest import reported
 from tests.conftest import (
     content_draft,
     lualatex_available,
@@ -31,17 +32,17 @@ class TestPreambleArgs:
     def test_a_format_that_is_not_latex_gets_nothing(self, tmp_path, fmt):
         assert _floats.preamble_args(fmt, False, ["figures/a.tex"], tmp_path) == []
 
-    def test_a_fragment_with_a_figure_gets_the_file_beside_it_and_a_notice(self, tmp_path, capsys):
+    def test_a_fragment_with_a_figure_gets_the_file_beside_it_and_a_notice(self, tmp_path, emitted):
         out = tmp_path / "out"
         assert _floats.preamble_args("tex", True, ["figures/a.tex"], out) == []
         assert (out / "chitragupta-floats.tex").read_bytes() == _floats.path().read_bytes()
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert err.startswith("[floats] ")
         assert "\\input{chitragupta-floats}" in err
 
-    def test_a_fragment_without_a_figure_is_silent(self, tmp_path, capsys):
+    def test_a_fragment_without_a_figure_is_silent(self, tmp_path, emitted):
         assert _floats.preamble_args("tex", True, [], tmp_path) == []
-        assert capsys.readouterr().err == ""
+        assert reported(emitted, "note") == ""
         assert not (tmp_path / "chitragupta-floats.tex").exists()
 
 
@@ -70,11 +71,11 @@ def _info(lines: str) -> bytes:
 
 
 class TestPrintReport:
-    def test_one_line_per_page_naming_its_figures(self, tmp_path, capsys):
+    def test_one_line_per_page_naming_its_figures(self, tmp_path, emitted):
         pdf = tmp_path / "out.pdf"
         pdf.write_bytes(_info("36\t2.5\n40\t3.1\n40\t3.2\n41\tA.1\n41\tA.2\n41\tA.3\n"))
-        _floats.print_report(pdf)
-        lines = capsys.readouterr().err.splitlines()
+        _floats.note_float_pages(pdf)
+        lines = reported(emitted, "note").splitlines()
         assert [line.split(" and no text")[0] for line in lines] == [
             "[float-page] p. 36 holds Figure 2.5",
             "[float-page] p. 40 holds Figures 3.1 and 3.2",
@@ -82,32 +83,32 @@ class TestPrintReport:
         ]
         assert all("0.85" in line for line in lines), "says what may share a page"
 
-    def test_an_uncaptioned_figure_is_not_given_another_figure_s_number(self, tmp_path, capsys):
+    def test_an_uncaptioned_figure_is_not_given_another_figure_s_number(self, tmp_path, emitted):
         pdf = tmp_path / "out.pdf"
         pdf.write_bytes(_info("6\t\n7\t3\n7\t\n7\t\n"))
-        _floats.print_report(pdf)
-        lines = capsys.readouterr().err.splitlines()
+        _floats.note_float_pages(pdf)
+        lines = reported(emitted, "note").splitlines()
         assert [line.split(" and no text")[0] for line in lines] == [
             "[float-page] p. 6 holds an uncaptioned figure",
             "[float-page] p. 7 holds Figure 3 and 2 uncaptioned figures",
         ]
 
-    def test_a_pdf_without_the_key_is_silent(self, tmp_path, capsys):
+    def test_a_pdf_without_the_key_is_silent(self, tmp_path, emitted):
         pdf = tmp_path / "out.pdf"
         pdf.write_bytes(b"<< /Title (T) >>")
-        _floats.print_report(pdf)
-        assert capsys.readouterr().err == ""
+        _floats.note_float_pages(pdf)
+        assert reported(emitted, "note") == ""
 
 
 @pytest.mark.usefixtures("programs_on_path")
-def test_a_pdf_render_prints_the_report_once_pandoc_returns(monkeypatch, tmp_path, capsys):
+def test_a_pdf_render_prints_the_report_once_pandoc_returns(monkeypatch, tmp_path, emitted):
     pdf = tmp_path / "out.pdf"
     pdf.write_bytes(_info("2\t1\n"))
     monkeypatch.setattr(
         subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", "")
     )
     render_output._run_pandoc(["pandoc", "in.md", "--pdf-engine", "lualatex", "-o", str(pdf)], {})
-    assert capsys.readouterr().err.startswith("[float-page] p. 2 holds Figure 1 and no text.")
+    assert reported(emitted, "note").startswith("[float-page] p. 2 holds Figure 1 and no text.")
 
 
 def test_a_float_page_must_be_fuller_than_a_text_page_may_be():
@@ -144,23 +145,23 @@ class TestUnderLuaLaTeX:
         assert result.returncode == 0, result.stdout[-2000:]
         return (tmp_path / "doc.log").read_text(encoding="utf-8", errors="replace")
 
-    def test_a_figure_the_class_defaults_would_float_stays_in_the_text(self, tmp_path, capsys):
+    def test_a_figure_the_class_defaults_would_float_stays_in_the_text(self, tmp_path, emitted):
         body = _TEXT + _figure("0.7", "Fits") + _TEXT
         assert "chitragupta float page:" not in self._compile(tmp_path, body)
-        _floats.print_report(tmp_path / "doc.pdf")
-        assert capsys.readouterr().err == ""
+        _floats.note_float_pages(tmp_path / "doc.pdf")
+        assert reported(emitted, "note") == ""
 
     def test_the_class_defaults_are_what_put_it_on_a_page_of_its_own(self, tmp_path):
         body = _TEXT + _figure("0.7", "Fits") + _TEXT
         assert re.search(_FLOAT_PAGE_RE, self._compile(tmp_path, body, after=_CLASS_DEFAULTS))
 
     def test_a_figure_too_tall_for_the_text_is_reported_in_the_log_and_the_pdf(
-        self, tmp_path, capsys
+        self, tmp_path, emitted
     ):
         body = _TEXT + _figure("0.9", "Tall") + _TEXT
         page = re.search(_FLOAT_PAGE_RE, self._compile(tmp_path, body)).group(1)
-        _floats.print_report(tmp_path / "doc.pdf")
-        assert capsys.readouterr().err.startswith(f"[float-page] p. {page} holds Figure 1 ")
+        _floats.note_float_pages(tmp_path / "doc.pdf")
+        assert reported(emitted, "note").startswith(f"[float-page] p. {page} holds Figure 1 ")
 
     def test_an_uncaptioned_figure_is_reported_as_one(self, tmp_path):
         bare = "\\begin{figure}\\rule{1pt}{0.9\\textheight}\\end{figure}\n"
@@ -175,13 +176,13 @@ class TestUnderLuaLaTeX:
     not (pandoc_available and lualatex_available and pdftotext_available),
     reason="pandoc/lualatex/poppler not installed",
 )
-def test_a_pdf_render_reports_a_figure_alone_on_a_float_page(isolated_config, capsys):
+def test_a_pdf_render_reports_a_figure_alone_on_a_float_page(isolated_config, emitted):
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
     tall = "```{=latex}\n" + _figure("0.9", "Tall") + "```\n\n"
     draft.write_text("---\ntitle: Kept\n---\n\n" + _TEXT + tall + _TEXT, encoding="utf-8")
     out = render_output.render(str(draft), output_format="pdf")
-    err = capsys.readouterr().err
+    err = reported(emitted, "note")
     assert re.search(r"^\[float-page\] p\. \d+ holds Figure 1 and no text", err, re.MULTILINE)
     info = subprocess.run(["pdfinfo", str(out)], capture_output=True, text=True, check=True)
     assert re.search(r"^Title:\s+Kept$", info.stdout, re.MULTILINE)

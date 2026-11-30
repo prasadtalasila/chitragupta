@@ -3,14 +3,12 @@ import builtins
 import importlib
 import inspect
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output._failures import RENDER_FAILURES
-from tests.conftest import content_draft
 
 
 class TestRequire:
@@ -46,17 +44,6 @@ def _is_the_caller_mistake(name, line, cls):
     return (name, cls) == ("__init__.py", ValueError) and first <= line < first + len(lines)
 
 
-def _is_the_lazy_main(name, line, cls):
-    lines, first = inspect.getsourcelines(render_output.__getattr__)
-    return (name, cls) == ("__init__.py", AttributeError) and first <= line < first + len(lines)
-
-
-def _instance(failure):
-    if failure is subprocess.CalledProcessError:
-        return failure(1, ["pandoc"], stderr="pandoc said no")
-    return failure("render refused")
-
-
 class TestRenderFailures:
     def test_the_caller_mistake_exemption_is_one_site(self):
         lines, first = inspect.getsourcelines(render_output._refuse_misdeferred)
@@ -71,21 +58,6 @@ class TestRenderFailures:
         strays = [
             (name, line, cls.__name__)
             for name, line, cls in sites
-            if not issubclass(cls, RENDER_FAILURES)
-            and not _is_the_caller_mistake(name, line, cls)
-            and not _is_the_lazy_main(name, line, cls)
+            if not issubclass(cls, RENDER_FAILURES) and not _is_the_caller_mistake(name, line, cls)
         ]
         assert not strays
-
-    @pytest.mark.parametrize("failure", RENDER_FAILURES, ids=lambda c: c.__name__)
-    def test_the_cli_reports_every_render_failure_without_a_traceback(
-        self, isolated_config, monkeypatch, capsys, failure
-    ):
-        def _fail(*a, **k):
-            raise _instance(failure)
-
-        monkeypatch.setattr(render_output, "render", _fail)
-        draft = content_draft(isolated_config, "draft.md")
-        draft.write_text("text\n")
-        assert render_output.main([str(draft), "--format", "tex"]) == 1
-        assert capsys.readouterr().out.startswith(("[error]", "[missing-binary]"))

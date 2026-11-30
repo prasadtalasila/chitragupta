@@ -11,11 +11,11 @@ Reads source only, so it and its tests work without TeX Live.
 """
 
 import re
-import sys
 from pathlib import Path
 
 # `strip_comments` lives in a leaf module so `chitragupta.core.figure` can use it
 # without importing this package; older callers still import it from here.
+from chitragupta.core import events
 from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.draft.render_output._figures import _TEX_FORMATS, _resolve_sibling
 
@@ -66,10 +66,9 @@ def preamble_libraries(
     """
     libraries = library_union(figure_refs, draft_dir)
     if fragment and libraries and output_format in _TEX_FORMATS:
-        print(
+        events.note(
             f"[tikz-libraries] {','.join(libraries)} -- a fragment has no preamble; "
-            "load these in the assembling document",
-            file=sys.stderr,
+            "load these in the assembling document"
         )
     return libraries
 

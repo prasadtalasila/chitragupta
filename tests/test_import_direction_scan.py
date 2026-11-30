@@ -40,19 +40,11 @@ CHILD_STDERR = "chitragupta/core/_child_stderr.py"
 ALLOWLIST = {
     "core calls print": frozenset(
         {
-            "chitragupta/core/draft/render_output/__init__.py",
-            "chitragupta/core/draft/render_output/_floats.py",
-            "chitragupta/core/draft/render_output/_pandoc.py",
-            "chitragupta/core/draft/render_output/_substitution.py",
-            "chitragupta/core/draft/render_output/_tex_preview.py",
-            "chitragupta/core/draft/render_output/_tikz_libraries.py",
-            "chitragupta/core/draft/render_output/_unicode.py",
         }
     ),
     "core imports argparse": frozenset(),
     "core imports the cli layer": frozenset(
         {
-            "chitragupta/core/draft/render_output/__init__.py",
         }
     ),
     "core writes to a standard stream": frozenset(
@@ -64,13 +56,11 @@ ALLOWLIST = {
     "tests/core imports cli": frozenset(
         {
             "tests/core/draft/test_draft_diff_slow.py",
-            "tests/core/draft/test_render_output_index_terms.py",
             "tests/core/figure/test_figure_check.py",
             "tests/core/figure/test_figure_look.py",
             "tests/core/figure/test_figure_look_draft.py",
             "tests/core/figure/test_figure_new.py",
             "tests/core/figure/test_figure_sync.py",
-            "tests/core/test_page.py",
         }
     ),
 }

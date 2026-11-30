@@ -23,12 +23,10 @@ independent of `chitragupta/cli/enrich.py`; genre skills call it directly.
 """
 
 import os
-import sys
 import tempfile
 from pathlib import Path
-from typing import Any
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.draft import references
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._assets import (
@@ -101,7 +99,7 @@ from chitragupta.core.draft.render_output._substitution import _checked_math_map
 # Re-exported deliberately: callers and tests reach these (private helpers
 # included) as `render_output._X`, so the package's attribute surface must stay
 # identical to the single module it replaced.
-__all__ = ["MissingBinary", "OutsideContentDir", "render", "main"]  # pylint: disable=undefined-all-variable
+__all__ = ["MissingBinary", "OutsideContentDir", "render"]
 
 
 def _copy_local_assets(input_path: Path, dest_dir: Path, deferred: bool = False) -> None:
@@ -169,7 +167,7 @@ def render(
     draft_text = input_path.read_text(encoding="utf-8")
     # Before the early return, so an md-to-md render still reports figure problems.
     for prefix, warning in gated_warnings(draft_text, input_path):
-        print(f"[{prefix}] {warning}", file=sys.stderr)
+        events.note(f"[{prefix}] {warning}")
     if output_format == "md" and input_path.suffix.lower() in _MARKDOWN_SUFFIXES:
         # Markdown in, Markdown out is citation numbering, not conversion; see
         # the module docstring for why not pandoc. A LaTeX input still goes
@@ -223,13 +221,3 @@ def render(
         _run_pandoc(cmd, env)
 
     return out_path  # pragma: no cover-windows
-
-
-# Lazy, as in `retrieval.py`: an eager import is circular once
-# `chitragupta.cli.draft` is imported first.
-def __getattr__(name: str) -> Any:
-    if name == "main":
-        from chitragupta.cli.draft.render import main
-
-        return main
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

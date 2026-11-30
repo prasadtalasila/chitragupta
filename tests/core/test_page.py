@@ -1,4 +1,3 @@
-import inspect
 import re
 import subprocess
 from pathlib import Path
@@ -7,8 +6,6 @@ import pytest
 
 from chitragupta.core import page, tex_engine
 from chitragupta.core.draft import spec
-from chitragupta.cli.draft import render as _cli
-from chitragupta.core.draft.render_output import render
 from tests.conftest import needs_tikz, run_python
 from tests.conftest import REPO_ROOT
 
@@ -35,14 +32,6 @@ def test_each_recorded_text_block_is_what_lualatex_sets(measured, tmp_path):
 
     assert measured.text_width_pt == pytest.approx(float(width), abs=0.01)
     assert measured.text_height_pt == pytest.approx(float(height), abs=0.01)
-
-
-def test_the_render_defaults_are_the_article_page():
-    defaults = inspect.signature(render).parameters
-    parsed = _cli._build_parser().parse_args(["draft.md"])
-    for field in ("documentclass", "fontsize", "papersize", "margin"):
-        assert defaults[field].default == getattr(page.ARTICLE, field)
-        assert getattr(parsed, field) == getattr(page.ARTICLE, field)
 
 
 def test_the_article_preamble_is_the_one_its_fields_describe():

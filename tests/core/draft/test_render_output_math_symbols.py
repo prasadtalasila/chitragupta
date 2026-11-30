@@ -6,6 +6,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_symbols
 from tests.core.draft.test_render_output_math import TestImportBoundary
+from tests.conftest import reported
 
 MAPPING = """\
 # Mathematics
@@ -238,7 +239,7 @@ class TestGlossarySpans:
 
 class TestRenderPrintsThem:
     def test_the_findings_reach_stderr_and_a_glossary_row_is_not_an_orphan(
-        self, isolated_config, capsys
+        self, isolated_config, emitted
     ):
         draft = _draft(
             MAPPING + "| `tol` | `\\mathit{tol}` |\n",
@@ -246,7 +247,7 @@ class TestRenderPrintsThem:
             glossary="- **Tolerance** -- the error `tol` allows.",
         )
         render_output._checked_math_mapping(draft.read_text(encoding="utf-8"), draft)
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert "[math] math.md has no ## Symbols: 3 mapped symbols have no meaning" in err
         assert "orphan" not in err and "`tol` has a row" not in err
 

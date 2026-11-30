@@ -9,10 +9,9 @@ pandoc deletes LuaLaTeX's log and kpathsea blocks files outside pandoc's temp di
 
 import re
 import shutil
-import sys
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.draft.render_output._tables import _LATEX_BOUND
 
 NAME = "chitragupta-floats"
@@ -35,10 +34,9 @@ def preamble_args(
     if figure_refs:
         out_dir.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path(), out_dir / f"{NAME}.tex")
-        print(
+        events.note(
             f"[floats] {NAME}.tex copied beside the fragment -- a fragment has no "
-            f"preamble; \\input{{{NAME}}} in the assembling document's preamble",
-            file=sys.stderr,
+            f"preamble; \\input{{{NAME}}} in the assembling document's preamble"
         )
     return []
 
@@ -60,7 +58,7 @@ def _figures(numbers: list[str]) -> str:
     return " and ".join(parts)
 
 
-def print_report(pdf: Path) -> None:
+def note_float_pages(pdf: Path) -> None:
     """One `[float-page]` line per float-only page `pdf` records."""
     found = _INFO_RE.search(pdf.read_bytes())
     if found is None:
@@ -70,9 +68,8 @@ def print_report(pdf: Path) -> None:
         page, number = line.split("\t")
         pages.setdefault(page, []).append(number)
     for page, numbers in pages.items():
-        print(
+        events.note(
             f"[float-page] p. {page} holds {_figures(numbers)} and no text. A figure "
             "taller than 0.85 of the text height cannot share a page with text; a "
-            "shorter one lands alone when figures queue up before a page break.",
-            file=sys.stderr,
+            "shorter one lands alone when figures queue up before a page break."
         )

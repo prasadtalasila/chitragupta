@@ -3,6 +3,7 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _tables
+from tests.conftest import reported
 
 
 DRAFT = """\
@@ -141,9 +142,9 @@ class TestRenderIntegration:
         assert "**Table 1:** Where to start when building a first twin." in rendered
         assert "The platforms in Table 1 differ" in rendered
 
-    def test_a_marker_problem_is_reported_on_the_markdown_path(self, isolated_config, capsys):
+    def test_a_marker_problem_is_reported_on_the_markdown_path(self, isolated_config, emitted):
         draft = self._draft("| A |\n|---|\n| 1 |\n\n<!-- table: bare -->\n")
 
         render_output.render(str(draft), output_format="md")
 
-        assert "[table] `bare` has no caption line" in capsys.readouterr().err
+        assert "[table] `bare` has no caption line" in reported(emitted, "note")

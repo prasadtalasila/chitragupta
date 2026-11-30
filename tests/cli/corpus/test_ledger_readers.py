@@ -7,7 +7,7 @@ from chitragupta.cli import draft
 from chitragupta.cli import enrich as enrich_script
 from chitragupta.cli import review as review_main
 from chitragupta.cli.corpus import ledger as ledger_cli
-from chitragupta.cli.draft import gate, references, retrieve
+from chitragupta.cli.draft import gate, references, render, retrieve
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval
@@ -132,6 +132,12 @@ class TestAnUnreadableLedgerIsRefusedNotATraceback:
         assert ledger_cli.main([]) == ledger.EXIT_UNREADABLE
         assert "or it is damaged" in capsys.readouterr().err
 
+    def test_render_refuses_a_citing_draft(self, hot_ledger, isolated_config, capsys):
+        path = content_draft(isolated_config, "drafts/cited.md")
+        path.write_text("See [@smith_2024].\n", encoding="utf-8")
+        assert render.main([str(path), "--format", "md"]) == 1
+        assert "[error] The ledger at" in capsys.readouterr().out
+
 
 class TestLibraryReaders:
     def test_search_refuses_and_leaves_no_ledger_for_corpus_ledger_to_find(
@@ -142,3 +148,18 @@ class TestLibraryReaders:
         assert not isolated_config.LEDGER_PATH.exists()
         assert ledger_cli.main([]) == 0
         assert "No ledger at" in capsys.readouterr().out
+
+
+class TestRenderingNeedsALedgerOnlyToCite:
+    def test_a_citation_free_draft_renders_to_markdown_with_no_ledger(self, isolated_config):
+        path = content_draft(isolated_config, "drafts/plain.md")
+        path.write_text("# Title\n\nNo citations here.\n", encoding="utf-8")
+        assert render.main([str(path), "--format", "md"]) == 0
+        assert not isolated_config.LEDGER_PATH.exists()
+
+    def test_a_citing_draft_is_an_error_line_not_a_traceback(self, isolated_config, capsys):
+        path = content_draft(isolated_config, "drafts/cited.md")
+        path.write_text("See [@smith_2024].\n", encoding="utf-8")
+        assert render.main([str(path), "--format", "md"]) == 1
+        assert "[error] No ledger at" in capsys.readouterr().out
+        assert not isolated_config.LEDGER_PATH.exists()

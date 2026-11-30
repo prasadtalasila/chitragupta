@@ -12,12 +12,11 @@ and stopped a LuaLaTeX build, so a shim defines it on `newunicodechar` where mis
 
 import re
 import shutil
-import sys
 import unicodedata
 from functools import cache
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.draft.render_output._tables import _LATEX_BOUND
 
 STY_NAME = "chitragupta-unicode"
@@ -83,7 +82,7 @@ def preamble_files(
     text: str, output_format: str, fragment: bool, tmp_dir: Path, out_dir: Path
 ) -> list[Path]:
     """Files for pandoc's `--include-in-header`, in order. Copies the
-    `.sty` beside a `.tex` output, and prints the fragment notice."""
+    `.sty` beside a `.tex` output, and emits the fragment notice."""
     if output_format not in _LATEX_BOUND:
         return []
     # A pdf is compiled here by LuaLaTeX, which needs no `.sty` (#996); a `.tex`
@@ -97,12 +96,11 @@ def preamble_files(
         # header goes too (LuaLaTeX recommended, #1037); the `.sty` stays for pdflatex.
         if needed:
             shutil.copyfile(font_header_path(), out_dir / f"{FONT_HEADER}.tex")
-            print(
+            events.note(
                 f"[unicode] {FONT_HEADER}.tex and {STY_NAME}.sty copied beside the "
                 "fragment -- a fragment has no preamble; in the assembling document, "
                 "under lualatex: \\usepackage{fontspec}\\usepackage{unicode-math}"
-                f"\\input{{{FONT_HEADER}}}; under pdflatex: \\usepackage{{{STY_NAME}}}",
-                file=sys.stderr,
+                f"\\input{{{FONT_HEADER}}}; under pdflatex: \\usepackage{{{STY_NAME}}}"
             )
         return []
     files = []
