@@ -79,8 +79,9 @@ def remedy(stage: str) -> str:
 def enrich_remedy() -> str:
     """How to get the enrich stack, for whichever project shape the
     reader is in. The one install `remedy` cannot spell alone: `install
-    enrich` refuses in a checkout (see `_enrich_command`), where the install script
-    is the command, and a `chitragupta init` project has no `scripts/`."""
+    enrich` refuses in a checkout (see `_enrich_command`), where the
+    install script is the command, and a `chitragupta init` project has
+    no `scripts/`."""
     return f"in a git checkout, `{CHECKOUT_ENRICH}`; in an installed project, {remedy('enrich')}"
 
 
@@ -138,9 +139,8 @@ def plan_install(stage: str) -> list[str]:
 
 
 def build_install(stage: str, *, on_event: OnEvent = ignore) -> InstallPayload:
-    """`install_starting` leaves before the child starts, so what announces
-    it prints ahead of the child's output. The child inherits this
-    process's streams: its output is never captured."""
+    """`install_starting` is emitted before the child starts. The child
+    inherits this process's streams: its output is never captured."""
     command = plan_install(stage)
     with events.sink(on_event):
         events.emit(InstallStarting(kind="install_starting", stage=stage, command=command))
