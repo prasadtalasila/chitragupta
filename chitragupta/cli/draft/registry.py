@@ -1,187 +1,89 @@
-"""`python -m chitragupta.draft registry`'s four commands, and the Markdown the
-registries are written as.
+"""`python -m chitragupta.draft registry`'s four commands and their argparse tree.
 
-No `__main__.py`: `python -m chitragupta.draft registry` is the one front door.
+The builders are in `chitragupta/core/draft/registry/_commands.py` and
+`_index_command.py`. No `__main__.py`: `python -m chitragupta.draft
+registry` is the one front door.
 """
 
-import subprocess
-import sys
+import argparse
 
-from pathlib import Path
-
-from chitragupta.core.draft import spec
-from chitragupta.core.draft.unit import UnitError
-from chitragupta.cli.draft import _registry_index as _index_cli
-from chitragupta.core.draft.registry import _pages, _symbols, _terms
-from chitragupta.core.draft.registry import build, excerpt, findings, registry_dir
-from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary
-from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
+from chitragupta.cli.draft import _registry_lines as lines
+from chitragupta.cli.draft._book_run import Mode, run
 from chitragupta.cli.help_format import ClickParser
+from chitragupta.core.draft.registry import RegistryProblems
+from chitragupta.core.draft.registry._commands import (
+    INDEX_TERMS,
+    PAGE,
+    WRITTEN,
+    build_registry_build,
+    build_registry_check,
+    build_registry_excerpt,
+)
+from chitragupta.core.draft.registry._index_command import WARNINGS, build_registry_index
+from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary
+from chitragupta.core.draft.spec import SpecError
+from chitragupta.core.draft.unit import UnitError
 from chitragupta.core.progname import prog_for
 
 _BOOK_HELP = "The book's directory under content/drafts/"
 
-# The review layer's rule: a file found on disk months later cannot rely
-# on its reader having read the documentation.
-_BANNER = (
-    "<!-- Derived from the accepted units by a deterministic pass. "
-    "Evidence for a judgement, not a verdict: nothing here blocks "
-    "anything. See docs/WRITE-A-BOOK.md. -->"
-)
+BUILDS = {  # pylint: disable=invalid-name
+    "build": build_registry_build,
+    "index": build_registry_index,
+    "check": build_registry_check,
+    "excerpt": build_registry_excerpt,
+}
 
-_FILES = {
-    "terms.md": ("term", "defined in", "definition"),
-    "symbols.md": ("symbol", "meaning", "defined in"),
-    "claims.md": ("claim", "unit", "citekeys"),
-    "xrefs.md": ("from", "target", "resolves"),
+RENDERS = {  # pylint: disable=invalid-name
+    "build": lines.render_build,
+    "index": lines.render_index,
+    "check": lines.render_check,
+    "excerpt": lines.render_excerpt,
+}
+
+_OUTLINE = {UnitError: ("[error] ", "stderr"), SpecError: ("[error] ", "stderr")}
+
+
+def _pandoc(what: str) -> dict:
+    return {
+        **_OUTLINE,
+        RegistryProblems: ("", "stderr"),
+        MissingBinary: ("[missing-binary] ", "stderr"),
+        ConversionError: (f"[conversion] pandoc could not convert the {what}: ", "stderr"),
+    }
+
+
+MODES = {
+    "build": Mode(
+        build=lambda a: build_registry_build(
+            a.book, glossary=a.glossary, notation=a.notation, index=a.index
+        ),
+        lines=lambda _payload: iter(()),
+        refusals=_pandoc("glossary"),
+        progress={
+            WRITTEN: lines.written_lines,
+            INDEX_TERMS: lines.index_terms_lines,
+            PAGE: lines.page_lines,
+        },
+    ),
+    "index": Mode(
+        build=lambda a: build_registry_index(a.book, a.idx),
+        lines=lines.summary_lines,
+        refusals=_pandoc("index"),
+        progress={WARNINGS: lines.warning_lines},
+    ),
+    "check": Mode(
+        build=lambda a: build_registry_check(a.book), lines=lines.check_lines, refusals=_OUTLINE
+    ),
+    "excerpt": Mode(
+        build=lambda a: build_registry_excerpt(a.book, a.unit),
+        lines=lines.excerpt_lines,
+        refusals=_OUTLINE,
+    ),
 }
 
 
-def _cell(value) -> str:
-    """A table cell, with any `|` escaped as the dossier's `_ROW_SPLIT`
-    expects."""
-    return str(value).replace("|", r"\|")
-
-
-def _table(headers, rows) -> str:
-    lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
-    lines += ["| " + " | ".join(_cell(cell) for cell in row) + " |" for row in rows]
-    return "\n".join(lines) + "\n"
-
-
-def _rows(name: str, built: dict) -> list[tuple]:
-    if name == "terms.md":
-        return [(row["term"], row["unit"], row["definition"]) for row in built["terms"]]
-    if name == "symbols.md":
-        return [(row["symbol"], meaning_cell(row), row["unit"]) for row in built["symbols"]]
-    if name == "claims.md":
-        return [(row["claim"], row["unit"], " ".join(row["citekeys"])) for row in built["claims"]]
-    return [
-        (row["from"], row["target"], "yes" if row["resolves"] else "no") for row in built["xrefs"]
-    ]
-
-
-def meaning_cell(row: dict) -> str:
-    if row["kind"] == "link":
-        return f"**{row['text']}**" + (f", {row['note']}" if row["note"] else "")
-    if row["kind"] == "see":
-        return f"see {row['text']}"
-    return row["text"]
-
-
-def _coverage(built: dict) -> str:
-    covered = f"{len(built['accepted'])} of {len(built['accepted']) + len(built['skipped'])}"
-    line = f"{covered} unit(s) accepted and read."
-    if built["skipped"]:
-        line += " Not read, because not accepted: " + ", ".join(built["skipped"]) + "."
-    return line
-
-
-def _write(book, built: dict) -> list:
-    written = []
-    directory = registry_dir(book)
-    directory.mkdir(parents=True, exist_ok=True)
-    for name, headers in _FILES.items():
-        path = directory / name
-        # No timestamp: a diff of content/specs/ is a diff of the book.
-        path.write_text(
-            f"# {name.removesuffix('.md')}\n\n{_BANNER}\n\n"
-            f"{_coverage(built)}\n\n{_table(headers, _rows(name, built))}",
-            encoding="utf-8",
-        )
-        written.append(path)
-    return written
-
-
-def _cmd_build(args) -> int:
-    built = build(args.book)
-    for path in _write(args.book, built):
-        print(f"Wrote {path}.")
-    print(f"  {_coverage(built)}")
-    code = 0
-    if args.index:
-        code = _index_cli.write_index(args.book, built, Path(args.index))
-    if args.glossary or args.notation:
-        code = max(code, _write_pages(built, args))
-    return code
-
-
-def _write_pages(built: dict, args) -> int:
-    """The Glossary and List of Symbols, or a refusal that writes neither.
-
-    A *build* refusing, not a check blocking (`registry check` exits 0):
-    a page would silently drop terms or print a symbol as code (SOUL.md,
-    "Atomic, or not at all").
-    """
-    problems = _terms.problem_findings(built) + _symbols.blocking(built)
-    if problems:
-        for kind, message in problems:
-            print(f"  [{kind}] {message}", file=sys.stderr)
-        print(
-            f"\n  {len(problems)} glossary bullet(s) or symbol row(s) cannot be printed; "
-            "no page written.",
-            file=sys.stderr,
-        )
-        return 1
-    try:
-        pages = _pages.render(built, markdown_to_latex)
-    except MissingBinary as exc:
-        print(f"[missing-binary] {exc}", file=sys.stderr)
-        return 1
-    except (ConversionError, OSError, subprocess.CalledProcessError) as exc:
-        print(f"[conversion] pandoc could not convert the glossary: {exc}", file=sys.stderr)
-        return 1
-    for target, text, what in zip((args.glossary, args.notation), pages, ("glossary", "symbol")):
-        if target is None:
-            continue
-        if text is None:
-            print(f"  No {what} entries in the accepted units; {target} not written.")
-            continue
-        _pages.write(Path(target), text)
-        print(f"Wrote {target}.")
-    return 0
-
-
-def _cmd_check(args) -> int:
-    """Reports and exits 0, whatever it finds.
-
-    Deliberate: a machine's reading of prose "reports and never blocks"
-    (docs/ARCHITECTURE.md, Layer 4). #138's "blocking" means the assembly
-    step (#139) must run and surface it; the human sign-off decides
-    (docs/WRITE-A-BOOK.md).
-    """
-    built = build(args.book)
-    print("Consistency check -- evidence for a judgement, not a verdict.")
-    print(f"  {_coverage(built)}")
-    found = findings(built)
-    if not found:
-        print("  no findings.")
-        return 0
-    for kind, message in found:
-        print(f"  [{kind}] {message}")
-    print(f"\n  {len(found)} finding(s). Nothing here blocks anything.")
-    return 0
-
-
-def _cmd_excerpt(args) -> int:
-    slice_ = excerpt(args.book, args.unit)
-    print(f"# What the rest of {args.book} already settled")
-    print("\n## Terminology already defined elsewhere\n")
-    for row in slice_["terms"]:
-        print(f"- **{row['term']}** (in {row['unit']}) -- {row['definition']}")
-    if not slice_["terms"]:
-        print("- nothing yet.")
-    print("\n## Symbols already settled elsewhere\n")
-    for row in slice_["symbols"]:
-        print(f"- `{row['symbol']}` (in {row['unit']}) -- {meaning_cell(row)}")
-    if not slice_["symbols"]:
-        print("- nothing yet.")
-    print("\n## Ids this unit may point at\n")
-    print("\n".join(f"- {anchor}" for anchor in slice_["anchors"]))
-    return 0
-
-
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} registry",
         description="Terminology, claims and cross-references over a book's "
@@ -203,7 +105,6 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="Also write the index's term table (index-terms.json) to PATH",
     )
-    p_build.set_defaults(func=_cmd_build)
 
     p_index = sub.add_parser(
         "index", help="Turn a typeset book's .idx into its index, and report on it"
@@ -212,22 +113,18 @@ def main(argv: list[str] | None = None) -> int:
     p_index.add_argument(
         "--idx", required=True, metavar="PATH", help="The book's .idx, after its second pass"
     )
-    p_index.set_defaults(func=_index_cli.cmd_index)
 
     p_check = sub.add_parser("check", help="What the registries disagree on (always exits 0)")
     p_check.add_argument("book", help=_BOOK_HELP)
-    p_check.set_defaults(func=_cmd_check)
 
     p_excerpt = sub.add_parser(
         "excerpt", help="What one unit's generation should be told about the rest"
     )
     p_excerpt.add_argument("book", help=_BOOK_HELP)
     p_excerpt.add_argument("unit", help="The section's `{#id}` from the outline")
-    p_excerpt.set_defaults(func=_cmd_excerpt)
+    return parser
 
-    args = parser.parse_args(argv)
-    try:
-        return args.func(args)
-    except (UnitError, spec.SpecError) as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return run(f"draft registry {args.command}", MODES[args.command], args)

@@ -3,10 +3,12 @@ import subprocess
 
 import pytest
 
-from chitragupta.core.draft import registry, render_output, spec
+from chitragupta.cli.draft import registry as registry_cli
+from chitragupta.core.draft import render_output, spec
 from tests.conftest import lualatex_book, pandoc_available
 
-from tests.core.draft.test_registry import BOOK_SPEC, accept  # noqa: F401
+from tests.conftest import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
+from tests.conftest import accept_unit as accept
 
 pytestmark = [
     pytest.mark.slow,
@@ -60,14 +62,14 @@ def build(book, capsys):
         target = render_output._output_dir(draft)
         terms = target / "index-terms.json"
         if rendered is None:
-            assert registry.main(["build", str(book), "--index", str(terms)]) == 0
+            assert registry_cli.main(["build", str(book), "--index", str(terms)]) == 0
             rendered = target
         render_output.render(draft, "tex", fragment=True, index_terms=terms)
     (rendered / "book.tex").write_text(BOOK, encoding="utf-8")
     lualatex_book(rendered)
     lualatex_book(rendered)
     capsys.readouterr()
-    assert registry.main(["index", str(book), "--idx", str(rendered / "book.idx")]) == 0
+    assert registry_cli.main(["index", str(book), "--idx", str(rendered / "book.idx")]) == 0
     assert "index: " in capsys.readouterr().out
     lualatex_book(rendered)
     return rendered

@@ -1,0 +1,126 @@
+"""`registry build`, `check` and `excerpt`: each builds its payload here;
+`cli/draft/registry.py` prints it."""
+
+import subprocess
+from pathlib import Path
+from typing import TypedDict
+
+from chitragupta.core import events
+from chitragupta.core.draft.registry import _markdown, _pages, _symbols, _terms
+from chitragupta.core.draft.registry import RegistryProblems, build, excerpt, findings
+from chitragupta.core.draft.registry._index_command import IndexTerms, write_index
+from chitragupta.core.draft.render_output._errors import ConversionError
+from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
+
+# Each leaves as soon as its files are on disk, so a later write that
+# fails still has the lines before it printed.
+WRITTEN = "registries_written"
+INDEX_TERMS = "registry_index_terms"
+PAGE = "registry_page"
+
+
+class PageEntry(TypedDict):
+    target: str
+    what: str
+    written: bool
+
+
+class RegistryBuildPayload(TypedDict):
+    written: list[str]
+    accepted: list[str]
+    skipped: list[str]
+    index: IndexTerms | None
+    pages: list[PageEntry]
+
+
+class RegistryCheckPayload(TypedDict):
+    accepted: list[str]
+    skipped: list[str]
+    findings: list[list[str]]
+
+
+class RegistryExcerptPayload(TypedDict):
+    book: str
+    terms: list[dict]
+    symbols: list[dict]
+    anchors: list[str]
+
+
+def _write_pages(built: dict, glossary: str | None, notation: str | None) -> list[PageEntry]:
+    """The Glossary and List of Symbols, or a refusal that writes neither.
+
+    A *build* refusing, not a check blocking (`registry check` exits 0):
+    a page would silently drop terms or print a symbol as code (SOUL.md,
+    "Atomic, or not at all").
+    """
+    problems = _terms.problem_findings(built) + _symbols.blocking(built)
+    if problems:
+        raise RegistryProblems(
+            problems,
+            f"{len(problems)} glossary bullet(s) or symbol row(s) cannot be printed; "
+            "no page written.",
+        )
+    try:
+        pages = _pages.render(built, markdown_to_latex)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ConversionError(str(exc)) from exc
+    entries = []
+    for target, text, what in zip((glossary, notation), pages, ("glossary", "symbol")):
+        if target is None:
+            continue
+        if text is not None:
+            _pages.write(Path(target), text)
+        entry = PageEntry(target=target, what=what, written=text is not None)
+        events.emit({"kind": PAGE, "page": entry})
+        entries.append(entry)
+    return entries
+
+
+def build_registry_build(
+    book: str,
+    *,
+    glossary: str | None = None,
+    notation: str | None = None,
+    index: str | None = None,
+) -> RegistryBuildPayload:
+    built = build(book)
+    written = [str(path) for path in _markdown.write(book, built)]
+    payload = RegistryBuildPayload(
+        written=written,
+        accepted=built["accepted"],
+        skipped=built["skipped"],
+        index=None,
+        pages=[],
+    )
+    events.emit({"kind": WRITTEN, "written": written, **_coverage_of(built)})
+    if index:
+        payload["index"] = write_index(book, built, Path(index))
+        events.emit({"kind": INDEX_TERMS, "index": payload["index"]})
+    if glossary or notation:
+        payload["pages"] = _write_pages(built, glossary, notation)
+    return payload
+
+
+def registry_build_verdict(payload: RegistryBuildPayload) -> int:
+    """`--index` refusing its table still lets the pages be written."""
+    return 1 if payload["index"] and payload["index"]["problems"] else 0
+
+
+def _coverage_of(built: dict) -> dict:
+    return {"accepted": built["accepted"], "skipped": built["skipped"]}
+
+
+def build_registry_check(book: str) -> RegistryCheckPayload:
+    """Reports, whatever it finds: a machine's reading of prose "reports and
+    never blocks" (docs/ARCHITECTURE.md, Layer 4); the human sign-off
+    decides (docs/WRITE-A-BOOK.md)."""
+    built = build(book)
+    found = [[kind, message] for kind, message in findings(built)]
+    return RegistryCheckPayload(**_coverage_of(built), findings=found)
+
+
+def build_registry_excerpt(book: str, unit: str) -> RegistryExcerptPayload:
+    slice_ = excerpt(book, unit)
+    return RegistryExcerptPayload(
+        book=book, terms=slice_["terms"], symbols=slice_["symbols"], anchors=slice_["anchors"]
+    )

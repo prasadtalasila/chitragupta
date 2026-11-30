@@ -9,15 +9,16 @@ so re-running is a no-op. An unsigned outline is refused: unsettled
 names must not look decided.
 """
 
-import sys
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._create import init as _init_dossier
 from chitragupta.core.draft.dossier._outline import parse as _parse_outline
 from chitragupta.core.draft.spec import digest, recorded_digest
 from chitragupta.core.draft.spec._align import chapter_draft, chapters, normalise, section_described
-from chitragupta.core.draft.spec._read import read_spec, report_problems
+from chitragupta.core.draft.spec._read import read_parsed
+from chitragupta.core.refusals import Conflict
 
 
 def _existing_headings(path: Path) -> set[str]:
@@ -80,35 +81,16 @@ def seed(book: Path, parsed: dict, genre: str, write: bool = True) -> list[dict]
     ]
 
 
-def _cmd_seed(args) -> int:
-    text, parsed = read_spec(args.book)
-    if parsed["problems"]:
-        return report_problems(parsed, args.book)
-    if recorded_digest(args.book) != digest(text):
-        print(
-            f"[error] {args.book}'s outline is not signed off, so there is nothing to "
-            f"seed from. `python -m chitragupta.draft spec sign {args.book}`.",
-            file=sys.stderr,
+class SpecSeedPayload(TypedDict):
+    dry_run: bool
+    chapters: list[dict]
+
+
+def build_spec_seed(book: str, *, genre: str, dry_run: bool = False) -> SpecSeedPayload:
+    text, parsed = read_parsed(book)
+    if recorded_digest(book) != digest(text):
+        raise Conflict(
+            f"{book}'s outline is not signed off, so there is nothing to "
+            f"seed from. `python -m chitragupta.draft spec sign {book}`."
         )
-        return 1
-    for report in seed(args.book, parsed, args.genre, write=not args.dry_run):
-        print(f"  {report['id']:<24} {report['title']}")
-        if not report["added"]:
-            print("    unchanged: every declared section is already named.")
-            continue
-        verb = "would add" if args.dry_run else "added"
-        for title in report["added"]:
-            print(f"    {verb}: {title}")
-    return 0
-
-
-def add_parser(sub, book_help: str) -> None:
-    parser = sub.add_parser(
-        "seed", help="Write each chapter's declared sections into its dossier outline"
-    )
-    parser.add_argument("book", help=book_help)
-    parser.add_argument("--genre", required=True, help="The genre for any dossier this creates")
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Say what it would write, and write nothing"
-    )
-    parser.set_defaults(func=_cmd_seed)
+    return SpecSeedPayload(dry_run=dry_run, chapters=seed(book, parsed, genre, write=not dry_run))

@@ -13,14 +13,14 @@ whether a misalignment withholds acceptance is `unit accept`'s question.
 """
 
 import difflib
-import json
 import re
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier._sections import sections as _draft_sections
 from chitragupta.core.draft.spec import GENERATED, SpecError, spec_path
-from chitragupta.core.draft.spec._read import read_spec, report_problems
+from chitragupta.core.draft.spec._read import read_parsed
 
 # A leading `3.1` is numbering, not structure: genre skills number
 # headings and the outline does not.
@@ -166,42 +166,27 @@ def align(book: Path, parsed: dict) -> dict:
     return {"chapters": reports, "findings": sum(report["findings"] for report in reports)}
 
 
-def _print_chapter(report: dict) -> None:
-    print(f"  {report['id']:<24} {report['title']}")
-    if not report["section_described"]:
-        print("    described at chapter level; nothing to align.")
-        return
-    if not report.get("written"):
-        print(f"    not written yet: {report['draft']}")
-        return
-    for title in report["not_authored"]:
-        print(f"    not authored: {title}")
-    for title in report["not_declared"]:
-        print(f"    not declared: {title}")
-    for declared, authored in report["renamed"]:
-        print(f"    renamed: {declared} -> {authored}")
-    if report["out_of_order"]:
-        print("    out of order: the sections are all here, in a different sequence.")
-    if not report["findings"]:
-        print("    aligned.")
+class SpecAlignPayload(TypedDict):
+    chapters: list[dict]
+    findings: int
+    spec: str
+    title: str
 
 
-def _cmd_align(args) -> int:
-    _, parsed = read_spec(args.book)
-    if parsed["problems"]:
-        return report_problems(parsed, args.book)
-    report = align(args.book, parsed)
-    if args.json:
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return 1 if report["findings"] else 0
-    print(f"{spec_path(args.book)}: {parsed['title']}")
-    for chapter in report["chapters"]:
-        _print_chapter(chapter)
-    return 1 if report["findings"] else 0
+# The text's header; `--json` prints the report alone.
+NOT_YET_PRINTED = ("spec", "title")
 
 
-def add_parser(sub, book_help: str) -> None:
-    parser = sub.add_parser("align", help="Whether each authored chapter still matches the outline")
-    parser.add_argument("book", help=book_help)
-    parser.add_argument("--json", action="store_true", help="Machine-readable, for a skill to read")
-    parser.set_defaults(func=_cmd_align)
+def build_spec_align(book: str) -> SpecAlignPayload:
+    _, parsed = read_parsed(book)
+    report = align(book, parsed)
+    return SpecAlignPayload(
+        chapters=report["chapters"],
+        findings=report["findings"],
+        spec=str(spec_path(book)),
+        title=parsed["title"],
+    )
+
+
+def spec_align_verdict(payload: SpecAlignPayload) -> int:
+    return 1 if payload["findings"] else 0

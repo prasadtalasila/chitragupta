@@ -54,9 +54,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/render_output/_tex_preview.py",
             "chitragupta/core/draft/render_output/_tikz_libraries.py",
             "chitragupta/core/draft/render_output/_unicode.py",
-            "chitragupta/core/draft/spec/_align.py",
-            "chitragupta/core/draft/spec/_read.py",
-            "chitragupta/core/draft/spec/_seed.py",
         }
     ),
     "core imports argparse": frozenset(
@@ -71,10 +68,7 @@ ALLOWLIST = {
             "chitragupta/core/doctor.py",
             "chitragupta/core/init.py",
             "chitragupta/core/install.py",
-            "chitragupta/core/draft/registry/__init__.py",
             "chitragupta/core/draft/render_output/__init__.py",
-            "chitragupta/core/draft/spec/__init__.py",
-            "chitragupta/core/draft/unit/__init__.py",
         }
     ),
     "core writes to a standard stream": frozenset(
@@ -86,10 +80,7 @@ ALLOWLIST = {
     "tests/core imports cli": frozenset(
         {
             "tests/core/draft/test_draft_diff_slow.py",
-            "tests/core/draft/test_registry.py",
             "tests/core/draft/test_render_output_index_terms.py",
-            "tests/core/draft/test_spec.py",
-            "tests/core/draft/test_unit.py",
             "tests/core/figure/test_figure_check.py",
             "tests/core/figure/test_figure_look.py",
             "tests/core/figure/test_figure_look_draft.py",

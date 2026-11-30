@@ -22,6 +22,10 @@ def test_the_table_holds_a_row_for_each_split_command_with_a_verdict():
         "draft dossier prune": "chitragupta.core.draft.dossier._prune:dossier_prune_verdict",
         "draft dossier status": "chitragupta.core.draft.dossier._status:dossier_status_verdict",
         "draft gate": "chitragupta.core.draft.citation_gate:gate_verdict",
+        "draft registry build": "chitragupta.core.draft.registry._commands:registry_build_verdict",
+        "draft spec align": "chitragupta.core.draft.spec._align:spec_align_verdict",
+        "draft spec status": "chitragupta.core.draft.spec._commands:spec_status_verdict",
+        "draft unit status": "chitragupta.core.draft.unit._commands:unit_status_verdict",
         "enrich": "chitragupta.core.corpus.enrich.run:enrich_verdict",
     }
 

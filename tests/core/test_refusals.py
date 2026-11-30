@@ -50,6 +50,8 @@ CODES = {
     "chitragupta.core.corpus.enrich._scope.ScopeRefused": (3, 422),
     "chitragupta.core.evidence_appendix.PandocFailed": (1, 422),
     "chitragupta.core.draft.retrieve.YPrevRefused": (1, 400),
+    "chitragupta.core.draft.spec._read.SpecProblems": (1, 409),
+    "chitragupta.core.draft.registry.RegistryProblems": (1, 409),
 }
 
 BASES = {

@@ -1,7 +1,9 @@
 import json
 
 
-from chitragupta.core.draft import spec, unit
+from chitragupta.cli.draft import spec as spec_cli
+from chitragupta.cli.draft import unit as unit_cli
+from chitragupta.core.draft import unit
 
 SPEC = """# Composable Digital Twins
 
@@ -48,11 +50,11 @@ def write(book, name, text):
 
 
 def accept(book, unit_id):
-    return unit.main(["accept", str(book), unit_id, "--source", "smith_example_2024"])
+    return unit_cli.main(["accept", str(book), unit_id, "--source", "smith_example_2024"])
 
 
 def test_accept_refuses_a_chapter_whose_headings_drifted(book, example_ledger, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER.replace("## The data half", "## Something else entirely"))
     capsys.readouterr()
     assert accept(book, "ch-what") == 1
@@ -61,7 +63,7 @@ def test_accept_refuses_a_chapter_whose_headings_drifted(book, example_ledger, c
 
 
 def test_accept_takes_a_chapter_that_aligns(book, example_ledger, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     capsys.readouterr()
     assert accept(book, "ch-what") == 0
@@ -69,14 +71,14 @@ def test_accept_takes_a_chapter_that_aligns(book, example_ledger, capsys):
 
 
 def test_another_chapter_being_unwritten_does_not_block_this_one(book, example_ledger, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     capsys.readouterr()
     assert accept(book, "ch-what") == 0
 
 
 def test_reordered_sections_are_named_in_the_refusal(book, example_ledger, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(
         book,
         "ch-what",
@@ -89,20 +91,20 @@ def test_reordered_sections_are_named_in_the_refusal(book, example_ledger, capsy
 
 
 def test_status_names_what_the_dossier_says_about_the_same_prose(book, example_ledger, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     accept(book, "ch-what")
     capsys.readouterr()
-    unit.main(["status", str(book)])
+    unit_cli.main(["status", str(book)])
     assert "dossier: no dossier" in capsys.readouterr().out
 
 
 def test_status_as_json_carries_the_same_answer(book, example_ledger, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     accept(book, "ch-what")
     capsys.readouterr()
-    unit.main(["status", str(book), "--json"])
+    unit_cli.main(["status", str(book), "--json"])
     payload = json.loads(capsys.readouterr().out)
     entry = [u for u in payload["units"] if u["id"] == "ch-what"][0]
     assert entry["state"] == "accepted"
@@ -112,47 +114,47 @@ def test_status_as_json_carries_the_same_answer(book, example_ledger, capsys):
 def test_status_says_when_a_stamped_fingerprint_agrees(book, example_ledger, capsys):
     from chitragupta.core.draft.dossier import _create, _draft_fingerprint
 
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     _create.init(book / "ch-what.md", "textbook-chapter")
     _draft_fingerprint.stamp(book / "ch-what.md")
     capsys.readouterr()
-    unit.main(["status", str(book)])
+    unit_cli.main(["status", str(book)])
     assert "dossier: agrees" in capsys.readouterr().out
 
 
 def test_status_says_when_a_stamped_fingerprint_disagrees(book, example_ledger, capsys):
     from chitragupta.core.draft.dossier import _create, _draft_fingerprint
 
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     _create.init(book / "ch-what.md", "textbook-chapter")
     _draft_fingerprint.stamp(book / "ch-what.md")
     write(book, "ch-what", CHAPTER.replace("More prose.", "Rewritten prose."))
     capsys.readouterr()
-    unit.main(["status", str(book)])
+    unit_cli.main(["status", str(book)])
     assert "dossier: disagrees" in capsys.readouterr().out
 
 
 def test_status_says_when_a_dossier_exists_but_nobody_stamped(book, example_ledger, capsys):
     from chitragupta.core.draft.dossier import _create
 
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     _create.init(book / "ch-what.md", "textbook-chapter")
     capsys.readouterr()
-    unit.main(["status", str(book)])
+    unit_cli.main(["status", str(book)])
     assert "dossier: not stamped" in capsys.readouterr().out
 
 
 def test_status_says_when_a_stamped_draft_has_since_been_deleted(book, example_ledger, capsys):
     from chitragupta.core.draft.dossier import _create, _draft_fingerprint
 
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     write(book, "ch-what", CHAPTER)
     _create.init(book / "ch-what.md", "textbook-chapter")
     _draft_fingerprint.stamp(book / "ch-what.md")
     (book / "ch-what.md").unlink()
     capsys.readouterr()
-    unit.main(["status", str(book)])
+    unit_cli.main(["status", str(book)])
     assert "dossier: stamped, no draft" in capsys.readouterr().out

@@ -1,11 +1,16 @@
+import dataclasses
 import json
 
 import pytest
 
+from chitragupta.cli.draft import registry as registry_cli
 from chitragupta.core.draft import registry, spec
 from chitragupta.core.draft.registry._index_terms import term_id
+from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli.draft.test_retrieve import merged
 
-from tests.core.draft.test_registry import BOOK_SPEC, accept  # noqa: F401
+from tests.conftest import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
+from tests.conftest import accept_unit as accept
 
 
 @pytest.fixture
@@ -15,7 +20,7 @@ def book(signed_book):
 
 def build_index(book, tmp_path):
     target = tmp_path / "rendered" / "index-terms.json"
-    return registry.main(["build", str(book), "--index", str(target)]), target
+    return registry_cli.main(["build", str(book), "--index", str(target)]), target
 
 
 def test_build_writes_the_term_table(book, tmp_path, capsys):
@@ -76,7 +81,8 @@ def typeset(book, tmp_path, monkeypatch):
     from chitragupta.core.draft.registry import _index_finish
 
     monkeypatch.setattr(
-        "chitragupta.cli.draft._registry_index.markdown_to_latex", lambda texts: list(texts)
+        "chitragupta.core.draft.registry._index_command.markdown_to_latex",
+        lambda texts: list(texts),
     )
     monkeypatch.setattr(_index_finish.programs, "resolve_program", lambda name: f"/bin/{name}")
     monkeypatch.setattr(_index_finish.subprocess, "run", FakeUpmendex())
@@ -102,7 +108,7 @@ def typeset(book, tmp_path, monkeypatch):
 
 def test_index_writes_the_ind_and_the_report(typeset, capsys):
     book, idx = typeset
-    assert registry.main(["index", str(book), "--idx", str(idx)]) == 0
+    assert registry_cli.main(["index", str(book), "--idx", str(idx)]) == 0
     assert "digital twin@digital twin|hyperpage" in (idx.parent / "book-index.idx").read_text(
         encoding="utf-8"
     )
@@ -114,7 +120,7 @@ def test_index_writes_the_ind_and_the_report(typeset, capsys):
 def test_index_refuses_a_stale_build_and_writes_no_report(typeset, capsys):
     book, idx = typeset
     (idx.parent / "ch-model.index.json").unlink()
-    assert registry.main(["index", str(book), "--idx", str(idx)]) == 1
+    assert registry_cli.main(["index", str(book), "--idx", str(idx)]) == 1
     assert "re-render it with --index-terms" in capsys.readouterr().err
     assert not (registry.registry_dir(book) / "index.md").exists()
 
@@ -125,9 +131,9 @@ def test_index_without_pandoc_is_a_missing_binary(typeset, monkeypatch, capsys):
     def missing(texts):
         raise MissingBinary("pandoc not found")
 
-    monkeypatch.setattr("chitragupta.cli.draft._registry_index.markdown_to_latex", missing)
+    monkeypatch.setattr("chitragupta.core.draft.registry._index_command.markdown_to_latex", missing)
     book, idx = typeset
-    assert registry.main(["index", str(book), "--idx", str(idx)]) == 1
+    assert registry_cli.main(["index", str(book), "--idx", str(idx)]) == 1
     assert "[missing-binary] pandoc not found" in capsys.readouterr().err
 
 
@@ -137,14 +143,32 @@ def test_index_with_a_failing_conversion_says_so(typeset, monkeypatch, capsys):
     def failing(texts):
         raise ConversionError("lost a text")
 
-    monkeypatch.setattr("chitragupta.cli.draft._registry_index.markdown_to_latex", failing)
+    monkeypatch.setattr("chitragupta.core.draft.registry._index_command.markdown_to_latex", failing)
     book, idx = typeset
-    assert registry.main(["index", str(book), "--idx", str(idx)]) == 1
+    assert registry_cli.main(["index", str(book), "--idx", str(idx)]) == 1
     assert "[conversion] pandoc could not convert the index: lost a text" in capsys.readouterr().err
 
 
 def test_index_warns_about_an_index_toml_edited_since_the_build(typeset, capsys):
     book, idx = typeset
     (spec.spec_dir(book) / "index.toml").write_text("[variant]\n", encoding="utf-8")
-    assert registry.main(["index", str(book), "--idx", str(idx)]) == 0
+    assert registry_cli.main(["index", str(book), "--idx", str(idx)]) == 0
     assert "[index] warning: `index.toml` has no table `[variant]`." in capsys.readouterr().err
+
+
+def test_index_prints_the_warnings_then_the_rendered_payload(typeset, tmp_path, monkeypatch):
+    book, idx = typeset
+    (spec.spec_dir(book) / "index.toml").write_text("[variant]\n", encoding="utf-8")
+    mode, built = registry_cli.MODES["index"], []
+    capture = dataclasses.replace(
+        mode, build=lambda args: built.append(mode.build(args)) or built[-1]
+    )
+    monkeypatch.setitem(registry_cli.MODES, "index", capture)
+    stream = merged(monkeypatch)
+    assert registry_cli.main(["index", str(book), "--idx", str(idx)]) == 0
+    (payload,) = built
+    text = stream.getvalue()
+    assert text.startswith("  [index] warning: ")
+    assert text.endswith(registry_cli.RENDERS["index"](payload))
+    assert payload["report"] == str(registry.registry_dir(book) / "index.md")
+    assert_renders_from_its_payload(registry_cli.RENDERS["index"], payload, tmp_path, monkeypatch)

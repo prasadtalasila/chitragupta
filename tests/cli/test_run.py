@@ -113,6 +113,19 @@ def test_run_renders_the_builders_events_while_it_works(capsys):
     assert capsys.readouterr() == ('working\nn=0\n{\n  "n": 0\n}\n', "working\n")
 
 
+def test_run_prints_its_own_event_kinds_as_they_arrive_and_the_rest_as_notices(capsys):
+    def build():
+        events.emit({"kind": "step", "n": 1})
+        events.emit(_notice("a note", "note"))
+        return {"n": 2}
+
+    def step(event):
+        print(f"step {event['n']}")
+
+    assert _run.run("x run", build, _render, progress={"step": step}) == 0
+    assert capsys.readouterr() == ("step 1\nn=2\n", "a note\n")
+
+
 def test_run_prints_a_refusal_and_nothing_on_stdout(capsys):
     def build():
         raise UsageRefused("flags do not combine")

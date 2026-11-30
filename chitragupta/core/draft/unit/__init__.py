@@ -12,7 +12,6 @@ adding a second; nothing here blocks a write (docs/WRITE-A-BOOK.md).
 
 import json
 from pathlib import Path
-from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core.draft import spec
@@ -248,13 +247,3 @@ def sections(book: Path) -> list[dict]:
     checks against.
     """
     return [entry for entry in outline(book) if entry["kind"] == "section"]
-
-
-# Lazy, as in `retrieval.py`: an eager import is circular once
-# `chitragupta.cli.draft` is imported first.
-def __getattr__(name: str) -> Any:
-    if name == "main":
-        from chitragupta.cli.draft.unit import main
-
-        return main
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

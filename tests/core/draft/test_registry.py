@@ -1,91 +1,17 @@
 import pytest
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft import dossier, registry, unit
+from chitragupta.core.draft import registry
+from tests.conftest import MODEL_GLOSSARY, MODEL_UNIT, REGISTRY_SPEC
+from tests.conftest import accept_unit as accept
 
 
-GOOD_SPEC = """# Composable Digital Twins
-
-## Part I: Foundations {#part-foundations}
-
-### The model half {#ch-model}
-
-Establish the model half.
-
-#### What a model is {#sec-model-what}
-
-The modelling half.
-
-#### What it leaves out {#sec-model-limits}
-
-The abstraction half.
-
-### The data half {#ch-data}
-
-Establish the data half.
-
-#### The link {#sec-data-link}
-
-The wiring half.
-
-#### Its failure modes {#sec-data-fail}
-
-The unreliable half.
-"""
-
-
-MODEL_UNIT = """A twin pairs a model with a link [@smith_example_2024].
-
-See [the data half](#ch-data) for the other half.
-"""
-
-
-BOOK_SPEC = GOOD_SPEC
+BOOK_SPEC = REGISTRY_SPEC
 
 
 @pytest.fixture
 def book(signed_book):
     return signed_book
-
-
-DECLARED = {
-    "ch-model": ("What a model is", "What it leaves out"),
-    "ch-data": ("The link", "Its failure modes"),
-}
-
-
-MODEL_GLOSSARY = "- **digital twin** -- a model paired with a live data link"
-
-
-def accept(book, unit_id, body, glossary=None, math=None, symbols=()):
-    headings = "".join(f"## {heading}\n\n" for heading in DECLARED.get(unit_id, ()))
-    path = book / f"{unit_id}.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"# {unit_id}\n\n{headings}{body}", encoding="utf-8")
-    if glossary is not None:
-        write_glossary(path, glossary)
-    if math is not None:
-        write_math(path, math, symbols)
-    assert unit.main(["accept", str(book), unit_id]) == 0
-    return path
-
-
-def write_math(path, mapped, symbols=()):
-    math = dossier.dossier_dir(path) / "math.md"
-    math.parent.mkdir(parents=True, exist_ok=True)
-    lines = ["| ASCII | LaTeX |", "| --- | --- |"]
-    lines += [f"| `{ascii_}` | `{latex}` |" for ascii_, latex in mapped.items()]
-    if symbols:
-        lines += ["", "## Symbols", "", "| Symbol | Meaning |", "| --- | --- |"]
-        lines += [f"| `{symbol}` | {meaning} |" for symbol, meaning in symbols]
-    math.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def write_glossary(path, bullets):
-    dossier.init(path, "textbook")
-    scope = dossier.dossier_dir(path) / "scope.md"
-    head, _, _ = scope.read_text(encoding="utf-8").partition("## Glossary")
-    scope.write_text(f"{head}## Glossary\n\n{bullets}\n", encoding="utf-8")
 
 
 def xref_findings(book):
@@ -278,107 +204,3 @@ def test_a_cross_reference_to_an_anchor_another_unit_defines_resolves(book):
     accept(book, "ch-model", "See \\cref{fig-one}.\n")
     accept(book, "ch-data", "The figure {#fig-one}\n")
     assert xref_findings(book) == []
-
-
-def test_build_writes_one_file_per_registry(book, capsys):
-    accept(book, "ch-model", MODEL_UNIT, glossary=MODEL_GLOSSARY)
-    capsys.readouterr()
-    assert registry.main(["build", str(book)]) == 0
-    written = registry.registry_dir(book)
-    assert (written / "terms.md").is_file()
-    assert (written / "claims.md").is_file()
-    assert (written / "xrefs.md").is_file()
-    assert "digital twin" in (written / "terms.md").read_text(encoding="utf-8")
-    assert "1 of 2" in capsys.readouterr().out
-
-
-def test_building_twice_over_unchanged_units_writes_the_same_bytes(book):
-    accept(book, "ch-model", MODEL_UNIT, glossary=MODEL_GLOSSARY)
-    registry.main(["build", str(book)])
-    first = (registry.registry_dir(book) / "terms.md").read_text(encoding="utf-8")
-    registry.main(["build", str(book)])
-    assert (registry.registry_dir(book) / "terms.md").read_text(encoding="utf-8") == first
-
-
-def test_check_reports_findings_and_still_exits_zero(book, capsys):
-    accept(book, "ch-model", "See [nothing](#sec-nowhere).\n")
-    capsys.readouterr()
-    assert registry.main(["check", str(book)]) == 0
-    out = capsys.readouterr().out
-    assert "sec-nowhere" in out
-    assert "not a verdict" in out
-
-
-def test_check_says_how_many_units_it_could_not_see(book, capsys):
-    accept(book, "ch-model", MODEL_UNIT)
-    (book / "ch-data.md").write_text("Unaccepted.\n", encoding="utf-8")
-    capsys.readouterr()
-    registry.main(["check", str(book)])
-    assert "ch-data" in capsys.readouterr().out
-
-
-def test_check_on_a_clean_book_says_so(book, capsys):
-    accept(book, "ch-model", MODEL_UNIT, glossary=MODEL_GLOSSARY)
-    accept(book, "ch-data", "The other half.\n", glossary="- **link** -- the live data feed")
-    capsys.readouterr()
-    assert registry.main(["check", str(book)]) == 0
-    assert "no findings" in capsys.readouterr().out
-
-
-def test_an_excerpt_is_what_a_later_unit_should_be_given(book, capsys):
-    accept(book, "ch-model", MODEL_UNIT, glossary=MODEL_GLOSSARY)
-    capsys.readouterr()
-    assert registry.main(["excerpt", str(book), "ch-data"]) == 0
-    out = capsys.readouterr().out
-    assert "digital twin" in out
-    assert "ch-model" in out
-
-
-def test_an_excerpt_carries_the_other_units_symbols(book, capsys):
-    accept(
-        book,
-        "ch-model",
-        MODEL_UNIT,
-        glossary="- **Baseline** -- the present value",
-        math={"M_0": "M_0"},
-        symbols=[("M_0", "**Baseline**")],
-    )
-    capsys.readouterr()
-    registry.main(["excerpt", str(book), "ch-data"])
-    out = capsys.readouterr().out
-    assert "- **Baseline** (in ch-model) -- the present value" in out
-    assert "- `M_0` (in ch-model) -- **Baseline**" in out
-
-
-def test_an_excerpt_leaves_out_the_units_own_definitions(book, capsys):
-    accept(book, "ch-model", MODEL_UNIT, glossary=MODEL_GLOSSARY)
-    capsys.readouterr()
-    registry.main(["excerpt", str(book), "ch-model"])
-    assert "digital twin" not in capsys.readouterr().out
-
-
-def test_an_excerpt_carries_an_in_prose_label_no_xref_has_reached_yet(book, capsys):
-    accept(book, "ch-model", "A figure of the model {#fig-model}\n")
-    capsys.readouterr()
-    assert registry.main(["excerpt", str(book), "ch-data"]) == 0
-    assert "fig-model" in capsys.readouterr().out
-
-
-def test_a_book_with_no_outline_is_refused_by_name(isolated_config, capsys):
-    assert registry.main(["build", str(isolated_config.DRAFTS_DIR / "unplanned")]) == 1
-    assert "spec init" in capsys.readouterr().err
-
-
-def test_the_verb_is_reachable_through_the_drafting_layers_front_door(book, capsys):
-    from chitragupta.cli import draft
-
-    accept(book, "ch-model", MODEL_UNIT)
-    capsys.readouterr()
-    assert draft.main(["registry", "check", str(book)]) == 0
-    assert "not a verdict" in capsys.readouterr().out
-
-
-def test_no_subcommand_is_a_malformed_invocation():
-    with pytest.raises(SystemExit) as exit_info:
-        registry.main([])
-    assert exit_info.value.code == 2
