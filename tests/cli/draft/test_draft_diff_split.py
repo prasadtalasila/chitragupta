@@ -5,7 +5,6 @@ import pytest
 from chitragupta.cli import draft
 from chitragupta.cli._run import printed
 from chitragupta.cli.draft import diff
-from chitragupta.core import events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.dossier import DossierError, _versions
@@ -16,6 +15,7 @@ from chitragupta.core.draft.render_output._errors import MissingBinary, OutsideC
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli.draft.test_retrieve import merged
+from tests.cli.draft.test_render import refusing
 from tests.conftest import (
     diff_draft,
     diff_review_dir,
@@ -26,30 +26,11 @@ from tests.conftest import (
 
 
 @pytest.fixture
-def redlined(monkeypatch):
-    monkeypatch.setattr(render_output, "render", fake_tex_render([]))
-
-    def redline(old, new, report, out_dir, stem):
-        events.note("[pandoc] a note")
-        return out_dir / f"{stem}.diff.pdf"
-
-    monkeypatch.setattr(_redline, "redline", redline)
-    return diff_review_dir() / "survey.diff.pdf"
-
-
-@pytest.fixture
 def unchanged(isolated_config, ledger_con):
     seed_diff_keys(ledger_con)
     path = diff_draft()
     _versions.take(path, trigger="mark-revision")
     return path
-
-
-def refusing(exc):
-    def refuse(*_args, **_kwargs):
-        raise exc
-
-    return refuse
 
 
 class TestRenderText:

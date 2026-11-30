@@ -1772,3 +1772,18 @@ def fake_tex_render(calls):
         return tex
 
     return render
+
+
+@pytest.fixture
+def redlined(monkeypatch):
+    from chitragupta.core.draft import render_output
+    from chitragupta.core.draft.draft_diff import _redline
+
+    monkeypatch.setattr(render_output, "render", fake_tex_render([]))
+
+    def redline(old, new, report, out_dir, stem):
+        events.note("[pandoc] a note")
+        return out_dir / f"{stem}.diff.pdf"
+
+    monkeypatch.setattr(_redline, "redline", redline)
+    return diff_review_dir() / "survey.diff.pdf"

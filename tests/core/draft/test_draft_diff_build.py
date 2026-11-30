@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from chitragupta.core import config, events
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.dossier import _versions
@@ -18,6 +18,7 @@ from chitragupta.core.draft.draft_diff._command import (
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
+from tests.core.draft.test_render import failing
 from tests.conftest import (
     DIFF_OLD,
     diff_draft,
@@ -30,25 +31,6 @@ from tests.conftest import (
 
 def filed(stem="survey"):
     return json.loads((diff_review_dir() / f"{stem}.diff.json").read_text(encoding="utf-8"))
-
-
-def failing(exc):
-    def fail(*_args, **_kwargs):
-        raise exc
-
-    return fail
-
-
-@pytest.fixture
-def redlined(monkeypatch):
-    monkeypatch.setattr(render_output, "render", fake_tex_render([]))
-
-    def redline(old, new, report, out_dir, stem):
-        events.note("[pandoc] a note")
-        return out_dir / f"{stem}.diff.pdf"
-
-    monkeypatch.setattr(_redline, "redline", redline)
-    return diff_review_dir() / "survey.diff.pdf"
 
 
 class TestBuildDiff:
