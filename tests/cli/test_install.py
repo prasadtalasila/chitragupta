@@ -1,10 +1,13 @@
+import os
+import sys
+
 import pytest
 
 import chitragupta.core.install as core_install
 from chitragupta.cli import install
 from chitragupta.core.refusals import Refusal
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import RecordedRun
+from tests.conftest import RecordedRun, run_python
 
 
 class TestRefusals:
@@ -174,6 +177,29 @@ class TestAboutToRun:
         expected = f"About to run (needs root): /usr/bin/bash {core_install.SCRIPT} os-deps\n"
         assert printed == [(expected, "")]
         assert capsys.readouterr() == ("", "")
+
+    @pytest.mark.skipif(
+        sys.platform == "win32", reason="the fake bash and apt-get are POSIX shell scripts"
+    )
+    @pytest.mark.parametrize("argv", [["chitragupta", "install"], ["chitragupta.install"]])
+    @pytest.mark.parametrize("returncode", [0, 3])
+    def test_a_piped_stdout_gets_the_line_first(self, tmp_path, argv, returncode):
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        for name in ("bash", "apt-get"):
+            (bin_dir / name).write_text(
+                f'#!/bin/sh\necho "fake {name}: $*"\nexit {returncode}\n', encoding="utf-8"
+            )
+            (bin_dir / name).chmod(0o755)
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONUNBUFFERED"}
+        env["PATH"] = str(bin_dir)
+        result = run_python("-m", *argv, "os-deps", cwd=tmp_path, env=env, encoding="utf-8")
+        bash = bin_dir / "bash"
+        assert result.stdout.splitlines() == [
+            f"About to run (needs root): {bash} {core_install.SCRIPT} os-deps",
+            f"fake bash: {core_install.SCRIPT} os-deps",
+        ]
+        assert result.returncode == returncode
 
     def test_gpu_torch_prints_nothing_of_its_own(self, monkeypatch, capsys):
         monkeypatch.setattr(core_install.programs, "resolve_program", lambda b: "/usr/bin/bash")
