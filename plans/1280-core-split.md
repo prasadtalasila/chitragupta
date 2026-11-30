@@ -3153,3 +3153,129 @@ Lessons for S9:
   the 94 dossier write invocations), `smoke/sample8b.py` (`SUB` and `SQL`
   steps, in-memory hostile archives), `smoke/files_cmp.py` (archives by
   member), `trace/` (`ENTRIES` narrowed to `main`) and `idmap.py`.
+
+### S10, spec, unit, registry (7.3.35)
+
+Landed in five commits: the split with its tests, the docs, the bump, a
+review pass (the shared runner) and this outcome. The
+builders are `build_spec_{init,show,sign,status}` in a new
+`core/draft/spec/_commands.py` (with the skeleton in `_template.py`),
+`build_spec_align` and `build_spec_seed` beside their logic,
+`build_unit_{contract,accept,status}` in `core/draft/unit/_commands.py`,
+`build_registry_{build,check,excerpt}` in
+`core/draft/registry/_commands.py` and `build_registry_index` in
+`_index_command.py`; the registries' Markdown moved to `_markdown.py`.
+`cli/draft/spec.py`, `unit.py` and `registry.py` hold the parsers, `main`,
+`BUILDS`, `RENDERS` and a `MODES` table; `_spec_lines.py` and
+`_registry_lines.py` the text; `_book_run.py` the `Mode` they share.
+`cli/draft/_registry_index.py` and the three lazy `main`s are gone. Spec
+status, spec align, unit status and registry build are in `VERDICTS`; the
+thirteen leaves are out of `NOT_YET_SPLIT`. Differences from the plan,
+each the smallest change that worked:
+
+- **Thirteen leaves, not fourteen modes.** The census walks six `spec`,
+  three `unit` and four `registry` leaves; the plan's count is one high.
+- **`report_problems` raises `SpecProblems(Conflict)`**, carrying the
+  problems list; its message is the `[spec]` lines and the count, printed
+  bare on stderr. `read_parsed` is `read_spec` plus that check, so the five
+  builders that refused a bad outline call one function.
+- **`registry build` has a verdict** (B3 did not list it): `--index`
+  refusing its table printed the problems and carried on to the pages, so
+  that case is a payload field (`index.problems`), exit 1, not a refusal.
+  The pages' blocking bullets and `registry index`'s problems are one
+  `RegistryProblems(Conflict)`; `OSError` and `CalledProcessError` from the
+  conversion become `ConversionError(str(exc))` at the builder's `except`,
+  printed after `[conversion] pandoc could not convert the glossary:` (or
+  `the index:`). `test_refusals` pins both new classes (1, 409).
+- **Refusal classes.** `spec init` on an existing outline and `spec seed`
+  on an unsigned one raise `Conflict`; `spec show --unit` with no such unit
+  `NotFound`; every `unit accept` refusal is the `UnitError` it printed
+  through (#1275's A1 calls those `refused`; the code stays 1). `NoLedger`
+  is caught by no mode: the draft dispatcher prints it after `[error]`, as
+  before. A refusal outside a mode's table escapes; a test pins it.
+- **What printed before a write leaves as a typed event, rendered in
+  `cli/`**: `spec init`'s `Wrote` line before the scaffold is copied,
+  `sign`'s two lines before the year is stamped, `unit accept`'s gate
+  result (the gate's own `gate_checked` event) before its refusal or its
+  record, and `registry build`'s registries, `--index` result and each
+  page as it is written; `registry index`'s `index.toml` warnings before
+  the report. `RENDERS` render the whole stdout from the payload, which
+  tests check against `main`'s.
+- **`cli/_run.run` and `notices()` gained `progress`**, a map from a
+  command's own event kinds to a printer; any other event still reaches
+  `render_event`. The book track's modes run through it (no new runner),
+  writing the tail as one stdout string: every tail is stdout only.
+- **Pre-rendered lines in a payload (F Q11)**: `spec init`'s
+  `scaffolded` and `sign`'s `stamped`, from `_scaffold`, which returns the
+  lines. `spec align`'s `spec` and `title` stay off `--json`.
+- **`--help` loads eight modules more** for `draft` and `figure` (nine new,
+  `_registry_index` gone); the third-party set is unchanged, and `spec`,
+  `unit` and `registry` print the same under `/usr/bin/python3 -S` with an
+  empty environment on eight cases.
+- **Tests: 134 IDs moved, none replaced.** Every test that drove these
+  commands' `main` moved to `tests/cli/draft/` with its class and name
+  (`test_spec_seed`, `test_unit_binds` and `test_registry_index_book`
+  whole). Setup that only signed or accepted calls the builder instead:
+  `signed_book`, `accept_unit` (was `test_registry.accept`), `sign_off`
+  and two fixtures. The helpers both halves use (`SPEC_OUTLINE`,
+  `SPEC_TWO_CHAPTERS`, `edit_one_chapter`, `write_spec`, `ALIGN_SPEC`,
+  `UNIT_SPEC`, `write_unit_draft`, `MATTER_OUTLINE`, `matter_book`,
+  `FRESH_OUTLINE`, `make_spec_book`, `fresh_book`, `REGISTRY_SPEC`,
+  `MODEL_UNIT`, `MODEL_GLOSSARY`, `accept_unit` and its two writers) are in
+  `tests/conftest.py`. New: 33 builder tests in
+  `tests/core/draft/test_book_builders.py`; 48 render-purity,
+  stdout-is-the-payload, `--json`, merged-stream and refusal tests in
+  `tests/cli/draft/test_book_split.py`; one index test and one runner test.
+
+Kept as before: no case of the thirteen was a traceback in any test or
+harness run, and none is now. No output changed.
+
+Proof, on 3a770b04e and 0d0cab701: 11,730 test IDs before and 11,813
+after; 134 removed, all moved to `tests/cli/` with their class and name,
+and 83 new. 11,721 passed and 9 skipped before, 11,804 and 9 after, 100%
+line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,316 and 11,399, 100% on both. The parser
+dump (149 paths) is byte-identical. The 1,226 invocations plus 108 new
+ones (the thirteen modes by both forms with no ledger: a book walked from
+`init` through `sign`, `seed`, `accept` and `registry build` with every
+flag, `--json`, a broken outline, an unknown unit, outside `content/`,
+usage errors) are byte-identical from one checkout path but for the
+version string (96) and four that differ only in traceback frames
+(`references` and `evidence` on a missing file, whose frames pass
+through `cli/_run.py`, whose line numbers moved), and from one install of
+each wheel but for the six `--version` forms and 24 such frame-only
+differences. C5, with `TARGETS` on the three cli `main`s: 447 base calls
+against 270 head calls; 200 keys identical, none differing; the 232 base
+keys are all setup `spec sign` and `unit accept` calls now made through
+the builders, and the 56 head keys come from new tests. On copies of the
+sample project (its `twin-basics` book), 102 commands by each form from a
+checkout and a wheel (before and after a sync; every mode and flag;
+accept refused and accepted, an unknown source; glossary, notation and
+index pages through a real pandoc, a refused `index.toml`, no pandoc on
+`PATH`; `registry index` refused; seed, re-seed and dry run; a spec edit
+and a draft edit; a new book from `init` to a stamped sign-off; a broken
+outline; outside `content/drafts/`; an unreadable and a stale ledger; 14
+of each 102 with stderr merged under `PYTHONUNBUFFERED=1`) left
+identical stdout, stderr and exit codes without sorting any stream, but
+for the sync's pages/s, which two base runs show too, and the same 48
+written files. The wheel gains eight files (1,245 to 1,253). Allowlists
+21, 9, 8, 12 become 18, 9, 5, 9; the standard-stream rule stays 2.
+`check_local.sh` is green and `uv lock --check` passes.
+
+Lessons for S11:
+
+- `cli/_run.run(..., progress={kind: printer})` prints a command's own
+  typed events as they arrive; use it rather than a hand-written sink.
+- Read each "R" in A1 against what the command does next: a failure the
+  command prints and then carries on from is a verdict, not a refusal
+  (`registry build --index`).
+- A test helper that called `main` only to set state up (sign, accept)
+  can call the builder and stay in `tests/core/`; C5 then shows its calls
+  as base-only keys, which is expected.
+- Editing `cli/_run.py` moves the line numbers in any traceback that
+  passes through it; the harnesses' frame-collapsing comparison covers it.
+- The harnesses are in the scratchpad's `s10/`: `cap.sh` (`helps.py` with
+  the 108 book-track invocations), `smoke/sample10.py` (the sample
+  project's `twin-basics` book, `FILE` for a glossary and an
+  `index.toml`), `trace/` (`TARGETS` on the three cli `main`s), `bare/`
+  and `idmap.py`.
