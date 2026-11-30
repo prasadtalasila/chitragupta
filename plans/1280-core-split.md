@@ -3545,3 +3545,112 @@ Lessons for S11 and S12:
   registry and diff on the sample project; `pdfcmp.py` compares written
   files with PDFs by text), `trace/` (`TARGETS` on render and the mains
   that reach its notes) and `idmap.py`.
+
+### S11, diff (7.3.38)
+
+Landed in four commits: the split with its tests, the bump, a test
+fix-up (the duplicate-helper scan) and this outcome. `build_diff` and
+`DiffPayload` (the filed `.diff.json` document plus `redline`) sit in a
+new `core/draft/draft_diff/_command.py` with `DiffRefused`;
+`cli/draft/diff.py` keeps the parser, `main`, two event printers and
+`render_text`. `draft diff` is out of `NOT_YET_SPLIT`. Differences from
+the plan, each the smallest change that worked:
+
+- **Both lines of output are events.** The report prints before the
+  redline work, so a failed redline leaves it on stdout above the
+  `[error]` line: the builder emits `diff_report` (the filed document)
+  once `.diff.md` and `.diff.json` are written, and `diff_redline` (the
+  PDF's path) once the redline is made. `main` prints both through
+  `cli/_run.run(..., progress=...)` with an empty tail, as `registry
+  build` does; `render_text` renders the whole text-mode stdout (the
+  Markdown, then the path) from the payload, which tests check against
+  `main`'s. The runner's own `--json` printing is not used, since the
+  document must print before the redline exists; the runner keeps
+  `as_json=False`, so notes behave as under the old dispatcher sink.
+- **`redline` is in the payload and on no stdout** (A2's field, for J).
+- **The Markdown is a function of the JSON document**:
+  `_report.markdown(document)`, with `to_markdown(report)` now
+  `markdown(to_json(report))`, so `render_text` reads the payload alone
+  and the filed `.diff.md` is unchanged; `_compare._LOGGED_KINDS` became
+  `LOGGED_KINDS` for it. The payload types are `TypedDict`s in
+  `_report.py`.
+- **Refusals.** `_Refused(ValueError)` became `DiffRefused(Refusal)`
+  (1, 422; `test_refusals` pins it), and the four failures of the
+  redline step that are not refusals (`UngatedDraft`,
+  `MathMappingError`, `RedlineFailed`, `CalledProcessError`) are raised
+  as it at the builder's `except`, carrying the text `[error]` printed.
+  `VersionError`, `DossierError`, `OutsideContentDir` and render's
+  `MissingBinary` stay themselves. `main` catches exactly those five and
+  prints them on stderr after `[error]` and a space; `NoLedger` is still the draft
+  dispatcher's to print, and a refusal diff does not raise escapes (a
+  test pins both). No verdict, so `VERDICTS` and its pin are unchanged.
+- **Tests: 5 IDs moved, none replaced.** `test_draft_diff_slow` moved
+  to `tests/cli/draft/` whole; `test_draft_diff_cli` was already there.
+  The helpers both halves use (`DIFF_OLD`, `DIFF_NEW`, `diff_draft`,
+  `diff_review_dir`, `seed_diff_keys`, `snapshotted_draft`,
+  `fake_tex_render`, the `redlined` fixture) are in `tests/conftest.py`;
+  `refusing` and `failing` are imported from render's tests. New: 15
+  builder tests in `tests/core/draft/test_draft_diff_build.py`; 18
+  render-purity, stdout-is-the-payload, `--json`, merged-stream and
+  refusal tests in `tests/cli/draft/test_draft_diff_split.py`.
+- **`--help` loads one module more** for `draft` and `figure`
+  (`draft_diff._command`); the third-party set is unchanged.
+
+Kept as before: no case of `diff` was a traceback in any test or
+harness run, and none is now. No output changed.
+
+Proof, on cfcdd7b0b and 15d4f67f2 (the CLI and sample harnesses ran on
+b75e6a739, whose `chitragupta/` is the head's): 11,906 test IDs before
+and 11,939 after; 5 removed, all moved to `tests/cli/` with their name,
+and 33 new. 11,897 passed and 9 skipped before, 11,930 and 9 after, the
+TeX tests included, 100% line and branch on both; for `-m "not slow"`
+with `coveragerc-windows.toml`, 11,492 and 11,525, 100% on both. The
+parser dump (149 paths) is byte-identical. The 1,429 invocations plus
+105 new ones (`diff` by both forms with no ledger: md, `--json` and
+pdf; `--against` by number, label, file and an unknown ref; an
+unchanged draft, a `.tex`, a redrawn figure, a hand-edited draft with a
+revision log; a math mapping error after the report; no snapshot, a
+cited draft with no ledger, a format mismatch, outside `content/drafts/`
+and a missing draft; usage errors; eight with no pandoc, TeX or
+latexdiff on `PATH` and 18 with stderr merged under
+`PYTHONUNBUFFERED=1`) are byte-identical from one checkout path but for
+the version string (96), and from one install of each wheel but for the
+six `--version` forms; two base runs agree everywhere. The 99 files they
+leave are identical, PDFs by their text, but for nine latexdiff and
+LuaLaTeX `.tex` and `.log` files, which two base runs show too (the
+files' dates, the fonts' memory count). C5, with `TARGETS` on diff's
+and the draft dispatcher's `main`: 55 base and 70 head calls, 55 keys
+identical, none differing, 15 head-only keys from new tests. On copies
+of the sample project, 56 commands by each form from a checkout and a
+wheel, three runs (before and after a sync; `diff` in each format on
+the survey, a chapter dropping a citation after `mark-revision`, the
+`.tex` chapter, the figured draft with a redrawn figure, the probe, a
+math mapping error; `--against` by number, label, file and a bad one;
+no pandoc or TeX on `PATH`; an unreadable and a stale ledger; usage
+errors; 10 merged) left identical stdout, stderr and exit codes without
+sorting any stream, and the same written files, the eight PDFs by their
+text, but for the same latexdiff dates and LuaLaTeX logs. The wheel
+gains one file (1,259 to 1,260). Allowlists 3, 3, 3, 6 become 3, 3, 3,
+5; the standard-stream rule stays 2. `check_local.sh` is green and `uv
+lock --check` passes.
+
+Lessons for J and S14:
+
+- **J and `diff --json`:** the document prints before the redline
+  exists, and a test holds stdout byte-equal to the filed
+  `.diff.json`. Printing `redline` means printing the document after
+  the redline work, which loses it on a failed redline and breaks that
+  equality unless the filed document gains the field too; J decides,
+  and the payload already carries the value.
+- **A command whose output leaves as events** passes `run` an empty
+  tail and keeps `render_text` as the whole text-mode stdout (`registry
+  build`, `diff`); S14's census of `render_text` signatures holds for
+  both, but a reader of `main` alone sees no `render_text` call.
+- `tests/test_duplicate_helper_scan.py` fails a helper copied between
+  test modules (`refusing`, `failing`, a fixture): import it or move it
+  to `tests/conftest.py` from the start.
+- The harnesses are in the scratchpad's `s11/`: `cap.sh` (`helps.py`
+  with the 105 diff invocations; it keeps `review/s11`), `filescmp.py`,
+  `smoke/sample11.py` (with a `SUB` step), `smoke/pdfcmp11.py` (written
+  files against two base runs, file sets included), `trace/` and
+  `idmap.py`.
