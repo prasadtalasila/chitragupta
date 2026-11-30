@@ -318,7 +318,7 @@ missing-member-max-choices=1
 mixin-class-rgx=.*[Mm]ixin
 
 # List of decorators that change the signature of a decorated function.
-signature-mutators=
+signature-mutators=chitragupta.core.results.command
 
 
 [LOGGING]
