@@ -2681,3 +2681,40 @@ Lessons for S7:
   hook, and only a hook test showed it.
 - References and evidence on a missing file are still tracebacks; a
   later slice can reuse this shape (`NotFound`, one line per path).
+
+### topics refusal (7.3.31)
+
+Landed in four commits: the fix with its tests, the docs, the bump and
+this outcome. `cli/corpus/topics.py`'s `main` now ends in
+`cli/_run.run(..., catch=(SeedTopicsError,))`, importing the runner
+after parsing as `corpus ledger` does, so `--help` loads nothing new.
+A `topic_seeds.json` that is not valid JSON prints the refusal's
+message, `<path> is not valid JSON: <reason>`, as one stderr line, with
+nothing on stdout, and exits **1**: `SeedTopicsError` keeps `Refusal`'s
+class default, which is the code the traceback already exited with and
+the code `docs/CLI.md` lists for topics' other failures, so no script
+reading the exit code sees a change. `docs/CLI.md` gains the case. Only
+`SeedTopicsError` is caught; a test pins that any other `Refusal` still
+escapes. `load_report` raises it only for a JSON decode error, so the
+shapes tested are a truncated, an empty and a non-JSON file. The other
+callers are unchanged: `enrich`'s seed-topics stage and `corpus
+discover` call `load`, the converge stage calls `load_report`, each
+directly, and the webapp imports none of them. Still tracebacks, out of
+scope: a report whose top level is valid JSON but not an object, and
+one that is not UTF-8.
+
+Proof, on the branch against 2cd970184: 11,592 passed and 9 skipped
+(11,587 at G, plus the five new tests), 100% line and branch; for
+`-m "not slow"` with `coveragerc-windows.toml`, 11,187 and 9, 100%. The
+four new malformed-report tests were red before the fix. A new harness
+(`sample_topics.py` and `runall.sh` in the scratchpad's `topics/`,
+after S1's) runs 27 `corpus topics` invocations on a copy of the sample
+project, from a checkout and a wheel, by `python -m chitragupta.corpus`
+and by the console form: the report, `--topic` known, unknown, padded and
+empty, `--help`, then no report, `{}`, no topics and the three
+malformed files, each bare and with two `--topic` values. Two base runs
+are identical. Against them the head run differs in exactly the nine
+malformed invocations per root and form, and only on stderr (a 32- to
+36-line traceback becomes its last line's message); stdout stays empty
+and the exit code stays 1. `check_local.sh` is green and `uv lock
+--check` passes.
