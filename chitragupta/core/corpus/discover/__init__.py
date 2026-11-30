@@ -9,7 +9,6 @@ It computes no topic and no edge: `chitragupta enrich` did that, and
 
 from collections.abc import Sequence
 from types import SimpleNamespace
-from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft import retrieval, retrieval_added
 from chitragupta.core.draft.retrieval_added import SPELLING
@@ -22,113 +21,26 @@ from chitragupta.core.corpus.discover import (
     _resolve,
     _walk,
 )
+from chitragupta.core.corpus.discover._payload import (
+    DiscoverClusters,
+    DiscoverCompare,
+    DiscoverGroups,
+    DiscoverHops,
+    DiscoverList,
+    DiscoverPaper,
+    DiscoverPath,
+    DiscoverSearch,
+    DiscoverTopic,
+    DiscoverWhy,
+    DiscoverWritten,
+)
 from chitragupta.core.corpus.discover._views import hops_view, note, own_view, show
+from chitragupta.core import results
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 
-# Kept off --json's stdout: printing `view`, which leads the payload, would
-# not append (#1275 adds it), and `out_error` prints on stderr.
-NOT_YET_PRINTED = ("view", "out_error")
-
-
-class DiscoverList(TypedDict):
-    view: Literal["list"]
-    n_docs: int
-    topics: list[dict]
-    uncovered: list[str]
-
-
-class DiscoverTopic(TypedDict):
-    view: Literal["topic"]
-    topic: dict
-    members: list[dict]
-    linked: dict
-    brokerage: NotRequired[dict]
-    resolved_via: str
-    neighbourhood: NotRequired[list[dict]]
-    note: NotRequired[str]
-    out_error: NotRequired[str]
-
-
-class DiscoverSearch(TypedDict):
-    view: Literal["search"]
-    resolved_via: Literal["search"]
-    query: str
-    results: list[dict]
-    note: NotRequired[str]
-
-
-class DiscoverPaper(TypedDict):
-    view: Literal["paper"]
-    citekey: str
-    entry: str
-    topics: list[dict]
-
-
-class DiscoverWhy(TypedDict):
-    view: Literal["why"]
-    a: str
-    b: str
-    shared: list[str]
-    p: float | None
-    sizes: dict[str, int]
-    docs: int
-    drawn: bool
-    threshold: float
-    verdict: str
-    resolved_via: dict[str, str]
-
-
-class DiscoverGroups(TypedDict):
-    view: Literal["groups"]
-    target: int
-    reached: int
-    threshold: float
-    groups: list[dict]
-
-
-class DiscoverHops(TypedDict):
-    view: Literal["hops"]
-    topic: str
-    max_hops: int | Literal["all"]
-    families: list[str]
-    rings: list[dict]
-    unreached: int
-    resolved_via: str
-
-
-class DiscoverClusters(TypedDict):
-    view: Literal["clusters"]
-    inflation: float
-    overlap: list
-    semantic: list
-    semantic_only: list[dict]
-    overlap_only: list[dict]
-    dropped: int
-
-
-class DiscoverPath(TypedDict):
-    view: Literal["path"]
-    labels: list[str] | None
-    hops: list[dict]
-    family: str
-    resolved_via: dict[str, str]
-
-
-class DiscoverCompare(TypedDict):
-    view: Literal["compare"]
-    topics: list[str]
-    pairs: list[dict]
-    intersection: list[str]
-    union: int
-    bridges: list[dict]
-    edges: dict
-    resolved_via: dict[str, str]
-
-
-class DiscoverWritten(TypedDict):
-    view: Literal["written"]
-    written: str
-
+# Kept off --json's stdout: `out_error` prints on stderr.
+NOT_YET_PRINTED = ("out_error",)
 
 DiscoverPayload = (
     DiscoverList
@@ -145,6 +57,27 @@ DiscoverPayload = (
 )
 
 
+INVOCATION = Invocation(
+    "corpus discover",
+    Positional("phrase"),
+    Option("paper", "--paper"),
+    Option("why", "--why", kind="words"),
+    Option("groups", "--groups", kind="int"),
+    Option("compare", "--compare", kind="words"),
+    Option("hops", "--hops"),
+    Flag("clusters", "--clusters"),
+    Option("inflation", "--inflation", kind="float", default=2.0),
+    Option("path", "--path", kind="words"),
+    Option("family", "--family"),
+    Option("out", "--out", kind="path"),
+    Option("k", "--k", kind="int", default=5),
+    Option("html", "--html", kind="path"),
+    Option("origins", "--origins"),
+    Option("app", "--app", kind="path"),
+)
+
+
+@results.command(INVOCATION.verb, INVOCATION.command)
 def build_discover(
     phrase: Sequence[str] = (),
     *,

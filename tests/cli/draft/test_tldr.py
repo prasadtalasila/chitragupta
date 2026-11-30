@@ -169,7 +169,15 @@ class TestTheJsonKeepsItsKeys:
     def test_the_requested_citekey_is_not_printed_yet(self, ledger_con, capsys):
         add_item("smith2024", "Original parsed text.")
         assert tldr_cli.main(["show", "smith2024", "--json"]) == 0
-        assert sorted(json.loads(capsys.readouterr().out)) == ["citekey", "source", "summary"]
+        assert sorted(json.loads(capsys.readouterr().out)) == [
+            "citekey",
+            "command",
+            "notes",
+            "source",
+            "summary",
+            "verb",
+            "version",
+        ]
         assert tldr.NOT_YET_PRINTED == ("requested",)
 
     def test_a_sidecar_naming_another_citekey_is_shown_under_the_one_asked(

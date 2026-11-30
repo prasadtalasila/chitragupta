@@ -5,6 +5,7 @@ import pytest
 from chitragupta.cli.draft import figures
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.test_draft_figures import RECORDS, _write_index
 
 
@@ -29,6 +30,11 @@ class TestCli:
         payload = json.loads(capsys.readouterr().out)
         assert [f["page"] for f in payload["figures"]] == [7, 9]
         assert payload["reason"] is None
+
+    def test_the_text_is_rendered_from_the_printed_document(self, figured_paper, capsys):
+        _write_index(RECORDS)
+        document = assert_same_dict("draft figures", ["a2024"], capsys)
+        assert [f["page"] for f in document["figures"]] == [7, 9]
 
     def test_an_unenriched_citekey_exits_zero(self, figured_paper, capsys):
         assert figures.main(["a2024"]) == 0

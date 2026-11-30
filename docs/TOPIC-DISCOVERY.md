@@ -442,10 +442,10 @@ tree. It renders the same artefacts `--json` reads, so it cannot
 disagree with the terminal.
 
 For the same reason `--html FILE --json` reports the write as
-`{"written": FILE}` rather than refusing, so a `--json` caller always
-gets a document. The page is a flag and not a `discover graph`
-subcommand because the positional argument is a free phrase, and a
-reserved word would shadow a topic labelled "graph".
+`"view": "written"` and `"written": FILE` rather than refusing, so a
+`--json` caller always gets a document. The page is a flag and not a
+`discover graph` subcommand because the positional argument is a free
+phrase, and a reserved word would shadow a topic labelled "graph".
 
 ## 🕸 The interactive app
 

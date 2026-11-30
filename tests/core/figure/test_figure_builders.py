@@ -1,3 +1,4 @@
+import shlex
 from pathlib import Path
 
 import pytest
@@ -98,7 +99,11 @@ class TestBuildFigureCheck:
         result = _check.apply(
             figure, 500.0, measured_figure(width=445.0), ONE_PICTURE, "pipeline", ONE_TWIN
         )
-        assert list(built) == [*payload(result), "page"]
+        assert list(built) == ["verb", "command", "version", *payload(result), "page", "notes"]
+        assert built["command"] == shlex.join(
+            ["python", "-m", "chitragupta.figure", "check", str(figure), "--page", "book"]
+            + ["--width", "500.0", "--layout", "pipeline", "--json"]
+        )
         assert built["width_pt"] == 500.0
         assert built["page"] == {
             "name": "book",

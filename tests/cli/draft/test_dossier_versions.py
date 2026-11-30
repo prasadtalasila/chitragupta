@@ -6,6 +6,7 @@ from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _retrieval, _versions
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import versioned_draft as _draft
 
 
@@ -52,7 +53,9 @@ def test_versions_command_lists_and_json(isolated_config, capsys):
     assert lines[1].split() == ["002", today, "manual", "sent", "to", "supervisor"]
 
     assert dossier_cli.main(["versions", str(draft), "--json"]) == 0
-    listed = json.loads(capsys.readouterr().out)
+    document = json.loads(capsys.readouterr().out)
+    assert list(document) == ["verb", "command", "version", "dossier_versions", "notes"]
+    listed = document["dossier_versions"]
     assert [entry["number"] for entry in listed] == [1, 2]
     assert listed[1]["label"] == "sent to supervisor"
     assert listed[1]["path"] == "dossiers/dt/survey/versions/002-sent-to-supervisor"
@@ -74,7 +77,7 @@ def test_versions_command_with_none_says_so(isolated_config, capsys):
     assert dossier_cli.main(["versions", str(draft)]) == 0
     assert "no snapshots yet" in capsys.readouterr().out
     assert dossier_cli.main(["versions", str(draft), "--json"]) == 0
-    assert json.loads(capsys.readouterr().out) == []
+    assert json.loads(capsys.readouterr().out)["dossier_versions"] == []
 
 
 def test_versions_command_on_a_corrupt_manifest_exits_1(isolated_config, capsys):
@@ -106,3 +109,11 @@ def test_status_reports_an_unreadable_snapshot_without_failing(isolated_config, 
 
     assert dossier_cli.main(["status", str(draft)]) == 0
     assert "Versions: unreadable" in capsys.readouterr().out
+
+
+def test_versions_text_is_rendered_from_the_printed_document(isolated_config, capsys):
+    draft = _draft()
+    _versions.take(draft, trigger="manual", label="sent to supervisor")
+    capsys.readouterr()
+    document = assert_same_dict("draft dossier versions", [str(draft)], capsys)
+    assert [entry["label"] for entry in document["dossier_versions"]] == ["sent to supervisor"]

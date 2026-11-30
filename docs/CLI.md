@@ -238,13 +238,13 @@ checkout copies `config.toml.example` and runs
 
 A command that takes `--json` prints one JSON document on stdout,
 `indent=2`, and nothing else; whatever text mode writes to stderr still
-goes to stderr. The twelve `review` commands' documents carry an
-envelope, the fields that say what produced them:
+goes to stderr. Every document carries an envelope, the fields that say
+what produced it:
 
 | Key | Type | What it holds |
 | --- | --- | --- |
 | `verb` | string | the command's path in the help tree, such as `review agenda` or `review verbatim scan`; it names the document's shape |
-| `command` | string | the invocation that produced it, as `python -m chitragupta.<layer> ...` |
+| `command` | string | the invocation that produced it, as `python -m chitragupta.<layer> ...`. Outside the review aids: the positionals as given, then the options in the order `--help` lists them, a default left out, and `--json` last |
 | `version` | string | the chitragupta version that ran: this checkout's `pyproject.toml` when run from a checkout, the installed distribution's otherwise, `unknown` when neither can be read |
 | `notes` | list of strings | every line text mode writes to stderr as a note while the command runs (a skipped render, a private-use character set aside), verbatim, leading spaces included, in order; `[]` when there are none. Log records are not notes |
 
@@ -262,9 +262,22 @@ findings, and ends with `notes`. The two shapes of it:
 `notes` in a filed `.json` holds the notes written before it was
 filed, and the printed `notes` every note of the run. No document
 carries a timestamp, so two runs over unchanged inputs print the same
-bytes. The other commands' `--json` documents do not carry the
-envelope yet; when one does, `verb`, `command` and `version` lead it and
-`notes` ends it.
+bytes.
+
+Every other document opens with `verb`, `command` and `version`, then
+the command's own keys in their usual order, and ends with `notes`. Four
+are printed with their keys sorted, so the envelope's keys land where
+they sort: `draft spec align`, `draft unit contract`, `draft unit
+status` and `draft tldr show`. Three have more to say:
+
+- **`corpus discover`** opens its own keys with `view`, which names the
+  shape: `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`,
+  `clusters`, `path`, `compare`, or `written` for `--html` and `--app`.
+- **`draft dossier versions`** holds its snapshots in
+  `dossier_versions`; until 7.4.4 it printed them as a bare array.
+- **`draft diff`** prints the report it files as `<stem>.diff.json`,
+  byte for byte, so its `notes` are those written before the report
+  was filed; a redline's notes come after.
 
 ## ⌨ Every command and flag
 
@@ -559,7 +572,7 @@ resolution ladder; [EXPLORE-CLI.md](EXPLORE-CLI.md) walks the views.
 | `--json` | off | Machine-readable output |
 | `--out FILE` | -- | Also write the topic view as a Markdown overview: papers, linked topics, and verbatim member-paper snippets |
 | `--k N` | `5` | Results to show when falling back to paper search. With `[retrieval].spelling_correction` on, that search notes any correction on stderr |
-| `--html FILE` | -- | Write the whole topic graph as one self-contained HTML page and exit. With `--json`, reports the write as `{"written": FILE}` |
+| `--html FILE` | -- | Write the whole topic graph as one self-contained HTML page and exit. With `--json`, reports the write as `"view": "written"` and `"written": FILE` |
 | `--app DIR` | -- | Write the topic graph as an interactive app directory, openable from `file://` ([EXPLORE-WEB.md](EXPLORE-WEB.md)). Composes with `--json` as `--html` does |
 
 ```bash
@@ -582,8 +595,8 @@ before the write.
 
 When the resolution degraded (a model that would not load, a reranker
 skipped), the text opens with a `note:` line; under `--json` the topic
-view and the paper-search fallback carry the same text as their last
-key, `note`; the other views' JSON leaves it out.
+view and the paper-search fallback carry the same text as `note`, their
+last key before `notes`; the other views' JSON leaves it out.
 
 ### ✅ `chitragupta draft gate`
 
@@ -733,7 +746,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--genre GENRE` | `init` | Required: `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial`, `deep-research`, `digest`, `research-paper` (which also gets a `paper.md`) |
 | `--outline` | `init` | Also create `outline.md`. Opt-in |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
-| `--json` | `status`, `versions`, `apply-renames` | Emit JSON, for `draft-reviser` rather than a terminal |
+| `--json` | `status`, `versions`, `apply-renames` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--label TEXT` | `mark-revision` | Optional name for this revision; unlabelled markers are numbered (`revision 1`, ...) |
 | `--label TEXT` | `snapshot` | Required: the milestone's name. Not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--citekeys` | `sections` | Print the derived `sections.md` table. A citekey cited above the first heading is reported on stderr |
@@ -771,7 +784,8 @@ a row with no citekeys, nothing transcribed), with everything but the
 blocks on stderr
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)).
 
-**`status <draft> --json`** prints `{"dossiers": [entry]}`: the drift
+**`status <draft> --json`** prints the envelope, then `dossiers`, a
+one-element list, then `notes`. The entry is the drift
 report `--all --json` gives each dossier, then eight keys holding what
 the text shows and the drift lacks: `sections` (the draft's heading
 count), `files` (per dossier file: `name`, `present`, `entries`,
@@ -1036,9 +1050,10 @@ chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
 | `align` | whether each authored chapter still matches the sections the outline declares | 1 on any finding, or on a chapter file symlinked out of its book |
 | `seed` | write each chapter's declared sections into its dossier `outline.md`, as bare headings | 1 on an unsigned or unparseable outline, or on a chapter file symlinked out of its book |
 
-`align --json` prints, keys sorted, `chapters` (one report per authored
-chapter), `findings` (their total), and the text's header line as two
-keys: `spec`, the outline's path, and `title`, the book's title.
+`align --json` prints, keys sorted among the envelope's, `chapters` (one
+report per authored chapter), `findings` (their total), and the text's
+header line as two keys: `spec`, the outline's path, and `title`, the
+book's title.
 
 Four heading levels: `#` the book, `##` a part, `###` a chapter, `####`
 a section, each with an explicit `{#id}`, because a derived id changes

@@ -13,6 +13,7 @@ from chitragupta.core.draft.dossier import (
     _sections,
     _status,
     _versions,
+    _versions_commands,
 )
 from chitragupta.core.refusals import NotFound, UsageRefused
 from tests.conftest import REWORDED_BLOCK, fill_dossier, versioned_draft, write_glossary
@@ -89,7 +90,7 @@ class TestBuildDossierStatus:
     def test_json_prints_only_the_dossiers(self, draft):
         payload = _status.build_dossier_status(str(draft), as_json=True)
         printed = {k: v for k, v in payload.items() if k not in _status.NOT_YET_PRINTED}
-        assert list(printed) == ["dossiers"]
+        assert list(printed) == ["verb", "command", "version", "dossiers", "notes"]
 
     def test_text_on_one_draft_is_what_status_reads(self, draft):
         dossier.init(draft, "survey")
@@ -159,9 +160,9 @@ class TestBuildDossierVersions:
     def test_the_entries_are_the_manifests_with_a_content_relative_path(self, isolated_config):
         draft = versioned_draft()
         snap = _versions.take(draft, trigger="manual", label="sent")
-        payload = _versions.build_dossier_versions(str(draft), as_json=True)
+        payload = _versions_commands.build_dossier_versions(str(draft), as_json=True)
         assert payload["draft_name"] == "survey.md"
-        (entry,) = payload["versions"]
+        (entry,) = payload["dossier_versions"]
         assert (entry["number"], entry["label"], entry["trigger"]) == (1, "sent", "manual")
         expected = snap.path.resolve().relative_to(config.CONTENT_DIR.resolve()).as_posix()
         assert entry["path"] == expected
@@ -173,12 +174,15 @@ class TestBuildDossierVersions:
         snap = _versions.take(draft, trigger="manual", label="sent")
         monkeypatch.setattr(config, "CONTENT_DIR", tmp_path / "elsewhere")
         with pytest.raises(ValueError):
-            _versions.build_dossier_versions(str(draft), as_json=True)
-        (entry,) = _versions.build_dossier_versions(str(draft))["versions"]
+            _versions_commands.build_dossier_versions(str(draft), as_json=True)
+        (entry,) = _versions_commands.build_dossier_versions(str(draft))["dossier_versions"]
         assert entry["path"] == snap.path.as_posix()
 
     def test_no_snapshots_is_an_empty_list(self, isolated_config):
-        assert _versions.build_dossier_versions(str(versioned_draft()))["versions"] == []
+        assert (
+            _versions_commands.build_dossier_versions(str(versioned_draft()))["dossier_versions"]
+            == []
+        )
 
 
 class TestVersionsSummary:
@@ -206,11 +210,11 @@ class TestVersionsSummary:
 class TestBuildDossierSnapshot:
     def test_a_missing_draft_is_not_found(self, isolated_config):
         with pytest.raises(NotFound, match="No such draft: nowhere.md"):
-            _versions.build_dossier_snapshot("nowhere.md", "x")
+            _versions_commands.build_dossier_snapshot("nowhere.md", "x")
 
     def test_the_payload_names_the_version_taken(self, isolated_config):
         draft = versioned_draft()
-        payload = _versions.build_dossier_snapshot(str(draft), "sent to supervisor")
+        payload = _versions_commands.build_dossier_snapshot(str(draft), "sent to supervisor")
         assert payload == {
             "draft": dossier.draft_relpath(draft),
             "snapshot": "001-sent-to-supervisor",

@@ -13,7 +13,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta.core import config, events
+from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, render_output
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir
@@ -33,6 +33,8 @@ from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
 from chitragupta.core.draft.render_output._math import mapping_path as math_mapping_path
 from chitragupta.core.draft.render_output._tex_preview import preamble_file
+from chitragupta.core.envelope import Envelope, enveloped
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import Refusal
 
 REPORT = "diff_report"
@@ -45,8 +47,16 @@ class DiffRefused(Refusal):
     """A diff this command will not make, or a redline that failed."""
 
 
-class DiffPayload(DiffReport):
+class DiffPayload(Envelope, DiffReport, results.Noted):
     redline: str | None  # the redline PDF, under --format pdf with changes
+
+
+INVOCATION = Invocation(
+    "draft diff",
+    Positional("draft", kind="path"),
+    Option("against", "--against"),
+    Option("output_format", "--format", default="md"),
+)
 
 
 def _review_dir(draft: Path) -> Path:
@@ -94,18 +104,21 @@ def _report(
     return report, status
 
 
-def _write_report(report: ChangeReport, review_dir: Path, stem: str) -> DiffReport:
+def _write_report(
+    report: ChangeReport, review_dir: Path, stem: str, envelope: Envelope, notes: list[str]
+) -> dict:
+    """The filed `.diff.json`: the envelope, the report, the notes so far."""
     # The stem is an existing draft's, so it names no other directory.
     name = f"{stem}.diff"
     review_dir.mkdir(parents=True, exist_ok=True)
     (review_dir / f"{name}.md").write_text(to_markdown(report), encoding="utf-8")
-    document = to_json(report)
-    body = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+    filed = results.noted(enveloped(envelope, to_json(report)), notes)
+    body = json.dumps(filed, indent=2, ensure_ascii=False) + "\n"
     (review_dir / f"{name}.json").write_text(body, encoding="utf-8")
     # A redline from an earlier run is stale against this report.
     for suffix in (".pdf", ".tex"):
         (review_dir / f"{name}{suffix}").unlink(missing_ok=True)
-    return document
+    return filed
 
 
 def _redline_pdf(
@@ -154,7 +167,15 @@ def _redlined(
     return str(pdf)
 
 
-def build_diff(draft: str, against: str | None = None, output_format: str = "md") -> DiffPayload:
+@results.command(INVOCATION.verb, INVOCATION.command)
+def build_diff(
+    draft: str,
+    against: str | None = None,
+    output_format: str = "md",
+    *,
+    envelope: Envelope,
+    notes: list[str],
+) -> DiffPayload:
     """Raises `DiffRefused`, `VersionError`, `DossierError`, `OutsideContentDir`
     and render's `MissingBinary`; `NoLedger` for a cited draft with no ledger."""
     path = Path(draft)
@@ -165,8 +186,10 @@ def build_diff(draft: str, against: str | None = None, output_format: str = "md"
             f"the baseline is {old.suffix}, the draft is {new.suffix}; they cannot be compared"
         )
     report, status = _report(path, old, new)
-    document = _write_report(report, review_dir, path.stem)
-    events.emit({"kind": REPORT, "report": document})
+    # Printed as filed, byte for byte; the returned payload's notes are the whole run's.
+    filed = _write_report(report, review_dir, path.stem, envelope, notes)
+    events.emit({"kind": REPORT, "report": filed})
+    document = {key: value for key, value in filed.items() if key != results.NOTES}
     redline = None
     if report.has_changes and output_format == "pdf":
         redline = _redlined(report, status, review_dir, path)

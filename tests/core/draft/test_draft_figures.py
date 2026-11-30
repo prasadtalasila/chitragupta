@@ -6,6 +6,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import draft_figures
+from chitragupta.core.envelope import version
 from chitragupta.core.refusals import NotFound
 
 
@@ -104,9 +105,13 @@ class TestLayerBoundary:
 class TestBuildFigures:
     def test_the_payload_is_the_citekey_its_records_and_the_reason(self, figured_paper):
         assert draft_figures.build_figures("a2024") == {
+            "verb": "draft figures",
+            "command": "python -m chitragupta.draft figures a2024 --json",
+            "version": version(),
             "citekey": "a2024",
             "figures": None,
             "reason": draft_figures._NOT_ENRICHED.format(citekey="a2024"),
+            "notes": [],
         }
 
     def test_a_citekey_the_ledger_lacks_is_not_found_in_the_keyerrors_words(self, figured_paper):

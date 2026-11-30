@@ -9,6 +9,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.test_style_check import fake_run, finding
 
 
@@ -71,6 +72,14 @@ class TestMain:
         payload = json.loads(capsys.readouterr().out)
         assert "not a gate" in payload["notice"]
         assert payload["drafts"][0]["findings"][0]["match"] == "simply"
+
+    def test_the_text_is_rendered_from_the_printed_document(
+        self, survey_draft, monkeypatch, capsys
+    ):
+        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
+        monkeypatch.setattr(style_check, "_run", fake_run({str(survey_draft): [finding()]}))
+        document = assert_same_dict("draft style", [str(survey_draft)], capsys)
+        assert document["drafts"][0]["findings"][0]["match"] == "simply"
 
     def test_json_reports_a_missing_binary_as_a_warning_not_an_empty_result(
         self, survey_draft, monkeypatch, capsys

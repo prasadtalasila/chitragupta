@@ -11,13 +11,13 @@ from chitragupta.core.draft import spec
 from chitragupta.core.draft.registry import _commands
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
 from tests.conftest import (
     REGISTRY_SPEC,
     SPEC_TWO_CHAPTERS,
     accept_unit,
     edit_one_chapter,
-    with_appended,
     write_spec,
 )
 
@@ -150,16 +150,22 @@ class TestStdoutIsWhatThePayloadRenders:
 
 
 class TestJson:
-    def test_align_prints_the_report_then_its_header(self, book, monkeypatch, capsys):
+    def test_the_text_is_rendered_from_the_printed_document(self, book, capsys):
+        capsys.readouterr()
+        align = assert_same_dict("draft spec align", [str(book)], capsys)
+        contract = assert_same_dict("draft unit contract", [str(book), "ch-model"], capsys)
+        status = assert_same_dict("draft unit status", [str(book)], capsys)
+        assert [document["verb"] for document in (align, contract, status)] == [
+            "draft spec align",
+            "draft unit contract",
+            "draft unit status",
+        ]
+
+    def test_align_prints_the_whole_payload_sorted(self, book, monkeypatch, capsys):
         capsys.readouterr()
         _, code, (payload,) = capture("spec", ["align", str(book), "--json"], monkeypatch)
-        out = capsys.readouterr().out
-        report = {"chapters": payload["chapters"], "findings": payload["findings"]}
-        assert out == with_appended(
-            json.dumps(report, indent=2, sort_keys=True),
-            spec=str(spec.spec_path(book)),
-            title=payload["title"],
-        )
+        assert capsys.readouterr().out == json.dumps(payload, indent=2, sort_keys=True) + "\n"
+        assert (payload["spec"], payload["verb"]) == (str(spec.spec_path(book)), "draft spec align")
         assert code == (1 if payload["findings"] else 0)
 
     @pytest.mark.parametrize(

@@ -8,6 +8,7 @@ from chitragupta.core import page
 from chitragupta.core.draft.render_output import MissingBinary
 from chitragupta.core.figure import _check
 from chitragupta.core.figure import _commands
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
 from tests.conftest import ONE_PICTURE, ONE_TWIN, needs_tikz, run_python
 from tests.conftest import measured_figure as _measured
@@ -163,6 +164,11 @@ class TestPage:
             "text_height_pt": page.BOOK.text_height_pt,
             "why": f"from {isolated_config.SPECS_DIR / 'twins' / 'spec.md'}, width from --width",
         }
+
+    def test_the_text_is_rendered_from_the_printed_document(self, isolated_config, checked, capsys):
+        figure = self._book_figure(isolated_config)
+        document = assert_same_dict("figure check", [str(figure)], capsys)
+        assert document["page"]["name"] == "book"
 
     def test_an_unknown_page_is_a_usage_error(self, tmp_path):
         with pytest.raises(SystemExit) as exit_info:

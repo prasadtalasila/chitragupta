@@ -26,10 +26,12 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.draft import _abstract
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import UnsafeCitekey, citekey_path
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import Refusal
 
 
@@ -147,7 +149,7 @@ class TldrWritePayload(TypedDict):
     path: str
 
 
-class TldrShowPayload(TypedDict, total=False):
+class TldrShowPayload(Envelope, results.Noted, total=False):
     citekey: str
     summary: str | None
     source: str
@@ -167,6 +169,10 @@ def build_tldr_write(citekey: str, summary: str) -> TldrWritePayload:
         return TldrWritePayload(path=str(write(con, citekey, summary)))
 
 
+SHOW = Invocation("draft tldr show", Positional("citekey"))
+
+
+@results.command(SHOW.verb, SHOW.command)
 def build_tldr_show(citekey: str) -> TldrShowPayload:
     with ledger.reading() as con:
         result = resolve(con, citekey)

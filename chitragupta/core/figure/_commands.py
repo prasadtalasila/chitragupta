@@ -4,6 +4,8 @@ figure verb raises: each exits 2, since nothing useful was done."""
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core import results
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.figure._block import House, load_house
 from chitragupta.core.figure._check import check
 from chitragupta.core.figure._check_report import CheckedPage, CheckReport, page_entry, payload
@@ -12,6 +14,7 @@ from chitragupta.core.figure._sync import Outcome, run
 from chitragupta.core.page import PAGES, page_for
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import _require_tikz
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject, Refusal, ToolMissing
 
 DOCTOR = "`chitragupta doctor` checks the install."
@@ -102,10 +105,20 @@ def build_figure_new(figures_dir: Path, name: str, layout: str) -> FigureNewPayl
     )
 
 
-class FigureCheckPayload(CheckReport):
+class FigureCheckPayload(Envelope, CheckReport, results.Noted):
     page: CheckedPage
 
 
+CHECK = Invocation(
+    "figure check",
+    Positional("figure", kind="path"),
+    Option("page", "--page"),
+    Option("width", "--width", kind="float"),
+    Option("layout", "--layout", default=""),
+)
+
+
+@results.command(CHECK.verb, CHECK.command)
 def build_figure_check(
     figure: Path, *, page: str | None = None, width: float | None = None, layout: str = ""
 ) -> FigureCheckPayload:

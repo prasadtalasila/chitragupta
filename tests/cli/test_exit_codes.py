@@ -66,7 +66,7 @@ def test_the_shared_runner_exits_with_the_verdict_in_both_modes(monkeypatch, cap
 
 @pytest.mark.parametrize(
     "group, command",
-    [(_dossier_reads, "status"), (_dossier_writes, "apply-renames")],
+    [(_dossier_reads, "status"), (_dossier_reads, "versions"), (_dossier_writes, "apply-renames")],
 )
 def test_a_dossier_command_exits_with_its_verdict_in_both_modes(
     group, command, monkeypatch, capsys

@@ -3,17 +3,20 @@
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._versions import DossierSnapshotPayload, DossierVersionsPayload
+from chitragupta.core.draft.dossier._versions_commands import (
+    DossierSnapshotPayload,
+    DossierVersionsPayload,
+)
 
 
 def versions_lines(payload: DossierVersionsPayload) -> Iterator[Line]:
-    if not payload["versions"]:
+    if not payload["dossier_versions"]:
         yield out(
             f"{payload['draft_name']} has no snapshots yet; "
             "`dossier mark-revision` takes the first.\n"
         )
         return
-    for snap in payload["versions"]:
+    for snap in payload["dossier_versions"]:
         label = snap["revision_label"]
         about = snap["label"] or (f'"{label}"' if label else "")
         line = f"{snap['number']:03d}  {snap['taken_at'][:10]}  {snap['trigger']:<13}  {about}"

@@ -7,6 +7,7 @@ from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft._dossier_status import render_status
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _drift
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import drift_payload, seed_renames
 
 
@@ -52,6 +53,11 @@ class TestCli:
         seed_renames([], [])
         assert dossier_cli.main(["apply-renames", str(draft)]) == 0
         assert "No recorded rename applies to this draft." in capsys.readouterr().out
+
+    def test_the_text_is_rendered_from_the_printed_document(self, draft, capsys):
+        seed_renames([], [])
+        document = assert_same_dict("draft dossier apply-renames", [str(draft)], capsys)
+        assert (document["applied"], document["refused"]) == ([], {})
 
     def test_a_refusal_exits_1(self, draft, capsys):
         seed_renames([], [("old_2023", "new_2023", True)])

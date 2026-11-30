@@ -168,7 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    from chitragupta.cli._run import print_refusal
+    from chitragupta.cli._run import print_refusal, printed
     from chitragupta.core.verdicts import exit_code
 
     outer = events.current()
@@ -178,7 +178,8 @@ def main(argv=None) -> int:
             if not args.json:
                 print(f"note: {event['text']}")
         elif event.get("kind") == SHOWN:
-            sys.stdout.write(_shown(event["payload"], args.json))
+            if not args.json:
+                sys.stdout.write(render_text(event["payload"]))
         else:
             outer(event)
 
@@ -188,6 +189,8 @@ def main(argv=None) -> int:
         except REFUSALS as exc:
             # Stderr in every mode, so stdout carries a payload or nothing.
             return print_refusal(exc, {})
+    if args.json:
+        print(json.dumps(printed(payload, NOT_YET_PRINTED), indent=2))
     if payload.get("out_error"):
         print(payload["out_error"], file=sys.stderr)
     return exit_code("corpus discover", payload)
@@ -211,13 +214,6 @@ def _build(args: argparse.Namespace) -> DiscoverPayload:
         origins=args.origins,
         app=args.app,
     )
-
-
-def _shown(payload: DiscoverPayload, as_json: bool) -> str:
-    if not as_json:
-        return render_text(payload)
-    printed = {key: value for key, value in payload.items() if key not in NOT_YET_PRINTED}
-    return json.dumps(printed, indent=2) + "\n"
 
 
 def render_text(payload: DiscoverPayload) -> str:

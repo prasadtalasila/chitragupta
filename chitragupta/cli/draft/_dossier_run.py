@@ -30,10 +30,8 @@ def run(args: argparse.Namespace) -> int:
             payload = group.ARGS[command](args)
         except CATCH[command] as exc:
             return print_refusal(exc, group.REFUSALS[command])
-    if not as_json:
-        _dossier_lines.write(group.LINES[command](payload))
-    elif command == "versions":
-        print(json.dumps(payload["versions"], indent=2))
-    else:
+    if as_json:
         print(json.dumps(printed(payload, group.NOT_YET_PRINTED.get(command, ())), indent=2))
+    else:
+        _dossier_lines.write(group.LINES[command](payload))
     return exit_code(f"draft dossier {command}", payload)

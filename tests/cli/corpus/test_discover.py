@@ -11,6 +11,7 @@ from chitragupta.core.corpus.ledger_refusals import NoLedger
 from chitragupta.core.draft import retrieval
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.cli.corpus.test_discover_path_cli import prepare as prepare_paths
 from tests.core.corpus.test_discover import (
     GRAPH,
@@ -490,9 +491,9 @@ class TestTheJsonFields:
         assert text.startswith("note: semantic resolution unavailable")
         assert discover.main(["simulation twin", "--json"]) == 0
         printed = json.loads(capsys.readouterr().out)
-        assert list(printed)[-1] == "note"
+        assert list(printed)[-2:] == ["note", "notes"]
         assert text.startswith(f"note: {printed['note']}\n")
-        assert "view" not in printed
+        assert printed["view"] == "topic"
 
     def test_the_search_view_keeps_the_note_it_printed_before(
         self, isolated_config, capsys, monkeypatch
@@ -503,7 +504,7 @@ class TestTheJsonFields:
         assert discover.main(["entirely unrelated question", "--json"]) == 0
         printed = json.loads(capsys.readouterr().out)
         assert "semantic resolution unavailable" in printed["note"]
-        assert "view" not in printed
+        assert printed["view"] == "search"
 
     def test_an_out_error_is_stderr_and_not_json(
         self, isolated_config, capsys, monkeypatch, tmp_path
@@ -539,3 +540,11 @@ class TestTheSink:
         monkeypatch.setattr(discover, "build_discover", build)
         with pytest.raises(NoLedger):
             discover.main([])
+
+
+class TestOneDict:
+    def test_the_text_is_rendered_from_the_printed_document(self, isolated_config, capsys):
+        prepare(isolated_config)
+        document = assert_same_dict("corpus discover", ["digital", "twin"], capsys)
+        assert (document["view"], document["notes"]) == ("topic", [])
+        assert document["command"] == "python -m chitragupta.corpus discover digital twin --json"

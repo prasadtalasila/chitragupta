@@ -11,8 +11,8 @@ python -m chitragupta.draft dossier status content/drafts/<path> --json
 ```
 
 Or take the payload from a `--all --json` sweep the user already has. The
-envelope is always `{"dossiers": [...]}`, so a single draft comes back as
-a one-element list: read `.dossiers[0]`, not a bare object.
+entries are always under `dossiers`, a list, so a single draft comes back
+as a one-element list: read `.dossiers[0]`, not a bare object.
 
 ## R2. Branch on the payload, never on the exit code
 

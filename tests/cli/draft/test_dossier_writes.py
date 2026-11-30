@@ -137,7 +137,7 @@ class TestStdoutIsWhatThePayloadRenders:
         seed_renames(["new_2023"], [("old_2023", "new_2023", True)])
         assert dossier_cli.main(["apply-renames", str(renames_draft), "--json"]) == 0
         document = json.loads(capsys.readouterr().out)
-        assert list(document) == ["applied", "refused"]
+        assert list(document) == ["verb", "command", "version", "applied", "refused", "notes"]
         assert list(document["applied"][0]) == ["old", "new", "same_pdf", "files"]
 
 
