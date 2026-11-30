@@ -29,9 +29,8 @@ BUILD = build_sync  # pylint: disable=invalid-name
 # docs/CLI.md publishes. See refuse_direct_invocation.
 EXIT_COMMAND_REMOVED = 64
 
-# The two refusals a run exits on; any other exception is a traceback, as
-# before the split. A bare line: the loser must not write to the winner's
-# log file.
+# The only two refusals `main` prints; anything else stays a traceback. A
+# bare line: the loser must not write to the winner's log file.
 REFUSALS = {AlreadyRunning: ("  ", "stderr"), ledger.PruneRefused: ("  ", "stderr")}
 
 # Timed-out citekeys named before "(+N more)": enough to name a handful of
