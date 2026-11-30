@@ -438,15 +438,16 @@ There are three, each one the fix for a failure that is easy to repeat:
   diffable between runs, pinned by tests), so its progress and warnings
   go through `logging` to `logs/pipeline.log` instead. The
   enrichment stages keep their stdout and *mirror* it into the same file
-  via `logging_setup.say()`, which prints and logs one line with
-  `extra={"file_only": True}` so the console handler doesn't echo it.
-  Two kinds of message stay bare `print`s and must not be converted:
-  anything built across several writes (`print(..., end="")`,
-  where a log record's one-line-per-entry shape would withhold the
-  citekey until the work finished) and anything running in a worker
-  process or a signal handler. Flush anything printed: stdout is
-  block-buffered when it isn't a terminal, and the tail of an
-  interrupted run is the part worth keeping.
+  via `logging_setup.say()`, which emits a report notice and logs one
+  line with `extra={"file_only": True}` so the console handler doesn't
+  echo it. A line built across several writes is never a log record,
+  whose one-line-per-entry shape would withhold the citekey until the
+  work finished: `embed_index` emits the opening half as one event
+  (`embed_reached`, which `cli/` prints with no newline) and the outcome
+  as another (`embed_done`). A worker process writes through
+  `core/_child_stderr.py`, since no sink reaches it. `cli/` flushes every
+  line it prints: stdout is block-buffered when it isn't a terminal, and
+  the tail of an interrupted run is the part worth keeping.
 - **Classify a failure by cause on the exception, not by matching its
   message.** `pdf_text/` sets `transient` and `timed_out` marks that
   survive the pool's pickling; `sync` reports each cause separately
