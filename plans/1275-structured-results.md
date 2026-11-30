@@ -1,7 +1,7 @@
 # WA-9: one structured result per command, printed by `--json` (#1275)
 
-Status: **design; owner's answers to Q1 to Q15 recorded (2026-11-29 and
-2026-11-30), Q16 open.** Written 2026-11-29 on
+Status: **design; the owner's answers to Q1 to Q16 recorded (2026-11-29
+and 2026-11-30).** Written 2026-11-29 on
 `pl-1280-plan` (3edb5db70: `origin/main` at 0f988008b plus
 `plans/1280-core-split.md`). Starts when #1280's closing PR (S14) has
 merged.
@@ -165,7 +165,7 @@ and moves to stderr under `--json` only.
 | 8 | `draft dossier mark-revision` | - | `DossierMarkRevisionPayload` | payload + envelope | doc | `conflict 1` (`DossierError`) | P8 | W6 |
 | 9 | `draft dossier apply-renames` | J | `DossierApplyRenamesPayload` | today's + envelope | doc | V 1 any refused | P2 | W6 |
 | 10 | `draft dossier snapshot` | - | `DossierSnapshotPayload` | payload + envelope | doc | `not_found 1` (no draft) | P8 | W6 |
-| 11 | `draft dossier versions` | J | `{versions: list[VersionEntry]}` | **wrapped**: envelope, then `versions` (B4, Q2) | arr | `refused 1` (corrupt manifest) | P2 | W3 |
+| 11 | `draft dossier versions` | J | `{dossier_versions: list[VersionEntry]}` | **wrapped**: envelope, then `dossier_versions` (B4, Q2) | arr | `refused 1` (corrupt manifest) | P2 | W3 |
 | 12 | `draft dossier stamp` | - | `DossierStampPayload` | payload + envelope | doc | `not_found 1` no draft, no dossier (stdout) | P8 | W6 |
 | 13 | `draft dossier sections` | - | `DossierSectionsPayload` | payload + envelope | doc | `not_found 1` (no draft, no headings, no dossier); `usage 1` (`--write` without `--citekeys`) | P6 | W3 |
 | 14 | `draft dossier prune` | - | `DossierPrunePayload` | payload + envelope | doc | `not_found 1` (no draft, stdout); V 1 a refused key | P8 | W6 |
@@ -353,7 +353,7 @@ verb.
 | Review aid report | `notice`, `aid`, **`verb`**, `draft`, `command`, `version`, findings as today, then **`notes`** | 14 shapes: the 12 `review` commands, plus `agenda --baseline` and `digest --baseline` |
 | Any other object | **`verb`, `command`, `version`**, then the payload's keys in today's order, then **`notes`** | `discover`, `dossier status`, `apply-renames`, `style`, `figures`, `diff`, `figure check`, and every command that gains `--json` |
 | Printed with `sort_keys=True` | alphabetical, so `command`, `notes`, `version` and `verb` land where they sort | `spec align`, `unit contract`, `unit status`, `tldr show` |
-| Formerly a top-level array | **`verb`, `command`, `version`**, then `versions` (the old array), then **`notes`** (B4) | `dossier versions` |
+| Formerly a top-level array | **`verb`, `command`, `version`**, then `dossier_versions` (the old array), then **`notes`** (B4) | `dossier versions` |
 | JSON Lines | `kind` first on every line; the terminal object `kind`, then the envelope, then the payload | `corpus sync`, `enrich` |
 
 Recommended: keep `sort_keys` on the four (dropping it would reorder
@@ -461,7 +461,7 @@ field can be added to an array, so it is wrapped:
   "verb": "draft dossier versions",
   "command": "python -m chitragupta.draft dossier versions content/drafts/dt/survey.md --json",
   "version": "…",
-  "versions": [
+  "dossier_versions": [
     { "number": 1, "label": "shorten §4", "…": "…" },
     { "number": 2, "label": "sent to supervisor", "…": "…" }
   ],
@@ -469,8 +469,10 @@ field can be added to an array, so it is wrapped:
 }
 ```
 
-With no snapshots, `versions` is `[]`. A reader that did `listed[0]`
-now does `listed["versions"][0]`. The only reader is
+With no snapshots, `dossier_versions` is `[]`. The key is not
+`versions`, which would sit next to `version` (the chitragupta
+version) and read as its plural (owner, 2026-11-30). A reader that did `listed[0]`
+now does `listed["dossier_versions"][0]`. The only reader is
 `test_dossier_versions.py:348-371`, which P2 edits; no skill, hook,
 script or doc example parses it. Rejected: (a) leaving the array as the
 one document with no envelope, a permanent exception in F1, the docs
@@ -492,8 +494,9 @@ mode's exit code. `--all` still exits 0 always. In P2:
   both modes.
 - `draft-reviser`'s `references/re-grounding.md` R2 ("`--json` returns an
   almost-empty entry and still exits 0") says it exits 1, and that the
-  payload's `recorded: false` is still the thing to branch on. Same edit
-  in the `.agents/` and `.opencode/` copies. A skill edit needs a bench
+  payload's `recorded: false` is still the thing to branch on. The file
+  exists once: the `.agents/` and `.opencode/` skill copies point at
+  `.claude/skills/draft-reviser/references/`. A skill edit needs a bench
   run (DEVELOPER-AGENTS.md); P2 records it.
 - The webapp's "no dossier yet" view receives the document with exit 1,
   as it does every refusal (D).
@@ -1029,7 +1032,7 @@ the docs sweep of the shipping cycle.
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 (#1280's J, Q1) | the A2 commands of #1280 | remove the `NOT_YET_PRINTED` tuples, so `written`, `accepted_now`, `redline`, `note`, `spec`, `title` and the status fields print | the JSON tests gain the fields | `docs/CLI.md`, `docs/AGENDA.md` field lists | 15 | PATCH |
 | P1 envelope, aids | the 12 `review` commands (14 shapes) | `core/envelope.py`, `core/results.py` (decorator, registry), `core/invocation.py` (types only, rule in P3), `review.envelope` extension, `version()` (B5), the aids' builders decorated, `verb` inserted, `notes` collected (B6), the filed `.json` too (Q3) | F10 (envelope part), F1 skeleton (shrinking exemption set of 41 verbs), F3 helper and its 24 uses | `docs/CLI.md`: a "Structured output" section (envelope table, key order, two shapes); `AGENDA.md`, `AUTO-IMPROVEMENT.md` (they name `review.envelope()`) | 40 | PATCH |
-| P2 envelope, the rest | the other 11 objects and `versions` | decorate their builders; `versions` wrapped (Q2); `exit_code(payload)` with no mode, `dossier status` exits 1 under `--json` with no dossier (Q10); `discover` gains `view` (Q9) | F8; the `versions` and `status` tests edited (B4) | `docs/CLI.md` per command and its exit-code paragraph; `draft-reviser` R2 and its copies, with a bench run (B4) | 30 | PATCH |
+| P2 envelope, the rest | the other 11 objects and `dossier versions` | decorate their builders; `dossier versions` wrapped as `dossier_versions` (Q2); `exit_code(payload)` with no mode, `dossier status` exits 1 under `--json` with no dossier (Q10); `discover` gains `view` (Q9) | F8; the `versions` and `status` tests edited (B4) | `docs/CLI.md` per command and its exit-code paragraph; `draft-reviser` R2 and its copies, with a bench run (B4) | 30 | PATCH |
 | P3 canonical `command` | all 24 objects | `canonical()`; every builder's `INVOCATION`; delete the ten `_command()`s, `recheck_command` twice, `scan_command`; mark the `config_default` options (listed) | F4; F10 (C2's rows); the edited assertions of C4, listed | `docs/CLI.md` defines `command`; `REVIEWER-COPY.md` if it quotes one | 35 | PATCH |
 | P4 refusals under `--json` | the 24 | `refusal_document` (ending with `exc.notes`, B6); `_run`'s `--json` path; `REASON` constants | F6 for the 24; F5 | `docs/CLI.md`: the refusal document and D2's table | 20 | PATCH |
 | P5 `--json`, webapp first | `corpus ledger`, `topics`, `draft gate`, `references`, `retrieve search`, `retrieve evidence`, `doctor` | add the flag (gate by hand); nothing else, the payloads exist | F3 and F6 for each; F1's exemptions shrink by 7 | `docs/CLI.md` rows; `docs/RETRIEVAL.md` if it lists outputs | 25 | PATCH |
@@ -1113,7 +1116,7 @@ code change", steps 7 to 10):
    `command` is canonical and its value changes in filed reports; a
    refusal under `--json` is a document; JSON Lines for `sync` and
    `enrich`; `version` is real on installed copies (it was `unknown`);
-   `dossier versions --json` is an object (read `.versions`);
+   `dossier versions --json` is an object (read `.dossier_versions`);
    `dossier status <draft> --json` exits 1 with no dossier. "Upgrading":
    those two, for anyone who scripted them.
 7. Update `plans/1275-structured-results.md`'s Outcome and #1275's
@@ -1140,7 +1143,7 @@ closed #1280, not since v7.3.0.
 **Q2. `dossier versions`' array.** Recommended B4(a): leave it, exempt
 and documented, and list it for the next MAJOR. Evidence: one test and
 no skill or hook reads it.
-**Decided (owner, 2026-11-30):** (b), wrap it now as `{verb, command, version, versions, notes}`, a PATCH in P2 and a named exception to decision 8 (B4).
+**Decided (owner, 2026-11-30):** (b), wrap it now as `{verb, command, version, dossier_versions, notes}`, a PATCH in P2 and a named exception to decision 8 (B4).
 
 **Q3. Do filed documents carry the envelope?** Recommended: yes. The
 review package promises the `.json` sibling "serialises the same
@@ -1238,6 +1241,7 @@ and sync's and enrich's records are already on the console beside their
 JSON Lines. Alternative: install the handler in P1 and filter the
 console handler for the call, at the cost of a second test of every
 logged warning's text.
+**Decided (owner, 2026-11-30):** not in this issue; log records stay on stderr.
 
 Risks with no question attached:
 
