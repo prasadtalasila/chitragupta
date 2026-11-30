@@ -49,7 +49,6 @@ ALLOWLIST = {
     ),
     "tests/core imports cli": frozenset(
         {
-            "tests/core/draft/test_draft_diff_slow.py",
             "tests/core/figure/test_figure_check.py",
             "tests/core/figure/test_figure_look.py",
             "tests/core/figure/test_figure_look_draft.py",
