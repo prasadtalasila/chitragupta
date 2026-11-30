@@ -12,7 +12,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger, reranker
 from chitragupta.core.corpus.enrich import _index_reader, _rerank, embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
-from tests.conftest import add_citable
+from tests.conftest import add_citable, reported
 
 
 SQLITE_VARIABLE_LIMIT = 32766
@@ -562,11 +562,11 @@ class TestBuildIndexReporting:
         assert "  [1/1] a2024 -- no text to embed" in capsys.readouterr().out
 
     def test_closing_line_tallies_every_disposition(
-        self, isolated_config, fake_enrich_deps, tmp_path, capsys
+        self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
         unchanged = self.make_doc(tmp_path, "word " * 10, citekey="a2024")
         embed_index.build_index([unchanged])
-        capsys.readouterr()
+        emitted.clear()
 
         embed_index.build_index(
             [
@@ -576,13 +576,13 @@ class TestBuildIndexReporting:
             ]
         )
 
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert (
             "  3 document(s): 1 embedded, 1 unchanged, 1 with no text -- 3 chunk(s) in the index"
         ) in out
 
     def test_interrupt_says_how_far_it_got_and_that_the_work_is_kept(
-        self, isolated_config, fake_enrich_deps, tmp_path, monkeypatch, capsys
+        self, isolated_config, fake_enrich_deps, tmp_path, monkeypatch, emitted
     ):
         docs = [
             self.make_doc(tmp_path, "word " * 10, citekey="a2024"),
@@ -602,7 +602,7 @@ class TestBuildIndexReporting:
         with pytest.raises(KeyboardInterrupt):
             embed_index.build_index(docs)
 
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "interrupted after 1/2 document(s)" in out
         assert "re-run to continue" in out
         collection = FakeChromaClient.instances[-1].collections[embed_index.collection_name()]

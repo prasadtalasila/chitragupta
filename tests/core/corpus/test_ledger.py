@@ -13,7 +13,7 @@ from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger, ledger_bib_fields, ledger_upsert
 from chitragupta.core.draft import passages
 
-from tests.conftest import make_reference, parsed_file
+from tests.conftest import make_reference, parsed_file, reported
 
 
 class TestConnect:
@@ -595,9 +595,9 @@ class TestStoredPaths:
         out = isolated_config.PARSED_DIR / "k.txt"
         assert ledger_paths.parsed_file(str(out)) == out
 
-    def test_a_relative_escape_is_refused_loudly(self, isolated_config, capsys):
+    def test_a_relative_escape_is_refused_loudly(self, isolated_config, emitted):
         assert ledger_paths.parsed_file("../../secret.txt") is None
-        assert "WARNING refusing" in capsys.readouterr().err
+        assert "WARNING refusing" in reported(emitted, "note")
 
     def test_storing_a_path_outside_the_root_is_a_bug(self, isolated_config, tmp_path_factory):
         with pytest.raises(ValueError):

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import chroma_paging, overlap_chroma
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
 # Fixed order, so two runs print identically; roughly cheapest first.
@@ -201,23 +201,25 @@ def scan(citekeys: list[str]) -> tuple[dict[str, list[Hit]], list[str]]:
 
 
 def report(citekeys: list[str]) -> None:
-    """Print what still references each citekey, grouped by artefact.
-    Prints nothing for no citekeys, so a routine sync pays nothing.
+    """Report what still references each citekey, grouped by artefact.
+    Reports nothing for no citekeys, so a routine sync pays nothing.
     """
     if not citekeys:
         return
     found, notes = scan(citekeys)
-    print(f"  Checking what else still references the {len(citekeys)} stale citekey(s) ...")
+    events.report(f"  Checking what else still references the {len(citekeys)} stale citekey(s) ...")
     for citekey in citekeys:
         hits = found[citekey]
         if not hits:
-            print(f"    {citekey}: no other artefact references it")
+            events.report(f"    {citekey}: no other artefact references it")
             continue
-        print(f"    {citekey}: still referenced by {len(hits)} artefact class(es)")
+        events.report(f"    {citekey}: still referenced by {len(hits)} artefact class(es)")
         for hit in hits:
             # "(s)", as elsewhere in sync's stdout ("1 stale item(s)").
-            print(f"      {hit.artefact:<16} {hit.count} {hit.unit}(s): {', '.join(hit.where)}")
+            events.report(
+                f"      {hit.artefact:<16} {hit.count} {hit.unit}(s): {', '.join(hit.where)}"
+            )
     for note in notes:
-        print(f"    NOTE: {note}")
-    print("    Reported, not repaired -- nothing above is touched by this run.")
-    print("    Drafts and dossiers citing these: chitragupta draft dossier status --all")
+        events.report(f"    NOTE: {note}")
+    events.report("    Reported, not repaired -- nothing above is touched by this run.")
+    events.report("    Drafts and dossiers citing these: chitragupta draft dossier status --all")

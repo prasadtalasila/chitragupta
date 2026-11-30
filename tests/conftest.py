@@ -236,6 +236,104 @@ def emitted():
         yield found
 
 
+def reported(found, channel="report") -> str:
+    return "".join(
+        f"{event['text']}\n"
+        for event in found
+        if event["kind"] == "notice" and event["channel"] == channel
+    )
+
+
+def synced(**options) -> int:
+    from chitragupta.core.corpus.sync import build_sync, sync_verdict
+
+    return sync_verdict(build_sync(**options))
+
+
+def renames_bib(entries):
+    return "".join(
+        f"@article{{{key},\n  title = {{T}},\n  author = {{Doe, J}},\n  year = {{2023}},\n"
+        f"  file = {{{pdf}:{pdf}:application/pdf}},\n}}\n"
+        for key, pdf in entries
+    )
+
+
+@pytest.fixture
+def renamed_corpus(isolated_config, monkeypatch):
+    from chitragupta.core.corpus import pdf_text
+
+    monkeypatch.setattr(pdf_text, "is_available", lambda: True)
+
+    def fake_extract_text(pdf_path, citekey):
+        out = config.PARSED_DIR / f"{citekey}.txt"
+        config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
+        out.write_text(f"text of {citekey}", encoding="utf-8")
+        return out
+
+    monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text)
+    bib_dir = isolated_config.BIB_FILE_PATH.parent
+    bib_dir.mkdir(parents=True, exist_ok=True)
+    (bib_dir / "a.pdf").write_bytes(b"%PDF-1.4 the same paper")
+    (bib_dir / "b.pdf").write_bytes(b"%PDF-1.4 the same paper")
+    isolated_config.BIB_FILE_PATH.write_text(
+        renames_bib([("lehner_pattern_2023-1", "a.pdf")]), encoding="utf-8"
+    )
+    assert synced() == 0
+    isolated_config.BIB_FILE_PATH.write_text(
+        renames_bib([("lehner_pattern_2023", "b.pdf")]), encoding="utf-8"
+    )
+    return isolated_config
+
+
+def pdf_ref(citekey, tmp_path):
+    pdf = tmp_path / f"{citekey}.pdf"
+    pdf.write_bytes(b"%PDF")
+    return make_reference(citekey=citekey, pdf_path=str(pdf))
+
+
+def fake_extract_text_factory(fail_citekeys=()):
+    from chitragupta.core.corpus import pdf_text
+
+    def fake_extract_text(pdf_path, citekey):
+        if citekey in fail_citekeys:
+            raise pdf_text.ExtractionError(f"{citekey}: bad PDF")
+        out_path = config.PARSED_DIR / f"{citekey}.txt"
+        config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(f"extracted text for {citekey}", encoding="utf-8")
+        return out_path
+
+    return fake_extract_text
+
+
+def sync_payload(**overrides) -> dict:
+    payload = {
+        "bib_file": "/project/bibliography.bib",
+        "found": 0,
+        "parsed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_pdf": 0,
+        "backend_unavailable": 0,
+        "total_pages": 0,
+        "parse_elapsed": 0.0,
+        "workers": 1,
+        "parser": "pdftotext",
+        "document_timeout": 300,
+        "low_quality": [],
+        "timed_out": [],
+        "no_pdf_reasons": {},
+        "bib_problems": {},
+        "failures": {"deterministic": 0, "transient": 0},
+        "stale_count": 0,
+        "stale_label": "stale (not removed)",
+        "remove_stale": False,
+        "suspicious": False,
+        "ledger": "/project/content/ledger.sqlite",
+        "parsed_dir": "/project/content/parsed",
+    }
+    return {**payload, **overrides}
+
+
 def agenda_item_dict(id_, cls="prose", unattended=True, summary="a finding") -> dict:
     return {
         "id": id_,

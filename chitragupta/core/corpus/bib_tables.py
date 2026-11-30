@@ -3,7 +3,7 @@
 The importer's two `@comment` tables (via `bib_comments`) and notices
 for a bib or config still set up for the `groups` field 7.0.0 stopped
 reading (plans/1211-cg-collections-and-renames.md). Warnings are
-printed here, during sync, so each problem is named once per run.
+reported here, during sync, so each problem is named once per run.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from chitragupta.core.corpus import bib_collections, bib_comments
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.citekey_safety import citekey_problem
 
 
@@ -52,7 +52,7 @@ def _table(blocks, name, bib_name, unknown, valid_key, valid_value=None) -> dict
         return {}
     if table.version != bib_comments.KNOWN_VERSION:
         unknown[name] = table.version
-        print(
+        events.report(
             f"  WARNING: {bib_name} has a {name} {table.version or '(no version)'} "
             f"table; this chitragupta reads {bib_comments.KNOWN_VERSION}. Read the "
             "first two fields of each row; upgrade chitragupta to read the rest."
@@ -62,7 +62,7 @@ def _table(blocks, name, bib_name, unknown, valid_key, valid_value=None) -> dict
         rows = {key: value for key, value in table.rows if valid_value(value)}
     skipped = [*table.skipped, *(f"{k}\t{v}" for k, v in table.rows if k not in rows)]
     if skipped:
-        print(
+        events.report(
             f"  WARNING: {len(skipped)} row(s) of the {name} table skipped "
             f"(not a valid key): {skipped[0]!r}"
         )
@@ -72,13 +72,13 @@ def _table(blocks, name, bib_name, unknown, valid_key, valid_value=None) -> dict
 def _warn_legacy_collections(entries, bib_name) -> None:
     """Say once that `groups` and `collections_field` are no longer read."""
     if config.LEGACY_COLLECTIONS_FIELD:
-        print(
+        events.report(
             "  config: [bib] collections_field is no longer read (collections now "
             "come from cg-collections); remove it from config.toml"
         )
     has_groups = any(e.get(LEGACY_GROUPS_FIELD) for e in entries)
     if has_groups and not any(e.get(COLLECTIONS_FIELD) for e in entries):
-        print(
+        events.report(
             f"  WARNING: {bib_name} has `groups` fields but no `cg-collections`: "
             "chitragupta no longer reads `groups`, so no paper is in a collection. "
             "Collections now come from chitragupta-importer (docs/ZOTERO.md)."

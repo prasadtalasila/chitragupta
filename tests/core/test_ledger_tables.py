@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core import ledger_tables
 
-from tests.conftest import make_reference
+from tests.conftest import make_reference, synced
 
 
 def _tables(con) -> set[str]:
@@ -138,11 +138,9 @@ class TestSyncWritesNames:
     )
 
     def _sync(self, cfg, name):
-        from chitragupta.cli.corpus import sync
-
         cfg.BIB_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
         cfg.BIB_FILE_PATH.write_text(self.BIB.replace("{name}", name), encoding="utf-8")
-        sync.run()
+        synced()
         con = ledger.connect()
         try:
             return ledger_tables.collection_names(con)

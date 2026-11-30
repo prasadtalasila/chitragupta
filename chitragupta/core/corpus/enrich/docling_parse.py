@@ -40,7 +40,7 @@ from chitragupta.core.corpus.enrich._docling_reuse import (
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 # Fixed name, not __name__, to stay inside the "chitragupta" logger tree
-# logging_setup.configure() pins (see chitragupta/cli/corpus/sync.py).
+# logging_setup.configure() pins (see chitragupta/core/corpus/sync.py).
 logger = logging.getLogger("chitragupta.enrich.docling_parse")
 
 # A bib entry with no PDF (a standards page, a website) is not a parse
@@ -192,7 +192,7 @@ def parse_doc(doc: CorpusDoc, cache: dict | None = None, converter=None) -> Path
 def parse_corpus(docs: list[CorpusDoc]) -> dict[str, str]:
     """Returns {citekey: 'ok' | 'error: ...'} -- never raises for a single doc failure.
 
-    Parallelised by [parser].workers like chitragupta/cli/corpus/sync.py. Every
+    Parallelised by [parser].workers like chitragupta/core/corpus/sync.py. Every
     start method re-imports the caller's __main__ in each worker, so a
     calling script must guard its top level with
     `if __name__ == "__main__":` or the pool dies with BrokenProcessPool.

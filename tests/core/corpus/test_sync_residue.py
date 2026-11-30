@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core import chroma_paging, overlap_chroma
 from chitragupta.core.corpus import sync_residue
+from tests.conftest import reported
 
 
 def write_json(path, payload):
@@ -219,16 +220,16 @@ class TestChromaBranches:
 
 
 class TestReport:
-    def test_nothing_is_printed_when_there_are_no_stale_citekeys(self, isolated_config, capsys):
+    def test_nothing_is_printed_when_there_are_no_stale_citekeys(self, isolated_config, emitted):
         sync_residue.report([])
-        assert capsys.readouterr().out == ""
+        assert reported(emitted) == ""
 
     def test_it_groups_by_artefact_and_says_it_repaired_nothing(
-        self, residue_corpus, monkeypatch, capsys
+        self, residue_corpus, monkeypatch, emitted
     ):
         use_fake_chroma(monkeypatch, residue_corpus, [{"citekey": "smith_gone_2020"}])
         sync_residue.report(["smith_gone_2020"])
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "still referenced by 4 artefact class(es)" in out
         assert "overlap index    3 file(s):" in out
         assert "topic graph      3 edge(s):" in out
@@ -237,17 +238,17 @@ class TestReport:
         assert "Reported, not repaired" in out
         assert "chitragupta draft dossier status --all" in out
 
-    def test_no_residue_is_said_out_loud(self, residue_corpus, capsys):
+    def test_no_residue_is_said_out_loud(self, residue_corpus, emitted):
         sync_residue.report(["never_seen_1999"])
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "never_seen_1999: no other artefact references it" in out
         assert "Reported, not repaired" in out
 
-    def test_an_unscanned_class_is_noted(self, isolated_config, monkeypatch, capsys):
+    def test_an_unscanned_class_is_noted(self, isolated_config, monkeypatch, emitted):
         isolated_config.CHROMA_DIR.mkdir(parents=True)
         monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: None)
         sync_residue.report(["x_2000"])
-        assert "NOTE: chroma vectors:" in capsys.readouterr().out
+        assert "NOTE: chroma vectors:" in reported(emitted)
 
     @pytest.mark.parametrize(
         ("artefact", "path_of", "torn"),
@@ -266,23 +267,22 @@ class TestReport:
         ],
     )
     def test_a_torn_artefact_is_noted_and_the_report_still_prints(
-        self, residue_corpus, capsys, artefact, path_of, torn
+        self, residue_corpus, emitted, artefact, path_of, torn
     ):
         path_of(residue_corpus).write_bytes(torn)
         sync_residue.report(["smith_gone_2020"])
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert f"NOTE: {artefact}: {path_of(residue_corpus)} could not be read" in out
         assert "still referenced by" in out
         assert "Reported, not repaired" in out
 
-    def test_it_modifies_no_artefact(self, residue_corpus, capsys):
+    def test_it_modifies_no_artefact(self, residue_corpus, emitted):
         before = {
             path: path.read_bytes()
             for path in sorted(residue_corpus.CONTENT_DIR.rglob("*"))
             if path.is_file()
         }
         sync_residue.report(["smith_gone_2020"])
-        capsys.readouterr()
         after = {
             path: path.read_bytes()
             for path in sorted(residue_corpus.CONTENT_DIR.rglob("*"))

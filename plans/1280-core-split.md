@@ -2092,3 +2092,115 @@ Lessons for S3:
   shadowed model as steps; `strict.py` compares streams without
   sorting), `trace/` (`TARGETS` on the agenda and `refresh_aids`) and
   `idmap.py`.
+
+### S3, sync (7.3.26)
+
+Landed in six commits: the `events.report`/`events.note` helpers,
+`corpus sync` split, comments and docs pointed at the run's new module,
+the bump, a review pass (two comments), and this outcome.
+`build_sync` and `sync_verdict` sit in the new `core/corpus/sync.py`
+with B8's typed events and `SyncPayload`; `cli/corpus/sync.py` keeps
+`main`, `run`, `refuse_direct_invocation`, a `render_event` for sync's
+event kinds and `render_text` for the tail. `corpus sync` is in
+`VERDICTS` and out of `NOT_YET_SPLIT`. Differences from the plan, each
+the smallest change that worked:
+
+- **`build_sync` installs `on_event`**, as B8 and decision 5 say, unlike
+  the S2a to S2c builders: its default, `ignore`, drops every event, so a
+  core caller that wants the lines passes a collector. The notices of
+  nested modules (`bib_integrity`, `bib_tables`, `config_path`,
+  `sync_residue`) reach that sink too; `cli/corpus/sync.py`'s renderer
+  prints sync's kinds and hands anything else to `cli/_run.render_event`.
+- **`run()` now takes the lock**, since the lock moved into the builder;
+  it still raises `PruneRefused`, as before, and `main` prints that and
+  `AlreadyRunning` as `"  {exc}"` on stderr. Every other exception stays
+  a traceback; the frames now pass through `build_sync` and `_run`.
+- **Two payload fields B8 does not list**: `parser` and
+  `document_timeout`, which the summary and the timeout warning print
+  and `render_text` may not read from `config`. `bib_problems` is
+  `dict[str, int]` (what `bib_reader.listed` reads), not lists.
+  `sync_report.summary_line(payload)` stays in the core, which logs it
+  file-only before `cli/` prints it; the per-cause warnings, the no-PDF
+  breakdown and `_MAX_NAMED_TIMEOUTS` moved to `cli/`.
+- **`interrupted` is rendered by `cli/_run.render_event`**, not by sync's
+  renderer alone: the Ctrl+C guard is shared with enrich, whose sink is
+  still the plain notices one until S4, and a raise inside the signal
+  handler would have skipped the exit. The handler emits inside
+  `try`/`finally`, so the workers are terminated and the process exits
+  whatever the sink does.
+- **`say()` is a report notice plus its file-only record.** Enrich
+  prints the same through `cli/enrich.py`'s sink; core tests that read
+  enrich's stdout now collect events (`emitted` and `reported` in
+  `tests/conftest.py`).
+- **`_worker` writes through `core/_child_stderr.py`** (F Q6), which
+  looks `sys.stderr` up per call, so the parse annotation still prefixes
+  the line. `tests/test_import_direction_scan.py` exempts that one path
+  from the standard-stream rule (`CHILD_STDERR`), with a test, and
+  `docs/CODE-STANDARDS.md` says so. In a serial docling parse the same
+  helper runs in the main process, writing what the print wrote.
+- **The standard-stream rule stays at three.** `logging_setup` still
+  hands `sys.stderr` to its console handler (B4: logging stays logging)
+  and `pdf_text/_annotate` still wraps the streams around a third-party
+  parse; neither split removed that use.
+- **`config_path.confined_path`'s refusal is a note.** `doctor`, `init`
+  and `install` never reach it (nor `logging_setup` or the bib modules),
+  and `python -m chitragupta.doctor` prints the same bytes; a bench or
+  script calling the core directly with no sink now loses the line, as
+  it loses `say()`'s.
+- **Tests.** `test_sync`'s pool, decision and watchdog classes moved to
+  `tests/core/corpus/test_sync.py` beside new builder and verdict tests;
+  the four renames tests that read stdout moved to
+  `tests/cli/corpus/test_sync_renames.py`; `pdf_ref`,
+  `fake_extract_text_factory`, `renames_bib`, `renamed_corpus`,
+  `synced` and `sync_payload` are in `tests/conftest.py`. Two `say()`
+  tests were renamed for what they now check.
+
+Kept as before: no bib file (`FileNotFoundError`), an unreadable ledger
+(`sqlite3.DatabaseError`) and a Ctrl+C during a serial parse are
+tracebacks; only their frames changed. No other `Refusal` reached
+`main` in any test or harness run.
+
+Proof, on bb6d51a9a and b981e49bf: 11,422 test IDs before and 11,456
+after; 31 removed, 29 moves (25 to `tests/core/corpus/test_sync.py`,
+four to `tests/cli/corpus/test_sync_renames.py`) and two renames, and 34
+new. 11,413 passed and 9 skipped before, 11,447 and 9 after, 100% line
+and branch on both; for `-m "not slow"` with `coveragerc-windows.toml`,
+11,008 and 11,042, 100% on both. The parser dump (149 paths) is
+byte-identical. The 876 invocations plus 12 new ones (`corpus sync` with
+each flag combination and two usage errors, by both forms) are
+byte-identical from one checkout path except the `version` field and
+`--version` (96), and from one install of each wheel except the six
+`--version` forms, but for the eight real syncs, whose no-bib traceback
+gains frames and keeps every other line. C5: the suite's 169 base calls
+of sync's `main` and `run` against 143 head calls: 100 keys identical;
+four differ only by a renames fixture's first sync, which now builds in
+the core; two are the entrypoint tests that now stub `build_sync`; 11
+base keys came from tests that now call the builder. On copies of the
+sample project, 184 commands (46 by each form from a checkout and a
+wheel: no bib file, a held lock, a clean, a no-op and a `--reparse`
+sync, no `pdftotext`, four workers, an interrupt, timeouts, a rename,
+a lossy read refusing to prune, a prune, an empty bib, `SUSPICIOUS` and
+the `PruneRefused`, an unreadable ledger, `python -m chitragupta.sync`,
+the seven enrich stages and enrich against a held lock, 15 of each 46
+with stderr merged into stdout under `PYTHONUNBUFFERED=1`) left the same
+stdout, stderr, exit codes, log lines, project tree, ledger rows and
+Chroma records, without sorting any stream, with the noise two base runs
+show (timestamps, pids, the parse rate, the `[k/N]` completion order)
+and the two tracebacks' frames. The wheel gains two modules (1,229 to
+1,231). Allowlists 55, 16, 15, 23 become 46, 16, 15, 19; the
+standard-stream rule stays 3. `check_local.sh` is green.
+
+Lessons for S4:
+
+- `say()` already emits; S4's builder can install its renderer as
+  `on_event` the way `build_sync` does, and enrich's core tests already
+  collect events.
+- `interrupted` renders in `cli/_run.render_event`; enrich's renderer
+  must keep handing unknown kinds there.
+- `embed_index`'s `end=""` prints are the partial-line events B4 names;
+  they still print, and the stage tests read them from `capsys`.
+- The harnesses are in the scratchpad's `s3/`: `cap.sh` (`helps.py`
+  with the 12 sync invocations), `smoke/sample3.py` (a slow fake
+  `pdftotext` for the interrupt and the timeouts; `strict.py` compares
+  without sorting, `tbstrip.py` collapses traceback frames), `trace/`
+  (`TARGETS` on `cli.corpus.sync`) and `idmap.py`.

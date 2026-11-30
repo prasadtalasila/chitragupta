@@ -8,7 +8,6 @@ import pytest
 
 from chitragupta.core.corpus import bib_reader, ledger
 from chitragupta.core import config
-from chitragupta.cli.corpus import sync
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft import render_output
@@ -19,6 +18,7 @@ from tests.conftest import (
     make_reference,
     real_bibliography_path,
     run_python,
+    synced,
 )
 
 pandoc_available = shutil.which("pandoc") is not None
@@ -58,7 +58,7 @@ class TestFullPipelineNoMocks:
             "}\n"
         )
 
-        rc = sync.run()
+        rc = synced()
         assert rc == 0
 
         con = ledger.connect()
@@ -92,7 +92,7 @@ class TestFullPipelineNoMocks:
         isolated_config.BIB_FILE_PATH.write_text(
             "@article{real_key_2024,\n  title = {Real},\n  author = {A, B},\n  year = {2024},\n}\n"
         )
-        assert sync.run() == 0
+        assert synced() == 0
 
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text(
@@ -191,11 +191,11 @@ class TestReparseReproducibility:
             "}\n"
         )
 
-        assert sync.run() == 0
+        assert synced() == 0
         first = self._rows()
         first_text = (config.PARSED_DIR / "roe_stable_2024.txt").read_bytes()
 
-        assert sync.run(reparse=True) == 0
+        assert synced(reparse=True) == 0
         second = self._rows()
         second_text = (config.PARSED_DIR / "roe_stable_2024.txt").read_bytes()
 

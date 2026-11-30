@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Collection
 
+from chitragupta.core import events
 from chitragupta.core.citekey_safety import citekey_problem
 
 # Never parsed entries, so counting them would false-alarm a good file.
@@ -87,7 +88,7 @@ def dropped_entries(
     raw_count = count_raw_entries(raw_text, kept_types)
     if parsed_count >= raw_count:
         return 0
-    print(
+    events.report(
         f"  WARNING: bibtexparser parsed {parsed_count} entries but "
         f"{bib_name} has {raw_count} @entry block(s) -- "
         f"{raw_count - parsed_count} may have been silently dropped "
@@ -107,7 +108,7 @@ def duplicated_citekeys(entries, bib_name: str) -> tuple[str, ...]:
     counts = Counter(entry["ID"] for entry in entries)
     duplicated = tuple(key for key, count in counts.items() if count > 1)
     for key in duplicated:
-        print(
+        events.report(
             f"  WARNING skipping citekey {key!r}: {counts[key]} entries in "
             f"{bib_name} share it, so none of them is synced -- "
             "this project never guesses which paper a citekey means. Give each "
@@ -129,7 +130,7 @@ def unfilenameable_citekeys(entries, duplicated) -> tuple[str, ...]:
         if problem is None or key in duplicated:
             continue
         skipped.append(key)
-        print(
+        events.report(
             f"  WARNING skipping citekey {key!r}: {problem}. "
             "It is used directly as a filename (content/parsed/<citekey>.txt "
             "and the enrichment layer's own outputs), and this project never "

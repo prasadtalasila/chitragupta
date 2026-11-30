@@ -2,7 +2,7 @@
 out of room on it.
 """
 
-import sys
+from chitragupta.core import _child_stderr
 
 # The CUDA device this worker was assigned, or None to leave Docling's
 # AUTO resolution alone. Set once per worker at pool startup.
@@ -65,12 +65,11 @@ def _demote_to_cpu() -> None:
     """
     global _WORKER_DEVICE
     _WORKER_DEVICE = "cpu"
-    # A bare print, not sync's logger: this runs in a worker process with
-    # no route back to the parent's handlers; it reaches the terminal via
-    # stderr but not logs/pipeline.log.
-    print(
+    # Not sync's logger or an event: this runs in a worker process with no
+    # route back to the parent's handlers or sink; it reaches the terminal
+    # via stderr but not logs/pipeline.log.
+    _child_stderr.warn(
         "  WARNING a parse worker ran out of GPU memory -- it has fallen back "
         "to the CPU for the rest of this run, which is slower but finishes. "
-        "Another process is most likely holding the card.",
-        file=sys.stderr,
+        "Another process is most likely holding the card."
     )

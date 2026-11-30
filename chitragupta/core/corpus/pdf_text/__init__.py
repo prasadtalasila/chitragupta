@@ -25,7 +25,7 @@ class BackendUnavailable(RuntimeError):
 
 class MissingBinary(BackendUnavailable):
     """pdftotext specifically isn't on PATH; its own subclass because
-    chitragupta/cli/corpus/sync.py and tests reference it by this name."""
+    chitragupta/core/corpus/sync.py and tests reference it by this name."""
 
 
 class MissingDependency(BackendUnavailable):
@@ -239,7 +239,7 @@ def extract_one(job: tuple[str, str, int | None]) -> tuple[str, str | None, Exce
     (citekey, out_path, exception) out.
 
     Module-level and returning the exception, because both must survive
-    pickling; returning keeps the *type*, which chitragupta/cli/corpus/sync.py
+    pickling; returning keeps the *type*, which chitragupta/core/corpus/sync.py
     reports differently for ExtractionError and BackendUnavailable.
     """
     pdf_path, citekey, threads = job

@@ -5,6 +5,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
+from tests.conftest import reported
 
 
 @pytest.fixture(autouse=True)
@@ -176,20 +177,19 @@ class TestConfigure:
 
 
 class TestSay:
-    def test_prints_to_stdout_and_mirrors_into_the_file_once(
-        self, isolated_config, monkeypatch, capsys, src_logger
+    def test_reports_the_line_and_mirrors_it_into_the_file_once(
+        self, isolated_config, monkeypatch, capsys, emitted, src_logger
     ):
         monkeypatch.setattr(config, "LOGGING_LEVEL", "INFO")
         logging_setup.configure()
         logging_setup.say(src_logger, "a reported line")
 
-        captured = capsys.readouterr()
-        assert "a reported line" in captured.out
-        assert "a reported line" not in captured.err
+        assert reported(emitted) == "a reported line\n"
+        assert "a reported line" not in capsys.readouterr().err
         assert (config.LOGS_DIR / "pipeline.log").read_text().count("a reported line") == 1
 
     def test_the_level_reaches_the_file_handlers_filter(
-        self, isolated_config, monkeypatch, capsys, src_logger
+        self, isolated_config, monkeypatch, emitted, src_logger
     ):
         monkeypatch.setattr(config, "LOGGING_LEVEL", "WARNING")
         logging_setup.configure()
@@ -199,19 +199,19 @@ class TestSay:
         log_text = (config.LOGS_DIR / "pipeline.log").read_text()
         assert "routine progress" not in log_text
         assert "a real problem" in log_text
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "routine progress" in out
         assert "a real problem" in out
 
     def test_section_spacing_stays_on_stdout_and_out_of_the_record(
-        self, isolated_config, monkeypatch, capsys, src_logger
+        self, isolated_config, monkeypatch, emitted, src_logger
     ):
         monkeypatch.setattr(config, "LOGGING_LEVEL", "INFO")
         logging_setup.configure()
         logging_setup.say(src_logger, "\n=== a stage ===")
         logging_setup.say(src_logger, "  indented detail")
 
-        assert "\n=== a stage ===" in capsys.readouterr().out
+        assert "\n=== a stage ===" in reported(emitted)
         for line in (config.LOGS_DIR / "pipeline.log").read_text().splitlines():
             assert line.strip(), "a record must not be an empty line"
         log_text = (config.LOGS_DIR / "pipeline.log").read_text()
@@ -219,30 +219,32 @@ class TestSay:
         assert "chitragupta.sync:   indented detail" in log_text
 
     def test_log_as_gives_the_file_a_different_rendering(
-        self, isolated_config, monkeypatch, capsys, src_logger
+        self, isolated_config, monkeypatch, emitted, src_logger
     ):
         monkeypatch.setattr(config, "LOGGING_LEVEL", "INFO")
         logging_setup.configure()
         logging_setup.say(src_logger, '[ok] {\n  "a": 3\n}', log_as='[ok] {"a": 3}')
 
-        assert '{\n  "a": 3\n}' in capsys.readouterr().out
+        assert '{\n  "a": 3\n}' in reported(emitted)
         log_text = (config.LOGS_DIR / "pipeline.log").read_text()
         assert '[ok] {"a": 3}' in log_text
         assert len(log_text.strip().splitlines()) == 1
 
     def test_an_internal_newline_cannot_split_one_event_into_several(
-        self, isolated_config, monkeypatch, capsys, src_logger
+        self, isolated_config, monkeypatch, emitted, src_logger
     ):
         monkeypatch.setattr(config, "LOGGING_LEVEL", "INFO")
         logging_setup.configure()
         logging_setup.say(src_logger, '[ok] {\n  "a": 3,\n  "b": 4\n}')
 
-        assert '"a": 3,\n' in capsys.readouterr().out  # terminal keeps it
+        assert '"a": 3,\n' in reported(emitted)  # terminal keeps it
         log_lines = (config.LOGS_DIR / "pipeline.log").read_text().strip().splitlines()
         assert len(log_lines) == 1
         assert '[ok] { "a": 3, "b": 4 }' in log_lines[0]
 
-    def test_a_warning_before_configure_does_not_echo_via_lastresort(self, capsys, src_logger):
+    def test_a_warning_before_configure_does_not_echo_via_lastresort(
+        self, capsys, emitted, src_logger
+    ):
         root = logging.getLogger()
         saved = root.handlers[:]
         root.handlers = []
@@ -256,10 +258,9 @@ class TestSay:
         finally:
             root.handlers = saved
 
-        captured = capsys.readouterr()
-        assert "a complaint" in captured.out
-        assert "a complaint" not in captured.err
+        assert "a complaint" in reported(emitted)
+        assert "a complaint" not in capsys.readouterr().err
 
-    def test_still_prints_when_configure_has_not_run(self, capsys, src_logger):
-        logging_setup.say(src_logger, "unconfigured but still printed")
-        assert "unconfigured but still printed" in capsys.readouterr().out
+    def test_still_reports_when_configure_has_not_run(self, emitted, src_logger):
+        logging_setup.say(src_logger, "unconfigured but still reported")
+        assert "unconfigured but still reported" in reported(emitted)

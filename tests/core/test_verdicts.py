@@ -11,6 +11,7 @@ def failed_count(payload):
 def test_the_table_holds_a_row_for_each_split_command_with_a_verdict():
     assert verdicts.VERDICTS == {
         "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
+        "corpus sync": "chitragupta.core.corpus.sync:sync_verdict",
         "corpus topics": "chitragupta.core.corpus.seed_topics:topics_verdict",
     }
 
