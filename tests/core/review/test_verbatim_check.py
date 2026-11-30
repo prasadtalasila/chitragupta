@@ -1944,6 +1944,10 @@ class TestEmbeddingTier:
 
         assert "sections.md" in not_run[0]["reason"]
         assert "--citekeys --write" in not_run[0]["reason"]
+        assert (
+            "`python -m chitragupta.draft dossier sections <draft> --citekeys --write`"
+            in not_run[0]["reason"]
+        )
 
     def test_a_partly_renamed_dossier_still_scans_the_matched_section_and_says_so(
         self, ledger_con, tmp_path, tier3
@@ -1967,6 +1971,10 @@ class TestEmbeddingTier:
         [entry] = [e for e in not_run if "1 of 2" in e["reason"]]
         assert entry["partial"] is True
         assert "renamed" in entry["reason"]
+        assert (
+            "`python -m chitragupta.draft dossier sections <draft> --citekeys --write` last ran"
+            in entry["reason"]
+        )
 
     def test_the_denominator_counts_every_recorded_section_not_only_the_ones_with_prose(
         self, ledger_con, tmp_path, tier3
