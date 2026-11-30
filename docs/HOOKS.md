@@ -432,6 +432,10 @@ still blocks, because nothing passed, but passes on the gate's
 diagnosis, never "fix the offending citekey(s)". The hook does not
 import `chitragupta`, so it spells the code as `GATE_COULD_NOT_RUN`, and
 a test pins that to `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`.
+The gate exits 2, checking nothing, when a path it was given names no
+file (a patch that moves a draft names its old path too); the hook
+blocks that as `GATE_REFUSED_ITS_ARGUMENTS`, again with the gate's own
+line rather than a citekey to fix.
 
 **Emit only the field this host consumes.** Claude Code reads
 `hookSpecificOutput.additionalContext`, Cursor a top-level
