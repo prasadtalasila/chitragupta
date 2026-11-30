@@ -1,15 +1,17 @@
 # WA-10: one schema per command payload, generated from the core (#1276)
 
-Status: **design; Q1 to Q12 open for the owner.** Written 2026-11-30 on
-`pl-1276-plan` at `origin/main` 67a2b59b3 (7.3.40). Starts when #1275's
-closing PR (P9 in `plans/1275-structured-results.md`) has merged.
+Status: **design; the owner's answers to Q1 to Q12 recorded
+(2026-11-30).** Written 2026-11-30 on `pl-1276-plan` at `origin/main`
+67a2b59b3 (7.3.40). Starts when #1275's closing PR (P9 in
+`plans/1275-structured-results.md`) has merged.
 
 **Written for** whoever implements #1276, one PR at a time, and for the
 owner reviewing those PRs and cutting the release at the end. It says
 what the schemas describe, how they are generated from the core's
 `TypedDict`s, where the generated JSON Schema, TypeScript types and
-validators live, which of them are committed, how drift and breaking
-changes are caught, and the PRs in order.
+validators live, which of them are committed (the schemas only), how
+drift is caught and how a breaking change is reported, and the PRs in
+order.
 
 **Assumed:** #1280 has closed (every leaf has a `build_<verb>()` whose
 return annotation is a `TypedDict` or a union of them, and J prints
@@ -30,12 +32,16 @@ ESLint and SonarQube).
 Each `--json` document gets one JSON Schema file, generated from the
 `TypedDict`s the core already declares, committed and shipped in the
 wheel. The webapp's TypeScript types and runtime validators are
-generated from those files. Tests check that the files are current,
-that every printed document matches its file, and that every field a
-skill reads still exists. A schema diff says whether a change is MAJOR
-under the existing rule. Nothing in the core gains a dependency, and no
-command computes or prints anything different. One PR at the end
-carries the MINOR bump and is released.
+generated from those files whenever the front end is type-checked,
+linted, tested or built, and are never committed. Tests check that the
+schema files are current, that every printed document matches its
+file, and that every field a skill reads still exists. A PR that
+changes a schema says in its description which class of change it is
+(D1); no test enforces the rule. Nothing in the core gains a
+dependency. One PR changes output: `review agenda` and `review digest`
+gain `view` (`report` or `recheck`), as `ledger` and `discover` have;
+no other command computes or prints anything different. One PR at the
+end carries the MINOR bump and is released.
 
 ## Decisions this plan builds on
 
@@ -224,8 +230,8 @@ The skill-field check (C3) cannot work until these are typed (Q6).
 | --- | --- | --- |
 | `corpus ledger` | `LedgerSummary`, `LedgerItem`, `LedgerItems`, `LedgerCollections`, `LedgerAbsent` | `view`, a `const` in each |
 | `corpus discover` | 11 `Discover*` views | `view` (#1275's Q9 prints it) |
-| `review agenda` | `AgendaPayload`, `AgendaRecheckPayload` (two builders, one verb) | none; only the recheck has `baseline` |
-| `review digest` | `DigestPayload`, `DigestRecheckPayload` | none; only the recheck has `baseline` |
+| `review agenda` | `AgendaPayload`, `AgendaRecheckPayload` (two builders, one verb) | none today; only the recheck has `baseline`. T0 adds `view` (Q9) |
+| `review digest` | `DigestPayload`, `DigestRecheckPayload` | none today; only the recheck has `baseline`. T0 adds `view` (Q9) |
 | `corpus sync`, `enrich` lines | events, `start`, `result`, `refusal`, `interrupted`, `error` | `kind`, first on every line |
 | any verb | its document or the refusal document | `refusal` present (#1275's D1) |
 
@@ -319,7 +325,9 @@ The generator composes each schema's root object in #1275's key order
   its own schema and a TypeScript type for one verb never accepts
   another's document.
 - A union payload becomes `anyOf` of composed members, each carrying the
-  envelope; agenda's and digest's two builders likewise (Q9).
+  envelope; agenda's and digest's two builders likewise. After T0 every
+  member of every union has a `const` `view` or `kind` (Q9), so a
+  reader tells the members apart by one key.
 - A JSON Lines verb's schema describes **one line**: `anyOf` the `start`
   line, each event, and the four terminal lines, each with its `kind`
   `const`. A reader validates line by line.
@@ -366,7 +374,8 @@ is about dependency and control, not output.
   final newline; keys in the order B2 gives, `$defs` sorted by name.
   `.gitattributes`' `eol=lf` keeps the Windows leg byte-identical.
 - **Header keys:** `"$schema": "https://json-schema.org/draft/2020-12/schema"`,
-  `$id` (Q11), and `title` naming the root type (`LedgerPayload`,
+  `$id` (D2, Q11: `urn:chitragupta:schema:corpus/ledger`), and
+  `title` naming the root type (`LedgerPayload`,
   `DossierStatusPayload`), which becomes the TypeScript type's name.
   A union root, which has no class, is named by #1280's B5 rule
   (`build_ledger` gives `LedgerPayload`).
@@ -375,7 +384,7 @@ is about dependency and control, not output.
   generator refuses a collision inside one file rather than renaming.
 - **Docstrings** of payload `TypedDict`s become `description`, which
   `json-schema-to-typescript` prints as a TSDoc comment. A docstring edit
-  therefore changes a generated file; the drift test says so and
+  therefore changes a schema file; the drift test (B8) says so and
   regenerating fixes it.
 - **Self-contained:** each file holds its own `$defs`; nothing is
   referenced across files, so a skill author, Ajv and the TypeScript
@@ -385,7 +394,8 @@ is about dependency and control, not output.
 
 - **Generator:** `json-schema-to-typescript`, pinned exactly as a
   devDependency of `frontend/` (Q3), run by `frontend/scripts/gen-api.mjs`
-  over `../assets/schemas/**/*.schema.json`.
+  over `../assets/schemas/**/*.schema.json`. The output is not committed
+  (Q4, B7).
 - **Property titles are not emitted** (with them, 940 types; without,
   159). With the stdlib generator there are none to strip; with pydantic
   the Python side strips them.
@@ -397,7 +407,8 @@ is about dependency and control, not output.
   `PageEntry` would collide in one.
 - **Discriminated unions come for free:** `view: "summary"` and `kind:
   "progress"` are literal types, so `switch (doc.view)` narrows (seen in
-  the generated `corpus ledger` module).
+  the generated `corpus ledger` module); after T0 that holds for
+  agenda's and digest's `view: "report" | "recheck"` too.
 - **Objects are closed** (`additionalProperties: false`, Q5), so a
   generated interface has no index signature.
 
@@ -409,7 +420,7 @@ is about dependency and control, not output.
   arise; a schema that one day uses `minLength`, `format` or
   `uniqueItems` would make the code import an Ajv runtime helper, and
   the bundle's licence check (MIT, BSD-3-Clause today) would see it.
-- **One module per schema** beside its types:
+- **One module per schema** beside its types, built, never committed:
   `generated/corpus/ledger.validate.js` and a generated
   `ledger.validate.d.ts` declaring `validate(doc: unknown): doc is
   LedgerPayload`, so `vue-tsc` needs no `allowJs`.
@@ -421,24 +432,51 @@ is about dependency and control, not output.
 - **CSP:** no `eval` or `new Function` in the output (measured), so
   `script-src 'self'` holds.
 
-### B7. Committed or built (Q4)
+### B7. Committed or built (Q4: schemas only)
 
-| File | Size (measured) | Recommended |
+| File | Size (measured) | Decided |
 | --- | --- | --- |
 | `assets/schemas/**` | 121 KB as pydantic emits it, less without titles | committed (decision 2) |
-| TypeScript types | 25 KB, 1,296 lines | committed: a PR's diff shows what a payload change does to the front end, and `vue-tsc`, vitest and ESLint need no generation step |
-| Ajv validators | 757 KB, one line per module | built, gitignored: a one-line module is not reviewable, and it is a pure function of a committed schema. `npm run gen-validators` runs before `typecheck`, `test` and `build` (npm `pre` scripts; `gen-types` and `gen-validators` are two modes of `frontend/scripts/gen-api.mjs`) |
+| TypeScript types | 25 KB, 1,296 lines | built, never committed |
+| Ajv validators | 757 KB, one line per module | built, never committed |
+
+- **One command builds both.** `frontend/scripts/gen-api.mjs` reads the
+  committed schemas and writes the types and validators under
+  `frontend/src/api/generated/`, deleting what it wrote before, so a
+  removed schema leaves no stale module. The types for the 71 measured
+  targets took 257 ms; the validators were not timed.
+- **It runs before everything that reads them.** `package.json`'s
+  `typecheck`, `lint`, `test`, `build` and `dev` scripts each start with
+  it (`"typecheck": "node scripts/gen-api.mjs && vue-tsc --noEmit"`).
+  It is chained in the script itself rather than set as an npm `pre`
+  script, because npm skips `pre` scripts when `ignore-scripts` is set
+  in a user's configuration, and every install here already passes
+  `--ignore-scripts`. So CI's `frontend` job (typecheck, lint, test,
+  build), the `e2e` job's build, `scripts/release.py`'s build and
+  `scripts/check_local.sh` all generate first with no new workflow step,
+  and `tests/test_check_local.py`'s pin of the step list is unchanged.
+- **Gitignored:** `frontend/src/api/generated/` joins the `frontend/`
+  lines of the root `.gitignore`. It is already excluded from vitest's
+  coverage, ESLint and SonarQube (decision 3).
+- **What a reviewer loses:** a PR no longer shows its effect on the
+  TypeScript side. The schema diff in `assets/schemas/` shows the same
+  change one step earlier, and `vue-tsc` fails the PR when a schema
+  change breaks code that uses it (B8).
 
 ### B8. Drift
 
 | Check | Where | Fails when |
 | --- | --- | --- |
 | `tests/test_schemas_current.py` | Python `test` job, both legs; `check_local.sh` runs pytest anyway | regenerating `assets/schemas/` in memory differs from the files by one byte, or a file exists that no verb produces; the message names `python scripts/gen_schemas.py` |
-| "Generated API types are current" | CI `frontend` job, after `npm ci`; mirrored in `scripts/check_local.sh` and pinned by `tests/test_check_local.py` | `npm run gen-types && git diff --exit-code src/api/generated` shows a change |
+| Generated types against the code that uses them | CI `frontend` job's `typecheck`, which generates first (B7); the same step in `scripts/check_local.sh` | a schema change leaves `api/client.ts` or a view using a field or `view` value that the freshly generated types no longer have |
 | Wheel | `tests/test_wheel_contents.py` | the wheel or sdist lacks `assets/schemas/corpus/ledger.schema.json`, `assets/schemas/refusal.schema.json`, or any of the 67 |
 
-The `frontend` job reads only the committed schemas, so it needs no
-Python, and the Python job needs no Node (#1283).
+There is no drift check for the TypeScript types or validators: they
+are rebuilt from the committed schemas on every run, so they cannot
+fall out of date. What drift remains is between the core and the
+schemas, which the first row catches. The `frontend` job reads only
+the committed schemas, so it needs no Python, and the Python job needs
+no Node (#1283).
 
 ## C. Validation
 
@@ -472,8 +510,9 @@ Python, and the Python job needs no Node (#1283).
   mode runs, with an exemption set that holds the 13 leaves of A2 at T1
   and shrinks to empty by T4 (`NOT_YET_TYPED`, like #1280's
   `NOT_YET_SPLIT`), and a test that fails on a stale entry;
-- a union with no `const` discriminator is allowed only where its
-  members' required keys differ (Q9's default);
+- every member of a union carries a `const` discriminator, `view` for
+  a document and `kind` for a JSON Lines line (Q9); T0 lands first, so
+  agenda and digest need no exemption;
 - a JSON Lines verb declares its events (B1);
 - #1275's left-over half: each payload's `verb` names a schema file.
 
@@ -529,34 +568,48 @@ new schema can surprise a reader of the old one:
 | A required property made optional | MAJOR |
 | A property added, required or optional | MINOR (decision 4) |
 | A type narrowed (`str \| None` to `str`, `str` to a `Literal`) | MINOR |
-| A `Literal` value or union member added (a new `view`, status, event `kind`) | Q8 |
+| A `Literal` value or union member added (a new `view`, status, event `kind`) | PATCH (Q8) |
 | A docstring (`description`) or `$defs` name changed | PATCH |
 | A pre-rendered text field's wording | not a schema change (Q7) |
 | A new verb's file | MINOR |
 
+The class is of the schema change alone. A PR's version bump is the
+highest class among all its changes, so a new `view` that arrives with
+a new option is still MINOR by DEVELOPER-AGENTS.md's general rule for
+new functionality, though its schema change is PATCH (listed for the
+owner below). `docs/CLI.md` tells readers to ignore a `view`, status or
+event `kind` they do not know, since one can now appear in any version.
+
 Nothing is released between #1276's first and last PR (decision 8), so
 the baseline for the first release is #1275's released output; schema
 files that only become more precise inside this issue (T3, T4) are not
-breaking.
+breaking, and T0's added `view` is an added property, not MAJOR
+(decision 4).
 
 ### D2. `$id`
 
-Recommended (Q11): `$id` is a stable, versionless URN per verb,
-`urn:chitragupta:schema:corpus:ledger`, and carries no version. A
+Decided (Q11): `$id` is a stable, versionless URN per verb, the
+`verb` with spaces as slashes, `urn:chitragupta:schema:corpus/ledger`,
+and carries no version; `$schema` names draft 2020-12. A
 document's `version` field says which release produced it; the schema
 for that release is in that release's wheel. A version inside `$id`
 would rewrite every file in every PR, since every PR bumps the version.
 
-### D3. The check (Q12)
+### D3. Reported in the PR, not tested (Q12)
 
-`scripts/schema_diff.py BASE HEAD` classifies each file's change by
-D1. A test runs it against the schemas of the last release tag
-(`git show v<last>:assets/schemas/...`) and fails when the result is
-MAJOR while `pyproject.toml`'s major equals the tag's. With no tag
-holding `assets/schemas/` (before this issue's release) it reports and
-passes. It runs in the Python `test` job, whose checkout has no tags
-today, so T7 adds the tag fetch the `lint` job already makes for
-`scripts/check_version_bump.py`.
+No test enforces D1. A PR that changes a file under `assets/schemas/`
+says in its description, under a "Schema changes" line, each changed
+file and its D1 class, and the bump follows the highest class. The
+owner checks it at review, as with every other bump. T1 adds the rule
+to DEVELOPER-AGENTS.md's "Shipping a code change" and D1's table to
+`docs/CLI.md`, so every later PR of this issue reports that way.
+
+`scripts/schema_diff.py` is dropped, not kept as a print-only helper.
+The PR's own diff of `assets/schemas/` already shows each change with
+its context, and D1 is a short table to read it against; a script that
+fails nothing would still sit under the 100% coverage bar of
+`scripts/` with tests of its own, and would need the last release tag
+fetched into a job that has none. Dropping it is the smaller change.
 
 ## E. The PR sequence
 
@@ -569,48 +622,58 @@ docs sweep. Version numbers assume #1280 releases 7.4.0 and #1275
 
 | PR | Scope | Tests | Docs | Files, roughly | Bump |
 | --- | --- | --- | --- | --- | --- |
-| T1 generator and schemas | `scripts/gen_schemas.py` (Q1), composition (B2), `events=` if P9 lacks it, `StatusPayload`, the 67 files | `test_schemas_current.py`, `test_schema_census.py` with `NOT_YET_TYPED` of 13, generator unit tests at 100%, `test_wheel_contents.py` | `docs/CLI.md`: a "Schemas" section (where, what one describes, how to read one); `DEVELOPER-AGENTS.md`'s "Regenerate, never hand-edit" gains `assets/schemas/` and the command; `docs/PACKAGING.md` lists it in the wheel | 85 (67 generated) | PATCH |
+| T0 `view` on agenda and digest **(output-changing)** | `view: Literal["report"]` on `AgendaPayload` and `DigestPayload`, `Literal["recheck"]` on the two recheck payloads (Q9), the first of the payload's own keys after the envelope, as in `ledger`'s members; every printed and filed agenda and digest document gains it; the 4 sample `*.agenda.json` under `docs/examples/sample-project/content/review/` re-run, never hand-edited | the agenda and digest CLI and core tests assert `view` in both shapes; a filed report without `view` still reads as a `--baseline` (`read_baseline` checks `aid` and `items` only) | `docs/AGENDA.md`'s field table gains `view`; `docs/VERBATIM-DIGEST.md`'s "The repair loop and `--baseline`" names it, and `docs/CLI.md` wherever it lists either aid's keys | 12 | PATCH (decision 8; an added field is not MAJOR under decision 4) |
+| T1 generator and schemas | `scripts/gen_schemas.py` (Q1), composition (B2), `events=` if P9 lacks it, `StatusPayload`, the 67 files | `test_schemas_current.py`, `test_schema_census.py` with `NOT_YET_TYPED` of 13, generator unit tests at 100%, `test_wheel_contents.py` | `docs/CLI.md`: a "Schemas" section (where, what one describes, how to read one) and "What counts as a breaking change" (D1, D2, ignore unknown values); `DEVELOPER-AGENTS.md`'s "Regenerate, never hand-edit" gains `assets/schemas/` and the command, and "Shipping a code change" the PR's "Schema changes" line (D3); `docs/PACKAGING.md` lists it in the wheel | 85 (67 generated) | PATCH |
 | T2 every document validated | the C1 fixture and helper; `jsonschema` in the `dev` extra (Q2) | the fixture's own tests; the 14 filed-document call sites | `docs/CLI.md` one paragraph | 20 | PATCH |
 | T3 type the review aids and draft regions | A2's rows except `discover`: 28 sites in 12 leaves become `TypedDict`s; the A4 fields marked (Q7); `figure look`'s `notes` if #1275 left it | `NOT_YET_TYPED` shrinks to `discover`; #1280's C harness shows no output byte changes | none | 35 | PATCH |
 | T4 type discover | 18 sites (Q6) | `NOT_YET_TYPED` empty and the set removed | `docs/TOPIC-DISCOVERY.md` if it lists the fields | 15 | PATCH |
 | T5 skill fields | C3 | `test_payload_fields_skills.py` | `docs/SKILL-STRUCTURE.md`: a skill that reads `--json` adds a row | 5 | PATCH |
-| T6 front end | `json-schema-to-typescript`, `ajv` devDependencies (Q3), `scripts/gen-api.mjs`, committed types, built validators (Q4), `client.ts` (C4), `Status` removed | vitest for the client; the CI and `check_local.sh` drift step and its `test_check_local.py` pin | `THIRD-PARTY-NOTICES.md` "Development-only npm tools" (adds `argparse` PSF-2.0 and the two tools), `frontend/` notes in `DEVELOPER-AGENTS.md` | 85 (71 generated) | PATCH |
-| T7 breaking changes, close, release | `scripts/schema_diff.py`, its test against the last tag (Q12) | its tests at 100% | `docs/CLI.md` "What counts as a breaking change" (D1, D2, how to read the diff); this plan's Outcome | 10 | **MINOR** |
+| T6 front end, close, release | `json-schema-to-typescript`, `ajv` devDependencies (Q3), `scripts/gen-api.mjs` chained into `typecheck`, `lint`, `test`, `build` and `dev` (B7), `src/api/generated/` gitignored (Q4), `client.ts` (C4), `Status` removed | vitest for the client; no new CI or `check_local.sh` step (B7) | `THIRD-PARTY-NOTICES.md` "Development-only npm tools" (adds `argparse` PSF-2.0 and the two tools), `frontend/` notes in `DEVELOPER-AGENTS.md` (the generated directory is built, never committed); this plan's Outcome | 15 (none generated) | **MINOR** |
 
 ### E2. Why this order
 
-- **Schemas first** (T1): every later PR is checked against them.
+- **The one output change first** (T0): every schema is then generated
+  from the final output, and the census's discriminator rule (C2) holds
+  from T1 with no exemption. T0 is labelled output-changing, in its
+  title as #1329 and #1331 were, so the release notes name it.
+- **Schemas next** (T1): every later PR is checked against them.
 - **Validation before typing** (T2 before T3): typing a region then
   proves itself against every real document the suite already prints,
   instead of a fixture written for the purpose.
 - **Typing before the skill check** (T3, T4 before T5): 22 of 36 skill
   paths are inside untyped regions today.
-- **Discover alone** (T4): 18 sites, one module, no reader; it can wait
-  or go (Q6) without holding up the rest.
-- **Front end after the schemas settle** (T6): its generated types would
-  otherwise churn with each typing PR.
-- **The rule last** (T7): it needs the final schema set and closes the
-  issue with the docs.
+- **Discover alone** (T4): 18 sites, one module, no reader; Q6 keeps it
+  in this issue, and a PR of its own keeps it from holding up the rest.
+- **Front end after the schemas settle** (T6): no generated file is
+  committed (Q4), but `client.ts` and its fixtures would otherwise be
+  rewritten as each typing PR turns an `unknown` into a type.
+- **Close with the front end** (T6): with no committed types and no
+  diff script, nothing is left for a separate closing PR, so T6 carries
+  the Outcome and the MINOR.
 
-T5 and T6 are independent and may swap.
+T5 may follow T6 instead; whichever merges last carries the MINOR and
+the Outcome.
 
 ### E3. How each PR proves nothing else changed
 
 Reused from #1280 (`plans/1280-core-split.md`, section C) and #1275's
 G3: the parser dump, the invocation set, the sample runs and the suite
 trace give byte-identical stdout, stderr and exit codes between base and
-head for every PR. No PR in this issue changes a printed byte, so the
-JSON field comparison of #1275's G3 must report nothing added, removed
-or changed. Only Q9's option B would change output.
+head for every PR. T1 to T6 change no printed byte, so the JSON field
+comparison of #1275's G3 must report nothing added, removed or changed
+for them. T0 is the one exception: its comparison must report exactly
+one added key, `view`, in every `review agenda` and `review digest`
+document, printed or filed, and nothing else.
 
 ### E4. The MINOR bump and the release
 
-T7 carries the bump (decision 8), 7.6.0 if nothing else is released
-first; T1 to T6 are PATCH. The release follows DEVELOPER-AGENTS.md's
-"Shipping a code change", steps 7 to 10, and the notes cover every PATCH
-since #1275's release: the schemas and where they ship, that every
-document is checked against them, the breaking-change rule, and the
-front end's generated types.
+Seven PRs, T0 to T6. T6 carries the bump (decision 8), 7.6.0 if
+nothing else is released first; T0 to T5 are PATCH. The release follows
+DEVELOPER-AGENTS.md's "Shipping a code change", steps 7 to 10, and the
+notes cover every PATCH since #1275's release: `view` on agenda and
+digest (the one output change), the schemas and where they ship, that
+every document is checked against them, the breaking-change rule and
+how a PR reports its class, and the front end's generated types.
 
 ## F. Risks and open questions
 
@@ -626,6 +689,8 @@ the census C2 needs. Evidence: A's prototype equals pydantic's output
 on 68 of 71 targets and differs on 3 only in how `Any` is spelled;
 pydantic emits 946 titles that inflate the TypeScript to 940 types;
 msgspec fails on 5 of 71.
+**Decided (owner, 2026-11-30):** Option A, the standard-library
+walker in `scripts/gen_schemas.py`, as recommended.
 
 **Q2. Which library validates documents in Python tests?** Option A:
 `jsonschema`, declared in the `dev` extra (4.26.0 is already in
@@ -635,6 +700,8 @@ hand-written validator for the subset B3 emits. Recommended A.
 Evidence: pydantic drops an undeclared key and coerces `"1"` to `1`
 (run); C is a second piece of code to keep at 100% for a solved
 problem.
+**Decided (owner, 2026-11-30):** Option A, `jsonschema` in the `dev`
+extra, as recommended.
 
 **Q3. Which tool generates the TypeScript types?** Option A:
 `json-schema-to-typescript` 16.0.0 as a pinned devDependency (13
@@ -645,6 +712,9 @@ to the Python job. Recommended A. Evidence: A's output passes `tsc`
 strict on all 71 files and is deterministic (run); B puts a Python step
 in front of the front end's type check, crossing the seam of
 decision 2 in the other direction.
+**Decided (owner, 2026-11-30):** Option A,
+`json-schema-to-typescript` 16.0.0 as a pinned devDependency, as
+recommended.
 
 **Q4. Which generated files are committed?** Option A: schemas and
 TypeScript types committed; Ajv validators built before `typecheck`,
@@ -654,6 +724,9 @@ Evidence: types are 25 KB in 1,296 lines and show a payload change's
 effect in the PR; validators are 757 KB in 71 single-line modules
 (run), unreviewable, and a pure function of the committed schemas;
 and #1283 rejected committing a bundle for the same reason.
+**Decided (owner, 2026-11-30):** Option C, schemas only. TypeScript
+types and Ajv validators are both generated, not committed. This
+differs from the recommendation; B5, B6, B7, B8 and T6 follow it.
 
 **Q5. Are payload objects closed?** Option A: `additionalProperties:
 false` on every object that came from a `TypedDict`. Option B: open, as
@@ -664,6 +737,9 @@ older release's schema rejects a newer document's added field; the
 documents and schemas ship together in one wheel. Evidence: closing
 every object changed no verdict on today's documents (run); closed
 validators are 53.5 KB gzipped against 45 KB.
+**Decided (owner, 2026-11-30):** closed objects,
+`additionalProperties: false` on every `TypedDict` object, as
+recommended.
 
 **Q6. How much of the untyped payload is typed in #1276?** Option A:
 all 46 sites in 13 leaves (T3 and T4), and the census allows none
@@ -673,6 +749,9 @@ A, so the rule "no untyped region" has no standing exception and no
 generated type is `unknown`. Evidence: A2; `discover` has no skill or
 webapp reader today (#1275's A1, web column), and its rows come from
 the topic graph artefact, so B saves one PR.
+**Decided (owner, 2026-11-30):** type all 46 untyped sites, including
+`discover`'s 18; afterwards the census allows no untyped region. As
+recommended.
 
 **Q7. How are pre-rendered text fields typed?** Option A: a marker in
 the core, `Annotated[str, PRE_RENDERED]` from `typing` (no dependency),
@@ -683,6 +762,8 @@ structured fields now. Option C: plain `str`, unmarked. Recommended A.
 Evidence: six fields (A4); #1280's F Q11 already allows them where the
 text is the object; B rewrites shared producers such as
 `bib_collections.report` for no reader that needs the data.
+**Decided (owner, 2026-11-30):** the `Annotated[str, PRE_RENDERED]`
+marker, as recommended.
 
 **Q8. Is adding a value to a `Literal` or a member to a union MAJOR?**
 Option A: MINOR; `docs/CLI.md` tells readers to ignore unknown values,
@@ -690,6 +771,9 @@ unknown `view`s and unknown event `kind`s. Option B: MAJOR, reading
 decision 4's "changing its type" literally. Recommended A. Evidence: 36
 `Literal` sites (A1); #1275 itself adds a `progress` kind and a `view`
 on discover, and B would make each such addition a major release.
+**Decided (owner, 2026-11-30):** adding a `Literal` value or a union
+member is a fix (PATCH) version change, not MAJOR and not MINOR. This
+differs from the recommendation (MINOR); D1 follows it.
 
 **Q9. How does a reader tell agenda's and digest's two shapes apart?**
 Option A: no new field; the schema's `anyOf` holds both, and a reader
@@ -698,6 +782,11 @@ tests for `baseline`, which only the recheck has. Option B: add `view`
 added field in every filed aid report. Recommended A, since no output
 changes and `aid` already names the aid. Evidence: A3; the recheck has
 10 keys the report lacks and the report 6 the recheck lacks (run).
+**Decided (owner, 2026-11-30):** Option B, add `view` (`report` /
+`recheck`) to agenda's and digest's documents, as `ledger` and
+`discover` have; every filed aid report of those two gains the field.
+This differs from the recommendation; T0 does it, and A3, B2, B5, C2
+and E3 follow it.
 
 **Q10. Does anything validate at runtime?** Option A: no; the CLI never
 validates, the webapp sets no `response_model`, and tests validate every
@@ -708,6 +797,8 @@ core is standard library only; pydantic's validation strips an
 undeclared field and coerces types (run), so B hides the drift C1
 catches; there is no development mode to restrict it to (#1283: no
 development server, `debug=False`).
+**Decided (owner, 2026-11-30):** no runtime validation; tests only.
+As recommended.
 
 **Q11. What identifies a schema, and does it carry a version?** Option
 A: a versionless URN `$id` per verb and `$schema` 2020-12; the
@@ -715,6 +806,10 @@ document's `version` field and the wheel say which release. Option B: a
 `$id` with the chitragupta version. Option C: no `$id`. Recommended A.
 Evidence: every PR bumps the version, so B rewrites all 67 files in
 every PR; C leaves a skill author or reviewer with no name to cite.
+**Decided (owner, 2026-11-30):** the versionless URN `$id`
+(`urn:chitragupta:schema:<verb path with slashes>`, e.g.
+`urn:chitragupta:schema:corpus/topics`) plus `$schema` 2020-12; the
+release is the document's `version` field. As recommended.
 
 **Q12. Is decision 4 enforced by a test?** Option A:
 `scripts/schema_diff.py` against the last release tag fails when a
@@ -724,6 +819,29 @@ A: it is the one thing the issue says nothing detects today, and
 comparing against the release, not the PR base, keeps in-issue PATCH
 PRs free to change unreleased schemas. Evidence: D1; the issue's
 "Nothing detects one".
+**Decided (owner, 2026-11-30):** Option B, report the classification
+in the PR only; no test enforces the breaking-change rule. This differs
+from the recommendation; D3 follows it, and `scripts/schema_diff.py` is
+dropped.
+
+Left open by the answers, for the owner (the plan does not decide
+these; it proceeds on the reading given):
+
+- **An added property against an added `Literal` value.** D1 classes an
+  added property MINOR (this plan's reading of decision 4, which says
+  only "not MAJOR") and, after Q8, an added `Literal` value or union
+  member PATCH. Should an added property also be PATCH, or the two stay
+  different?
+- **A schema class against the PR's bump.** D1 reads Q8 as classing the
+  schema change alone, with the PR's bump the highest class of all its
+  changes; so a new `discover` view behind a new option is still MINOR
+  as new functionality. Is that the intent, or does Q8 make such a PR
+  PATCH?
+- **Where the Q12 classification is written down.** D3 adds a "Schema
+  changes" line to the PR description and a sentence to
+  DEVELOPER-AGENTS.md's "Shipping a code change" in T1. Confirm the
+  DEVELOPER-AGENTS.md sentence is wanted, or whether the PR text alone
+  suffices.
 
 Defaults settled here, not put to the owner:
 
@@ -741,8 +859,6 @@ Defaults settled here, not put to the owner:
 
 Risks with no question attached:
 
-- **pydantic upgrades** (if Q1 B): a lock refresh can rewrite schema
-  files; the drift test fails and the fix is a regeneration commit.
 - **Docstring edits** change `description`, so the drift test fails on
   a comment-only change in a payload module. Cheap to fix; the message
   names the command.
@@ -751,9 +867,24 @@ Risks with no question attached:
 - **Typing a region can find a real inconsistency** (two code paths
   building one list with different keys). The typing PR then adds
   `NotRequired` keys, never changes output, and lists each case.
-- **Volume:** T1 and T6 each commit about 70 generated files; reviewers
-  read the generator and a sample, and the drift tests vouch for the
-  rest.
+- **Volume:** T1 commits 67 generated schema files; reviewers read the
+  generator and a sample, and the drift test vouches for the rest. T6
+  commits none (Q4).
+- **A breaking change can ship unnoticed** (Q12). Nothing fails when a
+  PR misreads its schema diff; the "Schema changes" line (D3) and the
+  owner's review are the only guard.
+- **The generated front-end modules are absent from a fresh checkout**
+  (Q4). Anything that reads `src/api/generated/` without going through
+  the chained npm scripts (an editor's TypeScript server, a bare `npx
+  vue-tsc`) sees unresolved imports until `node scripts/gen-api.mjs` has
+  run once; the `frontend/` notes in DEVELOPER-AGENTS.md say so (T6).
+  The SonarQube job runs no npm script, so it scans `client.ts` with its
+  imports unresolved; inferred, not run, that this only lowers what its
+  TypeScript analysis can check, and T6 confirms on its first scan.
+- **T0 changes filed reports** (Q9). Agenda and digest reports filed
+  before T0 lack `view`; they still read as `--baseline`
+  (`read_baseline` checks `aid` and `items`), but a reader that switches
+  on `view` must treat a missing one as a report from before 7.6.0.
 - **Node 26 and TypeScript 6.0** pins (#1283) bound the tool versions;
   `json-schema-to-typescript` 16.0.0 (2026-08-28) and Ajv 8.20.0
   (2026-04-24) were tried with them.
