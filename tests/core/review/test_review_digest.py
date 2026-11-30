@@ -1,4 +1,5 @@
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -365,8 +366,11 @@ class TestCompare:
 
 class TestRecheckOutput:
     def test_command_names_the_baseline_and_json(self):
-        assert recheck.recheck_command("content/drafts/t/notes.md", "b.json") == (
-            "python -m chitragupta.review digest content/drafts/t/notes.md --baseline b.json --json"
+        draft = Path("content/drafts/t/notes.md")
+        arguments = {"draft": draft, "formats": ["md", "tex", "pdf"], "baseline": "b.json"}
+        assert verbatim_digest.INVOCATION.command(arguments) == shlex.join(
+            ["python", "-m", "chitragupta.review", "digest", str(draft)]
+            + ["--baseline", "b.json", "--json"]
         )
 
 
@@ -416,7 +420,7 @@ class TestBuildDigest:
     def test_it_files_and_returns_the_document_with_what_it_wrote(self, emitted):
         a_source(KEY, (4, SOURCE))
         draft = a_digest(DIGEST)
-        payload = verbatim_digest.build_digest(draft, formats=["md"], record_formats="md")
+        payload = verbatim_digest.build_digest(draft, formats=["md"])
         js = config.REVIEW_DIR / "dt" / "notes.digest.json"
         [event] = emitted
         filed = json.loads(js.read_text(encoding="utf-8"))
@@ -426,7 +430,7 @@ class TestBuildDigest:
             "md": str(config.REVIEW_DIR / "dt" / "notes.digest.md"),
             "json": str(js),
         }
-        assert payload["command"].endswith("--formats md")
+        assert payload["command"].endswith("--formats md --json")
 
     def test_a_bad_baseline_is_a_usage_refusal(self, tmp_path):
         bad = tmp_path / "notes.agenda.json"

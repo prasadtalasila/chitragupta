@@ -1,7 +1,10 @@
 import shlex
 from pathlib import Path
 
+from chitragupta.core import overlap_index
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.review import citation_coverage
+from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
 
 
 def test_an_invocation_keeps_its_arguments_in_declaration_order():
@@ -155,3 +158,86 @@ def test_an_option_path_is_written_as_the_platform_spells_it():
         ]
     )
 
+
+LEDGER = Invocation(
+    "corpus ledger",
+    Flag("list_all", "--list"),
+    Option("status", "--status"),
+    Option("citekey", "--citekey"),
+    Option("collection", "--collection"),
+    Flag("collections", "--collections"),
+)
+SEARCH = Invocation(
+    "draft retrieve search",
+    Positional("query"),
+    Option("k", "--k", kind="int", default=5),
+    Option("chars", "--chars", kind="int", default=500),
+    Option("unit", "--unit", default="document"),
+)
+GATE = Invocation("draft gate", Positional("files", kind="path"))
+PRUNE = Invocation(
+    "draft dossier prune",
+    Positional("draft", kind="path"),
+    Option("citekeys", "--citekey", kind="append"),
+    Flag("apply", "--apply"),
+)
+RENDER = Invocation(
+    "draft render",
+    Positional("input", kind="path"),
+    Option("output_format", "--format", default="pdf"),
+    Option("documentclass", "--documentclass", default="article"),
+    Flag("fragment", "--fragment"),
+)
+
+
+class TestTheFiveShapesOfC2:
+    def test_a_status_filter(self):
+        assert LEDGER.command({"status": "parsed"}) == (
+            "python -m chitragupta.corpus ledger --status parsed --json"
+        )
+
+    def test_a_quoted_query_with_options_in_parser_order_and_a_default_left_out(self):
+        arguments = {"query": "digital twin", "unit": "passage", "k": 10, "chars": 500}
+        assert SEARCH.command(arguments) == (
+            "python -m chitragupta.draft retrieve search 'digital twin' "
+            "--k 10 --unit passage --json"
+        )
+
+    def test_coverage_writes_each_query_then_write_and_leaves_the_default_k_out(self):
+        arguments = {
+            "draft": "content/drafts/dt/survey.md",
+            "queries": ["digital twin", "composability"],
+            "k": 5,
+            "write": True,
+            "formats": ["md", "tex", "pdf"],
+        }
+        assert citation_coverage.INVOCATION.command(arguments) == (
+            "python -m chitragupta.review coverage content/drafts/dt/survey.md "
+            "--query 'digital twin' --query composability --write --json"
+        )
+
+    def test_a_scan_writes_the_floor_it_resolved_and_leaves_the_default_gap_out(self, monkeypatch):
+        monkeypatch.setattr(overlap_index, "DEFAULT_N", 8)
+        arguments = {"draft": "content/drafts/dt/survey.md", "min_run": None, "gap": 1}
+        assert SCAN.command({**arguments, "limit": None, "write": True}) == (
+            "python -m chitragupta.review verbatim scan content/drafts/dt/survey.md "
+            "--min-run 8 --write --json"
+        )
+
+    def test_a_positional_list(self):
+        assert GATE.command({"files": ["content/drafts/a.md", "content/drafts/b.md"]}) == (
+            "python -m chitragupta.draft gate content/drafts/a.md content/drafts/b.md --json"
+        )
+
+    def test_an_append_option_keeps_the_order_given_before_a_later_flag(self):
+        arguments = {"draft": "content/drafts/s.md", "apply": True}
+        assert PRUNE.command({**arguments, "citekeys": ["b_2024", "a_2023"]}) == (
+            "python -m chitragupta.draft dossier prune content/drafts/s.md "
+            "--citekey b_2024 --citekey a_2023 --apply --json"
+        )
+
+    def test_a_flag_typed_first_lands_in_parser_order(self):
+        arguments = {"input": "content/drafts/s.md", "fragment": True, "output_format": "tex"}
+        assert RENDER.command({**arguments, "documentclass": "article"}) == (
+            "python -m chitragupta.draft render content/drafts/s.md --format tex --fragment --json"
+        )

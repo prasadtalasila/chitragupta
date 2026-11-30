@@ -40,9 +40,7 @@ def main(argv: list[str] | None = None) -> int:
 def run(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        lambda draft: build_quotation(
-            draft, formats=_emit.formats(args), record_json=args.json, write=args.write
-        ),
+        lambda draft: build_quotation(draft, formats=_emit.formats(args), write=args.write),
         render_report,
         as_json=args.json,
     )

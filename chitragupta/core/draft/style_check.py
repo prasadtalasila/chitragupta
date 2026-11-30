@@ -189,7 +189,7 @@ INVOCATION = Invocation(
 )
 
 
-@results.command(INVOCATION.verb, INVOCATION.command)
+@results.command(INVOCATION)
 def build_style(drafts: list[str], language: str | None = None) -> StylePayload:
     """Any finding, with or without Vale, is a result. Raises `UsageRefused`
     for a `ValueError`, including a broken `style_exceptions.toml` (#1187):

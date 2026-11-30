@@ -34,8 +34,8 @@ def render_scan_markdown(
 ) -> str:
     """The same findings as a Markdown report, for `--write`, beside the
     printed form (a terminal wants no syntax; a kept file should look
-    like its sibling reports). `command` comes from `scan_command`, shared
-    with `scan_payload` so header and envelope agree.
+    like its sibling reports). `command` is the envelope's, shared with
+    `scan_payload` so header and envelope agree.
     """
     allowlist_path = config.VERBATIM_ALLOWLIST_PATH
     # Shown relative to the project, as the draft is: an absolute path put

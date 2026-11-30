@@ -3,12 +3,12 @@ of #129's remediation loop, so "is this finding gone, and did the repair
 break anything else" is never a model's judgement.
 """
 
-import shlex
 from pathlib import Path
 
 from chitragupta.core import overlap_chroma
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.verbatim_check._baseline import load_baseline
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings
@@ -92,25 +92,6 @@ def recheck_findings(
     return resolved, persisting, new, objective(before), objective(payload_now), warnings
 
 
-def recheck_command(draft: str | Path, baseline: str | Path) -> str:
-    """The invocation recorded in the payload's envelope. Always `--json`:
-    only the JSON form carries an envelope to reproduce.
-    """
-    return shlex.join(
-        [
-            "python",
-            "-m",
-            "chitragupta.review",
-            "verbatim",
-            "recheck",
-            str(draft),
-            "--baseline",
-            str(baseline),
-            "--json",
-        ]
-    )
-
-
 def recheck_payload(
     draft: str | Path,
     baseline_path: str | Path,
@@ -144,11 +125,16 @@ def recheck_payload(
     return payload
 
 
+INVOCATION = Invocation(
+    "review verbatim recheck",
+    Positional("draft", kind="path"),
+    Option("baseline", "--baseline", kind="path"),
+)
+
+
 # No `write`: a comparison against one baseline is stale at the next edit,
 # so filing it only piles up near-identical reports.
-@results.command(
-    "review verbatim recheck", lambda a: recheck_command(Path(a["draft"]), a["baseline"])
-)
+@results.command(INVOCATION)
 def build_verbatim_recheck(
     draft: Path, baseline: str | Path, *, envelope: Envelope
 ) -> VerbatimRecheckPayload:

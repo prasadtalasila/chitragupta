@@ -57,7 +57,6 @@ from chitragupta.core.review.verbatim_check._overlap import (
 from chitragupta.core.review.verbatim_check._recheck import (
     VerbatimRecheckPayload,
     build_verbatim_recheck,
-    recheck_command,
     recheck_findings,
     recheck_payload,
 )
@@ -75,7 +74,6 @@ from chitragupta.core.review.verbatim_check._scan_cmd import (
     VerbatimScanPayload,
     VerbatimScanShown,
     build_verbatim_scan,
-    scan_command,
     scan_payload,
 )
 from chitragupta.core.review.verbatim_check._scan_render import render_scan_markdown

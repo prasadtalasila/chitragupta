@@ -172,7 +172,7 @@ def build_tldr_write(citekey: str, summary: str) -> TldrWritePayload:
 SHOW = Invocation("draft tldr show", Positional("citekey"))
 
 
-@results.command(SHOW.verb, SHOW.command)
+@results.command(SHOW)
 def build_tldr_show(citekey: str) -> TldrShowPayload:
     with ledger.reading() as con:
         result = resolve(con, citekey)

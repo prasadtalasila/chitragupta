@@ -974,7 +974,7 @@ class TestRecheck:
         return draft
 
     def _baseline(self, draft, tmp_path):
-        payload = vc.build_verbatim_scan(draft, record_json=True)
+        payload = vc.build_verbatim_scan(draft)
         path = tmp_path / "baseline.json"
         path.write_text(
             json.dumps({k: v for k, v in payload.items() if k not in UNPRINTED}, indent=2),

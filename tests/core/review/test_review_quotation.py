@@ -420,8 +420,10 @@ class TestDegenerateInput:
 class TestCommandSurface:
     def test_the_recorded_command_carries_the_flags_it_was_given(self, isolated_config):
         draft = a_draft()
-        assert quotation._command(draft, as_json=True, write=True).endswith("--json --write")
-        assert "--json" not in quotation._command(draft, as_json=False, write=False)
+        assert quotation.INVOCATION.command({"draft": draft, "write": True}).endswith(
+            " --write --json"
+        )
+        assert quotation.INVOCATION.command({"draft": draft}).endswith(f"{draft.name} --json")
 
 
 class TestTierPrecedence:
@@ -561,7 +563,7 @@ class TestBuildQuotation:
 
     def test_the_command_records_json_and_write(self, isolated_config):
         draft = a_draft()
-        command = quotation.build_quotation(draft, record_json=True)["command"]
+        command = quotation.build_quotation(draft)["command"]
         assert command.endswith("--json")
 
     def test_a_missing_draft_is_not_found(self, isolated_config):

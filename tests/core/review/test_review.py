@@ -119,7 +119,10 @@ class TestHeader:
         draft.parent.mkdir(parents=True)
         draft.write_text("No citations here.\n")
 
-        body = _citation_provenance_render.render_markdown(citation_provenance.build_report(draft))
+        command = citation_provenance.INVOCATION.command({"draft": draft})
+        body = _citation_provenance_render.render_markdown(
+            citation_provenance.build_report(draft), command
+        )
 
         assert f"- Draft: `{draft}`" in body
         assert f"'{draft}'" in body, "the command has to be shlex-quoted"

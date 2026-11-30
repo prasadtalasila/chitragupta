@@ -141,17 +141,14 @@ class TestCli:
         assert support_cli.main([str(draft)]) == 0
         assert "Claim support" in capsys.readouterr().out
 
-    def test_write_only_records_no_json_flag_and_still_writes(
-        self, isolated_config, capsys, monkeypatch
-    ):
+    def test_write_alone_still_records_json_and_writes(self, isolated_config, capsys, monkeypatch):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
         draft = _draft(config, "No citations here.\n")
         args = support_cli.build_parser().parse_args([str(draft), "--write"])
         assert support_cli.run(args) == 0
         assert (config.REVIEW_DIR / "topic" / "draft.support.json").exists()
         payload = json.loads((config.REVIEW_DIR / "topic" / "draft.support.json").read_text())
-        assert "--json" not in payload["command"]
-        assert "--write" in payload["command"]
+        assert payload["command"].endswith(" --write --json")
 
     def test_build_parser_accepts_a_parser_passed_in(self):
         parser = argparse.ArgumentParser()

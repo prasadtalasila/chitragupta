@@ -20,13 +20,13 @@ a finding resolved that is not, silently. Coverage's `--query` comes from
 the draft's own `retrieval.md` rows, skipping mode `revision`.
 """
 
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core import events, results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.refusals import UsageRefused
@@ -99,13 +99,6 @@ def collect_agenda(
     return Agenda(draft, sources, items=items, stale=stale, suppressed=suppressed)
 
 
-def _command(draft_path: Path, as_json: bool) -> str:
-    parts = ["python", "-m", "chitragupta.review", "agenda", str(draft_path)]
-    if as_json:
-        parts += ["--json"]
-    return shlex.join(parts)
-
-
 class AgendaReport(review.AidEnvelope):
     sources: dict
     pass_bound: int
@@ -165,15 +158,25 @@ def _file(
     return report, review.file_report(draft, "agenda", report, body, formats, notes)
 
 
+# `--accept` is a one-time write, recorded in the acceptance file's own
+# envelope; `--baseline` names the comparison, never the filed report (C1.6).
+INVOCATION = Invocation(
+    "review agenda",
+    Positional("draft", kind="path"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    Option("accept", "--accept", kind="append", recorded=False),
+    Option("baseline", "--baseline", kind="path"),
+)
+
+
 # Filed whatever the output mode (R9 needs a baseline artefact); no write
 # lock, and no aid is run.
-@results.command("review agenda", lambda a: _command(Path(a["draft"]), a["record_json"]))
+@results.command(INVOCATION)
 def build_agenda(
     draft: Path,
     *,
     accept: Sequence[str] = (),
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     envelope: Envelope,
     notes: list[str],
 ) -> AgendaPayload:
@@ -188,16 +191,13 @@ def build_agenda(
 # usage error not worth ~21 s of aid runs and is usually the very file this
 # run overwrites; then the ledger (#893), before any acceptance, refresh or
 # filing.
-@results.command(
-    "review agenda", lambda a: _recheck.recheck_command(Path(a["draft"]), a["baseline"])
-)
+@results.command(INVOCATION)
 def build_agenda_recheck(
     draft: Path,
     baseline: str | Path,
     *,
     accept: Sequence[str] = (),
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     envelope: Envelope,
     notes: list[str],
 ) -> AgendaRecheckPayload:
@@ -209,8 +209,10 @@ def build_agenda_recheck(
     ledger.read_connection().close()
     _accept_ids(draft_path, accept)
     refreshed, errors = _refresh.refresh_aids(draft_path)
-    filed: Envelope = {**envelope, "command": _command(draft_path, record_json)}
+    regenerating = INVOCATION.command({"draft": draft, "formats": formats})
+    filed: Envelope = {**envelope, "command": regenerating}
     report, written = _file(draft_path, formats, filed, notes, refreshed, errors)
-    recheck = review.placed(envelope, _recheck.recheck(draft_path, baseline, report, basis))
+    compared = _recheck.recheck(draft_path, baseline, report, basis, envelope["command"])
+    recheck = review.placed(envelope, compared)
     review.show(recheck)
     return AgendaRecheckPayload(**recheck, written=written)

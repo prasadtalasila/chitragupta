@@ -14,7 +14,6 @@ Usage:
 """
 
 import hashlib
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -23,6 +22,7 @@ from typing import NotRequired, TypedDict
 from chitragupta.core.draft import retrieval
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.retrieval_added import SPELLING, describe
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 from chitragupta.core.review import _citation_coverage_render
@@ -101,21 +101,6 @@ def compute_coverage(draft_path: Path, queries: list[str], k: int = 5) -> Covera
     )
 
 
-def _command(draft_path: Path, queries: list[str], k: int, as_json: bool, write: bool) -> str:
-    """The invocation recorded in the header and envelope, queries in full:
-    "62% covered" means nothing without knowing of what.
-    """
-    parts = ["python", "-m", "chitragupta.review", "coverage", str(draft_path)]
-    for query in queries:
-        parts += ["--query", query]
-    parts += ["--k", str(k)]
-    if as_json:
-        parts += ["--json"]
-    if write:
-        parts += ["--write"]
-    return shlex.join(parts)
-
-
 def finding_id(citekey: str, status: str) -> str:
     """A finding's name, stable across runs and position-free."""
     digest = hashlib.sha256(f"{citekey}\x00{status}".encode())
@@ -166,18 +151,23 @@ def coverage_payload(
     return payload
 
 
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command(
+INVOCATION = Invocation(
     "review coverage",
-    lambda a: _command(Path(a["draft"]), list(a["queries"]), a["k"], a["record_json"], a["write"]),
+    Positional("draft", kind="path"),
+    Option("queries", "--query", kind="append"),
+    Option("k", "--k", kind="int", default=5),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
 )
+
+
+@results.command(INVOCATION)
 def build_coverage(
     draft: Path,
     queries: Sequence[str],
     *,
     k: int = 5,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],

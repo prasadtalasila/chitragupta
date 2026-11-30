@@ -15,7 +15,6 @@ Usage:
 """
 
 import hashlib
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +23,7 @@ from typing import TypedDict
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.review import _synthesis_render, _units
 
 # Which section runs get their own line (every run is reported); not
@@ -155,30 +155,21 @@ def findings(report: Report) -> list[SynthesisFinding]:
     return sorted(found, key=lambda f: (f["declared"] is not None, f["line"]))
 
 
-def _command(draft: Path, unit: str | None, as_json: bool, write: bool) -> str:
-    """The invocation recorded in the Markdown header and JSON envelope;
-    `--unit` included, since it changes what the counts mean."""
-    parts = ["python", "-m", "chitragupta.review", "synthesis", str(draft)]
-    if unit:
-        parts += ["--unit", unit]
-    if as_json:
-        parts += ["--json"]
-    if write:
-        parts += ["--write"]
-    return shlex.join(parts)
-
-
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command(
+INVOCATION = Invocation(
     "review synthesis",
-    lambda a: _command(Path(a["draft"]), a["unit"], a["record_json"], a["write"]),
+    Positional("draft", kind="path"),
+    Option("unit", "--unit"),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
 )
+
+
+@results.command(INVOCATION)
 def build_synthesis(
     draft: Path,
     *,
     unit: str | None = None,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],

@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def run(args: argparse.Namespace) -> int:
-    options = {"formats": _emit.formats(args), "record_formats": args.formats}
+    options = {"formats": _emit.formats(args)}
 
     def build(draft: Path) -> DigestPayload | DigestRecheckPayload:
         if args.baseline:

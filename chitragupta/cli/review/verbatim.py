@@ -171,7 +171,6 @@ def _scan(args: argparse.Namespace) -> int:
             gap=args.gap,
             limit=args.limit,
             formats=_emit.formats(args),
-            record_json=args.json,
             write=args.write,
         ),
         render_scan_report,

@@ -18,6 +18,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review import overlap_embed
 from chitragupta.core.review.verbatim_check import _citekeys, _scan
+from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
 from chitragupta.core.refusals import UsageRefused
 from tests.conftest import add_parsed_item, content_draft, run_python
 
@@ -911,22 +912,27 @@ class TestBothSidesOfAnEmbeddingFinding:
         )
 
 
+def scan_command(draft, min_run, limit=None, write=False):
+    arguments = {"draft": draft, "min_run": min_run, "gap": 1, "limit": limit, "write": write}
+    return SCAN.command(arguments)
+
+
 class TestScanCommand:
     def test_records_the_reporting_floor(self):
-        assert vc.scan_command("d.md", 8, 1, None, False, False) == (
-            "python -m chitragupta.review verbatim scan d.md --min-run 8 --gap 1"
+        assert scan_command("d.md", 8) == (
+            "python -m chitragupta.review verbatim scan d.md --min-run 8 --json"
         )
 
     def test_records_a_limit_only_when_one_was_given(self):
-        assert "--limit" not in vc.scan_command("d.md", 8, 1, None, False, False)
-        assert "--limit 3" in vc.scan_command("d.md", 8, 1, 3, False, False)
+        assert "--limit" not in scan_command("d.md", 8)
+        assert "--limit 3" in scan_command("d.md", 8, limit=3)
 
     def test_records_write_and_json(self):
-        command = vc.scan_command("d.md", 8, 1, None, True, True)
+        command = scan_command("d.md", 8, write=True)
         assert command.endswith("--write --json")
 
     def test_a_draft_path_with_a_space_stays_re_runnable(self):
-        assert "'my draft.md'" in vc.scan_command("my draft.md", 8, 1, None, False, False)
+        assert "'my draft.md'" in scan_command("my draft.md", 8)
 
 
 class TestFindingLocators:
@@ -1064,7 +1070,7 @@ class TestFindingLocators:
         draft.write_text("Anything.\n")
 
         with pytest.raises(UsageRefused, match="--min-run must be >="):
-            vc.build_verbatim_scan(draft, min_run=4, record_json=True)
+            vc.build_verbatim_scan(draft, min_run=4)
 
 
 class TestRecheck:
@@ -1086,9 +1092,7 @@ class TestRecheck:
 
     def _baseline(self, draft, tmp_path, **kwargs):
         findings, min_run, suppressed, not_run = vc.scan_findings(str(draft), **kwargs)
-        command = vc.scan_command(
-            str(draft), min_run, kwargs.get("gap", 1), kwargs.get("limit"), False, True
-        )
+        command = SCAN.command({"draft": str(draft), **kwargs, "min_run": min_run})
         payload = vc.scan_payload(
             str(draft),
             findings,

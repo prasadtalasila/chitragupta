@@ -207,7 +207,7 @@ NOT_YET_PRINTED = ("draft",)
 APPLY_RENAMES = Invocation("draft dossier apply-renames", Positional("draft", kind="path"))
 
 
-@results.command(APPLY_RENAMES.verb, APPLY_RENAMES.command)
+@results.command(APPLY_RENAMES)
 def build_dossier_apply_renames(draft: str) -> DossierApplyRenamesPayload:
     """A refused rename is a verdict here, not a refusal: the rest were applied."""
     try:

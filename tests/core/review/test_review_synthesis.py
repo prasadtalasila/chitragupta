@@ -282,7 +282,7 @@ class TestBuildSynthesis:
         draft = a_draft("One [@A].\n")
         payload = synthesis.build_synthesis(draft, unit="paragraph")
         report = synthesis.build_report(draft, *synthesis.resolve(draft, "paragraph"))
-        command = synthesis._command(draft, "paragraph", False, False)
+        command = synthesis.INVOCATION.command({"draft": draft, "unit": "paragraph"})
         expected = _synthesis_render.synthesis_payload(report, command, synthesis.findings(report))
         placed = review.placed(envelope.envelope("review synthesis", command), expected)
         assert payload == {**placed, "written": {}, "notes": []}
@@ -291,13 +291,15 @@ class TestBuildSynthesis:
 
     def test_write_files_the_report_and_its_json(self, isolated_config):
         draft = a_draft("One [@A].\n")
-        payload = synthesis.build_synthesis(draft, formats=["md"], record_json=True, write=True)
+        payload = synthesis.build_synthesis(draft, formats=["md"], write=True)
         filed = review.report_path(draft, "synthesis", "json")
         assert payload["written"] == {
             "md": str(review.report_path(draft, "synthesis")),
             "json": str(filed),
         }
-        assert json.loads(filed.read_text(encoding="utf-8"))["command"].endswith("--json --write")
+        assert json.loads(filed.read_text(encoding="utf-8"))["command"].endswith(
+            "--write --formats md --json"
+        )
 
     def test_the_report_is_shown_before_it_is_filed(self, isolated_config):
         draft = a_draft("One [@A].\n")

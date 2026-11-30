@@ -370,7 +370,7 @@ class TestBuildUncited:
     def test_the_payload_is_the_report_then_what_was_written(self, isolated_config):
         draft = a_draft("A bare claim.\n")
         payload = uncited_prose.build_uncited(draft, genre="survey")
-        command = uncited_prose._command(draft, "survey", False, False)
+        command = uncited_prose.INVOCATION.command({"draft": draft, "genre": "survey"})
         expected = uncited_prose.uncited_payload(report_for(draft, "survey"), command)
         placed = review.placed(envelope.envelope("review uncited", command), expected)
         assert payload == {**placed, "written": {}, "notes": []}
@@ -379,13 +379,15 @@ class TestBuildUncited:
 
     def test_write_files_the_report_and_its_json(self, isolated_config):
         draft = a_draft("A bare claim.\n")
-        payload = uncited_prose.build_uncited(draft, formats=["md"], record_json=True, write=True)
+        payload = uncited_prose.build_uncited(draft, formats=["md"], write=True)
         filed = review.report_path(draft, "uncited", "json")
         assert payload["written"] == {
             "md": str(review.report_path(draft, "uncited")),
             "json": str(filed),
         }
-        assert json.loads(filed.read_text(encoding="utf-8"))["command"].endswith("--json --write")
+        assert json.loads(filed.read_text(encoding="utf-8"))["command"].endswith(
+            "--write --formats md --json"
+        )
 
     def test_the_report_is_shown_before_it_is_filed(self, isolated_config):
         draft = a_draft("A bare claim.\n")

@@ -1,6 +1,5 @@
-"""`scan`'s builder, and the command and JSON payload it records."""
+"""`scan`'s builder, and the JSON payload it records."""
 
-import shlex
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -8,6 +7,7 @@ from chitragupta.core import config
 from chitragupta.core import overlap_chroma, overlap_index
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings
 from chitragupta.core.review.verbatim_check._scan_render import render_scan_markdown
@@ -34,36 +34,6 @@ class VerbatimScanPayload(VerbatimScanShown, results.Noted):
 # Kept off stdout and the filed `.json`: the text reads them, and the
 # document never carried them (#1280's J left them out).
 NOT_YET_PRINTED = ("allowlist",)
-
-
-def scan_command(
-    draft: str | Path, min_run: int, gap: int, limit: int | None, write: bool, as_json: bool
-) -> str:
-    """The invocation recorded in the Markdown header and JSON envelope.
-
-    Every flag that changes what is reported, `--limit` and `--write`
-    included. `--formats` only selects renders, and the allowlist is
-    per-host config, recorded separately (`suppressed`, the header).
-    """
-    command = [
-        "python",
-        "-m",
-        "chitragupta.review",
-        "verbatim",
-        "scan",
-        str(draft),
-        "--min-run",
-        str(min_run),
-        "--gap",
-        str(gap),
-    ]
-    if limit is not None:
-        command += ["--limit", str(limit)]
-    if write:
-        command += ["--write"]
-    if as_json:
-        command += ["--json"]
-    return shlex.join(command)
 
 
 def scan_payload(
@@ -109,20 +79,20 @@ def scan_payload(
     return payload
 
 
-def _recorded(arguments) -> str:
-    min_run = arguments["min_run"]
-    return scan_command(
-        Path(arguments["draft"]),
-        overlap_index.DEFAULT_N if min_run is None else min_run,
-        arguments["gap"],
-        arguments["limit"],
-        arguments["write"],
-        arguments["record_json"],
-    )
+INVOCATION = Invocation(
+    "review verbatim scan",
+    Positional("draft", kind="path"),
+    # The floor a scan resolves when unset, the n-gram size the index is
+    # built with, so a later version's index may resolve another.
+    Option("min_run", "--min-run", kind="int", config_default=lambda: overlap_index.DEFAULT_N),
+    Option("gap", "--gap", kind="int", default=1),
+    Option("limit", "--limit", kind="int"),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
+)
 
 
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command("review verbatim scan", _recorded)
+@results.command(INVOCATION)
 def build_verbatim_scan(
     draft: Path,
     *,
@@ -130,7 +100,6 @@ def build_verbatim_scan(
     gap: int = 1,
     limit: int | None = None,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],

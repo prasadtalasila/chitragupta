@@ -922,7 +922,7 @@ class TestReport:
 
 class TestCli:
     def test_the_recorded_command_carries_the_flags_used(self, tmp_path):
-        command = figure_layout._command(tmp_path / "d.md", True, True)
+        command = figure_layout.INVOCATION.command({"draft": tmp_path / "d.md", "write": True})
 
         assert "--json" in command and "--write" in command
 

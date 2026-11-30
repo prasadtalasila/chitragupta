@@ -17,7 +17,6 @@ Usage:
 """
 
 import json
-import shlex
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
@@ -26,6 +25,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft import unit
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _book_paths, _citekey_union_includes, _citekey_union_render
 from chitragupta.core.review._citekey_union_result import UnionResult, UnitInput
@@ -135,24 +135,21 @@ def refuse_a_unit(assembled: Path) -> str | None:
     return None
 
 
-def _command(assembled: Path, as_json: bool, write: bool) -> str:
-    parts = ["python", "-m", "chitragupta.review", "union", str(assembled)]
-    if as_json:
-        parts += ["--json"]
-    if write:
-        parts += ["--write"]
-    return shlex.join(parts)
+INVOCATION = Invocation(
+    "review union",
+    Positional("draft", kind="path"),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
+)
 
 
 # `spec.SpecError` and `unit.UnitError` (a path in no book, an unparsable
 # outline) and the unit refusal leave as raised, before the report shows.
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command("review union", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"]))
+@results.command(INVOCATION)
 def build_union(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],

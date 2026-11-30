@@ -20,7 +20,6 @@ Usage:
 """
 
 import hashlib
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +27,7 @@ from typing import TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.review import _claims, _uncited_render, _units
 
 ORDINARY = "ordinary"
@@ -107,19 +107,6 @@ def findings(report: Report) -> list[UncitedFinding]:
     return sorted(found, key=lambda f: (f["block_cites"], f["line"]))
 
 
-def _command(draft: Path, genre: str | None, as_json: bool, write: bool) -> str:
-    """The invocation recorded in the Markdown header and JSON envelope;
-    `--genre` included, since an override chose the standing."""
-    parts = ["python", "-m", "chitragupta.review", "uncited", str(draft)]
-    if genre:
-        parts += ["--genre", genre]
-    if as_json:
-        parts += ["--json"]
-    if write:
-        parts += ["--write"]
-    return shlex.join(parts)
-
-
 def uncited_payload(report: Report, command: str) -> UncitedReport:
     """The findings as data: a serialisation, never a second computation."""
     payload = review.envelope(report.draft, "uncited", command)
@@ -137,17 +124,21 @@ def uncited_payload(report: Report, command: str) -> UncitedReport:
     return payload
 
 
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command(
+INVOCATION = Invocation(
     "review uncited",
-    lambda a: _command(Path(a["draft"]), a["genre"], a["record_json"], a["write"]),
+    Positional("draft", kind="path"),
+    Option("genre", "--genre"),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
 )
+
+
+@results.command(INVOCATION)
 def build_uncited(
     draft: Path,
     *,
     genre: str | None = None,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],

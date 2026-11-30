@@ -19,7 +19,6 @@ file found on disk months later is the case the docs cannot reach.
 """
 
 import json
-import shlex
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -220,13 +219,6 @@ def show_then_file(
     if not filing:
         return {}
     return file_report(draft, aid, report, markdown(), formats, notes)
-
-
-def recheck_command(aid: str, draft: str | Path, baseline: str | Path) -> str:
-    """The `--baseline ... --json` invocation a comparison records in its
-    envelope so it can be regenerated; `--json` since only JSON has one."""
-    parts = ["python", "-m", "chitragupta.review", aid, str(draft)]
-    return shlex.join([*parts, "--baseline", str(baseline), "--json"])
 
 
 def read_baseline(path: str | Path, aid: str, label: str) -> dict:
