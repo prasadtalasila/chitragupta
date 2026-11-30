@@ -10,6 +10,7 @@ from chitragupta.core import events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.citation_gate import CHECKED, GatePayload, build_gate
 from chitragupta.core.draft.citation_gate_report import format_file
+from chitragupta.core.refusals import NotFound
 
 BUILD = build_gate  # pylint: disable=invalid-name
 
@@ -18,7 +19,7 @@ COULD_NOT_READ = (
     "ERROR: the citation gate could not read the ledger, so no citekey was checked.\n"
     f"This is not a verdict on any draft (exit {ledger.EXIT_UNREADABLE}).\n"
 )
-REFUSALS = {ledger.NoLedger: (COULD_NOT_READ, "stderr")}
+REFUSALS = {ledger.NoLedger: (COULD_NOT_READ, "stderr"), NotFound: ("", "stderr")}
 
 # Laid out like argparse's --help (#1230), by hand: no non-stdlib imports.
 USAGE = """Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
@@ -57,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     with events.sink(show):
         try:
             payload = build_gate(argv)
-        except (ledger.StaleLedger, ledger.UnreadableLedger) as exc:
+        except (NotFound, ledger.StaleLedger, ledger.UnreadableLedger) as exc:
             return print_refusal(exc, REFUSALS)
     return exit_code("draft gate", payload)
 

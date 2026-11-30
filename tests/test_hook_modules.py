@@ -190,6 +190,33 @@ class TestCitationGateHookModule:
         assert "ERROR: the citation gate could not read the ledger" in reason
         assert "Citation gate FAILED" not in reason
 
+    def test_a_gate_refusing_a_path_that_names_no_file_blocks_without_blaming_a_citekey(
+        self, rooted, monkeypatch, capsys
+    ):
+        hook, root = rooted
+        drafts = root / "content" / "drafts"
+        (drafts / "b.md").write_text("x\n", encoding="utf-8")
+        gone = (drafts / "a.md").resolve()
+        refused = f"gate: no such file: {gone}\n"
+        monkeypatch.setattr(
+            hook.subprocess,
+            "run",
+            self.gate_and_probe(
+                completed(2, stderr=refused),
+                probe_error=AssertionError("the import probe must not run"),
+            ),
+        )
+        patch = (
+            "*** Begin Patch\n*** Update File: content/drafts/a.md\n"
+            "*** Move to: content/drafts/b.md\n*** End Patch\n"
+        )
+        self.feed(monkeypatch, {"tool_input": {"command": patch}, "cwd": str(root)})
+        assert hook.main() == 0
+        reason = emitted(capsys)["reason"]
+        assert reason.startswith("The citation gate refused what it was given")
+        assert reason.endswith(refused)
+        assert "Citation gate FAILED" not in reason
+
     def test_an_interpreter_that_cannot_import_chitragupta_is_named_not_blamed_on_the_citekey(
         self, rooted, monkeypatch, capsys
     ):

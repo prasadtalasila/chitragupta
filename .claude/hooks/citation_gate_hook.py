@@ -28,9 +28,10 @@ substring match, the two suffixes this pipeline writes -- are recorded
 there, each learned from a real near-miss. What is left in this file is
 the gate and nothing else.
 
-**A non-zero gate exit means three different things, and only one of them
+**A non-zero gate exit means four different things, and only one of them
 is a citekey problem.** The gate's own exit 3, a ledger it could not
-read (#1066), is told apart by its code. #563 is the other: in an `init`-ed project whose harness
+read (#1066), and exit 2, a path that names no file (#1302), are told
+apart by their codes. #563 is the other: in an `init`-ed project whose harness
 started from a shell that never activated the venv, `sys.executable` is
 some `python` that resolves on `PATH` but cannot `import chitragupta` --
 `python -m chitragupta.draft gate` then exits non-zero with a
@@ -75,6 +76,7 @@ GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
 # `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`;
 # spelled here for the same no-import reason, and pinned to it by a test.
 GATE_COULD_NOT_RUN = 3
+GATE_REFUSED_ITS_ARGUMENTS = 2
 
 # Chosen from the gate's measured runtime, not guessed (#824). The whole
 # `python -m chitragupta.draft gate` subprocess, on this project's real
@@ -215,6 +217,15 @@ def main() -> int:
             "until the gate can run; fix what the gate reports below, and "
             "this file will be re-checked automatically on your next write "
             f"to it.\n\n{result.stdout}{result.stderr}"
+        )
+    elif result.returncode == GATE_REFUSED_ITS_ARGUMENTS:
+        _block(
+            "The citation gate refused what it was given, so nothing was "
+            "checked -- this is not a bad citekey. It is blocked rather than "
+            "let through; fix what the gate reports below (a draft path that "
+            "names no file is the usual cause), and this file will be "
+            "re-checked automatically on your next write to it.\n\n"
+            f"{result.stdout}{result.stderr}"
         )
     elif result.returncode != 0 and _environment_is_broken(env):
         reason = (

@@ -257,6 +257,21 @@ class TestALedgerTheGateCannotRead:
         ) == str(ledger.EXIT_UNREADABLE)
 
 
+class TestADraftThatIsNotThere:
+    def test_it_blocks_without_blaming_a_citekey(self, hook_repo):
+        path = hook_repo.draft()
+
+        result = hook_repo.run(path)
+
+        assert result.returncode == 0
+        reason = json.loads(result.stdout)["reason"]
+        assert reason.startswith("The citation gate refused what it was given")
+        assert "not a bad citekey" in reason
+        assert "gate: no such file: " in reason
+        assert path.name in reason
+        assert "Fix the offending citekey" not in reason
+
+
 class TestEnvironmentFaultDistinctFromCitekeyFault:
     def test_interpreter_that_cannot_import_chitragupta_is_named_as_the_fault(
         self, hook_repo, system_python

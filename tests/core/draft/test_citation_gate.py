@@ -3,6 +3,7 @@ import time
 
 import pytest
 
+from chitragupta.core import refusals
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 
@@ -512,9 +513,11 @@ class TestBuildGate:
         raw = sqlite3.connect(isolated_config.LEDGER_PATH)
         raw.execute("CREATE TABLE items (citekey TEXT PRIMARY KEY)")
         raw.close()
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("x\n", encoding="utf-8")
 
         with pytest.raises(ledger.StaleLedger) as raised:
-            citation_gate.build_gate(["draft.md"])
+            citation_gate.build_gate([str(path)])
 
         assert raised.value.exit_code == ledger.EXIT_UNREADABLE
 
@@ -524,21 +527,63 @@ class TestBuildGate:
 
         ledger.connect().close()
         monkeypatch.setattr(citation_gate, "citable_citekeys", broken)
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("x\n", encoding="utf-8")
 
         with pytest.raises(ledger.UnreadableLedger, match="disk I/O error") as raised:
-            citation_gate.build_gate(["draft.md"])
+            citation_gate.build_gate([str(path)])
 
         assert raised.value.exit_code == ledger.EXIT_UNREADABLE
 
-    def test_a_missing_file_raises_after_the_files_before_it(self, isolated_config, emitted):
+    def test_a_missing_file_refuses_before_any_file_is_checked(
+        self, isolated_config, emitted, monkeypatch
+    ):
+        observed = []
+        monkeypatch.setattr(citation_gate.gate_liveness, "observe", observed.append)
         good = content_draft(isolated_config, "good.md")
         good.write_text("No citations.\n", encoding="utf-8")
         missing = isolated_config.CONTENT_DIR / "missing.md"
 
-        with pytest.raises(FileNotFoundError):
+        with pytest.raises(refusals.NotFound) as raised:
             citation_gate.build_gate([str(good), str(missing)])
 
-        assert [event["file"]["path"] for event in emitted if "file" in event] == [str(good)]
+        assert str(raised.value) == f"gate: no such file: {missing}"
+        assert raised.value.exit_code == 2
+        assert emitted == []
+        assert observed == []
+
+    def test_every_missing_file_is_named_in_argument_order(self, isolated_config, emitted):
+        good = content_draft(isolated_config, "good.md")
+        good.write_text("No citations.\n", encoding="utf-8")
+        first = isolated_config.CONTENT_DIR / "first.md"
+        second = isolated_config.CONTENT_DIR / "drafts" / "second.md"
+
+        with pytest.raises(refusals.NotFound) as raised:
+            citation_gate.build_gate([str(first), str(good), str(second)])
+
+        assert str(raised.value) == f"gate: no such file: {first}\ngate: no such file: {second}"
+        assert emitted == []
+
+    def test_a_missing_file_outside_content_is_refused_as_missing(
+        self, isolated_config, tmp_path, emitted
+    ):
+        nowhere = tmp_path / "nowhere.md"
+
+        with pytest.raises(refusals.NotFound) as raised:
+            citation_gate.build_gate([str(nowhere)])
+
+        assert str(raised.value) == f"gate: no such file: {nowhere}"
+        assert emitted == []
+
+    def test_a_missing_file_is_refused_before_an_unreadable_ledger(self, isolated_config):
+        ledger.connect().close()
+        damage_past_the_header(isolated_config.LEDGER_PATH)
+        missing = isolated_config.CONTENT_DIR / "missing.md"
+
+        with pytest.raises(refusals.NotFound) as raised:
+            citation_gate.build_gate([str(missing)])
+
+        assert raised.value.exit_code == 2
 
     def test_the_verdict_passes_only_when_every_file_does(self):
         def files(*oks):
