@@ -1,0 +1,55 @@
+"""`dossier list`, `export` and `restore`'s text."""
+
+from collections.abc import Iterator
+
+from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.core.draft.dossier import DossierListPayload
+from chitragupta.core.draft.dossier._archive import DossierExportPayload, DossierRestorePayload
+
+_SHOWN = 10
+
+
+def list_lines(payload: DossierListPayload) -> Iterator[Line]:
+    if not payload["dossiers"]:
+        yield out(f"No dossiers under {payload['dossiers_dir']}.\n")
+        return
+    for entry in payload["dossiers"]:
+        marker = "   (draft missing)" if entry["draft_missing"] else ""
+        yield out(f"  {entry['name']}{marker}\n")
+    yield out(f"\n  {len(payload['dossiers'])} dossier(s) under {payload['relpath']}.\n")
+
+
+def render_list(payload: DossierListPayload) -> str:
+    return stdout_of(list_lines(payload))
+
+
+def export_lines(payload: DossierExportPayload) -> Iterator[Line]:
+    archive = payload["archive"]
+    yield out(f"  {archive}  ({payload['count']} file(s), {payload['size'] / 1024:.1f} KiB)\n")
+    yield out("\n  Restore with:\n")
+    yield out(f"    python -m chitragupta.draft dossier restore {archive} --force\n")
+
+
+def render_export(payload: DossierExportPayload) -> str:
+    return stdout_of(export_lines(payload))
+
+
+def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
+    performed, overwrite = payload["performed"], payload["overwrite"]
+    yield out(f"{'Restored' if performed else 'Would restore'} into {payload['content_dir']}:\n")
+    yield out(f"  {len(payload['new'])} new file(s)\n")
+    yield out(
+        f"  {len(overwrite)} existing file(s) "
+        f"{'overwritten' if performed else 'would be OVERWRITTEN'}\n"
+    )
+    for path in overwrite[:_SHOWN]:
+        yield out(f"    {path}\n")
+    if len(overwrite) > _SHOWN:
+        yield out(f"    ... and {len(overwrite) - _SHOWN} more\n")
+    if not performed:
+        yield out("\n  Dry run. Re-run with --force to write:\n")
+        yield out(f"    python -m chitragupta.draft dossier restore {payload['archive']} --force\n")
+
+
+def render_restore(payload: DossierRestorePayload) -> str:
+    return stdout_of(restore_lines(payload))

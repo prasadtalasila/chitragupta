@@ -283,7 +283,7 @@ def test_mark_revision_on_a_missing_draft_writes_row_but_no_snapshot(isolated_co
     assert _versions.list_versions(draft) == []
 
 
-def test_a_corrupt_snapshot_warns_but_still_marks_the_revision(isolated_config, capsys):
+def test_a_corrupt_snapshot_warns_but_still_marks_the_revision(isolated_config, emitted):
     draft = _draft()
     snap = _versions.take(draft, trigger="mark-revision")
     (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
@@ -291,9 +291,10 @@ def test_a_corrupt_snapshot_warns_but_still_marks_the_revision(isolated_config, 
     path = _retrieval.mark_revision(draft, "pass 2")
 
     assert "| pass 2 |" in path.read_text(encoding="utf-8")
-    err = capsys.readouterr().err
-    assert err.startswith("[warning] ")
-    assert "not a snapshot manifest" in err and err.rstrip().endswith("; no snapshot taken")
+    (event,) = emitted
+    assert event["channel"] == "note" and event["text"].startswith("[warning] ")
+    assert "not a snapshot manifest" in event["text"]
+    assert event["text"].endswith("; no snapshot taken")
 
 
 def test_export_restore_round_trip_keeps_versions(isolated_config, tmp_path):

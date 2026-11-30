@@ -1,6 +1,5 @@
-"""`python -m chitragupta.draft dossier`'s argparse tree: the split reads
-run through `_dossier_reads`, every other subcommand through the `_cmd_*`
-handler that lives beside the data it handles.
+"""`python -m chitragupta.draft dossier`'s argparse tree; every
+subcommand builds in the core and prints through `_dossier_run`.
 
 No `__main__.py`: `python -m chitragupta.draft dossier`
 is the layer's one front door (`docs/ARCHITECTURE.md`), and a package
@@ -8,22 +7,13 @@ is the layer's one front door (`docs/ARCHITECTURE.md`), and a package
 """
 
 import argparse
-import sys
 
-from chitragupta.core.draft.dossier._archive import _cmd_export, _cmd_restore
-from chitragupta.core.draft.dossier import GENRES, DossierError, _cmd_list
-from chitragupta.core.draft.dossier._create import _cmd_init
-from chitragupta.core.draft.dossier._draft_fingerprint import _cmd_stamp
-from chitragupta.core.draft.dossier._language import _cmd_set_language
-from chitragupta.core.draft.dossier._retrieval import _cmd_mark_revision
-from chitragupta.core.draft.dossier._prune import _cmd_prune
-from chitragupta.core.draft.dossier._renames import _cmd_apply_renames
-from chitragupta.core.draft.dossier._versions import VersionError
-from chitragupta.cli.draft._dossier_reads import BUILDS, RENDERS, run_read
+from chitragupta.core.draft.dossier import GENRES
+from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
-# BUILDS and RENDERS are the help-tree census's view of the split reads.
+# BUILDS and RENDERS are the help-tree census's view of the split commands.
 __all__ = ["BUILDS", "RENDERS", "build_parser", "main"]
 
 _DRAFT_PATH_HELP = "Path to the draft under content/drafts/"
@@ -39,7 +29,6 @@ def _add_init_parser(sub) -> None:
         help="Also create outline.md, for a human to declare per-section "
         "brief/claim/queries before drafting (#455)",
     )
-    p_init.set_defaults(func=_cmd_init)
 
 
 def _add_status_parser(sub) -> None:
@@ -62,7 +51,6 @@ def _add_mark_revision_parser(sub) -> None:
     p_mark_revision.add_argument(
         "--label", default="", help="Short name for this revision (the date is already recorded)"
     )
-    p_mark_revision.set_defaults(func=_cmd_mark_revision)
 
 
 def _add_apply_renames_parser(sub) -> None:
@@ -72,7 +60,6 @@ def _add_apply_renames_parser(sub) -> None:
     )
     p_apply.add_argument("draft", help=_DRAFT_PATH_HELP)
     p_apply.add_argument("--json", action="store_true", help="Machine-readable list of swaps")
-    p_apply.set_defaults(func=_cmd_apply_renames)
 
 
 def _add_snapshot_parser(sub) -> None:
@@ -103,7 +90,6 @@ def _add_stamp_parser(sub) -> None:
         "tell a later hand edit from an unchanged draft",
     )
     p_stamp.add_argument("draft", help=_DRAFT_PATH_HELP)
-    p_stamp.set_defaults(func=_cmd_stamp)
 
 
 def _add_sections_parser(sub) -> None:
@@ -144,7 +130,6 @@ def _add_prune_parser(sub) -> None:
         "block may be a candidate that was never cited rather than a "
         "citation you deleted, and only you can tell which",
     )
-    p_prune.set_defaults(func=_cmd_prune)
 
 
 def _add_outline_parser(sub) -> None:
@@ -177,7 +162,6 @@ def _add_set_language_parser(sub) -> None:
     )
     p_set_language.add_argument("draft", help=_DRAFT_PATH_HELP)
     p_set_language.add_argument("language", help="a BCP-47 tag: en-GB, en-US, en-IN")
-    p_set_language.set_defaults(func=_cmd_set_language)
 
 
 def _add_acronyms_suggest_parser(sub) -> None:
@@ -209,8 +193,7 @@ def _add_check_evidence_parser(sub) -> None:
 
 
 def _add_list_parser(sub) -> None:
-    p_list = sub.add_parser("list", help="Every dossier on this machine")
-    p_list.set_defaults(func=_cmd_list)
+    sub.add_parser("list", help="Every dossier on this machine")
 
 
 def _add_export_parser(sub) -> None:
@@ -223,7 +206,6 @@ def _add_export_parser(sub) -> None:
         help="Include content/rendered/, and the .tex/.pdf renders "
         "of content/review/'s reports (large: PDFs)",
     )
-    p_export.set_defaults(func=_cmd_export)
 
 
 def _add_restore_parser(sub) -> None:
@@ -232,7 +214,6 @@ def _add_restore_parser(sub) -> None:
     p_restore.add_argument(
         "--force", action="store_true", help="Actually write, overwriting what is already there"
     )
-    p_restore.set_defaults(func=_cmd_restore)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -265,11 +246,4 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    if args.command in BUILDS:
-        return run_read(args)
-    try:
-        return args.func(args)
-    except (DossierError, VersionError) as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
+    return run(build_parser().parse_args(argv))

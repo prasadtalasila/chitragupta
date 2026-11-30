@@ -1,0 +1,108 @@
+"""The split `dossier` writes: each builds in the core; `_dossier_run` prints it."""
+
+import argparse
+from collections.abc import Callable, Iterator, Mapping
+from typing import Any
+
+from chitragupta.cli.draft import _dossier_lines
+from chitragupta.cli.draft._dossier_archive import (
+    export_lines,
+    list_lines,
+    render_export,
+    render_list,
+    render_restore,
+    restore_lines,
+)
+from chitragupta.cli.draft._dossier_citekeys import (
+    apply_renames_lines,
+    prune_lines,
+    render_apply_renames,
+    render_prune,
+)
+from chitragupta.cli.draft._dossier_scope import (
+    init_lines,
+    mark_revision_lines,
+    render_init,
+    render_mark_revision,
+    render_set_language,
+    render_stamp,
+    set_language_lines,
+    stamp_lines,
+)
+from chitragupta.core.draft.dossier import DossierError, build_dossier_list
+from chitragupta.core.draft.dossier._archive import build_dossier_export, build_dossier_restore
+from chitragupta.core.draft.dossier._create import build_dossier_init
+from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
+from chitragupta.core.draft.dossier._language import build_dossier_set_language
+from chitragupta.core.draft.dossier._prune import build_dossier_prune
+from chitragupta.core.draft.dossier._renames import (
+    NOT_YET_PRINTED as RENAMES_NOT_YET_PRINTED,
+    build_dossier_apply_renames,
+)
+from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
+from chitragupta.core.refusals import NotFound, Refusal
+
+BUILDS = {  # pylint: disable=invalid-name
+    "init": build_dossier_init,
+    "mark-revision": build_dossier_mark_revision,
+    "apply-renames": build_dossier_apply_renames,
+    "stamp": build_dossier_stamp,
+    "prune": build_dossier_prune,
+    "set-language": build_dossier_set_language,
+    "list": build_dossier_list,
+    "export": build_dossier_export,
+    "restore": build_dossier_restore,
+}
+
+RENDERS = {  # pylint: disable=invalid-name
+    "init": render_init,
+    "mark-revision": render_mark_revision,
+    "apply-renames": render_apply_renames,
+    "stamp": render_stamp,
+    "prune": render_prune,
+    "set-language": render_set_language,
+    "list": render_list,
+    "export": render_export,
+    "restore": render_restore,
+}
+
+LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
+    "init": init_lines,
+    "mark-revision": mark_revision_lines,
+    "apply-renames": apply_renames_lines,
+    "stamp": stamp_lines,
+    "prune": prune_lines,
+    "set-language": set_language_lines,
+    "list": list_lines,
+    "export": export_lines,
+    "restore": restore_lines,
+}
+
+ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
+    "init": lambda a: build_dossier_init(a.draft, a.genre, outline=a.outline),
+    "mark-revision": lambda a: build_dossier_mark_revision(a.draft, a.label),
+    "apply-renames": lambda a: build_dossier_apply_renames(a.draft),
+    "stamp": lambda a: build_dossier_stamp(a.draft),
+    "prune": lambda a: build_dossier_prune(a.draft, a.citekey, apply=a.apply),
+    "set-language": lambda a: build_dossier_set_language(a.draft, a.language),
+    "list": lambda _a: build_dossier_list(),
+    "export": lambda a: build_dossier_export(a.names, out=a.out, with_rendered=a.with_rendered),
+    "restore": lambda a: build_dossier_restore(a.archive, force=a.force),
+}
+
+NOT_YET_PRINTED = {"apply-renames": RENAMES_NOT_YET_PRINTED}
+
+_ERROR = ("[error] ", "stderr")
+# `stamp` and `prune` print their own refusals on stdout, `set-language`
+# indented on stderr; everything else as the dossier dispatcher did.
+REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
+    "init": {DossierError: _ERROR},
+    "mark-revision": {DossierError: _ERROR},
+    "apply-renames": {DossierError: _ERROR},
+    "stamp": {NotFound: ("", "stdout"), DossierError: _ERROR},
+    "prune": {NotFound: ("", "stdout"), DossierError: _ERROR},
+    "set-language": {DossierError: _ERROR, Refusal: ("  ", "stderr")},
+    "list": {},
+    "export": {DossierError: _ERROR},
+    "restore": {NotFound: ("", "stderr"), DossierError: _ERROR},
+}

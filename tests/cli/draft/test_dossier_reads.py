@@ -48,7 +48,7 @@ ARGVS = {
 
 def _payload(argv):
     args = dossier_cli.build_parser().parse_args(argv)
-    return args.command, _dossier_reads._ARGS[args.command](args)
+    return args.command, _dossier_reads.ARGS[args.command](args)
 
 
 @pytest.fixture
@@ -193,11 +193,11 @@ class TestRefusals:
         def refused(_args):
             raise NotFound("not status's")
 
-        monkeypatch.setitem(_dossier_reads._ARGS, "status", refused)
+        monkeypatch.setitem(_dossier_reads.ARGS, "status", refused)
         with pytest.raises(NotFound):
             dossier_cli.main(["status", str(draft)])
 
 
 def test_every_split_read_builds_and_renders():
-    assert set(_dossier_reads.BUILDS) == set(_dossier_reads.RENDERS) == set(_dossier_reads._ARGS)
-    assert dossier_cli.BUILDS is _dossier_reads.BUILDS
+    assert set(_dossier_reads.BUILDS) == set(_dossier_reads.RENDERS) == set(_dossier_reads.ARGS)
+    assert dossier_cli.BUILDS.items() >= _dossier_reads.BUILDS.items()

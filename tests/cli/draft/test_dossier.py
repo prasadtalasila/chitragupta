@@ -1,15 +1,18 @@
+import tarfile
+
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft._dossier_status import render_status
 from chitragupta.core import config
 from chitragupta.core.draft import acronyms, dossier
-from chitragupta.core.draft.dossier import _drift, _retrieval
+from chitragupta.core.draft.dossier import _archive, _drift, _retrieval
 from tests.conftest import ATTRIBUTED_DRAFT, drift_payload
 from tests.conftest import RESTATED_BLOCK as _RESTATED_BLOCK
 from tests.conftest import REWORDED_BLOCK as _REWORDED_BLOCK
 from tests.conftest import TWO_BLOCKS as _TWO_BLOCKS
 from tests.conftest import fill_dossier as _fill_dossier
+from tests.conftest import prune_fixture
 from tests.conftest import seed_corpus as _seed_corpus
 from tests.conftest import seed_ledger_citekeys as _seed_ledger
 from tests.conftest import write_glossary as _write_glossary
@@ -124,6 +127,37 @@ class TestCli:
         assert dossier_cli.main(["sections", "content/drafts/nope.md"]) == 1
         assert "No such draft" in capsys.readouterr().err
 
+    def test_list_with_nothing_to_list(self, isolated_config, capsys):
+        assert dossier_cli.main(["list"]) == 0
+        assert "No dossiers" in capsys.readouterr().out
+
+    def test_export_then_restore_round_trip(self, draft, tmp_path, capsys):
+        dossier_cli.main(["init", str(draft), "--genre", "survey"])
+        archive = tmp_path / "b.tar.gz"
+        assert dossier_cli.main(["export", "--out", str(archive)]) == 0
+        draft.unlink()
+        assert dossier_cli.main(["restore", str(archive)]) == 0
+        assert not draft.exists(), "a dry run must not write"
+        assert "Would restore" in capsys.readouterr().out
+        assert dossier_cli.main(["restore", str(archive), "--force"]) == 0
+        assert draft.is_file()
+
+    def test_export_with_nothing_to_export_exits_nonzero(self, isolated_config, capsys):
+        assert dossier_cli.main(["export"]) == 1
+        assert "Nothing to export" in capsys.readouterr().err
+
+    def test_restore_of_a_missing_archive_exits_nonzero(self, isolated_config, capsys):
+        assert dossier_cli.main(["restore", "nope.tar.gz"]) == 1
+        assert "No such archive" in capsys.readouterr().err
+
+    def test_init_on_a_draft_outside_drafts_reports_the_rule(
+        self, isolated_config, tmp_path, capsys
+    ):
+        stray = tmp_path / "stray.md"
+        stray.write_text("# x\n")
+        assert dossier_cli.main(["init", str(stray), "--genre", "survey"]) == 1
+        assert "not under" in capsys.readouterr().err
+
 
 class TestRetrievalLog:
     def test_status_reports_the_measured_cost(self, draft, capsys):
@@ -176,6 +210,15 @@ class TestRevisionMarker:
         dossier_cli.main(["status", str(draft)])
         out = capsys.readouterr().out
         assert "by revision:" not in out
+
+    def test_cli_mark_revision_writes_a_row(self, draft, capsys):
+        dossier.init(draft, "survey")
+        assert dossier_cli.main(["mark-revision", str(draft), "--label", "cli pass"]) == 0
+        segments = _retrieval.retrieval_cost_by_revision(dossier.dossier_dir(draft))
+        assert segments == []
+        text = (dossier.dossier_dir(draft) / "retrieval.md").read_text()
+        assert "| revision | cli pass | 0 | 0 | 0 |" in text
+        assert "cli pass" in capsys.readouterr().out
 
 
 class TestDuplicateEvidenceBlocks:
@@ -517,6 +560,52 @@ class TestRestoreCLIOutput:
         assert "CHANGED (-1 citekeys)" in out
         assert "appear nowhere in this dossier" not in out
 
+    def test_an_archive_that_is_not_a_tarball_is_refused_without_a_traceback(
+        self, isolated_config, tmp_path, capsys
+    ):
+        junk = tmp_path / "not-really.tar.gz"
+        junk.write_bytes(b"this is not a gzip stream")
+        assert dossier_cli.main(["restore", str(junk)]) == 1
+        assert "[error]" in capsys.readouterr().err
+
+    def test_an_unsafe_member_is_refused_without_a_traceback(
+        self, isolated_config, tmp_path, capsys
+    ):
+        archive = tmp_path / "hostile.tar.gz"
+        payload = tmp_path / "payload.md"
+        payload.write_text("x")
+        with tarfile.open(archive, "w:gz") as tar:
+            tar.add(payload, arcname="../escaped.md")
+        assert dossier_cli.main(["restore", str(archive)]) == 1
+        assert "escapes the extraction directory" in capsys.readouterr().err
+
+    def test_a_directory_member_is_carried_but_not_counted_as_a_file(
+        self, isolated_config, tmp_path, capsys
+    ):
+        archive = tmp_path / "with-dir.tar.gz"
+        staging = tmp_path / "drafts"
+        staging.mkdir()
+        (staging / "one.md").write_text("# one\n")
+        with tarfile.open(archive, "w:gz") as tar:
+            tar.add(staging, arcname="drafts")
+        assert dossier_cli.main(["restore", str(archive)]) == 0
+        out = capsys.readouterr().out
+        assert "1 new file(s)" in out
+        assert "Dry run" in out
+
+    def test_the_overwrite_list_is_capped_with_a_visible_remainder(
+        self, isolated_config, tmp_path, capsys
+    ):
+        config.DRAFTS_DIR.mkdir(parents=True)
+        for n in range(12):
+            (config.DRAFTS_DIR / f"draft{n}.md").write_text(f"# {n}\n")
+        archive = tmp_path / "all.tar.gz"
+        _archive.export([], archive)
+        assert dossier_cli.main(["restore", str(archive)]) == 0
+        out = capsys.readouterr().out
+        assert "12 existing file(s) would be OVERWRITTEN" in out
+        assert "... and 2 more" in out
+
 
 class TestBriefCli:
     def test_prints_the_blocks_for_the_citekeys_asked_for(self, draft, capsys):
@@ -689,3 +778,91 @@ class TestStampCLI:
         assert "stamped" in capsys.readouterr().out
         dossier_cli.main(["status", str(draft)])
         assert "unchanged since last stamp" in capsys.readouterr().out
+
+    def test_missing_dossier_is_refused_not_crashed(self, draft, capsys):
+        assert dossier_cli.main(["stamp", str(draft)]) == 1
+        assert "init" in capsys.readouterr().out
+
+    def test_a_missing_draft_is_reported_distinctly_from_a_missing_dossier(self, draft, capsys):
+        dossier.init(draft, "survey")
+        draft.unlink()
+        assert dossier_cli.main(["stamp", str(draft)]) == 1
+        out = capsys.readouterr().out
+        assert "No such draft" in out
+        assert "init" not in out
+
+
+class TestInit:
+    def test_digest_is_a_genre_init_records(self, isolated_config):
+        draft = config.DRAFTS_DIR / "t" / "notes.md"
+        draft.parent.mkdir(parents=True)
+        draft.write_text("x\n", encoding="utf-8")
+        assert "digest" in dossier.GENRES
+        assert dossier_cli.main(["init", str(draft), "--genre", "digest"]) == 0
+        scope = (dossier.dossier_dir(draft) / "scope.md").read_text(encoding="utf-8")
+        assert "- genre: digest" in scope
+
+
+class TestInitCLI:
+    def test_a_second_init_says_the_dossier_is_already_complete(self, draft, capsys):
+        dossier.init(draft, "survey")
+        assert dossier_cli.main(["init", str(draft), "--genre", "survey"]) == 0
+        assert "already complete" in capsys.readouterr().out
+
+    def test_with_a_ledger_present_it_does_not_warn_about_drift_checks(self, draft, capsys):
+        _seed_ledger(["talasila_composable_2025"])
+        assert dossier_cli.main(["init", str(draft), "--genre", "survey"]) == 0
+        out = capsys.readouterr().out
+        assert "created scope.md" in out
+        assert "No ledger" not in out
+
+    def test_outline_flag_creates_outline_md(self, draft, capsys):
+        assert dossier_cli.main(["init", str(draft), "--genre", "survey", "--outline"]) == 0
+        assert "created outline.md" in capsys.readouterr().out
+        assert (dossier.dossier_dir(draft) / "outline.md").is_file()
+
+    def test_without_outline_flag_no_outline_md(self, draft, capsys):
+        assert dossier_cli.main(["init", str(draft), "--genre", "survey"]) == 0
+        assert "outline.md" not in capsys.readouterr().out
+
+
+class TestListCLIOutput:
+    def test_it_names_every_dossier_and_flags_an_orphan(self, draft, capsys):
+        dossier.init(draft, "survey")
+        orphan = config.DRAFTS_DIR / "gone.md"
+        orphan.write_text("# x\n")
+        dossier.init(orphan, "survey")
+        orphan.unlink()
+        assert dossier_cli.main(["list"]) == 0
+        out = capsys.readouterr().out
+        assert "dt-for-engineers/survey" in out
+        assert "gone   (draft missing)" in out
+        assert "2 dossier(s) under" in out
+
+
+class TestPruneCli:
+    def test_the_dry_run_says_so_and_exits_zero(self, draft, capsys):
+        prune_fixture(draft)
+        assert dossier_cli.main(["prune", str(draft)]) == 0
+        out = capsys.readouterr().out
+        assert "cut_2023" in out and "would remove" in out
+        assert "--apply" in out, "a dry run has to say how to make it real"
+
+    def test_apply_reports_removed(self, draft, capsys):
+        prune_fixture(draft)
+        assert dossier_cli.main(["prune", str(draft), "--apply"]) == 0
+        assert "removed" in capsys.readouterr().out
+
+    def test_nothing_to_prune_is_a_clean_exit(self, draft, capsys):
+        dossier.init(draft, "survey")
+        assert dossier_cli.main(["prune", str(draft)]) == 0
+        assert "nothing" in capsys.readouterr().out.lower()
+
+    def test_a_refused_citekey_exits_one(self, draft, capsys):
+        prune_fixture(draft)
+        assert dossier_cli.main(["prune", str(draft), "--citekey", "kept_2024"]) == 1
+        assert "still cited" in capsys.readouterr().out
+
+    def test_a_missing_draft_is_refused(self, draft, capsys):
+        assert dossier_cli.main(["prune", "content/drafts/nope.md"]) == 1
+        assert "No such draft" in capsys.readouterr().out

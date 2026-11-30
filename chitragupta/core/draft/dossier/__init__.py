@@ -7,12 +7,11 @@ and `_SECTIONS_TEMPLATE` live here so no module reaches into another's
 private name.
 """
 
-import argparse
 import hashlib
 import re
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
@@ -255,18 +254,33 @@ def dossier_name(dossier: Path) -> str:
         return dossier.name
 
 
-def _cmd_list(args: argparse.Namespace) -> int:
-    found = all_dossiers()
-    if not found:
-        print(f"No dossiers under {config.DOSSIERS_DIR}.")
-    else:
-        for dossier in found:
-            draft = find_draft(dossier)
-            name = dossier.resolve().relative_to(config.DOSSIERS_DIR.resolve()).as_posix()
-            marker = "" if draft else "   (draft missing)"
-            print(f"  {name}{marker}")
-        print(f"\n  {len(found)} dossier(s) under {draft_relpath(config.DOSSIERS_DIR)}.")
-    return 0
+class DossierEntry(TypedDict):
+    name: str
+    draft_missing: bool
+
+
+class DossierListPayload(TypedDict):
+    """`dossiers_dir` as the empty message prints it; `relpath` as the count does."""
+
+    dossiers_dir: str
+    relpath: str
+    dossiers: list[DossierEntry]
+
+
+def build_dossier_list() -> DossierListPayload:
+    root = config.DOSSIERS_DIR.resolve()
+    entries = [
+        DossierEntry(
+            name=dossier.resolve().relative_to(root).as_posix(),
+            draft_missing=find_draft(dossier) is None,
+        )
+        for dossier in all_dossiers()
+    ]
+    return DossierListPayload(
+        dossiers_dir=str(config.DOSSIERS_DIR),
+        relpath=draft_relpath(config.DOSSIERS_DIR),
+        dossiers=entries,
+    )
 
 
 # Re-exported so `from chitragupta import dossier` keeps reaching these
@@ -289,13 +303,3 @@ from chitragupta.core.draft.dossier._versions import (
     resolve,
     take,
 )
-
-
-# Lazy, as in `retrieval.py`: an eager import is circular once
-# `chitragupta.cli.draft` is imported first.
-def __getattr__(name: str) -> Any:
-    if name == "main":
-        from chitragupta.cli.draft.dossier import main
-
-        return main
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -402,16 +402,6 @@ class TestSetLanguageRoundTrip:
         with pytest.raises(FileNotFoundError, match="dossier init"):
             dossier.set_language(draft, "en-GB")
 
-    def test_the_cli_reports_what_it_wrote(self, draft, capsys):
-        dossier.init(draft, "survey")
-        assert dossier.main(["set-language", str(draft), "en-GB"]) == 0
-        assert "en-GB" in capsys.readouterr().out
-
-    def test_the_cli_exits_one_on_a_bad_tag_without_a_traceback(self, draft, capsys):
-        dossier.init(draft, "survey")
-        assert dossier.main(["set-language", str(draft), "nonsense!"]) == 1
-        assert "BCP-47" in capsys.readouterr().err
-
 
 class TestTheRuleRegistry:
     def test_every_style_module_with_findings_is_registered(self):

@@ -2,9 +2,9 @@
 files and the logic that decides which of them are still missing.
 """
 
-import argparse
 from datetime import date
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import (
@@ -290,17 +290,19 @@ def init(draft: Path, genre: str, outline: bool = False) -> list[Path]:
     return written
 
 
-def _cmd_init(args: argparse.Namespace) -> int:
-    draft = Path(args.draft)
-    written = init(draft, args.genre, outline=args.outline)
-    target = dossier_dir(draft)
-    if not written:
-        print(f"Dossier already complete: {draft_relpath(target)}")
-    else:
-        print(f"Dossier: {draft_relpath(target)}")
-        for path in written:
-            print(f"  created {path.name}")
-        if known_citekeys() is None:
-            print(f"\n  No ledger at {config.LEDGER_PATH}, so no corpus fingerprint was")
-            print("  recorded. Drift checks will be unavailable for this dossier.")
-    return 0
+class DossierInitPayload(TypedDict):
+    dossier: str
+    created: list[str]
+    fingerprinted: bool
+    ledger: str
+
+
+def build_dossier_init(draft: str, genre: str, *, outline: bool = False) -> DossierInitPayload:
+    path = Path(draft)
+    written = init(path, genre, outline=outline)
+    return DossierInitPayload(
+        dossier=draft_relpath(dossier_dir(path)),
+        created=[written_path.name for written_path in written],
+        fingerprinted=known_citekeys() is not None,
+        ledger=str(config.LEDGER_PATH),
+    )

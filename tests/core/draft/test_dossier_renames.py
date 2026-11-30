@@ -1,57 +1,14 @@
-import json
-
 import pytest
 
-from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _drift, _renames
-from chitragupta.cli.draft import dossier as _cli
-from tests.conftest import drift_payload
+from tests.conftest import seed_renames as _seed
 
 
 @pytest.fixture
-def draft(isolated_config):
-    path = config.DRAFTS_DIR / "dt" / "survey.md"
-    path.parent.mkdir(parents=True)
-    path.write_text(
-        "# A survey\n\n## 1. First\n\nAs [@old_2023] shows, not [@old_2023b].\n",
-        encoding="utf-8",
-    )
-    dossier.init(path, "survey")
-    target = dossier.dossier_dir(path)
-    (target / "evidence.md").write_text("# Kept evidence\n\n## `old_2023`\n\nWhy.\n")
-    (target / "sections.md").write_text(
-        "# Sections and their citekeys\n\n| section | citekeys |\n|---|---|\n"
-        "| 1. First | `old_2023` |\n"
-    )
-    (target / "rejected.md").write_text(
-        "# Rejected candidates\n\n| citekey | query that surfaced it | why rejected |\n"
-        "|---|---|---|\n| `dropped_2020` | digital twin | off topic |\n"
-    )
-    return path
-
-
-def _seed(parsed, renames, stale=()):
-    config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
-    con = ledger.connect()
-    try:
-        for key in parsed:
-            text = config.PARSED_DIR / f"{key}.txt"
-            text.write_text("digital twin text")
-            con.execute(
-                "INSERT INTO items (citekey, title, status, parsed_path, last_synced) "
-                "VALUES (?, ?, 'parsed', ?, 'x')",
-                (key, key, str(text)),
-            )
-        con.executemany(
-            "INSERT INTO renames VALUES (?, ?, 'pdf_hash', ?, '2026-11-22')",
-            [(old, new, int(same)) for old, new, same in renames],
-        )
-        con.executemany("INSERT INTO stale_citekeys VALUES (?)", [(key,) for key in stale])
-        con.commit()
-    finally:
-        con.close()
+def draft(renames_draft):
+    return renames_draft
 
 
 class TestFinal:
@@ -97,15 +54,6 @@ class TestStatus:
         report = _drift.drift(dossier.dossier_dir(draft))
         assert report.renamed == {} and "old_2023" in report.missing
 
-    def test_printed(self, draft):
-        from chitragupta.cli.draft._dossier_status import render_status
-
-        _seed(["new_2023"], [("old_2023", "new_2023", False)])
-        out = render_status(drift_payload(_drift.drift(dossier.dossier_dir(draft))))
-        assert "1 citekey(s) renamed" in out
-        assert "old_2023 -> new_2023 (different PDF)" in out
-        assert f"chitragupta draft dossier apply-renames {dossier.draft_relpath(draft)}" in out
-
 
 class TestStaleBeforeThePrune:
     def test_a_stale_key_the_dossier_declares_is_missing(self, draft):
@@ -129,18 +77,6 @@ class TestStaleBeforeThePrune:
 
     def test_corpus_stale_reads_as_none_without_a_ledger(self, isolated_config):
         assert _drift.Corpus([]).stale == set()
-
-
-class TestPrintedCommand:
-    def test_a_missing_draft_shows_a_placeholder(self, draft):
-        from chitragupta.cli.draft._dossier_status import render_status
-
-        _seed(["new_2023"], [("old_2023", "new_2023", True)])
-        report = _drift.drift(dossier.dossier_dir(draft))
-        report.draft = None
-        assert "chitragupta draft dossier apply-renames <draft>" in render_status(
-            drift_payload(report)
-        )
 
 
 class TestApply:
@@ -231,31 +167,6 @@ class TestAllOrNothingWrites:
         assert "[@old_2023]" in draft.read_text()
 
 
-class TestCli:
-    def test_prints_each_swap_and_the_quote_recheck(self, draft, capsys):
-        _seed(["new_2023"], [("old_2023", "new_2023", False)])
-        assert _cli.main(["apply-renames", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "renamed old_2023 -> new_2023 in 3 file(s)" in out
-        assert f"chitragupta review quotation {draft}" in out
-
-    def test_json(self, draft, capsys):
-        _seed(["new_2023"], [("old_2023", "new_2023", True)])
-        assert _cli.main(["apply-renames", str(draft), "--json"]) == 0
-        (row,) = json.loads(capsys.readouterr().out)["applied"]
-        assert row["old"] == "old_2023" and row["same_pdf"] is True
-
-    def test_nothing_to_apply_says_so(self, draft, capsys):
-        _seed([], [])
-        assert _cli.main(["apply-renames", str(draft)]) == 0
-        assert "No recorded rename applies to this draft." in capsys.readouterr().out
-
-    def test_a_refusal_exits_1(self, draft, capsys):
-        _seed([], [("old_2023", "new_2023", True)])
-        assert _cli.main(["apply-renames", str(draft)]) == 1
-        assert "not citable" in capsys.readouterr().err
-
-
 class TestCitekeyBoundary:
     @pytest.mark.parametrize(
         "text",
@@ -305,14 +216,6 @@ class TestPartialApply:
         assert [(a.old, a.new) for a in exc.value.applied] == [("other_2020", "fine_2020")]
         assert "old_2023" in exc.value.refused and "gone_2023" in exc.value.refused["old_2023"]
         assert draft.read_text() == "[@old_2023] and [@fine_2020].\n"
-
-    def test_the_cli_exits_1_after_applying_the_rest(self, draft, capsys):
-        draft.write_text("[@old_2023] and [@other_2020].\n", encoding="utf-8")
-        _seed(["fine_2020"], [("old_2023", "gone_2023", True), ("other_2020", "fine_2020", True)])
-        assert _cli.main(["apply-renames", str(draft)]) == 1
-        captured = capsys.readouterr()
-        assert "renamed other_2020 -> fine_2020" in captured.out
-        assert "old_2023" in captured.err and "handle it as missing" in captured.err
 
     def test_a_target_that_is_not_parsed_is_refused(self, draft):
         _seed([], [("old_2023", "new_2023", True)])
