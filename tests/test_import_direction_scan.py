@@ -38,15 +38,9 @@ SCAN_ROOTS = ("chitragupta", *(f"tests/{layer}" for layer in TEST_LAYERS))
 CHILD_STDERR = "chitragupta/core/_child_stderr.py"
 
 ALLOWLIST = {
-    "core calls print": frozenset(
-        {
-        }
-    ),
+    "core calls print": frozenset(),
     "core imports argparse": frozenset(),
-    "core imports the cli layer": frozenset(
-        {
-        }
-    ),
+    "core imports the cli layer": frozenset(),
     "core writes to a standard stream": frozenset(
         {
             "chitragupta/core/corpus/logging_setup.py",
