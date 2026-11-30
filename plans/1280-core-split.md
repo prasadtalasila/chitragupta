@@ -1780,3 +1780,160 @@ Lessons for S2b:
   and no-`pandoc` runs) and `trace/` (`TARGETS` names each aid's core and
   `cli/` module; it wraps `main` and `run`, keeps the outermost call, and
   `compare_trace.py` normalises the per-test `tmp_path` number).
+
+### S2b, review aids, the rest (7.3.24)
+
+Landed in seven commits: the emitter's three new arguments, the nine
+aids and modes split, the module maps, the bump, a review pass (two
+comments, test encodings), a doc rewrap, and this outcome.
+`build_quotation`, `build_support`, `build_union`, `build_figure`,
+`build_digest` with `build_digest_recheck`, and `build_verbatim_scan`,
+`_recheck`, `_overlap` and `_locate` sit beside each aid's logic in
+`core/review/`; `cli/review/quotation.py`, `support.py`, `union.py`,
+`figure.py`, `digest.py` and `verbatim.py` (with `_verbatim_render.py`)
+hold the parsers, `main`, `run` and the text. `digest` and `verbatim`
+declare `BUILDS`/`RENDERS` (digest keyed `digest`/`recheck`, verbatim by
+mode). `VERDICTS` is unchanged. Differences from the plan, each the
+smallest change that worked:
+
+- **`cli/review/_emit.run` gained three arguments.** `what` names the
+  missing file (`union`'s "No such assembled document"); `refusals` is
+  a table of `Refusal` classes the builder may raise and how each
+  prints, caught only while no report has shown, so a refusal raised
+  during filing (an `OutsideContentDir` from the report directory)
+  stays a traceback as before; `not_yet_printed` keeps added keys off
+  `--json`'s stdout.
+- **Refusals that were prints.** `support`'s "not run" (no enrich
+  stack, or the model will not load) is `ToolMissing(reason,
+  exit_code=0)`, printed `support: not run -- <reason>` on stderr by the
+  cli table. `union` pointed at one of its units is
+  `UsageRefused(..., exit_code=1)`; its `SpecError` (`OutsideProject`)
+  and `UnitError` (`Conflict`) are caught by class. `verbatim scan` and
+  `recheck` convert the `ValueError` of `scan_findings` and
+  `load_baseline` to `UsageRefused` (2), as B2 says; `digest`'s bad
+  baseline likewise. No new `Refusal` subclass, so `test_refusals`'
+  table is unchanged.
+- **Two added fields, kept off stdout and the filed `.json`**, because
+  today's text reads what the JSON does not carry: the scan's
+  `allowlist` (the allowlist file's name, printed beside the suppressed
+  count, which B9 forbids `render_text` to read from `config`), and the
+  figure report's `geometry_skipped` (the host's reason, one per run)
+  and `finding_figure` (each finding's index into `figures`, since a
+  draft can name one figure twice). Each module's `NOT_YET_PRINTED`
+  tuple names them for J. The event carries them (`FigureShown`,
+  `VerbatimScanShown`); `review.file_report` files the report without.
+- **`verbatim scan`'s fast path is gone.** The plain path used to skip
+  building the payload; it now builds it, which costs one
+  `review.version()` read and `overlap_chroma.corpus_key()` (4 ms
+  measured: `embed_index` imports no heavy library at module level).
+  `test_the_text_path_builds_no_payload`, which pinned the skip, became
+  `tests/cli/review/test_verbatim.py::TestTheTextPath::test_it_prints_the_text_and_never_the_json`.
+- **`recheck`'s text from the payload.** `format_recheck` read the
+  baseline dict; the payload already carries `baseline` (the path as
+  typed), `min_run` and `gap`, so the renderer needs nothing else.
+  `recheck` files nothing, so it has no `written` and does not go
+  through `_emit.run`; `overlap`, `locate` and `recheck` print through a
+  small `_show` in `cli/review/verbatim.py` that catches `UsageRefused`
+  alone (`cli/_run.run` would also swallow `NoLedger`, which the
+  dispatcher prints with its `[error]` prefix). `overlap` and `locate`
+  had no JSON; their payloads are new (`VerbatimOverlapPayload` keeps
+  the 25 runs the text shows).
+- **The risk did not bite**: `corpus_key()` imports `embed_index`,
+  whose imports are the core's own and `logging_setup`, with no effect
+  at import; `--help` does not reach it.
+- **Shared Markdown and text.** `quotation`'s body and `figure`'s
+  per-figure lines were one function of the internal report, used by
+  both the filed Markdown and stdout. They now read the payload
+  (`_quotation_render.body`, `figure_layout.figure_lines`), in the core,
+  and `cli/` calls them, as B9 allows; the filed Markdown is unchanged
+  byte for byte. `support`'s and `union`'s text, which no Markdown
+  shared, moved to `cli/` whole.
+- **`digest` records `--formats` as typed** (`record_formats`), since
+  its filed `command` carries the raw string (`md, tex`).
+- **`_scan_cmd` leaves the standard-stream rule** (8 to 7): its
+  `stream=` argument went with the print.
+- **Tests.** The 143 moved tests keep their class and name under
+  `tests/cli/review/test_<aid>.py`. Tests that called
+  `vc.cmd_scan`, `cmd_recheck`, `cmd_overlap` and `cmd_locate` directly
+  call the cli through same-named helpers in `test_verbatim.py`; since
+  the builders refuse a draft outside `content/` (the old `cmd_*` did
+  not check), their drafts moved from `tmp_path/draft.md` to
+  `content/draft.md`. Refusal and payload tests stayed in the core and
+  call the builders (`UsageRefused` for `ValueError`). `fixture_repo`
+  and `figure_shown` went to `tests/conftest.py`. `bench/bench_overlap.py`
+  times the cli's `main`.
+- **`--help` loads more**: `review --help` and each aid's `--help` load
+  the seven new `cli/review/` modules; `figure --help` loads one module
+  fewer. `chitragupta --help` is unchanged.
+
+Kept as before, not turned into refusal lines: `NoLedger` escaping an
+aid's `main()` called directly (the agenda refresh's error entry), and
+an `OutsideContentDir` from the report directory during filing, a
+traceback for every aid. One theoretical change: a `ValueError` raised
+while `verbatim scan --write` files (none can be today) was exit 2 and
+is now a traceback, since only `scan_findings`' raise is converted.
+
+Proof, on dd56de752 and c3393822c (the plan commit and a doc rewrap
+change no code): 11,340 test IDs before and 11,403 after; 149 removed,
+143 moves to `tests/cli/review/` and six renames (five
+`test_formats_help` parameter IDs, `[citekey_union]` to `[union]` and
+the like, and the fast-path test above), and 63 new. 11,331 passed and
+9 skipped before, 11,394 and 9 after, 100% line and branch on both; for
+`-m "not slow"` with `coveragerc-windows.toml`, 10,926 and 10,989, 100%
+on both. The parser dump (149 paths) is byte-identical. The 506
+invocations plus 294 new ones (the five aids as text, `--json`, filed
+and both on the checkout's four drafts, `digest` with a raw
+`--formats`, `verbatim scan` with `--limit`, `--min-run 4` and a bad
+`--gap`, `recheck`, `overlap` and `locate` with bad arguments and
+baselines, every aid's refusals for a missing and an outside draft)
+are byte-identical from one checkout path except the `version` field
+of 80 JSON documents and the `--version` forms, and from one install
+of each wheel except the six `--version` forms. C5: the suite's 98
+base calls of the six aids' `main` and `run`, keyed by mapped node ID,
+match in stdout, stderr and return code (75 keys identical, none
+differ; seven calls came from tests that now call the builder), after
+the noise two base runs show (`tmp_path`, the checkout path in a
+pandoc error) and the version string; of the 121 base calls of
+`cmd_scan`, `cmd_recheck`, `cmd_overlap` and `cmd_locate`, 64 print the
+same as the head's `main` call in the mapped test (the draft path's
+`content/` read away), 56 are in tests that now call the builder, and
+one is the renamed fast-path test. On copies of the sample project, 226
+commands by both forms from a checkout and a wheel (every refusal before
+and after a sync; the five aids and `verbatim scan` on four drafts, the
+figured draft and the twin-basics book as text, `--json`, filed and
+both; `digest` with raw `--formats` and against its own baseline;
+`recheck` against a full and a `--limit` baseline; `overlap`,
+`locate`, default formats; 18 runs with stderr merged into stdout under
+`PYTHONUNBUFFERED=1`, and 20 with no `pandoc` on `PATH`, half of
+them merged) left byte-identical stdout and stderr after the version
+string, and the same tree and ledger rows, with the noise two base runs
+show. `support` scored nothing there (page-level sources); its "not
+run" line, forced by shadowing `sentence_transformers`, prints the same
+bytes and exit 0 by both, as text, `--json` and filed. The wheel gains
+seven modules (1,221 to 1,228). Allowlists 69, 24, 23, 26 become 60,
+18, 17, 23; the standard-stream rule 8 becomes 7. `check_local.sh` is
+green.
+
+Lessons for S2c:
+
+- `_emit.run`'s `refusals` table and its before-the-report rule are
+  what `agenda`'s `--baseline` (2) and `--accept` (2) need; the old
+  core `_emit.py` now serves `agenda` alone, with `read_baseline` and
+  `recheck_command` still imported by `_digest_recheck`, so move those
+  two to the core module that keeps them before deleting it.
+- `_refresh` can call the eight aids' builders now: `build_support`
+  raises `ToolMissing` with exit code 0 where `main` printed "not run",
+  which the refresh must count as "not refreshed, no error"; the others
+  raise only what they raised before, and `verbatim`'s refresh argv is
+  `build_verbatim_scan(..., write=True, formats=("md",))`.
+- The registry now imports ten `cli/review/` modules and `agenda`'s core
+  module; moving it to `cli/review/` drops the dispatcher's
+  `__getattr__`.
+- A builder that checks `review.reviewable` refuses drafts the old
+  internal functions accepted; tests that built drafts in `tmp_path`
+  need them under `content/`.
+- The harnesses are in the scratchpad's `s2b/`: `cap.sh` (`helps.py`
+  with the 294 added invocations, `cmp_help.py`), `smoke/sample2b.py`,
+  `trace/` (`TARGETS` and `ENTRIES` cover `cmd_*`; `compare_trace.py`
+  pairs them with the head's `main`), `idmap.py` for the node-ID map,
+  and `mover.py`, which moves test methods between files by pattern.
