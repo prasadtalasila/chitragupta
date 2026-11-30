@@ -3789,3 +3789,59 @@ Lessons for J and S14:
   `pdfnorm.py` reads PDF dates and `/ID` away), `smoke/sample12.py`,
   `trace/` (`TARGETS` on the figure dispatcher and render) and
   `idmap.py`.
+
+### K, kept old bytes corrected (7.3.40)
+
+Landed in eight commits: the bump (first, so the regenerated sample
+reports carry the version they ship in), one commit per row of K's
+table, each with the test that pins its new text, and this outcome.
+Each correction also drops the comment that kept the pre-move path.
+
+| Where | Before | After |
+| --- | --- | --- |
+| provenance report | `(see chitragupta/passages.py)` | `(see chitragupta/core/draft/passages.py)` |
+| Docling status refusal | `chitragupta/pdf_text/_converter.py` | `chitragupta/core/corpus/pdf_text/_converter.py` |
+| `--min-run` refusal | `chitragupta.overlap_index.DEFAULT_N` | `chitragupta.core.overlap_index.DEFAULT_N` |
+| two verbatim-scan reasons | `python -m chitragupta.dossier sections ...` | `python -m chitragupta.draft dossier sections ...` |
+| `chitragupta-floats.tex` | `chitragupta/render_output/_floats.py` | `chitragupta/core/draft/render_output/_floats.py` |
+| `chitragupta-lualatex.tex` | `render_output/_cli.py`, `chitragupta/pdf_fonts.py`, `tests/test_render_output_fonts.py` | `chitragupta/core/draft/render.py`, `chitragupta/core/pdf_fonts.py`, `tests/core/draft/test_render_output_fonts.py` |
+
+Differences from the plan, each the smallest change that worked:
+
+- **The sample reports moved by 40 lines, not 32.** `review
+  provenance`, run on a synced copy of the sample project, rewrote the
+  32 lines and each report's version line, `6.166.1` to `7.3.40`, in
+  the four `.provenance.md` files and their `.provenance.json`
+  siblings. Nothing else in them changed; the agenda reports that read
+  them were not regenerated and still say 6.166.1.
+- **`render_output/_cli.py` became `chitragupta/core/draft/render.py`**:
+  after S9 the message the header's wording serves is matched by
+  `_UNICODE_ERROR_RE` in the builder, not the cli renderer.
+- **The two header comments were rewrapped** to keep the files' lines
+  short: the floats sentence goes from two lines to three, the fonts
+  paragraph from four to five. A standalone `.tex` render therefore
+  differs in two comment lines replaced by three.
+
+Proof, on 7.3.40: 11,982 passed and 9 skipped, the TeX tests included,
+100% line and branch; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,577 and 9, 100%. Two test IDs are new
+(the floats and fonts header tests); the other four changes add
+assertions to existing tests. Each new assertion was run against the
+base's source or asset and fails there. Runs from the checkout, before
+and after: the Docling refusal, the `--min-run` refusal (exit 2 both)
+and the two verbatim reasons print only the corrected path or command;
+`python -m chitragupta.draft dossier sections <draft> --citekeys
+--write` exits 0 on the sample survey. On copies of the synced sample
+project, `draft render` of the four drafts to tex and pdf, a `.tex`
+`--fragment`, and a probe draft with `CO₂` as a fragment and a pdf:
+identical stdout, stderr and exit codes; the four standalone `.tex`
+files differ from the base only in the floats comment, the copied
+`chitragupta-lualatex.tex` only in its two comments, and every PDF's
+text is identical (its bytes differ between two base runs too).
+`check_local.sh` is green and `uv lock --check` passes.
+
+Left as they are: the old strings in `plans/` (1065, 1091, 1125, 1279,
+1281, 627, 651, 769, 812, 966, 996, 1052, 1120, a4, book layout,
+code-review-2026-09, e1, outline-driven drafting), which record what
+the code was when each plan was written. No other code, test, doc,
+skill or asset named any of the six.
