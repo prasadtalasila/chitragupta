@@ -54,6 +54,7 @@ CODES = {
     "chitragupta.core.draft.render.RenderRefused": (1, 422),
     "chitragupta.core.draft.spec._read.SpecProblems": (1, 409),
     "chitragupta.core.draft.registry.RegistryProblems": (1, 409),
+    "chitragupta.core.draft.draft_diff._command.DiffRefused": (1, 422),
 }
 
 BASES = {

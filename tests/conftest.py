@@ -1719,3 +1719,56 @@ def plain_draft(isolated_config):
     path = content_draft(isolated_config, "drafts/plain.md")
     path.write_text("# Title\n\nNo citations here.\n", encoding="utf-8")
     return path
+
+
+DIFF_OLD = (
+    "# Twins\n\n"
+    "## Background\n\nDigital twins mirror physical assets [@sample_dt_overview_2024].\n\n"
+    "## Synchronisation\n\nClocks drift between the twin and the asset.\n"
+)
+DIFF_NEW = DIFF_OLD.replace(
+    "Clocks drift between the twin and the asset.",
+    "Clocks drift between the twin and its asset, and must be resynchronised "
+    "[@sample_dt_sync_2023].",
+)
+
+
+def diff_draft(text=DIFF_OLD, name="survey.md"):
+    path = content_draft(config, f"drafts/dt/{name}")
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def diff_review_dir():
+    return config.REVIEW_DIR / "dt"
+
+
+def seed_diff_keys(con):
+    for key in ("sample_dt_overview_2024", "sample_dt_sync_2023"):
+        add_citable(con, key)
+    con.commit()
+
+
+def snapshotted_draft(con, *, label=""):
+    from chitragupta.core.draft.dossier import _versions
+
+    seed_diff_keys(con)
+    path = diff_draft()
+    if label:
+        _versions.take(path, trigger="manual", label=label)
+    else:
+        _versions.take(path, trigger="mark-revision", revision_label="tighten sync")
+    path.write_text(DIFF_NEW, encoding="utf-8")
+    return path
+
+
+def fake_tex_render(calls):
+    def render(input_path, output_format, output_dir, defer_citations, math_mapping_path):
+        calls.append((input_path, output_format, output_dir, defer_citations, math_mapping_path))
+        out = Path(output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        tex = out / "survey.tex"
+        tex.write_text("\\documentclass{article}\n", encoding="utf-8")
+        return tex
+
+    return render

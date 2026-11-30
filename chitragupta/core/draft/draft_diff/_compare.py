@@ -23,7 +23,7 @@ from chitragupta.core.draft.draft_diff._views import FigureForms, VersionView
 SectionKind = Literal["added", "removed", "moved", "changed", "unchanged", "regenerated"]
 
 # The kinds a revision log entry is expected to explain.
-_LOGGED_KINDS = ("added", "moved", "changed")
+LOGGED_KINDS = ("added", "moved", "changed")
 
 
 @dataclass
@@ -60,7 +60,7 @@ class ChangeReport:
 
     @property
     def unlogged_sections(self) -> list[SectionChange]:
-        return [c for c in self.sections if c.kind in _LOGGED_KINDS and not c.log]
+        return [c for c in self.sections if c.kind in LOGGED_KINDS and not c.log]
 
     @property
     def unlogged(self) -> list[str]:
