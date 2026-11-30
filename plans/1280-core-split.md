@@ -3845,3 +3845,36 @@ Left as they are: the old strings in `plans/` (1065, 1091, 1125, 1279,
 code-review-2026-09, e1, outline-driven drafting), which record what
 the code was when each plan was written. No other code, test, doc,
 skill or asset named any of the six.
+
+### install flush (7.3.41)
+
+Output-changing, decided by the owner after S13. Landed in three
+commits: the fix with its test, the bump and this outcome.
+`cli/install.py`'s `render_event` prints the "About to run" line with
+`flush=True`, so it reaches a block-buffered stdout before the child
+starts; the core still touches no stream, and the child's output is
+still inherited. `docs/CLI.md` does not describe the line, so it is
+unchanged. The new test runs `python -m chitragupta install os-deps`
+and `python -m chitragupta.install os-deps` as real subprocesses with
+stdout piped, `PYTHONUNBUFFERED` unset and a fake `bash` and `apt-get`
+on `PATH`, exiting 0 and 3, and asserts the line comes first; it was
+red before the fix and skips on Windows, where the fakes (POSIX shell
+scripts) cannot run.
+
+Proof, on 602a3532f and the branch: 11,980 passed and 9 skipped before,
+11,984 and 9 after (the four new tests), 100% line and branch on both;
+for `-m "not slow"` with `coveragerc-windows.toml`, 11,575 and 11,579,
+100% on both. A harness (`flush.py` and `cmp.py` in the scratchpad's
+`flush/`) ran `install` of `os-deps`, `gpu-torch` and `enrich` with a
+fake child exiting 0 and 3, by five forms (`python -m chitragupta
+install` and `python -m chitragupta.install` from a checkout; the
+`chitragupta` script, `python -m chitragupta install` and `python -m
+chitragupta.install` from a wheel), each with `PYTHONUNBUFFERED=1`,
+piped without it, and stderr merged with and without it: 120 runs.
+Two base runs agree. After normalising the root and the version, 88 are
+byte-identical and 32 hold the same lines in a new order, with the same
+exit codes and stderr: the piped and merged runs without
+`PYTHONUNBUFFERED` of `os-deps` (all five forms) and `enrich` (the three
+wheel forms; a checkout refuses `enrich`), where the line moves from
+last to first. `gpu-torch` prints no line and is unchanged.
+`check_local.sh` is green and `uv lock --check` passes.
