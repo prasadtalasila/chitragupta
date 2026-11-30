@@ -76,7 +76,6 @@ GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
 # `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`;
 # spelled here for the same no-import reason, and pinned to it by a test.
 GATE_COULD_NOT_RUN = 3
-# The gate's "a path names no file, so checked nothing" exit (#1302).
 GATE_REFUSED_ITS_ARGUMENTS = 2
 
 # Chosen from the gate's measured runtime, not guessed (#824). The whole
