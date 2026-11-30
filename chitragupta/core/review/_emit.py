@@ -8,7 +8,6 @@ the summary to stderr when stdout is a payload), so a change lands once.
 
 import argparse
 import json
-import shlex
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -64,38 +63,6 @@ def emit(
         written["json"] = review.write_json(draft, aid, data)
         review.print_written(written, stream=sys.stderr if args.json else sys.stdout)
     return 0
-
-
-def recheck_command(aid: str, draft: str | Path, baseline: str | Path) -> str:
-    """The `--baseline ... --json` invocation a comparison records in its
-    envelope so it can be regenerated; `--json` since only JSON has one."""
-    parts = ["python", "-m", "chitragupta.review", aid, str(draft)]
-    return shlex.join([*parts, "--baseline", str(baseline), "--json"])
-
-
-def read_baseline(path: str | Path, aid: str, label: str) -> dict:
-    """A filed `<stem>.<aid>.json`, read back as a `--baseline` basis.
-
-    Refuses unreadable JSON and another aid's payload (also a dict, which
-    would report every item as new). `label` is the refusal's noun phrase
-    ("an agenda payload").
-    """
-    try:
-        payload = json.loads(Path(path).read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise ValueError(f"Cannot read the baseline {path}: {exc}") from None
-    except json.JSONDecodeError:
-        raise ValueError(
-            f"{path} is not {label} -- it is not valid JSON. "
-            f"Write one with `review {aid} <draft>`, which files it as "
-            "the report's .json sibling."
-        ) from None
-    if not isinstance(payload, dict) or payload.get("aid") != aid or "items" not in payload:
-        raise ValueError(
-            f"{path} is not {label}. Write one with `review {aid} <draft>`, "
-            "which files it as the report's .json sibling."
-        )
-    return payload
 
 
 def announce(data: dict, written: dict[str, Path], *, as_json: bool) -> None:

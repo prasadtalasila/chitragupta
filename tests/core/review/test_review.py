@@ -11,6 +11,10 @@ from chitragupta.core.draft.render_output._failures import RENDER_FAILURES
 from tests.conftest import lualatex_available, make_reference, pandoc_available
 
 
+def _noted(emitted):
+    return "".join(event["text"] for event in emitted)
+
+
 class TestReportPath:
     def test_mirrors_the_drafts_topic_directory(self, isolated_config):
         draft = config.DRAFTS_DIR / "dt" / "survey.md"
@@ -155,7 +159,7 @@ class TestWrite:
         assert seen["output_dir"] == config.REVIEW_DIR / "dt"
         assert written["tex"].parent == written["md"].parent
 
-    def test_a_missing_binary_degrades_to_the_md(self, isolated_config, monkeypatch, capsys):
+    def test_a_missing_binary_degrades_to_the_md(self, isolated_config, monkeypatch, emitted):
         from chitragupta.core.draft import render_output
 
         def raise_missing(*a, **k):
@@ -167,11 +171,11 @@ class TestWrite:
         )
 
         assert set(written) == {"md"}
-        assert "pandoc not found" in capsys.readouterr().err
+        assert "pandoc not found" in _noted(emitted)
 
     @pytest.mark.parametrize("failure", RENDER_FAILURES, ids=lambda c: c.__name__)
     def test_every_render_failure_degrades_to_the_md(
-        self, isolated_config, monkeypatch, capsys, failure
+        self, isolated_config, monkeypatch, emitted, failure
     ):
         def refuse(*a, **k):
             if failure is subprocess.CalledProcessError:
@@ -184,10 +188,10 @@ class TestWrite:
         )
 
         assert set(written) == {"md"}
-        assert "WARNING: skipped tex" in capsys.readouterr().err
+        assert "WARNING: skipped tex" in _noted(emitted)
 
     def test_a_report_quoting_an_unknown_key_still_writes_its_md(
-        self, isolated_config, ledger_con, capsys
+        self, isolated_config, ledger_con, emitted
     ):
         ledger.upsert_reference(ledger_con, make_reference(citekey="smith2024"))
         ledger_con.commit()
@@ -200,7 +204,7 @@ class TestWrite:
         )
 
         assert set(written) == {"md"}
-        assert "not_a_real_citekey_2026" in capsys.readouterr().err
+        assert "not_a_real_citekey_2026" in _noted(emitted)
 
     def test_json_is_never_rendered(self, isolated_config, monkeypatch):
         from chitragupta.core.draft import render_output
@@ -225,7 +229,7 @@ class TestWrite:
 
         assert first == second
 
-    def test_a_private_use_character_is_written_as_a_marker(self, isolated_config, capsys):
+    def test_a_private_use_character_is_written_as_a_marker(self, isolated_config, emitted):
         body = "> updated at every step \ue230 and the gain follows.\n"
 
         written = review.write(config.DRAFTS_DIR / "survey.md", "provenance", body, ["md"])
@@ -233,11 +237,11 @@ class TestWrite:
         assert written["md"].read_text(encoding="utf-8") == (
             "> updated at every step [U+E230] and the gain follows.\n"
         )
-        assert "shown as [U+E230]" in capsys.readouterr().err
+        assert "shown as [U+E230]" in _noted(emitted)
 
-    def test_a_report_without_one_prints_no_note(self, isolated_config, capsys):
+    def test_a_report_without_one_prints_no_note(self, isolated_config, emitted):
         review.write(config.DRAFTS_DIR / "survey.md", "provenance", "# body\n", ["md"])
-        assert "private-use" not in capsys.readouterr().err
+        assert "private-use" not in _noted(emitted)
 
     @pytest.mark.slow
     @pytest.mark.skipif(

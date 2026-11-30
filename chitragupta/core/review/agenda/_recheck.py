@@ -13,7 +13,6 @@ here means `unattended`.
 from pathlib import Path
 
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.review.agenda._sources import AID_NAMES, unverified_classes
 
 
@@ -21,9 +20,9 @@ def load_baseline(path: str | Path) -> dict:
     """A previously written `agenda` payload, refused if it cannot serve.
     Lighter than `verbatim_check/_baseline.py`, whose scan hazards do not
     arise; the two refusals (unreadable JSON, another aid's payload) live
-    in `_emit.read_baseline`.
+    in `review.read_baseline`.
     """
-    return _emit.read_baseline(path, "agenda", "an agenda payload")
+    return review.read_baseline(path, "agenda", "an agenda payload")
 
 
 def not_refreshed(payload: dict) -> list[str]:
@@ -85,7 +84,7 @@ def recheck_command(draft: str | Path, baseline: str | Path) -> str:
     with `--json` (only JSON has an envelope). Not what the filed
     `<stem>.agenda.json` records, which must regenerate an agenda.
     """
-    return _emit.recheck_command("agenda", draft, baseline)
+    return review.recheck_command("agenda", draft, baseline)
 
 
 def recheck_payload(

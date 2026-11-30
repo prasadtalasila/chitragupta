@@ -10,6 +10,10 @@ from chitragupta.core.draft import passages
 from tests.conftest import add_item, plant_sidecar
 
 
+def _noted(emitted):
+    return "".join(event["text"] for event in emitted)
+
+
 class TestClaims:
     def test_reconstructs_a_sentence_across_wrapped_lines(self, isolated_config):
         draft = (
@@ -440,7 +444,7 @@ class TestWriteReportAndCli:
         assert written["md"].exists()
 
     def test_missing_render_binary_warns_and_still_returns_md(
-        self, isolated_config, monkeypatch, capsys
+        self, isolated_config, monkeypatch, emitted
     ):
         from chitragupta.core.draft import render_output
 
@@ -457,10 +461,10 @@ class TestWriteReportAndCli:
 
         assert "md" in written
         assert "pdf" not in written
-        assert "pandoc not found" in capsys.readouterr().err
+        assert "pandoc not found" in _noted(emitted)
 
     def test_an_escaping_render_target_warns_and_still_returns_md(
-        self, isolated_config, monkeypatch, capsys
+        self, isolated_config, monkeypatch, emitted
     ):
         from chitragupta.core.draft import render_output
 
@@ -477,9 +481,9 @@ class TestWriteReportAndCli:
 
         assert "md" in written
         assert "pdf" not in written
-        assert "resolves to /elsewhere" in capsys.readouterr().err
+        assert "resolves to /elsewhere" in _noted(emitted)
 
-    def test_pandoc_failure_warns_and_still_returns_md(self, isolated_config, monkeypatch, capsys):
+    def test_pandoc_failure_warns_and_still_returns_md(self, isolated_config, monkeypatch, emitted):
         import subprocess
 
         from chitragupta.core.draft import render_output
@@ -502,7 +506,7 @@ class TestWriteReportAndCli:
 
         assert "md" in written
         assert "pdf" not in written
-        err = capsys.readouterr().err
+        err = _noted(emitted)
         assert "pandoc failed" in err
         assert "LaTeX Error" in err
 
@@ -510,7 +514,7 @@ class TestWriteReportAndCli:
         self,
         isolated_config,
         monkeypatch,
-        capsys,
+        emitted,
     ):
         import subprocess
 
@@ -529,7 +533,7 @@ class TestWriteReportAndCli:
 
         assert "md" in written
         assert "pdf" not in written
-        assert "pandoc failed" in capsys.readouterr().err
+        assert "pandoc failed" in _noted(emitted)
 
 
 class TestBands:
