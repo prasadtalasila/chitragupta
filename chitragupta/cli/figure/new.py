@@ -1,12 +1,13 @@
-"""`figure new`: its parser and handler."""
+"""`figure new`: its parser and text."""
 
 import argparse
-import sys
 from pathlib import Path
 
-from chitragupta.core.figure._block import House
-from chitragupta.core.figure._new import Refused, new_figure
-from chitragupta.cli.figure.sync import _print
+from chitragupta.core.figure._commands import BrokenInstall, FigureNewPayload, build_figure_new
+from chitragupta.core.figure._new import Refused
+from chitragupta.cli.figure.sync import report
+
+BUILD = build_figure_new  # pylint: disable=invalid-name
 
 
 def add_parser(verbs) -> None:
@@ -18,20 +19,22 @@ def add_parser(verbs) -> None:
     new.add_argument("--layout", required=True, help="the scaffold's layout id, e.g. pipeline")
 
 
-def _new(args: argparse.Namespace, house: House) -> int:
-    try:
-        created = new_figure(args.figures_dir, args.name, args.layout, house)
-    except Refused as exc:
-        print(f"figure new: {exc}", file=sys.stderr)
-        return 2
-    except (OSError, UnicodeDecodeError) as exc:
-        print(f"figure new: {exc}. `chitragupta doctor` checks the install.", file=sys.stderr)
-        return 2
-    print(f"created  {created.figure}   (from {args.layout})")
-    if created.twin:
-        print(f"created  {created.twin}   (from {args.layout})")
+def render_text(payload: FigureNewPayload) -> str:
+    layout = payload["layout"]
+    if payload["twin_written"]:
+        twin = f"created  {payload['twin']}   (from {layout})"
     else:
-        twin = created.figure.with_suffix(".txt")
-        print(f"no twin  {args.layout} ships no .txt twin; write {twin}")
-    _print([created.sync])
-    return 0
+        twin = f"no twin  {layout} ships no .txt twin; write {payload['twin']}"
+    return f"created  {payload['figure']}   (from {layout})\n{twin}\n" + report([payload["sync"]])
+
+
+def run(args: argparse.Namespace) -> int:
+    from chitragupta.cli._run import run as run_payload
+
+    return run_payload(
+        "figure new",
+        lambda: build_figure_new(args.figures_dir, args.name, args.layout),
+        render_text,
+        refusals={Refused: ("figure new: ", "stderr"), BrokenInstall: ("figure new: ", "stderr")},
+        catch=(Refused, BrokenInstall),
+    )

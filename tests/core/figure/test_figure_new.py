@@ -3,34 +3,9 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import figure
 from chitragupta.core.figure import _new
-from chitragupta.cli import figure as cli
 from chitragupta.core.figure._layout import declared_layout
 
 SHIPPED = config.shipped("assets", "tikz")
-
-
-@pytest.fixture(scope="module")
-def house():
-    return figure.load_house()
-
-
-@pytest.fixture
-def with_twin(tmp_path, monkeypatch):
-    directory = tmp_path / "scaffolds"
-    directory.mkdir()
-    (directory / "pipeline.tex").write_bytes((SHIPPED / "pipeline.tex").read_bytes())
-    (directory / "pipeline.txt").write_text("[ Parse ] --> [ Index ]\n", encoding="utf-8")
-    monkeypatch.setattr(_new, "SCAFFOLD_DIR", directory)
-    return directory
-
-
-@pytest.fixture
-def without_twin(tmp_path, monkeypatch):
-    directory = tmp_path / "scaffolds"
-    directory.mkdir()
-    (directory / "zoned-spine.tex").write_bytes((SHIPPED / "zoned-spine.tex").read_bytes())
-    monkeypatch.setattr(_new, "SCAFFOLD_DIR", directory)
-    return directory
 
 
 class TestLayouts:
@@ -113,57 +88,3 @@ class TestCopy:
         with pytest.raises(_new.Refused, match="already exists"):
             _new._copy(source, target)
         assert target.read_text(encoding="utf-8") == "mine"
-
-
-class TestCli:
-    def test_it_reports_what_it_created_and_the_missing_twin(self, figures, capsys, without_twin):
-        args = ["new", str(figures), "flow", "--layout", "zoned-spine"]
-        assert cli.main(args) == 0
-        out = capsys.readouterr().out
-        assert f"created  {figures / 'flow.tex'}   (from zoned-spine)" in out
-        assert f"no twin  zoned-spine ships no .txt twin; write {figures / 'flow.txt'}" in out
-        assert "figure sync: 1 " in out
-
-    def test_it_reports_a_copied_twin(self, figures, capsys, with_twin):
-        assert cli.main(["new", str(figures), "flow", "--layout", "pipeline"]) == 0
-        assert f"created  {figures / 'flow.txt'}   (from pipeline)" in capsys.readouterr().out
-
-    def test_a_refusal_exits_two_and_writes_nothing(self, figures, capsys):
-        (figures / "flow.tex").write_text("mine", encoding="utf-8")
-        assert cli.main(["new", str(figures), "flow", "--layout", "pipeline"]) == 2
-        assert "already exists" in capsys.readouterr().err
-
-    def test_a_broken_install_exits_two(self, figures, monkeypatch, capsys):
-        def broken():
-            raise OSError("cg-figstyle.tex: gone")
-
-        monkeypatch.setattr(cli, "load_house", broken)
-        assert cli.main(["new", str(figures), "flow", "--layout", "pipeline"]) == 2
-        assert "chitragupta doctor" in capsys.readouterr().err
-
-    def test_an_unreadable_scaffold_exits_two(self, figures, monkeypatch, capsys):
-        def unreadable(*_args, **_kwargs):
-            raise OSError("pipeline.tex: gone")
-
-        monkeypatch.setattr(_new, "_copy", unreadable)
-        assert cli.main(["new", str(figures), "flow", "--layout", "pipeline"]) == 2
-        assert "chitragupta doctor" in capsys.readouterr().err
-
-
-class TestABrokenInstall:
-    @pytest.fixture
-    def broken(self, tmp_path, monkeypatch):
-        (tmp_path / "pipeline.tex").write_bytes(b"% cg-layout: pipeline\n\xff\xfe")
-        monkeypatch.setattr(_new, "SCAFFOLD_DIR", tmp_path)
-
-    def test_figure_sync_still_runs(self, figures, broken):
-        assert cli.main(["sync", "--check", str(figures)]) == 0
-
-    def test_figure_new_exits_two_naming_doctor(self, figures, broken, capsys):
-        assert cli.main(["new", str(figures), "flow", "--layout", "pipeline"]) == 2
-        assert "chitragupta doctor" in capsys.readouterr().err
-
-    def test_no_scaffolds_at_all_says_so(self, figures, tmp_path, monkeypatch, capsys):
-        monkeypatch.setattr(_new, "SCAFFOLD_DIR", tmp_path / "absent")
-        assert cli.main(["new", str(figures), "flow", "--layout", "pipeline"]) == 2
-        assert "no layouts are installed" in capsys.readouterr().err

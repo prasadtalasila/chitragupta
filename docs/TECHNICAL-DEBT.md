@@ -177,9 +177,9 @@ deletes its entry, in the PR that pays it.
 
 ### Size held exactly at the limit
 
-- **R16.** **Fourteen functions at exactly 25 statements**, so the next edit to
+- **R16.** **Thirteen functions at exactly 25 statements**, so the next edit to
   any of them must split it first. They are `cli/corpus/sync.py::run`,
-  `cli/figure/look.py::_look_in_draft`, `core/corpus/discover/_render.py::render_topic`,
+  `core/corpus/discover/_render.py::render_topic`,
   `core/corpus/enrich/docling_parse.py::parse_corpus`,
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,
   `core/corpus/pdf_text/_converter.py::_docling_converter`, `seed_topics.py::report`,
@@ -199,10 +199,6 @@ deletes its entry, in the PR that pays it.
   private names imported from its own siblings. *Refactor:* a
   `RenderRequest` value passed down, so `render` sequences steps and
   does not thread arguments.
-- **R20.** **`cli/figure/look.py` holds `_look_in_draft` (25) and `_look` (23)**
-  in 82 code lines, after #1279 split `figure` into one module per verb.
-  *Refactor:* move the `look` command's logic into `core/figure/_look.py`,
-  beside its model.
 
 ### Signatures that thread state
 

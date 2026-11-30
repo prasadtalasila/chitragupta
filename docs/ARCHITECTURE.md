@@ -140,7 +140,7 @@ if it is a command's front end.
 | `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its thirteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `figures` and `diff`), the three private modules that run and print `spec`, `unit` and `registry`, and the twelve `_dossier_*.py` modules that print every `dossier` subcommand |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module; every aid's parser and text, and `_emit.py`, which prints them |
 | `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
-| `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
+| `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and text; their builders are `core/figure/_commands.py` and `_look_command.py` |
 | `cli/doctor.py`, `cli/init.py`, `cli/install.py` | the package commands' parsers and text, over `core/doctor.py`, `core/init.py` and `core/install.py` |
 | `cli/webapp.py` | the `webapp` command's parser, which imports `webapp/` only once it has parsed |
 | `cli/_run.py` | the end every split command's `main` shares: call the builder, print its text or JSON, print a refusal, exit with the verdict; and the sink that prints the core's notices |

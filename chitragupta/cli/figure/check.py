@@ -1,17 +1,20 @@
-"""`figure check`: its parser and handler."""
+"""`figure check`: its parser and text."""
 
 import argparse
-import json
 import math
-import sys
 from pathlib import Path
 
-from chitragupta.core.figure._check import check
-from chitragupta.core.figure._check_report import format_text, page_entry, page_row, payload
+from chitragupta.core.figure._check_report import page_row, report_text
+from chitragupta.core.figure._commands import (
+    FigureCheckPayload,
+    FigureToolMissing,
+    FigureUnreadable,
+    build_figure_check,
+)
 from chitragupta.core.figure._layout import layout_names
-from chitragupta.core.page import PAGES, page_for
-from chitragupta.core.draft.render_output._errors import MissingBinary, _require
-from chitragupta.core.draft.render_output._figures import _require_tikz
+from chitragupta.core.page import PAGES
+
+BUILD = build_figure_check  # pylint: disable=invalid-name
 
 
 def add_parser(verbs) -> None:
@@ -48,30 +51,24 @@ def _points(text: str) -> float:
     return value
 
 
-def _check(args: argparse.Namespace) -> int:
-    try:
-        args.figure.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        print(f"figure check: {args.figure} is not a readable UTF-8 file: {exc}", file=sys.stderr)
-        return 2
-    try:
-        _require("lualatex")
-        _require_tikz()
-    except MissingBinary as exc:
-        print(
-            f"figure check: {exc} Nothing was checked. `chitragupta doctor` checks the install.",
-            file=sys.stderr,
-        )
-        return 2
-    on, why = (PAGES[args.page], "--page") if args.page else page_for(args.figure)
-    width = on.text_width_pt if args.width is None else args.width
-    if args.width is not None:
-        why += ", width from --width"
-    result = check(args.figure, width, args.layout, on.text_height_pt)
-    where = page_entry(on, why)
-    if args.json:
-        print(json.dumps({**payload(result), "page": where}, indent=2))
-    else:
-        path, _, rest = format_text(result).partition("\n")
-        print(f"{path}\n{page_row(where)}\n{rest}")
-    return 0
+def render_text(payload: FigureCheckPayload) -> str:
+    path, _, rest = report_text(payload).partition("\n")
+    return f"{path}\n{page_row(payload['page'])}\n{rest}\n"
+
+
+def run(args: argparse.Namespace) -> int:
+    from chitragupta.cli._run import run as run_payload
+
+    return run_payload(
+        "figure check",
+        lambda: build_figure_check(
+            args.figure, page=args.page, width=args.width, layout=args.layout
+        ),
+        render_text,
+        as_json=args.json,
+        refusals={
+            FigureUnreadable: ("figure check: ", "stderr"),
+            FigureToolMissing: ("figure check: ", "stderr"),
+        },
+        catch=(FigureUnreadable, FigureToolMissing),
+    )

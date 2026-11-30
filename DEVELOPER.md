@@ -266,8 +266,8 @@ chitragupta/              the package: the public entry points at the top level,
                           orchestrates the stages in core/corpus/enrich/, which carry no __main__
                           block of their own
     figure/                   `chitragupta figure sync|check|new|look`: the dispatcher's one parser, and
-                          one module per verb with its subparser and handler, over the toolkit in
-                          core/figure/
+                          one module per verb with its subparser and text, over the builders in
+                          core/figure/_commands.py and _look_command.py
     webapp.py                 `chitragupta webapp`'s parser; imports chitragupta.webapp only inside main,
                           so parsing never loads the web stack
     doctor.py, init.py, install.py  the package commands' parsers and text, over the core modules

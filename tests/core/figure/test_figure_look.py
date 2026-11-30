@@ -1,8 +1,6 @@
 import json
 import math
 import re
-import shutil
-import struct
 import subprocess
 from pathlib import Path
 
@@ -11,12 +9,9 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import page, pdf_fonts
 from chitragupta.core.figure import _look
-from chitragupta.cli import figure as cli
-from chitragupta.cli.figure import look as look_cli
-from chitragupta.core.draft.render_output._errors import MissingBinary
-from tests.conftest import REPO_ROOT, needs_tikz
+from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
+from tests.conftest import FakeTeX, needs_poppler, needs_tikz
 
-FIXTURES = REPO_ROOT / "tests" / "fixtures" / "figure" / "check"
 NARROW = (FIXTURES / "narrow.tex").read_text(encoding="utf-8")
 WIDE = (FIXTURES / "wide.tex").read_text(encoding="utf-8")
 _PIPELINE = config.shipped("assets", "tikz", "pipeline.tex").read_text(encoding="utf-8")
@@ -28,51 +23,15 @@ SHADOWED = _PIPELINE[: re.search(r"^\\usetikzlibrary\{[^}]*\}%\n", _PIPELINE, re
     "\\end{tikzpicture}%\n"
 )
 
-needs_poppler = pytest.mark.skipif(
-    shutil.which("pdftoppm") is None or shutil.which("pdfinfo") is None,
-    reason="needs poppler-utils (pdftoppm, pdfinfo)",
-)
 
-
-def png_bytes(width: int, height: int) -> bytes:
-    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", width, height)
-
-
-class FakeTeX:
-    def __init__(self, width=431.0, height=150.0, depth=30.0, failure=None):
-        self.width, self.height, self.depth, self.failure = width, height, depth, failure
-        self.calls: list[list[str]] = []
-
-    def __call__(self, cmd, cwd=None, **_kwargs):
-        self.calls.append(cmd)
-        if Path(cmd[0]).name.startswith("lualatex"):
-            if self.failure:
-                return subprocess.CompletedProcess(cmd, 1, stdout=self.failure, stderr="")
-            (Path(cwd) / "look.pdf").write_bytes(b"%PDF-fake")
-            line = f"CGLOOK {self.width}pt {self.height}pt {self.depth}pt 452.9679pt\n"
-            return subprocess.CompletedProcess(cmd, 0, stdout=line, stderr="")
-        (Path(cwd) / f"{cmd[-1]}.png").write_bytes(png_bytes(1804, 758))
-        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
-
-    @property
-    def compiles(self) -> int:
-        return sum(Path(cmd[0]).name.startswith("lualatex") for cmd in self.calls)
+@pytest.fixture
+def fake(fake_tex):
+    return fake_tex
 
 
 @pytest.fixture
-def fake(monkeypatch):
-    tex = FakeTeX()
-    monkeypatch.setattr(_look, "_run", tex)
-    monkeypatch.setattr(_look.programs, "require_program", lambda name: name)
-    return tex
-
-
-@pytest.fixture
-def flow(isolated_config):
-    path = config.DRAFTS_DIR / "rag" / "figures" / "flow.tex"
-    path.parent.mkdir(parents=True)
-    path.write_text(NARROW, encoding="utf-8")
-    return path
+def flow(look_flow):
+    return look_flow
 
 
 def rendered(*parts: str) -> Path:
@@ -222,97 +181,6 @@ class TestLook:
         record = json.loads(_look.look(flow).record.read_text(encoding="utf-8"))
         assert record["digest"] == _look.digest(NARROW)
         assert record["pixels"] == [1804, 758]
-
-
-class TestCli:
-    @pytest.fixture(autouse=True)
-    def toolchain(self, monkeypatch):
-        monkeypatch.setattr(look_cli, "_require", lambda binary: None)
-        monkeypatch.setattr(look_cli, "_require_tikz", lambda: None)
-
-    def test_it_prints_both_files_and_their_sizes(self, fake, flow, capsys):
-        assert cli.main(["look", str(flow)]) == 0
-        out = capsys.readouterr().out.splitlines()
-        assert out == [
-            f"wrote    {rendered('rag', 'figures', 'flow.look.pdf')}"
-            "   (431 x 180pt; text width 453pt)",
-            f"wrote    {rendered('rag', 'figures', 'flow.look.png')}   (1804 x 758 px at 300 dpi)",
-        ]
-
-    def test_a_wide_figure_says_how_far_past(self, monkeypatch, flow, capsys):
-        monkeypatch.setattr(_look, "_run", FakeTeX(width=470.0))
-        monkeypatch.setattr(_look.programs, "require_program", lambda name: name)
-        cli.main(["look", str(flow)])
-        assert "(470 x 180pt; 17pt past the text width, line drawn)" in capsys.readouterr().out
-
-    def test_a_failed_compile_exits_zero_with_the_error(self, monkeypatch, flow, capsys):
-        monkeypatch.setattr(_look, "_run", FakeTeX(failure="! Missing $ inserted.\n"))
-        monkeypatch.setattr(_look.programs, "require_program", lambda name: name)
-        assert cli.main(["look", str(flow)]) == 0
-        assert f"failed   {flow}: ! Missing $ inserted." in capsys.readouterr().out
-
-    def test_an_unreadable_figure_exits_two(self, tmp_path, capsys):
-        assert cli.main(["look", str(tmp_path / "absent.tex")]) == 2
-        assert "not a readable UTF-8 file" in capsys.readouterr().err
-
-    @pytest.mark.parametrize("tool", ["lualatex", "pdftoppm"])
-    def test_a_missing_tool_exits_two_and_writes_nothing(self, flow, monkeypatch, capsys, tool):
-        def missing(binary):
-            if binary == tool:
-                raise MissingBinary(f"{binary} not found on PATH.")
-
-        monkeypatch.setattr(look_cli, "_require", missing)
-        monkeypatch.setattr(look_cli, "_require_tikz", lambda: None)
-        assert cli.main(["look", str(flow)]) == 2
-        assert f"{tool} not found" in capsys.readouterr().err
-        assert not config.RENDERED_DIR.exists()
-
-    def test_an_unwritable_rendered_directory_exits_two(self, fake, flow, monkeypatch, capsys):
-        def read_only(path, data):
-            raise PermissionError(f"[Errno 13] Permission denied: '{path}'")
-
-        monkeypatch.setattr(_look, "write_atomically", read_only)
-        assert cli.main(["look", str(flow)]) == 2
-        assert "Permission denied" in capsys.readouterr().err
-
-    @pytest.mark.parametrize("where", ["content", "elsewhere"])
-    def test_a_figure_outside_the_drafts_needs_an_output_dir(
-        self, fake, isolated_config, tmp_path, capsys, where
-    ):
-        base = config.CONTENT_DIR if where == "content" else tmp_path / "scratch"
-        loose = base / "figures" / "flow.tex"
-        loose.parent.mkdir(parents=True)
-        loose.write_text(NARROW, encoding="utf-8")
-        assert cli.main(["look", str(loose)]) == 2
-        assert "--output-dir" in capsys.readouterr().err
-        assert not config.RENDERED_DIR.exists() and fake.compiles == 0
-
-    def test_output_dir_takes_the_look(self, fake, isolated_config, tmp_path, capsys):
-        loose = tmp_path / "scratch" / "figures" / "flow.tex"
-        loose.parent.mkdir(parents=True)
-        loose.write_text(NARROW, encoding="utf-8")
-        out = config.CONTENT_DIR / "scratch-looks"
-        assert cli.main(["look", str(loose), "--output-dir", str(out)]) == 0
-        assert capsys.readouterr().out.startswith(f"wrote    {out / 'flow.look.pdf'}")
-        assert sorted(p.name for p in out.iterdir()) == [
-            "flow.look.json",
-            "flow.look.pdf",
-            "flow.look.png",
-        ]
-        assert not config.RENDERED_DIR.exists()
-
-    def test_output_dir_outside_content_exits_two(self, fake, flow, tmp_path, capsys):
-        assert cli.main(["look", str(flow), "--output-dir", str(tmp_path / "out")]) == 2
-        assert "outside the content directory" in capsys.readouterr().err
-        assert fake.compiles == 0
-
-    def test_an_output_directory_outside_content_exits_two(self, fake, flow, monkeypatch, capsys):
-        def outside(_path):
-            raise look_cli.OutsideContentDir("content/rendered resolves outside content")
-
-        monkeypatch.setattr(_look, "_output_dir", outside)
-        assert cli.main(["look", str(flow)]) == 2
-        assert "resolves outside content" in capsys.readouterr().err
 
 
 def ink_gaps(pdf: Path, tmp: Path) -> dict[str, int]:

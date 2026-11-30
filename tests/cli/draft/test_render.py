@@ -11,7 +11,7 @@ from chitragupta.core.figure import _look_draft
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli.draft.test_retrieve import merged
-from tests.conftest import content_draft
+from tests.conftest import content_draft, refusing
 
 PAYLOADS = [
     {"output": str(Path("content") / "rendered" / "s.md"), "format": "md", "looks": []},
@@ -30,13 +30,6 @@ def looked(plain_draft, monkeypatch):
     monkeypatch.setattr(_look_draft, "refresh", lambda d, p, o: None)
     monkeypatch.setattr(_look_draft, "notes", lambda r: ["[figure-look] 1 wrote; 1 page PNGs"])
     return pdf
-
-
-def refusing(exc):
-    def refuse(*_args, **_kwargs):
-        raise exc
-
-    return refuse
 
 
 class TestRenderText:
@@ -101,18 +94,6 @@ class TestRefusals:
         monkeypatch.setattr(render_output, "render", refusing(NotFound("elsewhere")))
         with pytest.raises(NotFound):
             render.main([str(plain_draft)])
-
-    def test_the_shared_render_prints_and_returns_none(self, plain_draft, monkeypatch, capsys):
-        monkeypatch.setattr(render_output, "render", refusing(RenderRefused("no")))
-        args = render._build_parser().parse_args([str(plain_draft)])
-        assert render._rendered(args) is None
-        assert capsys.readouterr().out == "[error] no\n"
-
-    def test_the_shared_render_returns_the_pdf(self, plain_draft, looked, monkeypatch, capsys):
-        monkeypatch.setattr(_look_draft, "refresh", refusing(AssertionError("refreshed")))
-        args = render._build_parser().parse_args([str(plain_draft)])
-        assert render._rendered(args) == looked
-        assert capsys.readouterr().out == ""
 
     def test_every_flag_reaches_the_builder(self, monkeypatch, capsys):
         seen = []

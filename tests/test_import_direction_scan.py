@@ -47,15 +47,7 @@ ALLOWLIST = {
             "chitragupta/core/corpus/pdf_text/_annotate.py",
         }
     ),
-    "tests/core imports cli": frozenset(
-        {
-            "tests/core/figure/test_figure_check.py",
-            "tests/core/figure/test_figure_look.py",
-            "tests/core/figure/test_figure_look_draft.py",
-            "tests/core/figure/test_figure_new.py",
-            "tests/core/figure/test_figure_sync.py",
-        }
-    ),
+    "tests/core imports cli": frozenset(),
 }
 
 
