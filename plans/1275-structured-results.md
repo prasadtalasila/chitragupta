@@ -1,6 +1,7 @@
 # WA-9: one structured result per command, printed by `--json` (#1275)
 
-Status: **design, for the owner's review.** Written 2026-11-29 on
+Status: **design; owner's answers to Q1 to Q15 recorded (2026-11-29 and
+2026-11-30), Q16 open.** Written 2026-11-29 on
 `pl-1280-plan` (3edb5db70: `origin/main` at 0f988008b plus
 `plans/1280-core-split.md`). Starts when #1280's closing PR (S14) has
 merged.
@@ -44,7 +45,9 @@ Made by the owner (issue text, `c1275.md`, the task brief):
 1. Every command and mode in `command_help.HELP` except `init`, `install`
    and `webapp` accepts `--json`, which prints the payload with
    `json.dumps(..., indent=2)`. The text is rendered from the same value.
-   Exit codes do not change.
+   Exit codes do not change, with one exception the owner made
+   (2026-11-30, Q10): `draft dossier status <draft>` with no dossier
+   exits 1 under `--json` too, as it already does in text mode.
 2. One envelope: `verb`, `command`, `version`, **added** to each
    payload's existing top-level object, never wrapping it. Review aids
    keep `notice`, `aid` and `draft`. No timestamp.
@@ -60,7 +63,11 @@ Made by the owner (issue text, `c1275.md`, the task brief):
 7. Status strings and field names are defined once, as constants the
    renderer and the payload both use.
 8. Removing or renaming a field, changing its type or its nesting is
-   MAJOR; adding an optional field is not.
+   MAJOR; adding an optional field is not. Two named exceptions,
+   shipped as PATCH (owner, 2026-11-30): `dossier versions --json`
+   becomes an object (Q2), and `dossier status`'s `--json` exit code
+   with no dossier becomes 1 (Q10). Nothing outside this repository
+   reads either.
 9. This issue is a MINOR version, released at the end with a tag, a
    GitHub Release and a PyPI upload.
 10. Every one-document `--json` result and refusal document ends with
@@ -158,7 +165,7 @@ and moves to stderr under `--json` only.
 | 8 | `draft dossier mark-revision` | - | `DossierMarkRevisionPayload` | payload + envelope | doc | `conflict 1` (`DossierError`) | P8 | W6 |
 | 9 | `draft dossier apply-renames` | J | `DossierApplyRenamesPayload` | today's + envelope | doc | V 1 any refused | P2 | W6 |
 | 10 | `draft dossier snapshot` | - | `DossierSnapshotPayload` | payload + envelope | doc | `not_found 1` (no draft) | P8 | W6 |
-| 11 | `draft dossier versions` | J | `list[VersionEntry]` | today's array, **no envelope** (B4, Q2) | arr | `refused 1` (corrupt manifest) | P2 | W3 |
+| 11 | `draft dossier versions` | J | `{versions: list[VersionEntry]}` | **wrapped**: envelope, then `versions` (B4, Q2) | arr | `refused 1` (corrupt manifest) | P2 | W3 |
 | 12 | `draft dossier stamp` | - | `DossierStampPayload` | payload + envelope | doc | `not_found 1` no draft, no dossier (stdout) | P8 | W6 |
 | 13 | `draft dossier sections` | - | `DossierSectionsPayload` | payload + envelope | doc | `not_found 1` (no draft, no headings, no dossier); `usage 1` (`--write` without `--citekeys`) | P6 | W3 |
 | 14 | `draft dossier prune` | - | `DossierPrunePayload` | payload + envelope | doc | `not_found 1` (no draft, stdout); V 1 a refused key | P8 | W6 |
@@ -219,7 +226,8 @@ and moves to stderr under `--json` only.
 
 **Counts.** 24 have `--json` today: 12 `review` commands (14 document
 shapes, since `agenda` and `digest` print another under `--baseline`)
-and 12 others, of which `dossier versions` is an array, so 23 objects.
+and 12 others, of which `dossier versions` is an array today and an
+object after P2 (Q2), so 24 objects.
 41 gain it: P5 7, P6 12, P7 7, P8 13, P9 2. Three
 are excluded. 24 + 41 + 3 = 68. The webapp's first needs, in the order
 of #1261 and #1269: `corpus ledger`, `retrieve search`, `retrieve evidence`
@@ -243,8 +251,8 @@ which have `--json` already), then the rest of `W3` (P5, P6).
 - **`draft gate`** has no parser today and none after #1280; `--json`
   is parsed by hand in `cli/draft/gate.py` (P5).
 - **`exit_code(verb, payload)`** (#1280 B3) can drop its first argument
-  once `verb` is in every payload (P2), except for `dossier versions`'
-  array (B4), which has no verdict.
+  once `verb` is in every payload (P2); `dossier versions` has no
+  verdict row and returns 0.
 - **#1280's J** prints the A2 fields (`written`, `accepted_now`,
   `redline`, `note`, `spec`, `title`, the status fields of
   `.dossiers[0]`) and is MINOR. Q1 recommends moving it here as P0.
@@ -345,7 +353,7 @@ verb.
 | Review aid report | `notice`, `aid`, **`verb`**, `draft`, `command`, `version`, findings as today, then **`notes`** | 14 shapes: the 12 `review` commands, plus `agenda --baseline` and `digest --baseline` |
 | Any other object | **`verb`, `command`, `version`**, then the payload's keys in today's order, then **`notes`** | `discover`, `dossier status`, `apply-renames`, `style`, `figures`, `diff`, `figure check`, and every command that gains `--json` |
 | Printed with `sort_keys=True` | alphabetical, so `command`, `notes`, `version` and `verb` land where they sort | `spec align`, `unit contract`, `unit status`, `tldr show` |
-| Top-level array | unchanged, no envelope (B4) | `dossier versions` |
+| Formerly a top-level array | **`verb`, `command`, `version`**, then `versions` (the old array), then **`notes`** (B4) | `dossier versions` |
 | JSON Lines | `kind` first on every line; the terminal object `kind`, then the envelope, then the payload | `corpus sync`, `enrich` |
 
 Recommended: keep `sort_keys` on the four (dropping it would reorder
@@ -442,32 +450,53 @@ and after here, because the run used the default `--formats`.
 
 ### B4. The two awkward documents
 
-**`draft dossier versions --json` prints a top-level array.** No field
-can be added without making it an object, which changes its nesting:
-MAJOR under decision 8. Options and cost:
+Both decided by the owner on 2026-11-30, each as a named exception to
+decision 8 or decision 1, shipped as PATCH in P2.
 
-| Option | Cost |
-| --- | --- |
-| **(a) Recommended: leave the array, without an envelope, as the one named exception.** The census (F1) lists it with its reason; `docs/CLI.md` says so; `exit_code` returns 0 for it (it has no verdict); a "next MAJOR" list in `docs/CLI.md` names it, to wrap as `{verb, command, version, "versions": [...]}` then | the one document whose schema (#1276) carries no `verb`; a reader identifies it by the command it ran. Nothing reads it today but one test (`test_dossier_versions.py:348-371`: indexes the list, `== []`) and no skill or hook |
-| (b) Wrap it now | a MAJOR release (8.0.0) for a document nobody reads, its notes telling every user to change nothing, and the release this issue owes becoming a MAJOR |
-| (c) A second flag (`--json-object`) printing the enveloped form | a second spelling of `--json` that the census, the docs and #1276 must each special-case for good |
+**`draft dossier versions --json` printed a top-level array** (Q2). No
+field can be added to an array, so it is wrapped:
 
-**`draft dossier status`: text and JSON were two computations with
-different exit codes.** #1280 (its Q3) makes one builder whose payload is
-the `--all` shape with the status fields appended to `.dossiers[0]`, and
-keeps the exit-code difference as a named exception in
-`cli/draft/dossier.py`. This issue keeps it: decision 1 says exit codes
-do not change, and `draft-reviser` (`re-grounding.md`, R2) relies on
-`--json` exiting 0 for a missing dossier. Recommended:
+```json
+{
+  "verb": "draft dossier versions",
+  "command": "python -m chitragupta.draft dossier versions content/drafts/dt/survey.md --json",
+  "version": "…",
+  "versions": [
+    { "number": 1, "label": "shorten §4", "…": "…" },
+    { "number": 2, "label": "sent to supervisor", "…": "…" }
+  ],
+  "notes": []
+}
+```
 
-- `verdicts.exit_code(payload, *, as_json)` keeps one row with a mode:
-  `"draft dossier status": ("dossier_status_verdict", "text-only")`,
-  the only such row; the census (F8) fails on a second.
-- The webapp shows the `--json` code (0), because a route's payload is
-  the `--json` document.
-- `docs/CLI.md` already says "only without `--json`, which exits 0 either
-  way"; it gains a sentence naming this as the one mode-dependent exit
-  code, and "next MAJOR" lists it beside B4(a) as a candidate to unify.
+With no snapshots, `versions` is `[]`. A reader that did `listed[0]`
+now does `listed["versions"][0]`. The only reader is
+`test_dossier_versions.py:348-371`, which P2 edits; no skill, hook,
+script or doc example parses it. Rejected: (a) leaving the array as the
+one document with no envelope, a permanent exception in F1, the docs
+and #1276; (c) a second flag (`--json-object`), a second spelling of
+`--json` for good. The census (F1) has no exemptions.
+
+**`draft dossier status <draft>`: text exited 1 with no dossier, `--json`
+exited 0** (Q10). #1280 (its Q3) makes one builder and keeps the
+difference as `0 if as_json else exit_code(...)`. This issue removes it:
+with no dossier, **both modes exit 1**. That is what decision 6 gives a
+missing artefact under `--json`: a document on stdout and the text
+mode's exit code. `--all` still exits 0 always. In P2:
+
+- `verdicts.exit_code(payload)` takes no mode; the `as_json` branch and
+  its pinning test go. F8 fails on any mode-dependent row.
+- The `--json` tests that assert 0 for a missing dossier assert 1.
+- `docs/CLI.md:714-719` drops "but only without `--json`, which exits 0
+  either way"; `status <draft> >/dev/null` now tests for a dossier in
+  both modes.
+- `draft-reviser`'s `references/re-grounding.md` R2 ("`--json` returns an
+  almost-empty entry and still exits 0") says it exits 1, and that the
+  payload's `recorded: false` is still the thing to branch on. Same edit
+  in the `.agents/` and `.opencode/` copies. A skill edit needs a bench
+  run (DEVELOPER-AGENTS.md); P2 records it.
+- The webapp's "no dossier yet" view receives the document with exit 1,
+  as it does every refusal (D).
 
 ### B5. `version`
 
@@ -663,7 +692,7 @@ left out by C1's rule; `V...` a list; every template ends `--json`.
 | `draft dossier mark-revision` | `python -m chitragupta.draft dossier mark-revision <draft> [--label V]` |
 | `draft dossier apply-renames` | `python -m chitragupta.draft dossier apply-renames <draft>` |
 | `draft dossier snapshot` | `python -m chitragupta.draft dossier snapshot <draft> [--label V]` |
-| `draft dossier versions` | `python -m chitragupta.draft dossier versions <draft>` (not printed: B4) |
+| `draft dossier versions` | `python -m chitragupta.draft dossier versions <draft>` |
 | `draft dossier stamp` | `python -m chitragupta.draft dossier stamp <draft>` |
 | `draft dossier sections` | `python -m chitragupta.draft dossier sections <draft> [--citekeys] [--write]` |
 | `draft dossier prune` | `python -m chitragupta.draft dossier prune <draft> [--citekey V]... [--apply]` |
@@ -973,14 +1002,14 @@ route exists yet, so this issue adds none there).
 
 | # | Test | Where | Fails when |
 | --- | --- | --- | --- |
-| F1 | `test_json_census.py` | `tests/cli/` | it walks the leaves (HELP plus every parser's subparsers, as #1280's census does; `HELP` alone misses 38 modes) and a leaf outside `{init, install, webapp}` lacks `--json` (`draft gate` checked by running it); a leaf has no registered builder, or a builder is registered under a verb that is not a leaf; a payload `TypedDict` declares `refusal`, or a JSON Lines payload declares `kind`; the exemptions differ from {`dossier versions`: B4} |
+| F1 | `test_json_census.py` | `tests/cli/` | it walks the leaves (HELP plus every parser's subparsers, as #1280's census does; `HELP` alone misses 38 modes) and a leaf outside `{init, install, webapp}` lacks `--json` (`draft gate` checked by running it); a leaf has no registered builder, or a builder is registered under a verb that is not a leaf; a payload `TypedDict` declares `refusal`, or a JSON Lines payload declares `kind`; a leaf is exempt from the envelope |
 | F2 | `test_render_text_signatures.py` (#1280's C8 census, kept) | `tests/cli/` | a `render_text` takes anything but one parameter annotated with its builder's return type |
 | F3 | `_same_dict.py` helper and its census | `tests/cli/` | `assert_same_dict(verb, argv, fixture)` runs one fixture in text and `--json` mode and asserts `render_text(json.loads(json_out)) == text_out`; the census fails when a leaf has no test calling it (scanned statically from `tests/cli/`) |
 | F4 | `test_invocation_matches_parser.py` | `tests/cli/` | an `INVOCATION`'s positionals, flags, flag order or literal defaults differ from its parser, or a builder parameter is unaccounted for (C1) |
 | F5 | `test_one_printing_path.py` (AST scan) | `tests/cli/` | anything under `chitragupta/cli/` other than `_run.py` and the help modules calls `print`, `json.dump(s)` or writes `sys.stdout`/`sys.stderr` |
 | F6 | `test_json_refusals.py` | `tests/cli/` | for each leaf and each `Refusal` class, with the builder replaced by one that raises it (wrapped by the same decorator): stdout is not exactly one parseable document with `refusal.reason == cls.REASON`, or the exit code is not the exception's; and with a builder returning a fixed payload, stdout is not `json.dumps(enveloped(...), indent=2)` |
 | F7 | `test_status_vocabulary_scan.py` | `tests/cli/` | the vocabulary is every string in a `Literal[...]` reachable from a registered builder's return type (`typing.get_type_hints`, recursively); the scan fails on any such string written as a literal in `chitragupta/core/` or `chitragupta/cli/` outside a `Literal[...]`, a module-level constant assignment or a docstring; and on a label table in `cli/` keyed by one `Literal`'s constants whose keys are not exactly that `Literal`'s values |
-| F8 | `test_exit_codes.py` (#1280's verdict census, extended) | `tests/cli/` | a verb returns non-zero without a verdict row; a second mode-dependent row appears (B4) |
+| F8 | `test_exit_codes.py` (#1280's verdict census, extended) | `tests/cli/` | a verb returns non-zero without a verdict row; an exit code depends on `--json` (B4) |
 | F9 | `test_sync_json_lines.py`, `test_enrich_json_lines.py` | `tests/cli/corpus/`, `tests/cli/` | a line does not parse, lacks `kind`, has a `kind` outside the event union; the first is not `start`; there is not exactly one terminal line, last; a SIGINT run (POSIX only, a subprocess with a planted slow document) does not end in `interrupted` with 130 |
 | F10 | `test_envelope.py`, `test_invocation.py`, `test_refusal_document.py` | `tests/core/` | `version()`'s three sources in order (a planted foreign `pyproject.toml` is ignored); two calls give equal bytes (no clock); `enveloped` refuses a colliding key; C2's rows; the key orders of B3 |
 
@@ -999,15 +1028,15 @@ the docs sweep of the shipping cycle.
 | PR | Commands | Work | Tests | Docs, skills | Files, roughly | Bump |
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 (#1280's J, Q1) | the A2 commands of #1280 | remove the `NOT_YET_PRINTED` tuples, so `written`, `accepted_now`, `redline`, `note`, `spec`, `title` and the status fields print | the JSON tests gain the fields | `docs/CLI.md`, `docs/AGENDA.md` field lists | 15 | PATCH |
-| P1 envelope, aids | the 12 `review` commands (14 shapes) | `core/envelope.py`, `core/results.py` (decorator, registry), `core/invocation.py` (types only, rule in P3), `review.envelope` extension, `version()` (B5), the aids' builders decorated, `verb` inserted, `notes` collected (B6), the filed `.json` too (Q3) | F10 (envelope part), F1 skeleton (shrinking exemption set of 41 verbs plus `versions`), F3 helper and its 24 uses | `docs/CLI.md`: a "Structured output" section (envelope table, key order, two shapes, the `versions` exception); `AGENDA.md`, `AUTO-IMPROVEMENT.md` (they name `review.envelope()`) | 40 | PATCH |
-| P2 envelope, the rest | the other 11 objects; `versions` exempted | decorate their builders; `exit_code(payload)`; `discover` gains `view` (Q9) | F8 | `docs/CLI.md` per command | 30 | PATCH |
-| P3 canonical `command` | all 23 objects | `canonical()`; every builder's `INVOCATION`; delete the ten `_command()`s, `recheck_command` twice, `scan_command`; mark the `config_default` options (listed) | F4; F10 (C2's rows); the edited assertions of C4, listed | `docs/CLI.md` defines `command`; `REVIEWER-COPY.md` if it quotes one | 35 | PATCH |
+| P1 envelope, aids | the 12 `review` commands (14 shapes) | `core/envelope.py`, `core/results.py` (decorator, registry), `core/invocation.py` (types only, rule in P3), `review.envelope` extension, `version()` (B5), the aids' builders decorated, `verb` inserted, `notes` collected (B6), the filed `.json` too (Q3) | F10 (envelope part), F1 skeleton (shrinking exemption set of 41 verbs), F3 helper and its 24 uses | `docs/CLI.md`: a "Structured output" section (envelope table, key order, two shapes); `AGENDA.md`, `AUTO-IMPROVEMENT.md` (they name `review.envelope()`) | 40 | PATCH |
+| P2 envelope, the rest | the other 11 objects and `versions` | decorate their builders; `versions` wrapped (Q2); `exit_code(payload)` with no mode, `dossier status` exits 1 under `--json` with no dossier (Q10); `discover` gains `view` (Q9) | F8; the `versions` and `status` tests edited (B4) | `docs/CLI.md` per command and its exit-code paragraph; `draft-reviser` R2 and its copies, with a bench run (B4) | 30 | PATCH |
+| P3 canonical `command` | all 24 objects | `canonical()`; every builder's `INVOCATION`; delete the ten `_command()`s, `recheck_command` twice, `scan_command`; mark the `config_default` options (listed) | F4; F10 (C2's rows); the edited assertions of C4, listed | `docs/CLI.md` defines `command`; `REVIEWER-COPY.md` if it quotes one | 35 | PATCH |
 | P4 refusals under `--json` | the 24 | `refusal_document` (ending with `exc.notes`, B6); `_run`'s `--json` path; `REASON` constants | F6 for the 24; F5 | `docs/CLI.md`: the refusal document and D2's table | 20 | PATCH |
 | P5 `--json`, webapp first | `corpus ledger`, `topics`, `draft gate`, `references`, `retrieve search`, `retrieve evidence`, `doctor` | add the flag (gate by hand); nothing else, the payloads exist | F3 and F6 for each; F1's exemptions shrink by 7 | `docs/CLI.md` rows; `docs/RETRIEVAL.md` if it lists outputs | 25 | PATCH |
 | P6 `--json`, read views | `dossier sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list`; `spec show`, `spec status`; `registry check`, `excerpt`; `verbatim overlap`, `locate` | as P5 | as P5, 12 | as P5 | 35 | PATCH |
 | P7 `--json`, regenerable outputs | `draft evidence`, `render`, `dossier export`, `registry build`, `registry index`, `figure sync`, `figure look` | as P5; renderer notes leave stdout under `--json` | as P5, 7 | as P5 | 25 | PATCH |
 | P8 `--json`, authored content | `dossier init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`; `spec init`, `sign`, `seed`; `unit accept`; `tldr write`; `figure new` | as P5 | as P5, 13 | as P5 | 35 | PATCH |
-| P9 JSON Lines, close, release | `corpus sync`, `enrich` | the JSON Lines renderer in `_run`; `start` and terminal lines; `progress` events; typed enrich progress; `KeyboardInterrupt` path; F1's exemption set reduced to `versions` and frozen | F9; F1, F3, F6 for both | `docs/CLI.md`: the JSON Lines section; this plan's Outcome | 30 | **MINOR** |
+| P9 JSON Lines, close, release | `corpus sync`, `enrich` | the JSON Lines renderer in `_run`; `start` and terminal lines; `progress` events; typed enrich progress; `KeyboardInterrupt` path; F1's exemption set empty | F9; F1, F3, F6 for both | `docs/CLI.md`: the JSON Lines section; this plan's Outcome | 30 | **MINOR** |
 
 ### G2. Why this order
 
@@ -1084,7 +1113,9 @@ code change", steps 7 to 10):
    `command` is canonical and its value changes in filed reports; a
    refusal under `--json` is a document; JSON Lines for `sync` and
    `enrich`; `version` is real on installed copies (it was `unknown`);
-   `dossier versions` keeps its array. "Upgrading": nothing required.
+   `dossier versions --json` is an object (read `.versions`);
+   `dossier status <draft> --json` exits 1 with no dossier. "Upgrading":
+   those two, for anyone who scripted them.
 7. Update `plans/1275-structured-results.md`'s Outcome and #1275's
    checklist.
 
@@ -1109,6 +1140,7 @@ closed #1280, not since v7.3.0.
 **Q2. `dossier versions`' array.** Recommended B4(a): leave it, exempt
 and documented, and list it for the next MAJOR. Evidence: one test and
 no skill or hook reads it.
+**Decided (owner, 2026-11-30):** (b), wrap it now as `{verb, command, version, versions, notes}`, a PATCH in P2 and a named exception to decision 8 (B4).
 
 **Q3. Do filed documents carry the envelope?** Recommended: yes. The
 review package promises the `.json` sibling "serialises the same
@@ -1123,57 +1155,71 @@ PATCH PR after P3 that re-runs the aids on the sample project and
 commits their real output, per "Regenerate, never hand-edit"; or leave
 them, if the owner prefers, since nothing compares them with fresh
 output.
+**Decided (owner, 2026-11-30):** yes, as recommended, including the PATCH PR after P3 that regenerates the sample reports.
 
 **Q4. Defaults in `command`.** Recommended C1.3: literal defaults left
 out, `config.toml` defaults always written. Alternative: every option
 always written: no default rule to explain, but `render` gains nine
 options and every aid `--formats md,tex,pdf`.
+**Decided (owner, 2026-11-30):** as recommended (C1.3).
 
 **Q5. `--json` in `command`.** Recommended: always (the command that
 printed this document). It matches the issue's two examples and
 `recheck_command`'s precedent. Alternative: never, since the payload is
 the same in either mode; that changes the other half of C4's tests.
+**Decided (owner, 2026-11-30):** always.
 
 **Q6. argparse errors under `--json`.** Recommended: unchanged (usage on
 stderr, exit 2, empty stdout). There are no typed arguments to make a
 canonical `command` from, and the webapp builds typed arguments itself.
 Alternative: a refusal document with the raw argv as `command`, which
 would make `command` non-canonical in exactly one case.
+**Decided (owner, 2026-11-30):** as recommended, unchanged.
 
 **Q7. Uncaught exceptions.** Recommended: one-document commands keep the
 traceback and an empty stdout; JSON Lines ends with an `error` line, so
 the job runner (#1271) can tell a crash from an early exit.
+**Decided (owner, 2026-11-30):** as recommended.
 
 **Q8. Sync's `progress` event.** Recommended: add it (E2). Without it a
 sync's stream is silent between `parsing` and the `parsed` lines, which
 arrive only after the pool, so #1271's page would show nothing for the
 whole parse.
+**Decided (owner, 2026-11-30):** add it.
 
 **Q9. `corpus discover`'s views have no discriminator.** Five shapes, no
 shared key (run). Recommended: add `view` in P2, as #1280 did for
 `corpus ledger`; additive, and #1276 needs it to tell the members of the
 union apart.
+**Decided (owner, 2026-11-30):** add `view` in P2.
 
 **Q10. `dossier status`' mode-dependent exit code.** Recommended: keep
-(B4), named, tested, and listed for the next MAJOR.
+(B4), named, tested, and listed for the next MAJOR. Alternatives: unify
+on 0 (breaks `draft-reviser` SKILL.md step 1's cue and the text-mode
+`>/dev/null` idiom) or on 1 (edits `draft-reviser` R2).
+**Decided (owner, 2026-11-30):** unify on 1, as a PATCH in P2 and a named exception to decisions 1 and 8 (B4). Matches decision 6.
 
 **Q11. `draft evidence` is a writer.** The issue's suggested order and
 the text of #1269 list it as read-only; it writes an appendix file (#1280
 A1: "written path"). Recommended: P7 (regenerable), and #1269's tier
 table puts it in tier 2. Likewise `retrieve search --log` writes a log
 file; its default run does not, so it stays in P5.
+**Decided (owner, 2026-11-30):** as recommended.
 
 **Q12. `chitragupta --version` still says `unknown` from a checkout.**
 Recommended: a separate issue; `__main__` must stay free of `core/`
 imports (`tests/cli/test_help_imports.py`), and its output is not a
 payload.
+**Decided (owner, 2026-11-30):** a separate issue.
 
 **Q13. One MINOR for the series.** Recommended G4. Alternative: each of
 P1 to P9 MINOR and released.
+**Decided (owner, 2026-11-30):** one MINOR, on P9 (also follows from Q1).
 
 **Q14. The envelope in the builder, not `cli/_run.py`.** This departs
 from #1280's E. Recommended (B2): a route and a filed document both need
 it, and neither goes through `cli/`.
+**Decided (owner, 2026-11-30):** in the builder, through the decorator (B2).
 
 **Q15. Schema file paths for modes.** #1276 names
 `assets/schemas/<group>/<verb>.schema.json`; a mode has three words.
@@ -1181,6 +1227,7 @@ Recommended for #1276: one directory per word,
 `assets/schemas/draft/dossier/status.schema.json`, and
 `assets/schemas/doctor.schema.json` for a top-level command, so the path
 is the `verb` with spaces as slashes and needs no join rule.
+**Decided (owner, 2026-11-30):** one directory per word.
 
 **Q16. Log records in `notes`.** Recommended: not in this issue. B6
 keeps them on stderr and shows the `NoteHandler` that moves them in as
