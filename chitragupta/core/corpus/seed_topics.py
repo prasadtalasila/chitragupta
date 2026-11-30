@@ -85,11 +85,14 @@ def load_report(path: "Path | None" = None) -> dict:
     if not report_path.exists():
         return {}
     try:
-        return json.loads(report_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+        data = json.loads(report_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         # A truncated write gets the same clean refusal as any other
         # malformed file, not a raw JSONDecodeError (#504, m-32).
         raise SeedTopicsError(f"{report_path} is not valid JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise SeedTopicsError(f"{report_path} is not valid JSON: not an object")
+    return data
 
 
 class TopicMatch(TypedDict):

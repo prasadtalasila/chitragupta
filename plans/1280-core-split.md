@@ -2699,9 +2699,10 @@ escapes. `load_report` raises it only for a JSON decode error, so the
 shapes tested are a truncated, an empty and a non-JSON file. The other
 callers are unchanged: `enrich`'s seed-topics stage and `corpus
 discover` call `load`, the converge stage calls `load_report`, each
-directly, and the webapp imports none of them. Still tracebacks, out of
-scope: a report whose top level is valid JSON but not an object, and
-one that is not UTF-8.
+directly, and the webapp imports none of them. A report whose top
+level is valid JSON but not an object, and one that is not UTF-8, were
+tracebacks too; `load_report` now raises `SeedTopicsError` for both,
+so they take the same one line.
 
 Proof, on the branch against 2cd970184: 11,592 passed and 9 skipped
 (11,587 at G, plus the five new tests), 100% line and branch; for

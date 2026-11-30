@@ -93,6 +93,19 @@ class TestMain:
         assert err.count("\n") == 1
         assert "Traceback" not in err
 
+    @pytest.mark.parametrize(
+        "data", [b"[1, 2]", b'"text"', b"\xff\xfe not utf-8"], ids=["list", "string", "not-utf8"]
+    )
+    def test_a_report_that_is_no_json_object_is_one_line(self, isolated_config, capsys, data):
+        path = isolated_config.TOPIC_SEEDS_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        assert topics.main([]) == 1
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert err.startswith(f"{path} is not valid JSON: ")
+        assert err.count("\n") == 1
+
     def test_a_malformed_report_refuses_a_topic_view_too(self, isolated_config, capsys):
         path = isolated_config.TOPIC_SEEDS_PATH
         path.parent.mkdir(parents=True, exist_ok=True)
