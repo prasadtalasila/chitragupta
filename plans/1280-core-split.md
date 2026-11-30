@@ -2605,3 +2605,79 @@ Lessons for G and S7:
   `APPEND`, `RM`, `NOPATH`, `BREAK`, `STALE` steps; `strict.py`,
   `files_cmp.py`), `trace/` (`TARGETS` on the seven commands' core and
   cli modules; `Tee.writelines`, which figures needs) and `idmap.py`.
+
+### G, #1302 (7.3.30)
+
+Landed in eight commits: the fix with its tests, the hook, the docs,
+the bump, a comment cut, an in-process hook test, a format fix and this
+outcome.
+`build_gate` now calls `_require_files(paths)` first, before
+`gate_liveness.observe` and the ledger read. A path that does not exist
+raises `NotFound`, reused with `exit_code=2` per instance (no new
+class, so `test_refusals` is unchanged), whose message is one
+`gate: no such file: <path>` line per missing path, in argument order,
+each path as given. `cli/draft/gate.py` adds `NotFound` to its `except`
+and to `REFUSALS` (no prefix, stderr). Nothing prints on stdout and no
+file is checked. Choices the plan left open:
+
+- **A missing path outside `content/` is refused as missing**, exit 2,
+  not reported as an outside-`content/` `FAIL` with exit 1 as before.
+  The existence check runs on every argument before anything else, as
+  Q7 decided, so one rule covers both. An existing path outside
+  `content/` is still a per-document `FAIL`, exit 1, unchanged.
+- **A missing path wins over an unreadable or stale ledger**: exit 2,
+  not 3, since the ledger is never opened.
+- **`NotFound` with exit 2, not `UsageRefused`**: the webapp's answer
+  for a draft that is not there is 404, not 400; the exit code is the
+  CLI's (Q7: argparse's 2 for a path that names no file).
+- **The citation-gate hook did not treat 2 as "not a verdict"**, which
+  the plan assumed: any exit but 0 and 3 reached "Citation gate
+  FAILED ... Fix the offending citekey(s)". It now blocks exit 2 as
+  `GATE_REFUSED_ITS_ARGUMENTS`, with the gate's own line, without
+  running the import probe; `docs/HOOKS.md` says so. The case is
+  reachable: an `apply_patch` that moves a draft (`Update File: a.md`,
+  `Move to: b.md`) hands the hook the old path too, which no longer
+  exists. The hook still blocks that write, as it did before with a
+  traceback; whether it should skip a moved-from path is a separate
+  issue. The session-start hook already reports any non-zero exit
+  without the fabricated key as "could not run its self-test", so it
+  is unchanged.
+- **The `--help` text is unchanged** ("2 = bad usage" already covers
+  it); `docs/CLI.md`'s exit-code block and a paragraph after it carry
+  the case.
+- Two ledger-refusal tests in `tests/core/draft/test_citation_gate.py`
+  gated `"draft.md"`, a path that never existed; they now write the
+  draft first, keeping what they test.
+
+Proof, on ca0989a25 against 83c8d6c45: 11,588 test IDs before and
+11,596 after (the two named tests rewritten as ten). 11,579 passed and
+9 skipped before, 11,587 and 9 after, 100% line and branch on both;
+for `-m "not slow"` with `coveragerc-windows.toml`, 11,174 and 11,182,
+100% on both. The nine new or rewritten gate tests and the in-process
+hook test were red before the fix. Eighteen gate cases by `python -m
+chitragupta.draft gate` and by `python -m chitragupta draft gate` on a
+synced copy of the sample project, and eleven under `/usr/bin/python3
+-S` with an empty environment: passing, the probe key, outside
+`content/`, no arguments, `--help`, `-h` first, an unreadable and a
+stale ledger are byte-identical; the gate on a directory differs only
+in traceback line numbers; every case with a missing path changed, and
+only those. S6's sample-project harness (`smoke/sample6.py`, copied to
+the scratchpad's `g/` with 12 gate invocations added), from a checkout
+and a wheel by both forms, two base runs and one head run: of 126
+commands, exactly the 16 gate invocations naming a missing path differ
+(exit 1 or 3 becomes 2, the traceback or the ledger refusal becomes the
+one-line refusal, and the lines before it on stdout are gone);
+`references`, `evidence` and `style` on a missing file are unchanged,
+as are the 17 written files. `check_local.sh` is green and `uv lock
+--check` passes.
+
+Lessons for S7:
+
+- A refusal raised before the per-file loop is the only way a
+  streaming builder can refuse with nothing on stdout; check inputs
+  before the first event.
+- "The hooks already treat exit N as not a verdict" needs a test that
+  runs the hook on exit N; here it was false for the citation-gate
+  hook, and only a hook test showed it.
+- References and evidence on a missing file are still tracebacks; a
+  later slice can reuse this shape (`NotFound`, one line per path).
