@@ -245,7 +245,10 @@ def acronym_corpus(ledger_con, monkeypatch):
     )
     monkeypatch.setattr(config, "ACRONYM_EXPANSION", True)
     parsed = parsed_file("a2024")
-    parsed.write_text("opening matter " * 60 + "the digital twin of the greenhouse was calibrated")
+    parsed.write_text(
+        "opening matter " * 60 + "the digital twin of the greenhouse was calibrated",
+        encoding="utf-8",
+    )
     add_citable(ledger_con, "a2024", title="Greenhouse")
     ledger.mark_parsed(ledger_con, "a2024", parsed)
     return ledger_con
@@ -259,7 +262,7 @@ def typo_corpus(ledger_con):
         ("c2024", "an unrelated paper about greenhouses"),
     ):
         parsed = parsed_file(citekey)
-        parsed.write_text(text)
+        parsed.write_text(text, encoding="utf-8")
         add_citable(ledger_con, citekey, title=citekey)
         ledger.mark_parsed(ledger_con, citekey, parsed)
     return ledger_con
@@ -277,7 +280,9 @@ def vocabulary_corpus(ledger_con, monkeypatch):
     monkeypatch.setattr(config, "ACRONYM_EXPANSION", True)
     monkeypatch.setattr(acronyms, "_NOTED", set())
     parsed = parsed_file("a2024")
-    parsed.write_text("opening matter " * 60 + "the fidelity of the greenhouse twin")
+    parsed.write_text(
+        "opening matter " * 60 + "the fidelity of the greenhouse twin", encoding="utf-8"
+    )
     ledger.upsert_reference(ledger_con, make_reference(citekey="a2024", title="Greenhouse"))
     ledger.mark_parsed(ledger_con, "a2024", parsed)
     return ledger_con
@@ -294,7 +299,9 @@ def malformed_acronyms(vocabulary_corpus, monkeypatch, tmp_path):
 @pytest.fixture
 def twin_patterns(ledger_con):
     parsed = parsed_file("a2024")
-    parsed.write_text("padding " * 50 + "digital twin architecture patterns catalog")
+    parsed.write_text(
+        "padding " * 50 + "digital twin architecture patterns catalog", encoding="utf-8"
+    )
     add_citable(ledger_con, "a2024", title="Twin Patterns")
     ledger.mark_parsed(ledger_con, "a2024", parsed)
     return ledger_con
@@ -321,7 +328,7 @@ def collection_corpus(isolated_config, ledger_con):
         ledger.upsert_reference(ledger_con, ref)
         parsed = isolated_config.PARSED_DIR / f"{citekey}.txt"
         parsed.parent.mkdir(parents=True, exist_ok=True)
-        parsed.write_text("digital twin modelling and simulation " * 20)
+        parsed.write_text("digital twin modelling and simulation " * 20, encoding="utf-8")
         ledger_con.execute(
             "UPDATE items SET parsed_path = ?, status = 'parsed' WHERE citekey = ?",
             (str(parsed), citekey),
