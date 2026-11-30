@@ -576,7 +576,7 @@ new schema can surprise a reader of the old one:
 The class is of the schema change alone. A PR's version bump is the
 highest class among all its changes, so a new `view` that arrives with
 a new option is still MINOR by DEVELOPER-AGENTS.md's general rule for
-new functionality, though its schema change is PATCH (listed for the
+new functionality, though its schema change is PATCH (decided by the
 owner below). `docs/CLI.md` tells readers to ignore a `view`, status or
 event `kind` they do not know, since one can now appear in any version.
 
