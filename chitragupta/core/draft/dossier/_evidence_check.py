@@ -9,14 +9,15 @@ and at n=5 a short pair never forms a gram. Legacy `support:`-only
 blocks have no `claim:` and are skipped.
 """
 
-import argparse
 import re
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft.dossier import _resolve_dossier, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import duplicate_evidence_keys, evidence_blocks
 from chitragupta.core.overlap_index import _norm, gram_hashes
 from chitragupta.core.overlap_skipgram import stem_filter
+from chitragupta.core.refusals import NotFound
 
 # A bigram (tests/core/draft/test_dossier.py TestOverlapScore): reworded quotes score
 # 0.5-0.75 at n=2, genuine restatements ~0.08; n=3 collapses a short
@@ -158,54 +159,56 @@ def reworded_claims(dossier: Path) -> dict[str, list[tuple[int, int, float]]]:
     return found
 
 
-def _cmd_check_evidence(args: argparse.Namespace) -> int:
-    """`dossier check-evidence <draft>`: print, never block. The score
-    is behind `--score` so a drafting run is not handed a number to
-    reword against (R3).
-    """
-    target = _resolve_dossier(Path(args.draft))
+class DuplicateEntry(TypedDict):
+    citekey: str
+    count: int
+
+
+class RepeatedEntry(TypedDict):
+    citekey: str
+    field: str
+    count: int
+
+
+class FindingEntry(TypedDict):
+    citekey: str
+    index: int
+    of: int
+    score: float
+
+
+class DossierCheckEvidencePayload(TypedDict):
+    """`score` is whether to show each finding's score: behind `--score`
+    so a drafting run is not handed a number to reword against (R3)."""
+
+    score: bool
+    duplicates: list[DuplicateEntry]
+    repeated: list[RepeatedEntry]
+    findings: list[FindingEntry]
+
+
+def build_dossier_check_evidence(draft: str, *, score: bool = False) -> DossierCheckEvidencePayload:
+    """Advisory, never a verdict: it exits 0 whatever it finds."""
+    target = _resolve_dossier(Path(draft))
     if not target.is_dir():
-        print(
+        raise NotFound(
             f"No dossier at {draft_relpath(target)}. Create one with "
-            f"`python -m chitragupta.draft dossier init {args.draft} --genre <genre>`."
+            f"`python -m chitragupta.draft dossier init {draft} --genre <genre>`."
         )
-        return 1
-
-    # Printed first and independently: a duplicated heading means findings
-    # below may be about text not in play (#506/m-65).
-    for citekey, count in duplicate_evidence_keys(target).items():
-        print(
-            f"[warn] {citekey}: {count} blocks under one citekey -- the first is "
-            "the one every reader gets. Merge them, or the later ones are text "
-            "nothing will ever read."
-        )
-
-    repeated = _print_repeated_fields(target)
-    findings = reworded_claims(target)
-    if not findings:
-        if not repeated:
-            print("No claim: reads like its quote: reworded.")
-        return 0
-    for citekey, hits in findings.items():
-        for index, of, score in hits:
-            which = f"quote {index} of {of}" if of > 1 else "quote:"
-            print(
-                f"[warn] {citekey}: claim: reads like {which} with its words moved -- "
-                "re-read whether this is your own reading of the source, not a cue "
-                "to reword until this warning goes away."
-            )
-            if args.score:
-                print(f"    ({score:.0%} content-word bigram overlap with {which})")
-    return 0
-
-
-def _print_repeated_fields(target: Path) -> bool:
-    """Warn on each block that repeats a single-valued field; True if any
-    did. A repeated `claim:` means the reword check above only compared
-    the first, so its clean line would claim more than was checked."""
-    warned = False
-    for citekey, block in evidence_blocks(target).items():
-        for name, count in repeated_fields(block).items():
-            warned = True
-            print(f"[warn] {citekey}: {count} {name}: lines -- only the first is read. Merge them.")
-    return warned
+    duplicates = [
+        DuplicateEntry(citekey=key, count=count)
+        for key, count in duplicate_evidence_keys(target).items()
+    ]
+    repeated = [
+        RepeatedEntry(citekey=key, field=name, count=count)
+        for key, block in evidence_blocks(target).items()
+        for name, count in repeated_fields(block).items()
+    ]
+    findings = [
+        FindingEntry(citekey=key, index=index, of=of, score=value)
+        for key, hits in reworded_claims(target).items()
+        for index, of, value in hits
+    ]
+    return DossierCheckEvidencePayload(
+        score=score, duplicates=duplicates, repeated=repeated, findings=findings
+    )

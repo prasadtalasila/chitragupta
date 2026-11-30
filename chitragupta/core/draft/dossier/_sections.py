@@ -1,12 +1,11 @@
 """Markdown/LaTeX heading parsing and the `Section` shape everything
 else in this package attributes citekeys against."""
 
-import argparse
 import re
-import sys
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.core.draft.dossier import (
@@ -15,6 +14,7 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
     draft_relpath,
 )
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 # A citekey as the dossier templates write one: backticked or `@`-prefixed
 # (files settled on different habits, and reading only one form lost
@@ -225,65 +225,76 @@ def sections_markdown(text: str, *, latex: bool = False) -> str:
     return _SECTIONS_TEMPLATE + rows
 
 
-def _cmd_sections(args: argparse.Namespace) -> int:
-    draft = Path(args.draft)
-    if not draft.is_file():
-        print(f"No such draft: {draft}", file=sys.stderr)
-        return 1
-    if args.write and not args.citekeys:
+class SectionEntry(TypedDict):
+    title: str
+    level: int
+    start: int
+    end: int
+    lines: int
+
+
+class DossierSectionsPayload(TypedDict):
+    """`table` and `written` only with `--citekeys` (`written` with `--write`)."""
+
+    draft: str
+    citekeys: bool
+    sections: list[SectionEntry]
+    table: str | None
+    written: str | None
+    unattributed: list[str]
+
+
+def build_dossier_sections(
+    draft: str, *, citekeys: bool = False, write: bool = False
+) -> DossierSectionsPayload:
+    path = Path(draft)
+    if not path.is_file():
+        raise NotFound(f"No such draft: {path}")
+    if write and not citekeys:
         # Refused: writing the bare outline into sections.md would replace
         # the citekey relation with a heading list.
-        print("--write needs --citekeys.", file=sys.stderr)
-        return 1
-    text = draft.read_text(encoding="utf-8")
-    if args.citekeys:
-        return _sections_citekeys(draft, text, args.write)
-    outline = sections(text)
-    if not outline:
-        print(f"No headings in {draft_relpath(draft)}.")
-        return 0
-    print(f"{draft_relpath(draft)}")
-    for section in outline:
-        indent = "  " * (section.level - 1)
-        span = f"{section.start}-{section.end}"
-        print(f"  {span:>12}  ({section.lines:>4} lines)  {indent}{section.title}")
-    print("\n  Read one section with offset=<start>, limit=<lines>; edit inside that")
-    print("  range rather than rewriting the file.")
-    return 0
+        raise UsageRefused("--write needs --citekeys.", exit_code=1)
+    text = path.read_text(encoding="utf-8")
+    if citekeys:
+        return _sections_citekeys(path, text, write)
+    return _sections_payload(path, sections(text))
 
 
-def _sections_citekeys(draft: Path, text: str, write: bool) -> int:
-    """`sections --citekeys`: the derived table, printed or written.
+def _sections_payload(
+    draft: Path,
+    outline: list[Section],
+    table: str | None = None,
+    written: str | None = None,
+    unattributed: list[str] | None = None,
+) -> DossierSectionsPayload:
+    return DossierSectionsPayload(
+        draft=draft_relpath(draft),
+        citekeys=table is not None,
+        sections=[SectionEntry(**asdict(section), lines=section.lines) for section in outline],
+        table=table,
+        written=written,
+        unattributed=unattributed or [],
+    )
 
-    Exit 1 with no headings, so a piping caller hears about it rather
+
+def _sections_citekeys(draft: Path, text: str, write: bool) -> DossierSectionsPayload:
+    """`sections --citekeys`: the derived table, and with `write` the file.
+
+    Refuses with no headings, so a piping caller hears about it rather
     than writing an empty file.
     """
     latex = citation_gate.is_latex(draft)
     per_section, unattributed = attribute_citekeys(text, latex=latex)
     if not per_section:
-        print(f"No headings in {draft_relpath(draft)}.", file=sys.stderr)
-        return 1
+        raise NotFound(f"No headings in {draft_relpath(draft)}.")
 
     table = sections_markdown(text, latex=latex)
+    written = None
     if write:
         target = dossier_dir(draft) / SECTIONS_MD
         if not target.parent.is_dir():
-            print(
-                f"No dossier for {draft_relpath(draft)} -- run `init` first.",
-                file=sys.stderr,
-            )
-            return 1
+            raise NotFound(f"No dossier for {draft_relpath(draft)} -- run `init` first.")
         target.write_text(table, encoding="utf-8")
-        print(f"{target}: {len(per_section)} section(s) from {draft_relpath(draft)}")
-    else:
-        print(table, end="")
-
-    if unattributed:
-        # Said out loud: a reviser reading only the table would never learn
-        # of a citekey cited above the first heading.
-        print(
-            "Cited before the first heading, so in no section: "
-            + ", ".join(f"`{key}`" for key in unattributed),
-            file=sys.stderr,
-        )
-    return 0
+        written = str(target)
+    outline = [section for section, _ in per_section]
+    return _sections_payload(draft, outline, table, written, unattributed)

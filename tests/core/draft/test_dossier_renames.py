@@ -7,6 +7,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _drift, _renames
 from chitragupta.cli.draft import dossier as _cli
+from tests.conftest import drift_payload
 
 
 @pytest.fixture
@@ -96,12 +97,11 @@ class TestStatus:
         report = _drift.drift(dossier.dossier_dir(draft))
         assert report.renamed == {} and "old_2023" in report.missing
 
-    def test_printed(self, draft, capsys):
-        from chitragupta.core.draft.dossier import _drift_report
+    def test_printed(self, draft):
+        from chitragupta.cli.draft._dossier_status import render_status
 
         _seed(["new_2023"], [("old_2023", "new_2023", False)])
-        _drift_report._print_drift(_drift.drift(dossier.dossier_dir(draft)))
-        out = capsys.readouterr().out
+        out = render_status(drift_payload(_drift.drift(dossier.dossier_dir(draft))))
         assert "1 citekey(s) renamed" in out
         assert "old_2023 -> new_2023 (different PDF)" in out
         assert f"chitragupta draft dossier apply-renames {dossier.draft_relpath(draft)}" in out
@@ -132,14 +132,15 @@ class TestStaleBeforeThePrune:
 
 
 class TestPrintedCommand:
-    def test_a_missing_draft_shows_a_placeholder(self, draft, capsys):
-        from chitragupta.core.draft.dossier import _drift_report
+    def test_a_missing_draft_shows_a_placeholder(self, draft):
+        from chitragupta.cli.draft._dossier_status import render_status
 
         _seed(["new_2023"], [("old_2023", "new_2023", True)])
         report = _drift.drift(dossier.dossier_dir(draft))
         report.draft = None
-        _drift_report._print_drift(report)
-        assert "chitragupta draft dossier apply-renames <draft>" in capsys.readouterr().out
+        assert "chitragupta draft dossier apply-renames <draft>" in render_status(
+            drift_payload(report)
+        )
 
 
 class TestApply:

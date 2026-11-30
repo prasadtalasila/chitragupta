@@ -9,6 +9,7 @@ import pytest
 from chitragupta.core.corpus import bib_reader, ledger
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier import _status
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft import render_output
 from chitragupta.core.refusals import NotFound
@@ -303,7 +304,7 @@ class TestReGroundingAfterTheCorpusMoves:
 
         assert report.drifted, "the recorded fingerprint no longer matches"
 
-    def test_the_json_the_skill_reads_carries_all_three(self, grounded, capsys):
+    def test_the_json_the_skill_reads_carries_all_three(self, grounded):
         _drop_paper("kept_paper_2024")
         _add_paper(
             "fresh_twin_2026",
@@ -311,8 +312,8 @@ class TestReGroundingAfterTheCorpusMoves:
             "Digital twin fidelity metrics for engineering models.",
         )
 
-        assert dossier.main(["status", str(grounded), "--json"]) == 0
-        (entry,) = __import__("json").loads(capsys.readouterr().out)["dossiers"]
+        payload = _status.build_dossier_status(str(grounded), as_json=True)
+        (entry,) = json.loads(json.dumps(payload["dossiers"]))
 
         assert entry["corpus_available"] is True
         assert entry["missing"] == {"kept_paper_2024": ["1. First"]}

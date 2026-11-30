@@ -5,6 +5,7 @@ request -- writing them.
 
 import tomllib
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import acronyms
 from chitragupta.core import config
@@ -79,44 +80,28 @@ def apply_suggestions(draft: Path) -> dict[str, str]:
     return candidates
 
 
-_CASE_REMINDER = (
-    "\n  Case is authoritative: write a common noun in lower case (WRITING-STANDARDS.md §9)."
-)
+class DossierAcronymsSuggestPayload(TypedDict):
+    """`refused`: why `--apply` wrote nothing (no `[style].acronyms`); it
+    still exits 0, since only a person at a terminal reads this."""
+
+    apply: bool
+    path: str
+    acronyms: dict[str, str]
+    refused: str | None
 
 
-def _cmd_acronyms_suggest(args) -> int:
-    """Always 0, deliberately: only a person at a terminal reads this
-    (docs/CONFIG.md), and stdout says it all. SonarCloud S3516 flags it;
-    branches are tested by their output (TestSuggestAcronyms).
-    """
-    draft = Path(args.draft)
-    if getattr(args, "apply", False):
+def build_dossier_acronyms_suggest(
+    draft: str, *, apply: bool = False
+) -> DossierAcronymsSuggestPayload:
+    path = Path(draft)
+    refused = None
+    if not apply:
+        found = suggest_acronyms(path)
+    else:
         try:
-            written = apply_suggestions(draft)
+            found = apply_suggestions(path)
         except NoUserAcronymsFile as exc:
-            print(f"  {exc}")
-            return 0
-        if not written:
-            print("  No new acronyms to suggest.")
-            return 0
-        print(
-            f"  Wrote {len(written)} new entr{'y' if len(written) == 1 else 'ies'} "
-            f"to {config.ACRONYMS_PATH}:\n"
-        )
-        for term, definition in sorted(written.items()):
-            print(f'  {term} = "{definition}"')
-        print(_CASE_REMINDER)
-        return 0
-    candidates = suggest_acronyms(draft)
-    if not candidates:
-        print("  No new acronyms to suggest.")
-        return 0
-    print(
-        "  New acronyms in this draft's glossary or its own prose, not "
-        "yet in your vocabulary. Nothing is written -- re-run with "
-        "--apply to add them to your own [style].acronyms file:\n"
+            found, refused = {}, str(exc)
+    return DossierAcronymsSuggestPayload(
+        apply=apply, path=str(config.ACRONYMS_PATH), acronyms=found, refused=refused
     )
-    for term, definition in sorted(candidates.items()):
-        print(f'  {term} = "{definition}"')
-    print(_CASE_REMINDER)
-    return 0

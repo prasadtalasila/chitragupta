@@ -8,14 +8,14 @@ Reads and validates only: retrieval and writing stay the skill's job
 `scope.md`, not a second `spec.md`; it never applies to a book unit.
 """
 
-import argparse
 import re
-import sys
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft.dossier import OUTLINE_MD, _resolve_dossier, draft_relpath
 from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_evidence
+from chitragupta.core.refusals import NotFound
 
 # Level 2 or deeper, per `OutlineSection`'s contract: matching `#` gave a
 # leading `# Title` a bogus empty section (#506/m-64); it now falls to the
@@ -237,35 +237,41 @@ def declared_vs_actual(dossier: Path, outline: "Outline | None" = None) -> Outli
     return OutlineDrift(sections=sections, extended=extended, regrounded=regrounded)
 
 
-def _cmd_outline(args: argparse.Namespace) -> int:
-    target = _resolve_dossier(Path(args.draft))
+class OutlineSectionEntry(TypedDict):
+    heading: str
+    brief: str
+    claims: list[str]
+    queries: list[str]
+
+
+class OutlineProblemEntry(TypedDict):
+    heading: str
+    problem: str
+
+
+class DossierOutlinePayload(TypedDict):
+    outline: str
+    check: bool
+    sections: list[OutlineSectionEntry]
+    problems: list[OutlineProblemEntry]
+
+
+def build_dossier_outline(draft: str, *, check: bool = False) -> DossierOutlinePayload:
+    target = _resolve_dossier(Path(draft))
     path = target / OUTLINE_MD
     if not path.is_file():
-        print(
+        raise NotFound(
             f"No {OUTLINE_MD} in {draft_relpath(target)}. Create one with "
-            f"`python -m chitragupta.draft dossier init {args.draft} --genre <genre> --outline`.",
-            file=sys.stderr,
+            f"`python -m chitragupta.draft dossier init {draft} --genre <genre> --outline`."
         )
-        return 1
-
     outline = parse(path.read_text(encoding="utf-8"))
-    if outline.problems:
-        for problem in outline.problems:
-            print(f"[error] {problem.heading!r}: {problem.problem}", file=sys.stderr)
-        return 1
-
-    if not args.check:
-        for heading, section in outline.sections.items():
-            print(f"## {heading}")
-            if section.brief:
-                print(f"  brief: {section.brief}")
-            for claim in section.claims:
-                print(f"  claim: {claim}")
-            for query in section.queries:
-                print(f"  query: {query}")
-
-    print(
-        f"{len(outline.sections)} section(s), 0 problem(s), {draft_relpath(path)}.",
-        file=sys.stderr,
+    return DossierOutlinePayload(
+        outline=draft_relpath(path),
+        check=check,
+        sections=[OutlineSectionEntry(**asdict(s)) for s in outline.sections.values()],
+        problems=[OutlineProblemEntry(**asdict(problem)) for problem in outline.problems],
     )
-    return 0
+
+
+def dossier_outline_verdict(payload: DossierOutlinePayload) -> int:
+    return 1 if payload["problems"] else 0

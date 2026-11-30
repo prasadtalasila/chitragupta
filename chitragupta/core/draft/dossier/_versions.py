@@ -9,16 +9,15 @@ written to a hidden `.tmp-*` sibling and renamed, so a crash never
 leaves a half version.
 """
 
-import argparse
 import json
 import re
 import shutil
-import sys
 import tempfile
 import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
@@ -29,7 +28,7 @@ from chitragupta.core.draft.render_output._figures import (
     _resolve_sibling,
 )
 from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
-from chitragupta.core.refusals import Refusal
+from chitragupta.core.refusals import NotFound, Refusal
 
 VERSIONS_DIR = "versions"
 
@@ -239,44 +238,77 @@ def resolve(draft: Path, ref: str | None) -> Snapshot:
     raise VersionError(f"{draft.name} has no version {ref!r}. It has: {held}.")
 
 
-def versions_summary(draft: Path) -> str:
+class VersionsSummary(TypedDict):
+    count: int
+    latest: str | None
+    taken_on: str | None
+    unreadable: str | None
+
+
+def versions_summary(draft: Path) -> VersionsSummary:
     try:
         versions = list_versions(draft)
     except VersionError as error:
         # `status` reports a broken manifest rather than failing on it.
-        return f"Versions: unreadable -- {error}"
-    if not versions:
-        return "Versions: none yet"
-    newest = versions[-1]
-    return f"Versions: {len(versions)}, latest {newest.ref} ({newest.taken_at[:10]})"
+        return VersionsSummary(count=0, latest=None, taken_on=None, unreadable=str(error))
+    newest = versions[-1] if versions else None
+    return VersionsSummary(
+        count=len(versions),
+        latest=newest.ref if newest else None,
+        taken_on=newest.taken_at[:10] if newest else None,
+        unreadable=None,
+    )
 
 
-def _cmd_snapshot(args: argparse.Namespace) -> int:
-    draft = Path(args.draft)
-    if not draft.is_file():
-        print(f"[error] No such draft: {args.draft}", file=sys.stderr)
-        return 1
-    snap = take(draft, trigger=MANUAL, label=args.label)
-    print(f"Snapshot {snap.path.name} of {draft_relpath(draft)}")
-    return 0
+class DossierSnapshotPayload(TypedDict):
+    draft: str
+    snapshot: str
+    number: int
+    label: str
 
 
-def _as_json(snap: Snapshot) -> dict:
+def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
+    path = Path(draft)
+    if not path.is_file():
+        raise NotFound(f"No such draft: {draft}")
+    snap = take(path, trigger=MANUAL, label=label)
+    return DossierSnapshotPayload(
+        draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
+    )
+
+
+class VersionEntry(TypedDict):
+    number: int
+    label: str
+    taken_at: str
+    trigger: str
+    revision_label: str
+    fingerprint: str
+    draft_name: str
+    path: str
+
+
+class DossierVersionsPayload(TypedDict):
+    """`--json` prints `versions` alone, the top-level array it always was."""
+
+    draft_name: str
+    versions: list[VersionEntry]
+
+
+def build_dossier_versions(draft: str, *, as_json: bool = False) -> DossierVersionsPayload:
+    """`as_json`: a version directory resolving outside `content/` raises,
+    as `--json` always did; text never read that path."""
+    path = Path(draft)
+    entries = [_version_entry(snap, strict=as_json) for snap in list_versions(path)]
+    return DossierVersionsPayload(draft_name=path.name, versions=entries)
+
+
+def _version_entry(snap: Snapshot, *, strict: bool) -> VersionEntry:
     entry = asdict(snap)
-    entry["path"] = snap.path.resolve().relative_to(config.CONTENT_DIR.resolve()).as_posix()
+    try:
+        entry["path"] = snap.path.resolve().relative_to(config.CONTENT_DIR.resolve()).as_posix()
+    except ValueError:
+        if strict:
+            raise
+        entry["path"] = snap.path.as_posix()
     return entry
-
-
-def _cmd_versions(args: argparse.Namespace) -> int:
-    draft = Path(args.draft)
-    versions = list_versions(draft)
-    if args.json:
-        print(json.dumps([_as_json(snap) for snap in versions], indent=2))
-        return 0
-    if not versions:
-        print(f"{draft.name} has no snapshots yet; `dossier mark-revision` takes the first.")
-        return 0
-    for snap in versions:
-        about = snap.label or (f'"{snap.revision_label}"' if snap.revision_label else "")
-        print(f"{snap.ref}  {snap.taken_at[:10]}  {snap.trigger:<13}  {about}".rstrip())
-    return 0

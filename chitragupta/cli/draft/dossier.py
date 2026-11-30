@@ -1,31 +1,30 @@
-"""`python -m chitragupta.draft dossier`'s argparse tree: wiring every
-subcommand to the `_cmd_*` handler that lives beside the data it
-handles, and nothing else (no flag is restated here).
+"""`python -m chitragupta.draft dossier`'s argparse tree: the split reads
+run through `_dossier_reads`, every other subcommand through the `_cmd_*`
+handler that lives beside the data it handles.
 
 No `__main__.py`: `python -m chitragupta.draft dossier`
 is the layer's one front door (`docs/ARCHITECTURE.md`), and a package
 `__main__.py` would quietly open a second.
 """
 
+import argparse
 import sys
 
 from chitragupta.core.draft.dossier._archive import _cmd_export, _cmd_restore
-from chitragupta.core.draft.dossier._brief import _cmd_brief
-from chitragupta.core.draft.dossier._acronyms import _cmd_acronyms_suggest
 from chitragupta.core.draft.dossier import GENRES, DossierError, _cmd_list
 from chitragupta.core.draft.dossier._create import _cmd_init
 from chitragupta.core.draft.dossier._draft_fingerprint import _cmd_stamp
-from chitragupta.core.draft.dossier._evidence_check import _cmd_check_evidence
 from chitragupta.core.draft.dossier._language import _cmd_set_language
 from chitragupta.core.draft.dossier._retrieval import _cmd_mark_revision
-from chitragupta.core.draft.dossier._sections import _cmd_sections
-from chitragupta.core.draft.dossier._outline import _cmd_outline
 from chitragupta.core.draft.dossier._prune import _cmd_prune
 from chitragupta.core.draft.dossier._renames import _cmd_apply_renames
-from chitragupta.core.draft.dossier._status import _cmd_status
-from chitragupta.core.draft.dossier._versions import VersionError, _cmd_snapshot, _cmd_versions
+from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.cli.draft._dossier_reads import BUILDS, RENDERS, run_read
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
+
+# BUILDS and RENDERS are the help-tree census's view of the split reads.
+__all__ = ["BUILDS", "RENDERS", "build_parser", "main"]
 
 _DRAFT_PATH_HELP = "Path to the draft under content/drafts/"
 
@@ -52,7 +51,6 @@ def _add_status_parser(sub) -> None:
     p_status.add_argument(
         "--json", action="store_true", help="Machine-readable drift report (for draft-reviser)"
     )
-    p_status.set_defaults(func=_cmd_status)
 
 
 def _add_mark_revision_parser(sub) -> None:
@@ -88,7 +86,6 @@ def _add_snapshot_parser(sub) -> None:
         required=True,
         help="The milestone's name, as the author gave it (not all digits)",
     )
-    p_snapshot.set_defaults(func=_cmd_snapshot)
 
 
 def _add_versions_parser(sub) -> None:
@@ -97,7 +94,6 @@ def _add_versions_parser(sub) -> None:
     )
     p_versions.add_argument("draft", help=_DRAFT_PATH_HELP)
     p_versions.add_argument("--json", action="store_true", help="Machine-readable list")
-    p_versions.set_defaults(func=_cmd_versions)
 
 
 def _add_stamp_parser(sub) -> None:
@@ -126,7 +122,6 @@ def _add_sections_parser(sub) -> None:
         action="store_true",
         help="With --citekeys: write the table to the dossier's sections.md",
     )
-    p_sections.set_defaults(func=_cmd_sections)
 
 
 def _add_prune_parser(sub) -> None:
@@ -161,7 +156,6 @@ def _add_outline_parser(sub) -> None:
     p_outline.add_argument(
         "--check", action="store_true", help="Report shape problems without printing the sections"
     )
-    p_outline.set_defaults(func=_cmd_outline)
 
 
 def _add_brief_parser(sub) -> None:
@@ -174,7 +168,6 @@ def _add_brief_parser(sub) -> None:
     p_brief.add_argument(
         "--check", action="store_true", help="Report what resolves without printing the blocks"
     )
-    p_brief.set_defaults(func=_cmd_brief)
 
 
 def _add_set_language_parser(sub) -> None:
@@ -199,7 +192,6 @@ def _add_acronyms_suggest_parser(sub) -> None:
         help="write the suggestions to your [style].acronyms file (fails if "
         "that key is unset -- see docs/CONFIG.md)",
     )
-    p_suggest.set_defaults(func=_cmd_acronyms_suggest)
 
 
 def _add_check_evidence_parser(sub) -> None:
@@ -214,7 +206,6 @@ def _add_check_evidence_parser(sub) -> None:
         help="Also print the overlap score -- off by default so there is nothing "
         "to reword against until it drops (see _evidence_check.py)",
     )
-    p_check_evidence.set_defaults(func=_cmd_check_evidence)
 
 
 def _add_list_parser(sub) -> None:
@@ -244,7 +235,7 @@ def _add_restore_parser(sub) -> None:
     p_restore.set_defaults(func=_cmd_restore)
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} dossier",
         description="The working state behind a draft: create it, inspect it, "
@@ -270,8 +261,13 @@ def main(argv: list[str] | None = None) -> int:
     _add_list_parser(sub)
     _add_export_parser(sub)
     _add_restore_parser(sub)
+    return parser
 
-    args = parser.parse_args(argv)
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.command in BUILDS:
+        return run_read(args)
     try:
         return args.func(args)
     except (DossierError, VersionError) as exc:

@@ -1,0 +1,203 @@
+import json
+
+import pytest
+
+from chitragupta.cli.draft import _dossier_reads
+from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.core.draft import acronyms, dossier
+from chitragupta.core.draft.dossier import _versions
+from chitragupta.core.refusals import NotFound
+from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli.draft.test_retrieve import merged
+from tests.conftest import (
+    REWORDED_BLOCK,
+    TWO_BLOCKS,
+    fill_dossier,
+    seed_ledger_citekeys,
+    write_glossary,
+)
+
+
+@pytest.fixture
+def draft(dossier_draft):
+    return dossier_draft
+
+
+def _filled(draft):
+    target = fill_dossier(
+        draft,
+        evidence=TWO_BLOCKS + "\n" + REWORDED_BLOCK,
+        sections_rows="| 1. First | `ferko_architecting_2022`, `gone_paper_2020` |\n| 2. Second | |\n",
+    )
+    (target / "outline.md").write_text(
+        "## 1. First\n\nbrief: b\n\nclaim: c\n\nqueries:\n- digital twin\n", encoding="utf-8"
+    )
+    return target
+
+
+ARGVS = {
+    "status": [["status", "{d}"], ["status", "--all"], ["status", "{d}", "--json"]],
+    "versions": [["versions", "{d}"], ["versions", "{d}", "--json"]],
+    "sections": [["sections", "{d}"], ["sections", "{d}", "--citekeys"]],
+    "outline": [["outline", "{d}"], ["outline", "{d}", "--check"]],
+    "brief": [["brief", "{d}", "--section", "First"], ["brief", "{d}", "x_2024", "--check"]],
+    "acronyms-suggest": [["acronyms-suggest", "{d}"]],
+    "check-evidence": [["check-evidence", "{d}"], ["check-evidence", "{d}", "--score"]],
+}
+
+
+def _payload(argv):
+    args = dossier_cli.build_parser().parse_args(argv)
+    return args.command, _dossier_reads._ARGS[args.command](args)
+
+
+@pytest.fixture
+def filled(draft, monkeypatch):
+    monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
+    _filled(draft)
+    write_glossary(draft, "- **DTaaS** -- Digital Twin as a Service.")
+    _versions.take(draft, trigger="manual", label="sent")
+    return draft
+
+
+def _argvs():
+    return [argv for argvs in ARGVS.values() for argv in argvs]
+
+
+class TestRendersFromItsPayload:
+    @pytest.mark.parametrize("argv", _argvs(), ids=" ".join)
+    def test_render_text_reads_the_payload_alone(self, filled, argv, tmp_path, monkeypatch):
+        command, payload = _payload([a.format(d=filled) for a in argv])
+        assert_renders_from_its_payload(
+            _dossier_reads.RENDERS[command], payload, tmp_path, monkeypatch
+        )
+
+    def test_a_snapshot_renders_from_its_payload(self, draft, tmp_path, monkeypatch):
+        command, payload = _payload(["snapshot", str(draft), "--label", "sent"])
+        assert_renders_from_its_payload(
+            _dossier_reads.RENDERS[command], payload, tmp_path, monkeypatch
+        )
+
+    @pytest.mark.parametrize("argv", [["status", "{d}"], ["status", "--all"]], ids=" ".join)
+    def test_no_dossier_renders_from_its_payload(self, draft, argv, tmp_path, monkeypatch):
+        command, payload = _payload([a.format(d=draft) for a in argv])
+        assert_renders_from_its_payload(
+            _dossier_reads.RENDERS[command], payload, tmp_path, monkeypatch
+        )
+
+    def test_a_drifted_status_renders_from_its_payload(self, filled, tmp_path, monkeypatch):
+        seed_ledger_citekeys(["ferko_architecting_2022"])
+        dossier.init(filled, "survey")
+        scope = dossier.dossier_dir(filled) / "scope.md"
+        scope.write_text(
+            scope.read_text(encoding="utf-8") + "- corpus: 3 citekeys, digest `abc`\n",
+            encoding="utf-8",
+        )
+        for argv in (["status", str(filled)], ["status", "--all"]):
+            command, payload = _payload(argv)
+            (tmp_path / argv[-1][-4:]).mkdir()
+            assert_renders_from_its_payload(
+                _dossier_reads.RENDERS[command], payload, tmp_path / argv[-1][-4:], monkeypatch
+            )
+
+
+class TestStdoutIsWhatThePayloadRenders:
+    @pytest.mark.parametrize("argv", [a for a in _argvs() if "--json" not in a], ids=" ".join)
+    def test_main_writes_the_rendered_payload(self, filled, argv, capsys):
+        argv = [a.format(d=filled) for a in argv]
+        command, payload = _payload(argv)
+        capsys.readouterr()
+        dossier_cli.main(argv)
+        assert capsys.readouterr().out == _dossier_reads.RENDERS[command](payload)
+
+    def test_json_prints_the_payload_less_what_is_not_yet_printed(self, filled, capsys):
+        command, payload = _payload(["status", str(filled), "--json"])
+        capsys.readouterr()
+        assert dossier_cli.main(["status", str(filled), "--json"]) == 0
+        assert json.loads(capsys.readouterr().out) == {"dossiers": payload["dossiers"]}
+
+    def test_versions_json_is_the_bare_array(self, filled, capsys):
+        assert dossier_cli.main(["versions", str(filled), "--json"]) == 0
+        (entry,) = json.loads(capsys.readouterr().out)
+        assert entry["label"] == "sent"
+
+
+class TestTheExitCode:
+    def test_status_json_exits_0_without_a_dossier_where_text_exits_1(self, draft, capsys):
+        assert dossier_cli.main(["status", str(draft)]) == 1
+        assert dossier_cli.main(["status", str(draft), "--json"]) == 0
+
+    def test_brief_exits_1_when_nothing_resolved(self, filled):
+        assert dossier_cli.main(["brief", str(filled), "x_2024"]) == 1
+        assert dossier_cli.main(["brief", str(filled), "ferko_architecting_2022"]) == 0
+
+
+class TestMergedStreams:
+    def test_brief_heads_on_stderr_then_blocks_then_the_warning(self, filled, monkeypatch):
+        stream = merged(monkeypatch)
+        assert dossier_cli.main(["brief", str(filled), "--section", "First"]) == 0
+        text = stream.getvalue()
+        assert text.index("# Kept evidence:") < text.index("#   1 of 2 citekey(s)")
+        assert text.index("#   1 of 2") < text.index("## `ferko_architecting_2022`")
+        assert text.index("## `ferko_architecting_2022`") < text.index("[warn] 1 citekey(s)")
+        assert text.rstrip().endswith("are misspelled here.")
+
+    def test_outline_prints_its_sections_before_the_count(self, filled, monkeypatch):
+        stream = merged(monkeypatch)
+        assert dossier_cli.main(["outline", str(filled)]) == 0
+        lines = stream.getvalue().splitlines()
+        assert lines[0] == "## 1. First"
+        assert lines[-1].startswith("1 section(s), 0 problem(s), ")
+
+    def test_sections_prints_the_table_before_the_unattributed_note(self, draft, monkeypatch):
+        stream = merged(monkeypatch)
+        draft.write_text("Cited [@a_one_2024] first.\n\n## One\n\ntext\n", encoding="utf-8")
+        assert dossier_cli.main(["sections", str(draft), "--citekeys"]) == 0
+        text = stream.getvalue()
+        assert text.index("| One |") < text.index("Cited before the first heading")
+
+
+class TestRefusals:
+    @pytest.mark.parametrize(
+        "argv, code, stream, first",
+        [
+            (["status"], 2, "err", "[error] Give a draft path, or --all for every dossier."),
+            (
+                ["snapshot", "nowhere.md", "--label", "x"],
+                1,
+                "err",
+                "[error] No such draft: nowhere.md",
+            ),
+            (["sections", "nowhere.md"], 1, "err", "No such draft: nowhere.md"),
+            (["brief", "{d}"], 1, "err", "Name at least one citekey, or a section with --section."),
+            (["check-evidence", "{d}"], 1, "out", "No dossier at "),
+            (["outline", "{d}"], 1, "err", "No outline.md in "),
+        ],
+    )
+    def test_each_refusal_keeps_its_stream_and_code(self, draft, capsys, argv, code, stream, first):
+        assert dossier_cli.main([a.format(d=draft) for a in argv]) == code
+        captured = capsys.readouterr()
+        shown = captured.out if stream == "out" else captured.err
+        assert shown.startswith(first)
+        assert (captured.err if stream == "out" else captured.out) == ""
+
+    def test_a_draft_outside_drafts_prints_as_the_dispatcher_did(
+        self, tmp_path, isolated_config, capsys
+    ):
+        stray = tmp_path / "stray.md"
+        stray.write_text("# x\n", encoding="utf-8")
+        assert dossier_cli.main(["outline", str(stray)]) == 1
+        assert capsys.readouterr().err.startswith("[error] ")
+
+    def test_a_refusal_the_command_does_not_raise_escapes(self, draft, monkeypatch):
+        def refused(_args):
+            raise NotFound("not status's")
+
+        monkeypatch.setitem(_dossier_reads._ARGS, "status", refused)
+        with pytest.raises(NotFound):
+            dossier_cli.main(["status", str(draft)])
+
+
+def test_every_split_read_builds_and_renders():
+    assert set(_dossier_reads.BUILDS) == set(_dossier_reads.RENDERS) == set(_dossier_reads._ARGS)
+    assert dossier_cli.BUILDS is _dossier_reads.BUILDS

@@ -9,8 +9,10 @@ reported, not failed on.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core.draft.dossier._citekeys import (
     CITED_FILES,
@@ -81,10 +83,7 @@ class Drift:
 
     @property
     def clean(self) -> bool:
-        # `reconsider` is deliberately excluded: a still-matching
-        # rejection would mark every dossier that ever declined a paper
-        # permanently stale.
-        return not (self.missing or self.candidates or self.unresolved_collections or self.renamed)
+        return is_clean(vars(self))
 
     def as_dict(self) -> dict:
         return {
@@ -108,6 +107,18 @@ class Drift:
             ],
             "unconsidered": self.unconsidered,
         }
+
+
+def is_clean(entry: Mapping[str, Any]) -> bool:
+    """For a `Drift` or its `as_dict()`. `reconsider` is deliberately
+    excluded: a still-matching rejection would mark every dossier that
+    ever declined a paper permanently stale."""
+    return not (
+        entry["missing"]
+        or entry["candidates"]
+        or entry["unresolved_collections"]
+        or entry["renamed"]
+    )
 
 
 def drift(dossier: Path, corpus: "Corpus | None" = None) -> Drift:

@@ -6,10 +6,9 @@ it in the expensive output pool once per subagent (docs/TOKENS.md), and
 the dossier survives compaction.
 """
 
-import argparse
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.core.draft.dossier import (
@@ -19,6 +18,7 @@ from chitragupta.core.draft.dossier import (
     dossier_name,
     draft_relpath,
 )
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 
 @dataclass
@@ -88,93 +88,68 @@ def brief(
     return report
 
 
-def _cmd_brief(args: argparse.Namespace) -> int:
-    """Exit codes: 0 when it printed at least one block, 1 when it could
-    not print any.
+class BlockEntry(TypedDict):
+    citekey: str
+    block: str
 
-    The caller is a dispatch prompt, so "nothing here" must be a status
-    code, or a subagent writes ungrounded prose. Diagnostics go to stderr
-    so stdout is only evidence.
-    """
-    if not args.citekeys and not args.section:
-        print(
+
+class DossierBriefPayload(TypedDict):
+    dossier: str
+    section: str | None
+    evidence: str
+    check: bool
+    blocks: list[BlockEntry]
+    missing: list[str]
+
+
+def build_dossier_brief(
+    draft: str,
+    citekeys: "list[str] | tuple[str, ...]" = (),
+    *,
+    section: str | None = None,
+    check: bool = False,
+) -> DossierBriefPayload:
+    """The caller is a dispatch prompt, so "nothing here" must be a refusal
+    or a verdict (`dossier_brief_verdict`), or a subagent writes
+    ungrounded prose."""
+    if not citekeys and not section:
+        raise UsageRefused(
             "Name at least one citekey, or a section with --section. "
             "`brief` selects rows; it deliberately won't dump the whole "
             "of evidence.md into a reader's context.",
-            file=sys.stderr,
+            exit_code=1,
         )
-        return 1
-
-    target = _resolve_dossier(Path(args.draft))
+    target = _resolve_dossier(Path(draft))
     if not target.is_dir():
-        print(
+        raise NotFound(
             f"No dossier at {draft_relpath(target)}. Create one with "
-            f"`python -m chitragupta.draft dossier init {args.draft} --genre <genre>`.",
-            file=sys.stderr,
+            f"`python -m chitragupta.draft dossier init {draft} --genre <genre>`."
         )
-        return 1
-
-    report = brief(target, args.citekeys, args.section)
-    if args.section and report.section is None:
-        _explain_unknown_section(args.section, target, report)
-        return 1
-
-    label = f"{dossier_name(target)}"
-    if report.section:
-        label += f" -- section {report.section!r}"
-    asked = len(report.blocks) + len(report.missing)
-    print(f"# Kept evidence: {label}", file=sys.stderr)
-    print(
-        f"#   {len(report.blocks)} of {asked} citekey(s) from "
-        f"{draft_relpath(target / EVIDENCE_MD)}",
-        file=sys.stderr,
+    report = brief(target, citekeys, section)
+    if section and report.section is None:
+        raise NotFound(_unknown_section(section, target, report))
+    return DossierBriefPayload(
+        dossier=dossier_name(target),
+        section=report.section,
+        evidence=draft_relpath(target / EVIDENCE_MD),
+        check=check,
+        blocks=[BlockEntry(citekey=key, block=block) for key, block in report.blocks],
+        missing=list(report.missing),
     )
 
-    if not args.check:
-        for _, block in report.blocks:
-            print(f"\n{block}", end="")
 
-    _warn_brief_gaps(report, asked)
-    return 0 if report.blocks else 1
+def dossier_brief_verdict(payload: DossierBriefPayload) -> int:
+    return 0 if payload["blocks"] else 1
 
 
-def _explain_unknown_section(section: str, target: Path, report: Brief) -> None:
-    print(
-        f"No section matching {section!r} in {draft_relpath(target / SECTIONS_MD)}.",
-        file=sys.stderr,
-    )
+def _unknown_section(section: str, target: Path, report: Brief) -> str:
+    lines = [f"No section matching {section!r} in {draft_relpath(target / SECTIONS_MD)}."]
     if report.known_sections:
-        print("  Sections it does hold:", file=sys.stderr)
-        for title in report.known_sections:
-            print(f"    {title}", file=sys.stderr)
+        lines.append("  Sections it does hold:")
+        lines.extend(f"    {title}" for title in report.known_sections)
     else:
-        print(
+        lines.append(
             "  sections.md holds no rows yet -- the run that dispatches by "
-            "section writes the section -> citekey plan there first.",
-            file=sys.stderr,
+            "section writes the section -> citekey plan there first."
         )
-
-
-def _warn_brief_gaps(report: Brief, asked: int) -> None:
-    if report.missing:
-        print(
-            f"\n[warn] {len(report.missing)} citekey(s) have no block in "
-            "evidence.md, so nothing here grounds them:",
-            file=sys.stderr,
-        )
-        for citekey in report.missing:
-            print(f"    {citekey}", file=sys.stderr)
-        print(
-            "  Either the run that found them never transcribed them -- in "
-            "which case they are gone and have to be re-retrieved -- or they "
-            "are misspelled here.",
-            file=sys.stderr,
-        )
-    elif not asked:
-        # A row that assigns nothing: a plan gap, not a mistyped name.
-        print(
-            "\n[warn] That section is planned but has no citekeys assigned "
-            "to it, so there is nothing to write from. Assign its evidence "
-            "in sections.md, or don't dispatch a writer for it.",
-            file=sys.stderr,
-        )
+    return "\n".join(lines)
