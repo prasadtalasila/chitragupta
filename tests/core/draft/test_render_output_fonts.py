@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -55,6 +56,24 @@ def test_the_shipped_header_carries_the_generated_font_block():
         0
     ]
     assert block == pdf_fonts.latex_fonts()
+
+
+def test_the_shipped_header_names_the_code_it_describes():
+    from chitragupta.core import config
+    from chitragupta.core.draft import render
+
+    header = config.shipped("assets", "latex", "chitragupta-lualatex.tex").read_text(
+        encoding="utf-8"
+    )
+    named = [
+        ("chitragupta/core/draft/render.py", " has one message shape", render.__file__),
+        ("chitragupta/core/pdf_fonts.py", "'s\n% latex_fonts();", pdf_fonts.__file__),
+        ("tests/core/draft/test_render_output_fonts.py", " fails if", __file__),
+    ]
+    for path, after, module in named:
+        assert path + after in header
+        assert Path(module).as_posix().endswith(path)
+    assert render._UNICODE_ERROR_RE.search("Missing character: There is no X (U+0058)")
 
 
 def test_the_font_block_names_the_whole_chain():
