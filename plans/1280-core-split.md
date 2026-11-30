@@ -2903,9 +2903,9 @@ smallest change that worked:
 - **Output is written one `(stream, text)` pair per old `print`**, not
   through `cli/_run.run`, because `brief`, `outline` and `sections
   --citekeys` interleave stderr and stdout after the build. `render_<verb>`
-  is the stdout half; `_dossier_lines.write` re-implements `_run._stream`'s
-  per-call lookup, and `_printed` `_run._printed`'s key filter, both
-  private there.
+  is the stdout half. `_dossier_lines.write` and the `--json` path reuse
+  `cli/_run.py`'s `stream` and `printed`, made public for them,
+  imported after the parse so `--help` loads nothing more.
 - **`status_lines` stays in the core** as a pure formatter of `Staleness`
   (B9): the renderer rebuilds a `Staleness` from the payload's
   `fingerprint` dict and calls it, so `_draft_fingerprint` (S8b's) and its

@@ -105,14 +105,8 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
 CATCH = {command: tuple(table) for command, table in REFUSALS.items()}
 
 
-def _printed(command: str, payload: Mapping[str, Any]) -> Any:
-    if command == "versions":
-        return payload["versions"]
-    return {key: value for key, value in payload.items() if key not in NOT_YET_PRINTED}
-
-
 def run_read(args: argparse.Namespace) -> int:
-    from chitragupta.cli._run import notices, print_refusal
+    from chitragupta.cli._run import notices, print_refusal, printed
     from chitragupta.core.verdicts import exit_code
 
     command, as_json = args.command, getattr(args, "json", False)
@@ -122,7 +116,10 @@ def run_read(args: argparse.Namespace) -> int:
         except CATCH[command] as exc:
             return print_refusal(exc, REFUSALS[command])
     if as_json:
-        print(json.dumps(_printed(command, payload), indent=2))
+        document = (
+            payload["versions"] if command == "versions" else printed(payload, NOT_YET_PRINTED)
+        )
+        print(json.dumps(document, indent=2))
         # `dossier status --json` exits 0 whatever it found (docs/CLI.md):
         # draft-reviser reads a missing dossier from the document, not the code.
         return 0

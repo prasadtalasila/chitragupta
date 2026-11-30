@@ -1,7 +1,6 @@
 """A split `dossier` read's output as `(stream, text)` pairs, written one
 pair per write so stdout and stderr keep the order the prints had."""
 
-import sys
 from collections.abc import Iterable
 
 Line = tuple[str, str]
@@ -20,6 +19,7 @@ def stdout_of(lines: Iterable[Line]) -> str:
 
 
 def write(lines: Iterable[Line]) -> None:
-    for stream, text in lines:
-        # Looked up per write, not bound at import: tests swap them.
-        (sys.stdout if stream == "stdout" else sys.stderr).write(text)
+    from chitragupta.cli._run import stream
+
+    for name, text in lines:
+        stream(name).write(text)
