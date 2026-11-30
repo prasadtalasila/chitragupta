@@ -1,9 +1,9 @@
 import json
 
+from chitragupta.cli.corpus import discover
+
 from tests.core.corpus.test_discover import place_nowhere, write_artefacts
 from tests.core.corpus.test_enrich_topic_paths import cases, graph_for
-
-from chitragupta.core.corpus import discover
 
 
 def prepare(cfg) -> None:
