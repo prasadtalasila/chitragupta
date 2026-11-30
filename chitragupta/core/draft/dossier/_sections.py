@@ -234,8 +234,6 @@ class SectionEntry(TypedDict):
 
 
 class DossierSectionsPayload(TypedDict):
-    """`table` and `written` only with `--citekeys` (`written` with `--write`)."""
-
     draft: str
     citekeys: bool
     sections: list[SectionEntry]

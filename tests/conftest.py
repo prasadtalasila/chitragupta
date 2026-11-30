@@ -1002,7 +1002,7 @@ def fake(directory: Path, name: str, body: str) -> Path:
 def dossier_draft(isolated_config):
     path = config.DRAFTS_DIR / "dt-for-engineers" / "survey.md"
     path.parent.mkdir(parents=True)
-    path.write_text("# A survey\n\n## 1. First\n\ntext\n\n## 2. Second\n\nmore\n")
+    path.write_text("# A survey\n\n## 1. First\n\ntext\n\n## 2. Second\n\nmore\n", encoding="utf-8")
     return path
 
 
@@ -1010,7 +1010,7 @@ def dossier_draft(isolated_config):
 def outline_draft(isolated_config):
     path = config.DRAFTS_DIR / "dt-for-engineers" / "survey.md"
     path.parent.mkdir(parents=True)
-    path.write_text("# A survey\n\n## 1. First\n\ntext\n")
+    path.write_text("# A survey\n\n## 1. First\n\ntext\n", encoding="utf-8")
     return path
 
 
@@ -1064,10 +1064,10 @@ def write_glossary(draft, body):
     from chitragupta.core.draft import dossier
 
     scope = dossier.dossier_dir(draft) / "scope.md"
-    text = scope.read_text()
+    text = scope.read_text(encoding="utf-8")
     head, heading, _ = text.partition("## Glossary\n")
     assert heading, "the shipped scope.md ends with ## Glossary"
-    scope.write_text(f"{head}## Glossary\n\n{body}\n")
+    scope.write_text(f"{head}## Glossary\n\n{body}\n", encoding="utf-8")
 
 
 @pytest.fixture
@@ -1078,15 +1078,17 @@ def grounded(dossier_draft):
     dossier.init(draft, "survey")
     target = dossier.dossier_dir(draft)
     (target / "evidence.md").write_text(
-        "# Kept evidence\n\n## `kept_paper_2024`\n\nWhy it was kept.\n"
+        "# Kept evidence\n\n## `kept_paper_2024`\n\nWhy it was kept.\n", encoding="utf-8"
     )
     (target / "rejected.md").write_text(
         "# Rejected candidates\n\n| citekey | query that surfaced it | why rejected |\n"
-        "|---|---|---|\n| `turned_down_2023` | digital twin | off topic |\n"
+        "|---|---|---|\n| `turned_down_2023` | digital twin | off topic |\n",
+        encoding="utf-8",
     )
     (target / "sections.md").write_text(
         "# Sections and their citekeys\n\n| section | citekeys |\n|---|---|\n"
-        "| 1. First | `kept_paper_2024` |\n"
+        "| 1. First | `kept_paper_2024` |\n",
+        encoding="utf-8",
     )
     dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 2400)
     return target
@@ -1101,7 +1103,8 @@ def doubled_evidence(dossier_draft):
     (target / "evidence.md").write_text(
         "# Kept evidence\n\n"
         "## `kept_paper_2024`\n\nThe first reading.\n\n"
-        "## `kept_paper_2024`\n\nThe second reading.\n"
+        "## `kept_paper_2024`\n\nThe second reading.\n",
+        encoding="utf-8",
     )
     return target
 
