@@ -3008,3 +3008,148 @@ Lessons for S8b:
   `APPEND` of a duplicated block, a corrupt manifest via `FILE`),
   `trace/` (`TARGETS` on the dossier cli `main`, ISO timestamps
   normalised) and `idmap.py`.
+
+### S8b, dossier writes (7.3.34)
+
+Landed in five commits: the split with its tests, the docs, the bump, a
+review pass (fixture encodings) and this outcome. `build_dossier_init`
+sits in `_create.py`, `build_dossier_mark_revision` in `_retrieval.py`,
+`build_dossier_apply_renames` in `_renames.py`, `build_dossier_stamp` in
+`_draft_fingerprint.py`, `build_dossier_prune` in `_prune.py`,
+`build_dossier_set_language` in `_language.py`, `build_dossier_list` in
+the package's `__init__.py`, and `build_dossier_export` and
+`build_dossier_restore` in `_archive.py`. The nine `_cmd_*` handlers, the
+lazy `main` in `dossier/__init__.py` and the dispatcher's `except
+(DossierError, VersionError)` are gone; `cli/draft/dossier.py` holds the
+parser and a one-line `main`. Apply-renames and prune are in `VERDICTS`;
+the nine leaves are out of `NOT_YET_SPLIT`, so every `draft dossier` leaf
+is split. Differences from the plan, each the smallest change that
+worked:
+
+- **One runner for all seventeen subcommands, `cli/draft/_dossier_run.py`**,
+  replacing S8a's `run_read`. The writes' tables are in a sibling of
+  `_dossier_reads.py`, `_dossier_writes.py` (`BUILDS`, `RENDERS`, `LINES`,
+  `ARGS`, `REFUSALS`, `NOT_YET_PRINTED`); the runner merges `BUILDS` and
+  `RENDERS` for the census and looks up a command's group for the rest.
+  S8a's `_ARGS` and `_LINES` became `ARGS` and `LINES`, since another
+  module now reads them (two lines of `test_dossier_reads` follow). The
+  text is in `_dossier_scope.py` (init, mark-revision, stamp,
+  set-language), `_dossier_archive.py` (list, export, restore) and
+  `_dossier_citekeys.py` (apply-renames, prune), one `(stream, text)`
+  pair per old `print`, since apply-renames interleaves its `[refused]`
+  lines on stderr with stdout.
+- **Refusals**, each in its command's table and catch tuple: `stamp`'s
+  missing draft and missing dossier and `prune`'s missing draft are
+  `NotFound` on **stdout**; `restore`'s missing archive is `NotFound`,
+  bare on stderr; a `TarError` from `restore` becomes
+  `DossierError(str(exc))`, which prints the `[error] {exc}` it always
+  did. `set-language`'s `ValueError` (a bad tag, or a `scope.md` that is
+  not UTF-8) is a plain `Refusal` (#1275's `refused 1`) and its
+  `FileNotFoundError` a `NotFound`; its table maps `Refusal` to two
+  spaces on stderr and `DossierError` to `[error]`, which the MRO lookup
+  picks first, so it catches every refusal it can raise and no other.
+  `DossierError` everywhere else prints `[error]` on stderr as the
+  dispatcher did; `list` catches nothing. `VersionError` was not
+  reachable from any of the nine (mark-revision catches it), so no table
+  names it.
+- **`mark-revision`'s `[warning]` for an unreadable snapshot is a note
+  event**, emitted before the marker row is written; under a merged
+  stream it still precedes the stdout line.
+  `test_a_corrupt_snapshot_warns_but_still_marks_the_revision` collects
+  it with `emitted` instead of `capsys`.
+- **Payloads.** `apply-renames` carries `draft`, the argument as given,
+  which the quote re-check line names; `NOT_YET_PRINTED` keeps it off
+  `--json`, which stays `{"applied", "refused"}` byte for byte. It is
+  the slice's only added field. `prune`'s `results` is the citekey ->
+  outcome map, with `REMOVED` and `WOULD_REMOVE` as named constants the
+  builder and the verdict share. `export` carries `archive`, `count` and
+  `size` (bytes); `restore` carries every new and overwritten path
+  relative to the project, where the text printed only the first ten
+  overwritten. `init` reads `known_citekeys()` after writing whether or
+  not it created anything (the handler read it only when it had); the
+  extra read changes no output. `list` carries `dossiers_dir` (the empty
+  message's absolute path) and `relpath` (the count line's).
+- **Tests: 33 IDs moved, none replaced.** The 23 tests and 26 calls S8a
+  listed, `test_dossier_paper`'s `init` test, `test_style_check`'s two
+  `set-language` tests, and seven from `test_dossier_renames` (its four
+  `TestCli` tests, the partial-apply CLI test and the two `render_status`
+  tests S8a added), each to the file of the same name under
+  `tests/cli/draft/` with its class and name, merged into the existing
+  class where one of that name was already there. `prune_fixture`,
+  `PRUNE_EVIDENCE`, `paper_draft`, `renames_draft` and `seed_renames` are
+  in `tests/conftest.py`. New: 28 builder IDs in
+  `tests/core/draft/test_dossier_writes.py`; 36 render purity,
+  stdout-is-the-payload, JSON, exit-code, merged-stream and refusal IDs in
+  `tests/cli/draft/test_dossier_writes.py`.
+- **`--help` loads five modules more** for `draft` and `figure` (the five
+  new cli modules); the third-party set is unchanged.
+
+Kept as before: `apply-renames` on a draft with no dossier directory,
+when a rename applies, rewrites the draft and then raises
+`FileNotFoundError` writing `revisions.md` (a traceback, base and head,
+frames aside); this is a bug for its own issue, not this slice's. No
+`Refusal` escapes as a traceback in any test or harness run. No output
+changed.
+
+Proof, on 3a770b04e and fc4e05eaa (the later commits touch tests and this
+plan): 11,730 test IDs before and 11,794 after; 33 removed, all moved to
+`tests/cli/` with their class and name, and 64 new. 11,721 passed and 9
+skipped before, 11,785 and 9 after, 100% line and branch on both; for
+`-m "not slow"` with `coveragerc-windows.toml`, 11,316 and 11,380, 100% on
+both. The parser dump (149 paths) is byte-identical. The 1,226
+invocations plus 94 new ones (the nine commands by both forms in each
+root with no ledger: `init` new, complete, with `--outline`, as a
+research paper and outside `content/drafts/`; `list` empty and with an
+orphan; `mark-revision` with and without labels and on a missing draft;
+`stamp`, `prune` and `set-language` on a draft, a missing draft, a draft
+with no dossier and one outside; `apply-renames` without a ledger and
+with `--json`; `export` to `/dev/null`, to a file, with names, with
+`--with-rendered` and with nothing to export; `restore` dry, forced, of
+a missing archive and of a file that is not one; usage errors) are
+byte-identical from one checkout path but for the version string (96),
+and from one install of each wheel but for the six `--version` forms.
+C5, with `TARGETS` on `cli/draft/dossier.py`'s `main` only (head's module
+also binds the runner's `run`, which the base's did not): 163 base calls
+against 192 head calls; 160 keys identical, 30 head keys from new tests,
+one base key from a census help walk attributed to another xdist
+worker, and one key differing in `export`'s archive size (4.0 or 4.1
+KiB), S8a's known flake. On copies of the sample project, 95 commands by
+each form from a checkout and a wheel (before and after a sync; every
+write on the survey, a chapter, the `.tex` chapter, a probe draft, a
+draft with no dossier, a missing draft and `notes.md`; a corrupt
+snapshot manifest; an orphaned evidence block pruned dry, by name and
+with `--apply`; `scope.md` with no language line, with no genre line and
+not UTF-8; renames recorded between two of the sample's own citekeys,
+one applied with a changed PDF and a cycle refused, alone and together;
+seven archives exported, with and without names, `--with-rendered` and
+the default name; restores dry, forced, of a missing file, a directory, a
+non-tarball, a member escaping the root, a symlink member, a foreign
+root and an archive of new files only; an unreadable and a stale
+ledger; 12 of each 95 with stderr merged under `PYTHONUNBUFFERED=1`) left
+identical stdout, stderr and exit codes without sorting any stream, after
+normalising the archive size line's KiB (two base runs differ there,
+the member mtimes being each run's), and the same 109 written files,
+the seven archives compared member by member (name, type, mode, size,
+bytes); two base runs agree. The wheel gains five files (1,245 to
+1,250). Allowlists 21, 9, 8, 12 become 13, 3, 7, 11; the standard-stream
+rule stays 2. `check_local.sh` is green and `uv lock --check` passes.
+
+Lessons for S9:
+
+- A dispatcher whose subcommands split across slices ends with one
+  runner over per-group tables; a test that monkeypatches a group's
+  `ARGS` still reaches the runner, since it looks the group up per call.
+- A refusal that a handler printed for a broad built-in (`ValueError`
+  here, which also covers a decode error) converts at the builder's own
+  `except` with the same text; check what else that built-in covers
+  before narrowing it.
+- The trace plugin wraps every `ENTRIES` name a target module binds; a
+  cli module that imports a runner under a traced name needs `ENTRIES`
+  narrowed, or the head records each call twice.
+- An archive is compared by member, not by its gzip bytes: member mtimes
+  are each run's, and the printed KiB can move by 0.1 between two base
+  runs.
+- The harnesses are in the scratchpad's `s8b/`: `cap.sh` (`helps.py` with
+  the 94 dossier write invocations), `smoke/sample8b.py` (`SUB` and `SQL`
+  steps, in-memory hostile archives), `smoke/files_cmp.py` (archives by
+  member), `trace/` (`ENTRIES` narrowed to `main`) and `idmap.py`.
