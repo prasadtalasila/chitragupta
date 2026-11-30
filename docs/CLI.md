@@ -565,13 +565,20 @@ chitragupta draft gate content/drafts/survey.md
 
 # Exit codes: 0 = every citation verified,
 #             1 = at least one unresolved citekey, or a file outside content/,
-#             2 = no files given,
+#             2 = no files given, or a path that names no file,
 #             3 = the ledger could not be read, so nothing was checked.
 ```
 
 A file outside `content/` is a `FAIL` for that document and the rest
 are still checked, so one bad path cannot hide the others; it exits 1,
 not the usage code 2, because it is a document that did not pass.
+
+**A path that names no file is not a verdict either.** Every path is
+checked for existence first, inside `content/` or not, before the
+ledger is read. If any names no file, the gate prints
+`gate: no such file: <path>` on stderr for each one, prints nothing on
+stdout, checks nothing, and exits 2, even when the ledger could not
+have been read either.
 
 **Exit 3 is never a verdict.** The ledger is there but could not be
 read (an interrupted write's journal, another process holding the
