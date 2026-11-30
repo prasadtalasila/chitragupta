@@ -136,7 +136,7 @@ deletes its entry, in the PR that pays it.
   `warnings`, and `_equation_captions.py:75` and `_tables.py:78` are
   identical. *Refactor:* one caption-kind table driving the three.
 - **R9.** **The same `drifted` property is defined twice,** on
-  `core/draft/dossier/_drift.py:78` and `core/draft/dossier/_status.py:62`.
+  `core/draft/dossier/_drift.py:81` and `core/draft/dossier/_status.py:60`.
   *Refactor:* a shared mixin, or a function both call.
 - **R10.** **Two TikZ node-declaration scanners.** `core/review/figure_layout/_scan.py::declaration`
   (12 branches) and `core/figure/_focal.py::declaration` (12 branches) walk
@@ -177,14 +177,14 @@ deletes its entry, in the PR that pays it.
 
 ### Size held exactly at the limit
 
-- **R16.** **Fifteen functions at exactly 25 statements**, so the next edit to
+- **R16.** **Fourteen functions at exactly 25 statements**, so the next edit to
   any of them must split it first. They are `cli/corpus/sync.py::run`,
   `cli/figure/look.py::_look_in_draft`, `core/corpus/discover/_render.py::render_topic`,
   `core/corpus/enrich/docling_parse.py::parse_corpus`,
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,
   `core/corpus/pdf_text/_converter.py::_docling_converter`, `seed_topics.py::report`,
   `sync_pool.py::_drain_pool`, `core/draft/_markdown_inert.py::_Container._item`,
-  `core/draft/dossier/_status.py::_cmd_status`, `core/draft/dossier/_versions.py::take`,
+  `core/draft/dossier/_versions.py::take`,
   `core/draft/passages.py::source_passages`,
   `core/draft/render_output/_pandoc.py::_pandoc_command`,
   `core/review/verbatim_check/__init__.py::build_parser` and
@@ -199,10 +199,6 @@ deletes its entry, in the PR that pays it.
   private names imported from its own siblings. *Refactor:* a
   `RenderRequest` value passed down, so `render` sequences steps and
   does not thread arguments.
-- **R19.** **`core/draft/dossier/_status.py` crowds three near-limit functions
-  into 240 code lines:** `status` (23), `_cmd_status` (23) and
-  `_print_status_drift` (24). *Refactor:* split computing the status
-  from printing it.
 - **R20.** **`cli/figure/look.py` holds `_look_in_draft` (25) and `_look` (23)**
   in 82 code lines, after #1279 split `figure` into one module per verb.
   *Refactor:* move the `look` command's logic into `core/figure/_look.py`,
