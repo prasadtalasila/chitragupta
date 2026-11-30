@@ -28,6 +28,11 @@ needs all of it:
   for anything under `chitragupta/core/corpus/enrich/`,
   [the enrichment layer](#-the-enrichment-layer-chitraguptacorecorpusenrich-chitraguptaclienrichpy)
   and [the stage conventions](#-conventions-a-new-stage-has-to-follow).
+  For anything under `frontend/`, the webapp's source, [the local
+  checks](#-before-claiming-a-task-complete-run-all-local-checks) name
+  its CI jobs, and
+  [docs/SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#local-webapp)
+  has the controls the page is built to keep.
 - Before claiming done: [the local
   checks](#-before-claiming-a-task-complete-run-all-local-checks),
   [the linters](#-the-linters-which-are-enforced), and

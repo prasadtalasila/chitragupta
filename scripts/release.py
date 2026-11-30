@@ -131,6 +131,9 @@ EXCLUDE_TOP_LEVEL = {
     "package-lock.json",
     # Only the compiled front end ships (assets/webapp/app/), never its source.
     "frontend",
+    # Lint config taken from DTaaS, which is GPL-3.0 or ICAPL 1.0: developer
+    # tooling the MIT release has no need to redistribute.
+    ".pylintrc",
 }
 
 # Ships as an empty placeholder directory instead of its tracked contents

@@ -312,7 +312,8 @@ itself.
 ### Local webapp
 
 `chitragupta webapp` (#1262, from the optional `webapp` extra) serves the
-webapp, which will later run the project's coding agent
+webapp, a page built from `frontend/` into `assets/webapp/app/`, which
+will later run the project's coding agent
 (WA-1, #1261). Anyone who can send it an authenticated request could prompt
 that agent, so the server is built to be reachable only from the
 author's own browser, on the author's own machine, with a secret it
@@ -347,8 +348,28 @@ printed for them:
   'self'; script-src 'self'; style-src 'self'; connect-src 'self';
   img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action
   'none'; frame-ancestors 'none'`, plus `nosniff` and `no-referrer`; a
-  route cannot weaken them. No response carries a CORS header. The page
-  has no inline script and builds its text with `textContent` only.
+  route cannot weaken them. No response carries a CORS header. The built
+  `index.html` loads one external module script and one stylesheet, with
+  no inline script or style. Vue's templates set text, never markup:
+  `frontend/src/` has no `v-html`. ESLint refuses a static `style`
+  attribute, which Vue can turn into the inline style this policy
+  blocks.
+- **Only the built page is served.** Nothing runs Vite's development
+  server, nothing proxies to it, and `_middleware.py` has no
+  development-only branch. `npm run dev` in `frontend/` is
+  `vite build --watch`, so the page a developer works on is a build
+  that `chitragupta webapp` serves under the policy above. Vite's
+  development server would inject `<style>` tags and run without that
+  policy. With no build, `chitragupta webapp` refuses to start (exit 2)
+  rather than serve anything else;
+  [PACKAGING.md](PACKAGING.md#-what-carries-the-webapp) has the two
+  forms of the message.
+- **CI loads the built page under this policy.** CI's `e2e` job builds
+  the app, starts `python -m chitragupta webapp --no-browser` on it and
+  drives it in headless Chrome, with a shadcn-vue component on the page.
+  It fails on any `securitypolicyviolation` event, console error, failed
+  request or error status. DEVELOPER-AGENTS.md's "Before claiming a task
+  complete" says how to run it locally.
 - **No unused doors, and no guessing about the parser.** FastAPI's
   generated `/docs`, `/redoc` and `/openapi.json` are off. uvicorn is
   pinned to the `h11` parser whatever else is installed, runs with no
@@ -420,6 +441,17 @@ whoever owns the action, and
 the PyPI publish. So `.github/dependabot.yml` proposes the pin bumps as
 one grouped weekly PR, and DEVELOPER-AGENTS.md's "Issues and pull
 requests" says how to finish one.
+
+The webapp's npm packages are pinned to exact versions in
+`frontend/package.json`, with `frontend/package-lock.json`, and every
+install runs `npm ci --ignore-scripts`, so no package's install script
+runs. The build writes the bundled packages' licence notices into
+`assets/webapp/app/THIRD-PARTY-LICENSES.txt` and fails on a licence
+outside an allowlist, which
+[THIRD-PARTY-NOTICES.md](https://github.com/prasadtalasila/chitragupta/blob/main/THIRD-PARTY-NOTICES.md#the-built-webapp)
+names. The check is part of the build, so CI's `frontend` and `e2e`
+jobs, `scripts/check_local.sh` and `scripts/release.py` all stop on it.
+It checks this repository's dependencies, never a draft.
 
 The release workflow installs uv wheels-only
 (`--only-binary=:all:`), like the CI and documentation workflows. A
