@@ -31,11 +31,9 @@ def _exact_tier_findings(
     """
     index = overlap_index.build_corpus_index()
     if min_run < index.n:
-        # The pre-move module path on purpose: a path-only move must not
-        # change what this refusal prints.
         raise ValueError(
             f"--min-run must be >= {index.n} (the corpus index's own n-gram "
-            "size, chitragupta.overlap_index.DEFAULT_N) -- a shorter run cannot be "
+            "size, chitragupta.core.overlap_index.DEFAULT_N) -- a shorter run cannot be "
             "detected without rebuilding the whole corpus index at a "
             "different n. Change the index's n, not this flag, if that is "
             "really what's needed."

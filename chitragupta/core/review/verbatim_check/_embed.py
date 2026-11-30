@@ -85,7 +85,7 @@ def _findings_within(
                     "reason": (
                         "the draft's headings and its dossier's sections.md do not agree "
                         "on a single section -- regenerate it with `python -m "
-                        "chitragupta.dossier sections <draft> --citekeys --write`"
+                        "chitragupta.draft dossier sections <draft> --citekeys --write`"
                     ),
                     "partial": False,
                 }
@@ -160,7 +160,7 @@ def _partial_coverage_reasons(
                     f"{unmatched} of {len(scope.citekeys_by_section)} section(s) the "
                     "dossier's sections.md records citekeys for could not be matched to "
                     "this draft's own headings -- probably renamed since `python -m "
-                    "chitragupta.dossier sections <draft> --citekeys --write` last ran; "
+                    "chitragupta.draft dossier sections <draft> --citekeys --write` last ran; "
                     "only the matched section(s) below were scanned"
                 ),
                 "partial": True,

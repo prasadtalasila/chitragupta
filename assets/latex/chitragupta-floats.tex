@@ -52,8 +52,9 @@
 % last page the same pages go into the pdf's own Info dictionary, as
 % /ChitraguptaFloatPages, hex-encoded so no figure number can end the
 % string early: one `page TAB figure` line each. LuaTeX writes that
-% dictionary uncompressed, and chitragupta/render_output/_floats.py reads
-% it back. The key is written only when there is something in it.
+% dictionary uncompressed, and
+% chitragupta/core/draft/render_output/_floats.py reads it back. The key
+% is written only when there is something in it.
 %
 % The Lua is written for \directlua, which reads it as one line: no Lua
 % comments, and no `#`, `~` or backslash, which TeX would act on first.

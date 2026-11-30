@@ -1,6 +1,7 @@
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -44,6 +45,15 @@ class TestPreambleArgs:
         assert _floats.preamble_args("tex", True, [], tmp_path) == []
         assert reported(emitted, "note") == ""
         assert not (tmp_path / "chitragupta-floats.tex").exists()
+
+    def test_the_shipped_file_names_the_module_that_reads_it_back(self):
+        text = _floats.path().read_text(encoding="utf-8")
+        assert "% chitragupta/core/draft/render_output/_floats.py reads it back." in text
+        assert (
+            Path(_floats.__file__)
+            .as_posix()
+            .endswith("chitragupta/core/draft/render_output/_floats.py")
+        )
 
 
 class TestThePandocCommand:

@@ -4,7 +4,7 @@
 
 - Draft: `content/drafts/dt-overview/staleness-tutorial.md`
 - Command: `python -m chitragupta.review provenance content/drafts/dt-overview/staleness-tutorial.md`
-- chitragupta 6.166.1
+- chitragupta 7.3.40
 
 ## How to read this
 
@@ -43,7 +43,7 @@ the band as a rough reading order rather than a measurement.
 
 > Explicit staleness marking roughly halved operator mistrust incidents in a comparative study of synchronisation strategies, and the factory case study shows what silent staleness costs when it is not marked: both of its recorded failures were divergences nobody was told about.
 
-Best match is on **page 2** of the source. The text for this citekey has no reading order (see chitragupta/passages.py), so the page is reported without quoting from it.
+Best match is on **page 2** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
 ### Weak
 
@@ -51,10 +51,10 @@ Best match is on **page 2** of the source. The text for this citekey has no read
 
 > Explicit staleness marking roughly halved operator mistrust incidents in a comparative study of synchronisation strategies, and the factory case study shows what silent staleness costs when it is not marked: both of its recorded failures were divergences nobody was told about.
 
-Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/passages.py), so the page is reported without quoting from it.
+Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
 #### Line 111 -- `[@sample_dt_overview_2024]` (40% match)
 
 > For the vocabulary of what you just built -- and why it is a shadow, not yet a twin -- see.
 
-Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/passages.py), so the page is reported without quoting from it.
+Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.

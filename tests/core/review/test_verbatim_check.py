@@ -13,6 +13,7 @@ from chitragupta.core.review.verbatim_check._scan_notes import _words_note
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core import overlap_chroma
+from chitragupta.core import overlap_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review import overlap_embed
@@ -655,8 +656,10 @@ class TestCmdScan:
         draft = content_draft(config, "draft.md")
         draft.write_text("Anything.\n")
 
-        with pytest.raises(UsageRefused, match="--min-run must be >="):
+        with pytest.raises(UsageRefused, match="--min-run must be >=") as raised:
             vc.build_verbatim_scan(draft, min_run=4)
+        assert "size, chitragupta.core.overlap_index.DEFAULT_N) --" in str(raised.value)
+        assert isinstance(overlap_index.DEFAULT_N, int)
 
 
 class TestMaskAllowlisted:
@@ -1941,6 +1944,10 @@ class TestEmbeddingTier:
 
         assert "sections.md" in not_run[0]["reason"]
         assert "--citekeys --write" in not_run[0]["reason"]
+        assert (
+            "`python -m chitragupta.draft dossier sections <draft> --citekeys --write`"
+            in not_run[0]["reason"]
+        )
 
     def test_a_partly_renamed_dossier_still_scans_the_matched_section_and_says_so(
         self, ledger_con, tmp_path, tier3
@@ -1964,6 +1971,10 @@ class TestEmbeddingTier:
         [entry] = [e for e in not_run if "1 of 2" in e["reason"]]
         assert entry["partial"] is True
         assert "renamed" in entry["reason"]
+        assert (
+            "`python -m chitragupta.draft dossier sections <draft> --citekeys --write` last ran"
+            in entry["reason"]
+        )
 
     def test_the_denominator_counts_every_recorded_section_not_only_the_ones_with_prose(
         self, ledger_con, tmp_path, tier3

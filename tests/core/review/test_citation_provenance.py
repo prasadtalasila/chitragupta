@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -407,6 +408,8 @@ class TestReport:
 
         assert "> Hysteresis prevents relay chatter." in text
         assert "Best match is on **page 1**" in text
+        assert "(see chitragupta/core/draft/passages.py)" in text
+        assert Path(passages.__file__).as_posix().endswith("chitragupta/core/draft/passages.py")
 
     def test_unreadable_source_is_explained_not_reported_as_unsupported(
         self, isolated_config, ledger_con

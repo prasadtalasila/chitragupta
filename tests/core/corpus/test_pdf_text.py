@@ -18,6 +18,7 @@ import pytest
 from chitragupta.core import config, events
 from chitragupta.core import install
 from chitragupta.core.corpus import pdf_text
+from chitragupta.core.corpus.pdf_text import _converter
 from chitragupta.core.draft import passages
 
 
@@ -1522,6 +1523,12 @@ class TestDoclingPartialSuccess:
         with pytest.raises(pdf_text.ExtractionError) as raised:
             pdf_text.check_docling_status(types.SimpleNamespace())
         assert "no `status` attribute" in str(raised.value)
+        assert str(raised.value).endswith("see chitragupta/core/corpus/pdf_text/_converter.py.")
+        assert (
+            Path(_converter.__file__)
+            .as_posix()
+            .endswith("chitragupta/core/corpus/pdf_text/_converter.py")
+        )
 
 
 class _FakeResult:
