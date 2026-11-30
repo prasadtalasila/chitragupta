@@ -206,6 +206,15 @@ class TestCliEntrypoint:
         assert "Usage:" in result.stdout
         assert "Traceback" not in result.stderr
 
+    def test_a_missing_file_is_a_refusal_not_a_traceback(self, isolated_config):
+        missing = isolated_config.CONTENT_DIR / "drafts" / "no-such-draft.md"
+
+        result = run_python("-m", "chitragupta.draft", "gate", str(missing))
+
+        assert result.returncode == 2
+        assert result.stdout == ""
+        assert result.stderr == f"gate: no such file: {missing}\n"
+
     def test_no_args_in_process_is_the_same_usage_error(self, isolated_config, capsys):
         assert gate.main([]) == 2
         assert "Usage:" in capsys.readouterr().err
@@ -343,17 +352,41 @@ class TestRenderText:
 
 
 class TestMain:
-    def test_a_missing_file_leaves_the_lines_before_it_and_raises(self, isolated_config, capsys):
+    def test_a_missing_file_exits_2_naming_it_and_checks_nothing(self, isolated_config, capsys):
         good = content_draft(isolated_config, "good.md")
         good.write_text("No citations.\n", encoding="utf-8")
         missing = isolated_config.CONTENT_DIR / "missing.md"
 
-        with pytest.raises(FileNotFoundError):
-            gate.main([str(good), str(missing)])
+        assert gate.main([str(good), str(missing)]) == 2
 
         captured = capsys.readouterr()
-        assert captured.out == f"OK    {good}: 0 citation(s), all verified against the ledger.\n"
-        assert captured.err.startswith("WARNING: No ledger at")
+        assert captured.out == ""
+        assert captured.err == f"gate: no such file: {missing}\n"
+
+    def test_each_missing_file_is_one_line_on_stderr(self, isolated_config, tmp_path, capsys):
+        good = content_draft(isolated_config, "good.md")
+        good.write_text("No citations.\n", encoding="utf-8")
+        missing = isolated_config.CONTENT_DIR / "drafts" / "missing.md"
+        nowhere = tmp_path / "nowhere.md"
+
+        assert gate.main([str(missing), str(good), str(nowhere)]) == 2
+
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == (
+            f"gate: no such file: {missing}\ngate: no such file: {nowhere}\n"
+        )
+
+    def test_a_missing_file_wins_over_an_unreadable_ledger(self, isolated_config, capsys):
+        ledger.connect().close()
+        damage_past_the_header(isolated_config.LEDGER_PATH)
+        missing = isolated_config.CONTENT_DIR / "missing.md"
+
+        assert gate.main([str(missing)]) == 2
+
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == f"gate: no such file: {missing}\n"
 
     def test_an_unreadable_ledger_is_its_refusal_and_nothing_on_stdout(
         self, isolated_config, capsys

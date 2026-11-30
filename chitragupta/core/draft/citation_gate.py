@@ -29,6 +29,7 @@ from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, gate_liveness
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.refusals import NotFound
 
 # Matched by substring ("contains cite"), not an enumerated list: ordered
 # alternation silently missed \citealp, \footcite, \Textcite..., and a
@@ -258,12 +259,14 @@ def file_result(label: str, result: GateResult) -> GateFile:
 
 
 def build_gate(paths: list[str]) -> GatePayload:
-    """Each file's result leaves as a `gate_checked` event as it is checked,
-    so the ones before a file that cannot be read are reported (#1302).
+    """Each file's result leaves as a `gate_checked` event as it is checked.
 
-    Raises `StaleLedger` or `UnreadableLedger` with exit code 3 before any
-    draft, so "I could not check" never shares the verdict's code 1 (#1066).
+    Raises `NotFound` with exit code 2 before anything else when a path
+    names no file, and `StaleLedger` or `UnreadableLedger` with exit code 3
+    before any draft, so "I could not check" never shares the verdict's
+    code 1 (#1066, #1302).
     """
+    _require_files(paths)
     # Here, and only here, can it be said whether the automatic gate runs
     # at all (gate_liveness.py).
     gate_liveness.observe(paths)
@@ -276,6 +279,12 @@ def build_gate(paths: list[str]) -> GatePayload:
         events.emit(GateChecked(kind=CHECKED, file=checked))
         files.append(checked)
     return GatePayload(problem=None if known else problem, files=files)
+
+
+def _require_files(paths: list[str]) -> None:
+    missing = [p for p in paths if not Path(p).exists()]
+    if missing:
+        raise NotFound("\n".join(f"gate: no such file: {p}" for p in missing), exit_code=2)
 
 
 def _citable() -> tuple[set[str], dict[str, str], str]:
