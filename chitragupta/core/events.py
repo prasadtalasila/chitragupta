@@ -38,6 +38,14 @@ def current() -> OnEvent:
     return _SINK.get()
 
 
+def report(text: str) -> None:
+    emit(Notice(kind="notice", channel="report", text=text))
+
+
+def note(text: str) -> None:
+    emit(Notice(kind="notice", channel="note", text=text))
+
+
 @contextmanager
 def sink(on_event: OnEvent) -> Iterator[None]:
     token = _SINK.set(on_event)
