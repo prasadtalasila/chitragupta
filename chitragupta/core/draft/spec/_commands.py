@@ -205,5 +205,4 @@ def build_spec_status(book: str) -> SpecStatusPayload:
 
 
 def spec_status_verdict(payload: SpecStatusPayload) -> int:
-    """`status`'s exit code records a person's decision, not a gate."""
     return 0 if payload["recorded"] == payload["digest"] else 1

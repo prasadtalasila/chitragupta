@@ -93,7 +93,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "status": render_status,
 }
 
-# A ledger that cannot be read is the draft dispatcher's `[error]`, as before.
+# Not `NoLedger`: the draft dispatcher prints that one after `[error]`.
 _REFUSALS = {UnitError: ("[error] ", "stderr"), SpecError: ("[error] ", "stderr")}
 
 MODES = {

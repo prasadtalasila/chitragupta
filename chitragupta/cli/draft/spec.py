@@ -45,8 +45,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "seed": lines.render_seed,
 }
 
-# `[error]` on stderr, as `main` printed every `SpecError` before the
-# split; the parse problems print bare, one `[spec]` line each.
+# Parse problems print bare: each line of the message carries its `[spec]`.
 _ERROR = ("[error] ", "stderr")
 _PROBLEMS = {SpecError: _ERROR, SpecProblems: ("", "stderr")}
 

@@ -45,8 +45,6 @@ _OUTLINE = {UnitError: ("[error] ", "stderr"), SpecError: ("[error] ", "stderr")
 
 
 def _pandoc(what: str) -> dict:
-    """A page or index that cannot be written: each problem bare, a missing
-    or failing pandoc after its tag, all on stderr."""
     return {
         **_OUTLINE,
         RegistryProblems: ("", "stderr"),

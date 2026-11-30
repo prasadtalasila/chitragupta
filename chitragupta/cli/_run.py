@@ -46,8 +46,25 @@ def render_event(event: events.Event, *, as_json: bool = False) -> None:
     stream.flush()
 
 
-def notices(*, as_json: bool = False) -> AbstractContextManager[None]:
-    return events.sink(partial(render_event, as_json=as_json))
+Progress = Mapping[str, Callable[[events.Event], None]]
+
+
+def notices(
+    *, as_json: bool = False, progress: Progress | None = None
+) -> AbstractContextManager[None]:
+    """`progress` prints a command's own event kinds as they arrive; every
+    other event goes to `render_event`."""
+    if not progress:
+        return events.sink(partial(render_event, as_json=as_json))
+
+    def show(event: events.Event) -> None:
+        handler = progress.get(str(event.get("kind")))
+        if handler is None:
+            render_event(event, as_json=as_json)
+        else:
+            handler(event)
+
+    return events.sink(show)
 
 
 def refusal_style(exc: Refusal, table: Mapping[type, Style]) -> Style:
@@ -76,13 +93,14 @@ def run(
     json_options: Mapping[str, Any] | None = None,
     catch: tuple[type[Refusal], ...] = (Refusal,),
     not_yet_printed: tuple[str, ...] = (),
+    progress: Progress | None = None,
 ) -> int:
     """`verb` is the help-tree path `core/verdicts.py` keys its table by.
 
     `catch` narrows the refusals printed as a line to the ones the command
     raises itself, so any other still leaves as it did before the split.
     """
-    with notices(as_json=as_json):
+    with notices(as_json=as_json, progress=progress):
         try:
             payload = build()
         except catch as exc:

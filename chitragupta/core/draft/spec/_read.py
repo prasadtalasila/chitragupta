@@ -36,7 +36,6 @@ def report_problems(parsed: dict, book: Path) -> NoReturn:
 
 
 def read_parsed(book: Path) -> tuple[str, dict]:
-    """`read_spec`, refusing an outline with any problem."""
     text, parsed = read_spec(book)
     if parsed["problems"]:
         report_problems(parsed, book)
