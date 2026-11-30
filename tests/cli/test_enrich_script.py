@@ -370,7 +370,7 @@ class TestLogging:
     ):
         assert self._run_one_stage(monkeypatch, configure_logging=True) == 0
 
-        log_text = (config.LOGS_DIR / "pipeline.log").read_text()
+        log_text = (config.LOGS_DIR / "pipeline.log").read_text(encoding="utf-8")
         assert "chitragupta.enrich" in log_text
         assert "=== embed ===" in log_text
         assert "Corpus: 1 doc(s)" in log_text
@@ -389,11 +389,13 @@ class TestLogging:
 
         assert enrich_script.main(configure_logging=True) == 0
 
-        for line in (config.LOGS_DIR / "pipeline.log").read_text().splitlines():
+        for line in (config.LOGS_DIR / "pipeline.log").read_text(encoding="utf-8").splitlines():
             assert re.match(r"^\d{4}-\d{2}-\d{2} ", line), (
                 f"every record must start its own timestamped line: {line!r}"
             )
-        assert '[ok] {"a": 3, "b": {"c": 1}}' in (config.LOGS_DIR / "pipeline.log").read_text()
+        assert '[ok] {"a": 3, "b": {"c": 1}}' in (config.LOGS_DIR / "pipeline.log").read_text(
+            encoding="utf-8"
+        )
 
     def test_calling_main_directly_leaves_no_handler_or_logs_directory(
         self, isolated_config, monkeypatch, _cleanup_root_handlers
