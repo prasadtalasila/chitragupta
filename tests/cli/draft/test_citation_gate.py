@@ -343,9 +343,7 @@ class TestRenderText:
 
 
 class TestMain:
-    def test_a_missing_file_leaves_the_lines_before_it_and_raises(
-        self, isolated_config, capsys
-    ):
+    def test_a_missing_file_leaves_the_lines_before_it_and_raises(self, isolated_config, capsys):
         good = content_draft(isolated_config, "good.md")
         good.write_text("No citations.\n", encoding="utf-8")
         missing = isolated_config.CONTENT_DIR / "missing.md"
