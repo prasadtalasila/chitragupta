@@ -250,8 +250,9 @@ chitragupta/              the package: the public entry points at the top level,
       discover.py               the read-only `discover` verb's parser and text, over core/corpus/discover/
     draft/                    the drafting layer's single entry point; one module per verb with its own
                           parser (gate, dossier, retrieve, references, evidence, render, style, spec,
-                          unit, registry, tldr, figures, diff), plus the private _registry_index.py
-                          helper and dossier's _dossier_*.py renderers. gate.py and its core import
+                          unit, registry, tldr, figures, diff), plus the book track's private
+                          _book_run.py, _spec_lines.py and _registry_lines.py and dossier's
+                          _dossier_*.py renderers. gate.py and its core import
                           only the standard library, so the gate runs under a bare python3
     review/                   the review layer's single entry point: one parser, eleven subcommands, each
                           wired to its aid's own build_parser()/run(): every aid has its module
