@@ -17,15 +17,6 @@ from tests.cli._census import (
 
 NOT_YET_SPLIT = frozenset(
     {
-        "draft dossier init",
-        "draft dossier mark-revision",
-        "draft dossier apply-renames",
-        "draft dossier stamp",
-        "draft dossier prune",
-        "draft dossier set-language",
-        "draft dossier list",
-        "draft dossier export",
-        "draft dossier restore",
         "draft render",
         "draft spec init",
         "draft spec show",

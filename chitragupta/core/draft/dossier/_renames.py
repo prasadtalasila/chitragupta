@@ -13,12 +13,11 @@ refuses that key alone. A rename whose PDFs differ is named for
 
 from __future__ import annotations
 
-import json
 import os
-import sys
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core import ledger_tables
@@ -181,23 +180,36 @@ def apply_renames(draft: Path) -> list[AppliedRename]:
     return applied
 
 
-def _cmd_apply_renames(args) -> int:
+class RenameEntry(TypedDict):
+    old: str
+    new: str
+    same_pdf: bool
+    files: list[str]
+
+
+class DossierApplyRenamesPayload(TypedDict):
+    """`draft` is the argument as given, which the quote re-check line names."""
+
+    applied: list[RenameEntry]
+    refused: dict[str, str]
+    draft: str
+
+
+NOT_YET_PRINTED = ("draft",)
+
+
+def build_dossier_apply_renames(draft: str) -> DossierApplyRenamesPayload:
+    """A refused rename is a verdict here, not a refusal: the rest were applied."""
     try:
-        applied, refused = apply_renames(Path(args.draft)), {}
+        applied, refused = apply_renames(Path(draft)), {}
     except RenamesRefused as exc:
         applied, refused = exc.applied, exc.refused
-    if args.json:
-        print(json.dumps({"applied": [asdict(a) for a in applied], "refused": refused}, indent=2))
-        return 1 if refused else 0
-    if not applied and not refused:
-        print("No recorded rename applies to this draft.")
-    for reason in refused.values():
-        print(f"[refused] {reason}; handle it as missing.", file=sys.stderr)
-    for item in applied:
-        print(f"renamed {item.old} -> {item.new} in {len(item.files)} file(s)")
-    if any(not item.same_pdf for item in applied):
-        print(
-            "re-check quotes, a renamed paper's PDF changed: "
-            f"chitragupta review quotation {args.draft}"
-        )
-    return 1 if refused else 0
+    entries = [
+        RenameEntry(old=item.old, new=item.new, same_pdf=item.same_pdf, files=list(item.files))
+        for item in applied
+    ]
+    return DossierApplyRenamesPayload(applied=entries, refused=refused, draft=draft)
+
+
+def dossier_apply_renames_verdict(payload: DossierApplyRenamesPayload) -> int:
+    return 1 if payload["refused"] else 0

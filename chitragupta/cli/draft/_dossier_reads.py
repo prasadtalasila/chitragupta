@@ -1,7 +1,6 @@
-"""The split `dossier` reads: each builds in the core, then prints here."""
+"""The split `dossier` reads: each builds in the core; `_dossier_run` prints it."""
 
 import argparse
-import json
 from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 
@@ -33,7 +32,8 @@ from chitragupta.core.draft.dossier._brief import build_dossier_brief
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
 from chitragupta.core.draft.dossier._outline import build_dossier_outline
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
-from chitragupta.core.draft.dossier._status import NOT_YET_PRINTED, build_dossier_status
+from chitragupta.core.draft.dossier._status import NOT_YET_PRINTED as STATUS_NOT_YET_PRINTED
+from chitragupta.core.draft.dossier._status import build_dossier_status
 from chitragupta.core.draft.dossier._versions import (
     VersionError,
     build_dossier_snapshot,
@@ -63,7 +63,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "check-evidence": render_check_evidence,
 }
 
-_LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
+LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "status": dossier_status_lines,
     "snapshot": snapshot_lines,
     "versions": versions_lines,
@@ -74,7 +74,7 @@ _LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "check-evidence": check_evidence_lines,
 }
 
-_ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
+ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "status": lambda a: build_dossier_status(a.draft, all_dossiers=a.all, as_json=a.json),
     "snapshot": lambda a: build_dossier_snapshot(a.draft, a.label),
     "versions": lambda a: build_dossier_versions(a.draft, as_json=a.json),
@@ -84,6 +84,8 @@ _ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "acronyms-suggest": lambda a: build_dossier_acronyms_suggest(a.draft, apply=a.apply),
     "check-evidence": lambda a: build_dossier_check_evidence(a.draft, score=a.score),
 }
+
+NOT_YET_PRINTED = {"status": STATUS_NOT_YET_PRINTED}
 
 # `[error]` on stderr is how the dossier dispatcher printed these two
 # before the split; each command's own refusals keep their stream.
@@ -99,29 +101,3 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "acronyms-suggest": {DossierError: _ERROR},
     "check-evidence": {NotFound: ("", "stdout"), DossierError: _ERROR},
 }
-
-
-# Each command catches only the refusals it raises itself.
-CATCH = {command: tuple(table) for command, table in REFUSALS.items()}
-
-
-def run_read(args: argparse.Namespace) -> int:
-    from chitragupta.cli._run import notices, print_refusal, printed
-    from chitragupta.core.verdicts import exit_code
-
-    command, as_json = args.command, getattr(args, "json", False)
-    with notices(as_json=as_json):
-        try:
-            payload = _ARGS[command](args)
-        except CATCH[command] as exc:
-            return print_refusal(exc, REFUSALS[command])
-    if as_json:
-        document = (
-            payload["versions"] if command == "versions" else printed(payload, NOT_YET_PRINTED)
-        )
-        print(json.dumps(document, indent=2))
-        # `dossier status --json` exits 0 whatever it found (docs/CLI.md):
-        # draft-reviser reads a missing dossier from the document, not the code.
-        return 0
-    _dossier_lines.write(_LINES[command](payload))
-    return exit_code(f"draft dossier {command}", payload)

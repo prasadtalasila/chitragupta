@@ -5,13 +5,12 @@ The read side lives in `_retrieval_queries.py` (#467) and is
 re-exported here so existing call sites keep working.
 """
 
-import argparse
-import sys
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.draft.dossier import (
     RETRIEVAL_MD,
     _REVISION_MARKER_MODE,
@@ -91,7 +90,7 @@ def mark_revision(draft: Path, label: str = "") -> Path:
         try:
             take(draft, trigger=MARK_REVISION, revision_label=label)
         except VersionError as error:
-            print(f"[warning] {error}; no snapshot taken", file=sys.stderr)
+            events.note(f"[warning] {error}; no snapshot taken")
     target = dossier_dir(draft)
     target.mkdir(parents=True, exist_ok=True)
     path = target / RETRIEVAL_MD
@@ -156,11 +155,11 @@ from chitragupta.core.draft.dossier._retrieval_queries import (  # noqa: F401,E4
 # pylint: enable=unused-import,wrong-import-position
 
 
-def _cmd_mark_revision(args: argparse.Namespace) -> int:
-    path = mark_revision(Path(args.draft), args.label)
-    print(
-        f"Marked a revision boundary in {draft_relpath(path)}"
-        + (f" ({args.label!r})" if args.label else "")
-        + "."
-    )
-    return 0
+class DossierMarkRevisionPayload(TypedDict):
+    path: str
+    label: str
+
+
+def build_dossier_mark_revision(draft: str, label: str = "") -> DossierMarkRevisionPayload:
+    path = mark_revision(Path(draft), label)
+    return DossierMarkRevisionPayload(path=draft_relpath(path), label=label)

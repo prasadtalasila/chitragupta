@@ -1,28 +1,17 @@
 import pytest
 
-from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import PAPER_MD, _outline
 from chitragupta.core.review import _units
 
 
 @pytest.fixture
-def paper(isolated_config):
-    draft = config.DRAFTS_DIR / "tool-paper" / "main.tex"
-    draft.parent.mkdir(parents=True)
-    draft.write_text("x\n", encoding="utf-8")
-    return draft
+def paper(paper_draft):
+    return paper_draft
 
 
 def _paper_md(draft):
     return (dossier.dossier_dir(draft) / PAPER_MD).read_text(encoding="utf-8")
-
-
-def test_research_paper_is_a_genre_init_records(paper):
-    assert "research-paper" in dossier.GENRES
-    assert dossier.main(["init", str(paper), "--genre", "research-paper"]) == 0
-    scope = (dossier.dossier_dir(paper) / "scope.md").read_text(encoding="utf-8")
-    assert "- genre: research-paper" in scope
 
 
 def test_init_writes_paper_md_for_a_research_paper(paper):

@@ -45,14 +45,6 @@ ALLOWLIST = {
     "core calls print": frozenset(
         {
             "chitragupta/core/doctor.py",
-            "chitragupta/core/draft/dossier/__init__.py",
-            "chitragupta/core/draft/dossier/_archive.py",
-            "chitragupta/core/draft/dossier/_create.py",
-            "chitragupta/core/draft/dossier/_draft_fingerprint.py",
-            "chitragupta/core/draft/dossier/_language.py",
-            "chitragupta/core/draft/dossier/_prune.py",
-            "chitragupta/core/draft/dossier/_renames.py",
-            "chitragupta/core/draft/dossier/_retrieval.py",
             "chitragupta/core/init.py",
             "chitragupta/core/install.py",
             "chitragupta/core/draft/render_output/__init__.py",
@@ -70,12 +62,6 @@ ALLOWLIST = {
     "core imports argparse": frozenset(
         {
             "chitragupta/core/doctor.py",
-            "chitragupta/core/draft/dossier/__init__.py",
-            "chitragupta/core/draft/dossier/_archive.py",
-            "chitragupta/core/draft/dossier/_create.py",
-            "chitragupta/core/draft/dossier/_draft_fingerprint.py",
-            "chitragupta/core/draft/dossier/_prune.py",
-            "chitragupta/core/draft/dossier/_retrieval.py",
             "chitragupta/core/init.py",
             "chitragupta/core/install.py",
         }
@@ -83,7 +69,6 @@ ALLOWLIST = {
     "core imports the cli layer": frozenset(
         {
             "chitragupta/core/doctor.py",
-            "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/init.py",
             "chitragupta/core/install.py",
             "chitragupta/core/draft/registry/__init__.py",
@@ -100,7 +85,6 @@ ALLOWLIST = {
     ),
     "tests/core imports cli": frozenset(
         {
-            "tests/core/draft/test_dossier_renames.py",
             "tests/core/draft/test_draft_diff_slow.py",
             "tests/core/draft/test_registry.py",
             "tests/core/draft/test_render_output_index_terms.py",

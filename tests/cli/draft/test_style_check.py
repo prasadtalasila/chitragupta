@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft import style
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check
 
 from tests.cli._purity import assert_renders_from_its_payload
@@ -123,3 +125,20 @@ class TestRenderText:
         payload = style_check.build_style([str(survey_draft)])
         expected = json.dumps(payload, indent=2) + "\n" if flags else style.render_text(payload)
         assert printed == expected
+
+
+@pytest.fixture
+def draft(survey_draft):
+    return survey_draft
+
+
+class TestSetLanguageRoundTrip:
+    def test_the_cli_reports_what_it_wrote(self, draft, capsys):
+        dossier.init(draft, "survey")
+        assert dossier_cli.main(["set-language", str(draft), "en-GB"]) == 0
+        assert "en-GB" in capsys.readouterr().out
+
+    def test_the_cli_exits_one_on_a_bad_tag_without_a_traceback(self, draft, capsys):
+        dossier.init(draft, "survey")
+        assert dossier_cli.main(["set-language", str(draft), "nonsense!"]) == 1
+        assert "BCP-47" in capsys.readouterr().err

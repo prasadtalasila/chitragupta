@@ -14,8 +14,12 @@ def test_the_table_holds_a_row_for_each_split_command_with_a_verdict():
         "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
         "corpus sync": "chitragupta.core.corpus.sync:sync_verdict",
         "corpus topics": "chitragupta.core.corpus.seed_topics:topics_verdict",
+        "draft dossier apply-renames": (
+            "chitragupta.core.draft.dossier._renames:dossier_apply_renames_verdict"
+        ),
         "draft dossier brief": "chitragupta.core.draft.dossier._brief:dossier_brief_verdict",
         "draft dossier outline": "chitragupta.core.draft.dossier._outline:dossier_outline_verdict",
+        "draft dossier prune": "chitragupta.core.draft.dossier._prune:dossier_prune_verdict",
         "draft dossier status": "chitragupta.core.draft.dossier._status:dossier_status_verdict",
         "draft gate": "chitragupta.core.draft.citation_gate:gate_verdict",
         "enrich": "chitragupta.core.corpus.enrich.run:enrich_verdict",

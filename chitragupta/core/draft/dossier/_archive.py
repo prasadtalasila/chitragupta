@@ -2,16 +2,16 @@
 optionally their renders) into one tar.gz, and unpacking one back.
 """
 
-import argparse
-import sys
 import tarfile
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
+from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
+from chitragupta.core.refusals import NotFound
 
 # The only top-level directories `restore` unpacks: a whitelist, so a
 # hostile tarball cannot write elsewhere. Every root `bundle_members`
@@ -188,47 +188,44 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
     return plan
 
 
-def _cmd_export(args: argparse.Namespace) -> int:
-    if args.out:
-        out = Path(args.out)
-    else:
-        label = "-".join(name.replace("/", "-") for name in args.names) or "all"
-        out = Path(f"drafts-{label}-{date.today().isoformat()}.tar.gz")
+class DossierExportPayload(TypedDict):
+    archive: str
+    count: int
+    size: int
+
+
+def _default_out(names: list[str]) -> Path:
+    label = "-".join(name.replace("/", "-") for name in names) or "all"
+    return Path(f"drafts-{label}-{date.today().isoformat()}.tar.gz")
+
+
+def build_dossier_export(
+    names: list[str], *, out: "str | None" = None, with_rendered: bool = False
+) -> DossierExportPayload:
+    written, count = export(names, Path(out) if out else _default_out(names), with_rendered)
+    return DossierExportPayload(archive=str(written), count=count, size=written.stat().st_size)
+
+
+class DossierRestorePayload(TypedDict):
+    archive: str
+    content_dir: str
+    performed: bool
+    new: list[str]
+    overwrite: list[str]
+
+
+def build_dossier_restore(archive: str, *, force: bool = False) -> DossierRestorePayload:
+    path = Path(archive)
+    if not path.is_file():
+        raise NotFound(f"No such archive: {path}")
     try:
-        written, count = export(args.names, out, args.with_rendered)
-    except DossierError as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
-    size = written.stat().st_size
-    print(f"  {written}  ({count} file(s), {size / 1024:.1f} KiB)")
-    print("\n  Restore with:")
-    print(f"    python -m chitragupta.draft dossier restore {written} --force")
-    return 0
-
-
-def _cmd_restore(args: argparse.Namespace) -> int:
-    archive = Path(args.archive)
-    if not archive.is_file():
-        print(f"No such archive: {archive}", file=sys.stderr)
-        return 1
-    try:
-        plan = restore(archive, args.force)
-    except (DossierError, tarfile.TarError) as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
-
-    verb = "Restored" if plan.performed else "Would restore"
-    print(f"{verb} into {draft_relpath(config.CONTENT_DIR)}:")
-    print(f"  {len(plan.new)} new file(s)")
-    print(
-        f"  {len(plan.overwrite)} existing file(s) "
-        f"{'overwritten' if plan.performed else 'would be OVERWRITTEN'}"
+        plan = restore(path, force)
+    except tarfile.TarError as exc:
+        raise DossierError(str(exc)) from exc
+    return DossierRestorePayload(
+        archive=str(path),
+        content_dir=draft_relpath(config.CONTENT_DIR),
+        performed=plan.performed,
+        new=[draft_relpath(target) for target in plan.new],
+        overwrite=[draft_relpath(target) for target in plan.overwrite],
     )
-    for path in plan.overwrite[:10]:
-        print(f"    {draft_relpath(path)}")
-    if len(plan.overwrite) > 10:
-        print(f"    ... and {len(plan.overwrite) - 10} more")
-    if not plan.performed:
-        print("\n  Dry run. Re-run with --force to write:")
-        print(f"    python -m chitragupta.draft dossier restore {archive} --force")
-    return 0

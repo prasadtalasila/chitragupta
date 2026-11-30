@@ -18,16 +18,17 @@ fire on nearly every legacy or hand-edited dossier, and nobody reads a
 permanent wall of findings.
 """
 
-import argparse
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_symbols
+from chitragupta.core.refusals import NotFound
 
 # The draft-digest line in scope.md, read like the corpus line: any other
 # shape (or absence) means "no baseline", never an error.
@@ -189,19 +190,22 @@ def status_lines(report: Staleness) -> "list[str]":
     return lines
 
 
-def _cmd_stamp(args: argparse.Namespace) -> int:
-    draft = Path(args.draft)
-    if not draft.is_file():
-        print(f"No such draft: {args.draft}")
-        return 1
+class DossierStampPayload(TypedDict):
+    draft: str
+    digest: "str | None"
+
+
+def build_dossier_stamp(draft: str) -> DossierStampPayload:
+    path = Path(draft)
+    if not path.is_file():
+        raise NotFound(f"No such draft: {draft}")
     try:
-        stamp(draft)
-    except FileNotFoundError:
-        print(
-            f"No dossier at {draft_relpath(dossier_dir(draft))}. Create one with "
-            f"`python -m chitragupta.draft dossier init {args.draft} --genre <genre>`."
-        )
-        return 1
-    digest = recorded_draft_digest(dossier_dir(draft))
-    print(f"{draft_relpath(draft)}: stamped at digest `{digest}`")
-    return 0
+        stamp(path)
+    except FileNotFoundError as exc:
+        raise NotFound(
+            f"No dossier at {draft_relpath(dossier_dir(path))}. Create one with "
+            f"`python -m chitragupta.draft dossier init {draft} --genre <genre>`."
+        ) from exc
+    return DossierStampPayload(
+        draft=draft_relpath(path), digest=recorded_draft_digest(dossier_dir(path))
+    )

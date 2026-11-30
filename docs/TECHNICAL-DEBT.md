@@ -231,9 +231,9 @@ deletes its entry, in the PR that pays it.
 
 - **R27.** **273 distinct `_`-prefixed names are imported across module
   boundaries.** The leaders are `core/draft/render_output/__init__.py` (50),
-  `core/overlap_index.py` (26), `core/review/verbatim_check/__init__.py` (19)
-  and `cli/draft/dossier.py` (14). A leading underscore no longer tells a
-  reader what is safe to change. *Refactor:* promote the cross-module
+  `core/overlap_index.py` (26) and `core/review/verbatim_check/__init__.py`
+  (19). A leading underscore no longer tells a reader what is safe to
+  change. *Refactor:* promote the cross-module
   ones, or re-export them through each package's `__init__`.
 - **R28.** **`chitragupta.cli.review._emit` is imported by 12
   modules**: it is the review layer's printing API under a private name.

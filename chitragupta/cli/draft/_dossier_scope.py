@@ -1,0 +1,50 @@
+"""`dossier init`, `mark-revision`, `stamp` and `set-language`'s text."""
+
+from collections.abc import Iterator
+
+from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.core.draft.dossier._create import DossierInitPayload
+from chitragupta.core.draft.dossier._draft_fingerprint import DossierStampPayload
+from chitragupta.core.draft.dossier._language import DossierSetLanguagePayload
+from chitragupta.core.draft.dossier._retrieval import DossierMarkRevisionPayload
+
+
+def init_lines(payload: DossierInitPayload) -> Iterator[Line]:
+    if not payload["created"]:
+        yield out(f"Dossier already complete: {payload['dossier']}\n")
+        return
+    yield out(f"Dossier: {payload['dossier']}\n")
+    for name in payload["created"]:
+        yield out(f"  created {name}\n")
+    if not payload["fingerprinted"]:
+        yield out(f"\n  No ledger at {payload['ledger']}, so no corpus fingerprint was\n")
+        yield out("  recorded. Drift checks will be unavailable for this dossier.\n")
+
+
+def render_init(payload: DossierInitPayload) -> str:
+    return stdout_of(init_lines(payload))
+
+
+def mark_revision_lines(payload: DossierMarkRevisionPayload) -> Iterator[Line]:
+    label = f" ({payload['label']!r})" if payload["label"] else ""
+    yield out(f"Marked a revision boundary in {payload['path']}{label}.\n")
+
+
+def render_mark_revision(payload: DossierMarkRevisionPayload) -> str:
+    return stdout_of(mark_revision_lines(payload))
+
+
+def stamp_lines(payload: DossierStampPayload) -> Iterator[Line]:
+    yield out(f"{payload['draft']}: stamped at digest `{payload['digest']}`\n")
+
+
+def render_stamp(payload: DossierStampPayload) -> str:
+    return stdout_of(stamp_lines(payload))
+
+
+def set_language_lines(payload: DossierSetLanguagePayload) -> Iterator[Line]:
+    yield out(f"  language: {payload['language']}  ->  {payload['scope']}\n")
+
+
+def render_set_language(payload: DossierSetLanguagePayload) -> str:
+    return stdout_of(set_language_lines(payload))

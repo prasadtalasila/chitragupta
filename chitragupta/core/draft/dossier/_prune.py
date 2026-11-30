@@ -10,8 +10,8 @@ writer. `rejected.md` can never be touched: `recorded_but_uncited`
 does not read it, an invariant by construction.
 """
 
-import argparse
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft.dossier import EVIDENCE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import (
@@ -20,6 +20,10 @@ from chitragupta.core.draft.dossier._citekeys import (
     evidence_block_spans,
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
+from chitragupta.core.refusals import NotFound
+
+REMOVED = "removed"
+WOULD_REMOVE = "would remove"
 
 
 def _verdict(
@@ -70,7 +74,7 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
     doomed: list[tuple[int, int]] = []
     for key in sorted(wanted):
         prunable, message = _verdict(key, orphaned, recorded, duplicates)
-        report[key] = ("removed" if apply else "would remove") if prunable else message
+        report[key] = (REMOVED if apply else WOULD_REMOVE) if prunable else message
         if prunable:
             doomed.append(spans[key])
 
@@ -88,20 +92,26 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
     return report
 
 
-def _cmd_prune(args: argparse.Namespace) -> int:
-    draft = Path(args.draft)
-    if not draft.is_file():
-        print(f"No such draft: {args.draft}")
-        return 1
-    report = prune_evidence(draft, set(args.citekey) if args.citekey else None, args.apply)
-    if not report:
-        print(f"{draft_relpath(draft)}: nothing recorded-but-uncited to prune.")
-        return 0
-    for key, message in report.items():
-        print(f"  `{key}`: {message}")
-    if not args.apply:
-        print("Dry run -- pass --apply to write.")
-    # Exit 1 only when a *named* citekey was refused; a bare run with
-    # nothing to do is clean.
-    refused = [key for key, message in report.items() if message not in ("removed", "would remove")]
+class DossierPrunePayload(TypedDict):
+    draft: str
+    apply: bool
+    results: dict[str, str]
+
+
+def build_dossier_prune(
+    draft: str, citekeys: "list[str] | None" = None, *, apply: bool = False
+) -> DossierPrunePayload:
+    path = Path(draft)
+    if not path.is_file():
+        raise NotFound(f"No such draft: {draft}")
+    results = prune_evidence(path, set(citekeys) if citekeys else None, apply)
+    return DossierPrunePayload(draft=draft_relpath(path), apply=apply, results=results)
+
+
+def dossier_prune_verdict(payload: DossierPrunePayload) -> int:
+    """1 only when a *named* citekey was refused; a bare run with nothing
+    to do is clean."""
+    refused = [
+        key for key, outcome in payload["results"].items() if outcome not in (REMOVED, WOULD_REMOVE)
+    ]
     return 1 if refused else 0

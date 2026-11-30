@@ -3,11 +3,11 @@
 """
 
 import re
-import sys
 from pathlib import Path
+from typing import TypedDict
 
-from chitragupta.core import config
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
+from chitragupta.core.refusals import NotFound, Refusal
 
 # A BCP-47 tag's shape, not the checker's list: a true declaration must
 # be recordable before any style rule exists for it.
@@ -47,11 +47,17 @@ def set_language(draft: Path, tag: str) -> Path:
     return scope
 
 
-def _cmd_set_language(args) -> int:
+class DossierSetLanguagePayload(TypedDict):
+    language: str
+    scope: str
+
+
+def build_dossier_set_language(draft: str, language: str) -> DossierSetLanguagePayload:
+    """A bad tag, or a `scope.md` that is not UTF-8, is a `ValueError`."""
     try:
-        scope = set_language(Path(args.draft), args.language)
-    except (ValueError, FileNotFoundError, config.OutsideContentDir) as exc:
-        print(f"  {exc}", file=sys.stderr)
-        return 1
-    print(f"  language: {args.language}  ->  {scope}")
-    return 0
+        scope = set_language(Path(draft), language)
+    except ValueError as exc:
+        raise Refusal(str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise NotFound(str(exc)) from exc
+    return DossierSetLanguagePayload(language=language, scope=str(scope))

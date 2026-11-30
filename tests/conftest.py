@@ -384,6 +384,14 @@ def survey_draft(isolated_config):
 
 
 @pytest.fixture
+def paper_draft(isolated_config):
+    draft = config.DRAFTS_DIR / "tool-paper" / "main.tex"
+    draft.parent.mkdir(parents=True)
+    draft.write_text("x\n", encoding="utf-8")
+    return draft
+
+
+@pytest.fixture
 def figured_paper(ledger_con):
     ledger.upsert_reference(ledger_con, make_reference(citekey="a2024", title="A Paper"))
     config.DOCLING_DIR.mkdir(parents=True, exist_ok=True)
@@ -1121,6 +1129,75 @@ def fill_dossier(draft, evidence="", sections_rows=""):
         (target / "sections.md").write_text(
             dossier._SECTIONS_TEMPLATE + sections_rows, encoding="utf-8"
         )
+    return target
+
+
+@pytest.fixture
+def renames_draft(isolated_config):
+    from chitragupta.core.draft import dossier
+
+    path = config.DRAFTS_DIR / "dt" / "survey.md"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        "# A survey\n\n## 1. First\n\nAs [@old_2023] shows, not [@old_2023b].\n",
+        encoding="utf-8",
+    )
+    dossier.init(path, "survey")
+    target = dossier.dossier_dir(path)
+    (target / "evidence.md").write_text(
+        "# Kept evidence\n\n## `old_2023`\n\nWhy.\n", encoding="utf-8"
+    )
+    (target / "sections.md").write_text(
+        "# Sections and their citekeys\n\n| section | citekeys |\n|---|---|\n"
+        "| 1. First | `old_2023` |\n",
+        encoding="utf-8",
+    )
+    (target / "rejected.md").write_text(
+        "# Rejected candidates\n\n| citekey | query that surfaced it | why rejected |\n"
+        "|---|---|---|\n| `dropped_2020` | digital twin | off topic |\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def seed_renames(parsed, renames, stale=()):
+    config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
+    con = ledger.connect()
+    try:
+        for key in parsed:
+            text = config.PARSED_DIR / f"{key}.txt"
+            text.write_text("digital twin text", encoding="utf-8")
+            con.execute(
+                "INSERT INTO items (citekey, title, status, parsed_path, last_synced) "
+                "VALUES (?, ?, 'parsed', ?, 'x')",
+                (key, key, str(text)),
+            )
+        con.executemany(
+            "INSERT INTO renames VALUES (?, ?, 'pdf_hash', ?, '2026-11-22')",
+            [(old, new, int(same)) for old, new, same in renames],
+        )
+        con.executemany("INSERT INTO stale_citekeys VALUES (?)", [(key,) for key in stale])
+        con.commit()
+    finally:
+        con.close()
+
+
+PRUNE_EVIDENCE = (
+    "# Evidence\n\n"
+    "## `kept_2024`\n\n"
+    "- relevance: still cited\n\n"
+    "## `cut_2023`\n\n"
+    "- relevance: the sentence citing this was deleted\n"
+)
+
+
+def prune_fixture(draft):
+    from chitragupta.core.draft import dossier
+
+    dossier.init(draft, "survey")
+    target = dossier.dossier_dir(draft)
+    (target / "evidence.md").write_text(PRUNE_EVIDENCE, encoding="utf-8")
+    draft.write_text("# A survey\n\n## 1. First\n\nStanding [@kept_2024].\n", encoding="utf-8")
     return target
 
 
