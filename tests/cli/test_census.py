@@ -60,7 +60,6 @@ NOT_YET_SPLIT = frozenset(
         "draft tldr show",
         "draft figures",
         "draft diff",
-        "review agenda",
         "enrich",
         "init",
         "doctor",

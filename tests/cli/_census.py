@@ -7,7 +7,7 @@ import typing
 from chitragupta.cli import corpus, draft
 from chitragupta.cli import main as front
 from chitragupta.cli.command_help import HELP
-from chitragupta.core.review._registry import AIDS
+from chitragupta.cli.review._registry import AIDS
 
 DROPPED_LAYERS = ("corpus", "draft", "review")
 

@@ -1,14 +1,13 @@
 """Which module implements each review aid: the one name->module map (#850).
 
 `review.AIDS` owns the names and suffixes and stays import-light for
-`dossier`; this maps each aid to its module and `--help` line. Kept out of
-`chitragupta/cli/review/` so `agenda/_refresh.py` can import it at call
-time without a cycle.
+`dossier`; this maps each aid to its `cli/` module and `--help` line.
 """
 
 from chitragupta.core import review
 from chitragupta.cli.command_help import verbs
 from chitragupta.cli.review import (
+    agenda,
     coverage,
     digest,
     figure,
@@ -20,7 +19,6 @@ from chitragupta.cli.review import (
     union,
     verbatim,
 )
-from chitragupta.core.review import agenda
 
 # Keyed by review.AIDS, so no aid appears without its report suffix. Help
 # strings live in chitragupta/cli/command_help.py, so `chitragupta --help`

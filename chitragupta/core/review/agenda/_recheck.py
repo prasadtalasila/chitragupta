@@ -126,38 +126,17 @@ def recheck_payload(
     return payload
 
 
-def format_recheck(
-    baseline_path: str | Path,
-    groups: tuple[list[dict], list[dict], list[dict], list[dict]],
-    counts: tuple[int, int],
-    refresh_failed: "list[str] | tuple[str, ...]" = (),
-    refresh_errors: "dict[str, str] | None" = None,
-) -> str:
-    """The plain-text form, for stdout, listing items by `id`, `class` and
-    `summary`."""
-    # Every group prints, empty or not: an absent group reads as nonexistent.
-    before, after = counts
-    lines = [f"baseline: {baseline_path}", ""]
-    labels = ("resolved", "persisting", "new", "accepted")
-    for label, items in zip(labels, groups, strict=True):
-        lines.append(f"  {label} ({len(items)}):")
-        if not items:
-            lines.append("      -")
-        for item in items:
-            lines.append(f"      `{item['id']}` [{item['class']}]: {item['summary']}")
-        lines.append("")
-    appeared = groups[2]  # (resolved, persisting, new, accepted)
-    lines.append(
-        f"objective items (unattended): {before} -> {after} ({after - before:+d}), "
-        f"{_unattended(appeared)} new"
+def recheck(draft: str | Path, baseline_path: str | Path, report: dict, baseline: dict) -> dict:
+    """`report` (this run's filed agenda) against `baseline`, as
+    `recheck_payload`'s comparison."""
+    # Suppressed ids come off the report just filed: without them an
+    # accepted item would read as resolved. A failed refresh unverifies that
+    # aid's items on either side (#837); only this run's failures are named.
+    suppressed_ids = {row["id"] for row in report["accepted"] if row["suppressed"]}
+    failed, errors = not_refreshed(report), refresh_errors(report)
+    unverified = {*failed, *not_refreshed(baseline)}
+    resolved, persisting, appeared, accepted, before, after = compare(
+        report["items"], baseline["items"], suppressed_ids, unverified
     )
-    if refresh_failed:
-        errors = refresh_errors or {}
-        names = [
-            f"{aid} (raised: {errors[aid]})" if aid in errors else aid for aid in refresh_failed
-        ]
-        lines.append(
-            f"not refreshed: {', '.join(names)} -- their items are "
-            "an earlier run's, and are left out of every group and count above"
-        )
-    return "\n".join(lines)
+    groups, counts = (resolved, persisting, appeared, accepted), (before, after)
+    return recheck_payload(draft, baseline_path, groups, counts, failed, errors)

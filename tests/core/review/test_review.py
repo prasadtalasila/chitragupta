@@ -1,5 +1,5 @@
+import json
 import subprocess
-from pathlib import Path
 
 import pytest
 
@@ -333,32 +333,24 @@ class TestWriteJson:
             review.write_json(config.DRAFTS_DIR / "survey.md", "bogus", {})
 
 
-class TestPrintWritten:
-    def test_lists_the_json_sibling_too(self, isolated_config, capsys):
-        review.print_written({"md": Path("a.md"), "json": Path("a.json")})
-
-        out = capsys.readouterr().out
-        assert "a.md" in out
-        assert "a.json" in out
-
-    def test_defaults_to_stdout(self, isolated_config, capsys):
-        review.print_written({"md": Path("a.md")})
-
-        captured = capsys.readouterr()
-        assert "a.md" in captured.out
-        assert captured.err == ""
-
-    def test_a_caller_whose_stdout_is_a_payload_can_route_it_to_stderr(
-        self, isolated_config, capsys
+class TestFileReport:
+    def test_a_report_the_render_gate_refuses_still_files_its_json(
+        self, isolated_config, ledger_con
     ):
-        import sys
+        ledger.upsert_reference(ledger_con, make_reference(citekey="smith2024"))
+        ledger_con.commit()
+        draft = config.DRAFTS_DIR / "t" / "survey.md"
 
-        review.print_written({"md": Path("a.md"), "json": Path("a.json")}, stream=sys.stderr)
+        review.file_report(
+            draft,
+            "verbatim",
+            {"aid": "verbatim", "run": "this one"},
+            "> quoted [@not_a_real_citekey_2026]\n",
+            ["md", "tex"],
+        )
 
-        captured = capsys.readouterr()
-        assert captured.out == ""
-        assert "a.md" in captured.err
-        assert "a.json" in captured.err
+        filed = json.loads(review.report_path(draft, "verbatim").with_suffix(".json").read_text())
+        assert filed["run"] == "this one"
 
 
 class TestVersion:

@@ -20,11 +20,10 @@ file found on disk months later is the case the docs cannot reach.
 
 import json
 import shlex
-import sys
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Literal, TextIO, TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import _private_use
 from chitragupta.core import config
@@ -221,16 +220,6 @@ def show_then_file(
     if not filing:
         return {}
     return file_report(draft, aid, report, markdown(), formats)
-
-
-def print_written(written: dict[str, Path], stream: TextIO | None = None) -> None:
-    """The one-line-per-format summary all three commands print, `json`
-    included. `stream` lets a caller whose stdout is a payload
-    (`verbatim scan --json --write`) send this note to stderr.
-    """
-    for fmt in ("md", "tex", "pdf", "json"):
-        if fmt in written:
-            print(f"  {fmt:4s} {written[fmt]}", file=stream or sys.stdout)
 
 
 def recheck_command(aid: str, draft: str | Path, baseline: str | Path) -> str:

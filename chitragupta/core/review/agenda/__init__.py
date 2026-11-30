@@ -20,17 +20,15 @@ a finding resolved that is not, silently. Coverage's `--query` comes from
 the draft's own `retrieval.md` rows, skipping mode `revision`.
 """
 
-import argparse
-import json
 import shlex
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import events, review
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core import review
-from chitragupta.core.review import _emit
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.agenda import (
     _accept,
     _dedup,
@@ -42,7 +40,6 @@ from chitragupta.core.review.agenda import (
     _sources,
     _stale,
 )
-from chitragupta.cli.help_format import ClickParser
 
 # A backstop against a miscounting bug in the agenda-reviser loop, not a
 # cost control (plans/f-auto-improvement-adoption.md, Decision 2); naming
@@ -76,7 +73,7 @@ class Agenda:
         return sum(1 for item in self.items if item.unattended and item.cls not in skipped)
 
 
-def build_agenda(
+def collect_agenda(
     draft: Path,
     refreshed: "dict[str, bool | None] | None" = None,
     errors: "dict[str, str] | None" = None,
@@ -108,132 +105,97 @@ def _command(draft_path: Path, as_json: bool) -> str:
     return shlex.join(parts)
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
-    if parser is None:
-        parser = ClickParser(
-            description="One ranked, deduplicated worklist merged across every other aid.",
-        )
-    parser.add_argument("draft", help="Markdown draft to check")
-    _emit.add_formats(parser)
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the worklist as JSON instead of just the "
-        "written-files summary. The .json sibling is filed beside the "
-        "Markdown report either way.",
-    )
-    parser.add_argument(
-        "--accept",
-        action="append",
-        metavar="ID",
-        help="Record this agenda item id as considered and accepted, so "
-        "it stays off the worklist while the finding's identity is "
-        "unchanged. Repeatable. Only claim-support, uncited-claim and "
-        "unsupported-claim may be accepted; an edit to the accepted span "
-        "brings the item back, the id being a hash of that span.",
-    )
-    parser.add_argument(
-        "--baseline",
-        help="Re-run the eight aids and compare the result against a "
-        "previously written agenda .json, reporting resolved/persisting/"
-        "new items and the objective count before and after. This is the "
-        "only mode that runs another aid -- the bare command never does "
-        "-- and it costs seconds rather than milliseconds.",
-    )
-    return parser
+class AgendaReport(review.Envelope):
+    sources: dict
+    pass_bound: int
+    objective_class_count: int
+    items: list[dict]
+    stale_spans: list[dict]
+    accepted: list[dict]
 
 
-def main(argv: list[str] | None = None) -> int:
-    return run(build_parser().parse_args(argv))
+class AgendaPayload(AgendaReport):
+    written: dict[str, str]
+    accepted_now: list[str]
 
 
-def _file_report(draft_path: Path, args, refreshed=None, errors=None) -> tuple[dict, dict]:
-    """Build the agenda for `draft_path` and file its `.md` (plus any
-    renders) and `.json`, returning `(payload, written)`. Identical in both
-    modes; it is what the next run reads as a baseline.
-    """
-    agenda = build_agenda(draft_path, refreshed, errors)
-    command = _command(draft_path, args.json)
+class AgendaRecheckReport(review.Envelope):
+    baseline: str
+    objective_before: int
+    objective_after: int
+    objective_delta: int
+    objective_new: int
+    resolved: list[dict]
+    persisting: list[dict]
+    new: list[dict]
+    accepted: list[dict]
+    not_refreshed: list[str]
+    refresh_errors: dict[str, str]
+
+
+class AgendaRecheckPayload(AgendaRecheckReport):
+    written: dict[str, str]
+
+
+def _accept_ids(draft: Path, ids: Sequence[str]) -> list[str]:
+    """Applied before any refresh: the ids were read off the pre-refresh
+    report, and filing after makes the report agree with it."""
+    messages = _accept.apply(draft, collect_agenda(draft), ids) if ids else []
+    for message in messages:
+        events.emit(events.Notice(kind="notice", channel="report", text=message))
+    return messages
+
+
+def _file(
+    draft: Path, formats: Sequence[str], record_json: bool, refreshed=None, errors=None
+) -> tuple[AgendaReport, dict[str, str]]:
+    """The agenda, filed as `.md` (plus renders) and `.json` in both modes:
+    it is what the next run reads as a baseline, so it records the bare
+    command even under `--baseline`."""
+    agenda = collect_agenda(draft, refreshed, errors)
+    command = _command(draft, record_json)
+    report = _render.agenda_payload(agenda, command)
     body = _render.render_markdown(agenda, command)
-    written = review.write(draft_path, "agenda", body, _emit.formats(args))
-    payload = _render.agenda_payload(agenda, command)
-    written["json"] = review.write_json(draft_path, "agenda", payload)
-    return payload, written
+    return report, review.file_report(draft, "agenda", report, body, formats)
 
 
-def _print_recheck(draft_path: Path, args, payload: dict, baseline: dict, written: dict) -> None:
-    """`--baseline`'s stdout, in place of the plain worklist; under
-    `--json` the payload alone is on stdout.
-    """
-    # Suppressed ids come off the report just filed: without them an
-    # accepted item would read as resolved. A failed refresh unverifies that
-    # aid's items on either side (#837); only this run's failures print.
-    suppressed_ids = {row["id"] for row in payload["accepted"] if row["suppressed"]}
-    failed, errors = _recheck.not_refreshed(payload), _recheck.refresh_errors(payload)
-    unverified = {*failed, *_recheck.not_refreshed(baseline)}
-    resolved, persisting, appeared, accepted, before, after = _recheck.compare(
-        payload["items"], baseline["items"], suppressed_ids, unverified
-    )
-    groups, counts = (resolved, persisting, appeared, accepted), (before, after)
-    if args.json:
-        recheck = _recheck.recheck_payload(
-            draft_path, args.baseline, groups, counts, failed, errors
-        )
-        print(json.dumps(recheck, indent=2))
-        review.print_written(written, stream=sys.stderr)
-    else:
-        print(_recheck.format_recheck(args.baseline, groups, counts, failed, errors))
-        review.print_written(written)
+# Filed whatever the output mode (R9 needs a baseline artefact); no write
+# lock, and no aid is run.
+def build_agenda(
+    draft: Path,
+    *,
+    accept: Sequence[str] = (),
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+) -> AgendaPayload:
+    draft_path = review.reviewable(draft)
+    accepted_now = _accept_ids(draft_path, accept)
+    report, written = _file(draft_path, formats, record_json)
+    review.show(report)
+    return AgendaPayload(**report, written=written, accepted_now=accepted_now)
 
 
-def run(args: argparse.Namespace) -> int:
-    """Dispatch already-parsed arguments.
-
-    The `.md`+`.json` are filed unconditionally (no `--write`): R9 needs a
-    baseline artefact. `--json` only decides stdout. Under `--baseline`,
-    three orderings are load-bearing:
-
-    - The baseline loads first: a bad one is a usage error not worth ~21 s
-      of aid runs, and it is usually `<stem>.agenda.json`, the very file
-      this run overwrites.
-    - The ledger is checked next, before any refresh or filing (#893).
-    - The filed report records the bare command, since it is the next
-      run's baseline; the `--baseline` spelling goes in the stdout payload.
-
-    A bad baseline or a refused `--accept` prints to stderr and returns 2.
-    """
-    # `--accept` applies before any refresh: the ids were read off the
-    # pre-refresh report, and filing after makes the report agree with it.
+# The order is load-bearing: the baseline loads first, since a bad one is a
+# usage error not worth ~21 s of aid runs and is usually the very file this
+# run overwrites; then the ledger (#893), before any acceptance, refresh or
+# filing.
+def build_agenda_recheck(
+    draft: Path,
+    baseline: str | Path,
+    *,
+    accept: Sequence[str] = (),
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+) -> AgendaRecheckPayload:
+    draft_path = review.reviewable(draft)
     try:
-        draft_path = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-
-    baseline = None
-    if args.baseline:
-        try:
-            baseline = _recheck.load_baseline(args.baseline)
-        except ValueError as exc:
-            print(exc, file=sys.stderr)
-            return 2
-        # A bad baseline keeps exit 2 even with no ledger. The bare mode
-        # runs no aid, so a missing corpus is only a header note.
-        refusal = _refresh.ledger_refusal()
-        if refusal is not None:
-            return refusal
-
-    if args.accept:
-        refusal = _accept.apply(draft_path, build_agenda(draft_path), args)
-        if refusal is not None:
-            return refusal
-
-    refreshed, errors = _refresh.refresh_aids(draft_path) if baseline is not None else (None, None)
-    payload, written = _file_report(draft_path, args, refreshed, errors)
-
-    if baseline is not None:
-        _print_recheck(draft_path, args, payload, baseline, written)
-    else:
-        _emit.announce(payload, written, as_json=args.json)
-    return 0
+        basis = _recheck.load_baseline(baseline)
+    except ValueError as exc:
+        raise UsageRefused(str(exc)) from exc
+    ledger.read_connection().close()
+    _accept_ids(draft_path, accept)
+    refreshed, errors = _refresh.refresh_aids(draft_path)
+    report, written = _file(draft_path, formats, record_json, refreshed, errors)
+    recheck = _recheck.recheck(draft_path, baseline, report, basis)
+    review.show(recheck)
+    return AgendaRecheckPayload(**recheck, written=written)

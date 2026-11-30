@@ -17,7 +17,7 @@ class TestDispatch:
 
     def test_the_review_line_counts_the_aids_the_registry_holds(self):
         from chitragupta.cli import review as review_main
-        from chitragupta.core.review._registry import AIDS
+        from chitragupta.cli.review._registry import AIDS
 
         words = "zero one two three four five six seven eight nine ten eleven twelve thirteen"
         count = words.split()[len(AIDS)]
@@ -155,7 +155,7 @@ class TestTheHelpTree:
 
         from chitragupta.cli import command_help
         from chitragupta.cli.figure import build_parser
-        from chitragupta.core.review._registry import AIDS
+        from chitragupta.cli.review._registry import AIDS
 
         assert {aid: text for aid, (_, text) in AIDS.items()} == command_help.verbs("review")
         subparsers = next(
