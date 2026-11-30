@@ -166,8 +166,9 @@ terminal on the stream it used before.
 One entry point, `python -m chitragupta.corpus`, with four verbs: `sync`
 does the work, and `ledger`, `topics` and `discover` read what it recorded.
 The layer's code lives in `chitragupta/core/corpus/`;
-`chitragupta/cli/corpus/__init__.py` dispatches the verbs and
-`chitragupta/cli/corpus/sync.py` keeps the run itself.
+`chitragupta/cli/corpus/__init__.py` dispatches the verbs,
+`chitragupta/core/corpus/sync.py` holds the run itself and
+`chitragupta/cli/corpus/sync.py` prints it.
 
 `sync` reads `papers/bibliography.bib`, updates one ledger row per
 citekey, resolves each PDF from the entry's `file` field, and extracts

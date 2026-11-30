@@ -237,7 +237,7 @@ def _parse_with_pool(
     place.
     """
     threads = pdf_text.docling_threads(workers)
-    # Biggest-file-first (LPT, as chitragupta/cli/corpus/sync.py): a 675-page document
+    # Biggest-file-first (LPT, as chitragupta/core/corpus/sync.py): a 675-page document
     # picked up last would define the wall clock alone.
     jobs = [(d, threads) for d in sorted(pending, key=lambda d: -_pdf_size(d.pdf_path))]
     _adopt_cached(docs, pending, cache, status)
