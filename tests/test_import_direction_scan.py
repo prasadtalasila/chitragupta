@@ -1,5 +1,8 @@
 import ast
+import importlib
+import importlib.util
 import json
+import symtable
 import sys
 
 import pytest
@@ -24,8 +27,6 @@ SHIMS = frozenset(
     }
 )
 
-SHIM_TARGETS = {}
-
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
     "cli": ("webapp",),
@@ -36,19 +37,10 @@ TEST_LAYERS = {
 SCAN_ROOTS = ("chitragupta", *(f"tests/{layer}" for layer in TEST_LAYERS))
 
 CHILD_STDERR = "chitragupta/core/_child_stderr.py"
+LOGGING_SETUP = "chitragupta/core/corpus/logging_setup.py"
+PARSER_STREAMS = "chitragupta/core/corpus/pdf_text/_annotate.py"
 
-ALLOWLIST = {
-    "core calls print": frozenset(),
-    "core imports argparse": frozenset(),
-    "core imports the cli layer": frozenset(),
-    "core writes to a standard stream": frozenset(
-        {
-            "chitragupta/core/corpus/logging_setup.py",
-            "chitragupta/core/corpus/pdf_text/_annotate.py",
-        }
-    ),
-    "tests/core imports cli": frozenset(),
-}
+STREAM_EXEMPT = frozenset({CHILD_STDERR, LOGGING_SETUP, PARSER_STREAMS})
 
 
 def module_name(path):
@@ -76,10 +68,6 @@ def target_layer(name):
     if any(_within(name, module) for module in _CLI_MODULES):
         return "cli"
     return "core"
-
-
-def misplaced_shim_targets(targets):
-    return sorted(shim for shim, target in targets.items() if target_layer(target) != "core")
 
 
 def file_layer(path):
@@ -252,7 +240,7 @@ def violations(source, path):
     layers = {target_layer(name) for name in names}
     if layer == "core":
         found = _core_violations(tree, layers, names)
-        return found - {"core writes to a standard stream"} if path == CHILD_STDERR else found
+        return found - {"core writes to a standard stream"} if path in STREAM_EXEMPT else found
     if layer == "cli":
         rules = {
             "cli imports a web dependency": "web" in layers,
@@ -263,14 +251,8 @@ def violations(source, path):
     elif layer == "webapp":
         rules = {"webapp imports the cli layer": "cli" in layers}
     elif layer == "shim":
-        target = SHIM_TARGETS.get(path)
-        outside = {
-            name
-            for name in names
-            if target_layer(name) != "cli" and not (target and _within(name, target))
-        }
         rules = {
-            "shim imports outside the cli layer": bool(outside),
+            "shim imports outside the cli layer": any(target_layer(n) != "cli" for n in names),
             "shim does more than delegate": not _delegates_only(tree),
         }
     else:
@@ -281,58 +263,91 @@ def violations(source, path):
     return {rule for rule, broken in rules.items() if broken}
 
 
-def tree_violations():
+CORE = "chitragupta/core/corpus/ledger.py"
+
+
+def tree_violations(root=REPO_ROOT):
     found = {}
-    for path in _python_files(SCAN_ROOTS):
-        relative = _relative(path)
+    for path in sorted(p for scan in SCAN_ROOTS for p in (root / scan).glob("**/*.py")):
+        relative = path.relative_to(root).as_posix()
         for rule in violations(path.read_text(encoding="utf-8"), relative):
             found.setdefault(rule, set()).add(relative)
     return found
 
 
-def _new_offenders(found, allowlist):
-    return {
-        rule: sorted(paths - allowlist.get(rule, frozenset()))
-        for rule, paths in found.items()
-        if paths - allowlist.get(rule, frozenset())
-    }
-
-
-def _fixed_offenders(found, allowlist):
-    return {
-        rule: sorted(paths - found.get(rule, set()))
-        for rule, paths in allowlist.items()
-        if paths - found.get(rule, set())
-    }
-
-
-def _report(offenders):
+def _report(found):
     return "".join(
-        f"\n  {rule}:" + "".join(f"\n    {path}" for path in paths)
-        for rule, paths in sorted(offenders.items())
+        f"\n  {rule}:" + "".join(f"\n    {path}" for path in sorted(paths))
+        for rule, paths in sorted(found.items())
     )
 
 
-def test_no_module_imports_across_a_layer_boundary_the_allowlist_does_not_hold():
-    new = _new_offenders(tree_violations(), ALLOWLIST)
-    assert not new, (
-        "Modules breaking an import-direction rule that ALLOWLIST does not hold:"
-        + _report(new)
+def test_no_module_breaks_an_import_direction_rule():
+    found = tree_violations()
+    assert not found, (
+        "Modules breaking an import-direction rule:"
+        + _report(found)
         + "\n\ncore/ imports neither argparse, the CLI nor the webapp and does not "
         "print, exit or write a standard stream; cli/ reaches chitragupta.webapp only "
         "inside a function; "
         "webapp/ imports nothing from the CLI. Move the code to the layer that "
-        "owns it. The allowlist only shrinks: do not add to it. See "
-        "docs/CODE-STANDARDS.md."
+        "owns it. See docs/CODE-STANDARDS.md."
     )
 
 
-def test_the_allowlist_holds_no_entry_that_is_already_fixed():
-    fixed = _fixed_offenders(tree_violations(), ALLOWLIST)
-    assert not fixed, (
-        "These no longer break the rule they are listed under -- delete them from "
-        "ALLOWLIST:" + _report(fixed)
-    )
+PLANTED = {
+    "core imports argparse": (CORE, "import argparse\n"),
+    "core calls print": (CORE, "print('x')\n"),
+    "core calls sys.exit": (CORE, "import sys\nsys.exit(1)\n"),
+    "core imports the cli layer": (CORE, "from chitragupta.cli import draft\n"),
+    "core writes to a standard stream": (CORE, "import sys\nsys.stderr.write('x')\n"),
+    "core imports a web dependency": (CORE, "import fastapi\n"),
+    "cli imports a web dependency": ("chitragupta/cli/webapp.py", "def f():\n    import uvicorn\n"),
+    "cli imports chitragupta.webapp at module level": (
+        "chitragupta/cli/webapp.py",
+        "from chitragupta.webapp import app\n",
+    ),
+    "webapp imports the cli layer": ("chitragupta/webapp/app.py", "from chitragupta import cli\n"),
+    "shim imports outside the cli layer": (
+        "chitragupta/corpus.py",
+        "from chitragupta import ledger\n",
+    ),
+    "shim does more than delegate": (
+        "chitragupta/corpus.py",
+        "from chitragupta.cli.corpus import main\nX = 1\n",
+    ),
+    "tests/core imports cli": ("tests/core/test_x.py", "from chitragupta.cli import draft\n"),
+    "tests/cli imports webapp": ("tests/cli/test_x.py", "from chitragupta import webapp\n"),
+    "tests/webapp imports cli": ("tests/webapp/test_x.py", "from chitragupta import cli\n"),
+}
+
+
+def _plant(root, path, source):
+    planted = root.joinpath(*path.split("/"))
+    planted.parent.mkdir(parents=True, exist_ok=True)
+    planted.write_text(source, encoding="utf-8")
+
+
+@pytest.mark.parametrize("rule", sorted(PLANTED))
+def test_a_planted_file_breaking_a_rule_fails_the_tree(tmp_path, rule):
+    path, source = PLANTED[rule]
+    _plant(tmp_path, path, source)
+    assert tree_violations(tmp_path) == {rule: {path}}
+    assert rule in _report(tree_violations(tmp_path))
+
+
+def test_a_planted_tree_without_a_violation_passes(tmp_path):
+    _plant(tmp_path, CORE, "import sys\nsys.argv[0]\n")
+    _plant(tmp_path, "chitragupta/cli/corpus/ledger.py", "import argparse\nprint('x')\n")
+    assert tree_violations(tmp_path) == {}
+
+
+@pytest.mark.parametrize("path", sorted(STREAM_EXEMPT))
+def test_a_planted_stream_write_at_an_exempt_path_passes_and_print_still_fails(tmp_path, path):
+    _plant(tmp_path, path, "import sys\nsys.stderr.write('x')\n")
+    assert tree_violations(tmp_path) == {}
+    _plant(tmp_path, path, "import sys\nsys.stderr.write('x')\nprint('x')\n")
+    assert tree_violations(tmp_path) == {"core calls print": {path}}
 
 
 def test_the_scan_reaches_the_source_tree():
@@ -454,9 +469,6 @@ def test_an_import_target_is_classified_into_its_layer():
     assert target_layer("argparse") == "argparse"
 
 
-CORE = "chitragupta/core/corpus/ledger.py"
-
-
 def test_core_importing_argparse_is_a_violation():
     assert "core imports argparse" in violations("import argparse\n", CORE)
     assert "core imports argparse" in violations("from argparse import Namespace\n", CORE)
@@ -541,6 +553,27 @@ def test_the_child_stderr_helper_is_exempt_from_the_stream_rule_alone():
     assert violations(source, CHILD_STDERR) == set()
     assert violations(source, CORE) == {"core writes to a standard stream"}
     assert violations(source + "print('x')\n", CHILD_STDERR) == {"core calls print"}
+
+
+def test_the_logging_setup_is_exempt_from_the_stream_rule_alone():
+    source = (REPO_ROOT / LOGGING_SETUP).read_text(encoding="utf-8")
+    assert "logging.StreamHandler(sys.stderr)" in source
+    assert violations(source, LOGGING_SETUP) == set()
+    assert violations(source, CORE) == {"core writes to a standard stream"}
+    assert violations(source + "print('x')\n", LOGGING_SETUP) == {"core calls print"}
+
+
+def test_the_parser_stream_wrapper_is_exempt_from_the_stream_rule_alone():
+    source = (REPO_ROOT / PARSER_STREAMS).read_text(encoding="utf-8")
+    assert "sys.stdout, sys.stderr = " in source
+    assert violations(source, PARSER_STREAMS) == set()
+    assert violations(source, CORE) == {"core writes to a standard stream"}
+    assert violations(source + "print('x')\n", PARSER_STREAMS) == {"core calls print"}
+
+
+def test_only_the_three_named_files_are_exempt_from_the_stream_rule():
+    assert STREAM_EXEMPT == {CHILD_STDERR, LOGGING_SETUP, PARSER_STREAMS}
+    assert all((REPO_ROOT / path).is_file() for path in STREAM_EXEMPT)
 
 
 def test_reading_stdin_or_another_objects_stdout_is_not_a_stream_write():
@@ -637,66 +670,6 @@ def test_a_shim_forwarding_a_constant_keyword_only_delegates(as_shim):
         assert as_shim(source) == set(), body
 
 
-@pytest.fixture
-def with_target(monkeypatch, as_shim):
-    monkeypatch.setattr(sys.modules[__name__], "SHIM_TARGETS", {SHIM: "chitragupta.core.doctor"})
-    return as_shim
-
-
-def test_a_shim_importing_its_listed_core_target_only_delegates(with_target):
-    for source in (
-        "from chitragupta.core.doctor import main\n",
-        "from chitragupta.core.doctor import main\n"
-        "if __name__ == '__main__':\n    raise SystemExit(main())\n",
-        "import chitragupta.core.doctor\n",
-    ):
-        assert with_target('"""Shim."""\n' + source) == set(), source
-
-
-def test_a_shim_importing_a_core_module_that_is_not_its_target_is_a_violation(with_target):
-    for source in (
-        "from chitragupta.core.install import main\n",
-        "from chitragupta.core.doctor import main\nfrom chitragupta import ledger\n",
-        "from chitragupta.core.doctor_extra import main\n",
-        "from chitragupta.core import doctor\n",
-    ):
-        assert with_target('"""Shim."""\n' + source) == {"shim imports outside the cli layer"}, (
-            source
-        )
-
-
-def test_a_listed_target_does_not_reach_another_shim(as_shim, monkeypatch):
-    monkeypatch.setattr(
-        sys.modules[__name__],
-        "SHIM_TARGETS",
-        {"chitragupta/core/init.py": "chitragupta.core.doctor"},
-    )
-    assert as_shim('"""Shim."""\nfrom chitragupta.core.doctor import main\n') == {
-        "shim imports outside the cli layer"
-    }
-
-
-def test_no_shim_target_is_outside_core():
-    assert misplaced_shim_targets(SHIM_TARGETS) == []
-    assert set(SHIM_TARGETS) <= SHIMS
-
-
-def test_a_shim_target_in_the_cli_layer_is_reported():
-    planted = {
-        "chitragupta/core/doctor.py": "chitragupta.cli.review",
-        "chitragupta/core/init.py": "chitragupta.cli.init",
-        "chitragupta/core/install.py": "chitragupta.draft",
-        "chitragupta/x.py": "chitragupta.webapp.x",
-        "chitragupta/y.py": "chitragupta.core.y",
-    }
-    assert misplaced_shim_targets(planted) == [
-        "chitragupta/core/doctor.py",
-        "chitragupta/core/init.py",
-        "chitragupta/core/install.py",
-        "chitragupta/x.py",
-    ]
-
-
 def test_a_shim_that_only_delegates_is_not_a_violation(as_shim):
     for body in (
         "",
@@ -739,15 +712,6 @@ def test_an_unclassified_file_is_not_checked():
     assert violations("import argparse\nprint('x')\n", "tests/test_x.py") == set()
 
 
-def test_the_ratchet_reports_new_and_fixed_offenders_per_rule():
-    found = {"core calls print": {"a.py", "b.py"}}
-    allowlist = {"core calls print": frozenset({"b.py", "c.py"})}
-    assert _new_offenders(found, allowlist) == {"core calls print": ["a.py"]}
-    assert _fixed_offenders(found, allowlist) == {"core calls print": ["c.py"]}
-    assert _new_offenders(found, {}) == {"core calls print": ["a.py", "b.py"]}
-    assert _fixed_offenders({}, allowlist) == {"core calls print": ["b.py", "c.py"]}
-
-
 _PROBE = (
     "import contextlib, io, json, sys\n"
     "{prelude}"
@@ -771,3 +735,77 @@ def test_chitragupta_help_loads_no_web_dependency():
 
 def test_the_help_probe_sees_a_web_module_when_one_is_loaded():
     assert "chitragupta.webapp" in _web_modules_loaded_by_help("import chitragupta.webapp\n")
+
+
+def binds_main(source):
+    try:
+        symbol = symtable.symtable(source, "<core>", "exec").lookup("main")
+    except KeyError:
+        return False
+    return symbol.is_assigned() or symbol.is_imported()
+
+
+def lazy_main(module):
+    lazy = vars(module).get("__getattr__")
+    if lazy is None:
+        return False
+    try:
+        lazy("main")
+    except AttributeError:
+        return False
+    return True
+
+
+def _defines_getattr(source):
+    return any(
+        isinstance(stmt, ast.FunctionDef) and stmt.name == "__getattr__"
+        for stmt in ast.parse(source).body
+    )
+
+
+def test_no_core_module_defines_or_lazily_returns_main():
+    core = {
+        _relative(path): path.read_text(encoding="utf-8")
+        for path in _python_files(("chitragupta",))
+        if file_layer(_relative(path)) == "core"
+    }
+    assert "chitragupta/__init__.py" in core
+    assert sorted(path for path, source in core.items() if binds_main(source)) == []
+    lazy = sorted(path for path, source in core.items() if _defines_getattr(source))
+    assert lazy == ["chitragupta/__init__.py"]
+    assert not any(lazy_main(importlib.import_module(module_name(path))) for path in lazy)
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["def main():\n    pass\n", "from x import main\n", "main = run\n", "import main\n"],
+    ids=["defined", "imported-by-name", "assigned", "imported"],
+)
+def test_a_module_binding_main_is_found(source):
+    assert binds_main(source)
+
+
+def test_a_module_only_calling_main_does_not_bind_it():
+    assert not binds_main("x.main()\nrun(main)\n")
+    assert not binds_main("x = 1\n")
+
+
+def _load(path):
+    spec = importlib.util.spec_from_file_location(path.parent.name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(
+    "source, found",
+    [
+        ("def __getattr__(name):\n    return print\n", True),
+        ("def __getattr__(name):\n    raise AttributeError(name)\n", False),
+        ("", False),
+    ],
+    ids=["returns-one", "refuses", "no-getattr"],
+)
+def test_a_module_getattr_returning_main_is_found(tmp_path, source, found):
+    _plant(tmp_path, "pkg/__init__.py", source)
+    assert lazy_main(_load(tmp_path / "pkg" / "__init__.py")) is found
