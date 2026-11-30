@@ -1143,7 +1143,9 @@ closed #1280, not since v7.3.0.
 **Q2. `dossier versions`' array.** Recommended B4(a): leave it, exempt
 and documented, and list it for the next MAJOR. Evidence: one test and
 no skill or hook reads it.
-**Decided (owner, 2026-11-30):** (b), wrap it now as `{verb, command, version, dossier_versions, notes}`, a PATCH in P2 and a named exception to decision 8 (B4).
+**Decided (owner, 2026-11-30):** (b), wrap it now as
+`{verb, command, version, dossier_versions, notes}`, a PATCH in P2 and
+a named exception to decision 8 (B4).
 
 **Q3. Do filed documents carry the envelope?** Recommended: yes. The
 review package promises the `.json` sibling "serialises the same
@@ -1158,7 +1160,8 @@ PATCH PR after P3 that re-runs the aids on the sample project and
 commits their real output, per "Regenerate, never hand-edit"; or leave
 them, if the owner prefers, since nothing compares them with fresh
 output.
-**Decided (owner, 2026-11-30):** yes, as recommended, including the PATCH PR after P3 that regenerates the sample reports.
+**Decided (owner, 2026-11-30):** yes, as recommended, including the
+PATCH PR after P3 that regenerates the sample reports.
 
 **Q4. Defaults in `command`.** Recommended C1.3: literal defaults left
 out, `config.toml` defaults always written. Alternative: every option
@@ -1200,7 +1203,8 @@ union apart.
 (B4), named, tested, and listed for the next MAJOR. Alternatives: unify
 on 0 (breaks `draft-reviser` SKILL.md step 1's cue and the text-mode
 `>/dev/null` idiom) or on 1 (edits `draft-reviser` R2).
-**Decided (owner, 2026-11-30):** unify on 1, as a PATCH in P2 and a named exception to decisions 1 and 8 (B4). Matches decision 6.
+**Decided (owner, 2026-11-30):** unify on 1, as a PATCH in P2 and a
+named exception to decisions 1 and 8 (B4). Matches decision 6.
 
 **Q11. `draft evidence` is a writer.** The issue's suggested order and
 the text of #1269 list it as read-only; it writes an appendix file (#1280
