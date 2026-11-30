@@ -1,12 +1,15 @@
 """`corpus topics`: which corpus papers each hand-authored seed topic matched."""
 
 import argparse
-import sys
 
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.corpus.seed_topics import SeedTopic, TopicsPayload, build_topics
+from chitragupta.core.corpus.seed_topics import (
+    SeedTopic,
+    SeedTopicsError,
+    TopicsPayload,
+    build_topics,
+)
 from chitragupta.core.progname import prog_for
-from chitragupta.core.verdicts import exit_code
 
 DESCRIPTION = "Show which corpus papers each hand-authored seed topic matched."
 
@@ -25,11 +28,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    # Not cli/_run.run: a malformed report raises out of here as it did
-    # before the split; turning it into a refusal line changes output.
-    payload = build_topics(topic=args.topic)
-    sys.stdout.write(render_text(payload))
-    return exit_code("corpus topics", payload)
+
+    from chitragupta.cli._run import run
+
+    return run(
+        "corpus topics",
+        lambda: build_topics(topic=args.topic),
+        render_text,
+        catch=(SeedTopicsError,),
+    )
 
 
 def render_text(payload: TopicsPayload) -> str:
