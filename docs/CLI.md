@@ -548,6 +548,11 @@ failure goes to **stderr**. For `--out` it comes after the view has
 printed, so check the exit status; `--html` and `--app` print nothing
 before the write.
 
+When the resolution degraded (a model that would not load, a reranker
+skipped), the text opens with a `note:` line; under `--json` the topic
+view and the paper-search fallback carry the same text as their last
+key, `note`; the other views' JSON leaves it out.
+
 ### ✅ `chitragupta draft gate`
 
 The hard gate: fails if a draft cites a citekey the ledger doesn't hold

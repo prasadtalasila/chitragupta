@@ -25,10 +25,9 @@ from chitragupta.core.corpus.discover import (
 from chitragupta.core.corpus.discover._views import hops_view, note, own_view, show
 from chitragupta.core.refusals import NotFound, UsageRefused
 
-# Kept off --json's stdout until slice J prints them. The search view's
-# `note` is already printed; only the topic view's waits.
+# Kept off --json's stdout: printing `view`, which leads the payload, would
+# not append (#1275 adds it), and `out_error` prints on stderr.
 NOT_YET_PRINTED = ("view", "out_error")
-NOT_YET_PRINTED_TOPIC = ("note",)
 
 
 class DiscoverList(TypedDict):

@@ -479,17 +479,19 @@ class TestRenderText:
         assert discover.render_text({"view": "written", "written": "x"}) == "written: x\n"
 
 
-class TestTheAddedFieldsStayOffJson:
-    def test_the_topic_views_note_prints_as_text_and_not_in_json(
+class TestTheJsonFields:
+    def test_the_topic_views_note_prints_as_text_and_last_in_json(
         self, isolated_config, capsys, monkeypatch
     ):
         prepare(isolated_config)
         degrade(monkeypatch)
         assert discover.main(["simulation twin"]) == 0
-        assert capsys.readouterr().out.startswith("note: semantic resolution unavailable")
+        text = capsys.readouterr().out
+        assert text.startswith("note: semantic resolution unavailable")
         assert discover.main(["simulation twin", "--json"]) == 0
         printed = json.loads(capsys.readouterr().out)
-        assert "note" not in printed
+        assert list(printed)[-1] == "note"
+        assert text.startswith(f"note: {printed['note']}\n")
         assert "view" not in printed
 
     def test_the_search_view_keeps_the_note_it_printed_before(
