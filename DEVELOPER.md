@@ -191,13 +191,20 @@ assets/                   data files the pipeline reads at runtime, tracked and 
                           attribute this project needs is injected into a temp copy at render
                           time (see assets/csl/README.md and render_output._collapsed_csl)
   csl/README.md             the vendoring policy, upstream URL and sha256
+  webapp/app/               the webapp build from frontend/: gitignored, but shipped in the wheel,
+                            the sdist and the release zip (docs/PACKAGING.md)
+frontend/                 the webapp's source: a Vue 3 + Vite app, its vitest tests and its
+                          Puppeteer end-to-end test; never shipped (docs/PACKAGING.md)
 .github/workflows/        ci.yml (on push/PR: test suite + coverage + uv lock --check on Linux and
-                          Windows, the hook launchers, the lint job, a Docker build and
-                          SonarQube), commit-message.yml (checks a PR's squash-commit fence),
+                          Windows, the hook launchers, the lint job, the frontend job, the
+                          webapp's end-to-end test, a Docker build and SonarQube),
+                          commit-message.yml (checks a PR's squash-commit fence),
                           docs.yml (builds the documentation site on every PR, and publishes it on
                           every push to main, with no release needed) and release.yml
                           (on a vX.Y.0 tag: verifies tag matches pyproject.toml's version, builds
-                          scripts/release.py's zip, publishes it to a GitHub Release)
+                          the webapp and scripts/release.py's zip, then the wheel and sdist;
+                          publishes all three to a GitHub Release, and the wheel and sdist to
+                          PyPI)
 config.toml.example       tracked template for the central config -- paths, parser backend, worker
                           count, embedding model. Copy to config.toml (gitignored, per-host) before
                           anything imports chitragupta.core.config; see docs/CONFIG.md

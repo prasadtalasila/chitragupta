@@ -22,6 +22,10 @@ beside the page and the server serves at `/THIRD-PARTY-LICENSES.txt`.
 The build fails on a bundled package whose licence is not MIT, ISC,
 BSD-2-Clause, BSD-3-Clause or Apache-2.0.
 
+The file names the `@vue/*` packages and not `vue`. The `vue` package
+only re-exports them, so the bundler drops its module and none of its
+code ships.
+
 ## cytoscape.js
 
 - **Where:** `assets/webapp/vendor/cytoscape.min.js`

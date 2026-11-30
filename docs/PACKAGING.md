@@ -150,6 +150,46 @@ does not spell the refused invocation out:
 `tests/test_removed_command_scan.py` fails any document that hands a
 reader a command that does not work, and decides by path, not context.
 
+## 🌐 What carries the webapp
+
+`chitragupta webapp` serves a page built from `frontend/`, a Vue 3 app,
+into `assets/webapp/app/`. Git ignores the build, so each way of getting
+chitragupta either builds the app or goes without it:
+
+| Channel | Carries the build | How |
+| --- | --- | --- |
+| Wheel and sdist, on PyPI | Yes: `assets/webapp/app/`, never `frontend/` | `release.yml` sets up Node, `scripts/release.py` builds the app, and `uv build` packs it, because poetry-core keeps a gitignored file under the `assets` include. `release.yml` then fails if either distribution lacks `assets/webapp/app/index.html` or holds a `frontend/` path, and `tests/test_wheel_contents.py` pins the backend's behaviour |
+| Release zip | Yes, the same build | `scripts/release.py` adds the build to the git-tracked files and leaves `frontend/` out ([CLI.md](CLI.md#-scriptsreleasepy)) |
+| Toolchain image, `docker/Dockerfile` | No, by decision | The image holds the toolchain and no chitragupta source. You mount a checkout and build the app in it, as in the last row, so a build stage would have nothing to copy the app into |
+| Agent image, `docker/Dockerfile.claude` | Whatever the PyPI wheel carries | It installs `chitragupta-cli` from PyPI, without the `webapp` extra |
+| `pip install git+https://...` | No: not supported for the webapp | pip builds that wheel from a clone, which has no `app/`, and `site-packages` has no `frontend/` to build in |
+| A git checkout | Once you build it | In `frontend/`, run `npm ci --ignore-scripts && npm run build` with the Node major `frontend/.nvmrc` names, which `bash scripts/install_full_pipeline.sh frontend-deps` installs |
+
+The build carries the licence notices of the npm packages it bundles,
+`assets/webapp/app/THIRD-PARTY-LICENSES.txt`, so every channel that
+carries the app carries them too;
+[THIRD-PARTY-NOTICES.md](https://github.com/prasadtalasila/chitragupta/blob/main/THIRD-PARTY-NOTICES.md#the-built-webapp)
+says what they hold.
+
+Without a build, `chitragupta webapp` refuses to start and exits 2, and
+`chitragupta doctor` reports the same text as `[missing]`. The text
+depends on whether `frontend/package.json` sits beside the running
+package, that is, on whether it runs from a checkout. From a checkout:
+
+```text
+the webapp is not built: <checkout>/assets/webapp/app has no index.html. In <checkout>/frontend, run 'npm ci --ignore-scripts && npm run build'
+```
+
+From an installed package:
+
+```text
+this installed package has no built webapp: <site-packages>/assets/webapp/app has no index.html. Reinstall it from PyPI with pip install 'chitragupta-cli[webapp]'; a build from a git URL carries no built app
+```
+
+`chitragupta webapp` prints either one after its own name, on stderr.
+[SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#local-webapp)
+has why the webapp serves only a build, never a development server.
+
 ---
 
 Everything below is for maintainers: why the surface is shaped and
