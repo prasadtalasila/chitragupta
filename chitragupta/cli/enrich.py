@@ -24,8 +24,6 @@ import argparse
 import json
 import sys
 
-from chitragupta.cli._run import print_refusal
-from chitragupta.cli._run import render_event as render_notice
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events
 from chitragupta.core.corpus import ledger
@@ -33,7 +31,6 @@ from chitragupta.core.corpus.enrich._scope import SCOPE_REFUSED, ScopeRefused
 from chitragupta.core.corpus.enrich.run import STAGE_ORDER, EnrichPayload, build_enrich
 from chitragupta.core.progname import prog_for
 from chitragupta.core.runlock import AlreadyRunning
-from chitragupta.core.verdicts import exit_code
 
 BUILD = build_enrich  # pylint: disable=invalid-name
 
@@ -110,6 +107,8 @@ def render_event(event: events.Event) -> None:
     is block-buffered; anything else as any command prints it."""
     text = _line(event)
     if text is None:
+        from chitragupta.cli._run import render_event as render_notice
+
         render_notice(event)
         return
     sys.stdout.write(text)
@@ -135,6 +134,10 @@ def main(configure_logging: bool = False) -> int:
     main() must not attach handlers or create logs/.
     """
     args = parse_args()
+    # Past the parse, so `--help` loads no more than it did.
+    from chitragupta.cli._run import print_refusal
+    from chitragupta.core.verdicts import exit_code
+
     try:
         payload = build_enrich(
             stages=args.stages,
