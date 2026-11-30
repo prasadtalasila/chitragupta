@@ -7,6 +7,7 @@ from chitragupta.core import config
 from chitragupta.core.review import citation_coverage
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from chitragupta.core import review
 from tests.conftest import add_citable, filed_then
 
@@ -415,3 +416,12 @@ class TestRenderText:
         argv = [payload["draft"], "--query", "digital twin", "--write", "--formats", "md"]
         assert coverage.main(argv) == 0
         assert capsys.readouterr().out == coverage.render_text(payload)
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_text_renders_from_the_printed_document(self, ledger_con, isolated_config, capsys):
+        add_citable(ledger_con, "a2024", title="Digital Twin Composability")
+        draft = _draft()
+        argv = [str(draft), "--query", "digital twin", "--write", "--formats", "md"]
+        document = assert_same_dict("review coverage", argv, capsys)
+        assert document["verb"] == "review coverage"

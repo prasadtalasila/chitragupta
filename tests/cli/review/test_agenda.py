@@ -14,6 +14,7 @@ from chitragupta.core.refusals import ToolMissing, UsageRefused
 from chitragupta.core.review import _aids, agenda
 from chitragupta.core.review.agenda import _accept, _recheck, _refresh, _render, _sources
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import agenda_item_dict as _item_dict
 from tests.conftest import content_draft, filed_then
 
@@ -805,3 +806,32 @@ class TestARefusedRefresh:
         payload = json.loads(out.out)
         assert payload["not_refreshed"] == ["verbatim", "support"]
         assert payload["refresh_errors"] == {}
+
+
+class TestTextAndJsonAreOneDict:
+    def _draft(self, isolated_config, monkeypatch) -> Path:
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
+        monkeypatch.setattr(
+            agenda._sources.style_check,
+            "check",
+            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
+        )
+        return draft
+
+    def test_the_worklist(self, isolated_config, monkeypatch, capsys):
+        draft = self._draft(isolated_config, monkeypatch)
+        document = assert_same_dict("review agenda", [str(draft), "--formats", "md"], capsys)
+        assert document["verb"] == "review agenda"
+
+    @pytest.mark.usefixtures("refreshable")
+    def test_the_comparison(self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs):
+        draft = self._draft(isolated_config, monkeypatch)
+        baseline = tmp_path / "baseline.agenda.json"
+        baseline.write_text(
+            json.dumps({"aid": "agenda", "items": [_item_dict("gone")]}), encoding="utf-8"
+        )
+        argv = [str(draft), "--baseline", str(baseline), "--formats", "md"]
+        document = assert_same_dict("review agenda", argv, capsys, key="recheck")
+        assert document["verb"] == "review agenda"
+        assert [item["id"] for item in document["resolved"]] == ["gone"]

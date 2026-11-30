@@ -12,6 +12,7 @@ from chitragupta.core.review import _digest_match as match
 from chitragupta.core.review import _digest_recheck as recheck
 from chitragupta.core.review import verbatim_digest
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import filed_then
 from tests.core.review.test_review_digest import DIGEST, KEY, SOURCE, a_digest, a_payload
 from tests.core.review.test_review_quotation import a_source
@@ -184,3 +185,20 @@ class TestRenderText:
         payload = verbatim_digest.build_digest_recheck(draft, baseline, formats=["md"])
         assert digest_cli.main([str(draft), "--baseline", baseline, "--formats", "md"]) == 0
         assert capsys.readouterr().out == digest_cli.render_recheck(payload)
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_report(self, capsys):
+        a_source(KEY, (4, SOURCE))
+        draft = a_digest(DIGEST)
+        document = assert_same_dict("review digest", [str(draft), "--formats", "md"], capsys)
+        assert document["verb"] == "review digest"
+
+    def test_the_comparison(self, capsys):
+        a_source(KEY, (4, SOURCE))
+        draft = a_digest(DIGEST)
+        baseline = verbatim_digest.build_digest(draft, formats=["md"])["written"]["json"]
+        argv = [str(draft), "--baseline", baseline, "--formats", "md"]
+        document = assert_same_dict("review digest", argv, capsys, key="recheck")
+        assert document["verb"] == "review digest"
+        assert document["baseline"] == baseline

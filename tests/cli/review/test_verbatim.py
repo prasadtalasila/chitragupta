@@ -11,6 +11,7 @@ from chitragupta.core import overlap_index
 from chitragupta.core import review
 from chitragupta.core.review import verbatim_check as vc
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import add_parsed_item, content_draft, filed_then
 from tests.core.review.test_verbatim_check import _content_draft, _rendered_finding
 
@@ -1243,3 +1244,33 @@ class TestRefusals:
         missing = config.DRAFTS_DIR / "nope.md"
         assert verbatim_cli.main(["scan", str(missing), "--json"]) == 1
         assert capsys.readouterr() == ("", f"No such draft: {missing}\n")
+
+
+class TestTextAndJsonAreOneDict:
+    def _planted(self, ledger_con, tmp_path):
+        add_parsed_item(
+            ledger_con,
+            tmp_path,
+            "uncited_2024",
+            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
+        )
+        draft = content_draft(config, "draft.md")
+        draft.write_text(
+            "Connective prose citing nobody: alpha beta gamma delta epsilon zeta eta theta.\n",
+            encoding="utf-8",
+        )
+        return draft
+
+    def test_scan(self, ledger_con, tmp_path, capsys):
+        draft = self._planted(ledger_con, tmp_path)
+        argv = [str(draft), "--write", "--formats", "md"]
+        document = assert_same_dict("review verbatim scan", argv, capsys)
+        assert document["verb"] == "review verbatim scan"
+        assert document["findings"]
+
+    def test_recheck(self, ledger_con, tmp_path, capsys):
+        draft = self._planted(ledger_con, tmp_path)
+        baseline = vc.build_verbatim_scan(draft, formats=["md"], write=True)["written"]["json"]
+        argv = [str(draft), "--baseline", baseline]
+        document = assert_same_dict("review verbatim recheck", argv, capsys)
+        assert document["verb"] == "review verbatim recheck"

@@ -6,6 +6,7 @@ from chitragupta.core import review
 from chitragupta.core.draft import unit
 from chitragupta.core.review import citekey_union
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import filed_then
 from tests.core.review.test_review_citekey_union import (  # noqa: F401
     BOOK_SPEC,
@@ -142,3 +143,12 @@ class TestRenderText:
         payload = citekey_union.build_union(assembled, formats=["md"], write=True)
         assert union_cli.main([str(assembled), "--write", "--formats", "md"]) == 0
         assert capsys.readouterr().out == union_cli.render_text(payload)
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_text_renders_from_the_printed_document(self, book, isolated_config, capsys):
+        write_record(book, "ch-model", ["smith_2024"])
+        assembled = assemble(book, ["ch-model"])
+        argv = [str(assembled), "--write", "--formats", "md"]
+        document = assert_same_dict("review union", argv, capsys)
+        assert document["verb"] == "review union"

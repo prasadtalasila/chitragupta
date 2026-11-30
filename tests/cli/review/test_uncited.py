@@ -6,6 +6,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import uncited_prose
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import filed_then
 from tests.core.review.test_review_units import a_draft, draft_at
 
@@ -128,3 +129,11 @@ class TestRenderText:
         payload = uncited_prose.build_uncited(draft, formats=["md"], write=True)
         assert uncited.main([str(draft), "--write", "--formats", "md"]) == 0
         assert capsys.readouterr().out == uncited.render_text(payload)
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_text_renders_from_the_printed_document(self, isolated_config, capsys):
+        draft = a_draft("A bare claim.\n")
+        argv = [str(draft), "--write", "--formats", "md"]
+        document = assert_same_dict("review uncited", argv, capsys)
+        assert document["verb"] == "review uncited"

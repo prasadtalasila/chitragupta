@@ -10,6 +10,7 @@ from chitragupta.core import review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import quotation
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import filed_then
 from tests.core.review.test_review_quotation import (
     KEY,
@@ -120,3 +121,13 @@ class TestRenderText:
         draft = a_draft()
         payload = quotation.build_quotation(draft)
         assert json.loads(json.dumps(payload)) == payload
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_text_renders_from_the_printed_document(self, isolated_config, capsys):
+        draft = a_draft()
+        a_dossier(draft, block(KEY, SPAN))
+        a_page_level_source(KEY, f"It has {SPAN} in it.")
+        argv = [str(draft), "--write", "--formats", "md"]
+        document = assert_same_dict("review quotation", argv, capsys)
+        assert document["verb"] == "review quotation"
