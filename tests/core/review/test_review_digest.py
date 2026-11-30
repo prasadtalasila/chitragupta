@@ -1,5 +1,4 @@
 import json
-import shlex
 from pathlib import Path
 
 import pytest
@@ -7,7 +6,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core import review
-from chitragupta.cli import review as review_main
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _digest_match as match
 from chitragupta.core.review import _digest_recheck as recheck
 from chitragupta.core.review import _digest_render as render
@@ -370,28 +369,8 @@ class TestRecheckOutput:
             "python -m chitragupta.review digest content/drafts/t/notes.md --baseline b.json --json"
         )
 
-    def test_payload_and_text_say_the_same_thing(self):
-        draft = a_digest(DIGEST)
-        stays = match.Finding("unquoted-text", 8, "Stays sentence.", (KEY,))
-        comparison = recheck.compare(a_payload(draft, stays), a_payload(draft, stays))
-        data = recheck.recheck_payload(draft, "b.json", comparison)
-        text = recheck.format_recheck("b.json", comparison)
-        assert data["aid"] == "digest" and data["baseline"] == "b.json"
-        assert data["fell"] is False and "fell: no" in text
-        assert "baseline: b.json" in text
-        assert "persisting: 1" in text and "resolved: 0" in text and "new: 0" in text
-        assert "unquoted-text: 1 -> 1" in text
-        assert "unsupported fraction: 0.1 -> 0.1" in text
-        assert "copied fraction: 0.0 -> 0.0" in text
-
 
 class TestRegistration:
-    def test_digest_is_an_aid_with_a_module_and_a_label(self):
-        assert review.AIDS["digest"] == "Verbatim digest"
-        from chitragupta.core.review import _registry
-
-        assert _registry.AIDS["digest"][0] is verbatim_digest
-
     def test_the_report_lands_under_the_ordinary_rule(self, isolated_config):
         draft = config.DRAFTS_DIR / "t" / "notes.md"
         assert review.report_path(draft, "digest") == config.REVIEW_DIR / "t" / "notes.digest.md"
@@ -409,93 +388,6 @@ class TestRegistration:
 
 
 class TestRun:
-    def test_files_md_and_json_and_prints_the_summary(self, capsys):
-        a_source(KEY, (4, SOURCE))
-        draft = a_digest(DIGEST)
-        assert review_main.main(["digest", str(draft), "--formats", "md"]) == 0
-        out = capsys.readouterr().out
-        md = config.REVIEW_DIR / "dt" / "notes.digest.md"
-        js = config.REVIEW_DIR / "dt" / "notes.digest.json"
-        assert md.is_file() and js.is_file()
-        assert str(md) in out and str(js) in out
-        data = json.loads(js.read_text(encoding="utf-8"))
-        expected = ["python", "-m", "chitragupta.review", "digest", str(draft), "--formats", "md"]
-        assert data["command"] == shlex.join(expected)
-        assert data["counts"]["unquoted-text"] == 2
-        assert data["counts"]["unsupported-text"] == 2
-        assert data["words_copied"] == 17 and data["words_flagged"] == 12
-        assert data["unsupported_fraction"] == round(12 / data["words_total"], 3)
-        assert "Unsupported fraction" in md.read_text(encoding="utf-8")
-
-    def test_json_goes_to_stdout_and_the_summary_to_stderr(self, capsys):
-        a_source(KEY, (4, SOURCE))
-        draft = a_digest(DIGEST)
-        assert review_main.main(["digest", str(draft), "--json", "--formats", "md"]) == 0
-        captured = capsys.readouterr()
-        assert json.loads(captured.out)["aid"] == "digest"
-        assert "notes.digest.json" in captured.err
-
-    def test_a_digest_with_no_prose_exits_zero(self, capsys):
-        draft = a_digest("# Only a heading\n")
-        assert review_main.main(["digest", str(draft), "--json", "--formats", "md"]) == 0
-        assert json.loads(capsys.readouterr().out)["unsupported_fraction"] == 0.0
-
-    def test_a_draft_outside_content_exits_one(self, tmp_path, capsys):
-        outside = tmp_path / "notes.md"
-        outside.write_text("x\n", encoding="utf-8")
-        assert review_main.main(["digest", str(outside)]) == 1
-        assert "content" in capsys.readouterr().err
-
-    def test_a_missing_draft_exits_one(self, capsys):
-        assert review_main.main(["digest", str(config.DRAFTS_DIR / "nope.md")]) == 1
-
-    def test_a_bad_baseline_exits_two_before_reading_the_ledger(
-        self, tmp_path, capsys, monkeypatch
-    ):
-        draft = a_digest(DIGEST)
-        bad = tmp_path / "notes.agenda.json"
-        bad.write_text(json.dumps({"aid": "agenda", "items": []}), encoding="utf-8")
-        monkeypatch.setattr(
-            verbatim_digest, "build_report", lambda *_: pytest.fail("built a report")
-        )
-        assert review_main.main(["digest", str(draft), "--baseline", str(bad)]) == 2
-        assert "not a digest payload" in capsys.readouterr().err
-
-    def test_baseline_prints_the_comparison_and_refiles_the_report(self, capsys):
-        a_source(KEY, (4, SOURCE))
-        draft = a_digest(DIGEST)
-        review_main.main(["digest", str(draft), "--formats", "md"])
-        js = config.REVIEW_DIR / "dt" / "notes.digest.json"
-        draft.write_text(DIGEST.replace("And a closing thought of mine.\n", ""), encoding="utf-8")
-        assert (
-            review_main.main(["digest", str(draft), "--baseline", str(js), "--formats", "md"]) == 0
-        )
-        out = capsys.readouterr().out
-        assert "resolved: 2" in out and "new: 0" in out and "fell: yes" in out
-        assert json.loads(js.read_text(encoding="utf-8"))["counts"]["unquoted-text"] == 1
-
-    def test_baseline_with_json_prints_the_comparison_payload(self, capsys):
-        a_source(KEY, (4, SOURCE))
-        draft = a_digest(DIGEST)
-        review_main.main(["digest", str(draft), "--formats", "md"])
-        js = config.REVIEW_DIR / "dt" / "notes.digest.json"
-        capsys.readouterr()
-        argv = ["digest", str(draft), "--baseline", str(js), "--json", "--formats", "md"]
-        assert review_main.main(argv) == 0
-        captured = capsys.readouterr()
-        data = json.loads(captured.out)
-        assert data["baseline"] == str(js) and data["fell"] is False
-        assert data["command"].endswith("--json")
-        assert "notes.digest.md" in captured.err
-
-    def test_the_filed_command_is_the_bare_one_even_under_baseline(self, capsys):
-        a_source(KEY, (4, SOURCE))
-        draft = a_digest(DIGEST)
-        review_main.main(["digest", str(draft), "--formats", "md"])
-        js = config.REVIEW_DIR / "dt" / "notes.digest.json"
-        review_main.main(["digest", str(draft), "--baseline", str(js), "--formats", "md"])
-        assert "--baseline" not in json.loads(js.read_text(encoding="utf-8"))["command"]
-
     def test_passages_are_looked_up_once_per_citekey(self, monkeypatch):
         from chitragupta.core.draft import passages as passages_mod
 
@@ -512,16 +404,6 @@ class TestRun:
         verbatim_digest.build_report(draft)
         assert calls == [KEY]
 
-    def test_main_with_default_formats_files_the_bare_command(self, capsys):
-        a_source(KEY, (4, SOURCE))
-        draft = a_digest(DIGEST)
-        assert verbatim_digest.main([str(draft)]) == 0
-        js = config.REVIEW_DIR / "dt" / "notes.digest.json"
-        assert json.loads(js.read_text(encoding="utf-8"))["command"] == shlex.join(
-            ["python", "-m", "chitragupta.review", "digest", str(draft)]
-        )
-        assert "notes.digest.md" in capsys.readouterr().out
-
     def test_a_page_level_parse_is_not_checkable_and_names_the_stage(self):
         add_item(KEY, parsed_text=f"Front matter only.\f{SOURCE}")
         checked, _ = verbatim_digest.build_report(a_digest(DIGEST))
@@ -529,7 +411,36 @@ class TestRun:
         assert "enrich --stages docling" in checked.unverifiable[0].reason
         assert checked.words_unverifiable == 23 and checked.words_copied == 0
 
-    def test_the_standalone_parser_carries_the_same_defaults(self):
-        parser = verbatim_digest.build_parser()
-        args = parser.parse_args(["x.md"])
-        assert (args.formats, args.json, args.baseline) == ("md,tex,pdf", False, None)
+
+class TestBuildDigest:
+    def test_it_files_and_returns_the_document_with_what_it_wrote(self, emitted):
+        a_source(KEY, (4, SOURCE))
+        draft = a_digest(DIGEST)
+        payload = verbatim_digest.build_digest(draft, formats=["md"], record_formats="md")
+        js = config.REVIEW_DIR / "dt" / "notes.digest.json"
+        [event] = emitted
+        assert event["report"] == json.loads(js.read_text(encoding="utf-8"))
+        assert {k: v for k, v in payload.items() if k != "written"} == event["report"]
+        assert payload["written"] == {
+            "md": str(config.REVIEW_DIR / "dt" / "notes.digest.md"),
+            "json": str(js),
+        }
+        assert payload["command"].endswith("--formats md")
+
+    def test_a_bad_baseline_is_a_usage_refusal(self, tmp_path):
+        bad = tmp_path / "notes.agenda.json"
+        bad.write_text(json.dumps({"aid": "agenda", "items": []}), encoding="utf-8")
+        with pytest.raises(UsageRefused, match="not a digest payload") as raised:
+            verbatim_digest.build_digest_recheck(a_digest(DIGEST), bad)
+        assert raised.value.exit_code == 2
+
+    def test_the_recheck_shows_the_comparison_and_files_the_report(self, emitted):
+        a_source(KEY, (4, SOURCE))
+        draft = a_digest(DIGEST)
+        baseline = verbatim_digest.build_digest(draft, formats=["md"])["written"]["json"]
+        emitted.clear()
+        payload = verbatim_digest.build_digest_recheck(draft, baseline, formats=["md"])
+        [event] = emitted
+        assert event["report"]["baseline"] == baseline
+        assert {k: v for k, v in payload.items() if k != "written"} == event["report"]
+        assert set(payload["written"]) == {"md", "json"}

@@ -32,8 +32,8 @@ def render_scan_markdown(
     suppressed: int = 0,
     not_run: list[dict] | None = None,
 ) -> str:
-    """The same findings as a Markdown report, for `--write`, beside
-    `format_scan` (a terminal wants no syntax; a kept file should look
+    """The same findings as a Markdown report, for `--write`, beside the
+    printed form (a terminal wants no syntax; a kept file should look
     like its sibling reports). `command` comes from `scan_command`, shared
     with `scan_payload` so header and envelope agree.
     """

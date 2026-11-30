@@ -8,16 +8,19 @@ time without a cycle.
 
 from chitragupta.core import review
 from chitragupta.cli.command_help import verbs
-from chitragupta.cli.review import coverage, provenance, synthesis, uncited
-from chitragupta.core.review import (
-    agenda,
-    citekey_union,
-    claim_support,
-    figure_layout,
+from chitragupta.cli.review import (
+    coverage,
+    digest,
+    figure,
+    provenance,
     quotation,
-    verbatim_check,
-    verbatim_digest,
+    support,
+    synthesis,
+    uncited,
+    union,
+    verbatim,
 )
+from chitragupta.core.review import agenda
 
 # Keyed by review.AIDS, so no aid appears without its report suffix. Help
 # strings live in chitragupta/cli/command_help.py, so `chitragupta --help`
@@ -26,16 +29,16 @@ AIDS = {
     aid: (module, verbs("review")[aid])
     for aid, module in {
         "provenance": provenance,
-        "verbatim": verbatim_check,
+        "verbatim": verbatim,
         "coverage": coverage,
         "synthesis": synthesis,
-        "figure": figure_layout,
+        "figure": figure,
         "uncited": uncited,
         "quotation": quotation,
         "agenda": agenda,
-        "support": claim_support,
-        "union": citekey_union,
-        "digest": verbatim_digest,
+        "support": support,
+        "union": union,
+        "digest": digest,
     }.items()
 }
 

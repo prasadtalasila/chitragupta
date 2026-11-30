@@ -8,7 +8,7 @@ from chitragupta.core import review
 from chitragupta.core import tex_engine
 from chitragupta.core.review import figure_layout
 from chitragupta.core.review.figure_layout import _probe
-from tests.conftest import needs_tikz
+from tests.conftest import figure_shown, needs_tikz
 
 
 class TestFiguresIn:
@@ -796,32 +796,6 @@ class TestMeasurability:
 
 
 class TestMeasurabilityReport:
-    def test_the_text_report_no_longer_calls_an_unmeasured_figure_clean(self, tmp_path):
-        results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex", boxes={})]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-
-        assert "No layout findings" not in text
-        assert "quiet.tex" in text
-        assert "names no node" in text
-
-    def test_a_genuinely_clean_figure_still_says_it_is_not_a_verdict(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "flow.tex",
-                declared=["a"],
-                boxes={
-                    "a": (0.0, 0.0, 10.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 11.0, 11.0),
-                },
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-
-        assert "No layout findings" in text
-        assert "not a verdict" in text
-
     def test_unmeasurability_is_a_finding_in_the_json(self, tmp_path):
         results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex", boxes={})]
 
@@ -847,23 +821,6 @@ class TestMeasurabilityReport:
         assert body["figures"][0]["names_unmeasured"] == ["batch"]
         assert body["findings"] == []
 
-    def test_an_unmeasured_name_is_printed_beside_the_findings_it_undermines(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "tree.tex",
-                declared=["source", "batch", "live"],
-                boxes={
-                    "source": (0.0, 0.0, 10.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 10.0, 300.0),
-                },
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-
-        assert "protrudes" in text
-        assert "declared but not measured: `batch`, `live`" in text
-
     def test_the_shipped_geometry_checked_key_keeps_its_meaning(self, tmp_path):
         results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex", boxes={})]
 
@@ -875,30 +832,10 @@ class TestMeasurabilityReport:
     def test_the_markdown_says_it_too(self, tmp_path):
         results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex", boxes={})]
 
-        body = figure_layout.render_markdown(tmp_path / "s.md", results, "cmd")
+        body = figure_layout.render_markdown(figure_shown(tmp_path / "s.md", results))
 
         assert "names no node" in body
         assert "Nothing to report" not in body
-
-    def test_a_stranded_arrowhead_reaches_the_text_and_the_findings(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "flow.tex",
-                stranded=["46,36"],
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-        findings = figure_layout.payload(tmp_path / "s.md", results, "cmd")["findings"]
-
-        assert "46,36" in text
-        assert findings == [
-            {
-                "figure": str(tmp_path / "figures" / "flow.tex"),
-                "kind": "stranded-arrowhead",
-                "at": "46,36",
-            }
-        ]
 
     def test_check_draft_finds_a_stranded_arrowhead_without_any_compile(
         self, tmp_path, monkeypatch
@@ -956,27 +893,6 @@ class TestLoadsLibraryByHand:
 
         assert result.has_findings
 
-    def test_it_reaches_the_text_and_the_findings(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "flow.tex",
-                by_hand=["tikz@node@reset@hook"],
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-        findings = figure_layout.payload(tmp_path / "s.md", results, "cmd")["findings"]
-
-        assert "tikz@node@reset@hook" in text
-        assert "preamble" in text
-        assert findings == [
-            {
-                "figure": str(tmp_path / "figures" / "flow.tex"),
-                "kind": "loads-library-by-hand",
-                "internal": "tikz@node@reset@hook",
-            }
-        ]
-
     def test_check_draft_finds_one_without_any_compile(self, tmp_path, monkeypatch):
         def _no_tikz():
             raise figure_layout.MissingBinary("tikz.sty is not installed")
@@ -990,35 +906,6 @@ class TestLoadsLibraryByHand:
 
 
 class TestReport:
-    def test_a_clean_draft_says_so(self, tmp_path):
-        draft = tmp_path / "survey.md"
-        draft.write_text("No figures.\n", encoding="utf-8")
-
-        text = figure_layout.format_report(draft, [])
-
-        assert "no figures" in text.lower()
-
-    def test_the_continuous_score_is_labelled_as_advisory(self, tmp_path):
-        draft = tmp_path / "survey.md"
-        result = figure_layout.FigureResult(
-            path=tmp_path / "figures" / "flow.tex",
-            declared=["a"],
-            boxes={"a": (0.0, 0.0, 10.0, 10.0), figure_layout.BBOX_NAME: (0.0, 0.0, 20.0, 10.0)},
-        )
-
-        text = figure_layout.format_report(draft, [result])
-
-        assert "human-read only" in text
-        assert "50" in text
-
-    def test_two_runs_over_an_unchanged_draft_are_byte_identical(self, tmp_path):
-        draft = _draft_with_figure(tmp_path, "\\node (a) {A};\n\\draw (a) -- (b);\n")
-        results = figure_layout.check_draft(draft)
-
-        assert figure_layout.format_report(draft, results) == figure_layout.format_report(
-            draft, results
-        )
-
     def test_the_json_payload_carries_the_reviews_envelope(self, tmp_path, isolated_config):
         from chitragupta.core import config
 
@@ -1034,54 +921,6 @@ class TestReport:
 
 
 class TestCli:
-    def test_it_exits_zero_even_with_findings(self, tmp_path, isolated_config, capsys):
-        from chitragupta.core import config
-
-        config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
-        words = " ".join(f"word{n}" for n in range(30))
-        draft = _draft_with_figure(config.DRAFTS_DIR, f"\\node (a) {{{words}}};\n")
-
-        code = figure_layout.main([str(draft)])
-
-        assert code == 0
-        assert "30 words" in capsys.readouterr().out
-
-    def test_a_missing_draft_exits_one(self, tmp_path, isolated_config, capsys):
-        code = figure_layout.main([str(tmp_path / "nope.md")])
-
-        assert code == 1
-
-    def test_json_prints_the_payload(self, isolated_config, capsys):
-        from chitragupta.core import config
-
-        config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
-        draft = _draft_with_figure(config.DRAFTS_DIR, "\\node (a) {A};\n")
-
-        code = figure_layout.main([str(draft), "--json"])
-
-        assert code == 0
-        assert json.loads(capsys.readouterr().out)["aid"] == "figure"
-
-    def test_write_files_the_report_and_its_json_sibling(self, isolated_config):
-        from chitragupta.core import config
-
-        config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
-        draft = _draft_with_figure(config.DRAFTS_DIR, "\\node (a) {A};\n")
-
-        assert figure_layout.main([str(draft), "--write", "--formats", "md"]) == 0
-        assert review.report_path(draft, "figure").exists()
-        assert review.report_path(draft, "figure", "json").exists()
-
-    def test_flags_hang_off_a_parser_the_entry_point_supplies(self):
-        import argparse
-
-        sub = argparse.ArgumentParser().add_subparsers().add_parser("figure")
-        figure_layout.build_parser(sub)
-
-        args = sub.parse_args(["draft.md", "--json"])
-
-        assert args.draft == "draft.md" and args.json is True
-
     def test_the_recorded_command_carries_the_flags_used(self, tmp_path):
         command = figure_layout._command(tmp_path / "d.md", True, True)
 
@@ -1092,29 +931,15 @@ class TestMarkdownReport:
     def test_it_names_every_figure_it_checked(self, tmp_path):
         results = [figure_layout.FigureResult(path=tmp_path / "figures" / "flow.tex")]
 
-        body = figure_layout.render_markdown(tmp_path / "s.md", results, "cmd")
+        body = figure_layout.render_markdown(figure_shown(tmp_path / "s.md", results))
 
         assert "flow.tex" in body
         assert "edge list" in body.lower()
 
     def test_a_draft_with_no_figures_says_so(self, tmp_path):
-        body = figure_layout.render_markdown(tmp_path / "s.md", [], "cmd")
+        body = figure_layout.render_markdown(figure_shown(tmp_path / "s.md", []))
 
         assert "No figures found" in body
-
-    def test_a_failed_compile_reaches_both_the_text_and_the_findings(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "broken.tex",
-                failed="! Missing $ inserted.",
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-        findings = figure_layout.payload(tmp_path / "s.md", results, "cmd")["findings"]
-
-        assert "does not compile" in text
-        assert [f["kind"] for f in findings] == ["does-not-compile"]
 
     def test_the_emptiness_proportion_is_never_a_finding(self, tmp_path):
         results = [
@@ -1152,73 +977,13 @@ class TestMarkdownReport:
 
         assert kinds == {"node-overlap", "content-protrusion"}
 
-    def test_overlap_and_protrusion_are_named_in_the_printed_text(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "flow.tex",
-                declared=["a", "b"],
-                boxes={
-                    "a": (0.0, 0.0, 40.0, 10.0),
-                    "b": (20.0, 0.0, 60.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 60.0, 300.0),
-                },
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-
-        assert "overlap" in text
-        assert "protrudes" in text
-
-    def test_a_figure_with_nothing_to_say_gets_no_empty_heading(self, tmp_path):
-        results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex")]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-
-        assert "quiet.tex" not in text
-        assert "No layout findings" in text
-
     def test_the_markdown_still_names_a_figure_it_had_nothing_to_say_about(self, tmp_path):
         results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex")]
 
-        body = figure_layout.render_markdown(tmp_path / "s.md", results, "cmd")
+        body = figure_layout.render_markdown(figure_shown(tmp_path / "s.md", results))
 
         assert "quiet.tex" in body
         assert "Nothing to report" in body
-
-    def test_a_clean_figure_says_it_is_not_a_verdict(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "flow.tex",
-                declared=["a"],
-                boxes={
-                    "a": (0.0, 0.0, 10.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 11.0, 11.0),
-                },
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-
-        assert "not a verdict" in text
-
-    def test_a_skipped_host_is_reported_rather_than_silently_dropped(self, tmp_path):
-        results = [
-            figure_layout.FigureResult(
-                path=tmp_path / "figures" / "flow.tex",
-                skipped="tikz.sty is not installed",
-            )
-        ]
-
-        text = figure_layout.format_report(tmp_path / "s.md", results)
-
-        assert "geometry not checked" in text
-        assert (
-            figure_layout.payload(tmp_path / "s.md", results, "cmd")["figures"][0][
-                "geometry_checked"
-            ]
-            is False
-        )
 
 
 class TestGeometryEdgeCases:
@@ -1479,3 +1244,38 @@ class TestAmbiguousEdges:
     )
     def test_a_plain_path_is_not(self, source):
         assert figure_layout.ambiguous_edges(source) == []
+
+
+class TestBuildFigure:
+    def test_it_files_the_json_document_without_the_shown_fields(self, isolated_config):
+        from chitragupta.core import config
+
+        config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
+        draft = _draft_with_figure(config.DRAFTS_DIR, "\\node (a) {A};\n")
+        payload = figure_layout.build_figure(draft, formats=["md"], write=True)
+        filed = json.loads(review.report_path(draft, "figure", "json").read_text("utf-8"))
+        shown = {k: v for k, v in payload.items() if k != "written"}
+        assert {k: v for k, v in shown.items() if k not in figure_layout.NOT_YET_PRINTED} == filed
+        assert set(payload["written"]) == {"md", "json"}
+
+    def test_it_shows_the_report_with_the_fields_the_text_needs(self, isolated_config, emitted):
+        from chitragupta.core import config
+
+        config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
+        draft = config.DRAFTS_DIR / "survey.md"
+        draft.write_text("No figures.\n", encoding="utf-8")
+        payload = figure_layout.build_figure(draft)
+        [event] = emitted
+        assert event["report"]["geometry_skipped"] == ""
+        assert event["report"]["finding_figure"] == []
+        assert payload["written"] == {}
+
+    def test_extras_index_each_finding_by_its_figure(self, tmp_path):
+        quiet = figure_layout.FigureResult(path=tmp_path / "a.tex")
+        loud = figure_layout.FigureResult(path=tmp_path / "b.tex", stranded=["0,0", "1,1"])
+        skipped = figure_layout.FigureResult(path=tmp_path / "c.tex", skipped="no lualatex")
+        assert figure_layout.extras([quiet, loud, skipped]) == {
+            "geometry_skipped": "",
+            "finding_figure": [1, 1],
+        }
+        assert figure_layout.extras([skipped])["geometry_skipped"] == "no lualatex"

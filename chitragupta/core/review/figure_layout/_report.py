@@ -1,4 +1,5 @@
-"""Turning checked figures into text, Markdown and a JSON payload.
+"""Turning checked figures into a JSON payload, and that into the lines
+the printed and the filed report share.
 
 Nothing here checks anything. The emptiness proportion is labelled
 advisory everywhere and kept out of `findings` (R3): a number in a
@@ -21,69 +22,68 @@ UNMEASURABLE = (
 )
 
 
-def _figure_lines(result: FigureResult) -> list[str]:
-    lines = []
-    if result.failed:
-        lines.append(f"  - does not compile: {result.failed}")
-    for name, count in result.overlong:
-        lines.append(f"  - node `{name}` has {count} words (over {MAX_NODE_WORDS})")
-    # Comprehensions only to stay inside C1's statement limit.
+def _of(found: list[dict], kind: str) -> list[dict]:
+    return [finding for finding in found if finding["kind"] == kind]
+
+
+def _finding_lines(found: list[dict]) -> list[str]:
+    lines = [f"  - does not compile: {f['detail']}" for f in _of(found, "does-not-compile")]
     lines += [
-        f"  - an arrowhead lands mid-line at `({point})`, where another path "
-        f"continues -- put the `->` on the last piece only"
-        for point in result.stranded
+        f"  - node `{f['node']}` has {f['words']} words (over {MAX_NODE_WORDS})"
+        for f in _of(found, "node-text-overload")
     ]
     lines += [
-        f"  - loads its TikZ library by hand (`{internal}`) -- the renderer loads "
+        f"  - an arrowhead lands mid-line at `({f['at']})`, where another path "
+        f"continues -- put the `->` on the last piece only"
+        for f in _of(found, "stranded-arrowhead")
+    ]
+    lines += [
+        f"  - loads its TikZ library by hand (`{f['internal']}`) -- the renderer loads "
         f"the union in the preamble, so delete this and keep only the plain "
         f"`\\usetikzlibrary` line"
-        for internal in result.by_hand
+        for f in _of(found, "loads-library-by-hand")
     ]
-    for one, other in result.overlapping:
-        lines.append(f"  - nodes `{one}` and `{other}` overlap")
-    if result.protruding:
+    lines += [
+        f"  - nodes `{f['nodes'][0]}` and `{f['nodes'][1]}` overlap"
+        for f in _of(found, "node-overlap")
+    ]
+    if _of(found, "content-protrusion"):
         lines.append("  - content protrudes past the main block, wasting vertical space")
-    if result.nothing_measurable:
+    if _of(found, "nothing-measurable"):
         lines.append(f"  - {UNMEASURABLE}")
-    if result.unmeasured:
+    return lines
+
+
+def figure_lines(shown: dict, index: int) -> list[str]:
+    """What the report says about figure `index` of `shown`, the payload
+    with `extras()` added; shared by the printed and the filed report."""
+    figure = shown["figures"][index]
+    found = [f for f, at in zip(shown["findings"], shown["finding_figure"]) if at == index]
+    lines = _finding_lines(found)
+    if figure["names_unmeasured"]:
         # A diagnostic, not a finding: it makes a protrusion untrustworthy.
         # Named, not counted: a ratio is something to drive (R3).
-        named = ", ".join(f"`{name}`" for name in result.unmeasured)
+        named = ", ".join(f"`{name}`" for name in figure["names_unmeasured"])
         lines.append(
             f"  - declared but not measured: {named} "
             f"(the geometry checks ran over less than the figure)"
         )
-    if result.edges:
-        drawn = ", ".join(f"{one} -> {other}" for one, other in result.edges)
+    if figure["edges"]:
+        drawn = ", ".join(f"{one} -> {other}" for one, other in figure["edges"])
         lines.append(f"  - edges (confirm against the prose): {drawn}")
-    if result.empty_fraction is not None:
+    if figure["empty_fraction"] is not None:
         lines.append(
-            f"  - {result.empty_fraction * 100:.0f}% of the figure's box is empty "
+            f"  - {figure['empty_fraction'] * 100:.0f}% of the figure's box is empty "
             f"({EMPTINESS_LABEL})"
         )
-    if result.skipped:
-        lines.append(f"  - geometry not checked: {result.skipped}")
+    if shown["geometry_skipped"]:
+        lines.append(f"  - geometry not checked: {shown['geometry_skipped']}")
     return lines
 
 
-def format_report(draft_path: Path, results: list[FigureResult]) -> str:
-    """The plain-text report; `render_markdown` is the filed version."""
-    if not results:
-        return f"No figures found in {draft_path} -- nothing to check."
-    lines = [f"TikZ layout check for {draft_path}", ""]
-    for result in results:
-        # A figure with nothing to say gets no empty heading.
-        said = _figure_lines(result)
-        if said:
-            lines += [f"{result.path}:", *said]
-    if not any(result.has_findings for result in results):
-        lines += ["", "No layout findings. This is not a verdict on the figure."]
-    return "\n".join(lines)
-
-
-def render_markdown(draft_path: Path, results: list[FigureResult], command: str) -> str:
-    """The same findings as a Markdown document, filed and read later."""
-    lines = review.header(draft_path, "figure", command)
+def render_markdown(shown: dict) -> str:
+    """The findings as a Markdown document, filed and read later."""
+    lines = review.header(Path(shown["draft"]), "figure", shown["command"])
     lines += [
         "## How to read this",
         "",
@@ -99,17 +99,44 @@ def render_markdown(draft_path: Path, results: list[FigureResult], command: str)
         "of the rendered picture would most easily miss.",
         "",
     ]
-    if not results:
-        lines += [f"No figures found in `{draft_path}`.", ""]
+    if not shown["figures"]:
+        lines += [f"No figures found in `{shown['draft']}`.", ""]
         return "\n".join(lines)
-    for result in results:
-        lines += ["## " + str(result.path), ""]
-        said = [f"- {line.strip().removeprefix('- ')}" for line in _figure_lines(result)]
+    for index, figure in enumerate(shown["figures"]):
+        lines += ["## " + figure["path"], ""]
+        said = [f"- {line.strip().removeprefix('- ')}" for line in figure_lines(shown, index)]
         # Every figure keeps its heading here: a filed record must show
         # what was checked.
         lines += said or ["Nothing to report for this figure."]
         lines.append("")
     return "\n".join(lines)
+
+
+def _result_findings(result: FigureResult) -> list[dict]:
+    figure = str(result.path)
+    findings = []
+    if result.failed:
+        findings.append({"figure": figure, "kind": "does-not-compile", "detail": result.failed})
+    findings += [
+        {"figure": figure, "kind": "node-text-overload", "node": name, "words": count}
+        for name, count in result.overlong
+    ]
+    findings += [
+        {"figure": figure, "kind": "node-overlap", "nodes": [one, other]}
+        for one, other in result.overlapping
+    ]
+    findings += [
+        {"figure": figure, "kind": "stranded-arrowhead", "at": point} for point in result.stranded
+    ]
+    findings += [
+        {"figure": figure, "kind": "loads-library-by-hand", "internal": internal}
+        for internal in result.by_hand
+    ]
+    if result.protruding:
+        findings.append({"figure": figure, "kind": "content-protrusion"})
+    if result.nothing_measurable:
+        findings.append({"figure": figure, "kind": "nothing-measurable"})
+    return findings
 
 
 def _findings(results: list[FigureResult]) -> list[dict]:
@@ -119,32 +146,19 @@ def _findings(results: list[FigureResult]) -> list[dict]:
     (R3: a score among findings is a target). `nothing-measurable` is
     binary with one fix, so it is a finding.
     """
-    findings = []
-    for result in results:
-        figure = str(result.path)
-        if result.failed:
-            findings.append({"figure": figure, "kind": "does-not-compile", "detail": result.failed})
-        findings += [
-            {"figure": figure, "kind": "node-text-overload", "node": name, "words": count}
-            for name, count in result.overlong
-        ]
-        findings += [
-            {"figure": figure, "kind": "node-overlap", "nodes": [one, other]}
-            for one, other in result.overlapping
-        ]
-        findings += [
-            {"figure": figure, "kind": "stranded-arrowhead", "at": point}
-            for point in result.stranded
-        ]
-        findings += [
-            {"figure": figure, "kind": "loads-library-by-hand", "internal": internal}
-            for internal in result.by_hand
-        ]
-        if result.protruding:
-            findings.append({"figure": figure, "kind": "content-protrusion"})
-        if result.nothing_measurable:
-            findings.append({"figure": figure, "kind": "nothing-measurable"})
-    return findings
+    return [finding for result in results for finding in _result_findings(result)]
+
+
+def extras(results: list[FigureResult]) -> dict:
+    """What the printed and filed text need beyond the JSON document: the
+    host's reason geometry was skipped (one per run), and the index into
+    `figures` of each finding, since one figure can be named twice."""
+    return {
+        "geometry_skipped": results[0].skipped if results else "",
+        "finding_figure": [
+            index for index, result in enumerate(results) for _ in _result_findings(result)
+        ],
+    }
 
 
 def payload(draft_path: Path, results: list[FigureResult], command: str) -> dict:

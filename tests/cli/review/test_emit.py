@@ -1,8 +1,11 @@
 import argparse
 import json
 
+import pytest
+
 from chitragupta.cli.review import _emit
 from chitragupta.core import config, events, review
+from chitragupta.core.refusals import ToolMissing, UsageRefused
 from tests.conftest import content_draft
 
 
@@ -63,3 +66,63 @@ def test_any_other_event_is_rendered_as_a_notice(isolated_config, capsys):
     captured = capsys.readouterr()
     assert captured.err == "a note\n"
     assert json.loads(captured.out)["aid"] == "demo"
+
+
+def test_a_listed_refusal_before_the_report_shows_is_printed_with_its_style(
+    isolated_config, capsys
+):
+    draft = content_draft(isolated_config, "drafts/d.md")
+    draft.write_text("x\n", encoding="utf-8")
+
+    def build(_path):
+        raise ToolMissing("no model", exit_code=0)
+
+    table = {ToolMissing: ("demo: not run -- ", "stderr")}
+    assert _emit.run(str(draft), build, lambda r: "", as_json=False, refusals=table) == 0
+    assert capsys.readouterr() == ("", "demo: not run -- no model\n")
+
+
+def test_a_listed_refusal_after_the_report_shows_is_raised(isolated_config, capsys):
+    draft = content_draft(isolated_config, "drafts/d.md")
+    draft.write_text("x\n", encoding="utf-8")
+
+    def build(path):
+        review.show({"aid": "demo", "draft": str(path)})
+        raise UsageRefused("too late")
+
+    with pytest.raises(UsageRefused):
+        _emit.run(
+            str(draft),
+            build,
+            lambda r: "shown\n",
+            as_json=False,
+            refusals={UsageRefused: ("", "stderr")},
+        )
+    assert capsys.readouterr().out == "shown\n"
+
+
+def test_an_unlisted_refusal_is_not_caught(isolated_config):
+    draft = content_draft(isolated_config, "drafts/d.md")
+    draft.write_text("x\n", encoding="utf-8")
+
+    def build(_path):
+        raise UsageRefused("not listed")
+
+    with pytest.raises(UsageRefused):
+        _emit.run(str(draft), build, lambda r: "", as_json=False)
+
+
+def test_the_draft_check_names_the_noun_it_was_given(isolated_config, capsys):
+    missing = config.DRAFTS_DIR / "book.tex"
+    assert (
+        _emit.run(str(missing), list, lambda r: "", as_json=False, what="assembled document") == 1
+    )
+    assert capsys.readouterr().err == f"No such assembled document: {missing}\n"
+
+
+def test_fields_not_yet_printed_stay_off_the_json(isolated_config, capsys):
+    draft = content_draft(isolated_config, "drafts/d.md")
+    draft.write_text("x\n", encoding="utf-8")
+    build = _build({"aid": "demo", "extra": 1}, {})
+    assert _emit.run(str(draft), build, lambda r: "", as_json=True, not_yet_printed=("extra",)) == 0
+    assert json.loads(capsys.readouterr().out) == {"aid": "demo", "draft": str(draft)}

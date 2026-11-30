@@ -20,22 +20,40 @@ Usage:
     python -m chitragupta.review support <draft.md> --json --write
 """
 
-import argparse
 import shlex
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
+from chitragupta.core.refusals import ToolMissing
 from chitragupta.core.review import entailment
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
 from chitragupta.core.review import citation_provenance
-from chitragupta.cli.help_format import ClickParser
+
+
+class SupportFinding(TypedDict):
+    id: str
+    line: int
+    citekey: str
+    claim: str
+    score: float
+    note: str | None
+
+
+class SupportReport(review.Envelope):
+    scored: int
+    unscoreable: dict[str, str]
+    findings: list[SupportFinding]
+
+
+class SupportPayload(SupportReport):
+    written: dict[str, str]
 
 
 @dataclass
@@ -148,72 +166,41 @@ def _command(draft: Path, as_json: bool, write: bool) -> str:
     return shlex.join(parts)
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    if parser is None:
-        # Not this module's docstring (#152; see chitragupta/cli/corpus/__init__.py).
-        parser = ClickParser(
-            description="Does the cited source actually entail the claim citing it?",
-        )
-    parser.add_argument("draft", help="Path to the draft to check")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of as text. "
-        "--write files it beside the report either way.",
-    )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    return run(build_parser().parse_args(argv))
-
-
-def _scored(draft_path: Path) -> Report | None:
-    """The scored report, or None once "not run" is on stderr (entailer
-    not installed or its model will not load)."""
+def _scored(draft_path: Path) -> Report:
+    """The scored report; `ToolMissing`, with exit code 0, when the
+    entailer is not installed or its model will not load: an unbuilt
+    optional check is not a failure."""
     entailer, reason = entailment.open_entailer()
     if entailer is None:
-        print(f"support: not run -- {reason}", file=sys.stderr)
-        return None
+        raise ToolMissing(reason, exit_code=0)
     # Resolved here so the CLI obeys config while bench/bench_support_topk.py
     # pins k per arm at the call site.
     try:
         return build_report(draft_path, entailer, config.SUPPORT_PREMISE_TOPK)
     except entailment.EntailmentUnavailable as unavailable:
         # The model loads at the first claim scored (#977).
-        print(f"support: not run -- {unavailable}", file=sys.stderr)
-        return None
+        raise ToolMissing(str(unavailable), exit_code=0) from unavailable
 
 
-def run(args: argparse.Namespace) -> int:
-    """Dispatch already-parsed arguments (for __main__).
-
-    Exits 0 even when the enrichment layer is not installed: an unbuilt
-    optional check is not a failure."""
-    try:
-        draft_path = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-
+# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+def build_support(
+    draft: Path,
+    *,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+    write: bool = False,
+) -> SupportPayload:
+    draft_path = review.reviewable(draft)
     report = _scored(draft_path)
-    if report is None:
-        return 0
     found = _render.findings(report)
-
-    return _emit.emit(
+    command = _command(draft_path, record_json, write)
+    payload = _render.support_payload(report, command)
+    written = review.show_then_file(
         draft_path,
         "support",
-        args,
-        text=lambda: _render.format_report(report, found),
-        command=lambda: _command(draft_path, args.json, args.write),
-        payload=lambda command: _render.support_payload(report, command),
-        markdown=lambda command: _render.render_markdown(report, command, found),
+        payload,
+        lambda: _render.render_markdown(report, command, found),
+        formats,
+        filing=write,
     )
+    return SupportPayload(**payload, written=written)

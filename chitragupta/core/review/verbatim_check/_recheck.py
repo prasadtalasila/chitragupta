@@ -3,15 +3,28 @@ of #129's remediation loop, so "is this finding gone, and did the repair
 break anything else" is never a model's judgement.
 """
 
-import json
 import shlex
 from pathlib import Path
 
 from chitragupta.core import overlap_chroma
 from chitragupta.core import review
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.verbatim_check._baseline import load_baseline
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings
-from chitragupta.core.review.verbatim_check._scan_notes import _draft_position, _page_range
+
+
+class VerbatimRecheckPayload(review.Envelope):
+    baseline: str
+    baseline_version: str | None
+    min_run: int
+    gap: int
+    objective_before: int
+    objective_after: int
+    objective_delta: int
+    resolved: list[dict]
+    persisting: list[dict]
+    new: list[dict]
+    warnings: list[str]
 
 
 def _tier_drift_warnings(baseline: dict, not_run: list[dict]) -> list[str]:
@@ -105,7 +118,7 @@ def recheck_payload(
     counts: tuple[int, int],
     command: str,
     warnings: list[str] | None = None,
-) -> dict:
+) -> VerbatimRecheckPayload:
     """The comparison as data, the form the remediation loop reads, with
     the baseline's path, version and floor so the verdict's basis is
     recorded."""
@@ -130,51 +143,16 @@ def recheck_payload(
     return payload
 
 
-def format_recheck(
-    baseline_path: str | Path,
-    baseline: dict,
-    groups: tuple[list[dict], list[dict], list[dict]],
-    counts: tuple[int, int],
-    warnings: list[str] | None = None,
-) -> str:
-    """The plain-text form, for stdout."""
-    resolved, persisting, new = groups
-    before, after = counts
-    lines = [
-        f"baseline: {baseline_path}",
-        f"floor:    --min-run {baseline['min_run']} --gap {baseline['gap']} (from the baseline)",
-        "",
-    ]
-    for label, items in (("resolved", resolved), ("persisting", persisting), ("new", new)):
-        lines.append(f"  {label} ({len(items)}):")
-        if not items:
-            lines.append("      -")
-        for f in items:
-            lines.append(
-                f"      {f['id']}  [{f['span_words']} words, {f['severity']}] "
-                f"{f['citekey']} {_page_range(f)}"
-                + (f" -- draft {_draft_position(f)}" if _draft_position(f) else "")
-            )
-        lines.append("")
-    lines.append(f"objective findings (long + short): {before} -> {after} ({after - before:+d})")
-    for warning in warnings or []:
-        lines.append(f"\nwarning: {warning}")
-    return "\n".join(lines)
-
-
-def cmd_recheck(draft: str | Path, baseline: str | Path, as_json: bool = False) -> None:
-    """`recheck`'s stdout entry point. No `--write`: a comparison against
-    one baseline is stale at the next edit, so filing it only piles up
-    near-identical reports.
-    """
-    loaded = load_baseline(baseline)
-    resolved, persisting, new, before, after, warnings = recheck_findings(draft, loaded)
+# No `write`: a comparison against one baseline is stale at the next edit,
+# so filing it only piles up near-identical reports.
+def build_verbatim_recheck(draft: Path, baseline: str | Path) -> VerbatimRecheckPayload:
+    path = str(review.reviewable(draft))
+    try:
+        loaded = load_baseline(baseline)
+        resolved, persisting, new, before, after, warnings = recheck_findings(path, loaded)
+    except ValueError as exc:
+        # An unusable baseline, or a floor the index cannot honour: a usage error.
+        raise UsageRefused(str(exc)) from exc
+    command = recheck_command(path, baseline)
     groups, counts = (resolved, persisting, new), (before, after)
-
-    if not as_json:
-        print(format_recheck(baseline, loaded, groups, counts, warnings))
-        return
-
-    command = recheck_command(draft, baseline)
-    payload = recheck_payload(draft, baseline, loaded, groups, counts, command, warnings)
-    print(json.dumps(payload, indent=2))
+    return recheck_payload(path, baseline, loaded, groups, counts, command, warnings)

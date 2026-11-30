@@ -1,63 +1,37 @@
-"""`scan`'s stdout entry point, and the plain-text/JSON forms it prints or
-writes.
-"""
+"""`scan`'s builder, and the command and JSON payload it records."""
 
-import json
 import shlex
-import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core import overlap_chroma
 from chitragupta.core import review
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings
-from chitragupta.core.review.verbatim_check._scan_notes import (
-    _draft_position,
-    _flags,
-    _not_run_lines,
-    _page_range,
-    _tier_note,
-    _words_note,
-)
 from chitragupta.core.review.verbatim_check._scan_render import render_scan_markdown
 
 
-def format_scan(
-    findings: list[dict],
-    min_run: int,
-    suppressed: int = 0,
-    not_run: list[dict] | None = None,
-) -> str:
-    """The plain-text form, for stdout."""
-    if not findings:
-        base = f"no verbatim run of >= {min_run} words found anywhere in the draft"
-    else:
-        lines = []
-        for f in findings:
-            flags = _flags(f)
-            flag_text = f" [{', '.join(flags)}]" if flags else ""
-            position = _draft_position(f)
-            where = f", draft {position}" if position else ""
-            lines.append(
-                f"  [{_words_note(f)}, pdf {_page_range(f)}{where}] "
-                f"{f['citekey']} ({_tier_note(f)}){flag_text}"
-            )
-            # "draft:" only where a source side is printed beside it.
-            if f["source_text"] is None:
-                lines.append(f"      {f['fragment']}")
-            else:
-                lines.append(f"      draft:  {f['fragment']}")
-                lines.append(f"      source: {f['source_text']}")
-            lines.append(f"      in: {f['context']}...")
-        base = "\n".join(lines)
-    if suppressed:
-        base += (
-            f"\n\n{suppressed} finding(s) suppressed by the allowlist "
-            f"({config.VERBATIM_ALLOWLIST_PATH.name})."
-        )
-    for line in _not_run_lines(not_run or []):
-        base += f"\n\n{line}"
-    return base
+class VerbatimScanReport(review.Envelope):
+    min_run: int
+    gap: int
+    limit: int | None
+    suppressed: int
+    tiers_not_run: list[dict]
+    corpus_key: str
+    findings: list[dict]
+
+
+class VerbatimScanShown(VerbatimScanReport):
+    allowlist: str
+
+
+class VerbatimScanPayload(VerbatimScanShown):
+    written: dict[str, str]
+
+
+# Kept off stdout and the filed `.json` until #1280's J prints them.
+NOT_YET_PRINTED = ("allowlist",)
 
 
 def scan_command(
@@ -133,42 +107,33 @@ def scan_payload(
     return payload
 
 
-def cmd_scan(
-    draft: str | Path,
+# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+def build_verbatim_scan(
+    draft: Path,
+    *,
     min_run: int | None = None,
     gap: int = 1,
     limit: int | None = None,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
     write: bool = False,
-    formats: tuple[str, ...] | list[str] = ("md", "tex", "pdf"),
-    as_json: bool = False,
-) -> None:
-    """`scan`'s stdout entry point: run the scan and print it.
-
-    `write` files the Markdown report and, unconditionally, the payload as
-    its `.json` sibling, because later readers (`agenda`) need it whether
-    or not `--json` was passed. Under `as_json` the written-files summary
-    goes to stderr, so stdout stays valid JSON.
-    """
-    findings, min_run, suppressed, not_run = scan_findings(draft, min_run, gap, limit)
-
-    # The default path skips the payload's cost (projections and the
-    # `review.version()` read).
-    if not (as_json or write):
-        print(format_scan(findings, min_run, suppressed, not_run))
-        return
-
-    command = scan_command(draft, min_run, gap, limit, write, as_json)
-    payload = scan_payload(draft, findings, min_run, gap, limit, suppressed, command, not_run)
-
-    # Byte-for-byte what `write_json` files.
-    print(
-        json.dumps(payload, indent=2)
-        if as_json
-        else format_scan(findings, min_run, suppressed, not_run)
-    )
-
+) -> VerbatimScanPayload:
+    """Run the scan; under `write`, file the Markdown report and the
+    payload as its `.json` sibling, which later readers (`agenda`) need
+    whether or not `--json` was passed."""
+    path = str(review.reviewable(draft))
+    try:
+        findings, min_run, suppressed, not_run = scan_findings(path, min_run, gap, limit)
+    except ValueError as exc:
+        # Unscannable as asked (`--min-run` below the index's n-gram size,
+        # a malformed allowlist): a usage error, not a finding.
+        raise UsageRefused(str(exc)) from exc
+    command = scan_command(path, min_run, gap, limit, write, record_json)
+    report = scan_payload(path, findings, min_run, gap, limit, suppressed, command, not_run)
+    shown = VerbatimScanShown(**report, allowlist=config.VERBATIM_ALLOWLIST_PATH.name)
+    review.show(shown)
+    written = {}
     if write:
-        body = render_scan_markdown(draft, findings, min_run, limit, command, suppressed, not_run)
-        written = review.write(Path(draft), "verbatim", body, list(formats))
-        written["json"] = review.write_json(Path(draft), "verbatim", payload)
-        review.print_written(written, stream=sys.stderr if as_json else sys.stdout)
+        body = render_scan_markdown(path, findings, min_run, limit, command, suppressed, not_run)
+        written = review.file_report(Path(path), "verbatim", report, body, formats)
+    return VerbatimScanPayload(**shown, written=written)

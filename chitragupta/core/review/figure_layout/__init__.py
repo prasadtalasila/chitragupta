@@ -26,16 +26,12 @@ Usage:
 # advisory report, generous so ordinary layouts pass: a finding to agree
 # or disagree with, not a number to drive down.
 
-import argparse
-import json
 import shlex
-import sys
-from dataclasses import dataclass, field
+from collections.abc import Sequence
 from pathlib import Path
+from typing import TypedDict
 
-from chitragupta.core import config
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import (
     _figure_refs,
@@ -58,7 +54,8 @@ from chitragupta.core.review.figure_layout._drawn import Drawn, DrawnLine, Drawn
 from chitragupta.core.review.figure_layout._result import FigureResult
 from chitragupta.core.review.figure_layout._report import (
     EMPTINESS_LABEL,
-    format_report,
+    extras,
+    figure_lines,
     payload,
     render_markdown,
 )
@@ -80,7 +77,6 @@ from chitragupta.core.review.figure_layout._source import (
     overlong_nodes,
     stranded_arrowheads,
 )
-from chitragupta.cli.help_format import ClickParser
 
 # Re-exported as one import; `_source` compiles nothing, `_geometry` is
 # arithmetic, and only `_probe` shells out to lualatex.
@@ -104,8 +100,9 @@ __all__ = [
     "contains",
     "edge_list",
     "emptiness",
+    "extras",
+    "figure_lines",
     "figures_in",
-    "format_report",
     "leaves",
     "intersects",
     "loads_library_by_hand",
@@ -158,54 +155,32 @@ def check_draft(draft_path: Path) -> list[FigureResult]:
     return [check_figure(path, skipped) for path in figures]
 
 
-def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for the entry point."""
-    if parser is None:
-        parser = ClickParser(
-            description="Report what a draft's TikZ figures' own geometry says.",
-        )
-    parser.add_argument("draft", help="Path to the draft whose figures to check")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of as text. "
-        "--write files it beside the report either way.",
-    )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
+class FigureEntry(TypedDict):
+    path: str
+    edges: list[list[str]]
+    empty_fraction: float | None
+    empty_fraction_note: str
+    geometry_checked: bool
+    names_declared: list[str]
+    names_unmeasured: list[str]
 
 
-def main(argv: list[str]) -> int:
-    return run(build_parser().parse_args(argv))
+class FigureReport(review.Envelope):
+    findings: list[dict]
+    figures: list[FigureEntry]
 
 
-def run(args: argparse.Namespace) -> int:
-    """**Exits 0 whatever it finds**: `citation_gate.py` is the only gate.
-    `1` is for a draft the layer will not read (missing, or outside
-    `content/`).
-    """
-    try:
-        draft_path = review.require_reviewable(Path(args.draft))
-    except (FileNotFoundError, config.OutsideContentDir) as exc:
-        print(exc, file=sys.stderr)
-        return 1
+class FigureShown(FigureReport):
+    geometry_skipped: str
+    finding_figure: list[int]
 
-    results = check_draft(draft_path)
-    return _emit.emit(
-        draft_path,
-        "figure",
-        args,
-        text=lambda: format_report(draft_path, results),
-        command=lambda: _command(draft_path, args.json, args.write),
-        payload=lambda command: payload(draft_path, results, command),
-        markdown=lambda command: render_markdown(draft_path, results, command),
-    )
+
+class FigurePayload(FigureShown):
+    written: dict[str, str]
+
+
+# Kept off stdout and the filed `.json` until #1280's J prints them.
+NOT_YET_PRINTED = ("geometry_skipped", "finding_figure")
 
 
 def _command(draft_path: Path, as_json: bool, write: bool) -> str:
@@ -216,3 +191,24 @@ def _command(draft_path: Path, as_json: bool, write: bool) -> str:
     if write:
         parts += ["--write"]
     return shlex.join(parts)
+
+
+# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+def build_figure(
+    draft: Path,
+    *,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+    write: bool = False,
+) -> FigurePayload:
+    draft_path = review.reviewable(draft)
+    results = check_draft(draft_path)
+    report = payload(draft_path, results, _command(draft_path, record_json, write))
+    shown = FigureShown(**report, **extras(results))
+    review.show(shown)
+    written = (
+        review.file_report(draft_path, "figure", report, render_markdown(shown), formats)
+        if write
+        else {}
+    )
+    return FigurePayload(**shown, written=written)

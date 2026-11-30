@@ -818,7 +818,7 @@ class TestOneDraftsReviewArtefactsLandTogether:
         draft = self._draft(isolated_config)
 
         citation_provenance.write_report(draft, ["md"])
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
+        vc.build_verbatim_scan(draft, write=True, formats=["md"])
         citation_coverage.build_coverage(draft, ["digital twin"], formats=["md"], write=True)
 
         review_dir = config.REVIEW_DIR / "dt"
@@ -846,7 +846,7 @@ class TestOneDraftsReviewArtefactsLandTogether:
 
         draft = self._draft(isolated_config)
         citation_provenance.write_report(draft, ["md"])
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
+        vc.build_verbatim_scan(draft, write=True, formats=["md"])
         citation_coverage.build_coverage(draft, ["digital twin"], formats=["md"], write=True)
 
         for report in (config.REVIEW_DIR / "dt").iterdir():
@@ -859,7 +859,7 @@ class TestOneDraftsReviewArtefactsLandTogether:
         draft = self._draft(isolated_config)
         dossier.init(draft, "survey")
         citation_provenance.write_report(draft, ["md"])
-        vc.cmd_scan(str(draft), write=True, formats=["md"])
+        vc.build_verbatim_scan(draft, write=True, formats=["md"])
 
         out, _ = dossier.export([], tmp_path / "bundle.tar.gz")
         shutil.rmtree(config.REVIEW_DIR)

@@ -236,6 +236,20 @@ def emitted():
 
 
 @pytest.fixture
+def fixture_repo(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "BIB_FILE_PATH", tmp_path / "bibliography.bib")
+    monkeypatch.setattr(config, "PARSED_DIR", tmp_path / "content" / "parsed")
+    monkeypatch.setattr(config, "LEDGER_PATH", tmp_path / "content" / "ledger.sqlite")
+    return tmp_path
+
+
+def figure_shown(draft, results):
+    from chitragupta.core.review import figure_layout
+
+    return {**figure_layout.payload(draft, results, "cmd"), **figure_layout.extras(results)}
+
+
+@pytest.fixture
 def spelling_corrected(ledger_con, monkeypatch):
     add_citable(ledger_con, "a2024", title="Structural Health Monitoring")
     add_citable(ledger_con, "b2024", title="Structural Models")
