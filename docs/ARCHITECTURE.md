@@ -139,7 +139,7 @@ if it is a command's front end.
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger` and `topics` verbs |
 | `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module; every aid's parser and text, and `_emit.py`, which prints them |
-| `cli/enrich.py` | the enrichment layer's parser, which runs the stages in `core/corpus/enrich/` |
+| `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
 | `cli/webapp.py` | the `webapp` command's parser, which imports `webapp/` only once it has parsed |
 | `cli/_run.py` | the end every split command's `main` shares: call the builder, print its text or JSON, print a refusal, exit with the verdict; and the sink that prints the core's notices |
@@ -224,7 +224,8 @@ teaching genres ask whether to continue uncited.
 This layer extends the corpus layer. Nothing in it is generative, no
 skill runs it, and it takes the *same write lock* as `sync`. Its one entry
 point is `python -m chitragupta.enrich`, a shim that only delegates to
-`chitragupta/cli/enrich.py`:
+`chitragupta/cli/enrich.py`, which prints the run
+`chitragupta/core/corpus/enrich/run.py` holds:
 
 ```bash
 .venv-full/bin/python -m chitragupta.enrich --stages docling,embed

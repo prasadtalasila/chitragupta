@@ -69,8 +69,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/dossier/_status.py",
             "chitragupta/core/draft/dossier/_versions.py",
             "chitragupta/core/draft/draft_figures.py",
-            "chitragupta/core/corpus/enrich/_scope.py",
-            "chitragupta/core/corpus/enrich/embed_index.py",
             "chitragupta/core/evidence_appendix.py",
             "chitragupta/core/draft/gate_liveness.py",
             "chitragupta/core/init.py",

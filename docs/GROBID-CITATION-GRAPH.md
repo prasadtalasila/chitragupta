@@ -191,7 +191,7 @@ It must follow the same three conventions every stage here follows:
   observably making progress (`[done/total] <citekey>`), per
   [DESIGN.md](DESIGN.md)'s concurrency policy.
 
-Status vocabulary, matching `chitragupta/cli/enrich.py`:
+Status vocabulary, matching `chitragupta/core/corpus/enrich/stages.py`:
 
 | Condition | Report |
 | --- | --- |

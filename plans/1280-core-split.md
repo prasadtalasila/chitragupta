@@ -2204,3 +2204,130 @@ Lessons for S4:
   `pdftotext` for the interrupt and the timeouts; `strict.py` compares
   without sorting, `tbstrip.py` collapses traceback frames), `trace/`
   (`TARGETS` on `cli.corpus.sync`) and `idmap.py`.
+
+### S4, enrich (7.3.27)
+
+Landed in seven commits: `Interrupted` moved to `core/events.py` with
+`logging_setup.log_only`, `enrich` split, the docs pointed at the run's
+new module, the bump, a review pass (test encodings), `--help`'s import
+set, and this outcome. `build_enrich` and `enrich_verdict` sit in the
+new `core/corpus/enrich/run.py` with `STAGE_ORDER`, the typed events
+`stage` and `stage_result`, and `EnrichPayload` (`target`, `for_draft`,
+`bib_file`, `corpus`, `enriched`, `stages` as name, status and detail,
+`errored`); `cli/enrich.py` keeps the parser, `main`, a `render_event`
+for enrich's event kinds and `render_text` for the summary. `enrich` is
+in `VERDICTS` and out of `NOT_YET_SPLIT`. Differences from the plan,
+each the smallest change that worked:
+
+- **The five `docling_*` modules needed no change.** They print only
+  through `say()`, which S3 already made a report notice; the pool's
+  `[k/N]` lines are emitted from `_drain` on the main thread, and still
+  arrive in completion order.
+- **The partial line is two typed events**, `embed_reached` (position,
+  total, citekey; `cli/` writes it with no newline and flushes) and
+  `embed_done` (outcome and chunk count; `cli/` ends the line), rather
+  than a generic notice with an `end`. An interrupted embed still
+  leaves the opened line and then the report notice that starts with
+  `\n`, as the bare prints did.
+- **The scope refusals are a new class, `ScopeRefused(Refusal)`, exit
+  3** (`EXIT_BAD_SCOPE`), not B2's "Refusal (other), 1": 3 is the code
+  they exit with today. `resolve_scope` raises it before the lock for
+  the refused stages, an unreadable or non-UTF-8 draft and an uncited
+  one; `scope_corpus` raises it inside the lock for an empty scope,
+  after the `Target`/`Corpus` lines, and writes the `say()` record it
+  wrote before through `log_only` first. `cli/enrich.py` prints it, like
+  `AlreadyRunning` and `NoLedger`, as `"  {exc}"` on stdout, catching
+  only those three; `tests/core/test_refusals.py` pins the new class.
+- **`Interrupted` moved to `core/events.py`**, since the pools' Ctrl+C
+  guard serves both writers and importing `core/corpus/sync.py` from
+  enrich for a type would have loaded sync's modules for `enrich
+  --help`; `sync.py` imports it from there.
+- **`logging_setup.log_only`** is `say()`'s log half: the `=== stage
+  ===` and `[status]` records and the summary are logged file-only by
+  the core, exactly as `say()` logged them, while `cli/` prints them
+  from the events and the payload.
+- **A stage's detail is held as what `json.dumps(detail, default=str)`
+  prints**, round-tripped once in the core, so the payload is JSON and
+  the `[status]` block and log record are the same bytes. The one
+  shape this would change, a stage whose whole detail is a non-JSON
+  object that `default=str` turns into a string (it would print
+  unquoted), is returned by no stage.
+- **The stage functions receive a `SimpleNamespace`** with `target`,
+  `stages` and `for_draft` in place of the parsed `Namespace`; none
+  reads it, and the tests' `lambda d, a:` stubs keep working.
+- **`cli/enrich.py` imports `cli/_run.py` and `core/verdicts.py` past
+  the parse**, so the four enrich `--help` forms load one module more
+  than before (`core.corpus.enrich.run`) instead of three.
+- **Tests.** The stage-wrapper and `draft_citekeys` classes of
+  `test_enrich_script` moved to `tests/core/corpus/test_enrich_run.py`
+  beside new builder, scope and verdict tests; the classes that drive
+  `main` and read stdout stay in `tests/cli/test_enrich_script.py`, now
+  patching the core's corpus and `STAGE_FUNCS`, with new
+  `render_event`/`render_text` tests and the purity check. The five
+  `embed_index` reporting tests that read `capsys` collect events
+  instead. `enrich_payload`, `stub_enrich_corpus`, `stub_enrich_stage`,
+  `enrich_corpus_of_three`, `recorded_enrich_stages` and `cited_draft`
+  are in `tests/conftest.py`.
+
+Kept as before: a Ctrl+C during the embed stage is the "interrupted
+after k/N" line and then a `KeyboardInterrupt` traceback, whose frames
+now pass through `build_enrich`, `_run` and `_run_stage`; the no-bib
+`corpus sync` traceback moves five lines in `core/corpus/sync.py`. No
+other `Refusal` reached enrich's `main` in any test or harness run.
+`chitragupta enrich` (the console form) still never configures the log
+file, as before. The unknown-stage `WARNING` was an unflushed print and
+is now flushed by the renderer; only a merged stream without
+`PYTHONUNBUFFERED` could tell, and nothing writes to stderr between it
+and the next flushed line.
+
+Proof, on 8637cd8f9 and 930506d9e (the plan commit changes no code):
+11,456 test IDs before and 11,479 after; 19 removed, all moved to
+`tests/core/corpus/test_enrich_run.py` with their class and name, and
+23 new. 11,447 passed and 9 skipped before, 11,470 and 9 after, 100%
+line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,042 and 11,065, 100% on both. The parser
+dump (149 paths) is byte-identical. The 888 invocations plus 20 new ones
+(`enrich` by both forms with no ledger, an unknown stage, a padded
+`--stages`, `--target docker`, the scope refusals singular and plural,
+a missing draft, an uncited file, a bare `--for-draft` and one with an
+unknown stage) are byte-identical from one checkout path except the
+`version` field and `--version` (96) and from one install of each wheel
+except the six `--version` forms, but for the eight real syncs, whose
+no-bib traceback moves line numbers in `core/corpus/sync.py`. C5: the
+suite's 29 calls of enrich's `main` are identical keyed by mapped node
+ID. On copies of the sample project, 184 commands by each side (46 by
+each form from a checkout and a wheel: no ledger, a sync, the seven
+stages on CPU one by one, `--stages` subsets with an unknown name and a
+padded list, all seven at once, `--for-draft` bare, refused singular
+and plural, on a missing, a Latin-1, an uncited, a partly unknown and
+a wholly unknown draft, a held lock, an unreadable ledger, a Ctrl+C
+during embed by both stream modes and during a four-worker docling
+pool; 14 of each 46 with stderr merged into stdout under
+`PYTHONUNBUFFERED=1`) left the same stdout, stderr, exit codes, log
+lines, project tree, ledger rows and Chroma records, without sorting
+any stream, with the noise two base runs show (timestamps, the pool's
+completion order and its leaked-semaphore names) and the embed
+interrupt's traceback frames. S3's sync smoke, rerun from this
+scratchpad, is identical after the same normalisations.
+`python -m chitragupta.doctor`, `.init` and `.install` print the same
+(doctor after each checkout's own path). The wheel gains one module
+(1,231 to 1,232). Allowlists 46, 16, 15, 19 become 44, 16, 15, 19; the
+standard-stream rule stays 3. `check_local.sh` is green.
+
+Lessons for S5:
+
+- A refusal printed after a run has started to print is a raise like
+  any other: the events already left, and the core writes the log
+  record the old `say()` wrote before raising.
+- A run started from a background shell inherits SIGINT ignored; a
+  harness that interrupts a command with no handler of its own (embed,
+  unlike the parse pools) must restore `SIG_DFL` in the child.
+- `discover` has no long-running part; its three print modules are C,
+  so S5 is S1's pattern (a payload and `render_text`), with
+  `discover`'s `note` built into the payload and kept off its JSON by
+  `NOT_YET_PRINTED` until J (F Q2).
+- The harnesses are in the scratchpad's `s4/`: `cap.sh` (`helps.py`
+  with the 20 enrich invocations), `smoke/sample4.py` (scratch drafts,
+  hidden parse outputs with a slow fake `pdftotext` for the embed
+  interrupt, `strict.py`, `compare.py`), `smoke3/` (S3's sync smoke),
+  `trace/` (`TARGETS` on `cli.enrich`) and `idmap.py`.

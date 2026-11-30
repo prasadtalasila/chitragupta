@@ -38,7 +38,7 @@ declare their keywords.
 ## 🔀 How the topic stages fit together
 
 Five of the seven enrichment stages build the topics, in this order
-(`STAGE_ORDER` in `chitragupta/cli/enrich.py`):
+(`STAGE_ORDER` in `chitragupta/core/corpus/enrich/run.py`):
 
 1. **`bertopic`** clusters the document vectors into emergent topics and
    writes `content/topics.json`.

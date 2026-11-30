@@ -334,6 +334,69 @@ def sync_payload(**overrides) -> dict:
     return {**payload, **overrides}
 
 
+def enrich_payload(**overrides) -> dict:
+    payload = {
+        "target": "host",
+        "for_draft": None,
+        "bib_file": "/project/papers/bibliography.bib",
+        "corpus": 1,
+        "enriched": 1,
+        "stages": [{"name": "embed", "status": "ok", "detail": {"a": 3}}],
+        "errored": [],
+    }
+    return {**payload, **overrides}
+
+
+def stub_enrich_corpus(monkeypatch, docs):
+    from chitragupta.core.corpus.enrich import corpus
+
+    monkeypatch.setattr(corpus, "build_corpus", lambda: docs)
+
+
+def stub_enrich_stage(monkeypatch, name, stage):
+    from chitragupta.core.corpus.enrich import stages
+
+    monkeypatch.setitem(stages.STAGE_FUNCS, name, stage)
+
+
+@pytest.fixture
+def enrich_corpus_of_three(isolated_config, monkeypatch):
+    from chitragupta.core.corpus.enrich.corpus import CorpusDoc
+
+    docs = [
+        CorpusDoc(citekey="a2024", title="A", pdf_path="/tmp/a.pdf"),
+        CorpusDoc(citekey="b2025", title="B", pdf_path="/tmp/b.pdf"),
+        CorpusDoc(citekey="c2026", title="C", pdf_path="/tmp/c.pdf"),
+    ]
+    stub_enrich_corpus(monkeypatch, docs)
+    return docs
+
+
+@pytest.fixture
+def recorded_enrich_stages(monkeypatch):
+    from chitragupta.core.corpus.enrich.run import STAGE_ORDER
+
+    calls = {}
+
+    def recorder(name):
+        def stage(docs, args):
+            calls[name] = [doc.citekey for doc in docs]
+            return {"status": "ok", "detail": name}
+
+        return stage
+
+    for name in STAGE_ORDER:
+        stub_enrich_stage(monkeypatch, name, recorder(name))
+    return calls
+
+
+@pytest.fixture
+def cited_draft(tmp_path):
+    path = tmp_path / "chapter.md"
+    path.write_text("A claim [@a2024] and another [@c2026], and @a2024 again.\n", encoding="utf-8")
+    return path
+
+
 def agenda_item_dict(id_, cls="prose", unattended=True, summary="a finding") -> dict:
     return {
         "id": id_,
