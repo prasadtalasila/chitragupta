@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.cli import corpus as entrypoint
 from chitragupta.core import runlock
-from tests.conftest import make_reference, run_python
+from tests.conftest import make_reference, run_python, sync_payload
 from tests.conftest import REPO_ROOT
 
 
@@ -136,26 +136,31 @@ class TestTheExitCodeContractSurvivesTheDispatch:
             assert entrypoint.main(["ledger"]) == 0
 
     def test_sync_forwards_its_flags_and_returns_runs_exit_code(self, isolated_config, monkeypatch):
-        from chitragupta.core.corpus import logging_setup
         from chitragupta.cli.corpus import sync
 
         seen = {}
-        monkeypatch.setattr(logging_setup, "configure", lambda: None)
-        monkeypatch.setattr(sync, "run", lambda **kwargs: seen.update(kwargs) or 1)
+        monkeypatch.setattr(
+            sync, "build_sync", lambda **kwargs: seen.update(kwargs) or sync_payload(failed=1)
+        )
 
         assert entrypoint.main(["sync", "--reparse", "--remove-stale"]) == 1
-        assert seen == {"remove_stale": True, "reparse": True}
+        assert seen == {
+            "remove_stale": True,
+            "reparse": True,
+            "on_event": sync.render_event,
+            "configure_logging": True,
+        }
 
     def test_sync_with_no_flags_defaults_both_off(self, isolated_config, monkeypatch):
-        from chitragupta.core.corpus import logging_setup
         from chitragupta.cli.corpus import sync
 
         seen = {}
-        monkeypatch.setattr(logging_setup, "configure", lambda: None)
-        monkeypatch.setattr(sync, "run", lambda **kwargs: seen.update(kwargs) or 0)
+        monkeypatch.setattr(
+            sync, "build_sync", lambda **kwargs: seen.update(kwargs) or sync_payload()
+        )
 
         assert entrypoint.main(["sync"]) == 0
-        assert seen == {"remove_stale": False, "reparse": False}
+        assert (seen["remove_stale"], seen["reparse"]) == (False, False)
 
     def test_a_malformed_sync_invocation_exits_two(self):
         result = run_python("-m", "chitragupta.corpus", "sync", "--bogus-flag")

@@ -4,8 +4,12 @@ the bib file no longer accounts for (#441). Never calls back into `sync`.
 """
 
 from chitragupta.core.corpus import bib_reader, ledger, sync_renames, sync_residue
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core import ledger_tables
+
+
+def _listed(kind: str, citekey: str, detail: str) -> None:
+    events.emit({"kind": kind, "citekey": citekey, "detail": detail})
 
 
 def _to_parse(con, references, reparse, parser_available, tally) -> list:
@@ -34,8 +38,7 @@ def _to_parse(con, references, reparse, parser_available, tally) -> list:
             if vanished or not ref.pdf_path:
                 tally.no_pdf += 1
                 tally.no_pdf_reasons[resolution] += 1
-                label = bib_reader.PDF_RESOLUTION_LABELS[resolution]
-                print(f"  no-pdf  {ref.citekey}: {label}")
+                _listed("no_pdf", ref.citekey, bib_reader.PDF_RESOLUTION_LABELS[resolution])
                 continue
             if not needs_parse:
                 tally.skipped += 1
@@ -75,16 +78,16 @@ def _prune(con, seen_citekeys, notes=None) -> list[tuple[str, str | None]]:
         sync_residue.report([key for key, _path in ledger.find_stale(con, seen_citekeys)])
     pruned = ledger.prune_missing(con, seen_citekeys)
     for citekey, _parsed_path in pruned:
-        print(f"  pruned  {citekey} {_gone(notes, citekey)}")
+        _listed("pruned", citekey, _gone(notes, citekey))
     return pruned
 
 
-# Issue 841. Printed, not raised as `ledger.PruneRefused`, which would end
+# Issue 841. Reported, not raised as `ledger.PruneRefused`, which would end
 # the run before its summary and with the wrong exit code. Nothing is
 # deleted until the read is whole.
 def _refuse_prune(library, stale_count) -> None:
     """Say why --remove-stale deleted nothing this run."""
-    print(
+    events.report(
         f"  Refusing to prune: this read of {config.BIB_FILE_PATH.name} lost "
         f"{bib_reader.listed(library.unread)} (see the WARNING above), so a "
         "citekey missing from it may be "
@@ -153,7 +156,7 @@ def _report_stale(
     if suspicious:
         # The shape prune_missing refuses on: an empty read against a full
         # ledger is a botched export, so don't suggest --remove-stale.
-        print(
+        events.report(
             f"  SUSPICIOUS: the bib file yielded 0 references, so all "
             f"{len(stale)} ledger item(s) show as stale. This usually "
             f"means the bib file is empty, corrupted, or BIB_FILE is "
@@ -168,7 +171,7 @@ def _report_stale(
         if remove_stale and stale:
             _refuse_prune(library, len(stale))
         for citekey, _parsed_path in stale:
-            print(f"  stale   {citekey} {_gone(notes, citekey)}")
+            _listed("stale", citekey, _gone(notes, citekey))
         # Between the names and the invitation to act: this default run is
         # the moment the human confirms.
         sync_residue.report([citekey for citekey, _parsed_path in stale])

@@ -2,8 +2,9 @@
 
 import os
 import signal
-import sys
 from typing import NoReturn
+
+from chitragupta.core import events
 
 _TERMINATE_GRACE_SECONDS = 2.0
 
@@ -64,13 +65,11 @@ class interrupt_guard:
         return False
 
     def _on_sigint(self, _signum, _frame) -> NoReturn:
-        # A bare print, not sync's logger: this runs in a signal handler
-        # just before os._exit(130), and print(flush=True) is measured fast.
-        print(
-            f"\n  interrupted -- {self._describe()}. Work already "
-            "finished is kept; re-run to continue.",
-            file=sys.stderr,
-            flush=True,
-        )
-        terminate_workers(self._executor)
-        os._exit(130)
+        # An event, not sync's logger: this runs in a signal handler just
+        # before os._exit(130). `finally`, so a sink that raises cannot
+        # leave the workers running.
+        try:
+            events.emit({"kind": "interrupted", "detail": self._describe()})
+        finally:
+            terminate_workers(self._executor)
+            os._exit(130)

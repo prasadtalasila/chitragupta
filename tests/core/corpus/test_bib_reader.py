@@ -1,6 +1,7 @@
 import pytest
 
 from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_reader
+from tests.conftest import reported
 
 
 def write_bib(path, body):
@@ -207,27 +208,29 @@ class TestTheDroppedEntryWarningAndTheStub:
     _GOOD = "@article{good_2024,\n  title = {Good},\n  author = {A, One},\n  year = {2024},\n}\n"
     _BAD = "@article{bad_2024,\n  title = {Unclosed,\n  author = {B, Two},\n  year = {2024},\n"
 
-    def test_a_contentless_stub_alone_raises_no_warning(self, isolated_config, capsys):
+    def test_a_contentless_stub_alone_raises_no_warning(self, isolated_config, emitted):
         write_bib(isolated_config.BIB_FILE_PATH, self._GOOD + "\n" + self._STUB)
         refs = bib_reader.read_library().references
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert [r.citekey for r in refs] == ["good_2024"]
         assert "WARNING" not in out
 
-    def test_an_unbalanced_entry_still_warns(self, isolated_config, capsys):
+    def test_an_unbalanced_entry_still_warns(self, isolated_config, emitted):
         write_bib(isolated_config.BIB_FILE_PATH, self._BAD + "\n" + self._GOOD)
         bib_reader.read_library()
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "WARNING" in out
         assert "silently dropped" in out
 
-    def test_the_stub_does_not_inflate_the_warning_it_appears_beside(self, isolated_config, capsys):
+    def test_the_stub_does_not_inflate_the_warning_it_appears_beside(
+        self, isolated_config, emitted
+    ):
         write_bib(
             isolated_config.BIB_FILE_PATH,
             self._STUB + "\n" + self._BAD + "\n" + self._GOOD,
         )
         bib_reader.read_library()
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "1 may have been silently dropped" in out
 
 
@@ -286,7 +289,7 @@ class TestCitekeyProblem:
 
 
 class TestReadLibrarySkipsUnusableCitekeys:
-    def test_a_path_hostile_entry_is_skipped_and_named(self, isolated_config, capsys):
+    def test_a_path_hostile_entry_is_skipped_and_named(self, isolated_config, emitted):
         write_bib(
             isolated_config.BIB_FILE_PATH,
             """
@@ -305,12 +308,12 @@ class TestReadLibrarySkipsUnusableCitekeys:
         refs = bib_reader.read_library().references
 
         assert [r.citekey for r in refs] == ["good_2024"]
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "smith/2024" in out
         assert "cannot appear in a filename" in out
         assert "reference manager" in out
 
-    def test_a_traversing_citekey_never_becomes_a_reference(self, isolated_config, capsys):
+    def test_a_traversing_citekey_never_becomes_a_reference(self, isolated_config, emitted):
         write_bib(
             isolated_config.BIB_FILE_PATH,
             """
@@ -322,7 +325,7 @@ class TestReadLibrarySkipsUnusableCitekeys:
 """,
         )
         assert bib_reader.read_library().references == []
-        assert "escape2024" in capsys.readouterr().out
+        assert "escape2024" in reported(emitted)
 
 
 DUPLICATED_KEY_BIB = """
@@ -345,13 +348,13 @@ DUPLICATED_KEY_BIB = """
 
 
 class TestReadLibraryRefusesDuplicatedCitekeys:
-    def test_neither_entry_under_a_duplicated_key_is_returned(self, isolated_config, capsys):
+    def test_neither_entry_under_a_duplicated_key_is_returned(self, isolated_config, emitted):
         write_bib(isolated_config.BIB_FILE_PATH, DUPLICATED_KEY_BIB)
         library = bib_reader.read_library()
 
         assert [r.citekey for r in library.references] == ["good_2024"]
         assert library.duplicate_citekeys == ("smith_example_2024",)
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "smith_example_2024" in out
         assert "2 entries" in out
 
@@ -360,7 +363,7 @@ class TestReadLibraryRefusesDuplicatedCitekeys:
         library = bib_reader.read_library()
         assert library.seen_citekeys == {"smith_example_2024", "good_2024"}
 
-    def test_a_clean_bib_has_no_duplicates(self, isolated_config, capsys):
+    def test_a_clean_bib_has_no_duplicates(self, isolated_config, emitted):
         write_bib(
             isolated_config.BIB_FILE_PATH,
             "@article{good_2024,\n  title = {Fine},\n  author = {Doe, John},\n  year = {2024},\n}\n",
@@ -368,7 +371,7 @@ class TestReadLibraryRefusesDuplicatedCitekeys:
         library = bib_reader.read_library()
         assert library.duplicate_citekeys == ()
         assert library.seen_citekeys == {"good_2024"}
-        assert "entries" not in capsys.readouterr().out
+        assert "entries" not in reported(emitted)
 
 
 UNBALANCED_BIB = """
@@ -425,7 +428,7 @@ class TestReadLibraryCountsWhatItLost:
         }
 
     def test_an_ignored_entry_type_is_silently_skipped_not_counted_dropped(
-        self, isolated_config, capsys
+        self, isolated_config, emitted
     ):
         write_bib(
             isolated_config.BIB_FILE_PATH,
@@ -438,7 +441,7 @@ class TestReadLibraryCountsWhatItLost:
         assert library.seen_citekeys == {"good_2024"}
         assert library.dropped_entries == 0
         assert library.integrity_problems == {}
-        assert "WARNING" not in capsys.readouterr().out
+        assert "WARNING" not in reported(emitted)
 
     def test_an_ignored_entry_type_does_not_hide_a_genuine_drop(self, isolated_config):
         write_bib(
@@ -588,7 +591,7 @@ class TestReadLibrary:
         refs = bib_reader.read_library().references
         assert {r.citekey for r in refs} == {"one_2024", "two_2024"}
 
-    def test_no_warning_when_parsed_count_matches_raw_count(self, isolated_config, capsys):
+    def test_no_warning_when_parsed_count_matches_raw_count(self, isolated_config, emitted):
         write_bib(
             isolated_config.BIB_FILE_PATH,
             """
@@ -606,11 +609,13 @@ class TestReadLibrary:
 """,
         )
         refs = bib_reader.read_library().references
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert len(refs) == 2
         assert "WARNING" not in out
 
-    def test_no_warning_for_a_real_export_using_string_abbreviations(self, isolated_config, capsys):
+    def test_no_warning_for_a_real_export_using_string_abbreviations(
+        self, isolated_config, emitted
+    ):
         write_bib(
             isolated_config.BIB_FILE_PATH,
             """
@@ -631,11 +636,11 @@ class TestReadLibrary:
 """,
         )
         refs = bib_reader.read_library().references
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert len(refs) == 2
         assert "WARNING" not in out
 
-    def test_warns_when_a_malformed_entry_is_silently_dropped(self, isolated_config, capsys):
+    def test_warns_when_a_malformed_entry_is_silently_dropped(self, isolated_config, emitted):
         write_bib(
             isolated_config.BIB_FILE_PATH,
             """
@@ -653,7 +658,7 @@ class TestReadLibrary:
 """,
         )
         refs = bib_reader.read_library().references
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert len(refs) == 1
         assert "WARNING: bibtexparser parsed 1 entries but" in out
         assert "bibliography.bib has 2 @entry block(s)" in out
@@ -689,7 +694,7 @@ class TestImporterCollectionsAndRenames:
         "}\n"
     )
 
-    def test_reads_cg_collections_and_names(self, isolated_config, capsys):
+    def test_reads_cg_collections_and_names(self, isolated_config, emitted):
         write_bib(isolated_config.BIB_FILE_PATH, self.TABLE + self.ENTRY)
         library = bib_reader.read_library()
         assert library.references[0].collections == ("digital-twin.dt-platforms", "other")
@@ -698,17 +703,17 @@ class TestImporterCollectionsAndRenames:
             "digital-twin.dt-platforms": "DT Platforms",
         }
         assert library.integrity_problems == {}
-        assert "WARNING" not in capsys.readouterr().out
+        assert "WARNING" not in reported(emitted)
 
-    def test_no_table_and_no_field_is_no_collections(self, isolated_config, capsys):
+    def test_no_table_and_no_field_is_no_collections(self, isolated_config, emitted):
         write_bib(isolated_config.BIB_FILE_PATH, "@article{k_2024, title = {T}}\n")
         library = bib_reader.read_library()
         assert (library.references[0].collections, library.tables.collection_names) == ((), {})
         assert (library.tables.declared_renames, library.integrity_problems) == ({}, {})
-        assert capsys.readouterr().out == ""
+        assert reported(emitted) == ""
 
     def test_unknown_table_version_still_yields_names_and_is_an_integrity_problem(
-        self, isolated_config, capsys
+        self, isolated_config, emitted
     ):
         table = "@comment{cg-collections v2\ndigital-twin\tDigital Twin\tK7Q2ZP1A\n}\n"
         write_bib(isolated_config.BIB_FILE_PATH, table + self.ENTRY)
@@ -717,19 +722,19 @@ class TestImporterCollectionsAndRenames:
         assert library.integrity_problems == {
             "cg-collections table v2 (this chitragupta reads v1)": 1
         }
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "WARNING" in out and "cg-collections v2" in out and "upgrade chitragupta" in out
 
-    def test_skipped_rows_are_warned_about(self, isolated_config, capsys):
+    def test_skipped_rows_are_warned_about(self, isolated_config, emitted):
         table = "@comment{cg-collections v1\nBad Row\tX\ndigital-twin\tDigital Twin\n}\n"
         write_bib(isolated_config.BIB_FILE_PATH, table + self.ENTRY)
         library = bib_reader.read_library()
         assert library.tables.collection_names == {"digital-twin": "Digital Twin"}
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "1 row(s) of the cg-collections table skipped" in out
         assert "Bad Row" in out
 
-    def test_groups_without_cg_collections_warns_once(self, isolated_config, capsys):
+    def test_groups_without_cg_collections_warns_once(self, isolated_config, emitted):
         body = "".join(
             f"@article{{k{i}_2024, title = {{T}}, groups = {{Shelf > Sub}}}}\n" for i in range(3)
         )
@@ -737,17 +742,17 @@ class TestImporterCollectionsAndRenames:
         library = bib_reader.read_library()
         assert library.references[0].collections == ()
         assert library.integrity_problems == {}
-        lines = [line for line in capsys.readouterr().out.splitlines() if "groups" in line]
+        lines = [line for line in reported(emitted).splitlines() if "groups" in line]
         assert len(lines) == 1
         assert "chitragupta-importer" in lines[0]
 
-    def test_groups_beside_cg_collections_is_silent(self, isolated_config, capsys):
+    def test_groups_beside_cg_collections_is_silent(self, isolated_config, emitted):
         entry = self.ENTRY.replace("\tyear", "\tgroups = {Old},\n\tyear")
         write_bib(isolated_config.BIB_FILE_PATH, self.TABLE + entry)
         bib_reader.read_library()
-        assert "groups" not in capsys.readouterr().out
+        assert "groups" not in reported(emitted)
 
-    def test_cg_renames_block_read_and_unsafe_keys_skipped(self, isolated_config, capsys):
+    def test_cg_renames_block_read_and_unsafe_keys_skipped(self, isolated_config, emitted):
         block = (
             "@comment{cg-renames v1\n"
             "lehner_pattern_2023-1\tlehner_pattern_2023\n"
@@ -758,28 +763,26 @@ class TestImporterCollectionsAndRenames:
         write_bib(isolated_config.BIB_FILE_PATH, block + self.ENTRY)
         library = bib_reader.read_library()
         assert library.tables.declared_renames == {"lehner_pattern_2023-1": "lehner_pattern_2023"}
-        assert "2 row(s) of the cg-renames table skipped" in capsys.readouterr().out
+        assert "2 row(s) of the cg-renames table skipped" in reported(emitted)
 
-    def test_unknown_renames_version_is_an_integrity_problem(self, isolated_config, capsys):
+    def test_unknown_renames_version_is_an_integrity_problem(self, isolated_config, emitted):
         block = "@comment{cg-renames v9\nold_2024\tnew_2024\n}\n"
         write_bib(isolated_config.BIB_FILE_PATH, block + self.ENTRY)
         library = bib_reader.read_library()
         assert library.tables.declared_renames == {"old_2024": "new_2024"}
         assert library.integrity_problems == {"cg-renames table v9 (this chitragupta reads v1)": 1}
 
-    def test_the_comment_blocks_are_not_counted_as_dropped_entries(self, isolated_config, capsys):
+    def test_the_comment_blocks_are_not_counted_as_dropped_entries(self, isolated_config, emitted):
         write_bib(isolated_config.BIB_FILE_PATH, self.TABLE + self.ENTRY)
         assert bib_reader.read_library().dropped_entries == 0
 
     def test_old_collections_field_setting_prints_one_line(
-        self, isolated_config, monkeypatch, capsys
+        self, isolated_config, monkeypatch, emitted
     ):
         from chitragupta.core import config
 
         monkeypatch.setattr(config, "LEGACY_COLLECTIONS_FIELD", True)
         write_bib(isolated_config.BIB_FILE_PATH, self.ENTRY)
         bib_reader.read_library()
-        lines = [
-            line for line in capsys.readouterr().out.splitlines() if "collections_field" in line
-        ]
+        lines = [line for line in reported(emitted).splitlines() if "collections_field" in line]
         assert len(lines) == 1 and "no longer read" in lines[0]

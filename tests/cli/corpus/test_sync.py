@@ -1,7 +1,5 @@
-import contextlib
 import json
 import logging
-import multiprocessing
 
 import pytest
 
@@ -10,15 +8,16 @@ from chitragupta.core.corpus import (
     ledger,
     ledger_upsert,
     pdf_text,
-    sync_decide,
     sync_pool,
     sync_residue,
 )
+from chitragupta.core.corpus import sync as core_sync
 from chitragupta.core import config
 from chitragupta.cli.corpus import sync
 from chitragupta.core import runlock
 from chitragupta.core.draft import passages
-from tests.conftest import make_reference, run_python
+from tests.cli._purity import assert_renders_from_its_payload
+from tests.conftest import fake_extract_text_factory, run_python, sync_payload
 
 
 def write_bib(path, body):
@@ -62,24 +61,6 @@ def basic_corpus(isolated_config):
     (bib_dir / "paper.pdf").write_bytes(b"%PDF-1.4 good content")
     (bib_dir / "broken.pdf").write_bytes(b"%PDF-1.4 broken content")
     return isolated_config
-
-
-def make_ref(citekey, tmp_path):
-    pdf = tmp_path / f"{citekey}.pdf"
-    pdf.write_bytes(b"%PDF")
-    return make_reference(citekey=citekey, pdf_path=str(pdf))
-
-
-def fake_extract_text_factory(fail_citekeys=()):
-    def fake_extract_text(pdf_path, citekey):
-        if citekey in fail_citekeys:
-            raise pdf_text.ExtractionError(f"{citekey}: bad PDF")
-        out_path = config.PARSED_DIR / f"{citekey}.txt"
-        config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(f"extracted text for {citekey}")
-        return out_path
-
-    return fake_extract_text
 
 
 class TestRun:
@@ -445,7 +426,7 @@ class TestRun:
         rc = sync.run()
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "SUSPICIOUS" in out
         assert "3 ledger item(s)" in out
         assert "Review the" not in out
@@ -531,7 +512,7 @@ class TestRun:
         rc = sync.run()
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "4 without a PDF attachment" in out
         assert "no-pdf  no_file_field_2024: no file field in bib entry" in out
         assert "no-pdf  pdf_gone_2024: PDF path no longer exists on disk" in out
@@ -603,7 +584,7 @@ class TestRun:
         assert "1 without a PDF attachment" in out
         assert "no-pdf  vanishing_paper_2024: PDF path no longer exists on disk" in out
         assert "no-PDF breakdown: 1 PDF path no longer exists on disk" in out
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
 
     def test_an_unreadable_pdf_is_not_reported_as_a_missing_one(
         self, isolated_config, monkeypatch, capsys
@@ -632,7 +613,7 @@ class TestRun:
 
         assert "could not be read" in out
         assert "no longer exists on disk" not in out
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
 
     def test_a_path_component_that_is_not_a_directory_reads_as_gone(
         self, isolated_config, monkeypatch, capsys
@@ -656,7 +637,7 @@ class TestRun:
 
         monkeypatch.setattr(ledger_upsert, "_stat_pdf", not_a_dir)
 
-        assert sync.run() == sync.EXIT_BIB_INTEGRITY
+        assert sync.run() == core_sync.EXIT_BIB_INTEGRITY
         assert (
             "no-pdf  not_a_dir_2024: PDF path no longer exists on disk" in capsys.readouterr().out
         )
@@ -727,33 +708,6 @@ class TestRun:
         assert rows["smith_example_2024"]["status"] == "discovered"
 
 
-class TestLostPdfReason:
-    @pytest.mark.parametrize(
-        "exc, expected",
-        [
-            (FileNotFoundError(2, "No such file or directory"), bib_reader.PDF_PATH_GONE),
-            (NotADirectoryError(20, "Not a directory"), bib_reader.PDF_PATH_GONE),
-            (PermissionError(13, "Permission denied"), bib_reader.PDF_UNREADABLE),
-            (OSError(5, "Input/output error"), bib_reader.PDF_UNREADABLE),
-            (OSError("no errno at all"), bib_reader.PDF_UNREADABLE),
-        ],
-    )
-    def test_it_classifies_on_the_exception_type(self, exc, expected):
-        assert sync_decide._lost_pdf_reason(exc) == expected
-
-    def test_an_errno_built_oserror_lands_where_its_subclass_does(self):
-        built = OSError(2, "No such file or directory", "/nope.pdf")
-        assert isinstance(built, FileNotFoundError)
-        assert sync_decide._lost_pdf_reason(built) == bib_reader.PDF_PATH_GONE
-
-    def test_every_reason_it_can_return_has_a_label_and_gates_the_exit(self):
-        returnable = {bib_reader.PDF_PATH_GONE, bib_reader.PDF_UNREADABLE}
-        assert returnable <= set(bib_reader.PDF_RESOLUTION_LABELS)
-        assert returnable <= set(bib_reader.PDF_LOST_REASONS)
-        assert bib_reader.PDF_OUTSIDE_PAPERS in bib_reader.PDF_LOST_REASONS
-        assert bib_reader.PDF_OUTSIDE_PAPERS in bib_reader.PDF_RESOLUTION_LABELS
-
-
 class TestExitCodesAreDistinguishable:
     def test_a_parse_failure_outranks_a_bibliography_problem(
         self, basic_corpus, monkeypatch, capsys
@@ -781,7 +735,7 @@ class TestExitCodesAreDistinguishable:
 
         assert "no longer exists on disk" in out  # the bib problem is real
         assert "1 failed" in out  # and so is the parse failure
-        assert rc == sync.EXIT_PARSE_FAILURE
+        assert rc == core_sync.EXIT_PARSE_FAILURE
 
 
 class TestCliEntrypoint:
@@ -806,9 +760,9 @@ class TestTheRemovedDirectInvocation:
     def test_its_exit_code_is_none_of_the_ones_sync_publishes(self):
         assert sync.EXIT_COMMAND_REMOVED not in (
             0,
-            sync.EXIT_PARSE_FAILURE,
+            core_sync.EXIT_PARSE_FAILURE,
             runlock.EXIT_ALREADY_RUNNING,
-            sync.EXIT_BIB_INTEGRITY,
+            core_sync.EXIT_BIB_INTEGRITY,
         )
 
 
@@ -840,7 +794,7 @@ class TestDuplicatedCitekey:
         rc = sync.run()
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "smith_example_2024" in out and "2 entries" in out
         assert "stale   smith_example_2024" not in out
         assert "0 stale (not removed)" in out
@@ -853,7 +807,7 @@ class TestDuplicatedCitekey:
         rc = sync.run(remove_stale=True)
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "pruned  smith_example_2024" not in out
         assert self._row("smith_example_2024")["title"] == "An Example Paper"
 
@@ -865,7 +819,7 @@ class TestDuplicatedCitekey:
         rc = sync.run(remove_stale=True)
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "pruned  noauthor_page_nodate" in out
         assert "Refusing to prune" not in out
         assert "1 pruned" in out
@@ -878,7 +832,7 @@ class TestDuplicatedCitekey:
         rc = sync.run()
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "SUSPICIOUS" not in out
 
     def test_a_parse_failure_still_wins_over_it(self, basic_corpus, monkeypatch, capsys):
@@ -886,7 +840,7 @@ class TestDuplicatedCitekey:
         monkeypatch.setattr(
             pdf_text, "extract_text", fake_extract_text_factory(fail_citekeys={"doe_broken_2023"})
         )
-        assert sync.run() == sync.EXIT_PARSE_FAILURE
+        assert sync.run() == core_sync.EXIT_PARSE_FAILURE
 
 
 class TestLossyBibRead:
@@ -920,7 +874,7 @@ class TestLossyBibRead:
         rc = sync.run(remove_stale=True)
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "noauthor_page_nodate" in self._known()
         assert "pruned  noauthor_page_nodate" not in out
         assert "stale   noauthor_page_nodate" in out
@@ -935,7 +889,7 @@ class TestLossyBibRead:
         rc = sync.run()
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "Refusing to prune" not in out
         assert "stale   noauthor_page_nodate" in out
 
@@ -979,7 +933,7 @@ class TestLossyBibRead:
         rc = sync.run(remove_stale=True)
         out = capsys.readouterr().out
 
-        assert rc == sync.EXIT_BIB_INTEGRITY
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
         assert "Refusing to prune" not in out
         assert "0 stale (not removed)" in out
 
@@ -1201,178 +1155,10 @@ class TestPoolPrestart:
             order.append("read_library")
             return real_read(*args, **kwargs)
 
-        monkeypatch.setattr(sync.bib_reader, "read_library", watched_read)
+        monkeypatch.setattr(bib_reader, "read_library", watched_read)
         sync.run()
 
         assert order == ["prestart", "read_library"]
-
-
-class TestExecutorChoice:
-    def test_docling_gets_processes(self, monkeypatch):
-        from concurrent.futures import ProcessPoolExecutor
-
-        monkeypatch.setattr(config, "PARSER", "docling")
-        with sync_pool._executor_for(2) as ex:
-            assert isinstance(ex, ProcessPoolExecutor)
-
-    def test_pdftotext_gets_threads(self, monkeypatch):
-        from concurrent.futures import ThreadPoolExecutor
-
-        monkeypatch.setattr(config, "PARSER", "pdftotext")
-        with sync_pool._executor_for(2) as ex:
-            assert isinstance(ex, ThreadPoolExecutor)
-
-
-class TestPdfSize:
-    def test_reports_the_file_size(self, tmp_path):
-        pdf = tmp_path / "a.pdf"
-        pdf.write_bytes(b"x" * 321)
-        assert sync_pool._pdf_size(str(pdf)) == 321
-
-    def test_unreadable_file_sorts_last_instead_of_raising(self, tmp_path):
-        assert sync_pool._pdf_size(str(tmp_path / "gone.pdf")) == 0
-
-
-def _ignore(*_result):
-    pass
-
-
-class TestParseSerial:
-    def test_yields_a_triple_per_reference(self, isolated_config, monkeypatch, tmp_path):
-        monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text_factory())
-        refs = [make_ref("a", tmp_path), make_ref("b", tmp_path)]
-        assert [(k, e) for k, _, e in sync_pool._parse_serial(refs, _ignore)] == [
-            ("a", None),
-            ("b", None),
-        ]
-
-    def test_a_failure_becomes_the_third_slot_not_a_raise(
-        self, isolated_config, monkeypatch, tmp_path
-    ):
-        monkeypatch.setattr(
-            pdf_text, "extract_text", fake_extract_text_factory(fail_citekeys={"b"})
-        )
-        refs = [make_ref("a", tmp_path), make_ref("b", tmp_path)]
-        results = list(sync_pool._parse_serial(refs, _ignore))
-        assert results[0][2] is None
-        assert isinstance(results[1][2], pdf_text.ExtractionError)
-
-
-class TestGpuAssignment:
-    @staticmethod
-    def _capture(monkeypatch):
-        captured = {}
-
-        def record(**kwargs):
-            captured.update(kwargs)
-            return contextlib.nullcontext()
-
-        monkeypatch.setattr(pdf_text._pool, "ProcessPoolExecutor", record)
-        return captured
-
-    def test_docling_pool_hands_each_worker_its_own_gpu(self, monkeypatch):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([0, 1, 2, 3], None))
-        captured = self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        assert captured["initializer"] is pdf_text.init_worker
-        counter, _lock, devices = captured["initargs"]
-        assert devices == [0, 1, 2, 3]
-        assert counter.value == 0
-
-    def test_the_initargs_actually_work_as_init_worker_arguments(self, monkeypatch):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([2, 3], None))
-        captured = self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        pdf_text._reset_worker_device()
-        try:
-            pdf_text.init_worker(*captured["initargs"])
-            assert pdf_text.worker_device() == "cuda:2"
-        finally:
-            pdf_text._reset_worker_device()
-
-    def test_a_card_with_no_room_never_reaches_a_worker(self, monkeypatch):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([1, 2, 3], None))
-        captured = self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        assert captured["initargs"][2] == [1, 2, 3]
-
-    def test_a_skipped_card_is_reported_to_the_user(self, monkeypatch, caplog):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(
-            pdf_text._pool, "usable_devices", lambda docling: ([1], "  WARNING skipping cuda:0")
-        )
-        self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        assert "WARNING skipping cuda:0" in caplog.text
-
-    def test_the_start_method_is_pdf_texts_to_choose(self, monkeypatch):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([0, 1, 2, 3], None))
-        chosen = multiprocessing.get_context()
-        monkeypatch.setattr(pdf_text._pool, "process_pool_context", lambda: (chosen, None))
-        captured = self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        assert captured["mp_context"] is chosen
-
-    def test_plain_fork_is_never_used(self, monkeypatch):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([0, 1, 2, 3], None))
-        captured = self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        assert captured["mp_context"].get_start_method() != "fork"
-
-    def test_a_start_method_complaint_reaches_stderr(self, monkeypatch, caplog):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([], None))
-        monkeypatch.setattr(
-            pdf_text._pool,
-            "process_pool_context",
-            lambda: (multiprocessing.get_context("spawn"), "  NOTE fell back"),
-        )
-        self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        assert "NOTE fell back" in caplog.text
-
-    def test_a_cpu_only_host_still_builds_a_working_pool(self, monkeypatch):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([], None))
-        captured = self._capture(monkeypatch)
-
-        with sync_pool._executor_for(2):
-            pass
-
-        assert captured["initargs"][2] == []
-
-    def test_pdftotext_pool_has_no_gpu_initialiser(self, monkeypatch):
-        from concurrent.futures import ThreadPoolExecutor
-
-        monkeypatch.setattr(config, "PARSER", "pdftotext")
-        with sync_pool._executor_for(2) as ex:
-            assert isinstance(ex, ThreadPoolExecutor)
 
 
 class TestInterrupt:
@@ -1904,57 +1690,76 @@ class TestStallWarning:
         assert "no completions in" not in capsys.readouterr().err.lower()
 
 
-class _ScriptedWait:
-    def __init__(self, script):
-        self.script = list(script)
-        self.timeouts = []
+class TestTheRenderer:
+    @pytest.mark.parametrize(
+        ("event", "line"),
+        [
+            (
+                {"kind": "bib_reading", "path": "/p/bib.bib"},
+                "Reading bibliography from /p/bib.bib ...",
+            ),
+            ({"kind": "bib_found", "count": 3}, "  found 3 bibliographic item(s)"),
+            (
+                {"kind": "parsing", "count": 6, "workers": 4},
+                "  parsing 6 document(s) with 4 workers",
+            ),
+            ({"kind": "parsed", "citekey": "a_{x}_2024"}, "  parsed  a_{x}_2024"),
+            (
+                {"kind": "no_pdf", "citekey": "b_2024", "detail": "no file"},
+                "  no-pdf  b_2024: no file",
+            ),
+            ({"kind": "stale", "citekey": "c_2024", "detail": "(gone)"}, "  stale   c_2024 (gone)"),
+            (
+                {"kind": "pruned", "citekey": "d_2024", "detail": "(gone)"},
+                "  pruned  d_2024 (gone)",
+            ),
+            ({"kind": "notice", "channel": "report", "text": "  WARNING: x"}, "  WARNING: x"),
+        ],
+    )
+    def test_each_progress_event_is_its_stdout_line(self, capsys, event, line):
+        sync.render_event(event)
+        assert capsys.readouterr() == (f"{line}\n", "")
 
-    def __call__(self, pending, timeout=None, return_when=None):
-        self.timeouts.append(timeout)
-        ordered = sorted(pending)
-        n = self.script.pop(0)
-        return set(ordered[:n]), set(ordered[n:])
+    def test_a_note_and_an_interrupt_go_to_stderr(self, capsys):
+        sync.render_event({"kind": "notice", "channel": "note", "text": "  WARNING refusing x"})
+        sync.render_event({"kind": "interrupted", "detail": "1/2 document(s) parsed"})
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert err.startswith("  WARNING refusing x\n\n  interrupted -- 1/2")
 
-
-class _RecordingExecutor:
-    def __init__(self):
-        self.calls = []
-
-    def shutdown(self, wait=True, *, cancel_futures=False):
-        self.calls.append(("shutdown", cancel_futures))
-
-
-class TestTheWatchdogClock:
-    @pytest.fixture(autouse=True)
-    def _record_terminate(self, monkeypatch):
-        monkeypatch.setattr(config, "PARSER_STALL_TIMEOUT", 10.0)
+    def test_the_tail_renders_from_the_payload_alone(self, basic_corpus, monkeypatch, tmp_path):
         monkeypatch.setattr(
-            pdf_text, "terminate_workers", lambda ex: ex.calls.append(("terminate",))
+            pdf_text, "extract_text", fake_extract_text_factory(fail_citekeys={"doe_broken_2023"})
         )
+        payload = core_sync.build_sync()
+        assert_renders_from_its_payload(sync.render_text, payload, tmp_path, monkeypatch)
 
-    @staticmethod
-    def _run(monkeypatch, script):
-        wait = _ScriptedWait(script)
-        monkeypatch.setattr(sync_pool, "wait", wait)
-        executor, stalled = _RecordingExecutor(), []
-        landed = list(sync_pool._as_they_land(range(6), executor, stalled))
-        return landed, executor, stalled, wait
+    def test_every_branch_of_the_tail_renders_from_the_payload_alone(self, tmp_path, monkeypatch):
+        payload = sync_payload(
+            parsed=2,
+            total_pages=10,
+            parse_elapsed=4.0,
+            timed_out=[f"t{i}_2024" for i in range(12)],
+            low_quality=["q_2024"],
+            no_pdf_reasons={bib_reader.PDF_NO_FILE_FIELD: 1, bib_reader.PDF_PATH_GONE: 2},
+            bib_problems={"1 entry dropped unparsed by bibtexparser": 1},
+            failures={"deterministic": 12, "transient": 1},
+            backend_unavailable=1,
+            stale_count=3,
+        )
+        text = sync.render_text(payload)
+        assert "t9_2024, (+2 more)." in text
+        assert "1 skipped (pdftotext unavailable)." in text
+        assert "  no-PDF breakdown: 1 no file field in bib entry, 2 " in text
+        assert "Review the 3 stale item(s) above" in text
+        assert text.endswith(
+            "Ledger:      /project/content/ledger.sqlite\nParsed text: /project/content/parsed/\n"
+        )
+        assert_renders_from_its_payload(sync.render_text, payload, tmp_path, monkeypatch)
 
-    def test_a_completion_after_the_warning_resets_it(self, monkeypatch, caplog):
-        landed, executor, stalled, wait = self._run(monkeypatch, [0, 1, 0, 1, 0, 4])
-        assert sorted(landed) == list(range(6))
-        assert stalled == [] and executor.calls == []
-        assert wait.timeouts == [5.0] * 6
-        assert caplog.text.lower().count("no completions in") == 3
-
-    def test_two_silent_windows_in_a_row_stall_the_pool(self, monkeypatch, caplog):
-        landed, executor, stalled, _ = self._run(monkeypatch, [1, 0, 0])
-        assert landed == [0]
-        assert stalled == [True]
-        assert executor.calls == [("terminate",), ("shutdown", True)]
-        assert "giving up on the 5 still outstanding" in caplog.text
-
-    def test_a_run_that_finishes_between_warning_and_kill_is_not_killed(self, monkeypatch):
-        landed, executor, stalled, _ = self._run(monkeypatch, [0, 6])
-        assert sorted(landed) == list(range(6))
-        assert stalled == [] and executor.calls == []
+    @pytest.mark.parametrize(
+        "overrides", [{"remove_stale": True}, {"suspicious": True}, {"stale_count": 0}]
+    )
+    def test_the_stale_hint_is_left_out_when_it_does_not_apply(self, overrides):
+        payload = sync_payload(**{"stale_count": 2, **overrides})
+        assert "Review the" not in sync.render_text(payload)

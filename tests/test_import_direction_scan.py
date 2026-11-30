@@ -39,16 +39,15 @@ TEST_LAYERS = {
 
 SCAN_ROOTS = ("chitragupta", *(f"tests/{layer}" for layer in TEST_LAYERS))
 
+CHILD_STDERR = "chitragupta/core/_child_stderr.py"
+
 ALLOWLIST = {
     "core calls print": frozenset(
         {
             "chitragupta/core/draft/acronyms.py",
-            "chitragupta/core/corpus/bib_integrity.py",
-            "chitragupta/core/corpus/bib_tables.py",
             "chitragupta/core/draft/citation_gate.py",
             "chitragupta/core/draft/citation_gate_report.py",
             "chitragupta/core/collection_filter.py",
-            "chitragupta/core/config_path.py",
             "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/core/corpus/discover/_export.py",
             "chitragupta/core/corpus/discover/_views.py",
@@ -76,9 +75,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/gate_liveness.py",
             "chitragupta/core/init.py",
             "chitragupta/core/install.py",
-            "chitragupta/core/corpus/logging_setup.py",
-            "chitragupta/core/corpus/pdf_text/_interrupt.py",
-            "chitragupta/core/corpus/pdf_text/_worker.py",
             "chitragupta/core/draft/references.py",
             "chitragupta/core/draft/render_output/__init__.py",
             "chitragupta/core/draft/render_output/_floats.py",
@@ -93,9 +89,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/spec/_read.py",
             "chitragupta/core/draft/spec/_seed.py",
             "chitragupta/core/draft/style_check.py",
-            "chitragupta/core/corpus/sync_decide.py",
-            "chitragupta/core/corpus/sync_report.py",
-            "chitragupta/core/corpus/sync_residue.py",
             "chitragupta/core/draft/tldr.py",
         }
     ),
@@ -150,8 +143,6 @@ ALLOWLIST = {
             "tests/core/corpus/test_bib_collections.py",
             "tests/core/corpus/test_discover.py",
             "tests/core/corpus/test_ledger_readers.py",
-            "tests/core/corpus/test_ledger_relocation.py",
-            "tests/core/corpus/test_sync_renames.py",
             "tests/core/draft/test_dossier_renames.py",
             "tests/core/draft/test_draft_diff_slow.py",
             "tests/core/draft/test_draft_figures.py",
@@ -167,8 +158,6 @@ ALLOWLIST = {
             "tests/core/figure/test_figure_look_draft.py",
             "tests/core/figure/test_figure_new.py",
             "tests/core/figure/test_figure_sync.py",
-            "tests/core/review/test_feature_workflows.py",
-            "tests/core/test_ledger_tables.py",
             "tests/core/test_page.py",
         }
     ),
@@ -375,7 +364,8 @@ def violations(source, path):
     names = {name for name, _ in found}
     layers = {target_layer(name) for name in names}
     if layer == "core":
-        return _core_violations(tree, layers, names)
+        found = _core_violations(tree, layers, names)
+        return found - {"core writes to a standard stream"} if path == CHILD_STDERR else found
     if layer == "cli":
         rules = {
             "cli imports a web dependency": "web" in layers,
@@ -657,6 +647,13 @@ def test_core_writing_a_standard_stream_is_a_violation(source):
 def test_printing_to_a_standard_stream_is_the_print_rule_alone():
     source = "import sys\nprint('x', file=sys.stderr)\nprint('y', file=stream or sys.stdout)\n"
     assert violations(source, CORE) == {"core calls print"}
+
+
+def test_the_child_stderr_helper_is_exempt_from_the_stream_rule_alone():
+    source = (REPO_ROOT / CHILD_STDERR).read_text(encoding="utf-8")
+    assert violations(source, CHILD_STDERR) == set()
+    assert violations(source, CORE) == {"core writes to a standard stream"}
+    assert violations(source + "print('x')\n", CHILD_STDERR) == {"core calls print"}
 
 
 def test_reading_stdin_or_another_objects_stdout_is_not_a_stream_write():

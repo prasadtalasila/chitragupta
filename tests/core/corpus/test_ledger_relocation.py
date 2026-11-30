@@ -5,9 +5,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import pytest
 
 from chitragupta.core import config
-from chitragupta.cli.corpus import sync
 from chitragupta.core.corpus import ledger, pdf_text
-from tests.conftest import run_python
+from tests.conftest import reported, run_python, synced
 from tests.conftest import REPO_ROOT
 
 BIB = """
@@ -82,25 +81,24 @@ def rename_content(tmp: Path, mp) -> None:
     "relocate",
     [pytest.param(move_project, id="moved"), pytest.param(rename_content, id="content-renamed")],
 )
-def test_a_relocated_project_reparses_nothing(tmp_path, monkeypatch, parses, capsys, relocate):
+def test_a_relocated_project_reparses_nothing(tmp_path, monkeypatch, parses, relocate):
     make_project(tmp_path / "a")
     point_at(monkeypatch, tmp_path / "a")
-    assert sync.run() == 0
+    assert synced() == 0
     assert parses == ["smith_example_2024"]
 
     relocate(tmp_path, monkeypatch)
     parses.clear()
-    capsys.readouterr()
-    assert sync.run() == 0
-    out = capsys.readouterr()
+    found = []
+    assert synced(on_event=found.append) == 0
     assert parses == []
-    assert "WARNING refusing" not in out.err + out.out
+    assert "WARNING refusing" not in reported(found, "note") + reported(found)
 
 
-def test_a_legacy_absolute_ledger_survives_upgrade_and_move(tmp_path, monkeypatch, parses, capsys):
+def test_a_legacy_absolute_ledger_survives_upgrade_and_move(tmp_path, monkeypatch, parses):
     make_project(tmp_path / "a")
     point_at(monkeypatch, tmp_path / "a")
-    sync.run()
+    synced()
     with ledger.connection() as con:
         con.execute(
             "UPDATE items SET parsed_path = ?, pdf_path = ?",
@@ -114,11 +112,10 @@ def test_a_legacy_absolute_ledger_survives_upgrade_and_move(tmp_path, monkeypatc
     shutil.move(tmp_path / "a", tmp_path / "b")
     point_at(monkeypatch, tmp_path / "b")
     parses.clear()
-    capsys.readouterr()
-    assert sync.run() == 0
+    found = []
+    assert synced(on_event=found.append) == 0
     assert parses == []
-    out = capsys.readouterr()
-    assert "WARNING refusing" not in out.err + out.out
+    assert "WARNING refusing" not in reported(found, "note") + reported(found)
     with ledger.connection() as con:
         assert absolute_path_values(con) == []
 
@@ -126,7 +123,7 @@ def test_a_legacy_absolute_ledger_survives_upgrade_and_move(tmp_path, monkeypatc
 def test_no_ledger_column_stores_an_absolute_path(tmp_path, monkeypatch, parses):
     make_project(tmp_path / "a")
     point_at(monkeypatch, tmp_path / "a")
-    sync.run()
+    synced()
     with ledger.connection() as con:
         assert absolute_path_values(con) == []
 

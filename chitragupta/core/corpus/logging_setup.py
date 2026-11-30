@@ -18,7 +18,7 @@ import logging.handlers
 import os
 import sys
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 
 
 # Every entrypoint lives in the `chitragupta` package. A tuple, so a
@@ -105,15 +105,12 @@ def say(
     level: int = logging.INFO,
     log_as: str | None = None,
 ) -> None:
-    """Print one line to stdout and mirror it into logs/pipeline.log.
+    """Report one line (stdout, through the sink) and mirror it into
+    logs/pipeline.log.
 
     For output that is a report or a CLI contract: a plain `logger.info`
     would move it to stderr and break callers that parse stdout.
-    `file_only` stops the console handler printing it twice. A plain
-    print when `configure()` has not run.
-
-    Flushed because stdout is block-buffered under redirection, and the
-    tail of an interrupted run is the part worth keeping.
+    `file_only` stops the console handler printing it twice.
 
     Whole lines only: an incremental `print(..., end="")` line would
     become several records. Pass `log_as` when the file wants a
@@ -123,7 +120,7 @@ def say(
     stripped; an inner newline collapses with its whitespace, because a
     multi-line record breaks grep and tail.
     """
-    print(message, flush=True)
+    events.report(message)
     record = (log_as if log_as is not None else message).strip("\n")
     if "\n" in record:
         record = " ".join(record.split())

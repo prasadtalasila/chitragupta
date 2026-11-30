@@ -31,6 +31,16 @@ def test_an_event_kind_with_no_renderer_is_refused_loudly():
         _run.render_event({"kind": "parsed", "citekey": "k"})
 
 
+@pytest.mark.parametrize("as_json", [False, True])
+def test_an_interrupted_pool_is_a_stderr_line_after_a_blank_one(capsys, as_json):
+    _run.render_event({"kind": "interrupted", "detail": "3/9 document(s) parsed"}, as_json=as_json)
+    assert capsys.readouterr() == (
+        "",
+        "\n  interrupted -- 3/9 document(s) parsed. Work already finished is kept; "
+        "re-run to continue.\n",
+    )
+
+
 def test_notices_prints_what_the_core_emits_while_it_is_installed(capsys):
     with _run.notices():
         events.emit(_notice("inside", "note"))

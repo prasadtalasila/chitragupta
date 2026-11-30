@@ -527,7 +527,10 @@ The detectors that extend the enforced half, each at a binary bar.
      one to a `logging.StreamHandler`, or assigns them), imports one
      from `sys`, or uses `contextlib.redirect_stdout` or
      `redirect_stderr`. A core function emits an event
-     (`core/events.py`) instead, and `cli/` prints it;
+     (`core/events.py`) instead, and `cli/` prints it. One file is
+     exempt by name, for good: `core/_child_stderr.py`, through which a
+     parse worker process writes the one warning no sink in the parent
+     can reach;
    - a CLI module imports `fastapi`, `starlette` or `uvicorn`, or imports
      `chitragupta.webapp` outside a function body;
    - a webapp module imports the CLI;

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core import install
 from chitragupta.core.corpus import pdf_text
 from chitragupta.core.draft import passages
@@ -1134,7 +1134,9 @@ class TestCudaOomRecovery:
         out = pdf_text.extract_text(str(tmp_path / "cudaoom.pdf"), "key")
         assert "Parsed content" in out.read_text()
         assert pdf_text.worker_device() == "cpu"
-        assert "fallen back" in capsys.readouterr().err
+        err = capsys.readouterr().err
+        assert "fallen back" in err
+        assert "[key]   WARNING a parse worker ran out of GPU memory" in err
 
     def test_the_fallback_sticks_for_the_rest_of_the_run(
         self, isolated_config, fake_docling, tmp_path
@@ -1608,7 +1610,7 @@ class TestInterruptGuard:
         with pdf_text.interrupt_guard(types.SimpleNamespace(), lambda: "0/0") as guard:
             assert guard._previous is None
 
-    def test_the_handler_reports_progress_terminates_and_exits(self, monkeypatch, capsys):
+    def test_the_handler_reports_progress_terminates_and_exits(self, monkeypatch, emitted):
         procs = {0: _FakeProcess()}
         exits = []
         monkeypatch.setattr(pdf_text._interrupt.os, "_exit", lambda code: exits.append(code))
@@ -1618,9 +1620,21 @@ class TestInterruptGuard:
         )
         guard._on_sigint(signal.SIGINT, None)
 
-        err = capsys.readouterr().err
-        assert "7/24" in err
-        assert "re-run to continue" in err
+        assert emitted == [{"kind": "interrupted", "detail": "7/24 document(s) parsed"}]
+        assert procs[0].terminated
+        assert exits == [130]
+
+    def test_a_sink_that_raises_still_terminates_and_exits(self, monkeypatch):
+        procs = {0: _FakeProcess()}
+        exits = []
+        monkeypatch.setattr(pdf_text._interrupt.os, "_exit", lambda code: exits.append(code))
+
+        def broken(_event):
+            raise ValueError("no renderer")
+
+        guard = pdf_text.interrupt_guard(types.SimpleNamespace(_processes=procs), lambda: "1/2")
+        with events.sink(broken), pytest.raises(ValueError):
+            guard._on_sigint(signal.SIGINT, None)
         assert procs[0].terminated
         assert exits == [130]
 

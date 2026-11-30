@@ -24,13 +24,25 @@ def _stream(name: str) -> TextIO:
     return sys.stdout if name == "stdout" else sys.stderr
 
 
+def _line(event: events.Event, as_json: bool) -> tuple[TextIO, str]:
+    kind = event.get("kind")
+    if kind == "interrupted":
+        # From the parse pools' Ctrl+C guard, which sync and enrich share.
+        return sys.stderr, (
+            f"\n  interrupted -- {event['detail']}. Work already finished is kept; "
+            "re-run to continue."
+        )
+    if kind != "notice":
+        raise ValueError(f"no renderer for event kind {kind!r}")
+    stream = sys.stderr if as_json or event["channel"] == "note" else sys.stdout
+    return stream, str(event["text"])
+
+
 def render_event(event: events.Event, *, as_json: bool = False) -> None:
     """A notice's text on the stream it used before the split; stdout is
     the JSON document's alone under `--json`."""
-    if event.get("kind") != "notice":
-        raise ValueError(f"no renderer for event kind {event.get('kind')!r}")
-    stream = sys.stderr if as_json or event["channel"] == "note" else sys.stdout
-    stream.write(f"{event['text']}\n")
+    stream, text = _line(event, as_json)
+    stream.write(f"{text}\n")
     stream.flush()
 
 

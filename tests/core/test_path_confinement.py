@@ -10,6 +10,7 @@ from chitragupta.core.draft import passages, retrieval, retrieval_cache, tldr
 from chitragupta.core.corpus.discover import _overview
 from chitragupta.core.corpus.enrich import corpus as enrich_corpus
 from chitragupta.core.review.verbatim_check import _corpus as verbatim_corpus
+from tests.conftest import reported
 
 SECRET = "brahmastra ssh private key material"
 
@@ -142,13 +143,13 @@ class TestConfinedPath:
         assert config.confined_path(tmp_path / ".." / "a.txt", tmp_path) is None
 
     @pytest.mark.parametrize("empty", [None, ""])
-    def test_nothing_there_is_not_a_refusal(self, empty, tmp_path, capsys):
+    def test_nothing_there_is_not_a_refusal(self, empty, tmp_path, emitted):
         assert config.confined_path(empty, tmp_path) is None
-        assert capsys.readouterr().err == ""
+        assert reported(emitted, "note") == ""
 
-    def test_a_refusal_names_the_path_and_the_root(self, tmp_path, capsys):
+    def test_a_refusal_names_the_path_and_the_root(self, tmp_path, emitted):
         config.confined_path("/etc/passwd", tmp_path)
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert "/etc/passwd" in err
         assert str(tmp_path) in err
 

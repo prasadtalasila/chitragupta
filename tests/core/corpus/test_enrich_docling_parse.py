@@ -23,6 +23,7 @@ from chitragupta.core.corpus.enrich import (
     docling_parse,
 )
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
+from tests.conftest import reported
 
 
 FAKE_IMAGE_NAME = "picture_{i:06d}.png"
@@ -990,7 +991,7 @@ class TestCacheLoading:
 
 
 class TestSaveCacheFailureIsNonFatal:
-    def test_save_cache_warns_and_does_not_raise(self, isolated_config, monkeypatch, capsys):
+    def test_save_cache_warns_and_does_not_raise(self, isolated_config, monkeypatch, emitted):
         def boom(*args, **kwargs):
             raise OSError("disk full")
 
@@ -998,7 +999,7 @@ class TestSaveCacheFailureIsNonFatal:
 
         _docling_cache._save_cache({"a2024": [1, 2]})
 
-        assert "WARNING" in capsys.readouterr().out
+        assert "WARNING" in reported(emitted)
 
     def test_parse_doc_still_returns_output_when_cache_save_fails(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
@@ -1036,7 +1037,7 @@ class TestParseCorpus:
         assert status["c2024"] == docling_parse.NO_PDF_SKIP
 
     def test_serial_path_reports_progress_per_document(
-        self, isolated_config, fake_docling, tmp_path, capsys
+        self, isolated_config, fake_docling, tmp_path, emitted
     ):
         docs = [
             CorpusDoc(citekey=f"d{i}", title="t", pdf_path=str(tmp_path / f"p{i}.pdf"))
@@ -1046,7 +1047,7 @@ class TestParseCorpus:
             Path(doc.pdf_path).write_bytes(b"%PDF")
 
         docling_parse.parse_corpus(docs)
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "[1/2] d0" in out
         assert "[2/2] d1" in out
 
@@ -1140,7 +1141,7 @@ class TestParseCorpusParallel:
         assert submitted == ["d4", "d3", "d2", "d1", "d0"]
 
     def test_progress_follows_completion_not_submission_order(
-        self, isolated_config, fake_docling, monkeypatch, tmp_path, capsys
+        self, isolated_config, fake_docling, monkeypatch, tmp_path, emitted
     ):
         real_parse_one = _docling_pool.parse_one
         real_save_cache = _docling_pool._save_cache
@@ -1160,7 +1161,7 @@ class TestParseCorpusParallel:
         monkeypatch.setattr(_docling_pool, "parse_one", gated)
         monkeypatch.setattr(_docling_pool, "_save_cache", counting_save)
         docling_parse.parse_corpus(self._docs(tmp_path))
-        lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("  [")]
+        lines = [line for line in reported(emitted).splitlines() if line.startswith("  [")]
         assert "d4" not in lines[0]
         assert "d4" in lines[-1]
 
@@ -1203,7 +1204,7 @@ class TestParseCorpusParallelBrokenPool:
         assert set(cache["items"]) == {"d1", "d2", "d3"}
 
     def test_a_pool_already_broken_at_submit_time_is_handled_too(
-        self, isolated_config, fake_docling, monkeypatch, tmp_path, capsys
+        self, isolated_config, fake_docling, monkeypatch, tmp_path, emitted
     ):
         from concurrent.futures.process import BrokenProcessPool
 
@@ -1218,7 +1219,7 @@ class TestParseCorpusParallelBrokenPool:
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
         assert all(status[f"d{i}"].startswith("error:") for i in range(4))
-        assert "worker" in capsys.readouterr().out.lower()
+        assert "worker" in reported(emitted).lower()
 
     def test_a_break_mid_submission_keeps_the_futures_already_submitted(
         self, isolated_config, fake_docling, monkeypatch, thread_executor, tmp_path
@@ -1493,7 +1494,7 @@ class TestParallelHelpers:
         finally:
             pdf_text._reset_worker_device()
 
-    def test_a_skipped_card_is_reported_not_swallowed(self, monkeypatch, capsys):
+    def test_a_skipped_card_is_reported_not_swallowed(self, monkeypatch, emitted):
         monkeypatch.setattr(
             pdf_text._pool, "usable_devices", lambda docling: ([1], "  WARNING skipping cuda:0")
         )
@@ -1503,9 +1504,9 @@ class TestParallelHelpers:
         with _docling_pool._executor_for(2):
             pass
 
-        assert "WARNING skipping cuda:0" in capsys.readouterr().out
+        assert "WARNING skipping cuda:0" in reported(emitted)
 
-    def test_a_start_method_complaint_is_printed_not_swallowed(self, monkeypatch, capsys):
+    def test_a_start_method_complaint_is_printed_not_swallowed(self, monkeypatch, emitted):
         monkeypatch.setattr(pdf_text._pool, "usable_devices", lambda docling: ([], None))
         monkeypatch.setattr(
             pdf_text._pool,
@@ -1518,7 +1519,7 @@ class TestParallelHelpers:
         with _docling_pool._executor_for(2):
             pass
 
-        assert "NOTE fell back" in capsys.readouterr().out
+        assert "NOTE fell back" in reported(emitted)
 
     def test_accelerator_options_are_left_alone_without_a_budget(
         self, isolated_config, fake_docling, tmp_path
@@ -1567,7 +1568,7 @@ class TestParseCorpusParallelEdges:
         assert FakeDocumentConverter.call_count == 3  # only d2, d3, d4 re-parsed
 
     def test_an_oversized_worker_request_is_reported(
-        self, isolated_config, fake_docling, monkeypatch, tmp_path, capsys
+        self, isolated_config, fake_docling, monkeypatch, tmp_path, emitted
     ):
         monkeypatch.setattr(config, "PARSER_WORKERS", 64)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 8)
@@ -1579,7 +1580,7 @@ class TestParseCorpusParallelEdges:
                 CorpusDoc(citekey="b", title="t", pdf_path=str(pdf)),
             ]
         )
-        assert "[parser].workers=64" in capsys.readouterr().out
+        assert "[parser].workers=64" in reported(emitted)
 
     def test_a_doc_with_no_pdf_is_reported_not_raised_in_a_parallel_run(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
@@ -1667,7 +1668,7 @@ class TestParseCorpusInterrupt:
         return docs
 
     def test_interrupt_keeps_finished_work_and_says_so(
-        self, isolated_config, fake_docling, monkeypatch, tmp_path, capsys
+        self, isolated_config, fake_docling, monkeypatch, tmp_path, emitted
     ):
         real = _docling_pool.parse_one
         real_save_cache = _docling_pool._save_cache
@@ -1691,16 +1692,16 @@ class TestParseCorpusInterrupt:
         with pytest.raises(KeyboardInterrupt):
             docling_parse.parse_corpus(docs)
 
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "interrupted after" in out
         cache = json.loads(isolated_config.DOCLING_CACHE_PATH.read_text())
         assert len(cache["items"]) >= 2
 
     def test_progress_is_reported_as_documents_land(
-        self, isolated_config, fake_docling, tmp_path, capsys
+        self, isolated_config, fake_docling, tmp_path, emitted
     ):
         docling_parse.parse_corpus(self._docs(tmp_path))
-        out = capsys.readouterr().out
+        out = reported(emitted)
         assert "[1/6]" in out
         assert "[6/6]" in out
 

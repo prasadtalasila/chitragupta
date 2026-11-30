@@ -9,8 +9,8 @@ hit a partially initialised `config`.
 """
 
 import os
-import sys
 from pathlib import Path
+from chitragupta.core import events
 from chitragupta.core.refusals import OutsideProject
 
 
@@ -47,7 +47,7 @@ def confined_path(value: "str | Path | None", root: Path) -> "Path | None":
     a bib `file` field, issue 821): another tool wrote them, and
     `~/.ssh/id_rsa` became quotable corpus evidence. Returns rather than
     raises so one refused row does not stop a bulk read. Absent values
-    return `None` silently (the routine case); a refusal is printed to
+    return `None` silently (the routine case); a refusal is a note, on
     stderr, keeping stdout clean for `--json`. Resolution errors
     (`ValueError`, Windows `OSError`) are refusals, not crashes.
     """
@@ -59,11 +59,10 @@ def confined_path(value: "str | Path | None", root: Path) -> "Path | None":
             return path
     except (OSError, ValueError):
         pass
-    print(
+    events.note(
         f"  WARNING refusing {value}: it does not land inside {root}. A path read "
         "out of the ledger or out of a bib `file` field names a host file, so "
-        "this pipeline opens one only inside the corpus (issue 821).",
-        file=sys.stderr,
+        "this pipeline opens one only inside the corpus (issue 821)."
     )
     return None
 

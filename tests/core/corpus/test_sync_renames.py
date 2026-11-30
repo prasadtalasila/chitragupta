@@ -1,10 +1,9 @@
 import pytest
 
-from chitragupta.core import config
-from chitragupta.cli.corpus import sync
 from chitragupta.core import ledger_tables
-from chitragupta.core.corpus import ledger, pdf_text, sync_renames
+from chitragupta.core.corpus import ledger, sync_renames
 from chitragupta.core.corpus.sync_renames import Rename
+from tests.conftest import renames_bib, synced
 
 
 def _row(con, citekey, pdf_hash):
@@ -165,101 +164,29 @@ class TestSuffix:
         assert sync_renames.suffixes(renames, shared).get("a", "") == expected
 
 
-def _bib(entries):
-    return "".join(
-        f"@article{{{key},\n  title = {{T}},\n  author = {{Doe, J}},\n  year = {{2023}},\n"
-        f"  file = {{{pdf}:{pdf}:application/pdf}},\n}}\n"
-        for key, pdf in entries
-    )
-
-
-@pytest.fixture
-def renamed_corpus(isolated_config, monkeypatch):
-    monkeypatch.setattr(pdf_text, "is_available", lambda: True)
-
-    def fake_extract_text(pdf_path, citekey):
-        out = config.PARSED_DIR / f"{citekey}.txt"
-        config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
-        out.write_text(f"text of {citekey}")
-        return out
-
-    monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text)
-    bib_dir = isolated_config.BIB_FILE_PATH.parent
-    bib_dir.mkdir(parents=True, exist_ok=True)
-    (bib_dir / "a.pdf").write_bytes(b"%PDF-1.4 the same paper")
-    (bib_dir / "b.pdf").write_bytes(b"%PDF-1.4 the same paper")
-    isolated_config.BIB_FILE_PATH.write_text(_bib([("lehner_pattern_2023-1", "a.pdf")]))
-    assert sync.run() == 0
-    isolated_config.BIB_FILE_PATH.write_text(_bib([("lehner_pattern_2023", "b.pdf")]))
-    return isolated_config
-
-
 class TestSyncRun:
-    def test_the_stale_line_names_the_new_key(self, renamed_corpus, capsys):
-        capsys.readouterr()
-        sync.run()
-        out = capsys.readouterr().out
-        assert (
-            "stale   lehner_pattern_2023-1 (no longer in bibliography.bib; "
-            "renamed to lehner_pattern_2023, same PDF)" in out
-        )
-
-    def test_rename_is_recorded_before_the_prune(self, renamed_corpus, capsys):
-        sync.run(remove_stale=True)
-        assert "renamed to lehner_pattern_2023" in capsys.readouterr().out
-        con = ledger.connect()
-        try:
-            assert ledger_tables.renames(con) == {
-                "lehner_pattern_2023-1": ("lehner_pattern_2023", "pdf_hash", True)
-            }
-            assert "lehner_pattern_2023-1" not in ledger.known_citekeys(con)
-        finally:
-            con.close()
-
-    def test_stale_keys_are_recorded_for_the_drafting_layer(self, renamed_corpus, capsys):
-        sync.run()
+    def test_stale_keys_are_recorded_for_the_drafting_layer(self, renamed_corpus):
+        synced()
         con = ledger.connect()
         try:
             assert ledger_tables.stale(con) == {"lehner_pattern_2023-1"}
         finally:
             con.close()
-        sync.run(remove_stale=True)
-        sync.run()
+        synced(remove_stale=True)
+        synced()
         con = ledger.connect()
         try:
             assert ledger_tables.stale(con) == set()
         finally:
             con.close()
 
-    def test_the_report_points_at_dossier_status(self, renamed_corpus, capsys):
-        capsys.readouterr()
-        sync.run()
-        assert "chitragupta draft dossier status --all" in capsys.readouterr().out
-
-    def test_deleting_one_of_two_entries_sharing_a_pdf_is_not_a_rename(
-        self, renamed_corpus, capsys
-    ):
-        bib = renamed_corpus.BIB_FILE_PATH
-        bib.write_text(_bib([("lehner_pattern_2023-1", "a.pdf"), ("lehner_pattern_2023", "b.pdf")]))
-        sync.run()
-        bib.write_text(_bib([("lehner_pattern_2023", "b.pdf")]))
-        capsys.readouterr()
-        sync.run()
-        out = capsys.readouterr().out
-        assert "(no longer in bibliography.bib; same PDF as lehner_pattern_2023)" in out
-        con = ledger.connect()
-        try:
-            assert ledger_tables.renames(con) == {}
-        finally:
-            con.close()
-
-    def test_an_empty_bib_records_no_stale_keys_and_keeps_names(self, renamed_corpus, capsys):
+    def test_an_empty_bib_records_no_stale_keys_and_keeps_names(self, renamed_corpus):
         bib = renamed_corpus.BIB_FILE_PATH
         table = "@comment{cg-collections v1\nshelf\tShelf\n}\n"
-        bib.write_text(table + _bib([("lehner_pattern_2023-1", "a.pdf")]))
-        sync.run()
-        bib.write_text("")
-        sync.run()
+        bib.write_text(table + renames_bib([("lehner_pattern_2023-1", "a.pdf")]), encoding="utf-8")
+        synced()
+        bib.write_text("", encoding="utf-8")
+        synced()
         con = ledger.connect()
         try:
             assert ledger_tables.stale(con) == set()
@@ -267,10 +194,12 @@ class TestSyncRun:
         finally:
             con.close()
 
-    def test_a_lossy_read_records_nothing(self, renamed_corpus, capsys):
-        text = renamed_corpus.BIB_FILE_PATH.read_text()
-        renamed_corpus.BIB_FILE_PATH.write_text(text + "@article{broken,\n  title = {T\n")
-        sync.run()
+    def test_a_lossy_read_records_nothing(self, renamed_corpus):
+        text = renamed_corpus.BIB_FILE_PATH.read_text(encoding="utf-8")
+        renamed_corpus.BIB_FILE_PATH.write_text(
+            text + "@article{broken,\n  title = {T\n", encoding="utf-8"
+        )
+        synced()
         con = ledger.connect()
         try:
             assert ledger_tables.renames(con) == {}
