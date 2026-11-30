@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 import chitragupta.core.doctor as doctor
-from tests.conftest import REPO_ROOT
+from tests.conftest import REPO_ROOT, codex_launcher, webapp_build_project
 
 
 class FakeEntryPoint(SimpleNamespace):
@@ -62,25 +62,6 @@ class TestCheckOptionalPdflatex:
         line = doctor._check_optional_pdflatex()
         assert line.startswith("[ok] pdflatex found: /usr/bin/pdflatex")
         assert "optional" in line
-
-    def test_main_reports_it(self, monkeypatch, capsys):
-        monkeypatch.setattr(doctor, "_check_optional_pdflatex", lambda: "[optional] marker")
-        for name in (
-            "_check_binaries",
-            "_check_launchers",
-            "_check_opencode_skills",
-            "_check_pdf_fonts",
-        ):
-            monkeypatch.setattr(doctor, name, lambda *a: [])
-        for name in (
-            "_check_enrich_extra",
-            "_check_gpu_torch",
-            "_check_competing_distribution",
-            "_check_webapp_build",
-        ):
-            monkeypatch.setattr(doctor, name, lambda: "[ok] x")
-        assert doctor.main([]) == 0
-        assert "[optional] marker" in capsys.readouterr().out
 
 
 class TestCheckPdfFonts:
@@ -245,18 +226,7 @@ class TestCompetingDistribution:
 
 
 class TestCheckWebappBuild:
-    @staticmethod
-    def project(root, monkeypatch, *, built=True, checkout=True):
-        app, frontend = root / "app", root / "frontend"
-        (frontend / "src").mkdir(parents=True)
-        if checkout:
-            (frontend / "package.json").write_text("{}", encoding="utf-8")
-        app.mkdir()
-        if built:
-            (app / "index.html").write_text("<!doctype html>", encoding="utf-8")
-        monkeypatch.setattr(doctor.webapp_build, "APP_DIR", app)
-        monkeypatch.setattr(doctor.webapp_build, "FRONTEND_DIR", frontend)
-        return app, frontend
+    project = staticmethod(webapp_build_project)
 
     def test_a_fresh_build_is_ok(self, tmp_path, monkeypatch):
         app, frontend = self.project(tmp_path, monkeypatch)
@@ -289,37 +259,9 @@ class TestCheckWebappBuild:
         assert line.startswith("[missing] ")
         assert expected in line
 
-    def test_main_reports_it_and_still_exits_0(self, tmp_path, monkeypatch, capsys):
-        self.project(tmp_path, monkeypatch, built=False)
-        assert doctor.main([]) == 0
-        assert "[missing] the webapp is not built" in capsys.readouterr().out
-
-
-class TestMain:
-    def test_exits_zero_regardless_of_findings(self, monkeypatch, capsys):
-        monkeypatch.setattr(doctor.programs, "resolve_program", lambda b: None)
-        monkeypatch.setattr(doctor.importlib.util, "find_spec", lambda name: None)
-        monkeypatch.setattr(importlib.metadata, "distributions", lambda: [])
-        assert doctor.main([]) == 0
-        out = capsys.readouterr().out
-        assert "[missing-binary]" in out
-
-    def test_help_exits_zero(self):
-        with pytest.raises(SystemExit) as excinfo:
-            doctor.main(["--help"])
-        assert excinfo.value.code == 0
-
-    def test_help_does_not_print_the_module_docstring(self):
-        assert doctor.DESCRIPTION != doctor.__doc__
-        assert "\n\n" not in doctor.DESCRIPTION
-
 
 class TestCheckLaunchers:
-    @staticmethod
-    def codex(root, program):
-        (root / ".codex").mkdir()
-        hooks = {"PostToolUse": [{"hooks": [{"type": "command", "command": f"{program} x.py"}]}]}
-        (root / ".codex" / "hooks.json").write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
+    codex = staticmethod(codex_launcher)
 
     def test_a_project_with_sound_launchers_is_ok(self, tmp_path):
         assert doctor._check_launchers(tmp_path) == ["[ok] every hook launcher found can start"]
@@ -340,12 +282,6 @@ class TestCheckLaunchers:
         (tmp_path / ".opencode" / "plugins").mkdir(parents=True)
         (tmp_path / ".opencode" / "plugins" / "chitragupta-gate.js").write_text("//")
         assert doctor._check_launchers(tmp_path)[0].startswith("[ok]")
-
-    def test_main_reports_it_and_still_exits_0(self, tmp_path, monkeypatch, capsys):
-        self.codex(tmp_path, "no-such-interpreter-812")
-        monkeypatch.chdir(tmp_path)
-        assert doctor.main([]) == 0
-        assert "[launcher] .codex/hooks.json" in capsys.readouterr().out
 
 
 class TestCheckOpencodeSkills:
@@ -374,3 +310,58 @@ class TestCheckOpencodeSkills:
         self.project(tmp_path, None)
         (tmp_path / ".opencode" / "opencode.json").write_text("{not json", encoding="utf-8")
         assert doctor._check_opencode_skills(tmp_path)[0].startswith("[skills]")
+
+
+def _stub_checks(monkeypatch, single, listed):
+    for name in (
+        "_check_optional_pdflatex",
+        "_check_enrich_extra",
+        "_check_gpu_torch",
+        "_check_competing_distribution",
+        "_check_webapp_build",
+    ):
+        monkeypatch.setattr(doctor, name, lambda: single)
+    for name in (
+        "_check_binaries",
+        "_check_launchers",
+        "_check_opencode_skills",
+        "_check_pdf_fonts",
+    ):
+        monkeypatch.setattr(doctor, name, lambda *a: listed)
+
+
+@pytest.fixture
+def no_probes(monkeypatch):
+    monkeypatch.setattr(doctor.programs, "resolve_program", lambda b: None)
+    monkeypatch.setattr(doctor.importlib.util, "find_spec", lambda name: None)
+    monkeypatch.setattr(importlib.metadata, "distributions", lambda: [])
+
+
+class TestBuildDoctor:
+    def test_each_line_becomes_a_tag_and_a_message(self, monkeypatch, tmp_path):
+        _stub_checks(monkeypatch, "[ok] one", ["[missing-binary] two"])
+        checks = doctor.build_doctor(tmp_path)["checks"]
+        assert len(checks) == 9
+        assert checks[0] == {"tag": "missing-binary", "message": "two"}
+        assert checks[1] == {"tag": "ok", "message": "one"}
+
+    def test_a_message_holding_a_bracket_splits_at_the_first(self):
+        assert doctor._split("[launcher] .codex/hooks.json: [x] gone") == {
+            "tag": "launcher",
+            "message": ".codex/hooks.json: [x] gone",
+        }
+
+    def test_the_launchers_are_checked_in_the_root_it_is_given(self, tmp_path, no_probes):
+        codex_launcher(tmp_path, "no-such-interpreter-812")
+        checks = doctor.build_doctor(tmp_path)["checks"]
+        assert any(
+            check["tag"] == "launcher" and "no-such-interpreter-812" in check["message"]
+            for check in checks
+        )
+
+    def test_every_check_rejoins_to_the_line_it_split(self, tmp_path, no_probes):
+        codex_launcher(tmp_path, "no-such-interpreter-812")
+        for check in doctor.build_doctor(tmp_path)["checks"]:
+            line = f"[{check['tag']}] {check['message']}"
+            assert doctor._split(line) == check
+            assert "]" not in check["tag"]

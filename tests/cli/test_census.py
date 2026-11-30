@@ -19,9 +19,6 @@ NOT_YET_SPLIT = frozenset(
     {
         "draft render",
         "draft diff",
-        "init",
-        "doctor",
-        "install",
         "figure sync",
         "figure new",
         "figure look",

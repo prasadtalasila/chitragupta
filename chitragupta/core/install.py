@@ -12,18 +12,17 @@ interpreter via `CHITRAGUPTA_PYTHON`; a `CHITRAGUPTA_PIP` beside it
 named nothing on Windows (#985).
 """
 
-import argparse
 import importlib.metadata
 import os
-import shlex
 import subprocess
 import sys
 from pathlib import Path
+from typing import Literal, TypedDict
 
 import chitragupta
-from chitragupta.core import programs
-from chitragupta.core.progname import prog_for
-from chitragupta.cli.help_format import ClickParser
+from chitragupta.core import events, programs
+from chitragupta.core.events import OnEvent, ignore
+from chitragupta.core.refusals import Refusal
 
 PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 # Not imported from chitragupta.core.config, as in init.py: config raises
@@ -31,9 +30,7 @@ PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 SOURCE_ROOT = PACKAGE_ROOT.parent
 SCRIPT = SOURCE_ROOT / "scripts" / "install_full_pipeline.sh"
 
-DESCRIPTION = "Run the install_full_pipeline.sh stage a pip install cannot do itself."
-
-# Never spelled inline; see _run_enrich.
+# Never spelled inline; see _enrich_command.
 EXTRA = "enrich"
 
 # Each refused stage, with the pip equivalent named in its refusal.
@@ -51,6 +48,23 @@ STAGES = ("os-deps", "gpu-torch", "enrich", *REFUSED)
 CHECKOUT_ENRICH = "bash scripts/install_full_pipeline.sh python-deps"
 
 
+class InstallRefused(Refusal):
+    """A stage that cannot run here; no child was started."""
+
+
+class InstallPlan(TypedDict):
+    stage: str
+    command: list[str]
+
+
+class InstallStarting(InstallPlan):
+    kind: Literal["install_starting"]
+
+
+class InstallPayload(InstallPlan):
+    returncode: int
+
+
 def remedy(stage: str) -> str:
     """The command a message should tell its reader to run, quoted.
 
@@ -65,44 +79,23 @@ def remedy(stage: str) -> str:
 def enrich_remedy() -> str:
     """How to get the enrich stack, for whichever project shape the
     reader is in. The one install `remedy` cannot spell alone: `install
-    enrich` refuses in a checkout (see `main`), where the install script
+    enrich` refuses in a checkout (see `_enrich_command`), where the install script
     is the command, and a `chitragupta init` project has no `scripts/`."""
     return f"in a git checkout, `{CHECKOUT_ENRICH}`; in an installed project, {remedy('enrich')}"
 
 
-# Shows which stages run and which refuse (#369): `choices=` alone did not.
-_STAGE_HELP = (
-    f"{'/'.join(sorted(s for s in STAGES if s not in REFUSED))} run a "
-    f"stage; {'/'.join(sorted(REFUSED))} refuse by name and print the "
-    "pip command that reaches them instead"
-)
-
-
-def _refuse(stage: str) -> int:
-    print(
-        f"'{stage}' is not reachable from an installed package -- "
-        f"the pip equivalent is: {REFUSED[stage]}",
-        file=sys.stderr,
-    )
-    return 1
-
-
-def _run_os_deps() -> int:
+def _os_deps_command() -> list[str]:
     bash = programs.resolve_program("bash")
     if not (programs.resolve_program("apt-get") and bash):
-        print(
+        raise InstallRefused(
             "os-deps is Debian/Ubuntu and bash only. Install by hand: TeX Live, "
             "Pandoc, poppler-utils, git/curl/unzip, libgl1/libglib2.0 -- and make "
-            "sure the name `python` resolves, which is what the hooks launch.",
-            file=sys.stderr,
+            "sure the name `python` resolves, which is what the hooks launch."
         )
-        return 1
-    command = [bash, str(SCRIPT), "os-deps"]
-    print(f"About to run (needs root): {' '.join(command)}")
-    return subprocess.run(command, check=False).returncode
+    return [bash, str(SCRIPT), "os-deps"]
 
 
-def _run_enrich() -> int:
+def _enrich_command() -> list[str]:
     """`pip install 'chitragupta-cli[enrich]=='<what is running>`.
 
     Pinned, because an unpinned install of the same package may upgrade
@@ -112,52 +105,53 @@ def _run_enrich() -> int:
     try:
         version = importlib.metadata.version("chitragupta-cli")
     except importlib.metadata.PackageNotFoundError:
-        print(
+        raise InstallRefused(
             "enrich needs chitragupta-cli installed as a package. In a git "
-            f"checkout the equivalent is: {CHECKOUT_ENRICH}",
-            file=sys.stderr,
-        )
-        return 1
-    # Square brackets are a glob in zsh, so the echo is shlex-quoted and the
-    # bare bracketed spelling appears nowhere in this file. argv stays
-    # unquoted: pip gets it directly.
-    requirement = f"chitragupta-cli[{EXTRA}]=={version}"
-    command = [sys.executable, "-m", "pip", "install", requirement]
-    print(f"About to run: {shlex.join(command)}")
-    return subprocess.run(command, check=False).returncode
+            f"checkout the equivalent is: {CHECKOUT_ENRICH}"
+        ) from None
+    # Square brackets are a glob in zsh, so cli/install.py shlex-quotes the
+    # echo. argv stays unquoted: pip gets it directly.
+    return [sys.executable, "-m", "pip", "install", f"chitragupta-cli[{EXTRA}]=={version}"]
 
 
-def _run_gpu_torch() -> int:
+def _gpu_torch_command() -> list[str]:
     bash = programs.resolve_program("bash")
     if not bash:
-        print(
-            "gpu-torch needs bash. Reinstall by hand from "
-            "https://pytorch.org/get-started/locally/.",
-            file=sys.stderr,
+        raise InstallRefused(
+            "gpu-torch needs bash. Reinstall by hand from https://pytorch.org/get-started/locally/."
         )
-        return 1
-    # Not .resolve(): a venv's bin/python is a symlink out of the venv (#369).
-    env = {**os.environ, "CHITRAGUPTA_PYTHON": sys.executable}
-    command = [bash, str(SCRIPT), "gpu-torch"]
-    return subprocess.run(command, check=False, env=env).returncode
+    return [bash, str(SCRIPT), "gpu-torch"]
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = ClickParser(prog=prog_for("install"), description=DESCRIPTION)
-    parser.add_argument("stage", choices=sorted(STAGES), help=_STAGE_HELP)
-    return parser
+def plan_install(stage: str) -> list[str]:
+    """The child's argv. Raises `InstallRefused` before any child starts."""
+    if stage in REFUSED:
+        raise InstallRefused(
+            f"'{stage}' is not reachable from an installed package -- "
+            f"the pip equivalent is: {REFUSED[stage]}"
+        )
+    if stage == "os-deps":
+        return _os_deps_command()
+    if stage == "enrich":
+        return _enrich_command()
+    return _gpu_torch_command()
 
 
-def main(argv=None) -> int:
-    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
-    if args.stage in REFUSED:
-        return _refuse(args.stage)
-    if args.stage == "os-deps":
-        return _run_os_deps()
-    if args.stage == "enrich":
-        return _run_enrich()
-    return _run_gpu_torch()
+def build_install(stage: str, *, on_event: OnEvent = ignore) -> InstallPayload:
+    """`install_starting` leaves before the child starts, so what announces
+    it prints ahead of the child's output. The child inherits this
+    process's streams: its output is never captured."""
+    command = plan_install(stage)
+    with events.sink(on_event):
+        events.emit(InstallStarting(kind="install_starting", stage=stage, command=command))
+    if stage != "gpu-torch":
+        returncode = subprocess.run(command, check=False).returncode
+    else:
+        # Not .resolve(): a venv's bin/python is a symlink out of the venv (#369).
+        env = {**os.environ, "CHITRAGUPTA_PYTHON": sys.executable}
+        returncode = subprocess.run(command, check=False, env=env).returncode
+    return InstallPayload(stage=stage, command=command, returncode=returncode)
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+def install_verdict(payload: InstallPayload) -> int:
+    return payload["returncode"]

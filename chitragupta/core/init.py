@@ -12,17 +12,14 @@ denylist, and two such lists drift (#208). `DELIBERATE_DIFFERENCES` is
 the named set `tests/core/test_init.py` checks both against.
 """
 
-import argparse
 import re
 import shutil
-import sys
 from pathlib import Path
+from typing import TypedDict
 
 import chitragupta
 from chitragupta.core.developer_skills import developer_skills, is_developer_only
-from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Refusal
-from chitragupta.cli.help_format import ClickParser
 
 # Not imported from chitragupta.core.config: it raises without a `config.toml`,
 # which is exactly the state `init` exists to fix.
@@ -100,13 +97,6 @@ EMPTY_DIRS = (
 TOP_LEVEL = frozenset(
     {CONFIG_DEST, *COPY_VERBATIM, *(t for trees in AGENT_TREES.values() for t in trees)}
     | {"papers", "content"}
-)
-
-# Not `description=__doc__` (#152, tests/cli/test_cli_help_is_short.py): the
-# docstring is design commentary and would bury the flags.
-DESCRIPTION = (
-    "Scaffold a project directory -- config.toml, .claude/, "
-    "papers/, content/, assets/, the prose docs, and each --agent's launcher."
 )
 
 # What release.py's zip ships that `init` deliberately does not scaffold
@@ -259,43 +249,11 @@ def scaffold(
     return report
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = ClickParser(prog=prog_for("init"), description=DESCRIPTION)
-    parser.add_argument(
-        "dir", nargs="?", default=".", type=Path, help="Where to write the project (default: .)"
-    )
-    parser.add_argument(
-        "--force", action="store_true", help="Overwrite existing files, named one by one"
-    )
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Print the tree that would be written; write nothing"
-    )
-    parser.add_argument(
-        "--agent",
-        action="append",
-        choices=sorted(AGENT_TREES),
-        dest="agents",
-        help="Harness to set up (default: claude); repeat for several",
-    )
-    return parser
+class InitPayload(TypedDict):
+    report: list[str]
 
 
-def main(argv=None) -> int:
-    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
-    try:
-        report = scaffold(
-            args.dir,
-            force=args.force,
-            dry_run=args.dry_run,
-            agents=tuple(args.agents or DEFAULT_AGENTS),
-        )
-    except (ScaffoldSourceMissing, ScaffoldTargetUnsafe) as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
-    for line in report:
-        print(line)
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+def build_init(
+    dest: Path, *, force: bool = False, dry_run: bool = False, agents=DEFAULT_AGENTS
+) -> InitPayload:
+    return InitPayload(report=scaffold(dest, force=force, dry_run=dry_run, agents=agents))

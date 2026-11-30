@@ -61,9 +61,9 @@ LAYERS = {
 COMMANDS = {
     name: (module, HELP[name][0])
     for name, module in {
-        "init": "chitragupta.core.init",
-        "doctor": "chitragupta.core.doctor",
-        "install": "chitragupta.core.install",
+        "init": "chitragupta.cli.init",
+        "doctor": "chitragupta.cli.doctor",
+        "install": "chitragupta.cli.install",
         "figure": "chitragupta.cli.figure",
         "webapp": "chitragupta.cli.webapp",
     }.items()
