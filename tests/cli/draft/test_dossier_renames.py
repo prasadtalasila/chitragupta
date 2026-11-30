@@ -1,4 +1,5 @@
 import json
+import shutil
 
 import pytest
 
@@ -56,6 +57,20 @@ class TestCli:
         seed_renames([], [("old_2023", "new_2023", True)])
         assert dossier_cli.main(["apply-renames", str(draft)]) == 1
         assert "not citable" in capsys.readouterr().err
+
+
+class TestNoDossier:
+    def test_refuses_on_one_line_and_leaves_the_draft_alone(self, draft, capsys):
+        shutil.rmtree(dossier.dossier_dir(draft))
+        seed_renames(["new_2023"], [("old_2023", "new_2023", True)])
+        before = draft.read_bytes()
+        assert dossier_cli.main(["apply-renames", str(draft)]) == 1
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == (
+            f"[error] no dossier for {draft}; run `dossier init` first; nothing was changed\n"
+        )
+        assert draft.read_bytes() == before
 
 
 class TestPartialApply:

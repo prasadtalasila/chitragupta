@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 
 from chitragupta.core.corpus import ledger
@@ -138,6 +140,31 @@ class TestApply:
     def test_without_a_ledger(self, draft):
         with pytest.raises(DossierError, match="sync"):
             _renames.apply_renames(draft)
+
+
+class TestNoDossier:
+    def test_is_refused_before_anything_is_written(self, draft):
+        shutil.rmtree(dossier.dossier_dir(draft))
+        _seed(["new_2023"], [("old_2023", "new_2023", True)])
+        before = draft.read_bytes()
+        with pytest.raises(DossierError, match="no dossier for .*run `dossier init` first"):
+            _renames.apply_renames(draft)
+        assert draft.read_bytes() == before
+        assert not dossier.dossier_dir(draft).exists()
+        assert not list(draft.parent.glob("*.tmp-*"))
+
+    def test_is_reported_before_a_missing_ledger(self, draft):
+        shutil.rmtree(dossier.dossier_dir(draft))
+        with pytest.raises(DossierError, match="no dossier for"):
+            _renames.apply_renames(draft)
+
+    def test_the_builder_refuses_too(self, draft):
+        shutil.rmtree(dossier.dossier_dir(draft))
+        _seed(["new_2023"], [("old_2023", "new_2023", True)])
+        before = draft.read_bytes()
+        with pytest.raises(DossierError, match="no dossier for"):
+            _renames.build_dossier_apply_renames(str(draft))
+        assert draft.read_bytes() == before
 
 
 class TestAllOrNothingWrites:
