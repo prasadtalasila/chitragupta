@@ -17,7 +17,6 @@ from tests.cli._census import (
 
 NOT_YET_SPLIT = frozenset(
     {
-        "draft render",
         "draft diff",
         "figure sync",
         "figure new",

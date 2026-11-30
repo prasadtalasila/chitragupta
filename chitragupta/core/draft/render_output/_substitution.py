@@ -3,10 +3,9 @@ warnings, and the one chain that resolves every marker before a writer
 sees the text (#441; re-exported from the package root).
 """
 
-import sys
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.draft.render_output import (
     _chapter_number,
     _equation_captions,
@@ -58,7 +57,7 @@ def _checked_math_mapping(
         draft_text, mapping, path.is_file(), not_math, glossary
     )
     for finding in found + _math_symbols.findings(rows, text):
-        print(f"[math] {finding.message}", file=sys.stderr)
+        events.note(f"[math] {finding.message}")
     return mapping
 
 

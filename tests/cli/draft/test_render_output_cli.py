@@ -8,7 +8,9 @@ import pytest
 from chitragupta.core.draft import render_output
 from chitragupta.core import tex_engine
 from chitragupta.cli.draft import render as _cli
-from chitragupta.cli.draft.render import _unicode_repair_hint
+from chitragupta.core.draft import render as _core
+from chitragupta.core.draft.render import _unicode_repair_hint
+from tests.conftest import reported
 from tests.conftest import content_draft
 from tests.conftest import MARKED_MD
 from tests.conftest import lualatex_available, pandoc_available, pdflatex_available
@@ -21,7 +23,7 @@ class TestMainCli:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("<!-- math -->\n```\ndW/dt = -W/tau\n```\n")
         monkeypatch.setattr(sys, "argv", ["render_output.py", str(draft), "--format", "tex"])
-        rc = render_output.main()
+        rc = _cli.main()
         out = capsys.readouterr().out
         assert rc == 1
         assert "[error]" in out
@@ -34,7 +36,7 @@ class TestMainCli:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("text\n")
         monkeypatch.setattr(sys, "argv", ["render_output.py", str(draft)])
-        rc = render_output.main()
+        rc = _cli.main()
         out = capsys.readouterr().out
         assert rc == 1
         assert "[missing-binary]" in out
@@ -51,7 +53,7 @@ class TestMainCli:
             sys, "argv", ["render_output.py", str(draft), "--documentclass", "this is not valid \\"]
         )
         draft.write_text("text\n")
-        rc = render_output.main()
+        rc = _cli.main()
         out = capsys.readouterr().out
         assert rc == 1
         assert "[error]" in out
@@ -66,7 +68,7 @@ class TestMainCli:
 
         monkeypatch.setattr(render_output, "render", _boom)
         with pytest.raises(KeyError, match="not a citekey problem"):
-            render_output.main()
+            _cli.main()
 
     def test_a_citekey_missing_from_the_ledger_prints_and_returns_1(
         self, isolated_config, ledger_con, monkeypatch, capsys
@@ -74,7 +76,7 @@ class TestMainCli:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("See [@fabricated2024].\n")
         monkeypatch.setattr(sys, "argv", ["render_output.py", str(draft), "--format", "md"])
-        rc = render_output.main()
+        rc = _cli.main()
         out = capsys.readouterr().out
         assert rc == 1
         assert "[error]" in out
@@ -92,7 +94,7 @@ class TestMainCli:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("See [@smith2024].\n")
         monkeypatch.setattr(sys, "argv", ["render_output.py", str(draft), "--format", "md"])
-        assert render_output.main() == 1
+        assert _cli.main() == 1
         assert "[error] citekey(s) cited ... missing: smith2024" in capsys.readouterr().out
 
     @pytest.mark.parametrize("fmt", ["docx", "pdf", "tex"])
@@ -106,7 +108,7 @@ class TestMainCli:
         monkeypatch.setattr(render_output, "_run_pandoc", lambda *a, **k: ran.append(a))
         argv = ["render_output.py", str(draft), "--format", fmt]
         monkeypatch.setattr(sys, "argv", argv + (["--fragment"] if fragment else []))
-        assert render_output.main() == 1
+        assert _cli.main() == 1
         out = capsys.readouterr().out
         assert "[error]" in out
         assert "not_a_real_citekey_2026" in out
@@ -122,7 +124,7 @@ class TestMainCli:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("# Title\n\nNo citations here.\n")
         monkeypatch.setattr(sys, "argv", ["render_output.py", str(draft), "--format", "tex"])
-        rc = render_output.main()
+        rc = _cli.main()
         out = capsys.readouterr().out
         assert rc == 0
         assert str(isolated_config.RENDERED_DIR / "draft.tex") in out
@@ -149,17 +151,17 @@ class TestFigureRepairHint:
     def test_names_the_figure_and_points_at_draft_reviser(self, tmp_path):
         draft = tmp_path / "draft.md"
         draft.write_text(MARKED_MD)
-        hint = _cli._figure_repair_hint(str(draft))
+        hint = _core._figure_repair_hint(str(draft))
         assert "figures/fig1.tex" in hint
         assert "draft-reviser" in hint
 
     def test_a_draft_with_no_figure_gets_no_hint(self, tmp_path):
         draft = tmp_path / "draft.md"
         draft.write_text("# Title\n\nJust prose.\n")
-        assert _cli._figure_repair_hint(str(draft)) == ""
+        assert _core._figure_repair_hint(str(draft)) == ""
 
     def test_an_unreadable_input_gets_no_hint(self, tmp_path):
-        assert _cli._figure_repair_hint(str(tmp_path / "absent.md")) == ""
+        assert _core._figure_repair_hint(str(tmp_path / "absent.md")) == ""
 
 
 class TestFragmentOutput:
@@ -384,25 +386,25 @@ class TestTikzLibraryPreamble:
         cmd = self._cmd(tmp_path, [("a.tex", self._POSITIONING)])
         assert len(self._header_includes(cmd)) == 1
 
-    def test_a_fragment_reports_the_union_it_cannot_load(self, tmp_path, capsys):
+    def test_a_fragment_reports_the_union_it_cannot_load(self, tmp_path, emitted):
         self._cmd(
             tmp_path,
             [("a.tex", self._POSITIONING), ("b.tex", self._FIT)],
             fragment=True,
         )
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert err.count("[tikz-libraries]") == 1
         assert "[tikz-libraries] fit,positioning" in err
 
-    def test_a_standalone_render_reports_nothing(self, tmp_path, capsys):
+    def test_a_standalone_render_reports_nothing(self, tmp_path, emitted):
         self._cmd(tmp_path, [("a.tex", self._POSITIONING)])
-        assert "[tikz-libraries]" not in capsys.readouterr().err
+        assert "[tikz-libraries]" not in reported(emitted, "note")
 
-    def test_a_fragment_whose_figures_load_nothing_reports_nothing(self, tmp_path, capsys):
+    def test_a_fragment_whose_figures_load_nothing_reports_nothing(self, tmp_path, emitted):
         self._cmd(tmp_path, [("a.tex", self._BARE)], fragment=True)
-        assert "[tikz-libraries]" not in capsys.readouterr().err
+        assert "[tikz-libraries]" not in reported(emitted, "note")
 
-    def test_a_docx_fragment_reports_nothing(self, tmp_path, capsys):
+    def test_a_docx_fragment_reports_nothing(self, tmp_path, emitted):
         (tmp_path / "figures").mkdir()
         (tmp_path / "figures" / "a.tex").write_text(self._POSITIONING, encoding="utf-8")
         render_output._pandoc_command(
@@ -420,7 +422,7 @@ class TestTikzLibraryPreamble:
             True,
             False,
         )
-        assert "[tikz-libraries]" not in capsys.readouterr().err
+        assert "[tikz-libraries]" not in reported(emitted, "note")
 
 
 class TestPdfEngineHardening:

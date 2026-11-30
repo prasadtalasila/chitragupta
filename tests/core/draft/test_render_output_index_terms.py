@@ -6,7 +6,6 @@ import pytest
 
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _index_terms
-from chitragupta.cli.draft.render import main
 from tests.conftest import pandoc_available
 
 needs_pandoc = pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
@@ -61,13 +60,6 @@ def test_the_pandoc_command_carries_it_only_when_asked(tmp_path):
 
     assert str(_index_terms.FILTER) not in command(None)
     assert str(_index_terms.FILTER) in command(tmp_path / "t.json")
-
-
-def test_the_cli_refuses_index_terms_without_fragment(tmp_path, capsys):
-    with pytest.raises(SystemExit) as exc:
-        main([str(tmp_path / "ch.md"), "--format", "tex", "--index-terms", "t.json"])
-    assert exc.value.code == 2
-    assert "--index-terms needs --fragment" in capsys.readouterr().err
 
 
 @needs_pandoc

@@ -1,26 +1,28 @@
 """The `python -m chitragupta.draft render` entry point."""
 
 import argparse
-import re
-import subprocess
-import sys
-
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core import reference_entries
 from chitragupta.core.corpus import ledger
 from chitragupta.core.page import ARTICLE
+from chitragupta.core.draft.render import RenderPayload, RenderRefused, build_render, render_draft
 from chitragupta.core.draft.render_output._errors import (
     ConversionError,
     MissingBinary,
     OutsideContentDir,
 )
-from chitragupta.core.draft.render_output._figures import _figure_refs
-from chitragupta.core.draft.render_output._math import MathMappingError
-from chitragupta.core.draft.render_output._tex_preview import undefined_command_hint
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import Refusal, ToolMissing
+
+BUILD = build_render  # pylint: disable=invalid-name
+
+# Each printed as the `[error]` or `[missing-binary]` line on stdout a skill
+# reacts to: skills warn and carry on, as the draft is fine.
+CATCH = (MissingBinary, ConversionError, OutsideContentDir, ledger.NoLedger, RenderRefused)
+REFUSALS = {ToolMissing: ("[missing-binary] ", "stdout"), Refusal: ("[error] ", "stdout")}
 
 
 def _format_arg(value: str) -> str:
@@ -38,56 +40,6 @@ def _format_arg(value: str) -> str:
             "is the one that takes a comma-separated list."
         )
     return value
-
-
-def _figure_repair_hint(input_arg: str) -> str:
-    r"""The `draft-reviser` pointer to append to a failed render, or "".
-
-    A bad TikZ figure fails the whole pdf, and TeX names a file, not a fix.
-    Only for a draft with a figure. No repair here: redrawing is a drafting
-    judgement, and a silent ASCII fallback would hide the breakage in the
-    artifact a thesis `\input`s.
-    """
-    try:
-        refs = _figure_refs(Path(input_arg).read_text(encoding="utf-8"))
-    except OSError:
-        return ""
-    if not refs:
-        return ""
-    named = ", ".join(refs)
-    return (
-        f"\n[figure] This draft has a TikZ figure ({named}). If the error above "
-        'names one, run the draft-reviser skill: "the TikZ figure <file> fails to '
-        'compile; repair it or drop the figure". A figure that does not compile '
-        "here will not compile in the document that \\input-s this draft either."
-    )
-
-
-# The message assets/latex/chitragupta-lualatex.tex raises for a character no
-# fallback font has, worded like TeX's own so either source matches.
-_UNICODE_ERROR_RE = re.compile(r"Missing character: There is no (.) \(U\+([0-9A-F]{4,6})\)")
-
-
-def _unicode_repair_hint(stderr: str | None) -> str:
-    r"""The fix for a character no font in the render's chain has, or "".
-
-    Failing the build is deliberate: the alternative is a silent gap in the PDF
-    (#996). The build stops at the first such character, so the hint names that
-    one. `content/unicode-extra.tex` works under LuaLaTeX too, via the
-    `_unicode._overlay_header` shim.
-    """
-    match = _UNICODE_ERROR_RE.search(stderr or "")
-    if match is None:
-        return ""
-    char, code = match.groups()
-    extra = config.CONTENT_DIR / "unicode-extra.tex"
-    return (
-        f"\n[unicode] No installed font has {char} (U+{code}), the first such character "
-        f"in this draft. Either write it as LaTeX in the draft (for a symbol, its math "
-        f"command, e.g. $\\aleph$), or teach this project to print it: add "
-        f"\\DeclareUnicodeCharacter{{{code}}}{{...}} to {extra}, e.g. "
-        f"\\DeclareUnicodeCharacter{{{code}}}{{\\ensuremath{{\\ast}}}}."
-    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -164,80 +116,30 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _rendered(args: argparse.Namespace) -> Path | None:
-    """`render()` for `args`, every refusal printed as the `[error]` or
-    `[missing-binary]` line a skill reacts to; `None` when it refused.
+def _options(args: argparse.Namespace) -> dict[str, Any]:
+    return {
+        "documentclass": args.documentclass,
+        "fontsize": args.fontsize,
+        "papersize": args.papersize,
+        "margin": args.margin,
+        "csl": args.csl,
+        "collapse_citations": args.collapse_citations,
+        "output_dir": args.output_dir,
+        "fragment": args.fragment,
+        "index_terms": args.index_terms,
+    }
 
-    Shared by `figure look --draft` (#1052), refusals and all.
-    """
-    # Deferred: the package root imports this module before `render` exists, so a
-    # module-scope import would be circular (.pylintrc allows this pattern).
-    from chitragupta.core.draft.render_output import render
-    from chitragupta.core.draft.render_output._gate import UngatedDraft
+
+def _rendered(args: argparse.Namespace) -> Path | None:
+    """`render_draft` for `args`, a refusal printed as `draft render` prints
+    it; `None` when it refused. Shared by `figure look --draft` (#1052)."""
+    from chitragupta.cli._run import print_refusal
 
     try:
-        return render(
-            args.input,
-            args.output_format,
-            args.documentclass,
-            args.fontsize,
-            args.papersize,
-            args.margin,
-            args.csl,
-            args.collapse_citations,
-            args.output_dir,
-            fragment=args.fragment,
-            index_terms=args.index_terms,
-        )
-    except MissingBinary as exc:
-        print(f"[missing-binary] {exc}")
+        return render_draft(args.input, args.output_format, **_options(args))
+    except CATCH as exc:
+        print_refusal(exc, REFUSALS)
         return None
-    except MathMappingError as exc:
-        # Non-zero, deliberately: rendering a marked equation as verbatim is the
-        # defect §12 exists to prevent, and a warning can be carried past. The
-        # heuristic gaps stay warnings -- only this is certain.
-        print(f"[error] {exc}")
-        return None
-    except (OutsideContentDir, ConversionError) as exc:
-        # `[error]`, not a traceback: skills warn and carry on, as the draft is fine.
-        # `ConversionError` is caught because every RENDER_FAILURES member is.
-        print(f"[error] {exc}")
-        return None
-    except subprocess.CalledProcessError as exc:  # pragma: no cover-windows
-        print(
-            f"[error] pandoc failed: {exc.stderr or exc}"
-            f"{_figure_repair_hint(args.input)}{_unicode_repair_hint(exc.stderr)}"
-            f"{undefined_command_hint(exc.stderr, args.input)}"
-        )
-        return None
-    except ledger.NoLedger as exc:
-        # `--format md` numbers a citing draft from the ledger; with none
-        # to read, the same `[error]` a skill warns on and carries past.
-        print(f"[error] {exc}")
-        return None
-    except UngatedDraft as exc:
-        # The gate refused the draft before any format was produced (#812),
-        # with its own report naming each key and line.
-        print(f"[error] {exc}")
-        return None
-    except reference_entries.MissingCitekey as exc:
-        # Reached only if the ledger changes between the gate and the reference
-        # list (a sync mid-render). The specific exception, not a bare KeyError,
-        # so real bugs surface as themselves (m-60).
-        print(f"[error] {exc.args[0] if exc.args else exc}")
-        return None
-
-
-def _report_looks(draft: Path, pdf: Path, output_dir: str | None) -> None:
-    """Refresh the looks and page pictures of `draft`'s figures (#1052),
-    as `[figure-look]` notes, under `output_dir` when given (#1114). Never
-    a reason the render fails: see `core/figure/_look_draft.py`."""
-    # Deferred: `figure` imports from this package, so a module-scope import is a cycle.
-    from chitragupta.core.figure._look_draft import notes, refresh
-
-    target = None if output_dir is None else Path(output_dir)
-    for line in notes(refresh(draft, pdf, target)):
-        print(line, file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -249,10 +151,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.index_terms and not args.fragment:
         parser.error("--index-terms needs --fragment: only a book's chapters carry index entries")
-    out_path = _rendered(args)
-    if out_path is None:
-        return 1
-    if args.output_format == "pdf":
-        _report_looks(Path(args.input), out_path, args.output_dir)
-    print(str(out_path))
-    return 0
+    from chitragupta.cli._run import run
+
+    return run(
+        "draft render",
+        lambda: build_render(args.input, args.output_format, **_options(args)),
+        render_text,
+        refusals=REFUSALS,
+        catch=CATCH,
+    )
+
+
+def render_text(payload: RenderPayload) -> str:
+    return f"{payload['output']}\n"

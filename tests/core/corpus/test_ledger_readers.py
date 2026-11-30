@@ -5,10 +5,8 @@ import pytest
 from chitragupta.core.draft import retrieval
 from chitragupta.core import overlap_index_ledger
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, render_output
+from chitragupta.core.draft import dossier
 from chitragupta.core.corpus.discover import _data as discover_data
-
-from tests.conftest import content_draft
 
 
 class TestLibraryReaders:
@@ -50,28 +48,7 @@ class TestLibraryReaders:
             discover_data.read_only_connection()
 
 
-class TestRenderingNeedsALedgerOnlyToCite:
-    def test_a_citation_free_draft_renders_to_markdown_with_no_ledger(self, isolated_config):
-        path = content_draft(isolated_config, "drafts/plain.md")
-        path.write_text("# Title\n\nNo citations here.\n", encoding="utf-8")
-        assert render_output.main([str(path), "--format", "md"]) == 0
-        assert not isolated_config.LEDGER_PATH.exists()
-
-    def test_a_citing_draft_is_an_error_line_not_a_traceback(self, isolated_config, capsys):
-        path = content_draft(isolated_config, "drafts/cited.md")
-        path.write_text("See [@smith_2024].\n", encoding="utf-8")
-        assert render_output.main([str(path), "--format", "md"]) == 1
-        assert "[error] No ledger at" in capsys.readouterr().out
-        assert not isolated_config.LEDGER_PATH.exists()
-
-
 class TestAnUnreadableLedgerIsRefusedNotATraceback:
-    def test_render_refuses_a_citing_draft(self, hot_ledger, isolated_config, capsys):
-        path = content_draft(isolated_config, "drafts/cited.md")
-        path.write_text("See [@smith_2024].\n", encoding="utf-8")
-        assert render_output.main([str(path), "--format", "md"]) == 1
-        assert "[error] The ledger at" in capsys.readouterr().out
-
     def test_discover_names_the_cause(self, hot_ledger):
         with pytest.raises(discover_data.MissingArtefact, match=hot_ledger.name):
             discover_data.read_only_connection()

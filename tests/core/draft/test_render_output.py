@@ -1,12 +1,11 @@
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 import pytest
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
-from tests.conftest import content_draft, pdf_text
+from tests.conftest import content_draft, pdf_text, reported
 from tests.conftest import (
     add_citable,
     CAPTIONED_MD,
@@ -30,7 +29,7 @@ class TestRunPandoc:
             args=["pandoc"], returncode=0, stdout=stdout, stderr=stderr
         )
 
-    def test_forwards_stderr_on_a_successful_exit(self, monkeypatch, capsys):
+    def test_forwards_stderr_on_a_successful_exit(self, monkeypatch, emitted):
         monkeypatch.setattr(
             subprocess,
             "run",
@@ -39,22 +38,22 @@ class TestRunPandoc:
             ),
         )
         render_output._run_pandoc(["pandoc"], {})
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert "[pandoc] [WARNING] Citeproc: citation X not found" in err
 
-    def test_multiple_stderr_lines_are_each_prefixed(self, monkeypatch, capsys):
+    def test_multiple_stderr_lines_are_each_prefixed(self, monkeypatch, emitted):
         monkeypatch.setattr(
             subprocess, "run", lambda *a, **k: self._fake_completed(stderr="line one\nline two\n")
         )
         render_output._run_pandoc(["pandoc"], {})
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert "[pandoc] line one" in err
         assert "[pandoc] line two" in err
 
-    def test_empty_stderr_prints_nothing(self, monkeypatch, capsys):
+    def test_empty_stderr_prints_nothing(self, monkeypatch, emitted):
         monkeypatch.setattr(subprocess, "run", lambda *a, **k: self._fake_completed(stderr=""))
         render_output._run_pandoc(["pandoc"], {})
-        assert capsys.readouterr().err == ""
+        assert reported(emitted, "note") == ""
 
     def test_a_nonzero_exit_still_raises(self, monkeypatch):
         def fake_run(*a, **k):
@@ -108,20 +107,6 @@ class TestRenderMarkdown:
         assert ":::" not in text, "no fenced-div wrappers"
         assert "csl-" not in text, "no citeproc span classes"
         assert "[@" not in text, "no citekeys left inline"
-
-    def test_a_citekey_missing_from_the_ledger_is_reported_not_raised(
-        self, isolated_config, ledger_con, tmp_path, capsys, monkeypatch
-    ):
-        draft = content_draft(isolated_config, "draft.md")
-        draft.write_text("Body [@never_synced_2024].\n")
-
-        monkeypatch.setattr(sys, "argv", ["render_output.py", str(draft), "--format", "md"])
-        rc = render_output.main()
-        out = capsys.readouterr().out
-
-        assert rc == 1
-        assert "[error]" in out
-        assert "never_synced_2024" in out
 
     def test_leaves_the_draft_untouched(self, isolated_config, tmp_path):
         con = ledger.connect()
@@ -710,7 +695,7 @@ class TestFigurePairRenderReal:
         assert "| model | ------> | solver |" in rendered
         assert "<!-- figure:" not in rendered
 
-    def test_a_figure_problem_is_warned_about_not_raised(self, isolated_config, tmp_path, capsys):
+    def test_a_figure_problem_is_warned_about_not_raised(self, isolated_config, tmp_path, emitted):
         isolated_config.BIB_FILE_PATH.write_text("")
         draft_dir = isolated_config.DRAFTS_DIR / "dt"
         draft_dir.mkdir(parents=True)
@@ -720,7 +705,7 @@ class TestFigurePairRenderReal:
         out_path = render_output.render(str(draft), output_format="md")
 
         assert out_path.exists()
-        assert "[figure]" in capsys.readouterr().err
+        assert "[figure]" in reported(emitted, "note")
 
 
 class TestBreakableInlineCode:

@@ -6,6 +6,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_shapes
+from tests.conftest import reported
 
 
 MAPPING = """\
@@ -257,21 +258,21 @@ class TestCheckRefusesOnlyTheCertainCases:
 
 
 class TestCheckedMathMapping:
-    def test_returns_the_mapping_and_prints_gaps_to_stderr(self, isolated_config, capsys):
+    def test_returns_the_mapping_and_prints_gaps_to_stderr(self, isolated_config, emitted):
         draft = _draft(text="a mapped `tau` and an unmapped `h = 9`\n")
         mapping = render_output._checked_math_mapping(draft.read_text(encoding="utf-8"), draft)
         assert mapping["tau"] == "\\tau"
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert "[math] `h = 9` looks like a quantity" in err
 
-    def test_a_clean_draft_says_nothing(self, isolated_config, capsys):
+    def test_a_clean_draft_says_nothing(self, isolated_config, emitted):
         draft = _draft(
             mapping="| ASCII | LaTeX |\n| --- | --- |\n| `tau` | `\\tau` |\n"
             "\n## Symbols\n\n| `tau` | time constant |\n",
             text="a mapped `tau` and the field `as_of`\n",
         )
         render_output._checked_math_mapping(draft.read_text(encoding="utf-8"), draft)
-        assert "[math]" not in capsys.readouterr().err
+        assert "[math]" not in reported(emitted, "note")
 
     def test_it_raises_before_warning_on_an_unresolvable_marker(self, isolated_config):
         draft = _draft(mapping=None)
@@ -606,18 +607,18 @@ class TestDuplicateRows:
 
 
 class TestWhereNoMappingCanExist:
-    def test_a_review_report_prints_no_math_findings(self, isolated_config, capsys):
+    def test_a_review_report_prints_no_math_findings(self, isolated_config, emitted):
         from chitragupta.core.draft.render_output import _substitution
 
         report = config.REVIEW_DIR / "02-01-s.uncited.md"
         _substitution._checked_math_mapping("the value `h = 9` here", report)
-        assert "[math]" not in capsys.readouterr().err
+        assert "[math]" not in reported(emitted, "note")
 
-    def test_the_same_text_in_a_draft_still_warns(self, isolated_config, capsys):
+    def test_the_same_text_in_a_draft_still_warns(self, isolated_config, emitted):
         from chitragupta.core.draft.render_output import _substitution
 
         _substitution._checked_math_mapping("the value `h = 9` here", _draft(mapping=None))
-        assert "[math] `h = 9` looks like a quantity" in capsys.readouterr().err
+        assert "[math] `h = 9` looks like a quantity" in reported(emitted, "note")
 
     def test_a_marker_in_a_report_is_still_refused(self, isolated_config):
         from chitragupta.core.draft.render_output import _substitution
@@ -626,23 +627,23 @@ class TestWhereNoMappingCanExist:
         with pytest.raises(_math.MathMappingError):
             _substitution._checked_math_mapping("<!-- math -->\n```\nx = 1\n```\n", report)
 
-    def test_duplicates_are_printed(self, isolated_config, capsys):
+    def test_duplicates_are_printed(self, isolated_config, emitted):
         from chitragupta.core.draft.render_output import _substitution
 
         draft = _draft(mapping=DUPLICATE_ROWS, text="`eps_k = y^T * S^-1 * y` `K = P * H^T`")
         _substitution._checked_math_mapping(draft.read_text(encoding="utf-8"), draft)
-        assert "[math] `eps_k = y^T * S^-1 * y` has 2 rows" in capsys.readouterr().err
+        assert "[math] `eps_k = y^T * S^-1 * y` has 2 rows" in reported(emitted, "note")
 
 
 class TestAMappingNamedByTheCaller:
-    def test_a_review_copy_takes_the_mapping_it_is_given(self, isolated_config, capsys):
+    def test_a_review_copy_takes_the_mapping_it_is_given(self, isolated_config, emitted):
         from chitragupta.core.draft.render_output import _substitution
 
         mapping = _math.mapping_path(_draft())
         side = config.REVIEW_DIR / "dt" / "tank.diff" / "new" / "tank.md"
         mapped = _substitution._checked_math_mapping(ASCII_DRAFT, side, mapping)
         assert mapped["dW/dt = -W/tau"] == "\\frac{dW}{dt} = -\\frac{W}{\\tau}"
-        assert "[math]" not in capsys.readouterr().err
+        assert "[math]" not in reported(emitted, "note")
 
     def test_without_it_the_review_copy_is_refused(self, isolated_config):
         from chitragupta.core.draft.render_output import _substitution
@@ -681,7 +682,7 @@ class TestAMappingNamedByTheCaller:
 
 
 class TestTheIssuesReproductions:
-    def test_1115_file_and_directory_names(self, isolated_config, capsys):
+    def test_1115_file_and_directory_names(self, isolated_config, emitted):
         from chitragupta.core.draft.render_output import _substitution
 
         text = (
@@ -689,9 +690,9 @@ class TestTheIssuesReproductions:
             "`code/02-01-create-mock-physical-twin/`.\n"
         )
         _substitution._checked_math_mapping(text, _draft(mapping=None, text=text))
-        assert "[math]" not in capsys.readouterr().err
+        assert "[math]" not in reported(emitted, "note")
 
-    def test_1116_six_unmapped_quantities(self, isolated_config, capsys):
+    def test_1116_six_unmapped_quantities(self, isolated_config, emitted):
         from chitragupta.core.draft.render_output import _substitution
 
         mapping = (
@@ -707,7 +708,7 @@ class TestTheIssuesReproductions:
             "The innovation is `-0.074`.\n"
         )
         _substitution._checked_math_mapping(text, _draft(mapping=mapping, text=text))
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         for span in (
             "[1 0]",
             "-1",

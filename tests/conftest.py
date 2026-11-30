@@ -1636,3 +1636,86 @@ class RecordedRun:
     def __call__(self, command, **kwargs):
         self.calls.append((command, kwargs))
         return self
+
+
+LOOK_DESTS = (
+    "Page  Destination                 Name\n"
+    '   3 [ XYZ  103  609 null      ] "cgfig:figures/flow"\n'
+)
+
+
+@pytest.fixture
+def looked_draft(isolated_config):
+    path = content_draft(isolated_config, "drafts/rag/survey.md")
+    (path.parent / "figures").mkdir()
+    for name in ("flow", "stack"):
+        (path.parent / "figures" / f"{name}.tex").write_text(
+            "\\begin{tikzpicture}\\end{tikzpicture}"
+        )
+    path.write_text(
+        "Text.\n\n<!-- figure: figures/flow -->\n\n<!-- figure: figures/stack -->\n\n"
+        "<!-- figure: figures/absent -->\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def rendered(*parts: str) -> Path:
+    return config.RENDERED_DIR.joinpath(*parts)
+
+
+def fake_look(figure: Path, out_dir: Path | None = None):
+    from chitragupta.core.figure._look import Look
+
+    out = out_dir or rendered("rag", "figures")
+    return Look(
+        out / f"{figure.stem}.look.pdf",
+        out / f"{figure.stem}.look.png",
+        out / f"{figure.stem}.look.json",
+        "wrote",
+        431.0,
+        180.0,
+        452.97,
+        (1804, 758),
+    )
+
+
+class Poppler:
+    def __init__(self, dests=LOOK_DESTS, info_code=0, raster_code=0):
+        self.dests, self.info_code, self.raster_code = dests, info_code, raster_code
+        self.calls: list[list[str]] = []
+
+    def __call__(self, cmd, **_kwargs):
+        self.calls.append(cmd)
+        if cmd[0] == "pdfinfo":
+            return subprocess.CompletedProcess(cmd, self.info_code, stdout=self.dests, stderr="")
+        if self.raster_code:
+            return subprocess.CompletedProcess(
+                cmd, self.raster_code, stdout="", stderr="bad page\n"
+            )
+        from tests.core.figure.test_figure_look import png_bytes
+
+        Path(f"{cmd[-1]}.png").write_bytes(png_bytes(2480, 3508))
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+
+@pytest.fixture
+def look_tools(monkeypatch):
+    present = {"pdftoppm", "pdfinfo"}
+    from chitragupta.core.figure import _look_draft
+
+    monkeypatch.setattr(
+        _look_draft.programs, "resolve_program", lambda n: n if n in present else None
+    )
+    monkeypatch.setattr(_look_draft.programs, "require_program", lambda n: n)
+    monkeypatch.setattr(_look_draft, "look", fake_look)
+    poppler = Poppler()
+    monkeypatch.setattr(_look_draft, "_run", poppler)
+    return present, poppler
+
+
+@pytest.fixture
+def plain_draft(isolated_config):
+    path = content_draft(isolated_config, "drafts/plain.md")
+    path.write_text("# Title\n\nNo citations here.\n", encoding="utf-8")
+    return path

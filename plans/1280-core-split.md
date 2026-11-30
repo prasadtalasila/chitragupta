@@ -3417,3 +3417,131 @@ Lessons for S14:
   `bash`, `apt-get` and `pip`, scaffolds compared by tree),
   `pkgcmp.py`, `imports13.py`, `evrec/rec.py` (the recording sink),
   `trace/` (`TARGETS` on the three commands) and `idmap.py`.
+
+### S9, render (7.3.37)
+
+Landed in four commits: the split with its tests, the module map, the
+bump and this outcome. `build_render` and `render_draft` sit in a new
+`core/draft/render.py` with `RenderPayload` (`output`, `format`,
+`looks`) and the two repair hints; `cli/draft/render.py` keeps the
+parser, `main`, `_rendered` (which `figure look --draft` imports) and
+`render_text`. The lazy `main` in `render_output/__init__.py` is gone.
+`draft render` is out of `NOT_YET_SPLIT`. Differences from the plan,
+each the smallest change that worked:
+
+- **The builder is `core/draft/render.py`, not a module of
+  `render_output/`**: `test_render_output_errors` holds every `raise`
+  in that package to `RENDER_FAILURES`, which the review aids, evidence
+  and diff catch, and the builder raises a refusal those callers must
+  not see. `render()` itself is unchanged and raises what it raised.
+- **No verdict, so `VERDICTS` and its pin are unchanged**, as for S7:
+  every non-zero exit of `render` is a refusal or argparse's 2.
+- **Refusals.** The four `RENDER_FAILURES` that are not refusals (the
+  gate's `UngatedDraft`, `MathMappingError`, `CalledProcessError` with
+  its three hints, a mid-render `MissingCitekey`) are raised at
+  `render_draft`'s `except` as a new `RenderRefused(Refusal)` (1, 422)
+  carrying the text `[error]` printed; `test_refusals` pins it. `main`
+  ends in `cli/_run.run` catching exactly render's own refusals
+  (`MissingBinary`, `ConversionError`, `OutsideContentDir`, `NoLedger`,
+  `RenderRefused`) and prints them on **stdout** after
+  `[missing-binary]` (`ToolMissing`) or `[error]` (`Refusal`) and a
+  space. The `pragma: no cover-windows` on the `CalledProcessError`
+  clause moved with it.
+- **Every renderer note is a note event**, one `events.note` per old
+  `print(..., file=sys.stderr)` in the seven modules, so nothing that
+  reaches them needed a change: `draft render` and `evidence` print
+  them through the runner's sink, `diff`, `figure look --draft` and the
+  review aids' filing through their dispatchers' sinks, and the agenda
+  refresh's filter passes notes on. Registry pages reach none of them
+  (`markdown_to_latex` never printed). `_floats.print_report` became
+  `note_float_pages`. `doctor`, `init` and `install` reach none.
+- **The `[figure-look]` lines leave as notes from the builder** and are
+  kept in the payload as `looks`, the lines as printed (F Q11), which
+  #1275's A1 row asks for; `render_text` prints the path alone.
+- **Tests: 21 IDs moved, none replaced.** Every `tests/core/` caller
+  of render's `main` (the lazy one and `cli/draft/render.py`'s) moved
+  to `tests/cli/` with its class and name, into files of the same name:
+  `test_render_output.py`, `_errors.py`, `_index_terms.py`, `_paths.py`,
+  `tests/cli/test_page.py`, `tests/cli/corpus/test_ledger_readers.py`
+  (merged into its existing class) and a new
+  `tests/cli/figure/test_figure_look_draft.py`. Its fixtures
+  (`looked_draft`, `look_tools`, `Poppler`, `fake_look`, `rendered`)
+  and the new tests' `plain_draft` are in `tests/conftest.py`. The core
+  tests that read a note from `capsys` collect it with `emitted`,
+  including the "says nothing" ones, which would otherwise pass on an
+  empty stderr for the wrong reason. New: 15 builder tests in
+  `tests/core/draft/test_render.py`; 14 render-purity,
+  stdout-is-the-payload, merged-stream and refusal tests in
+  `tests/cli/draft/test_render.py`.
+- **`--help` loads one module more** for `draft` and `figure`
+  (`core.draft.render`); the third-party set is unchanged.
+
+Kept as before: `render`, by both forms, on a draft that does not exist
+is a `FileNotFoundError` traceback whose frames now pass through
+`cli/_run.py` and the builder; no `Refusal` escapes as a traceback in
+any test or harness run. No output changed.
+
+Proof, on cd6f7a4a4 and d95066125 (the CLI and sample harnesses ran on
+55ee51d6e, whose `chitragupta/` differs from the head by one docstring
+word): 11,877 test IDs before and 11,906 after; 21 removed, all moved
+to `tests/cli/` with their class and name, and 29 new. 11,868 passed
+and 9 skipped before, 11,897 and 9 after, the TeX tests included, 100%
+line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,463 and 11,492, 100% on both. The parser
+dump (149 paths) is byte-identical. The 1,334 invocations plus 95 new
+ones (`render` by both forms with no ledger: md, tex, pdf and docx,
+`--fragment`, every look flag, a missing `--csl`, `--output-dir` inside
+and outside `content/`, notes from a table, a quantity, a figure, a
+fragment's floats, libraries and Unicode, a broken figure, a
+character no font has, a `.tex` with and without its preamble, a math
+mapping error, a float page, a missing image, a cited draft, a missing
+draft, usage errors, five with no `pandoc` or TeX on `PATH` and seven
+with stderr merged under `PYTHONUNBUFFERED=1`) are byte-identical from
+one checkout path but for the version string (96) and the missing
+draft's traceback frames (2), and from one install of each wheel but
+for the six `--version` forms and four such frame-only differences;
+the 20 files they wrote are identical. C5, with `TARGETS` on the
+`main`s of render, evidence, diff and the draft, review and figure
+dispatchers: 209 base and 217 head calls, 209 keys identical (three
+after the checkout path in a fixture argument is read away), none
+differing, eight head-only keys from new tests. On copies of the
+sample project, 77 commands by each form from a checkout and a wheel,
+three runs (before and after a sync; `render` in every format and flag
+on the survey, the figured draft, the thesis `.tex` and new drafts for
+each note and refusal; `evidence` to tex and pdf; `provenance`,
+`coverage`, `synthesis` and `agenda` filing tex and pdf; `figure look
+--draft` on a good and a broken figure; `registry build` with a
+glossary page; `diff --format pdf`; nine with no `pandoc` or TeX on
+`PATH`; an unreadable and a stale ledger; 15 merged) left identical
+stdout, stderr and exit codes without sorting any stream, and the same
+81 written files, the 15 PDFs by their text, with the noise two base
+runs show (`docx` zip times, `latexdiff` file dates and its log).
+`python -m chitragupta.doctor`, `.install` and `.init --bogus` print
+the same. The wheel gains one file (1,258 to 1,259). Allowlists 10, 3,
+4, 8 become 3, 3, 3, 6; the standard-stream rule stays 2 (S6 already
+took `render_output/_gate` off it). `check_local.sh` is green and `uv
+lock --check` passes.
+
+Lessons for S11 and S12:
+
+- `cli/draft/diff.py` and `cli/figure/look.py` already print render's
+  notes through their dispatchers' sinks; a test that calls their
+  `main` or `_look_in_draft` directly and reads a note needs
+  `notices()` or `emitted`.
+- `figure look --draft` imports `_rendered` and `_build_parser` from
+  `cli/draft/render.py`; S12 can call `render_draft` and catch
+  `cli/draft/render.CATCH` itself, or keep the import.
+- `diff` catches `RENDER_FAILURES` around `render()`; that tuple is
+  still render's contract with every caller that degrades, so keep a
+  new refusal raised outside `render_output/`, or teach the package
+  scan about it.
+- The test mover appends a class even when the destination file has
+  one of that name, and the second silently shadows the first: eight
+  tests vanished until the ID map showed them. Check the head's ID list
+  for removals the map cannot explain before trusting a green run.
+- The harnesses are in the scratchpad's `s9/`: `cap.sh` (`helps.py`
+  with the 95 render invocations; it keeps each root's written files),
+  `smoke/sample9.py` (render, evidence, the aids, `figure look`,
+  registry and diff on the sample project; `pdfcmp.py` compares written
+  files with PDFs by text), `trace/` (`TARGETS` on render and the mains
+  that reach its notes) and `idmap.py`.

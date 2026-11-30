@@ -15,6 +15,7 @@ from chitragupta.core.draft.render_output._tex_preview import (
     without_grouped_declarations,
 )
 
+from tests.conftest import reported
 from tests.conftest import (
     add_citable,
     figure_pair,
@@ -220,13 +221,13 @@ class TestPandocArgs:
 
         assert args == [*TITLE, "-f", "latex+raw_tex", "--number-sections"]
 
-    def test_the_preamble_file_is_included_and_named(self, tmp_path, capsys):
+    def test_the_preamble_file_is_included_and_named(self, tmp_path, emitted):
         (tmp_path / "ch.preamble.tex").write_text("", encoding="utf-8")
 
         args = pandoc_args(tmp_path / "ch.tex", "tex", False)
 
         assert args[-2:] == ["--include-in-header", str(tmp_path / "ch.preamble.tex")]
-        assert f"[preamble] {tmp_path / 'ch.preamble.tex'}" in capsys.readouterr().err
+        assert f"[preamble] {tmp_path / 'ch.preamble.tex'}" in reported(emitted, "note")
 
 
 @needs_pandoc
