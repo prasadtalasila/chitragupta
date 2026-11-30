@@ -159,8 +159,9 @@ class StatusEntry(TypedDict):
 
 
 class DossierStatusPayload(TypedDict):
-    """`drift`: `--all`, or one draft under `--json` (`Drift.as_dict()`
-    each); `status`: one draft as text; `no_dossier`: that, with no dossier."""
+    """`drift`: `--all` (`Drift.as_dict()` each), or one draft under
+    `--json` (that, then its `STATUS_FIELDS`); `status`: one draft as
+    text; `no_dossier`: that, with no dossier."""
 
     view: Literal["drift", "status", "no_dossier"]
     requested: str | None
@@ -169,15 +170,29 @@ class DossierStatusPayload(TypedDict):
     dossiers: list[Any]
 
 
-# `--json` prints `{"dossiers": [...]}` alone; J decides on the rest.
+# `--json` prints `{"dossiers": [...]}` alone: the rest is the text's.
 NOT_YET_PRINTED = ("view", "requested", "ledger", "dossiers_dir")
+
+# The `StatusEntry` keys one draft's `--json` entry appends to its drift
+# report; the others are already there under the same names, and the
+# drift's values win (`unconsidered` is its count, not the text's list).
+STATUS_FIELDS = (
+    "sections",
+    "files",
+    "versions",
+    "retrieval_calls",
+    "retrieval_chars",
+    "revisions",
+    "outline",
+    "fingerprint",
+)
 
 
 def build_dossier_status(
     draft: str | None = None, *, all_dossiers: bool = False, as_json: bool = False
 ) -> DossierStatusPayload:
-    """`as_json` picks the computation `--json` prints, the drift report;
-    text reads `status()`. Each mode reads only what it always read."""
+    """`as_json` prints the drift report, then `status()`'s fields the
+    drift lacks; text reads `status()` alone."""
     if all_dossiers and draft:
         raise UsageRefused("Give a draft path or --all, not both.")
     if not all_dossiers and not draft:
@@ -185,7 +200,9 @@ def build_dossier_status(
     if all_dossiers:
         return _payload("drift", draft, [report.as_dict() for report in drift_all()])
     if as_json:
-        return _payload("drift", draft, [drift(_resolve_dossier(Path(draft))).as_dict()])
+        entry = drift(_resolve_dossier(Path(draft))).as_dict()
+        added = _status_entry(status(Path(draft)))
+        return _payload("drift", draft, [entry | {key: added[key] for key in STATUS_FIELDS}])
     report = status(Path(draft))
     view = "status" if report.dossier.is_dir() else "no_dossier"
     return _payload(view, draft, [_status_entry(report)])

@@ -739,6 +739,20 @@ a row with no citekeys, nothing transcribed), with everything but the
 blocks on stderr
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)).
 
+**`status <draft> --json`** prints `{"dossiers": [entry]}`: the drift
+report `--all --json` gives each dossier, then eight keys holding what
+the text shows and the drift lacks: `sections` (the draft's heading
+count), `files` (per dossier file: `name`, `present`, `entries`,
+`shape`), `versions` (`count`, `latest`, `taken_on`, `unreadable`),
+`retrieval_calls`, `retrieval_chars`, `revisions` (per `mark-revision`
+segment: `label`, `calls`, `chars`), `outline` (`run`, `empty`,
+`not_run`, `extended`, `regrounded`) and `fingerprint` (the draft
+fingerprint's `recorded_digest`, `current_digest` and five finding
+lists). `versions` and `fingerprint` are `null` with no draft, and
+`outline` with no `outline.md`. A key both reports hold keeps the drift's
+value, so `unconsidered` is a count here and a list of citekeys in the
+text.
+
 A bundle carries `drafts/`, `dossiers/`, and the `.md` and `.json`
 files under `review/` (`--with-rendered` adds `rendered/`), paths
 relative to `content/`. It does **not**
