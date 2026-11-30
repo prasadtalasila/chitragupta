@@ -3653,4 +3653,139 @@ Lessons for J and S14:
   with the 105 diff invocations; it keeps `review/s11`), `filescmp.py`,
   `smoke/sample11.py` (with a `SUB` step), `smoke/pdfcmp11.py` (written
   files against two base runs, file sets included), `trace/` and
+
+### S12, figure (7.3.39)
+
+Landed in six commits: the split with its tests, the docs, the bump, a
+review pass (the runner's `print_refusal`), `--draft` through render's
+parser, and this outcome. `build_figure_sync`, `build_figure_new` and
+`build_figure_check` sit in a new `core/figure/_commands.py` with the
+figure refusals and `figure_sync_verdict`; `build_figure_look` in
+`core/figure/_look_command.py`. Each `cli/figure/<verb>.py` keeps its
+parser, declares `BUILD` and `render_text`, and runs through
+`cli/_run.run`; the dispatcher only parses and picks the verb from
+`VERBS`. `figure sync` is in `VERDICTS`; the four leaves are out of
+`NOT_YET_SPLIT`. Differences from the plan, each the smallest change
+that worked:
+
+- **Five refusal classes, every one exit 2**, so each verb catches only
+  its own: `FigureUnreadable(NotFound)` (2, 404),
+  `FigureHomeless(OutsideProject)` (2, 403),
+  `FigureToolMissing(ToolMissing)` (2, 503), `BrokenInstall` (2, 422:
+  the house block, a scaffold `new` cannot read) and `LookUnwritable`
+  (2, 422: `look`'s late `OSError` or `OutsideContentDir`).
+  `_new.Refused` keeps its class code. `test_refusals` pins the five.
+  Each prints after its `figure <verb>:` prefix on stderr, as before.
+- **`figure check`'s text is rendered from its JSON payload.**
+  `_check_report.report_text(payload)` replaces the walk over the
+  result objects, and `format_text(result)` is now
+  `report_text(payload(result))`, so its tests are unchanged. A2's
+  "confirm `path`" holds: the first line is the payload's `figure`. The
+  JSON gains nothing.
+- **`figure look --draft` calls `render_draft` itself.** Render's
+  caught refusals moved to the core as `core/draft/render.REFUSED`
+  (`cli/draft/render.CATCH` is it), and `cli/draft/render.py::_rendered`
+  is gone with its two tests, now `look`'s own. Three typed events
+  leave the builder before the look is built, each printed by
+  `progress`: `figure_look_rendering` (just before the render),
+  `figure_look_render_refused` (render's `[error]` or
+  `[missing-binary]` line on stdout, through `print_refusal` and
+  render's `REFUSALS`) and `figure_look_rendered` (`wrote <pdf>`, before
+  a look that can still refuse). The `[figure-look]` lines are note
+  events, kept in the payload as `notes` (F Q11).
+- **`--draft` still passes through `draft render`'s parser.** The base
+  built render's argv from the path, so `--draft=--help` printed
+  render's help and exited 0 and `--draft=-x.md` exited 2 with render's
+  usage error, both after the figure checks and before anything was
+  written. The first harness run caught the builder treating them as
+  paths; `figure_look_rendering`'s printer now runs that parser, so they
+  end as before. Tests pin both.
+- **`render_text` is what `figure look` itself prints**: `wrote <pdf>`,
+  the look's lines, the page line, the note. A refused render's line is
+  render's, an event, and not in the payload. `main` prints the part
+  after the events (`_tail`); tests check both against `main`'s stdout.
+- **The look and page lines are pure functions of dicts in the core**
+  (`_look.look_lines`, `_look_draft.page_text`), with `lines` and
+  `page_line` kept as wrappers, since their tests read them.
+- **`docs/TECHNICAL-DEBT.md`'s R20 is paid and deleted**, and R16 loses
+  `_look_in_draft` (fourteen functions to thirteen).
+- **`--help` loads two modules more** for `figure` (the two builders);
+  `draft --help` is unchanged and the third-party set is unchanged.
+- **Tests: 60 IDs moved, two replaced.** Every class that drove a
+  figure verb's `main` moved to `tests/cli/figure/` with its class and
+  name, into files of the same name: `test_figure_check.py`
+  (`TestCli`, `TestPage`, `TestLayoutFlag`), `test_figure_look.py`
+  (`TestCli`), `test_figure_new.py` (`TestCli`, `TestABrokenInstall`),
+  `test_figure_sync.py` (`TestCli`) and `TestLookDraftCli` into S9's
+  `test_figure_look_draft.py`, whose class names it does not share.
+  Patch targets moved with the code (`_commands`, `_look_command`).
+  The helpers both halves use (`FIGURE_CHECK_FIXTURES`, `ONE_PICTURE`,
+  `ONE_TWIN`, `NARROW_FIGURE`, `FIGURE_PICTURE`, `TIKZ_SCAFFOLDS`,
+  `needs_poppler`, `png_bytes`, `write_figure`, `measured_figure`,
+  `FakeTeX`, `fake_tex`, `look_flow`, `house`, `with_twin`,
+  `without_twin`, and `refusing`, which S9's render tests shared too)
+  are in `tests/conftest.py`. The census's "declaring `BUILD`" test
+  deletes `check.BUILD` first, and the entry-point sink test patches
+  `VERBS`. New: 24 builder tests in
+  `tests/core/figure/test_figure_builders.py`; 31 render-purity,
+  stdout-is-the-payload, `--json`, merged-stream, `--draft` parse and
+  refusal tests in `tests/cli/figure/test_figure_split.py`.
+
+Kept as before: no figure case was a traceback in any test or harness
+run, and none is now. No output changed.
+
+Proof, on cfcdd7b0b and ac15c0ffb: 11,906 test IDs before and 11,959
+after; 62 removed, 60 moved to `tests/cli/` with their class and name
+and two replaced, and 55 new; no removal the map cannot explain.
+11,897 passed and 9 skipped before, 11,950 and 9 after, the TeX tests
+included, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,492 and 11,545, 100% on both. The parser
+dump (149 paths) is byte-identical. The 1,429 invocations plus 129 new
+ones (`figure sync`, `new`, `check` and `look` by both forms on real
+TeX: sync `--check` before and after stamping, a malformed region, no
+picture, non-UTF-8, a directory with no figures; `new` with and
+without a shipped twin, an existing name, a bad name, a directory not
+named `figures`, an unknown layout, a missing parent; `check` with
+every flag and `--json`, a figure that does not compile, a wide one
+with allows, unreadable, a directory; `look` alone, current, failed,
+wide, unreadable, outside `content/drafts/` with and without
+`--output-dir`, `--output-dir` outside `content/`, `--draft` on a
+marked, an unmarked, a refused, a cited and a missing draft, with
+`--output-dir`, `--draft=--help` and `--draft=-x.md`; 14 with no TeX,
+no poppler or no pandoc on `PATH`; 18 with stderr merged under
+`PYTHONUNBUFFERED=1`) are byte-identical from one checkout path but for
+the version string (96) and `render` on a missing draft (2, traceback
+frames only, as `cli/draft/render.py`'s lines moved), and from one
+install of each wheel but for the six `--version` forms and four such
+frame-only differences; the 58 and 46 files they wrote are identical,
+the look PDFs once their creation dates and `/ID` are read away. C5,
+with `TARGETS` on the figure dispatcher and render's `main`: 106 base
+and 123 head calls, 106 keys identical (after the checkout path in the
+fixture arguments is read away), none differing, 17 head-only keys
+from new tests. On copies of the sample project, 64 commands by each
+form from a checkout and a wheel, three runs (sync, new, check and
+look before and after a corpus sync, `look --draft` on the figured,
+an unmarked, the probe and a missing draft, a broken figure and draft,
+a non-UTF-8 figure, a figure outside the drafts, usage errors, six with
+an empty `PATH`, 10 merged) left identical stdout, stderr and exit
+codes without sorting any stream, and the same 36 written files, the
+PDFs by their text. The wheel gains two files (1,259 to 1,261).
+Allowlists 3, 3, 3, 6 become 3, 3, 3, 1; the standard-stream rule stays
+2. `check_local.sh` is green and `uv lock --check` passes.
+
+Lessons for J and S14:
+
+- J's printed fields for the `figure` verbs: none. `figure check
+  --json` is today's document, and `sync`, `new` and `look` have no
+  `--json` until #1275.
+- A builder that replaces a call into another command's `cli/` must
+  check what that command's parser did to its argv; here `--draft` was
+  re-parsed, which only a harness invocation with a leading `-` showed.
+- A shared helper moved to `tests/conftest.py` must keep its body
+  unique across `tests/`: `test_duplicate_helper_scan` fails on a second
+  copy, as it did on `refusing`.
+- The harnesses are in the scratchpad's `s12/`: `cap.sh` (`helps.py`
+  with the 129 figure invocations and three `PATH`s missing one tool;
+  `pdfnorm.py` reads PDF dates and `/ID` away), `smoke/sample12.py`,
+  `trace/` (`TARGETS` on the figure dispatcher and render) and
   `idmap.py`.
