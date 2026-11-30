@@ -1,89 +1,45 @@
-"""`evidence`, and `python -m chitragupta.draft retrieve`.
+"""`python -m chitragupta.draft retrieve`: `search` and `evidence`.
 
-`search` ranks documents; `evidence` is an optional lookup inside one
-already worth attention (docs/REJECTION.md says why a mandatory `triage`
-pass was rejected). `search` and `_windows` stay in `retrieval.py`, which
-re-exports `main` from here.
-A real entrypoint replaced the skills' `python -c` one-liners so the
-output shape, `--log` and `--chars` are documented.
+The builders are in `chitragupta/core/draft/retrieve.py`. A real
+entrypoint replaced the skills' `python -c` one-liners so the output
+shape, `--log` and `--chars` are documented. Its stdout is a contract
+genre skills parse; every note goes to stderr.
 """
 
-import sqlite3
+import argparse
 import sys
-from pathlib import Path
-from typing import Any
+from collections.abc import Iterator
 
-from chitragupta.core import collection_filter
-from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval_added, retrieval_cache
-from chitragupta.core.draft import retrieval_iterative
-from chitragupta.core.ledger_citable import PARSED
-from chitragupta.core.draft.retrieval import (
-    SearchResult,
-    _full_text,
-    _windows,
-    query_terms,
-    search,
-    short_query_terms,
+from chitragupta.cli.help_format import ClickParser
+from chitragupta.core import events
+from chitragupta.core.corpus.ledger import NoLedger
+from chitragupta.core.draft.retrieval_iterative import Y_PREV_MAX_CHARS
+from chitragupta.core.draft.retrieve import (
+    EVIDENCE_CHARS,
+    EVIDENCE_WINDOWS,
+    PASSAGE,
+    SHOWN,
+    RetrieveEvidencePayload,
+    RetrieveSearchPayload,
+    YPrevRefused,
+    build_retrieve_evidence,
+    build_retrieve_search,
 )
 from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import NotFound, UsageRefused
 
-EVIDENCE_CHARS = 600
-EVIDENCE_WINDOWS = 2
+BUILDS = {  # pylint: disable=invalid-name
+    "search": build_retrieve_search,
+    "evidence": build_retrieve_evidence,
+}
 
-
-def evidence(
-    citekey: str, query: str, chars: int = EVIDENCE_CHARS, windows: int = EVIDENCE_WINDOWS
-) -> list[str]:
-    """The passages of one document that bear on `query`.
-
-    Use it when a `search` snippet is not enough to judge a source. An
-    unparsed citekey raises `KeyError`, like a missing one (#1118); a
-    parsed row whose text file is gone returns `[]`. Reads `parsed_path`,
-    not `passages.py`, so the text is what BM25 ranked.
-    """
-    # The citekey is checked first, so an unknown key is reported even
-    # when the query tokenizes to nothing.
-    with ledger.reading() as con:
-        # Set and cleared around the read, as in ledger.all_items:
-        # _full_text addresses columns by name.
-        con.row_factory = sqlite3.Row
-        row = con.execute(
-            "SELECT title, parsed_path, status FROM items WHERE citekey = ?", (citekey,)
-        ).fetchone()
-        con.row_factory = None
-    if row is None:
-        raise KeyError(f"{citekey} is not in the ledger")
-    if row["status"] != PARSED:  # not citable, and no text to read (#1118)
-        raise KeyError(f"{citekey} has no parsed PDF (status {row['status']})")
-    # `search`'s own terms, added words included (#953, #1232): a paper
-    # ranked on "digital twin" for `DT` must have a window for `DT` too.
-    terms = set(query_terms(query)[0])
-    if not terms:
-        return []
-    return _windows(_full_text(row), terms, width=chars, count=windows)
+# No ledger and an unknown collection print bare; the other two after
+# `[error]`. All on stderr, so stdout carries results or nothing.
+CATCH = (NoLedger, UsageRefused, NotFound)
+REFUSALS = {YPrevRefused: ("[error] ", "stderr"), NotFound: ("[error] ", "stderr")}
 
 
-# ---------------------------------------------------------------------
-# CLI: `python -m chitragupta.draft retrieve`
-# ---------------------------------------------------------------------
-
-
-def _print_results(results: list[SearchResult]) -> int:
-    """One block per result. Returns the payload size in characters."""
-    chars = 0
-    for result in results:
-        chars += len(result.snippet)
-        print(f"\n{result.citekey}  (score {result.score:.1f})")
-        print(f"  {result.title}")
-        print(f"  {result.snippet}")
-    return chars
-
-
-def _build_parser() -> Any:
-
-    from chitragupta.cli.help_format import ClickParser
-
+def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} retrieve",
         description="BM25 retrieval over the synced corpus. Read-only, takes no "
@@ -120,7 +76,7 @@ def _build_parser() -> Any:
         help="A hand-edited section's own prose (FEATURE-ROADMAP.md's E4: "
         "ITER-RETGEN with a human in the generation slot). Appended to the "
         "query for a second retrieval round, merged with the first and "
-        f"capped back to --k. Bounded to {retrieval_iterative.Y_PREV_MAX_CHARS} "
+        f"capped back to --k. Bounded to {Y_PREV_MAX_CHARS} "
         "characters explicitly; omit for an ordinary single-round search",
     )
 
@@ -157,130 +113,141 @@ def _build_parser() -> Any:
     return parser
 
 
-def _run_evidence(args) -> "tuple[int, int] | None":
-    """The evidence subcommand: prints the passages and returns
-    (results, chars), or None for a refused citekey (already reported)."""
-    try:
-        passages = evidence(args.citekey, args.query, args.chars, args.windows)
-    except KeyError as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return None
-    if not passages:
-        print(
-            f"{args.citekey}: no passage matches that query "
-            "(or the corpus layer has no parsed text for it)."
-        )
-    for passage in passages:
-        print(f"\n  {passage}")
-    return len(passages), sum(len(p) for p in passages)
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    from chitragupta.cli._run import print_refusal, render_event
+    from chitragupta.core.verdicts import exit_code
+
+    def show(event: events.Event) -> None:
+        if event.get("kind") == SHOWN:
+            _write_shown(event["payload"])
+        else:
+            render_event(event)
+
+    with events.sink(show):
+        try:
+            payload = _build(args)
+        except CATCH as exc:
+            return print_refusal(exc, REFUSALS)
+    sys.stdout.writelines(_logged_lines(payload))
+    if payload["log_error"]:
+        print(f"  [not logged] {payload['log_error']}", file=sys.stderr)
+    return exit_code(f"draft retrieve {args.command}", payload)
 
 
-def _run_search(args) -> tuple[int, int]:
-    """The search subcommand: prints the ranking, returns (results, chars)."""
-    if args.unit == "passage":
-        # `--y-prev` with this unit was refused in `main`, which can exit.
-        from chitragupta.cli.draft import _retrieve_passages as retrieval_passages_cli
-
-        return retrieval_passages_cli.run(args)
-    if args.y_prev:
-        found, truncated = retrieval_iterative.search_iterative(
-            args.query, args.y_prev, k=args.k, snippet_chars=args.chars, collection=args.collection
-        )
-        if truncated:
-            print(
-                f"  [note] --y-prev was cut to {retrieval_iterative.Y_PREV_MAX_CHARS} "
-                "characters before it was appended to the query."
-            )
-    else:
-        found = search(args.query, k=args.k, snippet_chars=args.chars, collection=args.collection)
-    retrieval_cache.note_missing_parsed()
-    if not found:
-        print("No results.")
-    chars = _print_results(found)
-    if found:
-        print(
-            "\n  Judge each snippet yourself -- a high score means the query's "
-            "words are in the document, not that it supports your claim. Run "
-            "`evidence --citekey <key>` where a snippet is not enough to decide."
-        )
-    return len(found), chars
-
-
-def _log_call(args, results: int, chars: int, expanded: str) -> None:
-    """--log's dossier bookkeeping, reported but never fatal."""
-    from chitragupta.core.draft import dossier
-
-    try:
-        # The logged `k` is how much was asked for: `--windows` for
-        # `evidence`, which has no `--k`.
-        asked_for = args.windows if args.command == "evidence" else args.k
-        # `--collection` is `search`-only, absent from `evidence`'s args.
-        path = dossier.log_retrieval(
-            Path(args.log),
-            args.command,
-            args.query,
-            asked_for,
-            results,
-            chars,
-            collection=getattr(args, "collection", None),
-            origin=args.origin,
-            expanded=expanded,
-        )
-    except (dossier.DossierError, OSError) as exc:
-        # A measurement is worth less than the retrieval it measures, so
-        # a failed write (OSError too: read-only content/, full disk) is
-        # reported, never allowed to discard paid-for results.
-        print(f"  [not logged] {exc}", file=sys.stderr)
-    else:
-        print(f"  Logged to {path}")
-
-
-# Names any single-character query word, which ranking can never see
-# (the floor is 2 since #790), so an empty or thinned result is explained.
-# The number comes from `retrieval.short_query_terms`, so the two agree.
-def _warn_of_short_terms(query: str) -> None:
-    dropped = short_query_terms(query)
-    if dropped:
-        print(
-            f"  [note] too short to search on (dropped): {', '.join(dropped)}",
-            file=sys.stderr,
-        )
-
-
-def main(argv: "list[str] | None" = None) -> int:
-    args = _build_parser().parse_args(argv)
-
-    # Asked up front, so a missing or unsynced ledger is refused before any
-    # note about the query.
-    try:
-        ledger.read_connection().close()
-    except ledger.NoLedger as exc:
-        print(exc, file=sys.stderr)
-        return 1
-
-    _warn_of_short_terms(args.query)
-    # Announce words added by acronym expansion (#789) and spelling (#1232):
-    # a result surfacing on an untyped word is otherwise inexplicable. The
-    # same string goes to `--log` (`query_terms`, #953).
-    expanded = retrieval_added.announce(query_terms(args.query)[1])
-
-    # Refused, not ignored: --y-prev merges on citekey, and passages make
-    # that key mean something else. Making it work is its own decision.
-    if getattr(args, "unit", None) == "passage" and args.y_prev:
-        print("[error] --y-prev is document-unit only; drop --unit passage.", file=sys.stderr)
-        return 1
-
-    if not collection_filter.resolve_args(args):
-        return collection_filter.REFUSED
+def _build(args: argparse.Namespace) -> RetrieveSearchPayload | RetrieveEvidencePayload:
     if args.command == "evidence":
-        outcome = _run_evidence(args)
-        if outcome is None:
-            return 1
-        results, chars = outcome
-    else:
-        results, chars = _run_search(args)
+        return build_retrieve_evidence(
+            args.query,
+            citekey=args.citekey,
+            chars=args.chars,
+            windows=args.windows,
+            log=args.log,
+            origin=args.origin,
+        )
+    return build_retrieve_search(
+        args.query,
+        k=args.k,
+        chars=args.chars,
+        unit=args.unit,
+        collection=args.collection,
+        y_prev=args.y_prev,
+        log=args.log,
+        origin=args.origin,
+    )
 
-    print(f"\n  {results} result(s), {chars:,} characters returned.")
-    if args.log:
-        _log_call(args, results, chars, expanded)
-    return 0
+
+def _write_shown(payload: RetrieveSearchPayload | RetrieveEvidencePayload) -> None:
+    """Written as each line was printed, so a line that cannot be encoded
+    still leaves the lines before it."""
+    if "passages" in payload:
+        sys.stdout.writelines(_evidence_lines(payload))
+        return
+    if payload["y_prev_truncated"]:
+        sys.stdout.write(_Y_PREV_CUT)
+    if payload["missing_parsed"]:
+        print(_missing_parsed_note(payload["missing_parsed"]), file=sys.stderr)
+    sys.stdout.writelines(_search_lines(payload))
+
+
+_Y_PREV_CUT = (
+    f"  [note] --y-prev was cut to {Y_PREV_MAX_CHARS} "
+    "characters before it was appended to the query.\n"
+)
+
+_JUDGE = (
+    "\n  Judge each snippet yourself -- a high score means the query's "
+    "words are in the document, not that it supports your claim. Run "
+    "`evidence --citekey <key>` where a snippet is not enough to decide.\n",
+    "\n  Each hit is the paragraph that scored, verbatim -- judge it "
+    "yourself. A high score means your words are in that paragraph, not "
+    "that it supports your claim.\n",
+)
+
+
+def _missing_parsed_note(count: int) -> str:
+    """The next sync re-parses a missing file
+    (`ledger_upsert._parse_outputs_present`)."""
+    return (
+        f"  [note] {count} parsed source(s) have no parsed text on disk and "
+        "were ranked on their title alone; `python -m chitragupta.corpus "
+        "sync` re-parses them."
+    )
+
+
+def _search_lines(payload: RetrieveSearchPayload) -> Iterator[str]:
+    passage = payload["unit"] == PASSAGE
+    if not payload["results"]:
+        yield "No results.\n"
+    for hit in payload["results"]:
+        if not passage:
+            yield f"\n{hit['citekey']}  (score {hit['score']:.1f})\n"
+        else:
+            where = f"p.{hit['page']}" if hit["page"] else f"passage {hit['passage_index']}"
+            yield f"\n{hit['citekey']}  (score {hit['score']:.1f}, {where})\n"
+        yield f"  {hit['title']}\n"
+        yield f"  {hit['text']}\n"
+    if payload["without_sidecar"]:
+        # Absent from the passage index, so without this the result reads
+        # as "the corpus has nothing on that".
+        yield (
+            f"\n  [note] {payload['without_sidecar']} parsed source(s) have no passage "
+            "sidecar and cannot appear here at all. `--unit document` searches them; "
+            '`[parser].backend = "docling"` plus a re-sync gives them one.\n'
+        )
+    if payload["results"]:
+        yield _JUDGE[passage]
+    yield _count_line(len(payload["results"]), payload["chars"])
+
+
+def _evidence_lines(payload: RetrieveEvidencePayload) -> Iterator[str]:
+    if not payload["passages"]:
+        yield (
+            f"{payload['citekey']}: no passage matches that query "
+            "(or the corpus layer has no parsed text for it).\n"
+        )
+    for passage in payload["passages"]:
+        yield f"\n  {passage}\n"
+    yield _count_line(len(payload["passages"]), payload["chars"])
+
+
+def _count_line(results: int, chars: int) -> str:
+    return f"\n  {results} result(s), {chars:,} characters returned.\n"
+
+
+def _logged_lines(payload: RetrieveSearchPayload | RetrieveEvidencePayload) -> Iterator[str]:
+    if payload["logged"]:
+        yield f"  Logged to {payload['logged']}\n"
+
+
+def render_search(payload: RetrieveSearchPayload) -> str:
+    """Stdout as `main` writes it; the notes it puts on stderr are not here."""
+    cut = _Y_PREV_CUT if payload["y_prev_truncated"] else ""
+    return cut + "".join(_search_lines(payload)) + "".join(_logged_lines(payload))
+
+
+def render_evidence(payload: RetrieveEvidencePayload) -> str:
+    return "".join(_evidence_lines(payload)) + "".join(_logged_lines(payload))
+
+
+RENDERS = {"search": render_search, "evidence": render_evidence}  # pylint: disable=invalid-name

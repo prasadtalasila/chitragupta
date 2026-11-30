@@ -1,0 +1,115 @@
+import pytest
+
+from chitragupta.core import refusals
+from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import dossier, retrieve
+
+from tests.conftest import add_citable, reported
+from tests.core.draft.test_retrieval_passages import FILLER, paragraph, seeded
+
+
+def shown(found):
+    return [event["payload"] for event in found if event["kind"] == retrieve.SHOWN]
+
+
+class TestBuildRetrieveSearch:
+    def test_the_payload_holds_each_hit_and_what_it_cost(self, twin_patterns):
+        payload = retrieve.build_retrieve_search("digital twin architecture")
+        (hit,) = payload["results"]
+        assert (hit["citekey"], hit["title"], hit["page"], hit["passage_index"]) == (
+            "a2024",
+            "Twin Patterns",
+            None,
+            None,
+        )
+        assert "architecture patterns" in hit["text"]
+        assert payload["chars"] == len(hit["text"])
+        assert payload["unit"] == retrieve.DOCUMENT
+        assert (payload["logged"], payload["log_error"], payload["missing_parsed"]) == (
+            None,
+            None,
+            0,
+        )
+
+    def test_the_shown_payload_is_emitted_before_the_log_is_written(
+        self, twin_patterns, drafts_survey, emitted
+    ):
+        payload = retrieve.build_retrieve_search("digital twin", log=str(drafts_survey))
+        (before,) = shown(emitted)
+        assert before == {**payload, "logged": None, "log_error": None}
+        assert payload["logged"] == str(dossier.dossier_dir(drafts_survey) / "retrieval.md")
+
+    def test_a_failed_log_is_a_field_not_a_raise(self, twin_patterns, isolated_config, tmp_path):
+        stray = tmp_path / "stray.md"
+        payload = retrieve.build_retrieve_search("digital twin", log=str(stray))
+        assert payload["logged"] is None
+        assert str(stray) in payload["log_error"]
+
+    def test_the_missing_parsed_count_is_returned_with_the_hits(self, twin_patterns):
+        add_citable(twin_patterns, "b2024", title="Twin Gone")
+        for y_prev in (None, "earlier prose about twins"):
+            payload = retrieve.build_retrieve_search("digital twin", y_prev=y_prev)
+            assert payload["missing_parsed"] == 1
+
+    def test_a_long_y_prev_is_marked_cut(self, twin_patterns):
+        payload = retrieve.build_retrieve_search("digital twin", y_prev="digital twin " * 300)
+        assert payload["y_prev_truncated"] is True
+
+    def test_the_notes_come_first_and_as_notes(self, twin_patterns, emitted):
+        retrieve.build_retrieve_search("x digital twin")
+        assert emitted[0]["kind"] == "notice"
+        assert "too short to search on (dropped): x" in reported(emitted, "note")
+        assert emitted[-1]["kind"] == retrieve.SHOWN
+
+    def test_the_passage_unit_reports_its_page_and_unreachable_sources(self, ledger_con):
+        seeded(ledger_con, "a2024", [paragraph(f"greenhouse humidity {FILLER}", page=7)])
+        add_citable(ledger_con, "b2024", title="Greenhouse Humidity")
+        payload = retrieve.build_retrieve_search("greenhouse humidity", unit=retrieve.PASSAGE)
+        (hit,) = payload["results"]
+        assert (hit["page"], hit["passage_index"], payload["without_sidecar"]) == (7, 0, 1)
+
+    def test_a_collection_is_resolved_to_the_slug_it_names(self, collection_corpus):
+        payload = retrieve.build_retrieve_search("modelling", collection="digital-twins")
+        assert payload["collection"] == "digital-twins"
+        assert [hit["citekey"] for hit in payload["results"]] == ["in_sub_2024"]
+
+
+class TestRefusals:
+    def test_no_ledger_is_refused_before_any_note(self, isolated_config, emitted):
+        with pytest.raises(ledger.NoLedger):
+            retrieve.build_retrieve_search("x y")
+        assert emitted == []
+
+    def test_y_prev_with_passages_exits_1_after_the_notes(self, twin_patterns, emitted):
+        with pytest.raises(retrieve.YPrevRefused) as caught:
+            retrieve.build_retrieve_search("x", unit=retrieve.PASSAGE, y_prev="prose")
+        assert caught.value.exit_code == 1
+        assert isinstance(caught.value, refusals.UsageRefused)
+        assert "too short" in reported(emitted, "note")
+        assert shown(emitted) == []
+
+    def test_an_unknown_collection_exits_2(self, collection_corpus):
+        with pytest.raises(refusals.UsageRefused) as caught:
+            retrieve.build_retrieve_search("modelling", collection="nonexistent")
+        assert caught.value.exit_code == 2
+        assert str(caught.value).startswith("no collection 'nonexistent'")
+
+    def test_an_unknown_citekey_keeps_the_keyerrors_quotes(self, twin_patterns, emitted):
+        with pytest.raises(refusals.NotFound) as caught:
+            retrieve.build_retrieve_evidence("digital twin", citekey="b2024")
+        assert str(caught.value) == "'b2024 is not in the ledger'"
+        assert shown(emitted) == []
+
+
+class TestBuildRetrieveEvidence:
+    def test_the_payload_holds_the_passages(self, twin_patterns, drafts_survey):
+        payload = retrieve.build_retrieve_evidence(
+            "architecture patterns", citekey="a2024", log=str(drafts_survey)
+        )
+        assert payload["citekey"] == "a2024"
+        assert payload["passages"] and payload["chars"] == sum(map(len, payload["passages"]))
+        assert payload["logged"] == str(dossier.dossier_dir(drafts_survey) / "retrieval.md")
+
+    def test_no_matching_passage_is_an_empty_list(self, twin_patterns):
+        payload = retrieve.build_retrieve_evidence("quantum chromodynamics", citekey="a2024")
+        assert (payload["passages"], payload["chars"]) == ([], 0)

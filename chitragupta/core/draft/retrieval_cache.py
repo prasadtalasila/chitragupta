@@ -7,8 +7,6 @@ that must not change the cache (`dossier status`, spelling correction,
 `_tokenize`/`_full_text` exist, to avoid a circular import.
 """
 
-import sys
-
 from chitragupta.core.draft import _tokens
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
@@ -23,10 +21,6 @@ from chitragupta.core.draft._json_cache import MemoisedJson
 # The passage sidecar is deliberately not in `_fingerprint`: clear_sidecar runs
 # before every re-parse, so it cannot move without the .txt's mtime moving.
 _INDEX_SCHEMA_VERSION = _tokens.index_version(5)
-
-# Rows marked `parsed` whose file is missing, indexed on title alone.
-# Held here because `retrieval.search`'s return type is a public contract.
-_MISSING_PARSED = 0
 
 
 # Confined here as well as at `_full_text` (issue 821): this fingerprint
@@ -60,26 +54,27 @@ _save_cache = _CACHE.save
 _forget_cache = _CACHE.forget
 
 
-def _load_index(items: list, tokenize_item) -> dict:
+def _load_index(items: list, tokenize_item) -> tuple[dict, int]:
     """Build the term-frequency index for `items`, reusing cached
     per-document stats for anything whose fingerprint hasn't changed.
+    Returns it with the count of rows marked `parsed` whose file is
+    missing, which were indexed on their title alone.
 
     `tokenize_item` is passed in to avoid a circular import. Any cache
     problem, including an entry of the wrong shape (#504, M-24), is a
     cache miss: rebuild rather than fail the search.
     """
-    global _MISSING_PARSED
     cached = _load_cache()
     current_citekeys = {item["citekey"] for item in items}
     new_index = {}
     changed = bool(set(cached) - current_citekeys)  # stale citekeys dropped
-    _MISSING_PARSED = 0
+    missing_parsed = 0
     for item in items:
         citekey = item["citekey"]
         fp = _fingerprint(item)
         # From the fingerprint, so a fully cached run counts it too
         # (issue 844). fp[2] is the status, fp[3] "file exists".
-        _MISSING_PARSED += fp[2] == "parsed" and not fp[3]
+        missing_parsed += fp[2] == "parsed" and not fp[3]
         cached_entry = cached.get(citekey)
         if _reusable(cached_entry, fp):
             new_index[citekey] = cached_entry
@@ -88,7 +83,7 @@ def _load_index(items: list, tokenize_item) -> dict:
             changed = True
     if changed:
         _save_cache(new_index)
-    return new_index
+    return new_index, missing_parsed
 
 
 def _reusable(entry, fingerprint: list) -> bool:
@@ -130,20 +125,3 @@ def read_only_index(rows: list, tokenize_item) -> dict:
         index[row["citekey"]] = entry if _reusable(entry, fingerprint) else tokenize_item(row)
     _READ_ONLY_MEMO.update(key=key, index=index)
     return index
-
-
-def note_missing_parsed() -> None:
-    """Print the last `_load_index`'s missing-parsed count as a note on
-    stderr, then forget it, so a second call cannot report a search that
-    did not happen. The next sync re-parses a missing file
-    (`ledger_upsert._parse_outputs_present`).
-    """
-    global _MISSING_PARSED
-    count, _MISSING_PARSED = _MISSING_PARSED, 0
-    if count:
-        print(
-            f"  [note] {count} parsed source(s) have no parsed text on disk and "
-            "were ranked on their title alone; `python -m chitragupta.corpus "
-            "sync` re-parses them.",
-            file=sys.stderr,
-        )

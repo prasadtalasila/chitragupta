@@ -44,27 +44,27 @@ class TestSearchIterative:
     def test_blank_y_prev_skips_round_two_and_matches_plain_search(self, ledger_con):
         add_citable(ledger_con, "a2024", title="Digital Twin")
         plain = retrieval.search("digital twin")
-        found, truncated = retrieval_iterative.search_iterative("digital twin", "   ")
+        found, truncated, _ = retrieval_iterative.search_iterative("digital twin", "   ")
         assert [r.citekey for r in found] == [r.citekey for r in plain]
         assert truncated is False
 
     def test_empty_query_with_y_prev_still_returns_nothing(self, ledger_con):
         add_citable(ledger_con, "a2024", title="Digital Twin")
-        found, truncated = retrieval_iterative.search_iterative("", "digital twin prose")
+        found, truncated, _ = retrieval_iterative.search_iterative("", "digital twin prose")
         assert found == []
         assert truncated is False
 
     def test_round_two_surfaces_a_citekey_round_one_missed(self, ledger_con):
         add_citable(ledger_con, "a2024", title="Digital Twin Overview")
         add_citable(ledger_con, "b2024", title="Greenhouse Actuator Calibration")
-        found, _ = retrieval_iterative.search_iterative(
+        found, _, _ = retrieval_iterative.search_iterative(
             "digital twin", "the greenhouse actuator calibration drifted", k=5
         )
         assert {"a2024", "b2024"} <= {r.citekey for r in found}
 
     def test_a_citekey_in_both_rounds_is_not_duplicated(self, ledger_con):
         add_citable(ledger_con, "a2024", title="Digital Twin Digital Twin")
-        found, _ = retrieval_iterative.search_iterative(
+        found, _, _ = retrieval_iterative.search_iterative(
             "digital twin", "digital twin appears in the draft prose too"
         )
         citekeys = [r.citekey for r in found]
@@ -73,7 +73,7 @@ class TestSearchIterative:
     def test_result_is_capped_at_k_even_after_merging_two_rounds(self, ledger_con):
         for i in range(8):
             add_citable(ledger_con, f"item{i}_2024", title="Digital Twin Paper")
-        found, _ = retrieval_iterative.search_iterative(
+        found, _, _ = retrieval_iterative.search_iterative(
             "digital twin", "digital twin architecture prose", k=3
         )
         assert len(found) == 3
@@ -81,7 +81,7 @@ class TestSearchIterative:
     def test_truncated_flag_reflects_bound_y_prev(self, ledger_con):
         add_citable(ledger_con, "a2024", title="Digital Twin")
         long_prose = "digital twin " * 300
-        _, truncated = retrieval_iterative.search_iterative("digital twin", long_prose)
+        _, truncated, _ = retrieval_iterative.search_iterative("digital twin", long_prose)
         assert truncated is True
 
     def test_a_shared_citekey_keeps_its_higher_score(self, ledger_con, tmp_path):
@@ -94,7 +94,7 @@ class TestSearchIterative:
         round2 = retrieval.search("digital twin greenhouse actuator greenhouse actuator", k=1)
         assert round2[0].score > round1[0].score  # precondition: round 2 really is higher
 
-        found, _ = retrieval_iterative.search_iterative(
+        found, _, _ = retrieval_iterative.search_iterative(
             "digital twin", "greenhouse actuator greenhouse actuator", k=1
         )
         assert found[0].score == round2[0].score
@@ -108,7 +108,7 @@ class TestSearchIterative:
         ledger.mark_parsed(ledger_con, "a2024", parsed)
 
         round1 = retrieval.search("digital twin", k=1)
-        found, _ = retrieval_iterative.search_iterative(
+        found, _, _ = retrieval_iterative.search_iterative(
             "digital twin", "greenhouse actuator calibration", k=1
         )
         assert found[0].citekey == "a2024"

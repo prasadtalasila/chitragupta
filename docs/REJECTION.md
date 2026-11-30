@@ -184,7 +184,7 @@ ever finds a case for it.
 The arithmetic table above exists because an earlier default (3 windows
 of 700 characters) lost to one-stage in *every* scenario and nobody had
 checked. No test pins that arithmetic: it went with the `triage` path,
-and `chitragupta/cli/draft/retrieve.py`'s "a lookup rather than a mandatory
+and `chitragupta/core/draft/retrieve.py`'s "a lookup rather than a mandatory
 stage" comment points back here.
 
 ## ✍ Recording how a rejection was made

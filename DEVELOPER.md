@@ -251,8 +251,8 @@ chitragupta/              the package: the public entry points at the top level,
     draft/                    the drafting layer's single entry point; one module per verb with its own
                           parser (gate, dossier, retrieve, references, evidence, render, style, spec,
                           unit, registry, tldr, figures, diff), plus the private _registry_index.py
-                          and _retrieve_passages.py helpers. gate.py and its core import only the
-                          standard library, so the gate runs under a bare python3
+                          helper. gate.py and its core import only the standard library, so the gate
+                          runs under a bare python3
     review/                   the review layer's single entry point: one parser, eleven subcommands, each
                           wired to its aid's own build_parser()/run(): every aid has its module
                           here, over its core builder, with _emit.py printing it (verbatim's
@@ -306,10 +306,11 @@ chitragupta/              the package: the public entry points at the top level,
     draft/                    the drafting layer (citation_gate/references need nothing)
       retrieval.py              BM25 search over the corpus layer, backed by a cached term-frequency index.
                           `search` ranks and returns a snippet -- the best-covering passage for the
-                          query, and the same one every run; `evidence` reads more of one document
-                          when a snippet is not enough to judge it. A lookup, not a stage: see
-                          docs/REJECTION.md for the two-stage read that was built and withdrawn.
-                          `--log` records each call's payload in the dossier
+                          query, and the same one every run; `evidence` (retrieve.py, beside the
+                          `retrieve` verb's builders) reads more of one document when a snippet is
+                          not enough to judge it. A lookup, not a stage: see docs/REJECTION.md for
+                          the two-stage read that was built and withdrawn. `--log` records each
+                          call's payload in the dossier
       passages.py               where a citekey's supporting text comes from (docling sidecar -> form-feed
                           pages -> pdftotext) and whether it may be quoted -- shared by the consumers
                           that need to point at part of a source rather than all of it

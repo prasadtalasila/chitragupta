@@ -2,8 +2,7 @@ import json
 
 import pytest
 
-from chitragupta.core.draft import _reference_cut, passages, retrieval, retrieval_cache
-from chitragupta.cli.draft import retrieve as retrieval_cli
+from chitragupta.core.draft import _reference_cut, passages, retrieval, retrieval_cache, retrieve
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
@@ -197,7 +196,7 @@ class TestReferencesAreNotIndexed:
         seeded(ledger_con, BODY + REFS)
         refs_sidecar()
 
-        windows = retrieval_cli.evidence("a2024", "blockchain consensus")
+        windows = retrieve.evidence("a2024", "blockchain consensus")
         assert windows == []
 
     def test_the_enrichment_layers_sidecar_does_not_change_what_is_indexed(self, ledger_con):

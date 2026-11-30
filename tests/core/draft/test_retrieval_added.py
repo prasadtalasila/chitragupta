@@ -4,6 +4,8 @@ from chitragupta.core.draft import acronyms, retrieval, retrieval_spelling
 from chitragupta.core import config
 from chitragupta.core.draft.retrieval_added import ACRONYM, SPELLING, Added, announce, describe
 
+from tests.conftest import reported
+
 VOCABULARY = {"DT": "digital twin", "DM": "digital model"}
 
 
@@ -102,22 +104,22 @@ class TestDescribe:
 
 
 class TestAnnounce:
-    def test_nothing_is_printed_when_nothing_is_added(self, capsys):
+    def test_nothing_is_printed_when_nothing_is_added(self, emitted):
         assert announce([]) == ""
-        assert capsys.readouterr().err == ""
+        assert emitted == []
 
-    def test_the_note_names_the_acronym_and_its_terms(self, vocabulary, capsys):
+    def test_the_note_names_the_acronym_and_its_terms(self, vocabulary, emitted):
         assert announce(added("DT fidelity")) == "dt -> digital twin"
-        assert "acronym expansion added: dt -> digital twin" in capsys.readouterr().err
+        assert "acronym expansion added: dt -> digital twin" in reported(emitted, "note")
 
-    def test_a_correction_gets_its_own_note(self, spelling, capsys):
+    def test_a_correction_gets_its_own_note(self, spelling, emitted):
         assert announce(added("strucutral")) == "strucutral ~> structural"
-        err = capsys.readouterr().err
+        err = reported(emitted, "note")
         assert "  [note] spelling: searched 'structural' for 'strucutral'" in err
         assert "acronym" not in err
 
-    def test_the_notes_go_to_stderr(self, vocabulary, spelling, capsys):
+    def test_the_notes_go_to_stderr(self, vocabulary, spelling, emitted, capsys):
         announce(added("DT strucutral"))
-        captured = capsys.readouterr()
-        assert captured.out == ""
-        assert captured.err.count("[note]") == 2
+        assert capsys.readouterr() == ("", "")
+        assert reported(emitted, "report") == ""
+        assert reported(emitted, "note").count("[note]") == 2

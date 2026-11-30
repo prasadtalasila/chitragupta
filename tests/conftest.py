@@ -237,6 +237,124 @@ def emitted():
 
 
 @pytest.fixture
+def acronym_corpus(ledger_con, monkeypatch):
+    from chitragupta.core.draft import acronyms
+
+    monkeypatch.setattr(
+        acronyms, "load_vocabulary", lambda: {"DT": "digital twin", "DM": "digital model"}
+    )
+    monkeypatch.setattr(config, "ACRONYM_EXPANSION", True)
+    parsed = parsed_file("a2024")
+    parsed.write_text(
+        "opening matter " * 60 + "the digital twin of the greenhouse was calibrated",
+        encoding="utf-8",
+    )
+    add_citable(ledger_con, "a2024", title="Greenhouse")
+    ledger.mark_parsed(ledger_con, "a2024", parsed)
+    return ledger_con
+
+
+@pytest.fixture
+def typo_corpus(ledger_con):
+    for citekey, text in (
+        ("a2024", "opening matter " * 60 + "the structural model of the bridge"),
+        ("b2024", "a structural health monitoring study"),
+        ("c2024", "an unrelated paper about greenhouses"),
+    ):
+        parsed = parsed_file(citekey)
+        parsed.write_text(text, encoding="utf-8")
+        add_citable(ledger_con, citekey, title=citekey)
+        ledger.mark_parsed(ledger_con, citekey, parsed)
+    return ledger_con
+
+
+@pytest.fixture
+def spelling_on(monkeypatch):
+    monkeypatch.setattr(config, "SPELLING_CORRECTION", True)
+
+
+@pytest.fixture
+def vocabulary_corpus(ledger_con, monkeypatch):
+    from chitragupta.core.draft import acronyms
+
+    monkeypatch.setattr(config, "ACRONYM_EXPANSION", True)
+    monkeypatch.setattr(acronyms, "_NOTED", set())
+    parsed = parsed_file("a2024")
+    parsed.write_text(
+        "opening matter " * 60 + "the fidelity of the greenhouse twin", encoding="utf-8"
+    )
+    ledger.upsert_reference(ledger_con, make_reference(citekey="a2024", title="Greenhouse"))
+    ledger.mark_parsed(ledger_con, "a2024", parsed)
+    return ledger_con
+
+
+@pytest.fixture
+def malformed_acronyms(vocabulary_corpus, monkeypatch, tmp_path):
+    broken = tmp_path / "acronyms.toml"
+    broken.write_text('DT = "digital twin\n', encoding="utf-8")
+    monkeypatch.setattr(config, "ACRONYMS_PATH", broken)
+    return broken
+
+
+@pytest.fixture
+def twin_patterns(ledger_con):
+    parsed = parsed_file("a2024")
+    parsed.write_text(
+        "padding " * 50 + "digital twin architecture patterns catalog", encoding="utf-8"
+    )
+    add_citable(ledger_con, "a2024", title="Twin Patterns")
+    ledger.mark_parsed(ledger_con, "a2024", parsed)
+    return ledger_con
+
+
+@pytest.fixture
+def drafts_survey(isolated_config):
+    path = config.DRAFTS_DIR / "survey.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# s\n", encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def collection_corpus(isolated_config, ledger_con):
+    from chitragupta.core.draft import retrieval_cache
+
+    for citekey, collections in (
+        ("in_sub_2024", ("digital-twins.modelling",)),
+        ("in_other_2024", ("reading-list",)),
+        ("uncollected_2024", ()),
+    ):
+        ref = make_reference(citekey=citekey, collections=collections)
+        ledger.upsert_reference(ledger_con, ref)
+        parsed = isolated_config.PARSED_DIR / f"{citekey}.txt"
+        parsed.parent.mkdir(parents=True, exist_ok=True)
+        parsed.write_text("digital twin modelling and simulation " * 20, encoding="utf-8")
+        ledger_con.execute(
+            "UPDATE items SET parsed_path = ?, status = 'parsed' WHERE citekey = ?",
+            (str(parsed), citekey),
+        )
+    ledger_con.commit()
+    retrieval_cache._load_cache.cache_clear() if hasattr(
+        retrieval_cache._load_cache, "cache_clear"
+    ) else None
+    return isolated_config
+
+
+@pytest.fixture
+def stale_ledger(isolated_config):
+    import sqlite3
+
+    isolated_config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+    raw = sqlite3.connect(isolated_config.LEDGER_PATH)
+    raw.execute(
+        "CREATE TABLE items (citekey TEXT PRIMARY KEY, title TEXT, status TEXT, "
+        "parsed_path TEXT, last_synced TEXT NOT NULL)"
+    )
+    raw.commit()
+    raw.close()
+
+
+@pytest.fixture
 def hot_ledger(isolated_config):
     from tests.ledger_faults import leave_hot_journal
 

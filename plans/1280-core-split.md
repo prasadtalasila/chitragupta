@@ -2719,3 +2719,130 @@ malformed invocations per root and form, and only on stderr (a 32- to
 36-line traceback becomes its last line's message); stdout stays empty
 and the exit code stays 1. `check_local.sh` is green and `uv lock
 --check` passes.
+
+### S7, retrieve (7.3.32)
+
+Landed in five commits: the split with its tests, the docs, the bump, a
+review pass (fixture encodings) and this outcome. `build_retrieve_search`
+and `build_retrieve_evidence` sit in a new `core/draft/retrieve.py`, with
+`evidence()`, `EVIDENCE_CHARS` and `EVIDENCE_WINDOWS` moved there from
+`cli/draft/retrieve.py`; the cli module keeps the parser, `main`, `BUILDS`
+and `RENDERS` keyed `search`/`evidence`, and absorbs
+`_retrieve_passages.py`, which is gone. The lazy `main` in `retrieval.py`
+is gone. Both leaves are out of `NOT_YET_SPLIT`. Differences from the
+plan, each the smallest change that worked:
+
+- **No verdict, so `VERDICTS` and its pin are unchanged.** Every non-zero
+  exit of `retrieve` is a refusal; `main` ends in `exit_code(...)`, which
+  returns 0 with no row.
+- **What was shown leaves as a `retrieve_shown` event before `--log`
+  writes**, carrying the payload with `logged` and `log_error` unset;
+  `cli/` writes it when it arrives, and the log line (`Logged to` on
+  stdout, `[not logged]` on stderr) after the build returns. So a log
+  write that raises, or a broken pipe while printing, behaves as before:
+  the results first, and no row for results that were never shown. The
+  stdout text is written line by line, as the prints were.
+- **`_MISSING_PARSED` is returned.** `retrieval_cache._load_index` returns
+  `(index, missing_parsed)`; a new `retrieval.rank()` returns
+  `Ranking(results, missing_parsed)` and `search()` is `rank().results`,
+  so its public shape is unchanged; `search_iterative` returns
+  `Iterative(results, truncated, missing_parsed)` (its tests unpack three).
+  `note_missing_parsed` is gone; the note's text is `cli/`'s, printed on
+  stderr from the payload between the `--y-prev` cut line and the hits,
+  where it printed.
+- **Notes as events**: the short-terms note and `retrieval_added.announce`'s
+  acronym and spelling notes. `corpus discover` also reaches `announce`;
+  its cli module forwards the note to the dispatcher's sink, so the three
+  discover tests that call its `main` directly now wrap it in `notices()`.
+- **Refusals.** `collection_filter.resolve(collection)` replaces
+  `resolve_args` and `REFUSED`, raising `UsageRefused` (2) with
+  `refusal()`'s lines, as `ledger_view` already did. `--y-prev` with
+  `--unit passage` is a new `YPrevRefused(UsageRefused)` whose class sets
+  exit 1, since its one site exits 1 and it alone takes the `[error]`
+  prefix; `test_refusals` pins it (1, 400). An unknown or unparsed
+  citekey is `NotFound(str(KeyError))`, keeping the quotes `[error] {exc}`
+  printed. `main` catches only `NoLedger`, `UsageRefused` and `NotFound`.
+  The builder asks the ledger first, as `main` did, so the bare `NoLedger`
+  line is unchanged; a `NoLedger` raised by a later read in the same
+  build, reachable only if the ledger disappears mid-call, now prints bare
+  rather than through the dispatcher's `[error]`.
+- **`--help` loads one module more** for `draft` and `figure`
+  (`core.draft.retrieve`; `_retrieve_passages` was lazy). The third-party
+  set and the gate's bare-interpreter test are unchanged.
+- **Tests: 65 IDs moved, one replaced.** Every test that drove retrieve's
+  `main` moved to `tests/cli/draft/` (`test_retrieval.py`,
+  `test_retrieval_passages.py`, `test_retrieval_expansion.py`) with its
+  class and name. Taking `test_ledger_readers` and `test_bib_collections`
+  off the tests allowlist meant moving every cli caller in them, not only
+  retrieve's: the dispatcher, `corpus ledger`, `enrich` and `review`
+  tests (14) went to `tests/cli/corpus/test_ledger_readers.py`, and
+  `TestTheLedgerCLI` whole with retrieve's three to
+  `tests/cli/corpus/test_bib_collections.py`. The core half of
+  `test_retrieval_expansion`'s consumer test keeps its
+  `dossier-status-all` case with the `emitted` collector instead of
+  `notices()`, which was its only cli import. The fixtures both halves use
+  (`acronym_corpus`, `typo_corpus`, `spelling_on`, `vocabulary_corpus`,
+  `malformed_acronyms`, `collection_corpus`, `stale_ledger`,
+  `twin_patterns`, `drafts_survey`) are in `tests/conftest.py`.
+  `test_retrieval_cache::test_it_leaves_the_missing_parsed_count_alone`
+  tested the global and is replaced by
+  `test_the_saving_load_returns_its_missing_parsed_count`. New: builder,
+  event-order and refusal tests in `tests/core/draft/test_retrieve.py`;
+  render purity for both modes, "stdout is what the payload renders",
+  merged-stream order and the escaping refusal in
+  `tests/cli/draft/test_retrieve.py`.
+
+Kept as before: no `retrieve` case was a traceback in any test or harness
+run, and none is now. No output changed.
+
+Proof, on 2365e006f and ae2cb65d8: 11,604 test IDs before and 11,643
+after; 66 removed, 65 moves to `tests/cli/` with their class and name and
+one replaced, and 40 new. 11,595 passed and 9 skipped before, 11,634 and
+9 after, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,190 and 11,229, 100% on both. The parser
+dump (149 paths) is byte-identical. The 1,086 invocations plus 42 new ones
+(`retrieve search` and `evidence` by both forms with no ledger: every
+flag, `--unit passage` with `--y-prev`, a collection, `--log` and
+`--origin`, and argparse's usage errors) are byte-identical from one
+checkout path but for the version string (96), and from one install of
+each wheel but for the six `--version` forms. C5, with `TARGETS` on
+retrieve's core and cli modules and the mains its moved tests reach: all
+330 base keys (332 calls) are identical after ISO timestamps are
+normalised; 31 head-only calls are 14 from new tests and 17 census help
+walks attributed to a second xdist worker's module fixture. On copies of
+the sample project with `cg-collections` added to two entries, 86
+commands by each form from a checkout and a wheel (before and after a
+sync; every flag of both modes; acronym and spelling notes; the passage
+unit with and without a sidecar; `--y-prev` short, long and empty;
+collections known, unknown and old-syntax; `--log` into a dossier and
+outside `content/drafts/`; a missing parsed file; a malformed acronym
+file; an unreadable, an empty and a stale ledger; 15 of each 86 with
+stderr merged under `PYTHONUNBUFFERED=1`) left identical stdout, stderr
+and exit codes without sorting any stream, and the same 17 written files
+(eight `retrieval.md` logs among them) but for the index caches' stat
+keys, which two base runs show too. Three merged runs without
+`PYTHONUNBUFFERED` are identical as well. The wheel keeps 1,239 files
+(one module in, one out). Allowlists 32, 15, 9, 17 become 29, 15, 8, 12;
+the standard-stream rule stays 2. `check_local.sh` is green and `uv lock
+--check` passes.
+
+Lessons for S8a:
+
+- A command that writes after it prints (here `--log`) emits what it
+  printed as an event before the write; the payload's tail fields
+  (`logged`, `log_error`) are printed from the returned payload.
+- A count or flag a module kept between two calls is returned through a
+  new function beside the public one (`rank` beside `search`) when the
+  public return type is a contract.
+- Taking a test file off the tests allowlist moves every cli caller in
+  it, whatever command it drives; grep each file's imports, not only the
+  slice's commands.
+- A shared core function that starts emitting (`announce`) reaches other
+  split commands that forward to an outer sink; their direct-`main`
+  tests need `notices()`.
+- The harnesses are in the scratchpad's `s7/`: `cap.sh` (`helps.py` with
+  the 42 retrieve invocations), `smoke/sample7.py` (a bib with
+  `cg-collections`, a passage sidecar `FILE` step, `RM` of a parsed
+  file), `trace/` (`TARGETS` on retrieve and the moved tests' mains,
+  ISO timestamps normalised) and `idmap.py` (`tests/core/` to
+  `tests/cli/`).

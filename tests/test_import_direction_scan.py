@@ -44,7 +44,6 @@ CHILD_STDERR = "chitragupta/core/_child_stderr.py"
 ALLOWLIST = {
     "core calls print": frozenset(
         {
-            "chitragupta/core/collection_filter.py",
             "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_acronyms.py",
@@ -71,8 +70,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/render_output/_tex_preview.py",
             "chitragupta/core/draft/render_output/_tikz_libraries.py",
             "chitragupta/core/draft/render_output/_unicode.py",
-            "chitragupta/core/draft/retrieval_added.py",
-            "chitragupta/core/draft/retrieval_cache.py",
             "chitragupta/core/draft/spec/_align.py",
             "chitragupta/core/draft/spec/_read.py",
             "chitragupta/core/draft/spec/_seed.py",
@@ -105,7 +102,6 @@ ALLOWLIST = {
             "chitragupta/core/install.py",
             "chitragupta/core/draft/registry/__init__.py",
             "chitragupta/core/draft/render_output/__init__.py",
-            "chitragupta/core/draft/retrieval.py",
             "chitragupta/core/draft/spec/__init__.py",
             "chitragupta/core/draft/unit/__init__.py",
         }
@@ -118,15 +114,10 @@ ALLOWLIST = {
     ),
     "tests/core imports cli": frozenset(
         {
-            "tests/core/corpus/test_bib_collections.py",
-            "tests/core/corpus/test_ledger_readers.py",
             "tests/core/draft/test_dossier_renames.py",
             "tests/core/draft/test_draft_diff_slow.py",
-            "tests/core/draft/test_reference_cut.py",
             "tests/core/draft/test_registry.py",
             "tests/core/draft/test_render_output_index_terms.py",
-            "tests/core/draft/test_retrieval.py",
-            "tests/core/draft/test_retrieval_expansion.py",
             "tests/core/draft/test_spec.py",
             "tests/core/draft/test_unit.py",
             "tests/core/figure/test_figure_check.py",
