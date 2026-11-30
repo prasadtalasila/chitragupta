@@ -1315,3 +1315,154 @@ For correcting #1275's text:
 Not in #1275 but found on the way: #1276 still names
 `chitragupta/discover/_page.py` and `chitragupta/review/__init__.py`
 (both under `chitragupta/core/` now).
+
+## Outcome
+
+### P1, envelope on the aids (7.4.3)
+
+Landed in ten commits: the plan, the three core modules with their
+tests, the aids decorated, the census and the text-from-JSON check,
+the docs, a rewrap of three of the plan's lines, the bump, a pylint
+setting, a test tweak and this outcome. Rebased once onto #1344
+(7.4.2), whose only overlap was the version line. Every review aid's
+`--json` document, printed and filed, gains `verb` right after `aid`
+and ends with `notes`; nothing else in any document, text output,
+stderr or exit code moves, except `version` (and a verbatim
+comparison's `baseline_version`) on an installed wheel, which said
+`unknown` and now names the release (B5).
+
+| Command | Printed `--json` | Filed `.json` |
+| --- | --- | --- |
+| `review provenance`, `coverage`, `synthesis`, `figure`, `uncited`, `quotation`, `support`, `union`, `verbatim scan` | `verb` after `aid`; `notes` last, after `written` | `verb` after `aid`; `notes` last |
+| `review agenda` (worklist) | the same; `written` and `accepted_now` before `notes` | the same |
+| `review agenda --baseline`, `review digest --baseline` | the comparison: `verb`, then `written`, `notes` | the regenerated report, as the bare command |
+| `review digest` | as `agenda` | as `agenda` |
+| `review verbatim recheck` | `verb` after `aid`; `notes` last | files nothing |
+
+Differences from the plan, each the smallest change that worked:
+
+- **`command` is still today's value, built in the decorator.** C's
+  rule is P3, so `results.command(verb, recorded)` takes, in place of
+  an `Invocation`, a function of the bound arguments that calls the
+  aid's existing `_command`, `scan_command` or `recheck_command`;
+  `verbatim scan`'s reads `overlap_index.DEFAULT_N` for an unset
+  `--min-run`, as `scan_findings` does. P3 swaps that argument for the
+  module's `INVOCATION` and deletes the functions. `core/invocation.py`
+  holds the types only, unread.
+- **`review.envelope(draft, aid, command)` keeps its signature.** B1's
+  `review.envelope(env, draft, aid)` would have changed about sixty
+  test calls that pass `"cmd"` to the payload functions, which C4
+  assigns to P3. Instead `review.placed(env, report)` inserts the
+  verb after `aid` and refuses a report whose `command` or `version`
+  differs from the envelope's, so a wrong `recorded` function fails
+  loudly. `header()` is unchanged. The agenda's acceptance file keeps
+  today's five fields (C1.6), with the new version reader.
+- **The decorator hands each builder only what it declares**:
+  `envelope` to a builder that places the fields itself (every aid),
+  `notes` to one that files a copy (every aid but `verbatim recheck`).
+  A builder with neither is wrapped by `enveloped()` (P2's case,
+  tested here on planted builders). Both `enveloped()` and the
+  decorator refuse a payload that already holds an envelope key or
+  `notes`, so `figure look`'s own `notes` field (#1276's note) fails at
+  P7 rather than being overwritten.
+- **A filed `.json`'s `notes` are those written before it was filed**;
+  the printed document's are every note of the run. On the sample
+  project they were equal in every run.
+- **`exc.envelope` and `exc.notes` on a raised `Refusal`** are P4's;
+  P1 attaches nothing to an exception.
+- **Only `notice` events on the `note` channel are notes.** Two stderr
+  lines are not: the agenda refresh's `agenda_aid_not_run` (support's
+  `not run -- ...`, a typed event `cli/` prints as a refusal) and
+  `--accept`'s messages (report notices, already in `accepted_now`).
+  For the owner: should the refresh's line be a note too?
+- **F1 is two shrinking sets, not one.** `WITHOUT_JSON` (41 leaves,
+  P5 to P9) and `NOT_ENVELOPED` (those 41 plus the twelve other
+  `--json` commands, P2). F3's census has its own, `NOT_ONE_DICT`: the
+  twelve, plus `review figure`, whose text reads `geometry_skipped`
+  and `finding_figure`, which its `--json` does not print (J left them
+  hidden). F3 has 13 uses, not 24: the fourteen aid shapes less
+  `figure`. `verbatim scan`'s text reads `allowlist` (also hidden) only
+  when the allowlist suppressed something; the F3 fixture suppresses
+  nothing. For the owner: print those three keys (MINOR, additive), or
+  keep `figure` exempt.
+- **pylint needed `signature-mutators`**: it read the undecorated
+  signature and reported every call without `envelope` and `notes`.
+  `.pylintrc` names `chitragupta.core.results.command`.
+- **The plan's three `Decided` lines for Q2, Q3 and Q10 exceeded
+  markdownlint's line length** on the plan branch; rewrapped, words
+  unchanged. `docs/TECHNICAL-DEBT.md`'s R11 now names
+  `core/envelope.py` as the `pyproject.toml` reader, and
+  `docs/ARCHITECTURE.md` lists the three modules.
+- **`--help` loads more**: two or three more chitragupta modules
+  (`core.envelope`, `core.results`, `core.version`) for every `draft`,
+  `review` and `figure` help path, since `core/review/__init__.py`
+  imports them; no third-party module, and `chitragupta --help` is
+  unchanged.
+
+Tests edited, each because it compared a whole aid document or named
+its last key: 12 `with_appended(filed, written=...)` byte comparisons
+became `filed_then(...)` (conftest), which puts `written` before the
+filed `notes`; nine `list(payload)[-1] == "written"` became
+`[-2:] == ["written", "notes"]` (`[-3:]` with `accepted_now`); eight
+shown-or-filed equalities now leave `notes` off the shown report;
+three `payload == {**report, "written": {}}` place the verb with
+`review.placed` and add `"notes": []`; `file_report` takes its notes;
+`test_an_unreadable_pyproject_is_not_fatal` became
+`test_it_is_the_envelopes_version`, its case now in
+`tests/core/test_envelope.py`. No exit-code assertion changed.
+
+Proof, on 406e0c247 and the head before the rebase (969b9b355); the
+suite and `check_local.sh` again on the rebased head: 12,082 test IDs
+before and 12,133 after (12,137 on the rebased head, the four more
+being #1344's); one removed (the version test above) and 52
+new. 12,073 passed and 9 skipped before, 12,124 and 9 after, 100% line
+and branch on both; for `-m "not slow"` with `coveragerc-windows.toml`,
+11,668 and 11,719, 100% on both (12,128 and 11,723 rebased). The
+parser dump (149 paths) is byte-identical. The CLI harness of S12
+(1,558 invocations) from one
+checkout path: 1,462 stdouts byte-identical and 96 `--json` documents
+(16 each of `synthesis`, `uncited`, `quotation`, `figure`,
+`verbatim scan`, `agenda`) whose added keys are exactly `verb` and
+`notes` with no other value changed; every stderr and exit code
+identical after the version string. Its filed files: 82 of 106
+identical (PDFs by text), the other 24 the aids' `.json` with `verb`
+and `notes` alone. From an install of each wheel: 1,558 identical (no
+drafts there). On copies of the sample project, 99 commands by both
+forms from a checkout and a wheel, two base runs and the head: the
+two base runs identical in stdout, stderr and exit code; from a
+checkout, 63 stdouts identical and 32 documents with `verb` and
+`notes` alone; from a wheel, 31 documents with those two and
+`version` from `unknown`, and one `verbatim recheck` with `version`
+and `baseline_version` from `unknown` (its baseline was filed by the
+head); stderr and exit codes identical everywhere; four merged-stream
+runs differ only by the inserted lines. Of the 153 files those runs
+write, from a checkout 41 `.json` change by `verb` and `notes` alone
+and the rest are identical but for noise two base runs show (the
+overlap and retrieval indexes' `mtime_ns`, a snapshot's `taken_at`,
+latexdiff's dates); from a wheel, the same 41 with `version` too, and
+54 Markdown, TeX and PDF reports whose header line `chitragupta
+unknown` now names the version, as does the agenda's acceptance file.
+C7 is `p1/c7p1.py`: both parse, nothing removed at any depth, keys
+added only at the top level, `verb` right after `aid`, `notes` last,
+and head less the added keys, with changed values put back,
+re-serialises to the base bytes. Not run: C5 (the suite trace), since
+no aid's `main` or `run` changed and the census and F3 tests drive
+every aid through `main`.
+
+Lessons for P2:
+
+- Decorate each builder with `results.command(verb, recorded)` and no
+  `envelope` parameter: `enveloped()` puts `verb`, `command`,
+  `version` first and the decorator appends `notes`. `draft diff`
+  files `.diff.json`, so it takes `envelope` and `notes` like an aid
+  and must keep its printed document byte-equal to the filed one.
+- Move each verb out of `NOT_ENVELOPED` and, with an F3 use, out of
+  `NOT_ONE_DICT`; the census fails until both sets match.
+- The four `sort_keys` documents put `command`, `notes`, `verb` and
+  `version` where they sort; `c7p1.py`'s placement checks skip
+  `sort_keys` documents already.
+- The harnesses are in the scratchpad's `p1/`: `cap.sh` and
+  `helps.py` (S12's, with `content/review` captured and the obsolete
+  ratchet step dropped), `c7p1.py`, `cmp_p1.py` (`out` for stdout,
+  stderr and exit codes, `files` for filed files, `--wheel` for B5),
+  and `smoke/sample_j.py` with `runall.sh`.
