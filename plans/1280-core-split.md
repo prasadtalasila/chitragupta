@@ -2448,3 +2448,160 @@ Lessons for S6:
   `sentence_transformers` and an `ENV` step; `extra` runs the spelling
   interleave; `strict.py`, `files_cmp.py`), `trace/` (`TARGETS` on both
   discover modules) and `idmap.py`.
+
+### S6, small draft verbs (7.3.29)
+
+Landed in seven commits: the runner's `catch` and `not_yet_printed`,
+the seven commands split, the docs pointed at their cli modules, the
+bump, a review pass (fixture citekeys), a format fix, and this outcome.
+`build_gate` and `gate_verdict` sit in `core/draft/citation_gate.py`,
+`build_references` in `references.py`, `build_evidence` in
+`core/evidence_appendix.py`, `build_style` in `style_check.py`,
+`build_tldr_write` and `build_tldr_show` in `tldr.py`, and
+`build_figures` in `draft_figures.py`; `cli/draft/gate.py`,
+`references.py`, `evidence.py`, `style.py`, `tldr.py` (with `BUILDS`
+and `RENDERS` keyed `write`/`show`) and `figures.py` hold the parsers,
+`main` and the text, and the dispatcher's `VERBS` points at them.
+`draft gate` is in `VERDICTS`; the seven leaves are out of
+`NOT_YET_SPLIT`. Differences from the plan, each the smallest change
+that worked:
+
+- **`citation_gate_report` stays in the core**, as a pure formatter,
+  `format_file(GateFile) -> str`, not a `cli/` renderer: the render
+  pre-gate (`render_output/_gate.py`) needs the same words as a
+  refusal message, and B9 keeps a helper both use in the core. That
+  pre-gate now formats instead of redirecting stdout, so it leaves the
+  standard-stream rule here (3 to 2), not in S9. `cli/draft/unit.py`
+  writes the same text through the formatter.
+- **Each file's gate result leaves as a typed event** (`gate_checked`,
+  carrying the `GateFile`) as it is checked; `cli/draft/gate.py` writes
+  it on stdout when it arrives and hands every other event to
+  `render_event`. So `gate good.md missing.md` still prints the first
+  file's line before #1302's traceback. `render_text` joins the files
+  of the payload; it is what `main` prints, which a test checks.
+- **The gate's parse stays hand-written in `cli/`**: no argument prints
+  `USAGE` on stderr and exits 2 from `main`, as argparse would, rather
+  than raising `UsageRefused` (B2 listed it). The unreadable ledger is
+  `StaleLedger` or `UnreadableLedger` with `exit_code = 3` set (an
+  `sqlite3.Error` is wrapped as `UnreadableLedger`), printed after the
+  "could not read the ledger" prefix; no ledger stays a payload
+  `problem` and a note, never a refusal. `cli/draft/gate.py` imports
+  only the standard library and the stdlib-only core.
+- **`_format_arg` stays in `cli/draft/render.py`**: it raises
+  `argparse.ArgumentTypeError`, whose message argparse prints verbatim,
+  so moving it to the core would add a "core imports argparse" entry or
+  change the message. Evidence's parser moved to `cli/`, which imports
+  it from `render.py`, so nothing in the core reaches `cli/` any more.
+- **`cli/_run.run` gained `catch` and `not_yet_printed`**, so each
+  command catches only its own refusals (references: `NotFound`,
+  `OutsideContentDir`, `NoLedger`; evidence: `NotFound`,
+  `OutsideContentDir`, render's `MissingBinary`, the new
+  `PandocFailed`; style: `UsageRefused`; tldr: `TldrError`; figures:
+  `NotFound`, `FigureIndexError`) and tldr keeps a field off `--json`.
+- **Built-in exceptions become refusals at the builder's `except`,
+  keeping their text**: a `KeyError` becomes `NotFound(str(exc))` for
+  references and figures (the quotes `[error] {exc}` printed stay) and
+  `NotFound(exc.args[0])` for evidence (which printed the bare
+  message); style's `ValueError` is `UsageRefused(str(exc))`, exit 2;
+  evidence's `CalledProcessError` is `PandocFailed("pandoc failed:
+  ...")`, a new `Refusal` pinned in `test_refusals`.
+- **`tldr show`'s payload carries `requested`**, the citekey asked for,
+  kept off `--json` by `NOT_YET_PRINTED`: the text named the argument,
+  not the stored sidecar's `citekey`, and the two differ for a
+  hand-edited sidecar or a case-folding filesystem. J decides whether it
+  prints. `tldr write` reads stdin in `cli/` before the builder opens
+  the ledger, as before.
+- **`draft figures` writes its text as it renders**
+  (`sys.stdout.writelines` over a generator `render_text` joins), so an
+  index record with no `cite` still leaves the lines before it, then
+  the `KeyError` traceback, as the prints did.
+- **Notes as events**: the acronym note, the two liveness warnings, the
+  gate's empty-ledger `WARNING` and evidence's private-use note. Each
+  CLI path already has a sink; `doctor`, `init` and `install` reach
+  none of them. Two core tests that called retrieve and dossier `main`
+  directly now wrap them in `notices()`, the dispatcher's sink.
+- **`--help` loads six modules more** for `draft` and `figure` (the six
+  new cli modules, through the dispatcher), and one fewer for `review`
+  (`style_report`) and `enrich` (`citation_gate_report`).
+- **Tests**: every test that drove these commands' `main` (70 IDs)
+  moved to `tests/cli/` with its class and name, into files of the same
+  name (`tests/cli/draft/test_citation_gate.py`, `test_references.py`,
+  `test_style_check.py`, `test_tldr.py`, `test_draft_figures.py`,
+  `tests/cli/test_evidence_appendix.py`,
+  `tests/cli/corpus/test_ledger_readers.py`); the workflow tests that
+  used the gate's exit code call `gated()` (the builder and verdict),
+  in `tests/conftest.py` with `survey_draft`, `figured_paper` and
+  `hot_ledger`. `test_draft_entrypoint`'s backing-module parameters
+  renamed (8 IDs).
+
+Kept as before, each a traceback whose frames now pass through the cli
+module and the builder: the gate, references and evidence on a missing
+file (`FileNotFoundError`, #1302's case for the gate; G changes only
+the gate's), the gate on a directory (`IsADirectoryError`), and
+`figures` on an index record with no `cite` (`KeyError`, after the lines
+before it). No `Refusal` escapes as a traceback in any test or harness
+run. No output changed.
+
+Proof, on b9bb23ea4 and fe4a7a0b5 (the later commits touch tests and
+this plan): 11,526 test IDs before and 11,588 after; 78 removed, 70
+moves to `tests/cli/` with their class and name and eight parameter
+renames, and 62 new. 11,517 passed and 9 skipped before, 11,579 and 9
+after, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,112 and 11,174, 100% on both. The parser
+dump (149 paths) is byte-identical. The 972 invocations plus 114 new
+ones (the seven commands by both forms with no ledger: each mode,
+`--json`, the refusals, usage errors, the gate on one and four drafts,
+outside `content/`, on a missing file, a directory and `-h`, `tldr
+write` from stdin) are, from one checkout path, byte-identical but for
+the version string (96) and 12 that differ only in traceback frames
+(the missing files and the directory); from one install of each wheel,
+all but the six `--version` forms and 38 traceback-frame-only
+differences (the wheel's root holds no drafts). The gate under
+`/usr/bin/python3 -S` with an empty environment prints the same on
+seven cases, frames aside. C5: the suite's 88 base calls of the seven
+commands against 89 head calls: 70 keys identical, 16 base keys from
+the workflow tests that now call the builder, 19 head keys from new
+tests. On copies of the sample project, 114 commands by each form from
+a checkout and a wheel, three runs each (before and after a sync; the
+gate passing, failing, on the probe key, outside `content/`, on missing
+files, with a harness configured and as the hook; references and
+evidence including `--format tex` and `pdf`; style with a malformed
+acronym file, a broken `style_exceptions.toml` and no `vale`; tldr
+write, show, stale and refused; figures with no index, an empty, a
+good, a malformed and an escaping index; an unreadable and a stale
+ledger; 15 of each 114 with stderr merged under `PYTHONUNBUFFERED=1`)
+left identical stdout, stderr and exit codes without sorting any
+stream, after collapsing traceback frames, and the same 17 written
+files; two base runs agree. `python -m chitragupta.doctor`, `.install`
+and `.init --bogus` print the same. The wheel gains six modules (1,233
+to 1,239). Allowlists 41, 15, 14, 18 become 32, 15, 9, 17; the
+standard-stream rule 3 becomes 2. `check_local.sh` is green.
+
+Lessons for G and S7:
+
+- G changes one thing: `build_gate` checks every argument exists before
+  `gate_liveness.observe` and the ledger read, and raises a refusal
+  (exit 2, `gate: no such file: <path>` per path) that
+  `cli/draft/gate.py` adds to its `except` and `REFUSALS`. Each file's
+  result leaves as an event, so the check must run before the loop for
+  nothing to print before the refusal;
+  `TestMain::test_a_missing_file_leaves_the_lines_before_it_and_raises`
+  and `TestBuildGate::test_a_missing_file_raises_after_the_files_before_it`
+  pin today's behaviour and are the tests G rewrites. References and
+  evidence on a missing file stay tracebacks after G.
+- `cli/_run.run(..., catch=...)` is the way to catch only a command's
+  own refusals; `not_yet_printed` keeps added keys off `--json` for any
+  split command using the runner.
+- The acronym note is an event now, so S7's `retrieve` tests that call
+  `cli/draft/retrieve.py`'s `main` directly see it only under a sink;
+  `test_retrieval_expansion` wraps them in `notices()` until S7 splits
+  `retrieve`.
+- `tests/core/corpus/test_ledger_readers.py` keeps its dispatcher
+  calls (`draft.main(["tldr", ...])` and `["gate", ...]`); S7 takes the
+  file off the tests allowlist.
+- The harnesses are in the scratchpad's `s6/`: `cap.sh` (`helps.py`
+  with the 114 invocations, `cmp_help.py`, `tbcmp.py` for
+  traceback-frame-only differences), `smoke/sample6.py` (`STDIN`,
+  `APPEND`, `RM`, `NOPATH`, `BREAK`, `STALE` steps; `strict.py`,
+  `files_cmp.py`), `trace/` (`TARGETS` on the seven commands' core and
+  cli modules; `Tee.writelines`, which figures needs) and `idmap.py`.
