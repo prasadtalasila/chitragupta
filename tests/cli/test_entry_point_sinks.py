@@ -83,21 +83,21 @@ def test_the_webapp_command_prints_what_the_server_emits(monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    "shim, build, argv, payload",
+    "command, argv, payload",
     [
-        ("chitragupta.doctor", "build_doctor", [], {"checks": []}),
-        ("chitragupta.init", "build_init", ["unused"], {"report": []}),
-        ("chitragupta.install", "build_install", ["os-deps"], {"returncode": 0}),
+        ("doctor", [], {"checks": []}),
+        ("init", ["unused"], {"report": []}),
+        ("install", ["os-deps"], {"returncode": 0}),
     ],
 )
 def test_the_module_form_of_a_package_command_prints_what_its_builder_emits(
-    monkeypatch, capsys, shim, build, argv, payload
+    monkeypatch, capsys, command, argv, payload
 ):
     def built(*_args, **_kwargs):
         events.emit(NOTE)
         return payload
 
-    main = importlib.import_module(shim).main
-    monkeypatch.setattr(sys.modules[main.__module__], build, built)
-    assert main(argv) == 0
+    cli = importlib.import_module(f"chitragupta.cli.{command}")
+    monkeypatch.setattr(cli, f"build_{command}", built)
+    assert importlib.import_module(f"chitragupta.{command}").main(argv) == 0
     assert capsys.readouterr().err == "[note] reached the terminal\n"
