@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -104,7 +105,7 @@ class TestRenderText:
 
     def test_each_draft_then_each_warning(self):
         assert style.render_text(style_payload()) == (
-            "content/drafts/s.md\n"
+            f"{Path('content/drafts/s.md')}\n"
             "  dialect: en-GB (from scope.md)\n"
             "      3  warning    'simply' is a defect marker. (x2)\n"
             "  1 finding(s). A review aid, not a gate: nothing here blocks the draft.\n"

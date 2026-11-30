@@ -9,7 +9,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check, style_language, style_report, style_rules
 from chitragupta.core.refusals import UsageRefused
-from tests.conftest import REPO_ROOT, content_draft
+from tests.conftest import REPO_ROOT
 
 
 @pytest.fixture
@@ -539,5 +539,5 @@ class TestBuildStyle:
         assert payload["notice"] == "Review aid, not a gate."
         assert len(payload["drafts"]) == 2
         gone, vale = payload["warnings"]
-        assert gone.startswith("content/drafts/gone.md: ")
+        assert gone.startswith(f"{Path('content/drafts/gone.md')}: ")
         assert vale.startswith("vale is not on PATH")
