@@ -76,7 +76,9 @@ class TestVersion:
         path = _pyproject(tmp_path, '[project]\nname = "chitragupta-cli"\nversion = "1.2.3"\n')
         monkeypatch.setattr(envelope, "PYPROJECT", path)
         assert envelope.version() == "1.2.3"
-        path.unlink()
+        path.write_text(
+            '[project]\nname = "chitragupta-cli"\nversion = "4.5.6"\n', encoding="utf-8"
+        )
         assert envelope.version() == "1.2.3"
 
 
