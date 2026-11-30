@@ -13,6 +13,7 @@ from chitragupta.core.review.verbatim_check._scan_notes import _words_note
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core import overlap_chroma
+from chitragupta.core import overlap_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review import overlap_embed
@@ -655,8 +656,10 @@ class TestCmdScan:
         draft = content_draft(config, "draft.md")
         draft.write_text("Anything.\n")
 
-        with pytest.raises(UsageRefused, match="--min-run must be >="):
+        with pytest.raises(UsageRefused, match="--min-run must be >=") as raised:
             vc.build_verbatim_scan(draft, min_run=4)
+        assert "size, chitragupta.core.overlap_index.DEFAULT_N) --" in str(raised.value)
+        assert isinstance(overlap_index.DEFAULT_N, int)
 
 
 class TestMaskAllowlisted:
