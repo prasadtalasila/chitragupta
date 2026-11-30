@@ -199,6 +199,29 @@ class TestStreams:
         )
 
 
+class TestADraftReadAsAFlag:
+    @pytest.fixture
+    def flow(self, looked_draft, look_toolchain, monkeypatch):
+        monkeypatch.setattr(_look_command, "render_draft", refusing(AssertionError("rendered")))
+        return looked_draft.parent / "figures" / "flow.tex"
+
+    def test_a_help_flag_prints_renders_help_and_exits_0(self, flow, capsys):
+        with pytest.raises(SystemExit) as stopped:
+            cli.main(["look", str(flow), "--draft=--help"])
+        assert stopped.value.code == 0
+        assert "Render a Pandoc-markdown or LaTeX draft" in capsys.readouterr().out
+
+    def test_another_flag_is_renders_usage_error(self, flow, capsys):
+        with pytest.raises(SystemExit) as stopped:
+            cli.main(["look", str(flow), "--draft=-x.md"])
+        assert stopped.value.code == 2
+        assert "the following arguments are required: input" in capsys.readouterr().err
+
+    def test_a_path_reaches_the_render_untouched(self, capsys):
+        look._rendering({"draft": "survey.md", "output_dir": None})
+        assert capsys.readouterr() == ("", "")
+
+
 def _payload_of(figure):
     return {**LOOKS[0], "figure": str(figure), "look": look_entry(fake_look(figure))}
 

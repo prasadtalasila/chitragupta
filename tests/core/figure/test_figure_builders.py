@@ -169,7 +169,12 @@ class TestBuildFigureLookInADraft:
         flow = drawn.parent / "figures" / "flow.tex"
         built = _look_command.build_figure_look(flow, draft=drawn)
         assert emitted == [
-            {"kind": _look_command.RENDER_REFUSED, "message": "gate says no", "tool_missing": False}
+            {"kind": _look_command.RENDERING, "draft": str(drawn), "output_dir": None},
+            {
+                "kind": _look_command.RENDER_REFUSED,
+                "message": "gate says no",
+                "tool_missing": False,
+            },
         ]
         assert (built["pdf"], built["notes"], built["look"]) == (
             None,
@@ -180,7 +185,7 @@ class TestBuildFigureLookInADraft:
     def test_a_missing_tool_in_the_render_says_so(self, drawn, monkeypatch, emitted):
         monkeypatch.setattr(_look_command, "render_draft", refusing(MissingBinary("no luatex.")))
         _look_command.build_figure_look(drawn.parent / "figures" / "flow.tex", draft=drawn)
-        assert emitted[0]["tool_missing"] is True
+        assert emitted[1]["tool_missing"] is True
 
     def test_the_notes_and_the_pdf_leave_before_the_payload(self, drawn, monkeypatch, emitted):
         flow = drawn.parent / "figures" / "flow.tex"
@@ -190,8 +195,9 @@ class TestBuildFigureLookInADraft:
         monkeypatch.setattr(_look_command, "_rendered", lambda asked: pdf)
         monkeypatch.setattr(_look_command, "refresh", lambda d, p, o: refreshed)
         built = _look_command.build_figure_look(flow, draft=drawn)
-        assert [event["kind"] for event in emitted] == ["notice", _look_command.RENDERED]
-        assert emitted[1]["pdf"] == str(pdf)
+        kinds = [event["kind"] for event in emitted]
+        assert kinds == [_look_command.RENDERING, "notice", _look_command.RENDERED]
+        assert emitted[2]["pdf"] == str(pdf)
         assert built["notes"] == ["[figure-look] 1 wrote; 1 page PNGs"]
         assert built["page"] == {
             "png": str(shown.png),

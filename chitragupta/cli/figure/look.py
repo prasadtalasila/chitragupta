@@ -15,12 +15,14 @@ from chitragupta.core.figure._look import look_lines
 from chitragupta.core.figure._look_command import (
     RENDER_REFUSED,
     RENDERED,
+    RENDERING,
     FigureLookPayload,
     build_figure_look,
 )
 from chitragupta.core.figure._look_draft import page_text
 from chitragupta.core.refusals import Refusal, ToolMissing
 from chitragupta.cli.draft.render import REFUSALS as RENDER_REFUSALS
+from chitragupta.cli.draft.render import _build_parser as _render_parser
 
 BUILD = build_figure_look  # pylint: disable=invalid-name
 
@@ -41,6 +43,13 @@ def add_parser(verbs) -> None:
         help="write the look here instead of content/rendered/<mirrored path>; with --draft, "
         "the render too. Required for a figure outside content/drafts/. Confined to content/",
     )
+
+
+def _rendering(event: Mapping[str, Any]) -> None:
+    # `--draft` has always gone through `draft render`'s parser, which reads a
+    # path starting with "-" as a flag: its usage error or help ends the run here.
+    elsewhere = [] if event["output_dir"] is None else ["--output-dir", event["output_dir"]]
+    _render_parser().parse_args([event["draft"], "--format", "pdf", *elsewhere])
 
 
 def _render_refused(event: Mapping[str, Any]) -> None:
@@ -80,5 +89,5 @@ def run(args: argparse.Namespace) -> int:
         _tail,
         refusals=dict.fromkeys(CATCH, style),
         catch=CATCH,
-        progress={RENDER_REFUSED: _render_refused, RENDERED: _rendered},
+        progress={RENDERING: _rendering, RENDER_REFUSED: _render_refused, RENDERED: _rendered},
     )

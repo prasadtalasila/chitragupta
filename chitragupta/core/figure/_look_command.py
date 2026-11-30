@@ -33,8 +33,15 @@ from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import _require_tikz
 from chitragupta.core.refusals import ToolMissing
 
+RENDERING = "figure_look_rendering"
 RENDER_REFUSED = "figure_look_render_refused"
 RENDERED = "figure_look_rendered"
+
+
+class RenderingEvent(TypedDict):
+    kind: Literal["figure_look_rendering"]
+    draft: str
+    output_dir: str | None
 
 
 class RenderRefusedEvent(TypedDict):
@@ -106,6 +113,7 @@ def _mine(
 
 def _in_draft(figure: Path, draft: Path, output_dir: Path | None) -> FigureLookPayload:
     elsewhere = None if output_dir is None else str(output_dir)
+    events.emit(RenderingEvent(kind=RENDERING, draft=str(draft), output_dir=elsewhere))
     pdf = _rendered(RenderAsked(str(draft), "pdf", elsewhere))
     own = look_dir(draft, figure, output_dir)
     if pdf is None:
