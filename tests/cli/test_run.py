@@ -130,6 +130,23 @@ def test_run_lets_anything_but_a_refusal_through():
         _run.run("x run", build, _render)
 
 
+def test_run_catches_only_the_refusals_it_is_told_to(capsys):
+    def build():
+        raise ToolMissing("pandoc")
+
+    assert _run.run("x run", build, _render, catch=(ToolMissing,)) == 1
+    with pytest.raises(ToolMissing):
+        _run.run("x run", build, _render, catch=(NotFound, UsageRefused))
+    assert capsys.readouterr() == ("", "pandoc\n")
+
+
+def test_run_keeps_the_not_yet_printed_keys_off_the_json(capsys, verdict):
+    payload = {"n": 1, "later": "x"}
+    assert _run.run("x run", lambda: payload, _render, as_json=True, not_yet_printed=("later",))
+    assert _run.run("x run", lambda: payload, _render, not_yet_printed=("later",)) == 1
+    assert capsys.readouterr().out == json.dumps({"n": 1}, indent=2) + "\nn=1\n"
+
+
 def test_the_runner_imports_only_the_standard_library_and_the_core():
     tree = ast.parse(Path(_run.__file__).read_text(encoding="utf-8"))
     names = {

@@ -60,6 +60,12 @@ def print_refusal(exc: Refusal, table: Mapping[type, Style]) -> int:
     return exc.exit_code
 
 
+def _printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
+    if not hidden:
+        return payload
+    return {key: value for key, value in payload.items() if key not in hidden}
+
+
 def run(
     verb: str,
     build: Callable[[], Mapping[str, Any]],
@@ -68,15 +74,21 @@ def run(
     as_json: bool = False,
     refusals: Mapping[type, Style] | None = None,
     json_options: Mapping[str, Any] | None = None,
+    catch: tuple[type[Refusal], ...] = (Refusal,),
+    not_yet_printed: tuple[str, ...] = (),
 ) -> int:
-    """`verb` is the help-tree path `core/verdicts.py` keys its table by."""
+    """`verb` is the help-tree path `core/verdicts.py` keys its table by.
+
+    `catch` narrows the refusals printed as a line to the ones the command
+    raises itself, so any other still leaves as it did before the split.
+    """
     with notices(as_json=as_json):
         try:
             payload = build()
-        except Refusal as exc:
+        except catch as exc:
             return print_refusal(exc, refusals or {})
     if as_json:
-        print(json.dumps(payload, indent=2, **(json_options or {})))
+        print(json.dumps(_printed(payload, not_yet_printed), indent=2, **(json_options or {})))
     else:
         sys.stdout.write(render_text(payload))
     return exit_code(verb, payload)
