@@ -1937,3 +1937,158 @@ Lessons for S2c:
   `trace/` (`TARGETS` and `ENTRIES` cover `cmd_*`; `compare_trace.py`
   pairs them with the head's `main`), `idmap.py` for the node-ID map,
   and `mover.py`, which moves test methods between files by pattern.
+
+### S2c, agenda (7.3.25)
+
+Landed in six commits: the review spine's baseline helpers and filing
+notes, `review agenda` split, the module maps, the bump, a review pass
+(the refused-refresh print, test encodings), and this outcome.
+`build_agenda` and `build_agenda_recheck` sit in
+`core/review/agenda/__init__.py` beside `collect_agenda` (the renamed
+`Agenda` collector); each returns today's filed report or comparison as
+a `TypedDict` with `written` (and `accepted_now` for the worklist), and
+shows it after the filing, as provenance does. `cli/review/agenda.py`
+holds the parser, `main`, `run` and the recheck text, with `BUILDS` and
+`RENDERS` keyed `agenda`/`recheck`. The registry is
+`cli/review/_registry.py`, the dispatcher imports its `AIDS` with no
+module `__getattr__`, `FORMATS_HELP` is in `cli/review/_emit.py`, and
+`core/review/_emit.py` and `review.print_written` are gone (the cli
+emitter's `written_lines` already prints the summary). `VERDICTS` is
+unchanged. Differences from the plan, each the smallest change that
+worked:
+
+- **Not every `Refusal` in the refresh is "not refreshed, no error".**
+  Before the split, an aid's `main` turned only some refusals into a
+  return code: its draft check and its own `REFUSALS` table (support's
+  `ToolMissing`, verbatim's `UsageRefused`); any other `Refusal`
+  (`NoLedger` mid-run, an `OutsideContentDir` while filing) escaped
+  `main` and became an error entry with its `[warn]` line. Catching
+  every `Refusal` would have dropped those entries, so the core table
+  `core/review/_aids.py` names, beside each aid's builder (a
+  `module:function` path, imported when called), the one refusal its
+  command exits on (`NOT_RUN`); only that one is "not refreshed, no
+  error". A test pins that each `NOT_RUN` class is in that aid's cli
+  `REFUSALS`, on stderr.
+- **The refused aid's line still prints, from `cli/`.** Today the
+  refresh's `support: not run -- <reason>` (and verbatim's bare line)
+  reach stderr from the aid's `main`. The refresh now emits a typed
+  event, `agenda_aid_not_run` (aid, text); `cli/review/agenda.py`
+  rebuilds the refusal and prints it through `print_refusal` with that
+  aid's table, so the prefix stays the aid's. `cli/review/_emit.run`
+  gained `renderers`, a table of event kinds it hands to a function
+  rather than to `render_event`.
+- **The refresh discards what an aid would print on stdout through the
+  sink, not `redirect_stdout`.** It wraps the caller's sink
+  (`events.current()`, new) in one that drops `review_report` events and
+  report notices and passes notes on, so a filing note or a refused
+  aid's line keeps its place on stderr and the B10 finding is gone.
+- **`review.write`'s notes are events.** The plan listed
+  `review/__init__.py` among the five to stop printing; its private-use
+  note and skipped-format warnings now leave as note events, which
+  every printing caller's sink writes to stderr flushed, as the print
+  did. `read_baseline` and `recheck_command` moved there from the old
+  emitter, since digest's recheck reads them too.
+- **`--accept`'s messages are plain report notices**, not a typed
+  `AcceptedNotice`: `render_event` already moves a report notice to
+  stderr under `--json`, which is exactly where they go today.
+  `AgendaRecheckPayload` has no `accepted_now`, as B6 lists it.
+- **No `on_event` parameter**, as in S2a.
+- **Refusals by class, in today's order.** The draft check is
+  `_emit.run`'s (`reviewable`, the same message `require_reviewable`
+  gave); a bad baseline is `UsageRefused` (2); the missing ledger is the
+  `NoLedger` `read_connection` raises, printed with the cli table's
+  `[error]` prefix so a direct `main()` call prints as it did (the
+  dispatcher's catch would print the same); an unacceptable id is
+  `NotAcceptable`.
+  `format_recheck` became `render_recheck_report`, a function of the
+  payload (`objective_delta` and `objective_new` replace its arithmetic),
+  and the comparison is `_recheck.recheck`.
+- **Tests.** The 49 tests that drive `main`, `run`, the parser or the
+  text moved to `tests/cli/review/test_agenda.py` with their class and
+  name; the rest stay in `tests/core/review/test_review_agenda.py`, with
+  `build_agenda` read as `collect_agenda`. The refresh tests stub the
+  aids' builders (`AidStub`, `aid_stubs` and `patch_aid_builder` in
+  `tests/conftest.py`, with `agenda_item_dict`); a stub's non-zero
+  `returncode` now raises that aid's `NOT_RUN` refusal. The agenda-reviser
+  e2e test calls the builders. `test_review_emit.py` and the core
+  `test_review_formats_help.py` went with the old emitter: one test
+  moved to `test_review.py::TestFileReport`, two to
+  `tests/cli/review/test_formats_help.py`, one to the cli `test_emit`'s
+  `formats` test, and ten were deleted with `emit`, `announce` and
+  `print_written`.
+- **The standard-stream rule loses all four** of S2c's offenders
+  (`review/_emit`, `agenda/__init__`, `_accept`, `_refresh`): 7 to 3.
+- **`--help` loads one module more**: `review --help` and each aid's
+  load `cli.review.agenda`, `cli.review._registry` and
+  `core.review._aids` instead of `core.review._emit` and
+  `core.review._registry`. `chitragupta --help` is unchanged.
+
+Kept as before, or changed only where nothing reaches today: an
+`OutsideContentDir` from the report directory during filing is a
+traceback for the agenda as for every aid. A draft deleted between the
+agenda's check and an aid's refresh was that aid's refusal line and "not
+refreshed"; it is now an error entry with a `[warn]` line. A `NOT_RUN`
+refusal raised after an aid's report had shown was an error; it is now
+"not refreshed". A `NoLedger` raised after the up-front check, from a
+direct `main()` call, was a traceback and is now the `[error]` line.
+None of the three can happen today.
+
+Proof, on d956c76c0 and c2a0adc52 (the plan commit changes no code):
+11,403 test IDs before and 11,422 after; 63 removed, 49 moves to
+`tests/cli/review/test_agenda.py`, four renames (above) and ten deleted
+with their functions, and 29 new. 11,394 passed and 9 skipped before,
+11,413 and 9 after, 100% line and branch on both; for `-m "not slow"`
+with `coveragerc-windows.toml`, 10,989 and 11,008, 100% on both. The
+parser dump (149 paths) is byte-identical. The 800 invocations plus 76
+new ones (`agenda` on the checkout's four drafts as text, `--json`,
+`--formats md`, a raw `--formats`, an unknown `--accept`; `--baseline`
+bad, missing and with no ledger; the refusals for a missing and an
+outside draft) are byte-identical from one checkout path except the
+`version` field of the JSON documents and the `--version` forms (96),
+and from one install of each wheel except the six `--version` forms.
+C5: the suite's 97 base calls of the agenda's `main` and `run` and of
+`refresh_aids` called directly, keyed by mapped node ID, against 92
+head calls: 68 keys identical; two differ only by the line a stub's
+refusal now prints where the old stub returned 1 silently; 16 base calls
+came from the e2e test that now calls the builders; and the nine direct
+`refresh_aids` calls that warned return the same and emit their
+`[warn]` line as an event instead of printing it. Normalised: `tmp_path`,
+each checkout's path in a pandoc filter error, the version string. On
+copies of the sample project, 104 commands by both forms from a checkout
+and a wheel (every refusal before and after a sync; the agenda on four
+drafts as text, `--json` and at each format set; `--baseline` with
+nothing changed, after accepting, after an edit that adds an item and
+one that removes it, with a malformed verbatim allowlist (verbatim
+refused), with a review path made a directory (quotation raises), with
+`sentence_transformers` shadowed (support not run), and on the `.tex`
+draft; `--accept` as text, `--json` and under `--baseline`; 16 runs with
+stderr merged into stdout under `PYTHONUNBUFFERED=1` and 10 with no
+`pandoc` on `PATH`) left stdout, stderr and exit codes byte-identical
+after the version string, without sorting any stream's lines, and every
+file each command wrote the same, the 55 `.agenda.json` files among
+them (the checkout's PDFs by their text, since their bytes carry the
+version), with the noise two base runs show (the overlap index's stat
+keys, `retrieval_index.json`). The wheel gains three modules and loses
+two (1,228 to 1,229). Allowlists 60, 18, 17, 23 become 55, 16, 15, 23;
+the standard-stream rule 7 becomes 3. `check_local.sh` is green.
+
+Lessons for S3:
+
+- `events.current()` lets a builder wrap the caller's sink (filter or
+  forward) instead of swapping a stream; S3's `say()` and `_interrupt`
+  can emit into whatever sink `cli/corpus/sync.py` installs.
+- A refusal that a nested command printed and returned on, inside a run
+  that carries on, is an event carrying what `cli/` needs to print it
+  as that command would; decide per call site which refusals are
+  "carry on" and which still escape.
+- The standard-stream rule is now three: `logging_setup` and
+  `pdf_text/_annotate` (S3) and `render_output/_gate` (S6 or S9).
+- Builder stubs for tests that drive a caller of builders belong in
+  `tests/conftest.py` (`AidStub`, `patch_aid_builder`), patched on the
+  module the caller resolves them from.
+- The harnesses are in the scratchpad's `s2c/`: `cap.sh` (`helps.py`
+  with the 76 added invocations, `cmp_help.py`), `smoke/sample2c.py`
+  (file edits, a malformed allowlist, a blocked report path and a
+  shadowed model as steps; `strict.py` compares streams without
+  sorting), `trace/` (`TARGETS` on the agenda and `refresh_aids`) and
+  `idmap.py`.
