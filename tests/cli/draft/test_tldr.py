@@ -117,12 +117,12 @@ SHOWN = [
     {"citekey": "k", "summary": None, "source": "none", "requested": "k"},
     {"citekey": "k", "summary": "Words.", "source": "abstract", "stale": False, "requested": "k"},
     {
-        "citekey": "k",
+        "citekey": "a2024",
         "summary": "Mine.",
         "fingerprint": "f",
         "stale": True,
         "source": "human",
-        "requested": "K",
+        "requested": "smith2024",
     },
 ]
 
@@ -139,7 +139,7 @@ class TestRenderText:
 
     def test_show_names_the_citekey_asked_for(self):
         assert tldr_cli.render_show(SHOWN[3]) == (
-            "K [STALE -- re-parsed since this was written]: Mine.\n"
+            "smith2024 [STALE -- re-parsed since this was written]: Mine.\n"
         )
 
     @pytest.mark.parametrize("flags", [[], ["--json"]])
@@ -179,7 +179,7 @@ class TestTheJsonKeepsItsKeys:
         tldr.write(ledger_con, "smith2024", "A summary.")
         sidecar = tldr.sidecar_path("smith2024")
         stored = json.loads(sidecar.read_text(encoding="utf-8"))
-        sidecar.write_text(json.dumps({**stored, "citekey": "other"}), encoding="utf-8")
+        sidecar.write_text(json.dumps({**stored, "citekey": "a2024"}), encoding="utf-8")
 
         assert tldr_cli.main(["show", "smith2024"]) == 0
         assert capsys.readouterr().out == "smith2024: A summary.\n"
