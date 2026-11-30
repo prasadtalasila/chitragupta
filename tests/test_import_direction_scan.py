@@ -266,10 +266,14 @@ def violations(source, path):
 CORE = "chitragupta/core/corpus/ledger.py"
 
 
+def scanned(root=REPO_ROOT):
+    paths = sorted(path for scan in SCAN_ROOTS for path in (root / scan).glob("**/*.py"))
+    return {path.relative_to(root).as_posix(): path for path in paths}
+
+
 def tree_violations(root=REPO_ROOT):
     found = {}
-    for path in sorted(p for scan in SCAN_ROOTS for p in (root / scan).glob("**/*.py")):
-        relative = path.relative_to(root).as_posix()
+    for relative, path in scanned(root).items():
         for rule in violations(path.read_text(encoding="utf-8"), relative):
             found.setdefault(rule, set()).add(relative)
     return found
@@ -351,27 +355,28 @@ def test_a_planted_stream_write_at_an_exempt_path_passes_and_print_still_fails(t
 
 
 def test_the_scan_reaches_the_source_tree():
-    scanned = {_relative(path) for path in _python_files(SCAN_ROOTS)}
-    assert "chitragupta/core/config.py" in scanned
-    assert "chitragupta/webapp/serve.py" in scanned
-    assert "chitragupta/cli/webapp.py" in scanned
-    assert "chitragupta/core/review/citation_provenance.py" in scanned
-    assert "tests/webapp/test_webapp_app.py" in scanned
-    assert "tests/core/test_package_paths.py" in scanned
-    assert "chitragupta/figure.py" in scanned
-    assert "chitragupta/review.py" in scanned
-    assert "chitragupta/enrich.py" in scanned
-    assert "chitragupta/doctor.py" in scanned
-    assert "chitragupta/core/init.py" in scanned
-    assert "chitragupta/cli/corpus/ledger.py" in scanned
-    assert "chitragupta/corpus.py" in scanned
-    assert "tests/core/corpus/test_ledger.py" in scanned
-    assert "tests/cli/corpus/test_sync.py" in scanned
-    assert "tests/core/review/test_review.py" in scanned
-    assert "tests/cli/review/test_review_entrypoint.py" in scanned
-    assert "tests/core/figure/test_figure_check.py" in scanned
-    assert "tests/cli/test_python_m_targets.py" in scanned
-    assert not any(name.startswith("tests/test_") for name in scanned)
+    found = set(scanned())
+    assert found == {_relative(path) for path in _python_files(SCAN_ROOTS)}
+    assert "chitragupta/core/config.py" in found
+    assert "chitragupta/webapp/serve.py" in found
+    assert "chitragupta/cli/webapp.py" in found
+    assert "chitragupta/core/review/citation_provenance.py" in found
+    assert "tests/webapp/test_webapp_app.py" in found
+    assert "tests/core/test_package_paths.py" in found
+    assert "chitragupta/figure.py" in found
+    assert "chitragupta/review.py" in found
+    assert "chitragupta/enrich.py" in found
+    assert "chitragupta/doctor.py" in found
+    assert "chitragupta/core/init.py" in found
+    assert "chitragupta/cli/corpus/ledger.py" in found
+    assert "chitragupta/corpus.py" in found
+    assert "tests/core/corpus/test_ledger.py" in found
+    assert "tests/cli/corpus/test_sync.py" in found
+    assert "tests/core/review/test_review.py" in found
+    assert "tests/cli/review/test_review_entrypoint.py" in found
+    assert "tests/core/figure/test_figure_check.py" in found
+    assert "tests/cli/test_python_m_targets.py" in found
+    assert not any(name.startswith("tests/test_") for name in found)
 
 
 def test_every_shim_path_exists():
