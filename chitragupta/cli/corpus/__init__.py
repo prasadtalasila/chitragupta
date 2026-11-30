@@ -54,7 +54,7 @@ VERBS = {
         "sync": "chitragupta.cli.corpus.sync",
         "ledger": "chitragupta.cli.corpus.ledger",
         "topics": "chitragupta.cli.corpus.topics",
-        "discover": "chitragupta.core.corpus.discover",
+        "discover": "chitragupta.cli.corpus.discover",
     }.items()
 }
 

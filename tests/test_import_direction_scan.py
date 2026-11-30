@@ -48,9 +48,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/citation_gate.py",
             "chitragupta/core/draft/citation_gate_report.py",
             "chitragupta/core/collection_filter.py",
-            "chitragupta/core/corpus/discover/__init__.py",
-            "chitragupta/core/corpus/discover/_export.py",
-            "chitragupta/core/corpus/discover/_views.py",
             "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_acronyms.py",
@@ -92,7 +89,6 @@ ALLOWLIST = {
     ),
     "core imports argparse": frozenset(
         {
-            "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/dossier/_archive.py",
@@ -112,7 +108,6 @@ ALLOWLIST = {
     ),
     "core imports the cli layer": frozenset(
         {
-            "chitragupta/core/corpus/discover/__init__.py",
             "chitragupta/core/doctor.py",
             "chitragupta/core/draft/dossier/__init__.py",
             "chitragupta/core/draft/draft_figures.py",
@@ -139,7 +134,6 @@ ALLOWLIST = {
     "tests/core imports cli": frozenset(
         {
             "tests/core/corpus/test_bib_collections.py",
-            "tests/core/corpus/test_discover.py",
             "tests/core/corpus/test_ledger_readers.py",
             "tests/core/draft/test_dossier_renames.py",
             "tests/core/draft/test_draft_diff_slow.py",

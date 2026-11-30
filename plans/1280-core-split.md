@@ -2331,3 +2331,120 @@ Lessons for S5:
   hidden parse outputs with a slow fake `pdftotext` for the embed
   interrupt, `strict.py`, `compare.py`), `smoke3/` (S3's sync smoke),
   `trace/` (`TARGETS` on `cli.enrich`) and `idmap.py`.
+
+### S5, discover (7.3.28)
+
+Landed in five commits: `corpus discover` split, the docs pointed at its
+cli module, the bump, a review pass (one comment), and this outcome.
+`build_discover` and `discover_verdict` sit in
+`core/corpus/discover/__init__.py` with one payload `TypedDict` per view
+(`DiscoverPayload` is their union); `_views.py` and `_export.py` raise
+where they printed. `cli/corpus/discover.py` holds the parser (moved
+verbatim), `main` and `render_text`, and the dispatcher's `VERBS` points
+at it. `corpus discover` is in `VERDICTS` and out of `NOT_YET_SPLIT`.
+Differences from the plan, each the smallest change that worked:
+
+- **The note and the view leave as events**, `discover_note` and
+  `discover_shown`, emitted where they printed; S1's pattern alone
+  (print the payload after the build) would have moved lines. A `note:`
+  line precedes stderr output inside the build: the spelling announce
+  `retrieval_added` still prints (S7's), the `No topic matched` refusal
+  of the search view and of `--why`/`--path`/`--compare`, and the bad
+  `--hops` refusal. And `--out` writes after the view, so a failure in
+  the snippets still follows it. `cli/` prints a note on stdout unless
+  `--json`, prints the view (text, or JSON without the
+  `NOT_YET_PRINTED` keys) when it arrives, and forwards any other event
+  to the caller's sink, which is the dispatcher's, as before. `render_text`
+  renders the view alone; the note's text is printed from its event.
+- **A `view` discriminator** opens every payload, as `corpus ledger`'s
+  does: one command, eleven shapes. It is in `NOT_YET_PRINTED` with
+  `out_error`; the topic view's `note` is kept off separately, since the
+  search view's `note` was already printed. J has to decide whether
+  `view` is printed or stays internal; A2 lists only `note`.
+- **Only the topic view's payload gains `note`**, as A2 says. The hops,
+  `--why`, `--path` and `--compare` views print notes too (the hops view
+  the resolution's, the others each part once); those reach the terminal
+  as events and are in no payload. J may add them.
+- **`--out`'s failure is `out_error`**, with `discover_verdict` 1, as F's
+  risk list says; the `--html`/`--app` write failures are a new
+  `ExportFailed(Refusal)` in `_export.py` (1, 422), so that `cli/` catches
+  exactly discover's own refusals: `NotFound` (`MissingArtefact`, no
+  match, a paper in no topic, no hierarchy, partition or path matrices),
+  `UsageRefused` (2, or 1 for `--origins`, the same topic twice and fewer
+  than two distinct) and `ExportFailed`. No other `NotFound` or
+  `UsageRefused` is raised anywhere `build_discover` reaches.
+  `tests/core/test_refusals.py` pins the new class.
+- **The renderers stay in the core.** `_render.render_*`,
+  `_absence.render`, `_groups.render_groups`, `_hops.render_hops`,
+  `_clusters.render_clusters`, `_paths.render_path` and
+  `_compare.render_compare` are pure functions of their data, and
+  `render_text` calls them, as B9 allows; moving them would touch seven
+  modules the slice does not list.
+- **The builder takes the phrase as its words**, not joined: the own-view
+  checks read `phrase` as a list, and `""` as a word is truthy there.
+- **Tests: 13 files, not one.** `test_discover` was the only file on
+  the tests allowlist, but twelve more `tests/core/` files drove the
+  core `main`. Every test that calls `main` (110 IDs) moved to
+  `tests/cli/corpus/` with its class and name, into a file of the same
+  name (`test_discover_path_cli.py` whole, by `git mv`); the helpers stay
+  where they were and the cli files import them, as `tests/cli/review/`
+  does. `test_optional_tiers`' `topics` fixture, `PHRASE` and `_place`
+  moved with the tests that alone use them. New: builder, verdict,
+  refusal and event tests in the core; render purity and "the text is
+  what `main` prints" for each of the eleven views, the JSON's kept-off
+  keys and the sink's forwarding in `tests/cli/corpus/test_discover.py`.
+- **`--help` loads one module more**: `corpus discover --help`, by both
+  forms, loads `cli.corpus.discover`; every other import set is
+  unchanged.
+
+Kept as before: a malformed `seed_topics.toml` or `keywords.toml`
+(`SeedTopicsError`) and a missing ledger in the paper-search fallback
+(`NoLedger`) are tracebacks, whose frames now pass through
+`cli/corpus/discover.py` and `build_discover`; an exception while the
+`--out` snippets are chosen still follows the printed view. No output
+changed.
+
+Proof, on aa44eba35 and 2c0e1b81f: 11,479 test IDs before and 11,526
+after; 110 removed, all moves to `tests/cli/corpus/` with their class
+and name, and 47 new. 11,470 passed and 9 skipped before, 11,517 and 9
+after, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,065 and 11,112, 100% on both. The parser
+dump (149 paths) is byte-identical. The 908 invocations plus 64 new ones
+(`corpus discover` by both forms with no topic artefacts: every view
+flag, `--json`, the exports and `--out`, `--origins` bad, empty and
+valid, and argparse's usage errors) are byte-identical from one checkout
+path except the `version` field and `--version` (96), and from one
+install of each wheel except the six `--version` forms. C5: the suite's
+116 base calls of discover's `main`, keyed by mapped node ID, are
+identical; 17 head calls come from new tests. On copies of the sample
+project, 105 commands by each form from a checkout and a wheel (before
+and after a sync; every view as text and `--json`; every refusal; the
+exports to a writable and an unwritable path; `--out` written and
+failing; `--k`; with `sentence_transformers` shadowed so the
+degradation notes print, with spelling correction on so a note, the
+announce and the view interleave; 22 of each 105 with stderr merged
+into stdout under `PYTHONUNBUFFERED=1`) left byte-identical stdout,
+stderr and exit codes, without sorting any stream, and the same 44
+written files (the page, the app, the overviews), with the noise two
+base runs show (`retrieval_index.json`'s stat keys, sync's
+timestamps). `python -m chitragupta.doctor`, `.install` and `.init`
+print the same. The wheel gains one module (1,232 to 1,233). Allowlists
+44, 16, 15, 19 become 41, 15, 14, 18; the standard-stream rule stays 3.
+`check_local.sh` is green.
+
+Lessons for S6:
+
+- A note printed before stderr output inside the build, or a view
+  printed before more work, leaves as a typed event where it printed;
+  the payload still carries it if A2 says the JSON gains it.
+- Catch only the refusals the command itself raises: an `except
+  Refusal` in `cli/` would turn a nested `NoLedger` or `SeedTopicsError`
+  traceback into a line. A write failure that needs its own class gets
+  one, pinned in `test_refusals`.
+- Grep `tests/core/` for every caller of the command's `main`, not only
+  the allowlisted file: each one moves to `tests/cli/`.
+- The harnesses are in the scratchpad's `s5/`: `cap.sh` (`helps.py`
+  with the 64 discover invocations), `smoke/sample5.py` (a shadowed
+  `sentence_transformers` and an `ENV` step; `extra` runs the spelling
+  interleave; `strict.py`, `files_cmp.py`), `trace/` (`TARGETS` on both
+  discover modules) and `idmap.py`.
