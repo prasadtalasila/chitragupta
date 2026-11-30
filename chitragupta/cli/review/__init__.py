@@ -20,10 +20,7 @@ import sys
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.progname import prog_for
-
-# The module, not its `AIDS`: `_registry` imports this package's split aids,
-# so either may load first; `AIDS` is read through `__getattr__` below.
-from chitragupta.core.review import _registry
+from chitragupta.cli.review._registry import AIDS
 from chitragupta.cli.help_format import ClickParser
 
 
@@ -32,19 +29,13 @@ from chitragupta.cli.help_format import ClickParser
 DESCRIPTION = "The review layer: eleven read-only aids over a finished draft. No gate."
 
 
-def __getattr__(name: str) -> object:
-    if name == "AIDS":
-        return _registry.AIDS
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=prog_for("review"),
         description=DESCRIPTION,
     )
     sub = parser.add_subparsers(dest="aid")
-    for name, (module, help_text) in _registry.AIDS.items():
+    for name, (module, help_text) in AIDS.items():
         module.build_parser(sub.add_parser(name, help=help_text))
     return parser
 
@@ -63,7 +54,7 @@ def main(argv=None) -> int:
 
     with notices():
         try:
-            return _registry.AIDS[args.aid][0].run(args)
+            return AIDS[args.aid][0].run(args)
         except ledger.NoLedger as exc:
             print(f"[error] {exc}", file=sys.stderr)
             return 1

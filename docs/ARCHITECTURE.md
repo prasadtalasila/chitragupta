@@ -138,7 +138,7 @@ if it is a command's front end.
 | `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger` and `topics` verbs |
 | `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
-| `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; every aid's parser and text but `agenda`'s, and `_emit.py`, which prints them |
+| `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module; every aid's parser and text, and `_emit.py`, which prints them |
 | `cli/enrich.py` | the enrichment layer's parser, which runs the stages in `core/corpus/enrich/` |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
 | `cli/webapp.py` | the `webapp` command's parser, which imports `webapp/` only once it has parsed |
@@ -151,7 +151,7 @@ if it is a command's front end.
 Every argparse front end that is a module of its own is in `cli/`. The
 parsers of the verbs that have none yet (`corpus discover`;
 `draft gate`, `references`, `evidence`, `style`, `tldr` and `figures`;
-the review layer's `agenda`; `init`, `doctor` and `install`) still sit beside
+`init`, `doctor` and `install`) still sit beside
 their code in `core/` until #1280 separates them.
 
 Issue #1280 separates each command's core from its printing: a

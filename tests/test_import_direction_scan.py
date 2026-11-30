@@ -89,11 +89,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/render_output/_unicode.py",
             "chitragupta/core/draft/retrieval_added.py",
             "chitragupta/core/draft/retrieval_cache.py",
-            "chitragupta/core/review/__init__.py",
-            "chitragupta/core/review/_emit.py",
-            "chitragupta/core/review/agenda/__init__.py",
-            "chitragupta/core/review/agenda/_accept.py",
-            "chitragupta/core/review/agenda/_refresh.py",
             "chitragupta/core/draft/spec/_align.py",
             "chitragupta/core/draft/spec/_read.py",
             "chitragupta/core/draft/spec/_seed.py",
@@ -122,8 +117,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/dossier/_versions.py",
             "chitragupta/core/init.py",
             "chitragupta/core/install.py",
-            "chitragupta/core/review/_emit.py",
-            "chitragupta/core/review/agenda/__init__.py",
         }
     ),
     "core imports the cli layer": frozenset(
@@ -139,8 +132,6 @@ ALLOWLIST = {
             "chitragupta/core/draft/registry/__init__.py",
             "chitragupta/core/draft/render_output/__init__.py",
             "chitragupta/core/draft/retrieval.py",
-            "chitragupta/core/review/_registry.py",
-            "chitragupta/core/review/agenda/__init__.py",
             "chitragupta/core/draft/spec/__init__.py",
             "chitragupta/core/draft/style_check.py",
             "chitragupta/core/draft/tldr.py",
@@ -152,10 +143,6 @@ ALLOWLIST = {
             "chitragupta/core/corpus/logging_setup.py",
             "chitragupta/core/corpus/pdf_text/_annotate.py",
             "chitragupta/core/draft/render_output/_gate.py",
-            "chitragupta/core/review/_emit.py",
-            "chitragupta/core/review/agenda/__init__.py",
-            "chitragupta/core/review/agenda/_accept.py",
-            "chitragupta/core/review/agenda/_refresh.py",
         }
     ),
     "tests/core imports cli": frozenset(

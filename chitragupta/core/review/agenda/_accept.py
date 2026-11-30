@@ -28,7 +28,7 @@ one costs a re-judgement, never a wrong answer.
 
 import json
 import shlex
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -166,28 +166,16 @@ def accept(draft: Path, items: list, ids: list[str], command: str) -> list[str]:
     return messages
 
 
-def apply(draft: Path, agenda, args) -> int | None:
-    """`--accept`'s side of the command: record each id, report, and return
-    the usage-error code if any was refused. Takes the built `Agenda`, so
-    this module stays a leaf.
+def apply(draft: Path, agenda, ids: Sequence[str]) -> list[str]:
+    """`--accept`'s side of the command: record each id and return one
+    message per id, raising `NotAcceptable` before writing. Takes the built
+    `Agenda`, so this module stays a leaf.
     """
     # Resolved against `items + suppressed`, so a re-accepted id says
     # "already accepted"; stale-refused items are excluded (no refusable
-    # class is acceptable). Messages go to stderr under `--json`.
-    try:
-        messages = accept(
-            draft,
-            agenda.items + agenda.suppressed,
-            args.accept,
-            accept_command(draft, args.accept),
-        )
-    except NotAcceptable as exc:
-        print(exc, file=sys.stderr)
-        return 2
-    stream = sys.stderr if args.json else sys.stdout
-    for message in messages:
-        print(message, file=stream)
-    return None
+    # class is acceptable).
+    ids = list(ids)
+    return accept(draft, agenda.items + agenda.suppressed, ids, accept_command(draft, ids))
 
 
 def write(draft: Path, records: list[dict], command: str) -> Path:

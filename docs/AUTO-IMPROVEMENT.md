@@ -186,7 +186,7 @@ under `content/review/`, so `dossier export` bundles it; an unreadable
 record suppresses nothing. Bulk acceptance of a class is not built,
 since it would silence findings nobody read.
 
-**Stale-span refusal runs before acceptance.** `build_agenda` refuses
+**Stale-span refusal runs before acceptance.** `collect_agenda` refuses
 first and suppresses second, because an item no longer about any text
 has not reached the question of what a person decided. The other order
 would mark a record `suppressed` for an item this run never raised. The
@@ -212,7 +212,7 @@ says where each comes from.
 | **R7** | Two attempts per item; passes continue only while the objective-class count strictly falls, up to `pass_bound`; then hand back. |
 | **R8** | Where a deletion and a rewrite both pass, the smaller diff wins. |
 | **R9** | The agenda taken before the pass is the recorded baseline, and the closing report is stated against it. |
-| **R10** | The aid is registered in both `review.AIDS` and `review._registry.AIDS`, with its help line in `chitragupta/cli/command_help.py`; the skill's `description` names its triggers; and both appear in AGENTS.md's layer bullets, CLI.md, the README tables and `mkdocs.yml`. |
+| **R10** | The aid is registered in both `review.AIDS` and `cli/review/_registry.py`'s `AIDS`, with its help line in `chitragupta/cli/command_help.py`; the skill's `description` names its triggers; and both appear in AGENTS.md's layer bullets, CLI.md, the README tables and `mkdocs.yml`. |
 | **R11** | No hook, no scheduled job and no other skill invokes the `agenda-reviser` skill. Its only trigger is a person asking. |
 | **R12** | An item whose draft text has changed since the aid found it is **dropped and reported, never repaired**. No merge, no similarity-based relocation, no best-effort application. The finding is re-derived on the next run against the current text. |
 
@@ -238,7 +238,7 @@ stale in the header.
 
 **A stale *span* is refused, not relocated** (R12). If the author
 revises a passage after the aid ran, a repair would target text that no
-longer exists. `build_agenda` drops any item whose span is gone and
+longer exists. `collect_agenda` drops any item whose span is gone and
 reports it under `## Refused as stale` (`stale_spans` in the `.json`);
 it is not counted and is re-derived on the next run. Three alternatives
 are refused:
@@ -262,7 +262,7 @@ is built but not registered is dead code.
 
 | Piece | How it is found | Consequence of omitting it |
 | --- | --- | --- |
-| The `agenda` aid | a key in `review.AIDS` (`chitragupta/core/review/__init__.py`) **and** in `review._registry.AIDS`, whose help line `chitragupta/cli/command_help.py` holds | `chitragupta/core/review/_registry.py` raises `RuntimeError` if the two dicts disagree, so a half-registered aid fails loudly at import instead of writing a report nothing can find |
+| The `agenda` aid | a key in `review.AIDS` (`chitragupta/core/review/__init__.py`) **and** in `cli/review/_registry.py`'s `AIDS`, whose help line `chitragupta/cli/command_help.py` holds | `chitragupta/cli/review/_registry.py` raises `RuntimeError` if the two dicts disagree, so a half-registered aid fails loudly at import instead of writing a report nothing can find |
 | The `agenda-reviser` skill | its `SKILL.md` frontmatter `name` and `description` | This is the *only* trigger mechanism. A skill whose description does not match how a user phrases the request is never invoked, however correct its body |
 | Both, for an agent working on a draft | [AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md)'s layer bullets, which enumerate the aids (Layer 4) and the skills (Layer 2) | An agent following AGENTS.md would not know either exists |
 | Both, for a human | [CLI.md](CLI.md) for the command and its flags; [GENRE.md](GENRE.md) for which reviser handles what; README's review-aid block | Undiscoverable outside the source |

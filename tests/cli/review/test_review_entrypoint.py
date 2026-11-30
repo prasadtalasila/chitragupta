@@ -6,7 +6,8 @@ import pytest
 
 from chitragupta.core import review
 from chitragupta.cli import review as entrypoint
-from chitragupta.core.review import _registry
+from chitragupta.cli.review import _registry
+from chitragupta.core.review import _aids
 from tests.conftest import run_python
 from tests.conftest import REPO_ROOT
 
@@ -137,6 +138,12 @@ class TestTheExitCodeContractSurvivesTheDispatch:
 
 
 def test_the_entry_point_reads_aids_from_the_registry_and_nothing_else():
-    assert entrypoint.AIDS is _registry.AIDS
-    with pytest.raises(AttributeError, match="no_such_name"):
-        entrypoint.__getattr__("no_such_name")
+    assert entrypoint.AIDS == _registry.AIDS
+    assert not hasattr(entrypoint, "__getattr__")
+
+
+@pytest.mark.parametrize("aid", sorted(review.AIDS))
+def test_each_aids_core_builder_is_one_its_command_builds_with(aid):
+    module = _registry.AIDS[aid][0]
+    built = [module.BUILD] if hasattr(module, "BUILD") else list(module.BUILDS.values())
+    assert _aids.builder(aid) in built

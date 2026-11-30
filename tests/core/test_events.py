@@ -44,6 +44,14 @@ def test_a_nested_sink_hands_back_to_the_outer_one():
     assert (outer, inner) == ([_notice("out")], [_notice("in")])
 
 
+def test_current_is_the_sink_an_emit_would_reach():
+    seen = []
+    assert events.current() is events.ignore
+    with events.sink(seen.append):
+        assert events.current() == seen.append
+    assert events.current() is events.ignore
+
+
 def test_a_sink_is_removed_when_its_block_raises():
     seen = []
     with pytest.raises(KeyError):

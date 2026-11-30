@@ -11,17 +11,16 @@ worsens the digest. Payload keys mirror `agenda/_recheck.py`'s.
 from pathlib import Path
 
 from chitragupta.core import review
-from chitragupta.core.review import _emit
 from chitragupta.core.review._digest_match import CLASSES
 
 
 def load_baseline(path: str | Path) -> dict:
     """A previously filed `digest` payload, refused if it cannot serve.
-    Beyond `_emit.read_baseline`'s refusals, the three keys `compare` reads
+    Beyond `review.read_baseline`'s refusals, the three keys `compare` reads
     are checked, so a truncated file is a usage error, not a false
     regression.
     """
-    payload = _emit.read_baseline(path, "digest", "a digest payload")
+    payload = review.read_baseline(path, "digest", "a digest payload")
     for key in ("counts", "unsupported_fraction", "copied_fraction"):
         if key not in payload:
             raise ValueError(
@@ -58,7 +57,7 @@ def compare(payload: dict, baseline: dict) -> dict:
 
 
 def recheck_command(draft: str | Path, baseline: str | Path) -> str:
-    return _emit.recheck_command("digest", draft, baseline)
+    return review.recheck_command("digest", draft, baseline)
 
 
 def recheck_payload(draft: Path, baseline: str | Path, comparison: dict) -> dict:

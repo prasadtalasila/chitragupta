@@ -34,6 +34,10 @@ def emit(event: Event) -> None:
     _SINK.get()(event)
 
 
+def current() -> OnEvent:
+    return _SINK.get()
+
+
 @contextmanager
 def sink(on_event: OnEvent) -> Iterator[None]:
     token = _SINK.set(on_event)

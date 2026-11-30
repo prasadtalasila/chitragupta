@@ -19,11 +19,11 @@ file found on disk months later is the case the docs cannot reach.
 """
 
 import json
-import sys
+import shlex
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Literal, TextIO, TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import _private_use
 from chitragupta.core import config
@@ -140,6 +140,10 @@ def write_json(draft: Path, aid: str, payload: dict) -> Path:
     return path
 
 
+def _note(text: str) -> None:
+    events.emit(events.Notice(kind="notice", channel="note", text=text))
+
+
 def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Path]:
     """Writes `body` as `<stem>.<aid>.md` and renders the other `formats`
     beside it. Returns `{format: path}` for what succeeded.
@@ -154,7 +158,7 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
     # .json, written separately, keeps the original.
     body, markers = _private_use.mark(body)
     if markers:
-        print(_private_use.note(markers), file=sys.stderr)
+        _note(_private_use.note(markers))
     md_path.write_text(body, encoding="utf-8")
     written = {"md": md_path}
 
@@ -176,15 +180,13 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
         except subprocess.CalledProcessError as exc:
             # Source characters (e.g. circled digits) no font can set: a
             # real render failure, not a bug in this report.
-            print(
-                f"  WARNING: skipped {fmt} -- pandoc failed: {exc.stderr or exc}", file=sys.stderr
-            )
+            _note(f"  WARNING: skipped {fmt} -- pandoc failed: {exc.stderr or exc}")
         except RENDER_FAILURES as exc:
             # Every other render() refusal (missing binary, output dir
             # outside content/, render gate refusing an unknown `[@key]`,
             # #949): skip one format, since the .md and the agenda's .json
             # are already filed. The shared tuple catches future failures.
-            print(f"  WARNING: skipped {fmt} -- {exc}", file=sys.stderr)
+            _note(f"  WARNING: skipped {fmt} -- {exc}")
     return written
 
 
@@ -220,11 +222,33 @@ def show_then_file(
     return file_report(draft, aid, report, markdown(), formats)
 
 
-def print_written(written: dict[str, Path], stream: TextIO | None = None) -> None:
-    """The one-line-per-format summary all three commands print, `json`
-    included. `stream` lets a caller whose stdout is a payload
-    (`verbatim scan --json --write`) send this note to stderr.
+def recheck_command(aid: str, draft: str | Path, baseline: str | Path) -> str:
+    """The `--baseline ... --json` invocation a comparison records in its
+    envelope so it can be regenerated; `--json` since only JSON has one."""
+    parts = ["python", "-m", "chitragupta.review", aid, str(draft)]
+    return shlex.join([*parts, "--baseline", str(baseline), "--json"])
+
+
+def read_baseline(path: str | Path, aid: str, label: str) -> dict:
+    """A filed `<stem>.<aid>.json`, read back as a `--baseline` basis.
+
+    Refuses unreadable JSON and another aid's payload (also a dict, which
+    would report every item as new). `label` is the refusal's noun phrase
+    ("an agenda payload").
     """
-    for fmt in ("md", "tex", "pdf", "json"):
-        if fmt in written:
-            print(f"  {fmt:4s} {written[fmt]}", file=stream or sys.stdout)
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ValueError(f"Cannot read the baseline {path}: {exc}") from None
+    except json.JSONDecodeError:
+        raise ValueError(
+            f"{path} is not {label} -- it is not valid JSON. "
+            f"Write one with `review {aid} <draft>`, which files it as "
+            "the report's .json sibling."
+        ) from None
+    if not isinstance(payload, dict) or payload.get("aid") != aid or "items" not in payload:
+        raise ValueError(
+            f"{path} is not {label}. Write one with `review {aid} <draft>`, "
+            "which files it as the report's .json sibling."
+        )
+    return payload

@@ -1,5 +1,3 @@
-import contextlib
-import io
 import json
 
 import pytest
@@ -31,12 +29,14 @@ REPAIRED_FIGURE = (
 
 
 def _run_agenda(draft, *extra):
-    argv = [str(draft), "--json", *extra]
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        exit_code = agenda.main(argv)
-    assert exit_code == 0, buf.getvalue()
-    return json.loads(buf.getvalue())
+    if extra:
+        flag, baseline = extra
+        assert flag == "--baseline"
+        payload = agenda.build_agenda_recheck(draft, baseline, record_json=True)
+    else:
+        payload = agenda.build_agenda(draft, record_json=True)
+    shown = {k: v for k, v in payload.items() if k not in ("written", "accepted_now")}
+    return json.loads(json.dumps(shown))
 
 
 def _new_figure(marker_id):
