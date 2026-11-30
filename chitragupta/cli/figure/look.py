@@ -44,10 +44,10 @@ def add_parser(verbs) -> None:
 
 
 def _render_refused(event: Mapping[str, Any]) -> None:
-    from chitragupta.cli._run import stream
+    from chitragupta.cli._run import print_refusal
 
-    prefix, name = RENDER_REFUSALS[ToolMissing if event["tool_missing"] else Refusal]
-    print(f"{prefix}{event['message']}", file=stream(name))
+    refused = (ToolMissing if event["tool_missing"] else Refusal)(event["message"])
+    print_refusal(refused, RENDER_REFUSALS)
 
 
 def _rendered(event: Mapping[str, Any]) -> None:
@@ -55,7 +55,6 @@ def _rendered(event: Mapping[str, Any]) -> None:
 
 
 def _tail(payload: FigureLookPayload) -> str:
-    """What prints once the look is built: its files, the page, a note."""
     figure = payload["figure"]
     lines = look_lines(payload["look"], figure) if payload["look"] else []
     if payload["page"]:
