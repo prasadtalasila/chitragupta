@@ -1466,3 +1466,124 @@ Lessons for P2:
   ratchet step dropped), `c7p1.py`, `cmp_p1.py` (`out` for stdout,
   stderr and exit codes, `files` for filed files, `--wheel` for B5),
   and `smoke/sample_j.py` with `runall.sh`.
+
+### P2, envelope on the rest (7.4.4)
+
+Landed in six commits: `Invocation.command()`, the `dossier status`
+exit code (Q10) with F8, the envelope on the twelve documents, the
+bump, two docstrings dropped, and this outcome. Every `--json` document
+outside the review aids now opens with `verb`, `command` and `version`
+and ends with `notes`; `corpus discover` adds `view` (Q9); `dossier
+versions` prints an object holding `dossier_versions` (Q2); `dossier
+status <draft> --json` exits 1 with no dossier (Q10). Text, stderr and
+every other exit code are unchanged.
+
+| Command | Printed `--json` |
+| --- | --- |
+| `draft dossier status`, `apply-renames`, `draft style`, `draft figures`, `figure check` | `verb`, `command`, `version` first; `notes` last |
+| `draft spec align`, `unit contract`, `unit status`, `tldr show` | the same four keys, sorted in with the rest |
+| `corpus discover` | the same, and `view` after `version` |
+| `draft dossier versions` | `{verb, command, version, dossier_versions, notes}`, was the bare array |
+| `draft diff` | the same four keys, in the filed `.diff.json` too, printed and filed byte-equal |
+
+Differences from the plan, each the smallest change that worked:
+
+- **`command` is born canonical.** The twelve had no `command` to keep,
+  and G2 wants new documents canonical, so C1's rule is
+  `Invocation.command(arguments)` now, and each builder is decorated
+  `results.command(X.verb, X.command)` with `X` its module's
+  `Invocation`. Three kinds were added: `float`, `words` (nargs: one
+  flag, then each value) and `append` (the flag per value). A float is
+  written as Python prints it (`--width 500` records `--width 500.0`).
+  P3 still owns the aids' `INVOCATION`s, F4 and C2's rows.
+- **`exit_code(verb, payload)` keeps `verb`.** A2 drops it once every
+  payload has a `verb`, but the 41 commands without `--json` get theirs
+  in P5 to P9, and `install`, never enveloped, has a verdict row. The
+  mode was in `cli/draft/_dossier_run.py`, not in `exit_code`; with it
+  gone, one draft's `--json` payload takes the `no_dossier` view when
+  there is no dossier (the view is not printed), so the existing
+  verdict exits 1 in both modes.
+- **F8 is `tests/cli/test_exit_codes.py`**: an AST scan that fails on a
+  `return` under an `if` testing a `json` name anywhere in `cli/`
+  (it finds the deleted branch), the shared, dossier and discover
+  runners exiting with a planted verdict in both modes, and every
+  verdict row being a leaf. "A verb returns non-zero without a verdict
+  row" is not checked in general.
+- **Two modules split** to stay under 250 code lines:
+  `core/corpus/discover/_payload.py` (the eleven view shapes) and
+  `core/draft/dossier/_versions_commands.py` (the `snapshot` and
+  `versions` builders).
+- **`discover --json` prints when the build returns**, not at its
+  `discover_shown` event, whose payload is the view before the
+  envelope. Text still prints at the event. Nothing is emitted between
+  the two, so merged streams keep their order.
+- **`draft diff`'s notes are those written before the report was
+  filed**: printed equals filed, so a redline's `[pandoc]` note is in
+  the returned payload only. One test was edited for it.
+- **The payload key is `dossier_versions` in the core too**, so the
+  renderer reads it; `draft_name` is kept off the printed object.
+- **F3 covers nine of the twelve.** `NOT_ONE_DICT` gains `tldr show`
+  (its text reads `requested`, hidden by #1280's J), `dossier status`
+  (its `--json` is another view than its text) and `draft diff` (it
+  prints the report filed before the redline its text names).
+  `assert_same_dict` reaches `figure check`, whose module has no
+  `main`, through the layer's front door.
+- **The skill bench was not run** (the owner deferred it). The skill
+  edit is two sentences of `draft-reviser`'s `re-grounding.md`: R1's
+  "the envelope is always `{"dossiers": [...]}`" and R2's "exits 0
+  almost unconditionally". R2's `"recorded": false` was left: the
+  field is `null`, which predates this PR. For the owner.
+
+Tests edited: five renamed with their assertion (two Q10 cases, the
+Q2 array, `align`'s whole-document comparison, now the sorted payload,
+and `diff`'s printed-but-the-redline check, now without the redline's
+notes); 21 others for the added keys, the wrapped array, the
+`no_dossier` view and the moved builders. Exit-code assertions changed
+only for Q10: three that pinned 0 now pin 1.
+
+Proof, on 0e9515e22 and the head before its docstring commit
+(dc293ce65), the suite and `check_local.sh` again on the final head:
+12,137 test IDs before and 12,160 after; five removed, each renamed
+above, and 28 new. 12,128 passed and 9 skipped before, 12,151 and 9
+after, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,723 and 11,746, 100% on both. The parser
+dump (149 paths) is byte-identical. S12's CLI harness (1,558
+invocations), from a checkout and from an installed wheel: 1,520 stdouts
+identical and 38 documents changed by the declared keys alone (28 with
+the four keys leading and trailing, six sorted, four Q2 wraps); every
+stderr identical; every exit code identical but four `dossier status
+<draft> --json` runs with no dossier, 0 to 1; its filed files (106 and
+46) identical. #1280 J's sample-project script, with 24 commands added
+for P2 (123 in all), by both forms from a checkout and a wheel, two base
+runs identical once a snapshot's `taken_at` is masked: 81 stdouts
+identical, 42 documents with the declared keys alone (22, four sorted,
+eleven `discover` with `view`, three Q2 wraps, two merged-stream runs
+differing only by the inserted lines); stderr identical; three Q10 exit
+codes. Of the 152 or 153 files each root's run writes, only `.diff.json`
+changes by the declared keys; the rest are identical but for the noise
+two base runs show (index `mtime_ns`, latexdiff); `diff --format pdf
+--json` now refiles `.diff.json`, since its `command` names `--format
+pdf`. Every printed `diff --json` equals its filed `.diff.json`. C7
+(`p2/c7p2.py`, with `cmp_p2.py` and `c7table.py`): both parse, nothing
+removed, keys added at the top only, the envelope first, `view` after
+it, `notes` last, and head less the added keys re-serialises to the base
+bytes; a base array passes only as Q2's wrap. `--help` loads
+`core.invocation` on 30 of 39 paths, and `dossier._versions_commands`
+too on 26 of them; no third-party module. Not run: C5, the suite trace.
+
+Lessons for P3:
+
+- `Invocation.command()` is C1; P3 declares the aids' invocations,
+  passes `X.command` to `results.command`, and deletes `_command`,
+  `scan_command` and `recheck_command`.
+- The invocations are named per builder where a module holds several
+  (`STATUS`, `VERSIONS`, `CONTRACT`, `CHECK`, `SHOW`, ...), so F4
+  should reach each through the decorator, not by a module attribute:
+  `results.command` could take the `Invocation` itself and keep it
+  beside `REGISTRY`.
+- F4's non-argument parameters are `envelope`, `notes`, `on_event`,
+  and `as_json` (`dossier status`, `dossier versions`), plus the aids'
+  `record_json` until P3 deletes it.
+- The harnesses are in the scratchpad's `p2/`: P1's, `c7p2.py`,
+  `cmp_p2.py` (a snapshot's `taken_at` masked), `c7table.py`,
+  `files_smoke.py`, and `smoke/sample_j.py` with the P2 commands.

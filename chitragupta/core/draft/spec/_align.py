@@ -15,12 +15,13 @@ whether a misalignment withholds acceptance is `unit accept`'s question.
 import difflib
 import re
 from pathlib import Path
-from typing import TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.draft.dossier._sections import sections as _draft_sections
 from chitragupta.core.draft.spec import GENERATED, SpecError, spec_path
 from chitragupta.core.draft.spec._read import read_parsed
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 
 # A leading `3.1` is numbering, not structure: genre skills number
 # headings and the outline does not.
@@ -166,13 +167,17 @@ def align(book: Path, parsed: dict) -> dict:
     return {"chapters": reports, "findings": sum(report["findings"] for report in reports)}
 
 
-class SpecAlignPayload(TypedDict):
+class SpecAlignPayload(Envelope, results.Noted):
     chapters: list[dict]
     findings: int
     spec: str
     title: str
 
 
+ALIGN = Invocation("draft spec align", Positional("book", kind="path"))
+
+
+@results.command(ALIGN.verb, ALIGN.command)
 def build_spec_align(book: str) -> SpecAlignPayload:
     _, parsed = read_parsed(book)
     report = align(book, parsed)

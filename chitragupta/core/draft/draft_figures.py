@@ -13,11 +13,13 @@ import stays absent.
 """
 
 import json
-from typing import Any, TypedDict
+from typing import Any
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject
 
 # Names the stage: a full `python -m chitragupta.enrich` is a much longer
@@ -86,12 +88,16 @@ def figures(citekey: str) -> "tuple[list | None, str | None]":
     return records, None
 
 
-class FiguresPayload(TypedDict):
+class FiguresPayload(Envelope, results.Noted):
     citekey: str
     figures: list[dict[str, Any]] | None  # None: no figure index yet
     reason: str | None
 
 
+INVOCATION = Invocation("draft figures", Positional("citekey"))
+
+
+@results.command(INVOCATION.verb, INVOCATION.command)
 def build_figures(citekey: str) -> FiguresPayload:
     """No index and no figures are answers, never refusals; a citekey the
     ledger lacks raises `NotFound`, an untrustworthy index `FigureIndexError`."""

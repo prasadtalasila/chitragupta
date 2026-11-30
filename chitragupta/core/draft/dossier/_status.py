@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal, TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.draft.dossier._citekeys import cited_citekeys, declared_citekeys
 from chitragupta.core.draft.dossier._versions import VersionsSummary, versions_summary
 from chitragupta.core.draft.dossier import (
@@ -28,6 +28,8 @@ from chitragupta.core.draft.dossier._drift import drift, drift_all
 from chitragupta.core.draft.dossier._outline import OutlineDrift, declared_vs_actual
 from chitragupta.core.draft.dossier._retrieval import RevisionCost, retrieval_cost_by_revision
 from chitragupta.core.draft.dossier._sections import Section, sections
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import UsageRefused
 
 
@@ -158,10 +160,10 @@ class StatusEntry(TypedDict):
     fingerprint: dict[str, Any] | None
 
 
-class DossierStatusPayload(TypedDict):
+class DossierStatusPayload(Envelope, results.Noted):
     """`drift`: `--all` (`Drift.as_dict()` each), or one draft under
     `--json` (that, then its `STATUS_FIELDS`); `status`: one draft as
-    text; `no_dossier`: that, with no dossier."""
+    text; `no_dossier`: one draft with no dossier, in either mode's entry."""
 
     view: Literal["drift", "status", "no_dossier"]
     requested: str | None
@@ -188,6 +190,14 @@ STATUS_FIELDS = (
 )
 
 
+STATUS = Invocation(
+    "draft dossier status",
+    Positional("draft", kind="path"),
+    Flag("all_dossiers", "--all"),
+)
+
+
+@results.command(STATUS.verb, STATUS.command)
 def build_dossier_status(
     draft: str | None = None, *, all_dossiers: bool = False, as_json: bool = False
 ) -> DossierStatusPayload:
@@ -201,8 +211,10 @@ def build_dossier_status(
         return _payload("drift", draft, [report.as_dict() for report in drift_all()])
     if as_json:
         entry = drift(_resolve_dossier(Path(draft))).as_dict()
-        added = _status_entry(status(Path(draft)))
-        return _payload("drift", draft, [entry | {key: added[key] for key in STATUS_FIELDS}])
+        report = status(Path(draft))
+        added = _status_entry(report)
+        view = "drift" if report.dossier.is_dir() else "no_dossier"
+        return _payload(view, draft, [entry | {key: added[key] for key in STATUS_FIELDS}])
     report = status(Path(draft))
     view = "status" if report.dossier.is_dir() else "no_dossier"
     return _payload(view, draft, [_status_entry(report)])

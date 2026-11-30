@@ -37,7 +37,7 @@ class TestBuildDiff:
     def test_the_payload_is_the_filed_report_and_no_redline(self, isolated_config, ledger_con):
         path = snapshotted_draft(ledger_con)
         payload = build_diff(str(path))
-        assert list(payload) == [*filed(), "redline"]
+        assert list(payload) == [*list(filed())[:-1], "redline", "notes"]
         assert {key: payload[key] for key in filed()} == filed()
         assert payload["redline"] is None
 

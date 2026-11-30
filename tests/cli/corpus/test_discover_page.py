@@ -20,7 +20,9 @@ class TestCli:
         prepare(isolated_config)
         target = tmp_path / "topics.html"
         assert discover.main(["--html", str(target), "--json"]) == 0
-        assert json.loads(capsys.readouterr().out) == {"written": str(target)}
+        printed = json.loads(capsys.readouterr().out)
+        assert list(printed) == ["verb", "command", "version", "view", "written", "notes"]
+        assert (printed["view"], printed["written"]) == ("written", str(target))
 
     def test_missing_artefacts_refuse_with_the_stage_to_run(
         self, isolated_config, tmp_path, capsys

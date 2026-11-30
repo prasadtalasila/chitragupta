@@ -5,6 +5,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import tldr
+from chitragupta.core.envelope import envelope
 from tests.conftest import add_item
 from tests.conftest import REPO_ROOT
 
@@ -251,7 +252,12 @@ class TestBuilders:
 
         payload = tldr.build_tldr_show("smith2024")
 
-        assert payload == {**tldr.resolve(ledger_con, "smith2024"), "requested": "smith2024"}
+        assert payload == {
+            **envelope("draft tldr show", "python -m chitragupta.draft tldr show smith2024 --json"),
+            **tldr.resolve(ledger_con, "smith2024"),
+            "requested": "smith2024",
+            "notes": [],
+        }
 
     def test_an_unknown_citekey_is_refused(self, ledger_con):
         with pytest.raises(tldr.TldrError, match="not in the ledger"):

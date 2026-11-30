@@ -1,0 +1,71 @@
+"""`dossier snapshot` and `versions`' builders: `_versions` keeps the snapshots."""
+
+from dataclasses import asdict
+from pathlib import Path
+from typing import TypedDict
+
+from chitragupta.core import config, results
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier._versions import MANUAL, Snapshot, list_versions, take
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.refusals import NotFound
+
+
+class DossierSnapshotPayload(TypedDict):
+    draft: str
+    snapshot: str
+    number: int
+    label: str
+
+
+def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
+    path = Path(draft)
+    if not path.is_file():
+        raise NotFound(f"No such draft: {draft}")
+    snap = take(path, trigger=MANUAL, label=label)
+    return DossierSnapshotPayload(
+        draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
+    )
+
+
+class VersionEntry(TypedDict):
+    number: int
+    label: str
+    taken_at: str
+    trigger: str
+    revision_label: str
+    fingerprint: str
+    draft_name: str
+    path: str
+
+
+class DossierVersionsPayload(Envelope, results.Noted):
+    draft_name: str
+    dossier_versions: list[VersionEntry]
+
+
+# `--json` prints the snapshots alone; the name is the text's.
+NOT_YET_PRINTED = ("draft_name",)
+
+VERSIONS = Invocation("draft dossier versions", Positional("draft", kind="path"))
+
+
+@results.command(VERSIONS.verb, VERSIONS.command)
+def build_dossier_versions(draft: str, *, as_json: bool = False) -> DossierVersionsPayload:
+    """`as_json`: a version directory resolving outside `content/` raises,
+    as `--json` always did; text never read that path."""
+    path = Path(draft)
+    entries = [_version_entry(snap, strict=as_json) for snap in list_versions(path)]
+    return DossierVersionsPayload(draft_name=path.name, dossier_versions=entries)
+
+
+def _version_entry(snap: Snapshot, *, strict: bool) -> VersionEntry:
+    entry = asdict(snap)
+    try:
+        entry["path"] = snap.path.resolve().relative_to(config.CONTENT_DIR.resolve()).as_posix()
+    except ValueError:
+        if strict:
+            raise
+        entry["path"] = snap.path.as_posix()
+    return entry

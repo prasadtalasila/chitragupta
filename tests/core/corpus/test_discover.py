@@ -1,4 +1,5 @@
 import json
+import shlex
 
 import pytest
 
@@ -11,6 +12,7 @@ from chitragupta.core.corpus.discover import (
     discover_verdict,
 )
 from chitragupta.core.corpus.discover._export import ExportFailed
+from chitragupta.core.envelope import version
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 
@@ -334,8 +336,15 @@ class TestBuild:
     def test_the_view_is_returned_and_shown_once(self, isolated_config, emitted):
         prepare(isolated_config)
         payload = build_discover()
-        assert payload["view"] == "list"
-        assert emitted == [{"kind": "discover_shown", "payload": payload}]
+        (shown,) = emitted
+        assert shown["kind"] == "discover_shown" and shown["payload"]["view"] == "list"
+        assert payload == {
+            "verb": "corpus discover",
+            "command": "python -m chitragupta.corpus discover --json",
+            "version": version(),
+            **shown["payload"],
+            "notes": [],
+        }
 
     def test_the_phrase_is_the_words_as_given(self, isolated_config, emitted):
         prepare(isolated_config)
@@ -387,7 +396,15 @@ class TestBuild:
     def test_an_export_reports_what_it_wrote(self, isolated_config, emitted, tmp_path):
         prepare(isolated_config)
         target = tmp_path / "topics.html"
-        assert build_discover(html=str(target)) == {"view": "written", "written": str(target)}
+        payload = build_discover(html=str(target))
+        assert payload["command"] == shlex.join(
+            ["python", "-m", "chitragupta.corpus", "discover", "--html", str(target), "--json"]
+        )
+        assert {key: payload[key] for key in ("view", "written", "notes")} == {
+            "view": "written",
+            "written": str(target),
+            "notes": [],
+        }
 
     @pytest.mark.parametrize(
         "options, refusal, code",

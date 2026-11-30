@@ -59,14 +59,16 @@ class TestRenderText:
         out = capsys.readouterr().out
         assert out == diff.render_text(build_diff(str(path), output_format=output_format))
 
-    def test_json_prints_the_payload_but_the_redline(
+    def test_json_prints_the_payload_but_the_redline_and_its_notes(
         self, isolated_config, ledger_con, redlined, capsys
     ):
         path = snapshotted_draft(ledger_con)
         assert diff.main([str(path), "--json", "--format", "pdf"]) == 0
         captured = capsys.readouterr()
         payload = build_diff(str(path), output_format="pdf")
-        document = json.dumps(printed(payload, ("redline",)), indent=2, ensure_ascii=False)
+        assert payload["notes"] == ["[pandoc] a note"]
+        shown = {**printed(payload, ("redline", "notes")), "notes": []}
+        document = json.dumps(shown, indent=2, ensure_ascii=False)
         assert captured.out == f"{document}\n"
         filed = (diff_review_dir() / "survey.diff.json").read_text(encoding="utf-8")
         assert captured.out == filed

@@ -22,7 +22,7 @@ import json
 # only this module's subprocess.
 from subprocess import run as _run
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any
 
 from chitragupta.core.draft import (
     citation_gate,
@@ -32,9 +32,11 @@ from chitragupta.core.draft import (
     style_vendored,
 )
 from chitragupta.core import config
-from chitragupta.core import install, programs
+from chitragupta.core import install, programs, results
 from chitragupta.core.draft.style_language import resolve_language, rule_filter
 from chitragupta.core.draft.style_rules import PYTHON_CHECKS, with_repair
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 
 
@@ -174,12 +176,20 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> dic
     }
 
 
-class StylePayload(TypedDict):
+class StylePayload(Envelope, results.Noted):
     notice: str
     drafts: list[dict[str, Any]]  # `check()`'s result per draft
     warnings: list[str]
 
 
+INVOCATION = Invocation(
+    "draft style",
+    Positional("drafts", kind="path"),
+    Option("language", "--language"),
+)
+
+
+@results.command(INVOCATION.verb, INVOCATION.command)
 def build_style(drafts: list[str], language: str | None = None) -> StylePayload:
     """Any finding, with or without Vale, is a result. Raises `UsageRefused`
     for a `ValueError`, including a broken `style_exceptions.toml` (#1187):

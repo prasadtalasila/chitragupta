@@ -19,8 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import config
-from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.render_output._figures import (
     _FIGURE_MARKER_MD_RE,
     _FIGURE_MARKER_TEX_RE,
@@ -28,7 +27,7 @@ from chitragupta.core.draft.render_output._figures import (
     _resolve_sibling,
 )
 from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
-from chitragupta.core.refusals import NotFound, Refusal
+from chitragupta.core.refusals import Refusal
 
 VERSIONS_DIR = "versions"
 
@@ -258,57 +257,3 @@ def versions_summary(draft: Path) -> VersionsSummary:
         taken_on=newest.taken_at[:10] if newest else None,
         unreadable=None,
     )
-
-
-class DossierSnapshotPayload(TypedDict):
-    draft: str
-    snapshot: str
-    number: int
-    label: str
-
-
-def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
-    path = Path(draft)
-    if not path.is_file():
-        raise NotFound(f"No such draft: {draft}")
-    snap = take(path, trigger=MANUAL, label=label)
-    return DossierSnapshotPayload(
-        draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
-    )
-
-
-class VersionEntry(TypedDict):
-    number: int
-    label: str
-    taken_at: str
-    trigger: str
-    revision_label: str
-    fingerprint: str
-    draft_name: str
-    path: str
-
-
-class DossierVersionsPayload(TypedDict):
-    """`--json` prints `versions` alone, the top-level array it always was."""
-
-    draft_name: str
-    versions: list[VersionEntry]
-
-
-def build_dossier_versions(draft: str, *, as_json: bool = False) -> DossierVersionsPayload:
-    """`as_json`: a version directory resolving outside `content/` raises,
-    as `--json` always did; text never read that path."""
-    path = Path(draft)
-    entries = [_version_entry(snap, strict=as_json) for snap in list_versions(path)]
-    return DossierVersionsPayload(draft_name=path.name, versions=entries)
-
-
-def _version_entry(snap: Snapshot, *, strict: bool) -> VersionEntry:
-    entry = asdict(snap)
-    try:
-        entry["path"] = snap.path.resolve().relative_to(config.CONTENT_DIR.resolve()).as_posix()
-    except ValueError:
-        if strict:
-            raise
-        entry["path"] = snap.path.as_posix()
-    return entry

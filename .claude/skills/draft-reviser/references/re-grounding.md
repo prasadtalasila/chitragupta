@@ -11,22 +11,25 @@ python -m chitragupta.draft dossier status content/drafts/<path> --json
 ```
 
 Or take the payload from a `--all --json` sweep the user already has. The
-envelope is always `{"dossiers": [...]}`, so a single draft comes back as
-a one-element list: read `.dossiers[0]`, not a bare object.
+entries are always under `dossiers`, a list, so a single draft comes back
+as a one-element list: read `.dossiers[0]`, not a bare object.
 
 ## R2. Branch on the payload, never on the exit code
 
-This command exits 0 almost unconditionally -- that is deliberate, so the
-caller reads the contents rather than a status. Two cases to check before
-anything else:
+This command exits 0 whatever it finds in a dossier -- that is
+deliberate, so the caller reads the contents rather than a status -- and
+1 only when the draft has no dossier. Two cases to check before anything
+else:
 
 - **`corpus_available` is `false`.** The ledger could not be read, so
   every finding list is empty because the check never ran, not because
   there is nothing to find. Say what you checked, point the user at
   `python -m chitragupta.corpus sync`, and stop. Do not report the draft as current.
-- **The dossier does not exist.** `--json` returns an almost-empty entry
-  with `"recorded": false`; branch on that field, not on the exit code.
-  Go to "When there is no dossier", bootstrap, and come back.
+- **The dossier does not exist.** The command exits 1, and `--json`
+  returns an almost-empty entry in which every item of `files` has
+  `"present": false`. `recorded` does not tell you this: it is `null`
+  for a dossier whose `scope.md` has no corpus line too. Go to "When
+  there is no dossier", bootstrap, and come back.
 
 ## R3. Act on the lists -- they are not the same kind of thing
 

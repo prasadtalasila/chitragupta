@@ -114,7 +114,9 @@ class TestStdoutIsWhatThePayloadRenders:
         command, payload = _payload(["status", str(filled), "--json"])
         capsys.readouterr()
         assert dossier_cli.main(["status", str(filled), "--json"]) == 0
-        assert json.loads(capsys.readouterr().out) == {"dossiers": payload["dossiers"]}
+        document = json.loads(capsys.readouterr().out)
+        assert list(document) == ["verb", "command", "version", "dossiers", "notes"]
+        assert document == {key: payload[key] for key in document}
 
     def test_json_entry_is_the_drift_then_the_status_fields(self, filled, capsys):
         assert dossier_cli.main(["status", str(filled), "--json"]) == 0
@@ -132,16 +134,21 @@ class TestStdoutIsWhatThePayloadRenders:
             "fingerprint",
         ]
 
-    def test_versions_json_is_the_bare_array(self, filled, capsys):
+    def test_versions_json_holds_the_snapshots_under_dossier_versions(self, filled, capsys):
         assert dossier_cli.main(["versions", str(filled), "--json"]) == 0
-        (entry,) = json.loads(capsys.readouterr().out)
+        document = json.loads(capsys.readouterr().out)
+        assert list(document) == ["verb", "command", "version", "dossier_versions", "notes"]
+        (entry,) = document["dossier_versions"]
         assert entry["label"] == "sent"
 
 
 class TestTheExitCode:
-    def test_status_json_exits_0_without_a_dossier_where_text_exits_1(self, draft, capsys):
+    def test_status_exits_1_without_a_dossier_in_both_modes(self, draft, capsys):
         assert dossier_cli.main(["status", str(draft)]) == 1
-        assert dossier_cli.main(["status", str(draft), "--json"]) == 0
+        capsys.readouterr()
+        assert dossier_cli.main(["status", str(draft), "--json"]) == 1
+        (entry,) = json.loads(capsys.readouterr().out)["dossiers"]
+        assert entry["recorded"] is None
 
     def test_brief_exits_1_when_nothing_resolved(self, filled):
         assert dossier_cli.main(["brief", str(filled), "x_2024"]) == 1

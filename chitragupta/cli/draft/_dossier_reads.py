@@ -34,8 +34,9 @@ from chitragupta.core.draft.dossier._outline import build_dossier_outline
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.dossier._status import NOT_YET_PRINTED as STATUS_NOT_YET_PRINTED
 from chitragupta.core.draft.dossier._status import build_dossier_status
-from chitragupta.core.draft.dossier._versions import (
-    VersionError,
+from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.dossier._versions_commands import (
+    NOT_YET_PRINTED as VERSIONS_NOT_YET_PRINTED,
     build_dossier_snapshot,
     build_dossier_versions,
 )
@@ -85,7 +86,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "check-evidence": lambda a: build_dossier_check_evidence(a.draft, score=a.score),
 }
 
-NOT_YET_PRINTED = {"status": STATUS_NOT_YET_PRINTED}
+NOT_YET_PRINTED = {"status": STATUS_NOT_YET_PRINTED, "versions": VERSIONS_NOT_YET_PRINTED}
 
 # `[error]` on stderr is how the dossier dispatcher printed these two
 # before the split; each command's own refusals keep their stream.

@@ -4,13 +4,15 @@
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import events
+from chitragupta.core import events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, spec
 from chitragupta.core.draft.citation_gate import CHECKED, GateChecked, GateFile
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
 from chitragupta.core.draft.spec._align import align
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.draft.unit import (
     UNITS_DIRNAME,
     UnitError,
@@ -26,7 +28,7 @@ from chitragupta.core.draft.unit import (
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
 
 
-class UnitContractPayload(TypedDict):
+class UnitContractPayload(Envelope, results.Noted):
     unit: str
     kind: str
     title: str
@@ -53,12 +55,23 @@ class UnitRow(TypedDict):
     fingerprint: str
 
 
-class UnitStatusPayload(TypedDict):
+class UnitStatusPayload(Envelope, results.Noted):
     units: list[UnitRow]
     accepted: int
     orphaned: list[str]
 
 
+CONTRACT = Invocation(
+    "draft unit contract",
+    Positional("book", kind="path"),
+    Positional("unit"),
+    Option("sources", "--source", kind="append"),
+)
+
+STATUS = Invocation("draft unit status", Positional("book", kind="path"))
+
+
+@results.command(CONTRACT.verb, CONTRACT.command)
 def build_unit_contract(book: str, unit: str, *, sources: list[str]) -> UnitContractPayload:
     built = contract(book, unit, sources)
     return UnitContractPayload(**built, input_digest=input_digest(built))
@@ -183,6 +196,7 @@ def _orphaned(book, found: list[dict]) -> list[str]:
     return sorted(path.stem for path in units.glob("*.json") if path.stem not in held)
 
 
+@results.command(STATUS.verb, STATUS.command)
 def build_unit_status(book: str) -> UnitStatusPayload:
     found = acceptance_units(book)
     orphaned = _orphaned(book, found)

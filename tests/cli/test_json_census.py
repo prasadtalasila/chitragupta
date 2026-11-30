@@ -55,26 +55,14 @@ WITHOUT_JSON = frozenset(
     }
 )
 
-NOT_ENVELOPED = WITHOUT_JSON | frozenset(
-    {
-        "corpus discover",
-        "draft dossier status",
-        "draft dossier apply-renames",
-        "draft dossier versions",
-        "draft style",
-        "draft spec align",
-        "draft unit contract",
-        "draft unit status",
-        "draft tldr show",
-        "draft figures",
-        "draft diff",
-        "figure check",
-    }
-)
+NOT_ENVELOPED = WITHOUT_JSON
 
 # `review figure`'s text reads `geometry_skipped` and `finding_figure`,
-# which its --json document does not print (#1280's J left them hidden).
-NOT_ONE_DICT = (NOT_ENVELOPED - WITHOUT_JSON) | frozenset({"review figure"})
+# which its --json document does not print (#1280's J left them hidden);
+# `tldr show`'s reads `requested`, also hidden. `dossier status --json` is
+# another view than its text, and `diff --json` prints the report, filed
+# before its redline, which the text names.
+NOT_ONE_DICT = frozenset({"review figure", "draft tldr show", "draft dossier status", "draft diff"})
 
 ENVELOPE = {"verb", "command", "version", results.NOTES}
 
@@ -106,17 +94,17 @@ def test_a_leafs_builders_are_the_ones_registered_under_it(found):
         assert [build for _, build in builders(path)] == registered, path
 
 
-def _keys(build):
+def _shapes(build):
     returned = typing.get_type_hints(build)["return"]
-    return set(typing.get_type_hints(returned))
+    return [set(typing.get_type_hints(shape)) for shape in typing.get_args(returned) or [returned]]
 
 
 def test_every_registered_payload_declares_the_envelope_and_no_refusal(found):
     for path, registered in results.REGISTRY.items():
         for build in registered:
-            keys = _keys(build)
-            assert ENVELOPE <= keys, (path, build.__name__)
-            assert "refusal" not in keys, (path, build.__name__)
+            for keys in _shapes(build):
+                assert ENVELOPE <= keys, (path, build.__name__)
+                assert "refusal" not in keys, (path, build.__name__)
 
 
 def _same_dict_verbs():

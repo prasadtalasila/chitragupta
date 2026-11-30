@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core import ledger_tables
+from chitragupta.core import ledger_tables, results
 from chitragupta.core._atomic_write import temp_sibling
 from chitragupta.core.ledger_citable import citable_citekeys
 from chitragupta.core.citekey_safety import citekey_pattern
@@ -33,6 +33,8 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
 )
 from chitragupta.core.draft.dossier._citekeys import section_citekeys
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 
 SWAPPED_FILES = (EVIDENCE_MD, SECTIONS_MD, REJECTED_MD)
 
@@ -191,7 +193,7 @@ class RenameEntry(TypedDict):
     files: list[str]
 
 
-class DossierApplyRenamesPayload(TypedDict):
+class DossierApplyRenamesPayload(Envelope, results.Noted):
     """`draft` is the argument as given, which the quote re-check line names."""
 
     applied: list[RenameEntry]
@@ -202,6 +204,10 @@ class DossierApplyRenamesPayload(TypedDict):
 NOT_YET_PRINTED = ("draft",)
 
 
+APPLY_RENAMES = Invocation("draft dossier apply-renames", Positional("draft", kind="path"))
+
+
+@results.command(APPLY_RENAMES.verb, APPLY_RENAMES.command)
 def build_dossier_apply_renames(draft: str) -> DossierApplyRenamesPayload:
     """A refused rename is a verdict here, not a refusal: the rest were applied."""
     try:
