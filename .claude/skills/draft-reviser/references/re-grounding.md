@@ -25,8 +25,8 @@ anything else:
   there is nothing to find. Say what you checked, point the user at
   `python -m chitragupta.corpus sync`, and stop. Do not report the draft as current.
 - **The dossier does not exist.** `--json` returns an almost-empty entry
-  and still exits 0. Go to "When there is no dossier", bootstrap, and
-  come back.
+  with `"recorded": false`; branch on that field, not on the exit code.
+  Go to "When there is no dossier", bootstrap, and come back.
 
 ## R3. Act on the lists -- they are not the same kind of thing
 
