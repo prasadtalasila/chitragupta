@@ -17,6 +17,7 @@ from tests.conftest import (
     SPEC_TWO_CHAPTERS,
     accept_unit,
     edit_one_chapter,
+    with_appended,
     write_spec,
 )
 
@@ -149,18 +150,15 @@ class TestStdoutIsWhatThePayloadRenders:
 
 
 class TestJson:
-    def test_align_prints_the_report_without_its_header(self, book, monkeypatch, capsys):
+    def test_align_prints_the_report_then_its_header(self, book, monkeypatch, capsys):
         capsys.readouterr()
         _, code, (payload,) = capture("spec", ["align", str(book), "--json"], monkeypatch)
         out = capsys.readouterr().out
-        assert (
-            out
-            == json.dumps(
-                {"chapters": payload["chapters"], "findings": payload["findings"]},
-                indent=2,
-                sort_keys=True,
-            )
-            + "\n"
+        report = {"chapters": payload["chapters"], "findings": payload["findings"]}
+        assert out == with_appended(
+            json.dumps(report, indent=2, sort_keys=True),
+            spec=str(spec.spec_path(book)),
+            title=payload["title"],
         )
         assert code == (1 if payload["findings"] else 0)
 

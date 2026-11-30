@@ -985,6 +985,10 @@ chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
 | `align` | whether each authored chapter still matches the sections the outline declares | 1 on any finding, or on a chapter file symlinked out of its book |
 | `seed` | write each chapter's declared sections into its dossier `outline.md`, as bare headings | 1 on an unsigned or unparseable outline, or on a chapter file symlinked out of its book |
 
+`align --json` prints, keys sorted, `chapters` (one report per authored
+chapter), `findings` (their total), and the text's header line as two
+keys: `spec`, the outline's path, and `title`, the book's title.
+
 Four heading levels: `#` the book, `##` a part, `###` a chapter, `####`
 a section, each with an explicit `{#id}`, because a derived id changes
 when a heading is reworded. The reserved part and generated-page ids

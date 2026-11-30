@@ -21,7 +21,6 @@ class Mode:
     lines: LineSource
     refusals: Mapping[type[Refusal], tuple[str, str]]
     progress: Mapping[str, LineSource] = field(default_factory=dict)
-    not_yet_printed: tuple[str, ...] = ()
 
 
 def _writer(lines: LineSource) -> Callable[[Any], None]:
@@ -39,6 +38,5 @@ def run(verb: str, mode: Mode, args: argparse.Namespace) -> int:
         refusals=mode.refusals,
         json_options={"sort_keys": True},
         catch=tuple(mode.refusals),
-        not_yet_printed=mode.not_yet_printed,
         progress={kind: _writer(lines) for kind, lines in mode.progress.items()},
     )

@@ -165,11 +165,10 @@ class TestSpecStatus:
 
 
 class TestSpecAlignAndSeed:
-    def test_align_keeps_its_header_off_the_json(self, book_dir):
+    def test_align_carries_its_header(self, book_dir):
         write_spec(book_dir)
         payload = _align.build_spec_align(str(book_dir))
         assert payload["spec"] == str(spec.spec_path(book_dir))
-        assert set(_align.NOT_YET_PRINTED) == {"spec", "title"}
         assert exit_code("draft spec align", payload) == 1
 
     def test_seed_refuses_an_unsigned_outline_as_a_conflict(self, book_dir):

@@ -173,10 +173,6 @@ class SpecAlignPayload(TypedDict):
     title: str
 
 
-# The text's header; `--json` prints the report alone.
-NOT_YET_PRINTED = ("spec", "title")
-
-
 def build_spec_align(book: str) -> SpecAlignPayload:
     _, parsed = read_parsed(book)
     report = align(book, parsed)

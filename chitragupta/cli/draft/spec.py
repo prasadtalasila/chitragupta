@@ -11,7 +11,7 @@ from chitragupta.cli.draft import _spec_lines as lines
 from chitragupta.cli.draft._book_run import Mode, run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.spec import SpecError
-from chitragupta.core.draft.spec._align import NOT_YET_PRINTED, build_spec_align
+from chitragupta.core.draft.spec._align import build_spec_align
 from chitragupta.core.draft.spec._commands import (
     SIGNED,
     WRITTEN,
@@ -74,7 +74,6 @@ MODES = {
         build=lambda a: build_spec_align(a.book),
         lines=lines.align_lines,
         refusals=_PROBLEMS,
-        not_yet_printed=NOT_YET_PRINTED,
     ),
     "seed": Mode(
         build=lambda a: build_spec_seed(a.book, genre=a.genre, dry_run=a.dry_run),
