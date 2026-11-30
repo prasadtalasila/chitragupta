@@ -7,8 +7,9 @@ from chitragupta.core import config
 from chitragupta.core.review import citation_coverage
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from chitragupta.core import review
-from tests.conftest import add_citable, with_appended
+from tests.conftest import add_citable, filed_then
 
 
 def payload(draft, queries, result):
@@ -74,7 +75,7 @@ class TestSpellingCorrections:
         written = json.loads(out)["written"]
         assert written["md"] == str(review.report_path(draft, "coverage"))
         assert written["json"] == str(filed)
-        assert out == with_appended(filed.read_text(encoding="utf-8"), written=written)
+        assert out == filed_then(filed.read_text(encoding="utf-8"), written=written)
         assert "Spelling corrections" not in next(config.REVIEW_DIR.rglob("*.md")).read_text()
         assert coverage.main([str(draft), "--query", "digital twin"]) == 0
         assert "Spelling corrections" not in capsys.readouterr().out
@@ -415,3 +416,12 @@ class TestRenderText:
         argv = [payload["draft"], "--query", "digital twin", "--write", "--formats", "md"]
         assert coverage.main(argv) == 0
         assert capsys.readouterr().out == coverage.render_text(payload)
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_text_renders_from_the_printed_document(self, ledger_con, isolated_config, capsys):
+        add_citable(ledger_con, "a2024", title="Digital Twin Composability")
+        draft = _draft()
+        argv = [str(draft), "--query", "digital twin", "--write", "--formats", "md"]
+        document = assert_same_dict("review coverage", argv, capsys)
+        assert document["verb"] == "review coverage"

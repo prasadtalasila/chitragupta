@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, envelope
 from chitragupta.core import review
 from chitragupta.core import events
 from chitragupta.core.refusals import NotFound, OutsideProject
@@ -284,8 +284,9 @@ class TestBuildSynthesis:
         report = synthesis.build_report(draft, *synthesis.resolve(draft, "paragraph"))
         command = synthesis._command(draft, "paragraph", False, False)
         expected = _synthesis_render.synthesis_payload(report, command, synthesis.findings(report))
-        assert payload == {**expected, "written": {}}
-        assert list(payload)[-1] == "written"
+        placed = review.placed(envelope.envelope("review synthesis", command), expected)
+        assert payload == {**placed, "written": {}, "notes": []}
+        assert list(payload)[-2:] == ["written", "notes"]
         assert not review.report_path(draft, "synthesis").exists()
 
     def test_write_files_the_report_and_its_json(self, isolated_config):

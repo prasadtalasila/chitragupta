@@ -1962,13 +1962,14 @@ class TestBuilders:
         payload = agenda.build_agenda(draft, formats=["md"])
         filed = json.loads(review.report_path(draft, "agenda", "json").read_text(encoding="utf-8"))
         assert {k: v for k, v in payload.items() if k not in ("written", "accepted_now")} == filed
-        assert list(payload)[-2:] == ["written", "accepted_now"]
+        assert list(payload)[-3:] == ["written", "accepted_now", "notes"]
         assert payload["written"] == {
             "md": str(review.report_path(draft, "agenda", "md")),
             "json": str(review.report_path(draft, "agenda", "json")),
         }
         assert payload["accepted_now"] == []
-        assert emitted == [{"kind": review.REPORT_READY, "report": filed}]
+        shown = {k: v for k, v in filed.items() if k != "notes"}
+        assert emitted == [{"kind": review.REPORT_READY, "report": shown}]
 
     def test_accepted_ids_leave_as_report_notices_before_the_report(
         self, isolated_config, monkeypatch, emitted
@@ -2016,9 +2017,9 @@ class TestBuilders:
             draft, self._baseline(tmp_path, [_item_dict("gone")]), formats=["md"]
         )
         assert [item["id"] for item in payload["resolved"]] == ["gone"]
-        assert list(payload)[-1] == "written"
+        assert list(payload)[-2:] == ["written", "notes"]
         shown = emitted[-1]["report"]
-        assert {k: v for k, v in payload.items() if k != "written"} == shown
+        assert {k: v for k, v in payload.items() if k not in ("written", "notes")} == shown
         assert set(payload["written"]) == {"md", "json"}
 
 

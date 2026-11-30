@@ -433,7 +433,9 @@ class TestBuildSupport:
         draft = _draft(config, "No citations here.\n")
         payload = claim_support.build_support(draft)
         [event] = emitted
-        assert event["report"] == {k: v for k, v in payload.items() if k != "written"}
+        assert event["report"] == {
+            k: v for k, v in payload.items() if k not in ("written", "notes")
+        }
         assert payload["written"] == {}
 
     def test_no_entailer_is_a_refusal_that_exits_0(self, isolated_config, monkeypatch):

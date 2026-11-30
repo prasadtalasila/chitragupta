@@ -7,13 +7,14 @@ import shlex
 from pathlib import Path
 
 from chitragupta.core import overlap_chroma
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.verbatim_check._baseline import load_baseline
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings
 
 
-class VerbatimRecheckPayload(review.Envelope):
+class VerbatimRecheckPayload(review.AidEnvelope, results.Noted):
     baseline: str
     baseline_version: str | None
     min_run: int
@@ -145,7 +146,12 @@ def recheck_payload(
 
 # No `write`: a comparison against one baseline is stale at the next edit,
 # so filing it only piles up near-identical reports.
-def build_verbatim_recheck(draft: Path, baseline: str | Path) -> VerbatimRecheckPayload:
+@results.command(
+    "review verbatim recheck", lambda a: recheck_command(Path(a["draft"]), a["baseline"])
+)
+def build_verbatim_recheck(
+    draft: Path, baseline: str | Path, *, envelope: Envelope
+) -> VerbatimRecheckPayload:
     path = str(review.reviewable(draft))
     try:
         loaded = load_baseline(baseline)
@@ -153,6 +159,6 @@ def build_verbatim_recheck(draft: Path, baseline: str | Path) -> VerbatimRecheck
     except ValueError as exc:
         # An unusable baseline, or a floor the index cannot honour: a usage error.
         raise UsageRefused(str(exc)) from exc
-    command = recheck_command(path, baseline)
     groups, counts = (resolved, persisting, new), (before, after)
-    return recheck_payload(path, baseline, loaded, groups, counts, command, warnings)
+    payload = recheck_payload(path, baseline, loaded, groups, counts, envelope["command"], warnings)
+    return review.placed(envelope, payload)

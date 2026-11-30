@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, envelope
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from chitragupta.core import review
@@ -299,6 +299,23 @@ class TestEnvelope:
         assert "findings" not in review.envelope(draft, "verbatim", "cmd")
 
 
+class TestPlaced:
+    def test_the_verb_follows_the_aid_and_nothing_else_moves(self, isolated_config):
+        draft = config.DRAFTS_DIR / "survey.md"
+        report = review.envelope(draft, "agenda", "cmd") | {"items": []}
+        placed = review.placed(envelope.envelope("review agenda", "cmd"), report)
+        assert list(placed) == ["notice", "aid", "verb", "draft", "command", "version", "items"]
+        assert placed["verb"] == "review agenda"
+        assert {k: v for k, v in placed.items() if k != "verb"} == report
+
+    @pytest.mark.parametrize("field", ["command", "version"])
+    def test_a_report_recording_another_command_or_version_is_refused(self, isolated_config, field):
+        report = review.envelope(config.DRAFTS_DIR / "survey.md", "agenda", "cmd")
+        report[field] = "another"
+        with pytest.raises(ValueError, match="disagree"):
+            review.placed(envelope.envelope("review agenda", "cmd"), report)
+
+
 class TestWriteJson:
     def test_lands_beside_the_markdown_report(self, isolated_config):
         draft = config.DRAFTS_DIR / "dt" / "survey.md"
@@ -347,10 +364,11 @@ class TestFileReport:
             {"aid": "verbatim", "run": "this one"},
             "> quoted [@not_a_real_citekey_2026]\n",
             ["md", "tex"],
+            ["a note"],
         )
 
         filed = json.loads(review.report_path(draft, "verbatim").with_suffix(".json").read_text())
-        assert filed["run"] == "this one"
+        assert filed == {"aid": "verbatim", "run": "this one", "notes": ["a note"]}
 
 
 class TestVersion:
@@ -362,6 +380,5 @@ class TestVersion:
         assert expected != "unknown"
         assert review.version() == expected
 
-    def test_an_unreadable_pyproject_is_not_fatal(self, monkeypatch, tmp_path):
-        monkeypatch.setattr(config, "shipped", lambda *parts: tmp_path.joinpath(*parts))
-        assert review.version() == "unknown"
+    def test_it_is_the_envelopes_version(self):
+        assert review.version is envelope.version

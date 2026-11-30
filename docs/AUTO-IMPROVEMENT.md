@@ -43,7 +43,9 @@ Markdown stays authoritative. It carries no timestamp, so two runs over
 an unchanged draft and corpus produce byte-identical JSON.
 
 The plumbing is `review.envelope()`, which carries provenance and the
-not-a-verdict notice as data, and `review.write_json()`. `provenance`,
+not-a-verdict notice as data, `review.write_json()`, and the
+`results.command()` decorator on each aid's builder, which adds the
+`verb` and ends the document with the run's `notes`. `provenance`,
 `agenda` and `digest` write by default, and the rest only under
 `--write`, so the `agenda` can find an aid's JSON missing; step 2
 accounts for that.

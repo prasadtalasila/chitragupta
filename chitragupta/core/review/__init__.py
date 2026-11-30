@@ -20,14 +20,13 @@ file found on disk months later is the case the docs cannot reach.
 
 import json
 import shlex
-import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import _private_use
-from chitragupta.core import config
-from chitragupta.core import events
+from chitragupta.core import events, results
+from chitragupta.core.envelope import Envelope, version
 from chitragupta.core.review._paths import report_dir, require_reviewable, reviewable
 
 # Value is the suffix between the draft's stem and the extension
@@ -60,28 +59,15 @@ FORMATS = ("md", "tex", "pdf")
 REPORT_READY = "review_report"
 
 
-class Envelope(TypedDict):
+class AidEnvelope(Envelope):
     notice: str
     aid: str
     draft: str
-    command: str
-    version: str
 
 
 class ReportReady(TypedDict):
     kind: Literal["review_report"]
     report: Mapping[str, object]
-
-
-def version() -> str:
-    """The project version, for a report's header; `"unknown"` rather than
-    raising, since a report that cannot name its version is still useful.
-    """
-    try:
-        with open(config.shipped("pyproject.toml"), "rb") as handle:
-            return tomllib.load(handle)["project"]["version"]
-    except (OSError, KeyError, tomllib.TOMLDecodeError):
-        return "unknown"
 
 
 def report_path(draft: Path, aid: str, suffix: str = "md") -> Path:
@@ -112,7 +98,7 @@ def notice() -> str:
     return BANNER.removeprefix("> ").replace("**", "")
 
 
-def envelope(draft: Path, aid: str, command: str) -> Envelope:
+def envelope(draft: Path, aid: str, command: str) -> dict[str, str]:
     """The provenance fields every aid's JSON payload opens with, the data
     counterpart of `header()`. The notice leads and there is no date, for
     the module docstring's reasons. Returns a fresh dict for the caller's
@@ -125,6 +111,14 @@ def envelope(draft: Path, aid: str, command: str) -> Envelope:
         "command": command,
         "version": version(),
     }
+
+
+def placed(env: Envelope, report: Mapping[str, object]) -> dict:
+    """`report` with `env`'s `verb` after `aid`; refuses a report that
+    records another command or version than `env`."""
+    if (report["command"], report["version"]) != (env["command"], env["version"]):
+        raise ValueError(f"{report['aid']}'s report and its envelope disagree.")
+    return {"notice": report["notice"], "aid": report["aid"], "verb": env["verb"], **report}
 
 
 def write_json(draft: Path, aid: str, payload: dict) -> Path:
@@ -191,12 +185,17 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
 
 
 def file_report(
-    draft: Path, aid: str, report: Mapping[str, object], markdown: str, formats: Sequence[str]
+    draft: Path,
+    aid: str,
+    report: Mapping[str, object],
+    markdown: str,
+    formats: Sequence[str],
+    notes: list[str],
 ) -> dict[str, str]:
-    """Files `markdown` (and its renders) and `report` as `.json`; returns
-    `{format: path}` for what was written."""
+    """Files `markdown` (and its renders) and `report` as `.json`, ending
+    with the notes so far; returns `{format: path}` for what was written."""
     written = write(draft, aid, markdown, list(formats))
-    written["json"] = write_json(draft, aid, dict(report))
+    written["json"] = write_json(draft, aid, results.noted(report, notes))
     return {fmt: str(path) for fmt, path in written.items()}
 
 
@@ -213,13 +212,14 @@ def show_then_file(
     formats: Sequence[str],
     *,
     filing: bool,
+    notes: list[str],
 ) -> dict[str, str]:
     """Shows `report` before filing it, since the report prints ahead of
     any note the filing writes; files it only when `filing`."""
     show(report)
     if not filing:
         return {}
-    return file_report(draft, aid, report, markdown(), formats)
+    return file_report(draft, aid, report, markdown(), formats, notes)
 
 
 def recheck_command(aid: str, draft: str | Path, baseline: str | Path) -> str:

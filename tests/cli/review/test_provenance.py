@@ -4,8 +4,9 @@ from chitragupta.cli.review import provenance
 from chitragupta.core import config
 from chitragupta.core.review import citation_provenance as cp
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from chitragupta.core import review
-from tests.conftest import add_item, with_appended
+from tests.conftest import add_item, filed_then
 
 
 class TestWriteReportAndCli:
@@ -114,7 +115,7 @@ class TestJsonPayload:
         filed = review.report_path(path, "provenance", "json")
         written = {"md": str(review.report_path(path, "provenance")), "json": str(filed)}
 
-        assert capsys.readouterr().out == with_appended(
+        assert capsys.readouterr().out == filed_then(
             filed.read_text(encoding="utf-8"), written=written
         )
 
@@ -139,3 +140,13 @@ class TestRenderText:
         assert provenance.render_text(payload) == (
             f"  md   {payload['written']['md']}\n  json {payload['written']['json']}\n"
         )
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_text_renders_from_the_printed_document(self, isolated_config, capsys):
+        add_item("a_2024", parsed_text="hysteresis band\fpage two")
+        path = config.CONTENT_DIR / "d.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("The hysteresis band matters [@a_2024].\n", encoding="utf-8")
+        document = assert_same_dict("review provenance", [str(path), "--formats", "md"], capsys)
+        assert document["verb"] == "review provenance"

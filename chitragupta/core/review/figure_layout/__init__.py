@@ -31,7 +31,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import (
     _figure_refs,
@@ -165,7 +166,7 @@ class FigureEntry(TypedDict):
     names_unmeasured: list[str]
 
 
-class FigureReport(review.Envelope):
+class FigureReport(review.AidEnvelope):
     findings: list[dict]
     figures: list[FigureEntry]
 
@@ -175,7 +176,7 @@ class FigureShown(FigureReport):
     finding_figure: list[int]
 
 
-class FigurePayload(FigureShown):
+class FigurePayload(FigureShown, results.Noted):
     written: dict[str, str]
 
 
@@ -195,20 +196,25 @@ def _command(draft_path: Path, as_json: bool, write: bool) -> str:
 
 
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command(
+    "review figure", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"])
+)
 def build_figure(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> FigurePayload:
     draft_path = review.reviewable(draft)
-    results = check_draft(draft_path)
-    report = payload(draft_path, results, _command(draft_path, record_json, write))
-    shown = FigureShown(**report, **extras(results))
+    checked = check_draft(draft_path)
+    report = review.placed(envelope, payload(draft_path, checked, envelope["command"]))
+    shown = FigureShown(**report, **extras(checked))
     review.show(shown)
     written = (
-        review.file_report(draft_path, "figure", report, render_markdown(shown), formats)
+        review.file_report(draft_path, "figure", report, render_markdown(shown), formats, notes)
         if write
         else {}
     )

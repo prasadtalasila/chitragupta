@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.review import _synthesis_render, _units
 
 # Which section runs get their own line (every run is reported); not
@@ -41,7 +42,7 @@ class SynthesisFinding(TypedDict):
     longest_run: int
 
 
-class SynthesisReport(review.Envelope):
+class SynthesisReport(review.AidEnvelope):
     genre: str | None
     unit: str
     unit_source: str
@@ -55,7 +56,7 @@ class SynthesisReport(review.Envelope):
     findings: list[SynthesisFinding]
 
 
-class SynthesisPayload(SynthesisReport):
+class SynthesisPayload(SynthesisReport, results.Noted):
     written: dict[str, str]
 
 
@@ -168,6 +169,10 @@ def _command(draft: Path, unit: str | None, as_json: bool, write: bool) -> str:
 
 
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command(
+    "review synthesis",
+    lambda a: _command(Path(a["draft"]), a["unit"], a["record_json"], a["write"]),
+)
 def build_synthesis(
     draft: Path,
     *,
@@ -175,12 +180,14 @@ def build_synthesis(
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> SynthesisPayload:
     draft_path = review.reviewable(draft)
     report = build_report(draft_path, *resolve(draft_path, unit))
     found = findings(report)
-    command = _command(draft_path, unit, record_json, write)
-    payload = _synthesis_render.synthesis_payload(report, command, found)
+    command = envelope["command"]
+    payload = review.placed(envelope, _synthesis_render.synthesis_payload(report, command, found))
     written = review.show_then_file(
         draft_path,
         "synthesis",
@@ -188,5 +195,6 @@ def build_synthesis(
         lambda: _synthesis_render.render_markdown(report, command, found),
         formats,
         filing=write,
+        notes=notes,
     )
     return SynthesisPayload(**payload, written=written)

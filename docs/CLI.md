@@ -234,6 +234,38 @@ checkout copies `config.toml.example` and runs
 `chitragupta init`, `chitragupta install` and `chitragupta doctor`
 ([PACKAGING.md](PACKAGING.md) has the command table).
 
+## 🧱 Structured output (`--json`)
+
+A command that takes `--json` prints one JSON document on stdout,
+`indent=2`, and nothing else; whatever text mode writes to stderr still
+goes to stderr. The twelve `review` commands' documents carry an
+envelope, the fields that say what produced them:
+
+| Key | Type | What it holds |
+| --- | --- | --- |
+| `verb` | string | the command's path in the help tree, such as `review agenda` or `review verbatim scan`; it names the document's shape |
+| `command` | string | the invocation that produced it, as `python -m chitragupta.<layer> ...` |
+| `version` | string | the chitragupta version that ran: this checkout's `pyproject.toml` when run from a checkout, the installed distribution's otherwise, `unknown` when neither can be read |
+| `notes` | list of strings | every line text mode writes to stderr as a note while the command runs (a skipped render, a private-use character set aside), verbatim, leading spaces included, in order; `[]` when there are none. Log records are not notes |
+
+A review aid's document, printed and filed, opens with `notice`,
+`aid`, `verb`, `draft`, `command` and `version`, then the aid's own
+findings, and ends with `notes`. The two shapes of it:
+
+- **The filed `.json` sibling**: the opening fields, the findings,
+  `notes`. It is what a later `--baseline` run reads.
+- **What `--json` prints**: the same document with this run's own keys
+  between the findings and `notes`: `written` on every filing aid, and
+  `accepted_now` on the agenda's worklist (see
+  [the agenda](#-chitragupta-review-agenda)).
+
+`notes` in a filed `.json` holds the notes written before it was
+filed, and the printed `notes` every note of the run. No document
+carries a timestamp, so two runs over unchanged inputs print the same
+bytes. The other commands' `--json` documents do not carry the
+envelope yet; when one does, `verb`, `command` and `version` lead it and
+`notes` ends it.
+
 ## ⌨ Every command and flag
 
 Defaults shown are the value used when the flag is omitted. Examples
@@ -1211,14 +1243,16 @@ every run (there is no `--write`).
 
 **What every filing aid's `--json` prints.** Each review aid that files
 a report (all but `verbatim overlap`, `recheck` and `locate`) prints
-under `--json` the document it files as its `.json` sibling, then one
-more key, `written`: the `{format: path}` of every file this run filed,
-the same paths the written-files summary lists on stderr, and `{}` when
-it filed nothing (an aid run without `--write`). The filed `.json`
-never carries `written`. The agenda's worklist then adds
-`accepted_now`, one string per `--accept` id, worded as the text mode
-prints it (`[]` without `--accept`); its `--baseline` comparison gains
-`written` alone.
+under `--json` the document it files as its `.json` sibling, with one
+more key before the closing `notes`: `written`, the `{format: path}` of
+every file this run filed, the same paths the written-files summary
+lists on stderr, and `{}` when it filed nothing (an aid run without
+`--write`). The filed `.json` never carries `written`. The agenda's
+worklist then adds `accepted_now`, one string per `--accept` id,
+worded as the text mode prints it (`[]` without `--accept`); its
+`--baseline` comparison gains `written` alone.
+[Structured output](#-structured-output---json) has the fields every
+aid's document shares.
 
 ### 📐 `chitragupta review figure`
 

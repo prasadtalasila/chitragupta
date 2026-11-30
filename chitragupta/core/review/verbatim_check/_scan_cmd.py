@@ -5,14 +5,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core import overlap_chroma
-from chitragupta.core import review
+from chitragupta.core import overlap_chroma, overlap_index
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.verbatim_check._scan import published, scan_findings
 from chitragupta.core.review.verbatim_check._scan_render import render_scan_markdown
 
 
-class VerbatimScanReport(review.Envelope):
+class VerbatimScanReport(review.AidEnvelope):
     min_run: int
     gap: int
     limit: int | None
@@ -26,7 +27,7 @@ class VerbatimScanShown(VerbatimScanReport):
     allowlist: str
 
 
-class VerbatimScanPayload(VerbatimScanShown):
+class VerbatimScanPayload(VerbatimScanShown, results.Noted):
     written: dict[str, str]
 
 
@@ -108,7 +109,20 @@ def scan_payload(
     return payload
 
 
+def _recorded(arguments) -> str:
+    min_run = arguments["min_run"]
+    return scan_command(
+        Path(arguments["draft"]),
+        overlap_index.DEFAULT_N if min_run is None else min_run,
+        arguments["gap"],
+        arguments["limit"],
+        arguments["write"],
+        arguments["record_json"],
+    )
+
+
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command("review verbatim scan", _recorded)
 def build_verbatim_scan(
     draft: Path,
     *,
@@ -118,6 +132,8 @@ def build_verbatim_scan(
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> VerbatimScanPayload:
     """Run the scan; under `write`, file the Markdown report and the
     payload as its `.json` sibling, which later readers (`agenda`) need
@@ -129,12 +145,14 @@ def build_verbatim_scan(
         # Unscannable as asked (`--min-run` below the index's n-gram size,
         # a malformed allowlist): a usage error, not a finding.
         raise UsageRefused(str(exc)) from exc
-    command = scan_command(path, min_run, gap, limit, write, record_json)
-    report = scan_payload(path, findings, min_run, gap, limit, suppressed, command, not_run)
+    command = envelope["command"]
+    report = review.placed(
+        envelope, scan_payload(path, findings, min_run, gap, limit, suppressed, command, not_run)
+    )
     shown = VerbatimScanShown(**report, allowlist=config.VERBATIM_ALLOWLIST_PATH.name)
     review.show(shown)
     written = {}
     if write:
         body = render_scan_markdown(path, findings, min_run, limit, command, suppressed, not_run)
-        written = review.file_report(Path(path), "verbatim", report, body, formats)
+        written = review.file_report(Path(path), "verbatim", report, body, formats, notes)
     return VerbatimScanPayload(**shown, written=written)

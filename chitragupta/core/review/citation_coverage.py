@@ -21,7 +21,8 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from chitragupta.core.draft import retrieval
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.draft.retrieval_added import SPELLING, describe
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 from chitragupta.core.review import _citation_coverage_render
@@ -37,7 +38,7 @@ class CoverageFinding(TypedDict):
     status: str
 
 
-class CoverageReport(review.Envelope):
+class CoverageReport(review.AidEnvelope):
     queries: list[str]
     k: int
     coverage_pct: float | None
@@ -47,7 +48,7 @@ class CoverageReport(review.Envelope):
     corrections: NotRequired[dict[str, str]]
 
 
-class CoveragePayload(CoverageReport):
+class CoveragePayload(CoverageReport, results.Noted):
     written: dict[str, str]
 
 
@@ -166,6 +167,10 @@ def coverage_payload(
 
 
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command(
+    "review coverage",
+    lambda a: _command(Path(a["draft"]), list(a["queries"]), a["k"], a["record_json"], a["write"]),
+)
 def build_coverage(
     draft: Path,
     queries: Sequence[str],
@@ -174,12 +179,14 @@ def build_coverage(
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> CoveragePayload:
     draft_path = review.reviewable(draft)
     queries = list(queries)
     result = compute_coverage(draft_path, queries, k=k)
-    command = _command(draft_path, queries, k, record_json, write)
-    report = coverage_payload(draft_path, queries, k, result, command)
+    command = envelope["command"]
+    report = review.placed(envelope, coverage_payload(draft_path, queries, k, result, command))
     written = review.show_then_file(
         draft_path,
         "coverage",
@@ -187,5 +194,6 @@ def build_coverage(
         lambda: _citation_coverage_render.render_markdown(draft_path, queries, k, result, command),
         formats,
         filing=write,
+        notes=notes,
     )
     return CoveragePayload(**report, written=written)

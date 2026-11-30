@@ -446,5 +446,6 @@ class TestBuildUnion:
         filed = json.loads(
             (isolated_config.REVIEW_DIR / "twins" / "book.union.json").read_text(encoding="utf-8")
         )
-        assert event["report"] == filed == {k: v for k, v in payload.items() if k != "written"}
+        assert filed == {k: v for k, v in payload.items() if k != "written"}
+        assert event["report"] == {k: v for k, v in filed.items() if k != "notes"}
         assert set(payload["written"]) == {"md", "json"}

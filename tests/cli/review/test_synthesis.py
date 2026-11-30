@@ -7,7 +7,8 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _synthesis_render, synthesis
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import with_appended
+from tests.cli._same_dict import assert_same_dict
+from tests.conftest import filed_then
 from tests.core.review.test_review_units import a_draft
 
 
@@ -77,7 +78,7 @@ class TestTheCommandLine:
         review_main.main(["synthesis", str(draft), "--write", "--json", "--formats", "md"])
         filed = review.report_path(draft, "synthesis", "json")
         written = {"md": str(review.report_path(draft, "synthesis")), "json": str(filed)}
-        assert capsys.readouterr().out == with_appended(
+        assert capsys.readouterr().out == filed_then(
             filed.read_text(encoding="utf-8"), written=written
         )
 
@@ -85,7 +86,7 @@ class TestTheCommandLine:
         draft = a_draft("One [@A].\n")
         review_main.main(["synthesis", str(draft), "--json"])
         payload = json.loads(capsys.readouterr().out)
-        assert list(payload)[-1] == "written"
+        assert list(payload)[-2:] == ["written", "notes"]
         assert payload["written"] == {}
 
     def test_it_has_a_standalone_parser_too(self, isolated_config):
@@ -134,3 +135,11 @@ class TestRenderText:
         payload = synthesis.build_synthesis(draft, formats=["md"], write=True)
         assert synthesis_cli.main([str(draft), "--write", "--formats", "md"]) == 0
         assert capsys.readouterr().out == synthesis_cli.render_text(payload)
+
+
+class TestTextAndJsonAreOneDict:
+    def test_the_text_renders_from_the_printed_document(self, isolated_config, capsys):
+        draft = a_draft("One [@A]. Two [@A] [@B].\n")
+        argv = [str(draft), "--write", "--formats", "md"]
+        document = assert_same_dict("review synthesis", argv, capsys)
+        assert document["verb"] == "review synthesis"

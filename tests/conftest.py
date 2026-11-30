@@ -383,6 +383,12 @@ def with_appended(document: str, indent: int = 2, **fields) -> str:
     return body[:closing] + ",\n" + ",\n".join(lines) + body[closing:] + "\n"
 
 
+def filed_then(document: str, **fields) -> str:
+    data = json.loads(document)
+    notes = data.pop("notes")
+    return json.dumps({**data, **fields, "notes": notes}, indent=2) + "\n"
+
+
 def synced(**options) -> int:
     from chitragupta.core.corpus.sync import build_sync, sync_verdict
 
