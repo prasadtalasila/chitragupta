@@ -758,11 +758,11 @@ chitragupta draft dossier restore drafts-all-2026-08-06.tar.gz --force
 ```
 
 **Exit codes.** `status` on a draft with no dossier prints the `init`
-command and **exits 1**; with no ledger, or an unreadable one, it
-reports the dossier without the drift check and **exits 0**. So
-`status <draft> >/dev/null` tests "does this draft have a dossier yet",
-but only without `--json`, which exits 0 either way (check `recorded`
-in the payload). `status --all` always exits 0, because drift is the
+command and **exits 1**, with or without `--json`; with no ledger, or
+an unreadable one, it reports the dossier without the drift check and
+**exits 0**. So `status <draft> >/dev/null` tests "does this draft have
+a dossier yet" in both modes. Until 7.4.4, `--json` exited 0 with no
+dossier. `status --all` always exits 0, because drift is the
 normal state of a live corpus; it reports `missing` citekeys,
 `candidates` and `reconsider`
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-drift-across-every-dossier)).

@@ -139,9 +139,12 @@ class TestStdoutIsWhatThePayloadRenders:
 
 
 class TestTheExitCode:
-    def test_status_json_exits_0_without_a_dossier_where_text_exits_1(self, draft, capsys):
+    def test_status_exits_1_without_a_dossier_in_both_modes(self, draft, capsys):
         assert dossier_cli.main(["status", str(draft)]) == 1
-        assert dossier_cli.main(["status", str(draft), "--json"]) == 0
+        capsys.readouterr()
+        assert dossier_cli.main(["status", str(draft), "--json"]) == 1
+        (entry,) = json.loads(capsys.readouterr().out)["dossiers"]
+        assert entry["recorded"] is None
 
     def test_brief_exits_1_when_nothing_resolved(self, filled):
         assert dossier_cli.main(["brief", str(filled), "x_2024"]) == 1

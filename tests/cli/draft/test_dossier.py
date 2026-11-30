@@ -312,9 +312,9 @@ class TestStatusAllCLI:
         payload = __import__("json").loads(capsys.readouterr().out)
         assert len(payload["dossiers"]) == 1
 
-    def test_json_reports_a_missing_dossier_rather_than_exiting_1(self, draft, capsys):
+    def test_json_reports_a_missing_dossier_and_exits_1(self, draft, capsys):
         _seed_corpus([("fresh_twin_2026", "Fresh", "digital twin")])
-        assert dossier_cli.main(["status", str(draft), "--json"]) == 0
+        assert dossier_cli.main(["status", str(draft), "--json"]) == 1
         (entry,) = __import__("json").loads(capsys.readouterr().out)["dossiers"]
         assert entry["missing"] == {}
         assert entry["candidates"] == []

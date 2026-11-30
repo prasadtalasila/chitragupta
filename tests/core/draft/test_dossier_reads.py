@@ -52,13 +52,13 @@ class TestBuildDossierStatus:
         if initialised:
             dossier.init(draft, "survey")
         payload = _status.build_dossier_status(str(draft), as_json=True)
-        assert payload["view"] == "drift"
+        assert payload["view"] == ("drift" if initialised else "no_dossier")
         (entry,) = payload["dossiers"]
         drift = dossier.drift(dossier.dossier_dir(draft)).as_dict()
         status = _status.build_dossier_status(str(draft))["dossiers"][0]
         assert list(entry) == [*drift, *_status.STATUS_FIELDS]
         assert entry == {**drift, **{key: status[key] for key in _status.STATUS_FIELDS}}
-        assert _status.dossier_status_verdict(payload) == 0
+        assert _status.dossier_status_verdict(payload) == (0 if initialised else 1)
 
     def test_the_status_fields_never_overwrite_a_drift_key(self, draft):
         dossier.init(draft, "survey")

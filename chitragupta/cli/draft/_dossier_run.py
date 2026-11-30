@@ -36,8 +36,4 @@ def run(args: argparse.Namespace) -> int:
         print(json.dumps(payload["versions"], indent=2))
     else:
         print(json.dumps(printed(payload, group.NOT_YET_PRINTED.get(command, ())), indent=2))
-    # `dossier status --json` exits 0 whatever it found (docs/CLI.md):
-    # draft-reviser reads a missing dossier from the document, not the code.
-    if as_json and command == "status":
-        return 0
     return exit_code(f"draft dossier {command}", payload)

@@ -161,7 +161,7 @@ class StatusEntry(TypedDict):
 class DossierStatusPayload(TypedDict):
     """`drift`: `--all` (`Drift.as_dict()` each), or one draft under
     `--json` (that, then its `STATUS_FIELDS`); `status`: one draft as
-    text; `no_dossier`: that, with no dossier."""
+    text; `no_dossier`: one draft with no dossier, in either mode's entry."""
 
     view: Literal["drift", "status", "no_dossier"]
     requested: str | None
@@ -201,8 +201,10 @@ def build_dossier_status(
         return _payload("drift", draft, [report.as_dict() for report in drift_all()])
     if as_json:
         entry = drift(_resolve_dossier(Path(draft))).as_dict()
-        added = _status_entry(status(Path(draft)))
-        return _payload("drift", draft, [entry | {key: added[key] for key in STATUS_FIELDS}])
+        report = status(Path(draft))
+        added = _status_entry(report)
+        view = "drift" if report.dossier.is_dir() else "no_dossier"
+        return _payload(view, draft, [entry | {key: added[key] for key in STATUS_FIELDS}])
     report = status(Path(draft))
     view = "status" if report.dossier.is_dir() else "no_dossier"
     return _payload(view, draft, [_status_entry(report)])

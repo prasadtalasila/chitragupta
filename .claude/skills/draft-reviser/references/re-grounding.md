@@ -16,9 +16,10 @@ a one-element list: read `.dossiers[0]`, not a bare object.
 
 ## R2. Branch on the payload, never on the exit code
 
-This command exits 0 almost unconditionally -- that is deliberate, so the
-caller reads the contents rather than a status. Two cases to check before
-anything else:
+This command exits 0 whatever it finds in a dossier -- that is
+deliberate, so the caller reads the contents rather than a status -- and
+1 only when the draft has no dossier. Two cases to check before anything
+else:
 
 - **`corpus_available` is `false`.** The ledger could not be read, so
   every finding list is empty because the check never ran, not because
