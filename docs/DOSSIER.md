@@ -358,7 +358,7 @@ quote: an optional verbatim span, quotable-only
 
 **A `support:` field.** An older block may carry `support:` instead of
 `claim:`/`quote:`, holding in practice a raw retrieval window
-(`EVIDENCE_CHARS = 600` in `chitragupta/cli/draft/retrieve.py`). `support:`
+(`EVIDENCE_CHARS = 600` in `chitragupta/core/draft/retrieve.py`). `support:`
 is **read but never written**, and nothing rewrites one to the newer
 shape; `evidence_blocks()` returns a block verbatim, so old and new
 coexist by construction. A skill meeting a `support:`-only block reads
