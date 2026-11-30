@@ -190,6 +190,14 @@ RENDER = Invocation(
 )
 
 
+SURVEY = str(Path("content/drafts/dt/survey.md"))
+SHORT = str(Path("content/drafts/s.md"))
+
+
+def joined(*words):
+    return shlex.join(["python", "-m", *words, "--json"])
+
+
 class TestTheFiveShapesOfC2:
     def test_a_status_filter(self):
         assert LEDGER.command({"status": "parsed"}) == (
@@ -205,39 +213,37 @@ class TestTheFiveShapesOfC2:
 
     def test_coverage_writes_each_query_then_write_and_leaves_the_default_k_out(self):
         arguments = {
-            "draft": "content/drafts/dt/survey.md",
+            "draft": SURVEY,
             "queries": ["digital twin", "composability"],
             "k": 5,
             "write": True,
             "formats": ["md", "tex", "pdf"],
         }
-        assert citation_coverage.INVOCATION.command(arguments) == (
-            "python -m chitragupta.review coverage content/drafts/dt/survey.md "
-            "--query 'digital twin' --query composability --write --json"
+        assert citation_coverage.INVOCATION.command(arguments) == joined(
+            *("chitragupta.review", "coverage", SURVEY),
+            *("--query", "digital twin", "--query", "composability", "--write"),
         )
 
     def test_a_scan_writes_the_floor_it_resolved_and_leaves_the_default_gap_out(self, monkeypatch):
         monkeypatch.setattr(overlap_index, "DEFAULT_N", 8)
-        arguments = {"draft": "content/drafts/dt/survey.md", "min_run": None, "gap": 1}
-        assert SCAN.command({**arguments, "limit": None, "write": True}) == (
-            "python -m chitragupta.review verbatim scan content/drafts/dt/survey.md "
-            "--min-run 8 --write --json"
+        arguments = {"draft": SURVEY, "min_run": None, "gap": 1, "limit": None, "write": True}
+        assert SCAN.command(arguments) == joined(
+            "chitragupta.review", "verbatim", "scan", SURVEY, "--min-run", "8", "--write"
         )
 
     def test_a_positional_list(self):
-        assert GATE.command({"files": ["content/drafts/a.md", "content/drafts/b.md"]}) == (
-            "python -m chitragupta.draft gate content/drafts/a.md content/drafts/b.md --json"
-        )
+        files = [str(Path("content/drafts/a.md")), str(Path("content/drafts/b.md"))]
+        assert GATE.command({"files": files}) == joined("chitragupta.draft", "gate", *files)
 
     def test_an_append_option_keeps_the_order_given_before_a_later_flag(self):
-        arguments = {"draft": "content/drafts/s.md", "apply": True}
-        assert PRUNE.command({**arguments, "citekeys": ["b_2024", "a_2023"]}) == (
-            "python -m chitragupta.draft dossier prune content/drafts/s.md "
-            "--citekey b_2024 --citekey a_2023 --apply --json"
+        arguments = {"draft": SHORT, "apply": True, "citekeys": ["b_2024", "a_2023"]}
+        assert PRUNE.command(arguments) == joined(
+            *("chitragupta.draft", "dossier", "prune", SHORT),
+            *("--citekey", "b_2024", "--citekey", "a_2023", "--apply"),
         )
 
     def test_a_flag_typed_first_lands_in_parser_order(self):
-        arguments = {"input": "content/drafts/s.md", "fragment": True, "output_format": "tex"}
-        assert RENDER.command({**arguments, "documentclass": "article"}) == (
-            "python -m chitragupta.draft render content/drafts/s.md --format tex --fragment --json"
+        arguments = {"input": SHORT, "fragment": True, "output_format": "tex"}
+        assert RENDER.command({**arguments, "documentclass": "article"}) == joined(
+            "chitragupta.draft", "render", SHORT, "--format", "tex", "--fragment"
         )
