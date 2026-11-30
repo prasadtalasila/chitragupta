@@ -1587,3 +1587,133 @@ Lessons for P3:
 - The harnesses are in the scratchpad's `p2/`: P1's, `c7p2.py`,
   `cmp_p2.py` (a snapshot's `taken_at` masked), `c7table.py`,
   `files_smoke.py`, and `smoke/sample_j.py` with the P2 commands.
+
+### P3, canonical command (7.4.5)
+
+Landed in seven commits: the invocation's two new fields, the aids'
+invocations, the parser check (F4), the docs, the bump, a Windows
+spelling of C2's test paths, and this outcome. Every `--json` document
+now records `command` by C1's rule. Only the review aids' values
+change; the other twelve were born canonical in P2. Text output,
+stderr and exit codes do not move; in every printed and filed
+document only the top-level `command` value changes, and a Markdown,
+TeX or PDF report only its `Command` line, which `header()` reads from
+the same value.
+
+| Aid | Before (examples) | After |
+| --- | --- | --- |
+| `provenance` | `provenance <d>` (`.md` header always; `--json` in `.json` when printed) | `provenance <d> [--formats F] --json`, the same in both |
+| `verbatim scan` | `scan <d> --min-run 8 --gap 1 [--write] [--json]` | `scan <d> --min-run 8 [--write] [--formats F] --json` |
+| `coverage` | `coverage <d> --query Q --k 5 [--json] [--write]` | `coverage <d> --query Q [--write] [--formats F] --json` |
+| `synthesis`, `figure`, `uncited`, `quotation`, `support`, `union` | `<aid> <d> [--json] [--write]` | `<aid> <d> [--write] [--formats F] --json` |
+| `agenda` | `agenda <d> [--json]` | `agenda <d> [--formats F] --json` |
+| `agenda --baseline` | `agenda <d> --baseline B --json` | `agenda <d> [--formats F] --baseline B --json` |
+| `digest` | `digest <d> [--formats F]` | `digest <d> [--formats F] --json` |
+| `digest --baseline` | `digest <d> --baseline B --json` | `digest <d> [--formats F] --baseline B --json` |
+| `verbatim recheck` | `recheck <d> --baseline B --json` | unchanged |
+
+`agenda --baseline`'s refresh files each aid at `--formats md`, so the
+refreshed reports now say `--write --formats md --json`.
+
+Differences from the plan, each the smallest change that worked:
+
+- **`results.command(invocation)` takes the `Invocation`**, as P2's
+  lessons suggested, and keeps one per verb in `results.INVOCATIONS`
+  (refusing a second for the same verb); F4 reads it there. P2's
+  twelve call sites changed from `(X.verb, X.command)` to `(X)`.
+- **`config_default` is a function, not a flag**: the default a run
+  resolves when the option is unset, written with the value used. C1
+  could not say how a decorator that sees only the bound arguments
+  would learn the value. One option is marked: `review verbatim
+  scan`'s `--min-run`, resolved by `overlap_index.DEFAULT_N`. **It
+  reads no `config.toml` key**: `DEFAULT_N` is a code constant (8), the
+  n-gram size the overlap index is built with. It is written always,
+  as C2 and C3 show and as `scan_command` did. For the owner: keep it
+  so, or treat it as a literal default and leave it out at 8.
+- **`Option(recorded=False)`** declares agenda's `--accept`, so F4
+  still matches the parser while C1.6 keeps it out of `command`.
+- **An argument a builder does not take is unset** in
+  `Invocation.command()`, so `build_agenda` (no `baseline`) and
+  `build_agenda_recheck` share one invocation; a filed report under
+  `--baseline` gets `INVOCATION.command({"draft", "formats"})`.
+- **`review.envelope(draft, aid, command)` keeps its signature.** B1's
+  Envelope-taking form is not needed for a canonical value, and would
+  have changed about sixty test calls; so C4's last bullet (three
+  payload-function tests taking an `Envelope`) is not done and those
+  tests are untouched. The agenda and digest `recheck_payload`
+  functions take `command=` instead of building it.
+- **Paths are written as given, through `Path`**: native separators,
+  so on Windows a relative path has backslashes and `shlex.join`
+  quotes it, as the aids' `command` and `draft` already did. `--baseline`
+  and digest's `--formats` are now normalised (`./b.json` reads
+  `b.json`, `md, pdf,` reads `md,pdf`), where they were recorded as
+  typed.
+- **Provenance's Markdown header** built its own bare command; it now
+  shows the envelope's, so its `.md` and `.json` agree like the other
+  aids' (a test checks it).
+- **C2's rows**: coverage and verbatim scan use the real invocations;
+  the other five rows (ledger, retrieve search, gate, prune, render)
+  use declarations in the test, since those builders are registered
+  only in P5 to P8.
+- **F4** checks the positionals and flags and their order, an option's
+  kind (append, words, store-true) and literal default, and every
+  builder parameter outside `envelope`, `notes`, `on_event`, `as_json`
+  and `configure_logging`. It does not check `str`, `int`, `float` and
+  `path` against argparse's `type`.
+- **Not changed**: the five WRITE-A-* guides show a `Command:` line
+  without `--json` (the owner's rule keeps them unedited); the sample
+  project's committed reports wait for Q3's regeneration PR;
+  `REVIEWER-COPY.md` quotes no `command`.
+
+Tests edited (each listed in the PR with before and after): the
+assertions on a value the rule changes (support's write-alone,
+agenda's filed command, digest's two filed commands and its
+`--formats md` ending, coverage's, synthesis' and uncited's
+`--json --write` endings, quotation's flag surface, `TestScanCommand`'s
+floor), two tests renamed with them (`test_write_alone_still_records_json_and_writes`,
+`test_the_command_always_records_json`), the tests of the deleted
+helpers moved onto the invocations, and calls that passed
+`record_json`, `record_formats` or no `command` to `render_markdown`
+and `recheck_payload`. No exit-code assertion changed.
+
+Proof, on 935025477 and 516ab6f30 (the head before its Windows test
+commit; the suite and `check_local.sh` again on the final head):
+12,160 test IDs before and 12,249 after; two removed, both renamed
+above, and 91 new (73 of them F4's, parametrised by the 24 verbs).
+12,151 passed and 9 skipped before, 12,240 and 9 after, 100% line and
+branch on both; for `-m "not slow"` with `coveragerc-windows.toml`,
+11,746 and 11,835, 100% on both. #1280 J's sample-project script (123
+commands) by both forms from a checkout and a wheel: two base runs
+identical; at head 103 stdouts identical and 20 documents changed in
+`command` alone (two of them merged streams, by that one line), stderr
+and exit codes identical. Of the 153 files each root's run writes, 21
+`.json` change by `command` alone and 32 reports by their `Command`
+line alone (20 `.md`, 6 `.tex`, 6 PDFs by text); the rest are
+identical but for the noise two base runs show (overlap and retrieval
+indexes, latexdiff). The set of files a command changes moves by 35:
+a rerun in the other mode now writes the same bytes, and a few reruns
+with other `--formats` now record them. C7 is `p3/c7p3.py`: both
+parse, the same keys in the same order at every depth, only the
+top-level `command` differs, and head with the base's `command` put
+back re-serialises to the base bytes. A report filed with the old
+command still serves as an agenda or digest baseline (two tests).
+S12's CLI harness (1,558 invocations): from a checkout, 1,502 stdouts
+identical and 56 documents changed in `command` alone; every stderr
+and exit code identical; of its 106 filed files, 24 `.json` change in
+`command` and 24 `.md` in their `Command` line alone, the rest
+identical. From an installed wheel (no drafts there), all 1,558 and
+its 46 files identical. The parser dump (149 paths) and the `--help`
+import sets are identical. Not run: C5, the suite trace.
+
+Lessons for P4:
+
+- Declare each new builder's `INVOCATION` beside it and pass it to
+  `results.command`; F4 fails until it matches the parser, and its
+  builder takes nothing outside it but `envelope`, `notes`,
+  `on_event`, `as_json` and `configure_logging`.
+- A refusal raised inside a decorated builder can take its `command`
+  from the same bound arguments the decorator already has.
+- The harnesses are in the scratchpad's `p3/`: P2's, with `c7p3.py`
+  and `cmp_p3.py` (`out`, `files`, writing the distinct old and new
+  `command` pairs), and the base and head as git worktrees, since a
+  `git archive` export fails the suite's git checks.
