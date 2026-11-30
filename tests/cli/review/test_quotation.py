@@ -10,7 +10,7 @@ from chitragupta.core import review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import quotation
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import with_appended
+from tests.conftest import filed_then
 from tests.core.review.test_review_quotation import (
     KEY,
     SPAN,
@@ -95,7 +95,7 @@ class TestTheText:
         captured = capsys.readouterr()
         filed = review.report_path(draft, "quotation", "json")
         written = {"md": str(review.report_path(draft, "quotation")), "json": str(filed)}
-        assert captured.out == with_appended(filed.read_text(encoding="utf-8"), written=written)
+        assert captured.out == filed_then(filed.read_text(encoding="utf-8"), written=written)
         assert "quotation.md" in captured.err
 
 

@@ -26,7 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.review import _claims, _uncited_render, _units
 
 ORDINARY = "ordinary"
@@ -39,7 +40,7 @@ class UncitedFinding(TypedDict):
     block_cites: bool
 
 
-class UncitedReport(review.Envelope):
+class UncitedReport(review.AidEnvelope):
     genre: str | None
     genre_source: str
     standing: str
@@ -49,7 +50,7 @@ class UncitedReport(review.Envelope):
     findings: list[UncitedFinding]
 
 
-class UncitedPayload(UncitedReport):
+class UncitedPayload(UncitedReport, results.Noted):
     written: dict[str, str]
 
 
@@ -137,6 +138,10 @@ def uncited_payload(report: Report, command: str) -> UncitedReport:
 
 
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command(
+    "review uncited",
+    lambda a: _command(Path(a["draft"]), a["genre"], a["record_json"], a["write"]),
+)
 def build_uncited(
     draft: Path,
     *,
@@ -144,12 +149,14 @@ def build_uncited(
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> UncitedPayload:
     draft_path = review.reviewable(draft)
     report = build_report(draft_path, *resolve(draft_path, genre))
     found = findings(report)
-    command = _command(draft_path, genre, record_json, write)
-    payload = uncited_payload(report, command)
+    command = envelope["command"]
+    payload = review.placed(envelope, uncited_payload(report, command))
     written = review.show_then_file(
         draft_path,
         "uncited",
@@ -157,5 +164,6 @@ def build_uncited(
         lambda: _uncited_render.render_markdown(report, command, found),
         formats,
         filing=write,
+        notes=notes,
     )
     return UncitedPayload(**payload, written=written)

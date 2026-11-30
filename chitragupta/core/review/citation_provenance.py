@@ -22,7 +22,8 @@ from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
 
@@ -44,12 +45,12 @@ class ProvenanceFinding(TypedDict):
     note: str | None
 
 
-class ProvenanceReport(review.Envelope):
+class ProvenanceReport(review.AidEnvelope):
     unreadable: dict[str, str]
     findings: list[ProvenanceFinding]
 
 
-class ProvenancePayload(ProvenanceReport):
+class ProvenancePayload(ProvenanceReport, results.Noted):
     written: dict[str, str]
 
 
@@ -169,15 +170,21 @@ def write_report(
 
 # The `.md` and `.json` are filed whatever the output mode; `record_json`
 # is recorded in `command` until #1275 makes it canonical.
+@results.command("review provenance", lambda a: _command(Path(a["draft"]), a["record_json"]))
 def build_provenance(
-    draft: Path, *, formats: Sequence[str] = review.FORMATS, record_json: bool = False
+    draft: Path,
+    *,
+    formats: Sequence[str] = review.FORMATS,
+    record_json: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> ProvenancePayload:
     draft_path = review.reviewable(draft)
     report = build_report(draft_path)
     written = write_report(draft_path, list(formats), report)
-    payload = _citation_provenance_render.provenance_payload(
-        report, _command(draft_path, record_json)
+    payload = review.placed(
+        envelope, _citation_provenance_render.provenance_payload(report, envelope["command"])
     )
-    written["json"] = review.write_json(draft_path, "provenance", payload)
+    written["json"] = review.write_json(draft_path, "provenance", results.noted(payload, notes))
     review.show(payload)
     return ProvenancePayload(**payload, written={fmt: str(path) for fmt, path in written.items()})

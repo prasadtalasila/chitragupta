@@ -24,7 +24,8 @@ from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft import unit
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _book_paths, _citekey_union_includes, _citekey_union_render
 from chitragupta.core.review._citekey_union_result import UnionResult, UnitInput
@@ -50,7 +51,7 @@ class UnionFinding(TypedDict):
     units: list[str]
 
 
-class UnionReport(review.Envelope):
+class UnionReport(review.AidEnvelope):
     units_checked: list[UnionUnitChecked]
     units_unchecked: list[UnionUnitUnchecked]
     units_omitted: list[str]
@@ -61,7 +62,7 @@ class UnionReport(review.Envelope):
     findings: list[UnionFinding]
 
 
-class UnionPayload(UnionReport):
+class UnionPayload(UnionReport, results.Noted):
     written: dict[str, str]
 
 
@@ -146,20 +147,23 @@ def _command(assembled: Path, as_json: bool, write: bool) -> str:
 # `spec.SpecError` and `unit.UnitError` (a path in no book, an unparsable
 # outline) and the unit refusal leave as raised, before the report shows.
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command("review union", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"]))
 def build_union(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> UnionPayload:
     assembled = review.reviewable(draft, ASSEMBLED)
     refusal = refuse_a_unit(assembled)
     if refusal:
         raise UsageRefused(refusal, exit_code=1)
     result = compute(assembled)
-    command = _command(assembled, record_json, write)
-    payload = _citekey_union_render.union_payload(result, command)
+    command = envelope["command"]
+    payload = review.placed(envelope, _citekey_union_render.union_payload(result, command))
     written = review.show_then_file(
         assembled,
         "union",
@@ -167,5 +171,6 @@ def build_union(
         lambda: _citekey_union_render.render_markdown(result, command),
         formats,
         filing=write,
+        notes=notes,
     )
     return UnionPayload(**payload, written=written)

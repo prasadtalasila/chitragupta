@@ -7,7 +7,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import figure_layout
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import figure_shown, with_appended
+from tests.conftest import figure_shown, filed_then
 from tests.core.review.test_figure_layout import _draft_with_figure
 
 
@@ -265,7 +265,7 @@ class TestTheJson:
         captured = capsys.readouterr()
         filed = review.report_path(draft, "figure", "json")
         written = {"md": str(review.report_path(draft, "figure")), "json": str(filed)}
-        assert captured.out == with_appended(filed.read_text("utf-8"), written=written)
+        assert captured.out == filed_then(filed.read_text("utf-8"), written=written)
         assert not set(figure_layout.NOT_YET_PRINTED) & set(json.loads(captured.out))
         assert "figure.md" in captured.err
 

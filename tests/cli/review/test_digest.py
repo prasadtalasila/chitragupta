@@ -12,7 +12,7 @@ from chitragupta.core.review import _digest_match as match
 from chitragupta.core.review import _digest_recheck as recheck
 from chitragupta.core.review import verbatim_digest
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import with_appended
+from tests.conftest import filed_then
 from tests.core.review.test_review_digest import DIGEST, KEY, SOURCE, a_digest, a_payload
 from tests.core.review.test_review_quotation import a_source
 
@@ -77,7 +77,7 @@ class TestRun:
         assert review_main.main(["digest", str(draft), "--json", "--formats", "md"]) == 0
         filed = review.report_path(draft, "digest", "json")
         written = {"md": str(review.report_path(draft, "digest")), "json": str(filed)}
-        assert capsys.readouterr().out == with_appended(
+        assert capsys.readouterr().out == filed_then(
             filed.read_text(encoding="utf-8"), written=written
         )
 
@@ -132,7 +132,7 @@ class TestRun:
         data = json.loads(captured.out)
         assert data["baseline"] == str(js) and data["fell"] is False
         assert data["command"].endswith("--json")
-        assert list(data)[-1] == "written"
+        assert list(data)[-2:] == ["written", "notes"]
         assert data["written"] == {
             "md": str(review.report_path(draft, "digest")),
             "json": str(review.report_path(draft, "digest", "json")),

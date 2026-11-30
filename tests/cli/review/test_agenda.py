@@ -15,7 +15,7 @@ from chitragupta.core.review import _aids, agenda
 from chitragupta.core.review.agenda import _accept, _recheck, _refresh, _render, _sources
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.conftest import agenda_item_dict as _item_dict
-from tests.conftest import content_draft, with_appended
+from tests.conftest import content_draft, filed_then
 
 
 @pytest.fixture
@@ -74,7 +74,7 @@ class TestBuildAgendaAndCli:
         written = json.loads(out)["written"]
         assert written["md"] == str(review.report_path(draft, "agenda"))
         assert written["json"] == str(filed)
-        assert out == with_appended(
+        assert out == filed_then(
             filed.read_text(encoding="utf-8"), written=written, accepted_now=[]
         )
 
@@ -197,7 +197,7 @@ class TestBaselineCli:
         assert payload["objective_delta"] == -1
         assert payload["baseline"] == str(baseline)
         assert "--baseline" in payload["command"]
-        assert list(payload)[-1] == "written"
+        assert list(payload)[-2:] == ["written", "notes"]
         assert payload["written"]["json"] == str(review.report_path(draft, "agenda", "json"))
         assert "accepted_now" not in payload
         assert "json" in out.err  # the written-files summary is still on stderr

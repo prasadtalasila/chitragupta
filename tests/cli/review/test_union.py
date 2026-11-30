@@ -6,7 +6,7 @@ from chitragupta.core import review
 from chitragupta.core.draft import unit
 from chitragupta.core.review import citekey_union
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import with_appended
+from tests.conftest import filed_then
 from tests.core.review.test_review_citekey_union import (  # noqa: F401
     BOOK_SPEC,
     assemble,
@@ -112,7 +112,7 @@ class TestTheText:
         filed = review.report_path(assembled, "union", "json")
         assert filed == isolated_config.REVIEW_DIR / "twins" / "book.union.json"
         written = {"md": str(review.report_path(assembled, "union")), "json": str(filed)}
-        assert captured.out == with_appended(filed.read_text(encoding="utf-8"), written=written)
+        assert captured.out == filed_then(filed.read_text(encoding="utf-8"), written=written)
         assert json.loads(captured.out)["aid"] == "union"
         assert "book.union.md" in captured.err
 

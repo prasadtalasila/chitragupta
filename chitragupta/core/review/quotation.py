@@ -29,7 +29,8 @@ from typing import TypedDict
 from chitragupta.core.draft import citation_gate, passages
 from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.review import _quotation_render
 from chitragupta.core.review._quotation_match import Checked, check_one
@@ -61,7 +62,7 @@ class QuotationFinding(TypedDict):
     of: int
 
 
-class QuotationReport(review.Envelope):
+class QuotationReport(review.AidEnvelope):
     universe: str
     quotes_total: int
     found: int
@@ -71,7 +72,7 @@ class QuotationReport(review.Envelope):
     findings: list[QuotationFinding]
 
 
-class QuotationPayload(QuotationReport):
+class QuotationPayload(QuotationReport, results.Noted):
     written: dict[str, str]
 
 
@@ -143,17 +144,24 @@ def _command(draft: Path, as_json: bool, write: bool) -> str:
 
 
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command(
+    "review quotation", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"])
+)
 def build_quotation(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> QuotationPayload:
     draft_path = review.reviewable(draft)
     report = build_report(draft_path)
-    command = _command(draft_path, record_json, write)
-    payload = _quotation_render.quotation_payload(report, command, findings(report))
+    payload = review.placed(
+        envelope,
+        _quotation_render.quotation_payload(report, envelope["command"], findings(report)),
+    )
     written = review.show_then_file(
         draft_path,
         "quotation",
@@ -161,5 +169,6 @@ def build_quotation(
         lambda: _quotation_render.render_markdown(payload),
         formats,
         filing=write,
+        notes=notes,
     )
     return QuotationPayload(**payload, written=written)

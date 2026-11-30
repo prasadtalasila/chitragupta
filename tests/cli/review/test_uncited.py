@@ -6,7 +6,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import uncited_prose
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import with_appended
+from tests.conftest import filed_then
 from tests.core.review.test_review_units import a_draft, draft_at
 
 
@@ -100,7 +100,7 @@ class TestTheCommandLine:
         uncited.main([str(draft), "--json", "--write", "--formats", "md"])
         filed = review.report_path(draft, "uncited", "json")
         written = {"md": str(review.report_path(draft, "uncited")), "json": str(filed)}
-        assert capsys.readouterr().out == with_appended(
+        assert capsys.readouterr().out == filed_then(
             filed.read_text(encoding="utf-8"), written=written
         )
 

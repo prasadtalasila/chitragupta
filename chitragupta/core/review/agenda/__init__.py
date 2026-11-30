@@ -25,7 +25,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core import events, review
+from chitragupta.core import events, results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.refusals import UsageRefused
@@ -105,7 +106,7 @@ def _command(draft_path: Path, as_json: bool) -> str:
     return shlex.join(parts)
 
 
-class AgendaReport(review.Envelope):
+class AgendaReport(review.AidEnvelope):
     sources: dict
     pass_bound: int
     objective_class_count: int
@@ -114,12 +115,12 @@ class AgendaReport(review.Envelope):
     accepted: list[dict]
 
 
-class AgendaPayload(AgendaReport):
+class AgendaPayload(AgendaReport, results.Noted):
     written: dict[str, str]
     accepted_now: list[str]
 
 
-class AgendaRecheckReport(review.Envelope):
+class AgendaRecheckReport(review.AidEnvelope):
     baseline: str
     objective_before: int
     objective_after: int
@@ -133,7 +134,7 @@ class AgendaRecheckReport(review.Envelope):
     refresh_errors: dict[str, str]
 
 
-class AgendaRecheckPayload(AgendaRecheckReport):
+class AgendaRecheckPayload(AgendaRecheckReport, results.Noted):
     written: dict[str, str]
 
 
@@ -147,30 +148,38 @@ def _accept_ids(draft: Path, ids: Sequence[str]) -> list[str]:
 
 
 def _file(
-    draft: Path, formats: Sequence[str], record_json: bool, refreshed=None, errors=None
+    draft: Path,
+    formats: Sequence[str],
+    env: Envelope,
+    notes: list[str],
+    refreshed=None,
+    errors=None,
 ) -> tuple[AgendaReport, dict[str, str]]:
     """The agenda, filed as `.md` (plus renders) and `.json` in both modes:
     it is what the next run reads as a baseline, so it records the bare
     command even under `--baseline`."""
     agenda = collect_agenda(draft, refreshed, errors)
-    command = _command(draft, record_json)
-    report = _render.agenda_payload(agenda, command)
+    command = env["command"]
+    report = review.placed(env, _render.agenda_payload(agenda, command))
     body = _render.render_markdown(agenda, command)
-    return report, review.file_report(draft, "agenda", report, body, formats)
+    return report, review.file_report(draft, "agenda", report, body, formats, notes)
 
 
 # Filed whatever the output mode (R9 needs a baseline artefact); no write
 # lock, and no aid is run.
+@results.command("review agenda", lambda a: _command(Path(a["draft"]), a["record_json"]))
 def build_agenda(
     draft: Path,
     *,
     accept: Sequence[str] = (),
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> AgendaPayload:
     draft_path = review.reviewable(draft)
     accepted_now = _accept_ids(draft_path, accept)
-    report, written = _file(draft_path, formats, record_json)
+    report, written = _file(draft_path, formats, envelope, notes)
     review.show(report)
     return AgendaPayload(**report, written=written, accepted_now=accepted_now)
 
@@ -179,6 +188,9 @@ def build_agenda(
 # usage error not worth ~21 s of aid runs and is usually the very file this
 # run overwrites; then the ledger (#893), before any acceptance, refresh or
 # filing.
+@results.command(
+    "review agenda", lambda a: _recheck.recheck_command(Path(a["draft"]), a["baseline"])
+)
 def build_agenda_recheck(
     draft: Path,
     baseline: str | Path,
@@ -186,6 +198,8 @@ def build_agenda_recheck(
     accept: Sequence[str] = (),
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> AgendaRecheckPayload:
     draft_path = review.reviewable(draft)
     try:
@@ -195,7 +209,8 @@ def build_agenda_recheck(
     ledger.read_connection().close()
     _accept_ids(draft_path, accept)
     refreshed, errors = _refresh.refresh_aids(draft_path)
-    report, written = _file(draft_path, formats, record_json, refreshed, errors)
-    recheck = _recheck.recheck(draft_path, baseline, report, basis)
+    filed: Envelope = {**envelope, "command": _command(draft_path, record_json)}
+    report, written = _file(draft_path, formats, filed, notes, refreshed, errors)
+    recheck = review.placed(envelope, _recheck.recheck(draft_path, baseline, report, basis))
     review.show(recheck)
     return AgendaRecheckPayload(**recheck, written=written)

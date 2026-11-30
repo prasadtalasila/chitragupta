@@ -707,7 +707,7 @@ class TestBuildProvenance:
         assert json.loads(filed.read_text(encoding="utf-8")) == {
             key: value for key, value in payload.items() if key != "written"
         }
-        assert list(payload)[-1] == "written"
+        assert list(payload)[-2:] == ["written", "notes"]
         assert payload["written"] == {
             "md": str(review.report_path(path, "provenance")),
             "json": str(filed),

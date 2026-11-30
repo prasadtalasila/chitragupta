@@ -555,7 +555,9 @@ class TestBuildQuotation:
         payload = quotation.build_quotation(draft)
         [event] = emitted
         assert event["kind"] == review.REPORT_READY
-        assert event["report"] == {k: v for k, v in payload.items() if k != "written"}
+        assert event["report"] == {
+            k: v for k, v in payload.items() if k not in ("written", "notes")
+        }
 
     def test_the_command_records_json_and_write(self, isolated_config):
         draft = a_draft()

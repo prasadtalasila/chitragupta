@@ -31,7 +31,8 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.refusals import ToolMissing
 from chitragupta.core.review import entailment
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
 from chitragupta.core.review import citation_provenance
@@ -46,13 +47,13 @@ class SupportFinding(TypedDict):
     note: str | None
 
 
-class SupportReport(review.Envelope):
+class SupportReport(review.AidEnvelope):
     scored: int
     unscoreable: dict[str, str]
     findings: list[SupportFinding]
 
 
-class SupportPayload(SupportReport):
+class SupportPayload(SupportReport, results.Noted):
     written: dict[str, str]
 
 
@@ -183,18 +184,23 @@ def _scored(draft_path: Path) -> Report:
 
 
 # `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
+@results.command(
+    "review support", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"])
+)
 def build_support(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
     record_json: bool = False,
     write: bool = False,
+    envelope: Envelope,
+    notes: list[str],
 ) -> SupportPayload:
     draft_path = review.reviewable(draft)
     report = _scored(draft_path)
     found = _render.findings(report)
-    command = _command(draft_path, record_json, write)
-    payload = _render.support_payload(report, command)
+    command = envelope["command"]
+    payload = review.placed(envelope, _render.support_payload(report, command))
     written = review.show_then_file(
         draft_path,
         "support",
@@ -202,5 +208,6 @@ def build_support(
         lambda: _render.render_markdown(report, command, found),
         formats,
         filing=write,
+        notes=notes,
     )
     return SupportPayload(**payload, written=written)

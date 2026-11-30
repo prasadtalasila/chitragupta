@@ -26,7 +26,8 @@ from pathlib import Path
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
-from chitragupta.core import review
+from chitragupta.core import results, review
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import (
     _digest_match,
@@ -40,7 +41,7 @@ AID = "digest"
 DEFAULT_FORMATS = "md,tex,pdf"
 
 
-class DigestReport(review.Envelope):
+class DigestReport(review.AidEnvelope):
     unsupported_fraction: float
     copied_fraction: float
     own_fraction: float
@@ -56,11 +57,11 @@ class DigestReport(review.Envelope):
     unverifiable: list[dict]
 
 
-class DigestPayload(DigestReport):
+class DigestPayload(DigestReport, results.Noted):
     written: dict[str, str]
 
 
-class DigestRecheckReport(review.Envelope):
+class DigestRecheckReport(review.AidEnvelope):
     baseline: str
     resolved: list[dict]
     persisting: list[dict]
@@ -74,7 +75,7 @@ class DigestRecheckReport(review.Envelope):
     fell: bool
 
 
-class DigestRecheckPayload(DigestRecheckReport):
+class DigestRecheckPayload(DigestRecheckReport, results.Noted):
     written: dict[str, str]
 
 
@@ -107,44 +108,59 @@ def _command(draft: Path, record_formats: str) -> str:
     return shlex.join(parts)
 
 
-def _file(draft: Path, formats: Sequence[str], record_formats: str) -> tuple[dict, dict[str, str]]:
+def _file(
+    draft: Path, formats: Sequence[str], env: Envelope, notes: list[str]
+) -> tuple[dict, dict[str, str]]:
     checked, rows = build_report(draft)
-    command = _command(draft, record_formats)
+    command = env["command"]
     body = _digest_render.render_markdown(draft, command, checked, rows)
-    payload = _digest_render.payload(draft, command, checked, rows)
-    return payload, review.file_report(draft, AID, payload, body, formats)
+    payload = review.placed(env, _digest_render.payload(draft, command, checked, rows))
+    return payload, review.file_report(draft, AID, payload, body, formats, notes)
 
 
 # Filed whatever the output mode: its `.json` is the next pass's baseline.
 # `record_formats` is `--formats` as typed, recorded in `command`.
+@results.command("review digest", lambda a: _command(Path(a["draft"]), a["record_formats"]))
 def build_digest(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
     record_formats: str = DEFAULT_FORMATS,
+    envelope: Envelope,
+    notes: list[str],
 ) -> DigestPayload:
     draft_path = review.reviewable(draft)
-    payload, written = _file(draft_path, formats, record_formats)
+    payload, written = _file(draft_path, formats, envelope, notes)
     review.show(payload)
     return DigestPayload(**payload, written=written)
 
 
 # The draft is checked first (exit 1), then the baseline (exit 2) before
-# anything is computed, the order `agenda` keeps.
+# anything is computed, the order `agenda` keeps. The filed report records
+# the bare command, which regenerates it.
+@results.command(
+    "review digest",
+    lambda a: _digest_recheck.recheck_command(Path(a["draft"]), a["baseline"]),
+)
 def build_digest_recheck(
     draft: Path,
     baseline: str | Path,
     *,
     formats: Sequence[str] = review.FORMATS,
     record_formats: str = DEFAULT_FORMATS,
+    envelope: Envelope,
+    notes: list[str],
 ) -> DigestRecheckPayload:
     draft_path = review.reviewable(draft)
     try:
         loaded = _digest_recheck.load_baseline(baseline)
     except ValueError as exc:
         raise UsageRefused(str(exc)) from exc
-    payload, written = _file(draft_path, formats, record_formats)
+    filed: Envelope = {**envelope, "command": _command(draft_path, record_formats)}
+    payload, written = _file(draft_path, formats, filed, notes)
     comparison = _digest_recheck.compare(payload, loaded)
-    recheck = _digest_recheck.recheck_payload(draft_path, baseline, comparison)
+    recheck = review.placed(
+        envelope, _digest_recheck.recheck_payload(draft_path, baseline, comparison)
+    )
     review.show(recheck)
     return DigestRecheckPayload(**recheck, written=written)

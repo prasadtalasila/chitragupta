@@ -5,7 +5,7 @@ from chitragupta.core import config
 from chitragupta.core.review import citation_provenance as cp
 from tests.cli._purity import assert_renders_from_its_payload
 from chitragupta.core import review
-from tests.conftest import add_item, with_appended
+from tests.conftest import add_item, filed_then
 
 
 class TestWriteReportAndCli:
@@ -114,7 +114,7 @@ class TestJsonPayload:
         filed = review.report_path(path, "provenance", "json")
         written = {"md": str(review.report_path(path, "provenance")), "json": str(filed)}
 
-        assert capsys.readouterr().out == with_appended(
+        assert capsys.readouterr().out == filed_then(
             filed.read_text(encoding="utf-8"), written=written
         )
 

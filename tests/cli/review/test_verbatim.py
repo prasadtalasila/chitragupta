@@ -11,7 +11,7 @@ from chitragupta.core import overlap_index
 from chitragupta.core import review
 from chitragupta.core.review import verbatim_check as vc
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import add_parsed_item, content_draft, with_appended
+from tests.conftest import add_parsed_item, content_draft, filed_then
 from tests.core.review.test_verbatim_check import _content_draft, _rendered_finding
 
 
@@ -883,7 +883,7 @@ class TestScanJsonSibling:
         printed = capsys.readouterr().out
         filed = review.report_path(draft, "verbatim", "json")
         written = {"md": str(review.report_path(draft, "verbatim")), "json": str(filed)}
-        assert printed == with_appended(filed.read_text(encoding="utf-8"), written=written)
+        assert printed == filed_then(filed.read_text(encoding="utf-8"), written=written)
 
     def test_two_runs_over_unchanged_input_are_byte_identical(
         self, ledger_con, isolated_config, tmp_path, capsys
@@ -1142,7 +1142,7 @@ class TestTheTextPath:
         captured = capsys.readouterr()
         filed = review.report_path(draft, "verbatim", "json")
         written = {"md": str(review.report_path(draft, "verbatim")), "json": str(filed)}
-        assert captured.out == with_appended(filed.read_text(encoding="utf-8"), written=written)
+        assert captured.out == filed_then(filed.read_text(encoding="utf-8"), written=written)
         assert "allowlist" not in json.loads(captured.out)
 
 

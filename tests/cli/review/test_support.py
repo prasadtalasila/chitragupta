@@ -11,7 +11,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.review import _claim_support_render as render
 from chitragupta.core.review import claim_support, entailment
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import add_item, plant_sidecar, with_appended
+from tests.conftest import add_item, plant_sidecar, filed_then
 from tests.core.review.test_review_claim_support import FakeEntailer, _draft
 
 
@@ -72,7 +72,7 @@ class TestCli:
         written = payload["written"]
         assert written["md"] == str(review.report_path(draft, "support"))
         assert written["json"] == str(filed)
-        assert out == with_appended(filed.read_text(encoding="utf-8"), written=written)
+        assert out == filed_then(filed.read_text(encoding="utf-8"), written=written)
 
     def test_run_json_only_prints_but_does_not_write(self, isolated_config, capsys, monkeypatch):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))

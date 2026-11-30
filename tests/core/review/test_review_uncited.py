@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, envelope
 from chitragupta.core.draft import dossier
 from chitragupta.core import review
 from chitragupta.core import events
@@ -372,8 +372,9 @@ class TestBuildUncited:
         payload = uncited_prose.build_uncited(draft, genre="survey")
         command = uncited_prose._command(draft, "survey", False, False)
         expected = uncited_prose.uncited_payload(report_for(draft, "survey"), command)
-        assert payload == {**expected, "written": {}}
-        assert list(payload)[-1] == "written"
+        placed = review.placed(envelope.envelope("review uncited", command), expected)
+        assert payload == {**placed, "written": {}, "notes": []}
+        assert list(payload)[-2:] == ["written", "notes"]
         assert not review.report_path(draft, "uncited").exists()
 
     def test_write_files_the_report_and_its_json(self, isolated_config):

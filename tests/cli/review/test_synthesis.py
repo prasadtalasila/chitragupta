@@ -7,7 +7,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _synthesis_render, synthesis
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import with_appended
+from tests.conftest import filed_then
 from tests.core.review.test_review_units import a_draft
 
 
@@ -77,7 +77,7 @@ class TestTheCommandLine:
         review_main.main(["synthesis", str(draft), "--write", "--json", "--formats", "md"])
         filed = review.report_path(draft, "synthesis", "json")
         written = {"md": str(review.report_path(draft, "synthesis")), "json": str(filed)}
-        assert capsys.readouterr().out == with_appended(
+        assert capsys.readouterr().out == filed_then(
             filed.read_text(encoding="utf-8"), written=written
         )
 
@@ -85,7 +85,7 @@ class TestTheCommandLine:
         draft = a_draft("One [@A].\n")
         review_main.main(["synthesis", str(draft), "--json"])
         payload = json.loads(capsys.readouterr().out)
-        assert list(payload)[-1] == "written"
+        assert list(payload)[-2:] == ["written", "notes"]
         assert payload["written"] == {}
 
     def test_it_has_a_standalone_parser_too(self, isolated_config):

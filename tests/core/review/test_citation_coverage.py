@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta.core import config, events, review
+from chitragupta.core import config, envelope, events, review
 from chitragupta.core.refusals import NotFound, OutsideProject
 from chitragupta.core.review import citation_coverage
 
@@ -102,8 +102,9 @@ class TestBuildCoverage:
         result = citation_coverage.compute_coverage(draft, ["digital twin"])
         command = citation_coverage._command(draft, ["digital twin"], 5, False, False)
         report = citation_coverage.coverage_payload(draft, ["digital twin"], 5, result, command)
-        assert payload == {**report, "written": {}}
-        assert list(payload)[-1] == "written"
+        placed = review.placed(envelope.envelope("review coverage", command), report)
+        assert payload == {**placed, "written": {}, "notes": []}
+        assert list(payload)[-2:] == ["written", "notes"]
         assert not config.REVIEW_DIR.exists()
 
     def test_write_files_the_report_and_its_json(self, isolated_config, ledger_con):
@@ -129,7 +130,7 @@ class TestBuildCoverage:
             payload = citation_coverage.build_coverage(
                 draft, ["digital twin"], formats=["md"], write=True
             )
-        report = {key: value for key, value in payload.items() if key != "written"}
+        report = {key: value for key, value in payload.items() if key not in ("written", "notes")}
         assert seen == [({"kind": review.REPORT_READY, "report": report}, False)]
 
     def test_the_command_records_json_and_write(self, isolated_config, ledger_con, emitted):

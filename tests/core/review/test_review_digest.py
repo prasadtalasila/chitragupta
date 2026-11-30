@@ -419,8 +419,9 @@ class TestBuildDigest:
         payload = verbatim_digest.build_digest(draft, formats=["md"], record_formats="md")
         js = config.REVIEW_DIR / "dt" / "notes.digest.json"
         [event] = emitted
-        assert event["report"] == json.loads(js.read_text(encoding="utf-8"))
-        assert {k: v for k, v in payload.items() if k != "written"} == event["report"]
+        filed = json.loads(js.read_text(encoding="utf-8"))
+        assert event["report"] == {k: v for k, v in filed.items() if k != "notes"}
+        assert {k: v for k, v in payload.items() if k != "written"} == filed
         assert payload["written"] == {
             "md": str(config.REVIEW_DIR / "dt" / "notes.digest.md"),
             "json": str(js),
@@ -442,5 +443,7 @@ class TestBuildDigest:
         payload = verbatim_digest.build_digest_recheck(draft, baseline, formats=["md"])
         [event] = emitted
         assert event["report"]["baseline"] == baseline
-        assert {k: v for k, v in payload.items() if k != "written"} == event["report"]
+        assert {k: v for k, v in payload.items() if k not in ("written", "notes")} == event[
+            "report"
+        ]
         assert set(payload["written"]) == {"md", "json"}
