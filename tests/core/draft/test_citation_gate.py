@@ -561,9 +561,7 @@ class TestBuildGate:
         with pytest.raises(refusals.NotFound) as raised:
             citation_gate.build_gate([str(first), str(good), str(second)])
 
-        assert str(raised.value) == (
-            f"gate: no such file: {first}\ngate: no such file: {second}"
-        )
+        assert str(raised.value) == f"gate: no such file: {first}\ngate: no such file: {second}"
         assert emitted == []
 
     def test_a_missing_file_outside_content_is_refused_as_missing(

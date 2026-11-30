@@ -373,9 +373,7 @@ class TestMain:
 
         captured = capsys.readouterr()
         assert captured.out == ""
-        assert captured.err == (
-            f"gate: no such file: {missing}\ngate: no such file: {nowhere}\n"
-        )
+        assert captured.err == f"gate: no such file: {missing}\ngate: no such file: {nowhere}\n"
 
     def test_a_missing_file_wins_over_an_unreadable_ledger(self, isolated_config, capsys):
         ledger.connect().close()
