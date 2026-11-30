@@ -88,6 +88,10 @@ def renamed_in(texts, renames, citekeys: set[str], sections: dict[str, list[str]
 def _texts(draft: Path) -> dict[Path, str]:
     if not draft.is_file():
         raise DossierError(f"no draft at {draft}")
+    # Checked before the ledger is read or anything is written:
+    # revisions.md is the only record of a swap.
+    if not dossier_dir(draft).is_dir():
+        raise DossierError(f"no dossier for {draft}; run `dossier init` first; nothing was changed")
     paths = [draft, *(dossier_dir(draft) / name for name in SWAPPED_FILES)]
     texts = {}
     for path in (p for p in paths if p.is_file()):
