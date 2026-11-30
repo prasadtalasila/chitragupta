@@ -63,6 +63,11 @@ Made by the owner (issue text, `c1275.md`, the task brief):
    MAJOR; adding an optional field is not.
 9. This issue is a MINOR version, released at the end with a tag, a
    GitHub Release and a PyPI upload.
+10. Every one-document `--json` result and refusal document ends with
+    `notes`: the lines text mode writes to stderr through the event
+    sink, as a list of strings, `[]` when there are none (owner,
+    2026-11-30; B6). Log records are not in it yet, and can be added
+    later without a MAJOR (B6).
 
 ## How this was measured
 
@@ -337,9 +342,9 @@ verb.
 
 | Kind | Order | Documents |
 | --- | --- | --- |
-| Review aid report | `notice`, `aid`, **`verb`**, `draft`, `command`, `version`, findings as today | 14 shapes: the 12 `review` commands, plus `agenda --baseline` and `digest --baseline` |
-| Any other object | **`verb`, `command`, `version`**, then the payload's keys in today's order | `discover`, `dossier status`, `apply-renames`, `style`, `figures`, `diff`, `figure check`, and every command that gains `--json` |
-| Printed with `sort_keys=True` | alphabetical, so `command` and `version` and `verb` land where they sort | `spec align`, `unit contract`, `unit status`, `tldr show` |
+| Review aid report | `notice`, `aid`, **`verb`**, `draft`, `command`, `version`, findings as today, then **`notes`** | 14 shapes: the 12 `review` commands, plus `agenda --baseline` and `digest --baseline` |
+| Any other object | **`verb`, `command`, `version`**, then the payload's keys in today's order, then **`notes`** | `discover`, `dossier status`, `apply-renames`, `style`, `figures`, `diff`, `figure check`, and every command that gains `--json` |
+| Printed with `sort_keys=True` | alphabetical, so `command`, `notes`, `version` and `verb` land where they sort | `spec align`, `unit contract`, `unit status`, `tldr show` |
 | Top-level array | unchanged, no envelope (B4) | `dossier versions` |
 | JSON Lines | `kind` first on every line; the terminal object `kind`, then the envelope, then the payload | `corpus sync`, `enrich` |
 
@@ -494,6 +499,77 @@ P1's description and the release notes. Old baselines that say
 `unknown` still pass the series check (`_series` treats it as no
 series). `__main__._version()` is left alone: it must stay importable
 without `core/`, and `--version` is not a payload (Q12).
+
+### B6. `notes`: what text mode writes to stderr
+
+Owner, 2026-11-30: a `--json` reader must not have to read stderr to
+learn that its query was rewritten or the ledger was missing. Two runs
+on the sample project, today:
+
+- `draft gate` with no ledger writes `WARNING: No ledger at ... Every
+  citekey will be reported as unknown.` on stderr; the verdict on
+  stdout does not say why every key failed.
+- `draft retrieve search 'DT synchronisation of a twin'` writes
+  `[note] acronym expansion added: dt -> digital` (indented two spaces)
+  on stderr; a skill parsing stdout never learns its query was
+  expanded.
+
+```python
+# chitragupta/core/results.py, extended
+class Noted(TypedDict):
+    notes: list[str]   # each `Notice` with channel "note", text verbatim
+```
+
+- **Collected in the decorator, not in `cli/_run.py`**, for B2's reason:
+  a route must get the same document. `results.command()` wraps the
+  builder's call in a sink that records every `notice` whose `channel`
+  is `"note"` and forwards every event to the caller's sink
+  (`events.current()`, #1280 S2c). So text mode still prints each note
+  on stderr when it is emitted, in today's order, and the payload ends
+  with the same lines in the same order.
+- **Last key, always present**, `[]` when nothing was noted, so a reader
+  never tests for it. A filed `.json` (the aids, `draft diff`) carries it
+  too; the decorator passes it to a builder that files, beside
+  `envelope`. A refusal raised inside gets `exc.notes`, and the refusal
+  document (D1) ends with it.
+- **Strings, not objects.** The text is the line exactly as stderr shows
+  it, leading spaces included. Objects (`channel`, `text`) would carry a
+  channel nothing reads; changing a string to an object later is a
+  MAJOR, so the choice is made now and is strings.
+- **Text mode is unchanged.** `render_text` never reads `notes` (C8's
+  purity check gains it as a key the renderer must not need).
+- **`report` notices are not notes.** They are part of the answer and
+  already in the payload or printed on stdout; only `"note"` (today's
+  stderr) is collected.
+- **JSON Lines needs none.** `corpus sync` and `enrich` already put
+  every `notice` on its own line (E1); their terminal object has no
+  `notes`.
+
+**Log records stay on stderr, for now.** `logging_setup`'s console
+handler writes WARNING and ERROR records (and the `[k/N]` INFO line)
+to stderr, and `logs/pipeline.log` keeps them all. Only `corpus sync`
+and `enrich` configure it, and their records already reach the console
+there; no one-document command logs to the console today. Keeping them
+out of `notes` costs:
+
+- a `--json` reader of sync or enrich sees a warning only on stderr;
+- a webapp request's warnings go to the server's terminal, not the
+  response;
+- the logging module is process-global, so records from two concurrent
+  requests interleave on that terminal with nothing to tell them apart.
+
+None of these breaks a parser: stderr never mixes into the stdout
+document. **Moving them in later is additive and needs no core change.**
+The core already logs through `logger.warning(...)` only. A
+`NoteHandler(logging.Handler)` in `core/events.py` whose `emit` calls
+`events.note(self.format(record))` turns each record into a note in
+whatever sink is current, and the per-request sink is a `ContextVar`,
+so records attach to the request that logged them. Installing it on the
+`chitragupta` logger inside `results.command()`, with the console
+handler filtered out for that call so a line is not printed twice, puts
+log records into `notes` for the CLI and the webapp at once. That is an
+added string in an existing list, so a PATCH, not a MAJOR (decision 8).
+Q16.
 
 ## C. `command`, canonical
 
@@ -714,7 +790,8 @@ The release notes say so (G4).
     "reason": "not_found",
     "message": "No such draft: content/drafts/nope.md",
     "exit_code": 1
-  }
+  },
+  "notes": []
 }
 ```
 
@@ -738,6 +815,7 @@ class RefusalBody(TypedDict):
 
 class RefusalDocument(Envelope):
     refusal: RefusalBody
+    notes: list[str]                       # B6
 ```
 
 - **One shape for every command**, the aids included: a refusal is not
@@ -921,10 +999,10 @@ the docs sweep of the shipping cycle.
 | PR | Commands | Work | Tests | Docs, skills | Files, roughly | Bump |
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 (#1280's J, Q1) | the A2 commands of #1280 | remove the `NOT_YET_PRINTED` tuples, so `written`, `accepted_now`, `redline`, `note`, `spec`, `title` and the status fields print | the JSON tests gain the fields | `docs/CLI.md`, `docs/AGENDA.md` field lists | 15 | PATCH |
-| P1 envelope, aids | the 12 `review` commands (14 shapes) | `core/envelope.py`, `core/results.py` (decorator, registry), `core/invocation.py` (types only, rule in P3), `review.envelope` extension, `version()` (B5), the aids' builders decorated, `verb` inserted, the filed `.json` too (Q3) | F10 (envelope part), F1 skeleton (shrinking exemption set of 41 verbs plus `versions`), F3 helper and its 24 uses | `docs/CLI.md`: a "Structured output" section (envelope table, key order, two shapes, the `versions` exception); `AGENDA.md`, `AUTO-IMPROVEMENT.md` (they name `review.envelope()`) | 40 | PATCH |
+| P1 envelope, aids | the 12 `review` commands (14 shapes) | `core/envelope.py`, `core/results.py` (decorator, registry), `core/invocation.py` (types only, rule in P3), `review.envelope` extension, `version()` (B5), the aids' builders decorated, `verb` inserted, `notes` collected (B6), the filed `.json` too (Q3) | F10 (envelope part), F1 skeleton (shrinking exemption set of 41 verbs plus `versions`), F3 helper and its 24 uses | `docs/CLI.md`: a "Structured output" section (envelope table, key order, two shapes, the `versions` exception); `AGENDA.md`, `AUTO-IMPROVEMENT.md` (they name `review.envelope()`) | 40 | PATCH |
 | P2 envelope, the rest | the other 11 objects; `versions` exempted | decorate their builders; `exit_code(payload)`; `discover` gains `view` (Q9) | F8 | `docs/CLI.md` per command | 30 | PATCH |
 | P3 canonical `command` | all 23 objects | `canonical()`; every builder's `INVOCATION`; delete the ten `_command()`s, `recheck_command` twice, `scan_command`; mark the `config_default` options (listed) | F4; F10 (C2's rows); the edited assertions of C4, listed | `docs/CLI.md` defines `command`; `REVIEWER-COPY.md` if it quotes one | 35 | PATCH |
-| P4 refusals under `--json` | the 24 | `refusal_document`; `_run`'s `--json` path; `REASON` constants | F6 for the 24; F5 | `docs/CLI.md`: the refusal document and D2's table | 20 | PATCH |
+| P4 refusals under `--json` | the 24 | `refusal_document` (ending with `exc.notes`, B6); `_run`'s `--json` path; `REASON` constants | F6 for the 24; F5 | `docs/CLI.md`: the refusal document and D2's table | 20 | PATCH |
 | P5 `--json`, webapp first | `corpus ledger`, `topics`, `draft gate`, `references`, `retrieve search`, `retrieve evidence`, `doctor` | add the flag (gate by hand); nothing else, the payloads exist | F3 and F6 for each; F1's exemptions shrink by 7 | `docs/CLI.md` rows; `docs/RETRIEVAL.md` if it lists outputs | 25 | PATCH |
 | P6 `--json`, read views | `dossier sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list`; `spec show`, `spec status`; `registry check`, `excerpt`; `verbatim overlap`, `locate` | as P5 | as P5, 12 | as P5 | 35 | PATCH |
 | P7 `--json`, regenerable outputs | `draft evidence`, `render`, `dossier export`, `registry build`, `registry index`, `figure sync`, `figure look` | as P5; renderer notes leave stdout under `--json` | as P5, 7 | as P5 | 25 | PATCH |
@@ -1103,6 +1181,16 @@ Recommended for #1276: one directory per word,
 `assets/schemas/draft/dossier/status.schema.json`, and
 `assets/schemas/doctor.schema.json` for a top-level command, so the path
 is the `verb` with spaces as slashes and needs no join rule.
+
+**Q16. Log records in `notes`.** Recommended: not in this issue. B6
+keeps them on stderr and shows the `NoteHandler` that moves them in as
+an added string, a PATCH, when the webapp first needs a request's
+warnings in its response (#1271's job runner is the likely first
+reader). Evidence: no one-document command logs to the console today,
+and sync's and enrich's records are already on the console beside their
+JSON Lines. Alternative: install the handler in P1 and filter the
+console handler for the call, at the cost of a second test of every
+logged warning's text.
 
 Risks with no question attached:
 
