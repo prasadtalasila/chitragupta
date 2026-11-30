@@ -495,7 +495,9 @@ chitragupta corpus topics
 ```
 
 Exits `1` when no report has been written yet, or when `--topic` names a
-phrase the report does not hold. A paper is listed under every topic it
+phrase the report does not hold. A report that is not valid JSON (a
+truncated write, say) also exits `1`, with one line on stderr naming the
+file and nothing on stdout. A paper is listed under every topic it
 matched, and the papers that matched none are listed too. See
 [CONFIG.md](CONFIG.md#-seed-topics-organising-the-corpus-by-phrases-you-wrote).
 

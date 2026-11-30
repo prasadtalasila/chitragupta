@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus.seed_topics import build_topics
+from chitragupta.core.refusals import Refusal
 from chitragupta.cli.corpus import topics
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.core.corpus.test_seed_topics import SAMPLE, write_report
@@ -75,6 +76,52 @@ class TestMain:
         isolated_config.TOPIC_SEEDS_PATH.parent.mkdir(parents=True, exist_ok=True)
         isolated_config.TOPIC_SEEDS_PATH.write_text(json.dumps(SAMPLE), encoding="utf-8")
         assert topics.main(["--topic", "quantum gravity"]) == 1
+
+    @pytest.mark.parametrize(
+        "text",
+        ['{"topics": [', "", "not json at all\n"],
+        ids=["truncated", "empty", "not-json"],
+    )
+    def test_a_malformed_report_is_one_line_on_stderr(self, isolated_config, capsys, text):
+        path = isolated_config.TOPIC_SEEDS_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        assert topics.main([]) == 1
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert err.startswith(f"{path} is not valid JSON: ")
+        assert err.count("\n") == 1
+        assert "Traceback" not in err
+
+    @pytest.mark.parametrize(
+        "data", [b"[1, 2]", b'"text"', b"\xff\xfe not utf-8"], ids=["list", "string", "not-utf8"]
+    )
+    def test_a_report_that_is_no_json_object_is_one_line(self, isolated_config, capsys, data):
+        path = isolated_config.TOPIC_SEEDS_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        assert topics.main([]) == 1
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert err.startswith(f"{path} is not valid JSON: ")
+        assert err.count("\n") == 1
+
+    def test_a_malformed_report_refuses_a_topic_view_too(self, isolated_config, capsys):
+        path = isolated_config.TOPIC_SEEDS_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{", encoding="utf-8")
+        assert topics.main(["--topic", "digital twin"]) == 1
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert err.startswith(f"{path} is not valid JSON: ")
+
+    def test_any_other_refusal_still_escapes(self, isolated_config, monkeypatch):
+        def refuse(**_):
+            raise Refusal("elsewhere")
+
+        monkeypatch.setattr(topics, "build_topics", refuse)
+        with pytest.raises(Refusal, match="elsewhere"):
+            topics.main([])
 
     def test_help_names_the_console_script_form(self, isolated_config, monkeypatch):
         monkeypatch.setattr("sys.argv", ["chitragupta"])
