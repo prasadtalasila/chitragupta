@@ -566,7 +566,7 @@ new schema can surprise a reader of the old one:
 | A property removed or renamed | MAJOR |
 | A property's type changed, widened (`str` to `str \| None`) or moved under another key | MAJOR |
 | A required property made optional | MAJOR |
-| A property added, required or optional | MINOR (decision 4) |
+| A property added, required or optional | PATCH (owner, 2026-11-30) |
 | A type narrowed (`str \| None` to `str`, `str` to a `Literal`) | MINOR |
 | A `Literal` value or union member added (a new `view`, status, event `kind`) | PATCH (Q8) |
 | A docstring (`description`) or `$defs` name changed | PATCH |
@@ -583,8 +583,7 @@ event `kind` they do not know, since one can now appear in any version.
 Nothing is released between #1276's first and last PR (decision 8), so
 the baseline for the first release is #1275's released output; schema
 files that only become more precise inside this issue (T3, T4) are not
-breaking, and T0's added `view` is an added property, not MAJOR
-(decision 4).
+breaking, and T0's added `view` is an added property, PATCH (D1).
 
 ### D2. `$id`
 
@@ -622,7 +621,7 @@ docs sweep. Version numbers assume #1280 releases 7.4.0 and #1275
 
 | PR | Scope | Tests | Docs | Files, roughly | Bump |
 | --- | --- | --- | --- | --- | --- |
-| T0 `view` on agenda and digest **(output-changing)** | `view: Literal["report"]` on `AgendaPayload` and `DigestPayload`, `Literal["recheck"]` on the two recheck payloads (Q9), the first of the payload's own keys after the envelope, as in `ledger`'s members; every printed and filed agenda and digest document gains it; the 4 sample `*.agenda.json` under `docs/examples/sample-project/content/review/` re-run, never hand-edited | the agenda and digest CLI and core tests assert `view` in both shapes; a filed report without `view` still reads as a `--baseline` (`read_baseline` checks `aid` and `items` only) | `docs/AGENDA.md`'s field table gains `view`; `docs/VERBATIM-DIGEST.md`'s "The repair loop and `--baseline`" names it, and `docs/CLI.md` wherever it lists either aid's keys | 12 | PATCH (decision 8; an added field is not MAJOR under decision 4) |
+| T0 `view` on agenda and digest **(output-changing)** | `view: Literal["report"]` on `AgendaPayload` and `DigestPayload`, `Literal["recheck"]` on the two recheck payloads (Q9), the first of the payload's own keys after the envelope, as in `ledger`'s members; every printed and filed agenda and digest document gains it; the 4 sample `*.agenda.json` under `docs/examples/sample-project/content/review/` re-run, never hand-edited | the agenda and digest CLI and core tests assert `view` in both shapes; a filed report without `view` still reads as a `--baseline` (`read_baseline` checks `aid` and `items` only) | `docs/AGENDA.md`'s field table gains `view`; `docs/VERBATIM-DIGEST.md`'s "The repair loop and `--baseline`" names it, and `docs/CLI.md` wherever it lists either aid's keys | 12 | PATCH (an added property is PATCH, D1) |
 | T1 generator and schemas | `scripts/gen_schemas.py` (Q1), composition (B2), `events=` if P9 lacks it, `StatusPayload`, the 67 files | `test_schemas_current.py`, `test_schema_census.py` with `NOT_YET_TYPED` of 13, generator unit tests at 100%, `test_wheel_contents.py` | `docs/CLI.md`: a "Schemas" section (where, what one describes, how to read one) and "What counts as a breaking change" (D1, D2, ignore unknown values); `DEVELOPER-AGENTS.md`'s "Regenerate, never hand-edit" gains `assets/schemas/` and the command, and "Shipping a code change" the PR's "Schema changes" line (D3); `docs/PACKAGING.md` lists it in the wheel | 85 (67 generated) | PATCH |
 | T2 every document validated | the C1 fixture and helper; `jsonschema` in the `dev` extra (Q2) | the fixture's own tests; the 14 filed-document call sites | `docs/CLI.md` one paragraph | 20 | PATCH |
 | T3 type the review aids and draft regions | A2's rows except `discover`: 28 sites in 12 leaves become `TypedDict`s; the A4 fields marked (Q7); `figure look`'s `notes` if #1275 left it | `NOT_YET_TYPED` shrinks to `discover`; #1280's C harness shows no output byte changes | none | 35 | PATCH |
@@ -824,24 +823,20 @@ in the PR only; no test enforces the breaking-change rule. This differs
 from the recommendation; D3 follows it, and `scripts/schema_diff.py` is
 dropped.
 
-Left open by the answers, for the owner (the plan does not decide
-these; it proceeds on the reading given):
+Follow-ups to the answers, **decided (owner, 2026-11-30):**
 
-- **An added property against an added `Literal` value.** D1 classes an
-  added property MINOR (this plan's reading of decision 4, which says
-  only "not MAJOR") and, after Q8, an added `Literal` value or union
-  member PATCH. Should an added property also be PATCH, or the two stay
-  different?
-- **A schema class against the PR's bump.** D1 reads Q8 as classing the
-  schema change alone, with the PR's bump the highest class of all its
-  changes; so a new `discover` view behind a new option is still MINOR
-  as new functionality. Is that the intent, or does Q8 make such a PR
-  PATCH?
-- **Where the Q12 classification is written down.** D3 adds a "Schema
-  changes" line to the PR description and a sentence to
-  DEVELOPER-AGENTS.md's "Shipping a code change" in T1. Confirm the
-  DEVELOPER-AGENTS.md sentence is wanted, or whether the PR text alone
-  suffices.
+- **An added property is PATCH too.** Every purely additive schema
+  change (a property, a `Literal` value, a union member) is PATCH; only
+  a removal, a rename, a retype, a widening, a move or a required
+  property made optional is MAJOR (D1's table).
+- **The highest class wins.** Q8 classes the schema change alone; a
+  PR's bump is the highest class of all its changes, so a new
+  `discover` view behind a new option is MINOR as new functionality.
+- **The Q12 rule is written in DEVELOPER-AGENTS.md.** T1 adds the
+  sentence to "Shipping a code change": a PR that changes
+  `assets/schemas/` lists each changed file and its D1 class under a
+  "Schema changes" line in its description; `docs/CLI.md` holds the D1
+  table.
 
 Defaults settled here, not put to the owner:
 
