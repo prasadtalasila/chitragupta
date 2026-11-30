@@ -154,7 +154,7 @@ class TestCli:
         self, isolated_config, tmp_path, capsys
     ):
         stray = tmp_path / "stray.md"
-        stray.write_text("# x\n")
+        stray.write_text("# x\n", encoding="utf-8")
         assert dossier_cli.main(["init", str(stray), "--genre", "survey"]) == 1
         assert "not under" in capsys.readouterr().err
 
@@ -216,7 +216,7 @@ class TestRevisionMarker:
         assert dossier_cli.main(["mark-revision", str(draft), "--label", "cli pass"]) == 0
         segments = _retrieval.retrieval_cost_by_revision(dossier.dossier_dir(draft))
         assert segments == []
-        text = (dossier.dossier_dir(draft) / "retrieval.md").read_text()
+        text = (dossier.dossier_dir(draft) / "retrieval.md").read_text(encoding="utf-8")
         assert "| revision | cli pass | 0 | 0 | 0 |" in text
         assert "cli pass" in capsys.readouterr().out
 
@@ -573,7 +573,7 @@ class TestRestoreCLIOutput:
     ):
         archive = tmp_path / "hostile.tar.gz"
         payload = tmp_path / "payload.md"
-        payload.write_text("x")
+        payload.write_text("x", encoding="utf-8")
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(payload, arcname="../escaped.md")
         assert dossier_cli.main(["restore", str(archive)]) == 1
@@ -585,7 +585,7 @@ class TestRestoreCLIOutput:
         archive = tmp_path / "with-dir.tar.gz"
         staging = tmp_path / "drafts"
         staging.mkdir()
-        (staging / "one.md").write_text("# one\n")
+        (staging / "one.md").write_text("# one\n", encoding="utf-8")
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(staging, arcname="drafts")
         assert dossier_cli.main(["restore", str(archive)]) == 0
@@ -598,7 +598,7 @@ class TestRestoreCLIOutput:
     ):
         config.DRAFTS_DIR.mkdir(parents=True)
         for n in range(12):
-            (config.DRAFTS_DIR / f"draft{n}.md").write_text(f"# {n}\n")
+            (config.DRAFTS_DIR / f"draft{n}.md").write_text(f"# {n}\n", encoding="utf-8")
         archive = tmp_path / "all.tar.gz"
         _archive.export([], archive)
         assert dossier_cli.main(["restore", str(archive)]) == 0
@@ -830,7 +830,7 @@ class TestListCLIOutput:
     def test_it_names_every_dossier_and_flags_an_orphan(self, draft, capsys):
         dossier.init(draft, "survey")
         orphan = config.DRAFTS_DIR / "gone.md"
-        orphan.write_text("# x\n")
+        orphan.write_text("# x\n", encoding="utf-8")
         dossier.init(orphan, "survey")
         orphan.unlink()
         assert dossier_cli.main(["list"]) == 0
