@@ -34,8 +34,6 @@ NOT_YET_SPLIT = frozenset(
         "draft dossier list",
         "draft dossier export",
         "draft dossier restore",
-        "draft retrieve search",
-        "draft retrieve evidence",
         "draft render",
         "draft spec init",
         "draft spec show",

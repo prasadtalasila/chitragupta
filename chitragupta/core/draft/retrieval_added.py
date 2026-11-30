@@ -7,9 +7,9 @@ describe an addition that was not ranked (#953). Each reads the typed
 terms only, and a word both would add is added once, by the acronym.
 """
 
-import sys
 from typing import NamedTuple
 
+from chitragupta.core import events
 from chitragupta.core.draft import retrieval_expansion, retrieval_spelling
 
 ACRONYM = "acronym"
@@ -60,18 +60,16 @@ def describe(added: list[Added]) -> str:
 
 
 def announce(added: list[Added]) -> str:
-    """Print the CLI's notes for `added`, and return `describe(added)`.
+    """Emit the CLI's notes for `added`, and return `describe(added)`.
 
-    On stderr: a genre skill parses `retrieve`'s stdout as a contract.
-    `added` is what `retrieval.query_terms` returned, never recomputed
-    (#953); `search()` never calls this, since printing is the caller's.
+    Notes, for stderr: a genre skill parses `retrieve`'s stdout as a
+    contract. `added` is what `retrieval.query_terms` returned, never
+    recomputed (#953); `search()` never calls this.
     """
     acronyms = [entry for entry in added if entry.source == ACRONYM]
     if acronyms:
-        print(f"  [note] acronym expansion added: {describe(acronyms)}", file=sys.stderr)
+        events.note(f"  [note] acronym expansion added: {describe(acronyms)}")
     for entry in added:
         if entry.source == SPELLING:
-            print(
-                f"  [note] spelling: searched '{entry.term}' for '{entry.typed}'", file=sys.stderr
-            )
+            events.note(f"  [note] spelling: searched '{entry.term}' for '{entry.typed}'")
     return describe(added)

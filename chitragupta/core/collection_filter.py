@@ -9,12 +9,10 @@ nothing, which would read as "no such paper" after a typo or an old
 from __future__ import annotations
 
 import sqlite3
-import sys
 
 from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core import ledger_tables
-
-REFUSED = 2
+from chitragupta.core.refusals import UsageRefused
 
 
 def slug_for(con: sqlite3.Connection, collection: str) -> str:
@@ -57,18 +55,16 @@ def refusal(exc: ValueError) -> list[str]:
     return lines
 
 
-def resolve_args(args) -> bool:
-    """Replace `args.collection` with its slug path, in place; False, with
-    the refusal printed, when it names none or several. Resolved before
-    the search so `--log` records the slug actually used.
+def resolve(collection: str | None) -> str | None:
+    """The slug path `collection` names, or None for no filter. Raises
+    `UsageRefused` (exit 2) with `refusal`'s lines when it names none or
+    several. Resolved before the search so `--log` records the slug
+    actually used.
     """
-    collection = getattr(args, "collection", None)
     if collection is None:
-        return True
+        return None
     try:
         with ledger.reading() as con:
-            args.collection = slug_for(con, collection)
+            return slug_for(con, collection)
     except (bib_collections.UnknownCollection, bib_collections.AmbiguousCollection) as exc:
-        print("\n".join(refusal(exc)), file=sys.stderr)
-        return False
-    return True
+        raise UsageRefused("\n".join(refusal(exc))) from exc

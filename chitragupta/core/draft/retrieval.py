@@ -23,7 +23,7 @@ import re
 import sqlite3
 from collections import Counter
 from dataclasses import dataclass
-from typing import Any
+from typing import NamedTuple
 
 from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.draft import (
@@ -47,6 +47,14 @@ class SearchResult:
     title: str
     score: float
     snippet: str
+
+
+class Ranking(NamedTuple):
+    """`search`'s results, and how many parsed sources had no text on disk
+    and were ranked on their title alone (`retrieve` notes it, issue 844)."""
+
+    results: list[SearchResult]
+    missing_parsed: int
 
 
 # The `INDEX` setting: `chitragupta/core/draft/_tokens.py` has the floor's measurement
@@ -173,8 +181,8 @@ def _full_text(item: sqlite3.Row) -> str:
         try:
             raw = parsed.read_text(encoding="utf-8", errors="replace")
         except OSError:
-            # Counted, not reported here: `cli/draft/retrieve.py` prints it as a
-            # note (issue 844).
+            # Counted, not reported here: `Ranking.missing_parsed` carries it
+            # to `retrieve`'s note (issue 844).
             pass
         else:
             # `errors="replace"`, as `sync` and `passages` decode (issue
@@ -217,9 +225,20 @@ def search(
     itself. One result per citekey by construction (`scores` is keyed by
     citekey, #305; tests/core/draft/test_retrieval.py); sub-document rankers need a cap.
     """
+    return rank(query, k, snippet_chars, collection, context).results
+
+
+def rank(
+    query: str,
+    k: int = 5,
+    snippet_chars: int = 500,
+    collection: str | None = None,
+    context: str = "",
+) -> Ranking:
+    """`search`, with the count of parsed rows whose text was missing."""
     terms, _added = query_terms(query, context)
     if not terms:
-        return []
+        return Ranking([], 0)
 
     # Only parsed rows are ranked: an unparsed row is not citable (#1118)
     # and takes no part in any IDF. `search` is the cache's one writer.
@@ -227,7 +246,7 @@ def search(
         items = [item for item in ledger.all_items(con) if item["status"] == PARSED]
         members = collection_filter.members(con, items, collection)
 
-    index = retrieval_cache._load_index(items, _tokenize_item)
+    index, missing_parsed = retrieval_cache._load_index(items, _tokenize_item)
     scores = _bm25_scores(index, terms)
     by_citekey = {item["citekey"]: item for item in items}
     if members is not None:
@@ -246,19 +265,4 @@ def search(
                 snippet=_snippet(_full_text(item), term_set, window=snippet_chars),
             )
         )
-    return results
-
-
-# `evidence` and the CLI live in cli/draft/retrieve.py (#441), which imports
-# `_windows`, `_full_text` and `search` from here. `main` is re-exported
-# via PEP 562 `__getattr__`, not a bottom-of-file import: under
-# `python -m chitragupta.core.draft.retrieval` this file runs as `__main__`, and a
-# plain import would re-import it mid-load and fail with "cannot import
-# name 'main' from partially initialized module". Deferred, a bare `-m`
-# run stays a silent no-op. (A package `__init__.py` never hits this.)
-def __getattr__(name: str) -> Any:
-    if name == "main":
-        from chitragupta.cli.draft.retrieve import main
-
-        return main
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return Ranking(results, missing_parsed)

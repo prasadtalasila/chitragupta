@@ -51,10 +51,11 @@ def test_a_malformed_cached_entry_is_retokenized(rows, monkeypatch):
     assert sorted(calls) == ["a2024", "b2024"]
 
 
-def test_it_leaves_the_missing_parsed_count_alone(rows, monkeypatch):
-    monkeypatch.setattr(retrieval_cache, "_MISSING_PARSED", 7)
-    retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
-    assert retrieval_cache._MISSING_PARSED == 7
+def test_the_saving_load_returns_its_missing_parsed_count(rows):
+    index, missing = retrieval_cache._load_index(rows, retrieval._tokenize_item)
+    assert set(index) == {"a2024", "b2024"}
+    assert missing == 2
+    assert retrieval_cache._load_index(rows[:1], retrieval._tokenize_item)[1] == 1
 
 
 def test_unchanged_rows_are_not_tokenized_twice(rows):

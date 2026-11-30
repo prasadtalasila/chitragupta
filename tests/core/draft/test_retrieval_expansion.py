@@ -1,12 +1,9 @@
 import pytest
 
 from chitragupta.core.draft import acronyms, retrieval, retrieval_expansion
-from chitragupta.cli._run import notices
-from chitragupta.cli.draft import retrieve as retrieval_cli
 from chitragupta.core import config
-from chitragupta.core.corpus import ledger
 
-from tests.conftest import make_reference, parsed_file
+from tests.conftest import reported
 
 VOCABULARY = {"DT": "digital twin", "DM": "digital model", "UQ": "uncertainty quantification"}
 
@@ -95,23 +92,6 @@ class TestWhatIsAdded:
 class TestAnUnreadableVocabularyIsSkipped:
     QUERY = "DT fidelity"
 
-    @pytest.fixture
-    def corpus(self, ledger_con, monkeypatch):
-        monkeypatch.setattr(config, "ACRONYM_EXPANSION", True)
-        monkeypatch.setattr(acronyms, "_NOTED", set())
-        parsed = parsed_file("a2024")
-        parsed.write_text("opening matter " * 60 + "the fidelity of the greenhouse twin")
-        ledger.upsert_reference(ledger_con, make_reference(citekey="a2024", title="Greenhouse"))
-        ledger.mark_parsed(ledger_con, "a2024", parsed)
-        return ledger_con
-
-    @pytest.fixture
-    def malformed(self, corpus, monkeypatch, tmp_path):
-        broken = tmp_path / "acronyms.toml"
-        broken.write_text('DT = "digital twin\n', encoding="utf-8")
-        monkeypatch.setattr(config, "ACRONYMS_PATH", broken)
-        return broken
-
     @staticmethod
     def _status_all() -> int:
         from chitragupta.core.draft import dossier
@@ -124,24 +104,16 @@ class TestAnUnreadableVocabularyIsSkipped:
             dossier.log_retrieval(draft, "search", query, 5, 5, 100)
         return dossier.main(["status", "--all"])
 
-    @pytest.mark.parametrize(
-        "run",
-        [
-            lambda: retrieval_cli.main(["search", "DT fidelity"]),
-            lambda: retrieval_cli.main(["search", "DT fidelity", "--unit", "passage"]),
-            lambda: retrieval_cli.main(["evidence", "DT fidelity", "--citekey", "a2024"]),
-            _status_all,
-        ],
-        ids=["search", "passage-search", "evidence", "dossier-status-all"],
-    )
-    def test_every_consumer_exits_zero_with_one_note(self, malformed, capsys, run):
-        with notices():
-            assert run() == 0
-        err = capsys.readouterr().err
+    @pytest.mark.parametrize("run", [_status_all], ids=["dossier-status-all"])
+    def test_every_consumer_exits_zero_with_one_note(self, malformed_acronyms, emitted, run):
+        assert run() == 0
+        err = reported(emitted, "note")
         assert err.count("acronym file skipped") == 1
-        assert str(malformed) in err
+        assert str(malformed_acronyms) in err
 
-    def test_terms_are_those_of_a_project_with_no_user_file(self, corpus, malformed, monkeypatch):
+    def test_terms_are_those_of_a_project_with_no_user_file(
+        self, vocabulary_corpus, malformed_acronyms, monkeypatch
+    ):
         skipped = retrieval.query_terms(self.QUERY)
-        monkeypatch.setattr(config, "ACRONYMS_PATH", malformed.with_name("absent.toml"))
+        monkeypatch.setattr(config, "ACRONYMS_PATH", malformed_acronyms.with_name("absent.toml"))
         assert skipped == retrieval.query_terms(self.QUERY)

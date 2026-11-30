@@ -4,9 +4,8 @@ import sqlite3
 import pytest
 
 from chitragupta.core.corpus import bib_collections, ledger
-from chitragupta.cli.corpus import ledger as ledger_cli
 from chitragupta.core import ledger_tables
-from chitragupta.core.draft import retrieval, retrieval_cache
+from chitragupta.core.draft import retrieval
 from chitragupta.core.corpus.bib_collections import (
     AmbiguousCollection,
     UnknownCollection,
@@ -260,41 +259,19 @@ class TestTheLedgerColumn:
 
 
 class TestRetrievalFilter:
-    @pytest.fixture
-    def corpus(self, isolated_config, ledger_con):
-        for citekey, collections in (
-            ("in_sub_2024", ("digital-twins.modelling",)),
-            ("in_other_2024", ("reading-list",)),
-            ("uncollected_2024", ()),
-        ):
-            ref = make_reference(citekey=citekey, collections=collections)
-            ledger.upsert_reference(ledger_con, ref)
-            parsed = isolated_config.PARSED_DIR / f"{citekey}.txt"
-            parsed.parent.mkdir(parents=True, exist_ok=True)
-            parsed.write_text("digital twin modelling and simulation " * 20)
-            ledger_con.execute(
-                "UPDATE items SET parsed_path = ?, status = 'parsed' WHERE citekey = ?",
-                (str(parsed), citekey),
-            )
-        ledger_con.commit()
-        retrieval_cache._load_cache.cache_clear() if hasattr(
-            retrieval_cache._load_cache, "cache_clear"
-        ) else None
-        return isolated_config
-
-    def test_unfiltered_search_returns_everything(self, corpus):
+    def test_unfiltered_search_returns_everything(self, collection_corpus):
         found = retrieval.search("modelling", k=10)
         assert {r.citekey for r in found} == {"in_sub_2024", "in_other_2024", "uncollected_2024"}
 
-    def test_a_parent_collection_selects_the_subtree(self, corpus):
+    def test_a_parent_collection_selects_the_subtree(self, collection_corpus):
         found = retrieval.search("modelling", k=10, collection="digital-twins")
         assert {r.citekey for r in found} == {"in_sub_2024"}
 
-    def test_an_unknown_collection_is_refused(self, corpus):
+    def test_an_unknown_collection_is_refused(self, collection_corpus):
         with pytest.raises(UnknownCollection):
             retrieval.search("modelling", k=10, collection="nonexistent")
 
-    def test_a_display_path_selects_the_same_subtree(self, corpus):
+    def test_a_display_path_selects_the_same_subtree(self, collection_corpus):
         con = ledger.connect()
         try:
             ledger_tables.replace_collection_names(
@@ -306,7 +283,7 @@ class TestRetrievalFilter:
         found = retrieval.search("modelling", k=10, collection="Digital Twins/Modelling")
         assert {r.citekey for r in found} == {"in_sub_2024"}
 
-    def test_passage_search_filters_by_the_same_rule(self, corpus):
+    def test_passage_search_filters_by_the_same_rule(self, collection_corpus):
         from chitragupta.core.draft import retrieval_passages
 
         with pytest.raises(UnknownCollection):
@@ -314,125 +291,11 @@ class TestRetrievalFilter:
         found = retrieval_passages.search_passages("modelling", k=10, collection="reading-list")
         assert {r.citekey for r in found.results} <= {"in_other_2024"}
 
-    def test_the_cli_refuses_an_unknown_collection_with_exit_2(self, corpus, capsys):
-        from chitragupta.cli.draft import retrieve as retrieval_cli
-
-        assert retrieval_cli.main(["search", "modelling", "--collection", "Digital twins > X"]) == 2
-        err = capsys.readouterr().err
-        assert "no collection 'Digital twins > X'" in err
-        assert "corpus ledger --collections" in err
-        assert "slug paths" in err
-
-    def test_the_cli_refuses_an_ambiguous_display_path(self, corpus, capsys):
-        from chitragupta.cli.draft import retrieve as retrieval_cli
-
-        con = ledger.connect()
-        try:
-            ledger_tables.replace_collection_names(
-                con, {"u": "Use Cases", "u.medical": "Medical", "u.medical-1": "Medical"}
-            )
-            con.commit()
-        finally:
-            con.close()
-        assert retrieval_cli.main(["search", "modelling", "--collection", "Use Cases/Medical"]) == 2
-        err = capsys.readouterr().err
-        assert "names 2 collections; pass one slug path:" in err
-        assert "u.medical\n" in err and "u.medical-1" in err
-
-    def test_the_log_records_the_resolved_slug(self, corpus, capsys):
-        from chitragupta.core.draft import dossier
-        from chitragupta.cli.draft import retrieve as retrieval_cli
-
-        con = ledger.connect()
-        try:
-            ledger_tables.replace_collection_names(con, {"digital-twins": "Digital Twins"})
-            con.commit()
-        finally:
-            con.close()
-        draft = corpus.DRAFTS_DIR / "s.md"
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text("# S\n", encoding="utf-8")
-        dossier.init(draft, "survey")
-        argv = ["search", "modelling", "--collection", "digital twins", "--log", str(draft)]
-        assert retrieval_cli.main(argv) == 0
-        log = (dossier.dossier_dir(draft) / "retrieval.md").read_text(encoding="utf-8")
-        assert "| digital-twins |" in log
-        assert "digital twins |" not in log
-
-    def test_an_item_with_no_collections_is_excluded_by_any_filter(self, corpus):
+    def test_an_item_with_no_collections_is_excluded_by_any_filter(self, collection_corpus):
         found = retrieval.search("modelling", k=10, collection="reading-list")
         assert "uncollected_2024" not in {r.citekey for r in found}
 
-    def test_scores_do_not_change_when_a_filter_is_applied(self, corpus):
+    def test_scores_do_not_change_when_a_filter_is_applied(self, collection_corpus):
         unfiltered = {r.citekey: r.score for r in retrieval.search("modelling", k=10)}
         filtered = retrieval.search("modelling", k=10, collection="digital-twins")
         assert filtered[0].score == unfiltered["in_sub_2024"]
-
-
-class TestTheLedgerCLI:
-    @pytest.fixture
-    def corpus(self, isolated_config, ledger_con):
-        for citekey, collections in (
-            ("shelved_2024", ("digital-twins.modelling",)),
-            ("elsewhere_2024", ("reading-list",)),
-            ("bare_2024", ()),
-        ):
-            ledger.upsert_reference(
-                ledger_con, make_reference(citekey=citekey, collections=collections)
-            )
-        ledger_con.commit()
-        return isolated_config
-
-    def test_collections_lists_every_path_with_its_ancestors(self, corpus, capsys):
-        assert ledger_cli.main(["--collections"]) == 0
-        rows = [line.split() for line in capsys.readouterr().out.splitlines()]
-        assert ["digital-twins", "digital-twins", "1"] in rows
-        assert ["digital-twins.modelling", "digital-twins", "/", "modelling", "1"] in rows
-        assert ["reading-list", "reading-list", "1"] in rows
-        assert ["3", "collection(s)."] in rows
-
-    def test_collections_on_a_corpus_without_any_explains_why(
-        self, isolated_config, ledger_con, capsys
-    ):
-        ledger.upsert_reference(ledger_con, make_reference(citekey="none_2024"))
-        ledger_con.commit()
-        assert ledger_cli.main(["--collections"]) == 0
-        out = capsys.readouterr().out
-        assert "No collections recorded." in out
-        assert "chitragupta-importer" in out
-
-    def test_collection_filters_the_listing_and_includes_the_subtree(self, corpus, capsys):
-        assert ledger_cli.main(["--collection", "digital-twins"]) == 0
-        out = capsys.readouterr().out
-        assert "shelved_2024" in out
-        assert "elsewhere_2024" not in out
-        assert "bare_2024" not in out
-
-    def test_an_unknown_collection_is_refused_with_exit_2(self, corpus, capsys):
-        assert ledger_cli.main(["--collection", "nonexistent"]) == 2
-        err = capsys.readouterr().err
-        assert "no collection 'nonexistent'" in err
-        assert "slug paths" not in err
-
-    def test_an_empty_named_collection_says_so(self, corpus, capsys):
-        con = ledger.connect()
-        try:
-            ledger_tables.replace_collection_names(con, {"empty-shelf": "Empty shelf"})
-            con.commit()
-        finally:
-            con.close()
-        assert ledger_cli.main(["--collection", "Empty shelf"]) == 0
-        assert "No items in collection 'empty-shelf'." in capsys.readouterr().out
-
-    def test_collections_lists_names_from_the_ledger(self, corpus, capsys):
-        con = ledger.connect()
-        try:
-            ledger_tables.replace_collection_names(
-                con, {"digital-twins": "Digital Twins", "digital-twins.modelling": "Modelling"}
-            )
-            con.commit()
-        finally:
-            con.close()
-        assert ledger_cli.main(["--collections"]) == 0
-        rows = [line.split() for line in capsys.readouterr().out.splitlines()]
-        assert ["digital-twins.modelling", "Digital", "Twins", "/", "Modelling", "1"] in rows
