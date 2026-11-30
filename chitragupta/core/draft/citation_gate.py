@@ -20,15 +20,14 @@ and \\verb, is blanked before scanning (see _blank_code).
 
 import re
 import sqlite3
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal, TypedDict
 
 from chitragupta.core import _code_regions
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, gate_liveness
-from chitragupta.core.draft.citation_gate_report import report
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
 
 # Matched by substring ("contains cite"), not an enumerated list: ordered
@@ -221,85 +220,93 @@ def check_document(path: Path, citable: set[str], unparsed=None) -> GateResult:
     return check_text(path, path.read_text(encoding="utf-8"), citable, unparsed)
 
 
-def run(paths: list[str]) -> int:
+class GateKey(TypedDict):
+    line: int
+    citekey: str
+    status: str | None  # its ledger status when it has a row but no parsed PDF (#1118)
+
+
+class GateFile(TypedDict):
+    path: str  # as given, as the report names it
+    ok: bool
+    citations: int
+    unknown: list[GateKey]
+    outside: str | None  # why a path outside content/ was not checked
+
+
+class GatePayload(TypedDict):
+    problem: str | None  # why no citekey is citable, when none is
+    files: list[GateFile]
+
+
+CHECKED = "gate_checked"
+
+
+class GateChecked(TypedDict):
+    kind: Literal["gate_checked"]
+    file: GateFile
+
+
+def file_result(label: str, result: GateResult) -> GateFile:
+    unknown = [
+        GateKey(line=line_no, citekey=key, status=result.unparsed.get(key))
+        for line_no, key in result.unknown
+    ]
+    return GateFile(
+        path=label, ok=result.ok, citations=result.total_citations, unknown=unknown, outside=None
+    )
+
+
+def build_gate(paths: list[str]) -> GatePayload:
+    """Each file's result leaves as a `gate_checked` event as it is checked,
+    so the ones before a file that cannot be read are reported (#1302).
+
+    Raises `StaleLedger` or `UnreadableLedger` with exit code 3 before any
+    draft, so "I could not check" never shares the verdict's code 1 (#1066).
+    """
     # Here, and only here, can it be said whether the automatic gate runs
     # at all (gate_liveness.py).
     gate_liveness.observe(paths)
+    known, unparsed, problem = _citable()
+    if not known:
+        events.note(f"WARNING: {problem} Every citekey will be reported as unknown.")
+    files = []
+    for p in paths:
+        checked = _check(p, known, unparsed)
+        events.emit(GateChecked(kind=CHECKED, file=checked))
+        files.append(checked)
+    return GatePayload(problem=None if known else problem, files=files)
 
+
+def _citable() -> tuple[set[str], dict[str, str], str]:
     # No ledger fails closed like an empty one; a citation-free draft
-    # still passes, which the session-start probe relies on. Read-only
-    # (#843). An unreadable or stale ledger exits 3 before any draft, so
-    # "I could not check" never shares the verdict's code 1 (#1066).
+    # still passes, which the session-start probe relies on. Read-only (#843).
     try:
         with ledger.reading() as con:
             known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
-        problem = "ledger is empty -- run `python -m chitragupta.corpus sync` first."
-        if unparsed:
-            problem = "the ledger holds no parsed source -- no PDF has been parsed yet."
-    except (ledger.StaleLedger, ledger.UnreadableLedger, sqlite3.Error) as exc:
-        return _could_not_read(exc)
+    except (ledger.StaleLedger, ledger.UnreadableLedger) as exc:
+        exc.exit_code = ledger.EXIT_UNREADABLE
+        raise
+    except sqlite3.Error as exc:
+        raise ledger.UnreadableLedger(
+            config.LEDGER_PATH, exc, exit_code=ledger.EXIT_UNREADABLE
+        ) from exc
     except ledger.NoLedger as exc:
-        known, unparsed = set(), {}
-        problem = " ".join(str(exc).split("\n"))
-
-    if not known:
-        print(
-            f"WARNING: {problem} Every citekey will be reported as unknown.",
-            file=sys.stderr,
-        )
-
-    all_ok = True
-    for p in paths:
-        try:
-            checked = config.require_inside_content(Path(p))
-        except config.OutsideContentDir as exc:
-            # Per document, exit 1 not 2: one bad path must not hide the
-            # verdict on the rest.
-            all_ok = False
-            print(f"FAIL  {p}: {exc}")
-            continue
-        result = check_document(checked, known, unparsed)
-        all_ok = all_ok and result.ok
-        report(p, result)
-
-    return 0 if all_ok else 1
+        return set(), {}, " ".join(str(exc).split("\n"))
+    if unparsed:
+        return known, unparsed, "the ledger holds no parsed source -- no PDF has been parsed yet."
+    return known, unparsed, "ledger is empty -- run `python -m chitragupta.corpus sync` first."
 
 
-def _could_not_read(exc: Exception) -> int:
-    # stderr only, so nothing on stdout reads as a verdict.
-    if isinstance(exc, sqlite3.Error):
-        exc = ledger.UnreadableLedger(config.LEDGER_PATH, exc)
-    print(
-        "ERROR: the citation gate could not read the ledger, so no citekey was checked.\n"
-        f"This is not a verdict on any draft (exit {ledger.EXIT_UNREADABLE}).\n{exc}",
-        file=sys.stderr,
-    )
-    return ledger.EXIT_UNREADABLE
+def _check(p: str, known: set[str], unparsed: dict[str, str]) -> GateFile:
+    try:
+        checked = config.require_inside_content(Path(p))
+    except config.OutsideContentDir as exc:
+        # Per document, exit 1 not 2: one bad path must not hide the
+        # verdict on the rest.
+        return GateFile(path=p, ok=False, citations=0, unknown=[], outside=str(exc))
+    return file_result(p, check_document(checked, known, unparsed))
 
 
-# Laid out like argparse's --help (#1230), by hand: no non-stdlib imports.
-USAGE = """Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
-
-  Fail if a draft cites a citekey the ledger doesn't hold as a parsed
-  source: in the .bib, and its PDF parsed. Exit 0 = every citation
-  verified, 1 = at least one unresolved citekey, 2 = bad usage,
-  3 = the ledger could not be read, so nothing was checked.
-
-  Every argument is a file to check. Reads only content/ledger.sqlite
-  via stdlib sqlite3, so it runs under a bare python3 with no venv.
-
-Options:
-  -h, --help  Show this message and exit."""
-
-
-def main(argv: list[str] | None = None) -> int:
-    # Not argparse: a stdlib-only gate with no options. -h/--help must
-    # still be answered rather than read as a filename.
-    argv = sys.argv[1:] if argv is None else argv
-    if len(argv) < 1:
-        print(USAGE, file=sys.stderr)
-        return 2
-    if argv[0] in ("-h", "--help"):
-        print(USAGE)
-        return 0
-    return run(argv)
+def gate_verdict(payload: GatePayload) -> int:
+    return 0 if all(checked["ok"] for checked in payload["files"]) else 1

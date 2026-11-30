@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from chitragupta.core.draft import citation_gate, references, retrieval
+from chitragupta.core.draft import retrieval
 from chitragupta.cli.draft import retrieve as retrieval_cli
 from chitragupta.core import config
 from chitragupta.cli import draft
@@ -80,24 +80,6 @@ class TestLibraryReaders:
             discover_data.read_only_connection()
 
 
-class TestTheGateStillRuns:
-    def test_a_citation_free_draft_passes_with_no_ledger(self, isolated_config, capsys):
-        path = content_draft(isolated_config, "drafts/plain.md")
-        path.write_text("No citations here.\n", encoding="utf-8")
-        assert citation_gate.run([str(path)]) == 0
-        assert "No ledger at" in capsys.readouterr().err
-        assert not isolated_config.LEDGER_PATH.exists()
-
-    def test_a_cited_key_fails_closed_with_no_ledger(self, isolated_config, capsys):
-        path = content_draft(isolated_config, "drafts/cited.md")
-        path.write_text("Claim [@fabricated_2024].\n", encoding="utf-8")
-        assert citation_gate.run([str(path)]) == 1
-        captured = capsys.readouterr()
-        assert "fabricated_2024" in captured.out
-        assert "Every citekey will be reported as unknown" in captured.err
-        assert not isolated_config.LEDGER_PATH.exists()
-
-
 class TestCommandsRefuseByName:
     def test_draft_dispatch_turns_the_refusal_into_an_error_line(self, isolated_config, capsys):
         assert draft.main(["tldr", "show", "smith_2024"]) == 1
@@ -125,12 +107,6 @@ class TestCommandsRefuseByName:
         assert review_main.main(["agenda", str(path), "--baseline", str(baseline)]) == 1
         assert capsys.readouterr().err.startswith("[error] No ledger at")
         assert not isolated_config.LEDGER_PATH.exists()
-
-    def test_references_reports_it_like_a_missing_citekey(self, isolated_config, capsys):
-        path = content_draft(isolated_config, "draft.md")
-        path.write_text("See [@smith_2024].\n", encoding="utf-8")
-        assert references.main([str(path)]) == 1
-        assert "[error] No ledger at" in capsys.readouterr().err
 
     def test_retrieve_refuses_a_ledger_needing_sync(self, stale_ledger, capsys):
         assert retrieval_cli.main(["search", "digital twin"]) == 1
@@ -164,12 +140,6 @@ class TestRenderingNeedsALedgerOnlyToCite:
         assert not isolated_config.LEDGER_PATH.exists()
 
 
-@pytest.fixture
-def hot_ledger(isolated_config):
-    ledger.connect().close()
-    return leave_hot_journal(isolated_config.LEDGER_PATH)
-
-
 class TestAnUnreadableLedgerIsRefusedNotATraceback:
     def test_the_gate_exits_3_through_the_draft_dispatch(self, hot_ledger, isolated_config, capsys):
         path = content_draft(isolated_config, "drafts/cited.md")
@@ -189,12 +159,6 @@ class TestAnUnreadableLedgerIsRefusedNotATraceback:
         path.write_text("A claim [@smith_2024].\n", encoding="utf-8")
         assert review_main.main(["provenance", str(path)]) == 1
         assert capsys.readouterr().err.startswith("[error] The ledger at")
-
-    def test_references_reports_it(self, hot_ledger, isolated_config, capsys):
-        path = content_draft(isolated_config, "draft.md")
-        path.write_text("See [@smith_2024].\n", encoding="utf-8")
-        assert references.main([str(path)]) == 1
-        assert "[error] The ledger at" in capsys.readouterr().err
 
     def test_retrieve_reports_it(self, hot_ledger, capsys):
         assert retrieval_cli.main(["search", "digital twin"]) == 1

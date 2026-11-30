@@ -7,11 +7,10 @@ floor sit together (#190, assets/style/README.md).
 """
 
 import re
-import sys
 import tomllib
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 
 # Unreadable files already reported, so a sweep says so once.
 _NOTED: set[Path] = set()
@@ -32,9 +31,8 @@ def _load(path: Path) -> dict[str, str]:
     except (tomllib.TOMLDecodeError, OSError) as exc:
         if path not in _NOTED:
             _NOTED.add(path)
-            print(
-                f"  [note] acronym file skipped, it could not be parsed as TOML: {path}: {exc}",
-                file=sys.stderr,
+            events.note(
+                f"  [note] acronym file skipped, it could not be parsed as TOML: {path}: {exc}"
             )
         return {}
     # A non-string value is dropped, not raised, so one bad entry does not

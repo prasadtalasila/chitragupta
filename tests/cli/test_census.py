@@ -17,7 +17,6 @@ from tests.cli._census import (
 
 NOT_YET_SPLIT = frozenset(
     {
-        "draft gate",
         "draft dossier init",
         "draft dossier status",
         "draft dossier mark-revision",
@@ -37,10 +36,7 @@ NOT_YET_SPLIT = frozenset(
         "draft dossier restore",
         "draft retrieve search",
         "draft retrieve evidence",
-        "draft references",
-        "draft evidence",
         "draft render",
-        "draft style",
         "draft spec init",
         "draft spec show",
         "draft spec sign",
@@ -54,9 +50,6 @@ NOT_YET_SPLIT = frozenset(
         "draft registry index",
         "draft registry check",
         "draft registry excerpt",
-        "draft tldr write",
-        "draft tldr show",
-        "draft figures",
         "draft diff",
         "init",
         "doctor",

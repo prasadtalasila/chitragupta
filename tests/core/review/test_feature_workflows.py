@@ -11,10 +11,12 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft import render_output
+from chitragupta.core.refusals import NotFound
 
 from tests.conftest import (
     _IS_COVERAGE_BOOTSTRAP,
     content_draft,
+    gated,
     make_reference,
     real_bibliography_path,
     run_python,
@@ -77,11 +79,10 @@ class TestFullPipelineNoMocks:
             "# Chapter\n\nAs shown by prior work [@smith_realpaper_2024], digital twins matter.\n"
         )
 
-        gate_rc = citation_gate.run([str(draft)])
+        gate_rc = gated(draft)
         assert gate_rc == 0
 
-        result = references.apply(draft)
-        assert "wrote References section" in result
+        assert references.build_references(str(draft))["citekeys"] == ["smith_realpaper_2024"]
         assert "smith_realpaper_2024" in draft.read_text()
 
         out_path = render_output.render(str(draft), output_format="tex")
@@ -99,11 +100,11 @@ class TestFullPipelineNoMocks:
             "Citing a real source [@real_key_2024] and a fabricated one [@invented_2024].\n"
         )
 
-        rc = citation_gate.run([str(draft)])
+        rc = gated(draft)
         assert rc == 1  # must fail -- @invented_2024 was never synced from the bib file
 
-        with pytest.raises(KeyError, match="invented_2024"):
-            references.apply(draft)
+        with pytest.raises(NotFound, match="invented_2024"):
+            references.build_references(str(draft))
 
 
 real_bib_available = real_bibliography_path().exists()
@@ -276,7 +277,7 @@ class TestReGroundingAfterTheCorpusMoves:
         )
         dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 2400)
 
-        assert citation_gate.run([str(draft)]) == 0, "the draft starts sound"
+        assert gated(draft) == 0, "the draft starts sound"
         return draft
 
     def test_a_moved_corpus_produces_the_three_findings_and_a_failing_gate(self, grounded):
@@ -290,7 +291,7 @@ class TestReGroundingAfterTheCorpusMoves:
         report = dossier.drift(dossier.dossier_dir(grounded))
 
         assert report.missing == {"kept_paper_2024": ["1. First"]}
-        assert citation_gate.run([str(grounded)]) == 1, (
+        assert gated(grounded) == 1, (
             "the gate is the exit criterion, and it must already disagree "
             "with a draft the drift report calls broken"
         )
@@ -343,7 +344,7 @@ class TestReGroundingAfterTheCorpusMoves:
         assert "fresh_twin_2026" not in [c.citekey for c in report.candidates], (
             "an accepted candidate leaves the list by being recorded in evidence.md"
         )
-        assert citation_gate.run([str(grounded)]) == 0
+        assert gated(grounded) == 0
 
         assert dossier.recorded_corpus(target) == before, (
             "clearing the defect needs no fingerprint re-stamp -- the "

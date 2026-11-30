@@ -17,13 +17,12 @@ an unrecorded dialect gets no dialect rules, and is told so.
 """
 
 import json
-import sys
 
 # The one patch point for this module's launches (#854), so a test fakes
 # only this module's subprocess.
 from subprocess import run as _run
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from chitragupta.core.draft import (
     citation_gate,
@@ -35,10 +34,8 @@ from chitragupta.core.draft import (
 from chitragupta.core import config
 from chitragupta.core import install, programs
 from chitragupta.core.draft.style_language import resolve_language, rule_filter
-from chitragupta.core.draft.style_report import report
 from chitragupta.core.draft.style_rules import PYTHON_CHECKS, with_repair
-from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import ToolMissing
+from chitragupta.core.refusals import ToolMissing, UsageRefused
 
 
 class MissingBinary(ToolMissing, RuntimeError):
@@ -177,55 +174,25 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> dic
     }
 
 
-def build_parser() -> Any:
-    # Local, so importing this module stays cheap for the hook.
-    from chitragupta.cli.help_format import ClickParser
-
-    parser = ClickParser(
-        prog=f"{prog_for('draft')} style",
-        description="Check a draft's prose against docs/WRITING-STANDARDS.md. "
-        "A review aid: it exits 0 whatever it finds.",
-    )
-    parser.add_argument("draft", nargs="+", help="draft(s) under content/")
-    parser.add_argument(
-        "--language",
-        metavar="TAG",
-        help="check against this dialect for this run only, "
-        "ahead of scope.md and config.toml; writes nothing",
-    )
-    parser.add_argument(
-        "--json", action="store_true", help="machine-readable findings, for a hook or an agenda"
-    )
-    return parser
+class StylePayload(TypedDict):
+    notice: str
+    drafts: list[dict[str, Any]]  # `check()`'s result per draft
+    warnings: list[str]
 
 
-def main(argv=None) -> int:
-    """0 for any finding, with or without Vale. Usage errors exit 2,
-    including a broken `style_exceptions.toml` (#1187): loading it as
-    empty would silently re-raise every declared term."""
-    args = build_parser().parse_args(argv)
+def build_style(drafts: list[str], language: str | None = None) -> StylePayload:
+    """Any finding, with or without Vale, is a result. Raises `UsageRefused`
+    for a `ValueError`, including a broken `style_exceptions.toml` (#1187):
+    loading it as empty would silently re-raise every declared term."""
     payloads, warnings = [], []
-    for name in args.draft:
+    for name in drafts:
         draft = Path(name)
         try:
-            payloads.append(check(draft, args.language))
+            payloads.append(check(draft, language))
         except OSError as exc:
             warnings.append(f"{draft}: {exc}")
         except ValueError as exc:
-            print(exc, file=sys.stderr)
-            return 2
+            raise UsageRefused(str(exc)) from exc
     # Warned once, not per draft; every draft is still checked.
     warnings += sorted({payload["vale_error"] for payload in payloads} - {None})
-    if args.json:
-        print(
-            json.dumps(
-                {"notice": "Review aid, not a gate.", "drafts": payloads, "warnings": warnings},
-                indent=2,
-            )
-        )
-    else:
-        for payload in payloads:
-            print("\n".join(report(Path(payload["draft"]), payload)))
-        for warning in warnings:
-            print(f"WARNING: {warning}")
-    return 0
+    return StylePayload(notice="Review aid, not a gate.", drafts=payloads, warnings=warnings)

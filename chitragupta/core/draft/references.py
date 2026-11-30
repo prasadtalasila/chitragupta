@@ -19,8 +19,8 @@ Usage:
 """
 
 import re
-import sys
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
@@ -28,8 +28,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.reference_entries import entries
 from chitragupta.core.draft.references_renumber import renumber
 from chitragupta.core.references_section import section_end, section_start
-from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import NotFound
 
 
 def used_citekeys(text: str, *, latex: bool = False) -> list[str]:
@@ -113,12 +112,26 @@ def write_numbered(path: Path, out_dir: Path, text: str | None = None) -> Path:
     return out_path
 
 
-def apply(path: Path, heading: str = "References") -> str:
+class ReferencesPayload(TypedDict):
+    path: str
+    citekeys: list[str]  # in citeproc's order; none means nothing was written
+
+
+def build_references(draft: str, heading: str = "References") -> ReferencesPayload:
+    """Raises `OutsideContentDir`, `NoLedger`, and `NotFound` for a cited
+    key the ledger lacks (AGENTS.md's citekey invariant)."""
+    try:
+        return _apply(Path(draft), heading)
+    except KeyError as exc:
+        raise NotFound(str(exc)) from exc
+
+
+def _apply(path: Path, heading: str) -> ReferencesPayload:
     path = config.require_inside_content(path)
     text = path.read_text(encoding="utf-8")
     keys = used_citekeys(text, latex=citation_gate.is_latex(path))
     if not keys:
-        return f"{path}: no citekeys cited -- nothing to do"
+        return ReferencesPayload(path=str(path), citekeys=[])
 
     with ledger.reading() as con:
         section = build_section(keys, con, heading)
@@ -136,29 +149,4 @@ def apply(path: Path, heading: str = "References") -> str:
     if tail.strip():
         new_text = new_text.rstrip() + "\n\n" + tail.lstrip("\n")
     path.write_text(new_text, encoding="utf-8")
-    return f"{path}: wrote References section with {len(keys)} citekey(s)"
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = ClickParser(
-        prog=f"{prog_for('draft')} references",
-        description="Append/replace a References section built from a "
-        "Markdown draft's own cited citekeys.",
-    )
-    parser.add_argument("input", help="Path to the draft file (Markdown)")
-    parser.add_argument(
-        "--heading",
-        default="References",
-        help='Heading text, e.g. "6. References" to match a draft\'s own '
-        'numbered headings (default: "References")',
-    )
-    args = parser.parse_args(argv)
-
-    try:
-        print(apply(Path(args.input), args.heading))
-    except (KeyError, config.OutsideContentDir, ledger.NoLedger) as exc:
-        # A citekey the ledger lacks, or a path outside content/: refusals
-        # for stderr, not tracebacks.
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
-    return 0
+    return ReferencesPayload(path=str(path), citekeys=keys)

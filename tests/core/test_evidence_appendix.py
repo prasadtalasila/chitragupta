@@ -7,8 +7,9 @@ from chitragupta.core.draft import citation_gate, references
 from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.refusals import NotFound
 
-from tests.conftest import content_draft, make_reference, pandoc_available
+from tests.conftest import content_draft, make_reference, pandoc_available, reported
 from tests.conftest import REPO_ROOT
 
 
@@ -390,7 +391,7 @@ class TestWrite:
         )
 
     def test_a_private_use_character_in_a_quote_is_written_as_a_marker(
-        self, isolated_config, capsys
+        self, isolated_config, emitted
     ):
         con = ledger.connect()
         seed(con, "doe_a_2024")
@@ -402,7 +403,7 @@ class TestWrite:
         out_path = evidence_appendix.write(draft, isolated_config.CONTENT_DIR / "rendered")
 
         assert '> "the [U+F02D] span"' in out_path.read_text(encoding="utf-8")
-        assert "shown as [U+F02D]" in capsys.readouterr().err
+        assert "shown as [U+F02D]" in reported(emitted, "note")
 
     def test_nothing_to_show_writes_no_file(self, isolated_config):
         con = ledger.connect()
@@ -506,55 +507,6 @@ class TestEmit:
         assert not elsewhere.exists()  # refused before anything was written
 
 
-class TestMain:
-    def test_it_prints_the_written_path_and_returns_0(self, isolated_config, capsys):
-        con = ledger.connect()
-        seed(con, "doe_a_2024")
-        con.close()
-        draft = content_draft(isolated_config, "drafts/topic/survey.md")
-        draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
-        write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n")
-
-        assert evidence_appendix.main([str(draft)]) == 0
-        assert "survey.evidence.md" in capsys.readouterr().out
-
-    def test_nothing_to_show_says_so_and_still_returns_0(self, isolated_config, capsys):
-        draft = content_draft(isolated_config, "drafts/topic/tutorial.md")
-        draft.write_text("A lesson with no citations.\n", encoding="utf-8")
-
-        assert evidence_appendix.main([str(draft)]) == 0
-        assert "no quoted evidence recorded" in capsys.readouterr().out
-
-    def test_a_citekey_missing_from_the_ledger_prints_an_error_and_returns_1(
-        self, isolated_config, ledger_con, capsys
-    ):
-        draft = content_draft(isolated_config, "drafts/topic/survey.md")
-        draft.write_text("Body [@ghost_x_2024].\n", encoding="utf-8")
-        write_dossier(draft, "## `ghost_x_2024`\n\nquote: the span\n")
-
-        assert evidence_appendix.main([str(draft)]) == 1
-        assert "ghost_x_2024" in capsys.readouterr().err
-
-    def test_a_draft_outside_the_content_directory_prints_an_error_and_returns_1(
-        self, isolated_config, tmp_path, capsys
-    ):
-        outside = tmp_path / "elsewhere" / "survey.md"
-        outside.parent.mkdir(parents=True)
-        outside.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
-
-        assert evidence_appendix.main([str(outside)]) == 1
-        assert "[error]" in capsys.readouterr().err
-
-    def test_a_comma_list_format_is_a_usage_error(self, isolated_config, tmp_path, capsys):
-        draft = tmp_path / "survey.md"
-        draft.write_text("Body.\n", encoding="utf-8")
-
-        with pytest.raises(SystemExit) as exc:
-            evidence_appendix.main([str(draft), "--format", "md,tex,pdf"])
-        assert exc.value.code == 2
-        assert "md,tex,pdf" in capsys.readouterr().err
-
-
 class TestTheSidecarIsNeverCommitted:
     @pytest.mark.parametrize("output_format", ["md", "tex", "pdf"])
     def test_git_ignores_the_path_the_module_actually_chooses(self, output_format):
@@ -638,55 +590,6 @@ class TestNonMarkdownFormats:
         assert "biblatex" not in body
 
 
-class TestRenderFailuresAreReportedNotRaised:
-    def _quoted_draft(self, isolated_config):
-        con = ledger.connect()
-        seed(con, "doe_a_2024")
-        con.close()
-        draft = content_draft(isolated_config, "drafts/topic/survey.md")
-        draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
-        write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n")
-        return draft
-
-    def test_a_missing_pandoc_is_reported_not_raised(self, isolated_config, monkeypatch, capsys):
-        from chitragupta.core.draft.render_output._errors import MissingBinary
-
-        draft = self._quoted_draft(isolated_config)
-        monkeypatch.setattr(
-            "chitragupta.core.draft.render_output.render",
-            lambda *a, **k: (_ for _ in ()).throw(MissingBinary("pandoc not found")),
-        )
-
-        assert evidence_appendix.main([str(draft), "--format", "pdf"]) == 1
-        assert "[missing-binary]" in capsys.readouterr().err
-
-    def test_a_pandoc_failure_is_reported_not_raised(self, isolated_config, monkeypatch, capsys):
-        draft = self._quoted_draft(isolated_config)
-
-        def boom(*_args, **_kwargs):
-            raise subprocess.CalledProcessError(1, ["pandoc"], stderr="pandoc said no")
-
-        monkeypatch.setattr("chitragupta.core.draft.render_output.render", boom)
-
-        assert evidence_appendix.main([str(draft), "--format", "pdf"]) == 1
-        assert "pandoc said no" in capsys.readouterr().err
-
-    def test_the_markdown_sidecar_survives_a_failed_pdf_render(
-        self, isolated_config, monkeypatch, capsys
-    ):
-        draft = self._quoted_draft(isolated_config)
-
-        def boom(*_args, **_kwargs):
-            raise subprocess.CalledProcessError(1, ["pandoc"], stderr="pandoc said no")
-
-        monkeypatch.setattr("chitragupta.core.draft.render_output.render", boom)
-        evidence_appendix.main([str(draft), "--format", "pdf"])
-
-        sidecar = isolated_config.RENDERED_DIR / "topic" / "survey.evidence.md"
-        assert sidecar.is_file()
-        assert '> "the span"' in sidecar.read_text(encoding="utf-8")
-
-
 class TestNonAsciiSourceWording:
     def test_a_quote_with_non_ascii_characters_survives_the_round_trip(self, isolated_config):
         con = ledger.connect()
@@ -716,3 +619,56 @@ class TestNonAsciiSourceWording:
 
         assert "the model’s fidelity — judged 1–9 — is a claim about purpose" in written
         assert "Müller" in written, "an accented author name must survive attribution"
+
+
+class TestBuildEvidence:
+    def test_records_the_input_and_the_sidecar_written(self, isolated_config):
+        con = ledger.connect()
+        seed(con, "doe_a_2024")
+        con.close()
+        draft = content_draft(isolated_config, "drafts/topic/survey.md")
+        draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
+        write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n")
+
+        payload = evidence_appendix.build_evidence(str(draft))
+
+        sidecar = isolated_config.RENDERED_DIR / "topic" / "survey.evidence.md"
+        assert payload == {"input": str(draft), "path": str(sidecar)}
+
+    def test_nothing_quoted_is_a_payload_with_no_path(self, isolated_config):
+        draft = content_draft(isolated_config, "drafts/topic/tutorial.md")
+        draft.write_text("A lesson.\n", encoding="utf-8")
+
+        assert evidence_appendix.build_evidence(str(draft), "pdf") == {
+            "input": str(draft),
+            "path": None,
+        }
+
+    def test_a_key_the_ledger_lacks_is_not_found_in_its_own_words(
+        self, isolated_config, ledger_con
+    ):
+        draft = content_draft(isolated_config, "drafts/topic/survey.md")
+        draft.write_text("Body [@ghost_x_2024].\n", encoding="utf-8")
+        write_dossier(draft, "## `ghost_x_2024`\n\nquote: the span\n")
+
+        with pytest.raises(NotFound) as raised:
+            evidence_appendix.build_evidence(str(draft))
+
+        assert not str(raised.value).startswith("'")
+        assert "ghost_x_2024" in str(raised.value)
+
+    def test_a_pandoc_failure_is_its_own_refusal(self, isolated_config, monkeypatch):
+        con = ledger.connect()
+        seed(con, "doe_a_2024")
+        con.close()
+        draft = content_draft(isolated_config, "drafts/topic/survey.md")
+        draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
+        write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n")
+
+        def boom(*_args, **_kwargs):
+            raise subprocess.CalledProcessError(1, ["pandoc"])
+
+        monkeypatch.setattr("chitragupta.core.draft.render_output.render", boom)
+
+        with pytest.raises(evidence_appendix.PandocFailed, match="^pandoc failed: Command"):
+            evidence_appendix.build_evidence(str(draft), "pdf")

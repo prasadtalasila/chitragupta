@@ -16,10 +16,9 @@ verdict. Standard library only.
 
 import hashlib
 import os
-import sys
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core import hook_launchers, launcher_configs
 
 GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
@@ -50,12 +49,12 @@ def observe(paths: list[str]) -> None:
         return
     # Found as hook_launchers finds it, so a dead launcher is reported there.
     for fault in launcher_configs.faults(hook_launchers.SETTINGS.parent.parent):
-        print(DEAD_LAUNCHER.format(fault=fault), file=sys.stderr)
+        events.note(DEAD_LAUNCHER.format(fault=fault))
     if not _harness_configured(config.CONTENT_DIR.parent):
         return
     for key, digest in current.items():
         if digest is not None and _read(records / _record_name(key)) != digest:
-            print(UNSEEN.format(path=key), file=sys.stderr)
+            events.note(UNSEEN.format(path=key))
 
 
 def _harness_configured(root: Path) -> bool:

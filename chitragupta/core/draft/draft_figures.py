@@ -13,14 +13,12 @@ import stays absent.
 """
 
 import json
-import sys
+from typing import Any, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
-from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import OutsideProject
-from chitragupta.cli.help_format import ClickParser
+from chitragupta.core.refusals import NotFound, OutsideProject
 
 # Names the stage: a full `python -m chitragupta.enrich` is a much longer
 # answer to "why can't I see the figures".
@@ -88,55 +86,20 @@ def figures(citekey: str) -> "tuple[list | None, str | None]":
     return records, None
 
 
-def _print_human(citekey: str, records: list) -> None:
-    """One block per figure, the citation string first: it belongs in a
-    draft, the image path does not."""
-    if not records:
-        print(f"{citekey}: no figures recorded in its docling parse.")
-        return
-    print(f"{citekey}: {len(records)} figure(s).")
-    for record in records:
-        print(f"\n  {record['cite']}")
-        if record.get("caption"):
-            print(f"    caption: {record['caption']}")
-        if record.get("image_path"):
-            print(f"    image:   {record['image_path']}")
+class FiguresPayload(TypedDict):
+    citekey: str
+    figures: list[dict[str, Any]] | None  # None: no figure index yet
+    reason: str | None
 
 
-def main(argv: "list[str] | None" = None) -> int:
-    parser = ClickParser(
-        prog=f"{prog_for('draft')} figures",
-        description=(
-            "The figures of one synced paper: caption, page, the string to cite each by, "
-            "and the crop to look at. A reading aid: a draft never reproduces a source "
-            "figure, except a verbatim digest, which may place the crop beside the run "
-            "it belongs to (docs/VERBATIM-DIGEST.md)."
-        ),
-    )
-    parser.add_argument("citekey")
-    parser.add_argument("--json", action="store_true", help="Machine-readable output")
-    args = parser.parse_args(argv)
-
+def build_figures(citekey: str) -> FiguresPayload:
+    """No index and no figures are answers, never refusals; a citekey the
+    ledger lacks raises `NotFound`, an untrustworthy index `FigureIndexError`."""
     try:
-        records, reason = figures(args.citekey)
+        records, reason = figures(citekey)
     except KeyError as exc:
-        # A caller error, not a fact about the corpus.
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
-    except FigureIndexError as exc:
-        # Nothing on stdout: `--json` must not get a half-trusted list.
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
-
-    if args.json:
-        print(json.dumps({"citekey": args.citekey, "figures": records, "reason": reason}, indent=2))
-    elif reason:
-        print(reason)
-    else:
-        _print_human(args.citekey, records)
-    # Zero either way: "not enriched" and "no figures" are true answers;
-    # read-only lookups never fail a caller for what the corpus contains.
-    return 0
+        raise NotFound(str(exc)) from exc
+    return FiguresPayload(citekey=citekey, figures=records, reason=reason)
 
 
 # No `__main__` block: `python -m chitragupta.draft figures` is the entry
