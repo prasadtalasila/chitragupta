@@ -9,9 +9,9 @@ shrunk chunk count leaves no orphans (upsert never removes).
 
 import logging
 import re
-from typing import Any
+from typing import Any, Literal, TypedDict
 
-from chitragupta.core import chroma_paging, ledger_citable
+from chitragupta.core import chroma_paging, events, ledger_citable
 from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import _index_reader, _rerank
@@ -39,6 +39,23 @@ __all__ = [
 logger = logging.getLogger("chitragupta.enrich.embed_index")
 
 _COLLECTION_PREFIX = "corpus"
+
+Outcome = Literal["embedded", "unchanged", "no_text"]
+
+
+# A partial line: `cli/` writes it with no newline, and `EmbedDone` ends
+# it, so the document under way shows while it is embedded.
+class EmbedReached(TypedDict):
+    kind: Literal["embed_reached"]
+    position: int
+    total: int
+    citekey: str
+
+
+class EmbedDone(TypedDict):
+    kind: Literal["embed_done"]
+    outcome: Outcome
+    chunks: int
 
 
 def collection_name() -> str:
@@ -77,20 +94,26 @@ def _refresh_stale_title(collection, doc: CorpusDoc, existing: dict) -> None:
         )
 
 
+def _done(outcome: Outcome, chunks: int) -> tuple[int, Outcome]:
+    events.emit(EmbedDone(kind="embed_done", outcome=outcome, chunks=chunks))
+    return chunks, outcome
+
+
 def _embed_doc(doc: CorpusDoc, position: int, total: int, collection, model) -> tuple[int, str]:
     """One document's slice of build_index's loop: embed-or-skip it, upsert
     if needed, and report the outcome on the line opened for it. Returns
     (n_chunks, outcome), outcome one of "embedded"/"unchanged"/"no_text".
     """
-    # Bare prints, not logging_setup.say(): the citekey is written before
-    # the work and the outcome appended to the same line, which a
-    # whole-line log record cannot do.
-    print(f"  [{position}/{total}] {doc.citekey}", end="", flush=True)
+    # Events, not logging_setup.say(): the citekey is reported before the
+    # work and the outcome ends the same line, which a whole-line log
+    # record cannot do.
+    events.emit(
+        EmbedReached(kind="embed_reached", position=position, total=total, citekey=doc.citekey)
+    )
 
     text = get_text(doc)
     if not text:
-        print(" -- no text to embed", flush=True)
-        return 0, "no_text"
+        return _done("no_text", 0)
 
     text_hash = hash_text(text)
     # Queried by citekey, which every collection carries, so an index
@@ -98,16 +121,14 @@ def _embed_doc(doc: CorpusDoc, position: int, total: int, collection, model) -> 
     existing = collection.get(where={"citekey": doc.citekey})
     if existing["ids"] and all(m.get("text_hash") == text_hash for m in existing["metadatas"]):
         _refresh_stale_title(collection, doc, existing)
-        print(f" -- unchanged, {len(existing['ids'])} chunk(s)", flush=True)
-        return len(existing["ids"]), "unchanged"
+        return _done("unchanged", len(existing["ids"]))
     if existing["ids"]:
         collection.delete(ids=existing["ids"])
 
     chunks = chunk_text(text)
     if not chunks:
         # Whitespace-only text: reported the same, nothing is indexed.
-        print(" -- no text to embed", flush=True)
-        return 0, "no_text"
+        return _done("no_text", 0)
 
     embeddings = model.encode(chunks, show_progress_bar=False).tolist()
     ids = [f"{doc.citekey}::{i}" for i in range(len(chunks))]
@@ -115,8 +136,7 @@ def _embed_doc(doc: CorpusDoc, position: int, total: int, collection, model) -> 
         {"citekey": doc.citekey, "title": doc.title, "text_hash": text_hash} for _ in chunks
     ]
     collection.upsert(ids=ids, documents=chunks, embeddings=embeddings, metadatas=metadatas)
-    print(f" -- embedded, {len(chunks)} chunk(s)", flush=True)
-    return len(chunks), "embedded"
+    return _done("embedded", len(chunks))
 
 
 def build_index(docs: list[CorpusDoc]) -> dict[str, int]:
@@ -125,8 +145,7 @@ def build_index(docs: list[CorpusDoc]) -> dict[str, int]:
 
     Reports each document as it is *reached*, not as it finishes, so a
     slow document doesn't look like a hang (#50); same
-    `  [done/total] <citekey>` shape as sync, flushed because a
-    non-terminal stdout is block-buffered.
+    `  [done/total] <citekey>` shape as sync.
     """
     client, model = get_client_and_model()
     collection = client.get_or_create_collection(collection_name())

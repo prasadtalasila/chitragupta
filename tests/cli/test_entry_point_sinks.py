@@ -6,6 +6,7 @@ import pytest
 from chitragupta.cli import corpus, draft, enrich, figure, review, webapp
 from chitragupta.cli import main as front
 from chitragupta.core import config, events
+from chitragupta.core.corpus.enrich import run as enrich_run
 
 NOTE = {"kind": "notice", "channel": "note", "text": "[note] reached the terminal"}
 
@@ -60,12 +61,12 @@ class Stop(Exception):
 
 
 def test_the_enrich_command_prints_what_its_run_emits(monkeypatch, capsys):
-    def selected(_args):
+    def selected(*_args):
         events.emit(NOTE)
         raise Stop
 
     monkeypatch.setattr(sys, "argv", ["chitragupta enrich"])
-    monkeypatch.setattr(enrich, "_selected_stages", selected)
+    monkeypatch.setattr(enrich_run, "selected_stages", selected)
     with pytest.raises(Stop):
         enrich.main()
     assert capsys.readouterr() == ("", "[note] reached the terminal\n")

@@ -13,6 +13,7 @@ VERDICTS: dict[str, str] = {
     "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
     "corpus sync": "chitragupta.core.corpus.sync:sync_verdict",
     "corpus topics": "chitragupta.core.corpus.seed_topics:topics_verdict",
+    "enrich": "chitragupta.core.corpus.enrich.run:enrich_verdict",
 }
 
 

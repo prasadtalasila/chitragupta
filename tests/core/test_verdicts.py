@@ -13,6 +13,7 @@ def test_the_table_holds_a_row_for_each_split_command_with_a_verdict():
         "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
         "corpus sync": "chitragupta.core.corpus.sync:sync_verdict",
         "corpus topics": "chitragupta.core.corpus.seed_topics:topics_verdict",
+        "enrich": "chitragupta.core.corpus.enrich.run:enrich_verdict",
     }
 
 

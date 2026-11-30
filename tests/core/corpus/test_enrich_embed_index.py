@@ -1,4 +1,3 @@
-import io
 import re
 import subprocess
 import sys
@@ -499,6 +498,10 @@ class TestBuildIndexRefreshesStaleTitle:
         assert monkeypatch_calls == []
 
 
+def progress(found):
+    return [event for event in found if event["kind"] in ("embed_reached", "embed_done")]
+
+
 class TestBuildIndexReporting:
     def make_doc(self, tmp_path, text, citekey="a2024"):
         parsed = tmp_path / f"{citekey}.txt"
@@ -506,7 +509,7 @@ class TestBuildIndexReporting:
         return CorpusDoc(citekey=citekey, title="A", pdf_path=None, text_path=str(parsed))
 
     def test_names_each_document_with_its_position_and_outcome(
-        self, isolated_config, fake_enrich_deps, tmp_path, capsys
+        self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
         docs = [
             self.make_doc(tmp_path, "word " * 10, citekey="a2024"),
@@ -515,51 +518,54 @@ class TestBuildIndexReporting:
 
         embed_index.build_index(docs)
 
-        out = capsys.readouterr().out
-        assert "  [1/2] a2024 -- embedded, 1 chunk(s)" in out
-        assert "  [2/2] b2024 -- embedded, 1 chunk(s)" in out
+        assert progress(emitted) == [
+            {"kind": "embed_reached", "position": 1, "total": 2, "citekey": "a2024"},
+            {"kind": "embed_done", "outcome": "embedded", "chunks": 1},
+            {"kind": "embed_reached", "position": 2, "total": 2, "citekey": "b2024"},
+            {"kind": "embed_done", "outcome": "embedded", "chunks": 1},
+        ]
 
     def test_names_the_document_before_embedding_it(
-        self, isolated_config, fake_enrich_deps, tmp_path, monkeypatch
+        self, isolated_config, fake_enrich_deps, tmp_path, monkeypatch, emitted
     ):
-        stream = io.StringIO()
-        monkeypatch.setattr(sys, "stdout", stream)
-        printed_when_encode_ran = []
+        emitted_when_encode_ran = []
 
         def encode(self, texts, show_progress_bar=False):
-            printed_when_encode_ran.append(stream.getvalue())
+            emitted_when_encode_ran.append(progress(emitted))
             return FakeArray([FakeArray([float(len(t))]) for t in texts])
 
         monkeypatch.setattr(FakeSentenceTransformer, "encode", encode)
 
         embed_index.build_index([self.make_doc(tmp_path, "word " * 10)])
 
-        assert "a2024" in printed_when_encode_ran[0]
+        assert emitted_when_encode_ran[0] == [
+            {"kind": "embed_reached", "position": 1, "total": 1, "citekey": "a2024"}
+        ]
 
     def test_reports_an_unchanged_document_as_such(
-        self, isolated_config, fake_enrich_deps, tmp_path, capsys
+        self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
         doc = self.make_doc(tmp_path, "word " * 10)
         embed_index.build_index([doc])
-        capsys.readouterr()
+        emitted.clear()
 
         embed_index.build_index([doc])
 
-        assert "  [1/1] a2024 -- unchanged, 1 chunk(s)" in capsys.readouterr().out
+        assert progress(emitted)[1] == {"kind": "embed_done", "outcome": "unchanged", "chunks": 1}
 
-    def test_reports_a_document_with_no_text(self, isolated_config, fake_enrich_deps, capsys):
+    def test_reports_a_document_with_no_text(self, isolated_config, fake_enrich_deps, emitted):
         doc = CorpusDoc(citekey="a2024", title="A", pdf_path=None)
 
         embed_index.build_index([doc])
 
-        assert "  [1/1] a2024 -- no text to embed" in capsys.readouterr().out
+        assert progress(emitted)[1] == {"kind": "embed_done", "outcome": "no_text", "chunks": 0}
 
     def test_reports_whitespace_only_text_as_no_text(
-        self, isolated_config, fake_enrich_deps, tmp_path, capsys
+        self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
         embed_index.build_index([self.make_doc(tmp_path, "   ")])
 
-        assert "  [1/1] a2024 -- no text to embed" in capsys.readouterr().out
+        assert progress(emitted)[1] == {"kind": "embed_done", "outcome": "no_text", "chunks": 0}
 
     def test_closing_line_tallies_every_disposition(
         self, isolated_config, fake_enrich_deps, tmp_path, emitted
