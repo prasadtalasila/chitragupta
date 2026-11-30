@@ -2004,7 +2004,7 @@ class TestBuilders:
 
     def test_the_recheck_needs_a_ledger(self, isolated_config, monkeypatch, tmp_path):
         draft = self._draft(isolated_config, monkeypatch)
-        config.LEDGER_PATH.unlink()
+        monkeypatch.setattr(config, "LEDGER_PATH", config.LEDGER_PATH.with_name("absent.sqlite"))
         with pytest.raises(NoLedger):
             agenda.build_agenda_recheck(draft, self._baseline(tmp_path))
 
