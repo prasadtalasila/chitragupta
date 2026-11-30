@@ -112,7 +112,7 @@ layer-4 artefact, and a layer-2 command consuming it is a new edge in that
 graph, which nothing else in the repository has.
 
 The alternative has no such problem. `review.AIDS` is an explicit, guarded
-extension point: `chitragupta/core/review/_registry.py` raises a `RuntimeError`
+extension point: `chitragupta/cli/review/_registry.py` raises a `RuntimeError`
 (deliberately not an assert) if its subcommands drift from that dict,
 which exists so a further aid can be added safely. An agenda is "evidence for a
 human judgement, never a verdict", which is the review layer's charter

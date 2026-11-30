@@ -226,10 +226,10 @@ deletes its entry, in the PR that pays it.
   hand. *Refactor:* one scan result value.
 - **R25.** **`core/draft/dossier/_retrieval.py::log_retrieval` takes 9
   parameters,** one per column of the row it writes. *Refactor:* pass the row.
-- **R26.** **`core/figure/_check.py::apply` takes 7, and so does
-  `core/review/_emit.py::emit`,** on every aid's output path. *Refactor:*
-  `emit` takes an aid-output value, so adding a format means changing
-  one type, not 13 callers.
+- **R26.** **`core/figure/_check.py::apply` takes 7, and
+  `cli/review/_emit.py::run` takes 8,** on every aid's output path.
+  *Refactor:* `run` takes an aid-output value, so adding an option means
+  changing one type, not 11 callers.
 
 ### Private names used as public API
 
@@ -239,9 +239,9 @@ deletes its entry, in the PR that pays it.
   and `cli/draft/dossier.py` (14). A leading underscore no longer tells a
   reader what is safe to change. *Refactor:* promote the cross-module
   ones, or re-export them through each package's `__init__`.
-- **R28.** **`chitragupta.core.review._emit` is imported by 13
-  modules**: it is the review layer's output API under a private name.
-  *Refactor:* make it `review.emit`.
+- **R28.** **`chitragupta.cli.review._emit` is imported by 12
+  modules**: it is the review layer's printing API under a private name.
+  *Refactor:* make it `cli/review/emit.py`.
 - **R29.** **`render_output._figures` has two de-facto-public helpers.**
   `_resolve_sibling` and `_figure_refs` are imported by 7 and 6
   modules. *Refactor:* name them as the package's API.
