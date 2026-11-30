@@ -26,7 +26,7 @@ def refreshable(ledger_con):
 class TestBuildAgendaAndCli:
     def _draft_with_no_dossier(self, isolated_config, monkeypatch):
         draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
+        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
         monkeypatch.setattr(
             agenda._sources.style_check,
             "check",
@@ -474,7 +474,7 @@ class TestAcceptedAgendaEndToEnd:
 
     def _draft(self, isolated_config, monkeypatch, sentence: str | None = None) -> Path:
         draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
+        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
         monkeypatch.setattr(
             agenda._sources.style_check,
             "check",
@@ -712,7 +712,7 @@ class TestAcceptedAgendaEndToEnd:
 class TestRendersFromItsPayload:
     def _draft(self, isolated_config, monkeypatch) -> Path:
         draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
+        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
         monkeypatch.setattr(
             agenda._sources.style_check,
             "check",
@@ -722,7 +722,9 @@ class TestRendersFromItsPayload:
 
     def _baseline(self, tmp_path) -> Path:
         path = tmp_path / "baseline.agenda.json"
-        path.write_text(json.dumps({"aid": "agenda", "items": [_item_dict("gone")]}))
+        path.write_text(
+            json.dumps({"aid": "agenda", "items": [_item_dict("gone")]}), encoding="utf-8"
+        )
         return path
 
     def test_the_worklist_renders_from_its_payload(self, isolated_config, monkeypatch, tmp_path):
@@ -760,7 +762,7 @@ class TestARefusedRefresh:
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
         draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
+        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
         monkeypatch.setattr(
             agenda._sources.style_check,
             "check",
@@ -770,7 +772,7 @@ class TestARefusedRefresh:
             aid_stubs[aid].writes = False
             aid_stubs[aid].raises = refusal or ToolMissing("no model", exit_code=0)
         baseline = tmp_path / "baseline.agenda.json"
-        baseline.write_text(json.dumps({"aid": "agenda", "items": []}))
+        baseline.write_text(json.dumps({"aid": "agenda", "items": []}), encoding="utf-8")
         assert agenda_cli.main([str(draft), "--baseline", str(baseline), "--json"]) == 0
         out = capsys.readouterr()
         assert out.err.startswith("bad allowlist\nsupport: not run -- no model\n")

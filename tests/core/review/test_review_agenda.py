@@ -1895,7 +1895,7 @@ class TestRefreshAids:
 class TestRefreshRefusals:
     def _draft(self, isolated_config) -> Path:
         draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose.\n")
+        draft.write_text("# Survey\n\nSome prose.\n", encoding="utf-8")
         return draft
 
     def test_a_refusal_its_command_exits_on_is_not_refreshed_and_no_error(
@@ -1923,7 +1923,9 @@ class TestRefreshRefusals:
         aid_stubs["quotation"].raises = UsageRefused("not mine")
         assert _refresh.refresh_aids(draft)[1] == {"quotation": "UsageRefused: not mine"}
 
-    def test_a_note_from_an_aid_still_reaches_the_caller(self, isolated_config, aid_stubs, emitted):
+    def test_a_note_from_an_aid_still_reaches_the_caller(
+        self, isolated_config, aid_stubs, emitted, monkeypatch
+    ):
         draft = self._draft(isolated_config)
         note = events.Notice(kind="notice", channel="note", text="  WARNING: skipped tex")
 
@@ -1931,11 +1933,8 @@ class TestRefreshRefusals:
             events.emit(note)
             review.write_json(draft_path, "figure", {"findings": []})
 
-        patch_aid_builder(pytest.MonkeyPatch(), "figure", noted)
-        try:
-            assert _refresh.refresh_aids(draft)[0]["figure"] is True
-        finally:
-            patch_aid_builder(pytest.MonkeyPatch(), "figure", aid_stubs["figure"].real)
+        patch_aid_builder(monkeypatch, "figure", noted)
+        assert _refresh.refresh_aids(draft)[0]["figure"] is True
         assert emitted == [note]
 
 
@@ -1943,7 +1942,7 @@ class TestRefreshRefusals:
 class TestBuilders:
     def _draft(self, isolated_config, monkeypatch) -> Path:
         draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
+        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
         monkeypatch.setattr(
             agenda._sources.style_check,
             "check",
@@ -1953,7 +1952,7 @@ class TestBuilders:
 
     def _baseline(self, tmp_path, items=()) -> Path:
         path = tmp_path / "baseline.agenda.json"
-        path.write_text(json.dumps({"aid": "agenda", "items": list(items)}))
+        path.write_text(json.dumps({"aid": "agenda", "items": list(items)}), encoding="utf-8")
         return path
 
     def test_the_worklist_is_the_filed_report_and_what_it_wrote(
@@ -1961,7 +1960,7 @@ class TestBuilders:
     ):
         draft = self._draft(isolated_config, monkeypatch)
         payload = agenda.build_agenda(draft, formats=["md"])
-        filed = json.loads(review.report_path(draft, "agenda", "json").read_text())
+        filed = json.loads(review.report_path(draft, "agenda", "json").read_text(encoding="utf-8"))
         assert {k: v for k, v in payload.items() if k not in ("written", "accepted_now")} == filed
         assert list(payload)[-2:] == ["written", "accepted_now"]
         assert payload["written"] == {

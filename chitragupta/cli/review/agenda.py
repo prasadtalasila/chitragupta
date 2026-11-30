@@ -1,10 +1,9 @@
 """`review agenda`: one ranked, deduplicated worklist merged across every other aid."""
 
 import argparse
-import sys
 from pathlib import Path
 
-from chitragupta.cli._run import DEFAULT_STYLE
+from chitragupta.cli._run import DEFAULT_STYLE, print_refusal
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core import events
@@ -93,9 +92,8 @@ def print_not_run(event: events.Event) -> None:
     """A refreshed aid's refusal, as that aid's own command prints it."""
     from chitragupta.cli.review._registry import AIDS  # cycle: the registry imports this module
 
-    table = AIDS[event["aid"]][0].REFUSALS
-    prefix, _ = next(table[cls] for cls in _aids.NOT_RUN[event["aid"]].__mro__ if cls in table)
-    print(f"{prefix}{event['text']}", file=sys.stderr)
+    refusal = _aids.NOT_RUN[event["aid"]](event["text"])
+    print_refusal(refusal, AIDS[event["aid"]][0].REFUSALS)
 
 
 def render_text(payload: AgendaPayload) -> str:
