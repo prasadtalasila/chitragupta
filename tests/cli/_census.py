@@ -78,14 +78,6 @@ def is_split(path):
     return bool(builders(path))
 
 
-def unaccounted(found, split, listed):
-    return sorted(set(found) - set(split) - set(listed))
-
-
-def stale(found, split, listed):
-    return sorted(set(listed) - (set(found) - set(split)))
-
-
 def builder_name(path):
     words = path.split()
     if words[0] in DROPPED_LAYERS:

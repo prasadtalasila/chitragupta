@@ -3956,3 +3956,122 @@ Lessons for S14:
   two base runs differ there), `smoke/sample_j.py` (with an `ACCEPT`
   step that accepts the first acceptable agenda item) and
   `smoke/compare.py` for the project tree.
+
+### S14, close (7.4.0)
+
+Landed in six commits: the hard rules with `SHIM_TARGETS` removed,
+the census, the docs, the bump, one shared file list for the scan and
+its reach test, and this outcome. Removed, each with its tests:
+`ALLOWLIST`, `_new_offenders` and `_fixed_offenders` (three tests, the
+ratchet's two and its unit test); `SHIM_TARGETS`,
+`misplaced_shim_targets`, the shim rule's `target` branch and the
+`with_target` fixture (five tests); `NOT_YET_SPLIT` with
+`_census.unaccounted` and `stale` (four tests). Added:
+`test_no_module_breaks_an_import_direction_rule` (any violation fails),
+one planted-file test per rule (14, every rule including the five core
+ones), a clean planted tree, a planted stream write at each exempt path
+that still fails the print rule, `test_every_leaf_but_the_server_is_split`
+(the census's hard form: only `webapp`, `SERVES`, is unsplit) and
+`test_no_core_module_defines_or_lazily_returns_main` with its helpers'
+tests. The lazy `main` re-exports were already gone: no core module
+binds `main`, and the only module `__getattr__` in the core,
+`chitragupta/__init__.py`, returns the two hook modules and refuses
+`main`; S2c had dropped `cli/review/__init__.py`'s.
+
+Differences from the plan, each the smallest change that worked:
+
+- **Two more files are exempt from the standard-stream rule by name.**
+  The plan expected S3 to clear `core/corpus/logging_setup.py` and
+  `core/corpus/pdf_text/_annotate.py`; S3 kept both (its Outcome), and
+  they were the ratchet's last entries. Each is now a named exemption
+  exactly as `CHILD_STDERR` is: `LOGGING_SETUP` (it hands `sys.stderr`
+  to the console `logging.StreamHandler`; B4 keeps logging as logging)
+  and `PARSER_STREAMS` (it wraps the real streams while a third-party
+  parser runs, to prefix that parser's output with the citekey), each
+  with a test that it is exempt from that rule alone and a one-line
+  reason in `docs/CODE-STANDARDS.md`. Behaviour is unchanged.
+- **`tree_violations` takes a root**, so a rule is shown red on a file
+  planted in a temporary tree, and the scan and its reach test share
+  one file list (`scanned`).
+- **The census keeps a hard test** rather than none: every leaf but
+  `webapp` is split.
+- `docs/CLI.md` needed no change (it describes commands, and J, G, K
+  and the topics refusal updated it); `DEVELOPER.md` does not describe
+  the ratchet. `DEVELOPER-AGENTS.md` did, and now says the rules have no
+  allowlist.
+
+The issue's checklist, verified:
+
+| #1280 item | Verdict | Evidence |
+| --- | --- | --- |
+| No module outside `cli/` imports `argparse`, calls `sys.exit` or prints in a command path | met, with `webapp/serve.py` | the hard scan is green on the tree and red on planted files; outside `cli/`, only `webapp/serve.py` prints (its URL line and refusals): `webapp` serves until stopped and is no payload command (A1, row 68); the shims `raise SystemExit(main())` |
+| Each refusal is a typed exception, with a table test of exit codes | met | `tests/core/test_refusals.py` pins all 44 `Refusal` classes to an exit code and HTTP status |
+| Every `build_<verb>()` returns a `TypedDict` payload; text is `render_text(payload)`, byte-identical | met | the census: 68 leaves, 67 split, 69 builder/renderer pairs, each `render_text` typed as its builder's return; every return is a `TypedDict` or, for `corpus ledger` and `corpus discover`, a union of them; byte-identity per slice (C2 to C9) and epic-wide below |
+| Every existing `--json` field keeps name, type and place; added fields listed | met | C7 holds on every changed document, epic-wide; J's table lists them. A2's `redline` is not printed (J's Outcome) |
+| Existing CLI tests pass unmodified but for import paths and locations | met, per slice | each slice's ID map; S14 removes only the scaffolding tests listed above |
+| Line and branch coverage 100% | met | below |
+| No citekey generated, guessed or rewritten; no new gate | met | S14 touches tests, docs and the version only |
+
+| #1278 criterion | Verdict | Evidence |
+| --- | --- | --- |
+| All sub-issues closed | not yet | #1282, #1281 and #1279 are closed; #1280 closes with this PR; #1283 (the front end) is still open |
+| Every `python -m chitragupta.<layer> <verb>` that worked before works after, same output and exit code, but for the exceptions | met with the named exceptions, and two more | see C2 and C3 below: every difference is the `webapp` wording, J, G, K, the topics refusal or traceback frames, except `doctor`'s added webapp-build line (#1296, #1283) and the comments of the topic app `corpus discover --app` copies (#1286, #1299) |
+| The import-direction test passes, and a test proves it fails on a violation | met | 14 planted-file tests, and the hard test red on the real tree with a planted core module |
+| Coverage 100% | met | below |
+| No new gate; no citekey generated | met | as above |
+
+C2 and C3 over the epic, from 5603ea4a7 (7.3.2) to the head, with the
+version strings normalised:
+
+- **C2, S12's 1,558 invocations from one checkout path**: 1,391
+  identical; 167 differ, every one in a named class: 102 J documents
+  (C7 holds: 80 `written`, 16 `written` and `accepted_now`, 4 the
+  status fields, 2 `spec` and `title`), 24 `webapp` (the wording, and
+  `python -m chitragupta webapp` naming itself since #1306), 8 G, 8 K,
+  16 traceback frames, 3 the undocumented `python -m
+  chitragupta.core.*` forms #1279's Q4 retired, 4 `doctor`'s
+  webapp-build check (#1296), and 2 `dossier sections README.md`, whose
+  input file differs between the commits. **From an install of each
+  wheel**: 1,477 identical; 81 differ, in the same classes (6 J, 14
+  `webapp`, 16 G, 36 traceback frames, 3 retired forms, 4 `doctor`, 2
+  README).
+- **C3, the seventeen slice sample scripts** (S0's to J's) by both forms
+  from a checkout and a wheel: 68 runs, 6,416 invocations, 5,134
+  identical after `compare.py --norm --frames`. The rest, each in one
+  named class: J (788, of them 76 merged-stream documents printed after
+  the filing and 108 with K's files too), K (16 in stdout or stderr, 288
+  in written files: the rewrapped header comments, and the `.log`,
+  `.aux` and TeX-error line numbers the extra comment line shifts; 12
+  where a TeX error's line number moved), G (68), the topics refusal
+  (4), traceback frames (44), a warning's location line naming the
+  module's new path (20), `doctor`'s webapp-build line (4), the topic
+  app's comments (8), and run-to-run noise that two runs of one commit
+  show as well: an interrupt's landing point (12), pandoc's temporary
+  CSL path in a `.docx` (8), a dossier archive's compressed size (2),
+  and a LuaLaTeX `.log` listed as rewritten in one run only (8). Ledger
+  rows and Chroma records are identical in all 68 runs.
+
+Proof, on f2ce15148 and the head: 12,057 test IDs before and 12,077
+after; 12 removed (the scaffolding above) and 32 new. 12,048 passed and
+9 skipped before, 12,068 and 9 after, 100% line and branch on both; for
+`-m "not slow"` with `coveragerc-windows.toml`, 11,643 and 11,663, 100%
+on both. The parser dump and the `--help` import set are identical; the
+wheel's 1,265 files are the same but for the `dist-info` directory's
+version. The ratchet's tree, base to head: `core writes to a standard
+stream` held `logging_setup` and `_annotate` and now holds nothing. The
+CLI harness of S12 (1,558 invocations): from one checkout path 1,462
+byte-identical and 96 differing only in the version string, from an
+install of each wheel 1,552 and 6; no other difference.
+`check_local.sh` is green and `uv lock --check` passes.
+
+Lessons for the release:
+
+- The release notes owe the reader J's field table, the review aids'
+  JSON printing after the filing on a merged stream, and the two
+  refusals that replaced tracebacks.
+- #1283 is still open, so the epic's first box stays unticked until it
+  closes.
+- The harnesses are in the scratchpad's `s14/`: `cap.sh` and `helps.py`
+  (S12's), `ec2.sh`, `classify_epic.py` (C2 classes),
+  `c3/run.sh` with every slice's sample script and `c3/cmp_c3.py` (C3
+  classes, per invocation and per written file).

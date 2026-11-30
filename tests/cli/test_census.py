@@ -11,11 +11,7 @@ from tests.cli._census import (
     leaves,
     names_follow_the_rule,
     render_takes_its_payload,
-    stale,
-    unaccounted,
 )
-
-NOT_YET_SPLIT = frozenset()
 
 SERVES = frozenset({"webapp"})
 
@@ -31,24 +27,8 @@ def test_the_census_walks_the_parsers_down_to_every_mode(found):
     assert {"draft dossier", "review verbatim", "draft"} & set(found) == set()
 
 
-def test_every_leaf_is_split_or_listed_as_not_yet_split(found):
-    split = [path for path in found if is_split(path)]
-    assert unaccounted(found, split, NOT_YET_SPLIT | SERVES) == []
-
-
-def test_the_not_yet_split_set_holds_only_leaves_still_waiting(found):
-    split = [path for path in found if is_split(path)]
-    assert stale(found, split, NOT_YET_SPLIT) == []
-    assert stale(found, split, SERVES) == []
-
-
-def test_a_leaf_neither_split_nor_listed_is_reported():
-    assert unaccounted(["a b", "c", "d"], ["c"], {"d"}) == ["a b"]
-    assert unaccounted(["a b"], [], set()) == ["a b"]
-
-
-def test_a_listed_leaf_that_is_split_or_gone_is_reported():
-    assert stale(["a b", "c"], ["c"], {"a b", "c", "gone"}) == ["c", "gone"]
+def test_every_leaf_but_the_server_is_split(found):
+    assert {path for path in found if not is_split(path)} == SERVES
 
 
 @pytest.mark.parametrize(
