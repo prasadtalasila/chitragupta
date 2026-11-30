@@ -326,7 +326,9 @@ chitragupta/              the package: the public entry points at the top level,
       references.py             auto-generates a draft's "## References" section from its own cited citekeys,
                           as numbered IEEE entries ordered by first appearance -- the same order (and
                           so the same numbers) pandoc's citeproc assigns when the draft is rendered
-      render_output/            Pandoc/TeX Live rendering + standalone CLI -- stdlib-only, no enrich group
+      render.py                 the `render` verb's builder: render_output's render, its figures' looks,
+                          and every render failure raised as a refusal
+      render_output/            Pandoc/TeX Live rendering -- stdlib-only, no enrich group
                           needed, which is why it sits in the drafting layer and not in core/corpus/enrich/.
                           `--format md` on a Markdown draft skips pandoc entirely and emits
                           references.numbered_markdown's plain numbered copy instead
