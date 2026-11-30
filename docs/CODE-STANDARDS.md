@@ -527,32 +527,32 @@ The detectors that extend the enforced half, each at a binary bar.
      one to a `logging.StreamHandler`, or assigns them), imports one
      from `sys`, or uses `contextlib.redirect_stdout` or
      `redirect_stderr`. A core function emits an event
-     (`core/events.py`) instead, and `cli/` prints it. One file is
-     exempt by name, for good: `core/_child_stderr.py`, through which a
-     parse worker process writes the one warning no sink in the parent
-     can reach;
+     (`core/events.py`) instead, and `cli/` prints it. Three files are
+     exempt by name, for good, each a named constant in the test:
+     - `core/_child_stderr.py` (`CHILD_STDERR`): a parse worker process
+       writes through it the one warning no sink in the parent can reach;
+     - `core/corpus/logging_setup.py` (`LOGGING_SETUP`): it hands
+       `sys.stderr` to the console `logging.StreamHandler`, since logging
+       stays logging;
+     - `core/corpus/pdf_text/_annotate.py` (`PARSER_STREAMS`): it wraps
+       the real streams while a third-party parser runs, to prefix that
+       parser's own output with the citekey;
    - a CLI module imports `fastapi`, `starlette` or `uvicorn`, or imports
      `chitragupta.webapp` outside a function body;
    - a webapp module imports the CLI;
-   - a shim imports anything but the CLI and the one `core/` module
-     `SHIM_TARGETS` lists for it, or does more than delegate;
+   - a shim imports anything but the CLI, or does more than delegate;
    - a test imports a layer its directory does not allow.
 
    It also runs `chitragupta --help` in a subprocess and fails if that
    loads `fastapi`, `starlette`, `uvicorn` or `chitragupta.webapp`.
 
-   It is a ratchet like C1/C2. Today's violations are frozen in the
-   test's `ALLOWLIST`, one set per rule. A new violation fails, and a
-   listed file that no longer violates fails until its entry is deleted.
-   To shrink it, fix the module and delete its path from the set the
-   failure names. Adding or removing a shim edits `SHIMS` in the same
-   file, never the rules. A test that moves into
-   `tests/core/` while it still drives its subject through a CLI module
-   is listed under `"tests/core imports cli"` in the PR that moves it,
-   and leaves it when #1280 splits that subject. The allowlist is empty
-   when epic #1278 closes. So is `SHIM_TARGETS`: like the allowlist it
-   only shrinks, a test fails if it names a target outside `core/`, and
-   #1280 points each shim it lists at `cli/` instead.
+   The rules are hard: there is no allowlist, and any violation fails.
+   Each rule is shown firing on a file planted in a temporary tree. The
+   ratchet that held the old violations while #1280 split the commands
+   was removed when that issue closed. Adding or removing a shim edits
+   `SHIMS` in the same file, never the rules. The same file also fails
+   if a core module binds a name `main` or has a module `__getattr__`
+   that returns one: a command's `main` lives in `cli/`.
 
    Two more tests in the same file hold where a front end may live: no
    module under `chitragupta/` is named `*_cli.py` or `__main__.py`
@@ -561,9 +561,10 @@ The detectors that extend the enforced half, each at a binary bar.
    `tests/cli/test_command_order.py` pins the order `--help` lists the
    top-level commands and each layer's verbs in.
    `tests/cli/test_census.py` walks the parsers to every command and
-   mode (68 leaves) and fails on one that is neither split into a core
-   builder and a `cli/` renderer nor listed in its `NOT_YET_SPLIT`, a set
-   that, like the allowlist, only shrinks.
+   mode (68 leaves) and fails on one that is not split into a core
+   builder and a `cli/` renderer, the `webapp` server alone excepted. It
+   also checks each builder's name against its help path and that each
+   `render_text` takes one parameter typed as its builder's payload.
 
    `tests/core/test_top_level.py` holds the other end: the top level of
    `chitragupta/` is `__init__.py`, `__main__.py`, the nine shims,

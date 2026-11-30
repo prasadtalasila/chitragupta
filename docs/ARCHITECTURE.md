@@ -151,13 +151,17 @@ if it is a command's front end.
 
 Every argparse front end is in `cli/`.
 
-Issue #1280 separates each command's core from its printing: a
-`build_<verb>` in the core returns a payload, and its `cli/` module
-prints it through `cli/_run.py`. Every `cli/` entry point (`cli/main.py`,
-the four layer dispatchers, `enrich`, `figure`, `webapp`, `doctor`, `init`
-and `install`) already
-runs the command inside the sink, so a note the core emits reaches the
-terminal on the stream it used before.
+Every command but `webapp` is split into a core and its printing
+(#1280): a `build_<verb>` in the core returns a payload, and its `cli/`
+module prints it through `cli/_run.py`. The core never prints, exits or
+writes a standard stream; it raises a `Refusal`, emits events and
+returns. Every `cli/` entry point (`cli/main.py`, the four layer
+dispatchers, `enrich`, `figure`, `webapp`, `doctor`, `init` and
+`install`) runs the command inside the sink, so a note the core emits
+reaches the terminal on the stream it used before.
+`tests/test_import_direction_scan.py` holds those rules with no
+allowlist, and `tests/cli/test_census.py` fails on a command that is
+not split.
 
 ## 📚 Layer 1: the corpus layer
 

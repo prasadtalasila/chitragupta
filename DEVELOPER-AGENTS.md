@@ -195,9 +195,9 @@ tooling and no layer entry point at all.
 
 Imports run one way: the CLI and the webapp import the core, and neither
 the core nor the webapp imports the CLI. `tests/test_import_direction_scan.py`
-enforces that as a ratchet, and
+enforces that with no allowlist, and
 [docs/CODE-STANDARDS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CODE-STANDARDS.md#-build-order)
-lists its rules and how to shrink its allowlist.
+lists its rules and the three files exempt from one of them by name.
 
 A command's argparse front end lives in `chitragupta/cli/`: the command
 tree in `cli/main.py`, the help index and `ClickParser` in
@@ -211,9 +211,9 @@ console scripts and `python -m chitragupta`, and one per public
 A core function never prints, exits or writes a standard stream. It
 raises a `Refusal` (`core/refusals.py`) when it cannot do its work,
 emits an event (`core/events.py`) for a note or a progress line, and
-returns its result; `cli/_run.py` prints all three and exits. The
-ratchet's rules hold the old code that still prints, and #1280 splits
-it command by command.
+returns its result; `cli/_run.py` prints all three and exits. Every
+command but `webapp` is split this way (#1280), and
+`tests/cli/test_census.py` fails on one that is not.
 
 ## 📂 The committed sample project is pipeline output, not prose
 
