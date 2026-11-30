@@ -238,7 +238,9 @@ misquotation or a missing citekey.
 ## 🧾 The JSON sibling
 
 The `.json` serialises exactly what the Markdown prints, never a second
-computation: every aid's envelope, plus:
+computation: every aid's envelope (`notice`, `aid`, `verb`, `draft`,
+`command`, `version`; [CLI.md](CLI.md#-structured-output---json) has
+them), plus:
 
 | Key | What it holds |
 | --- | --- |
@@ -248,9 +250,10 @@ computation: every aid's envelope, plus:
 | `pass_bound` | the backstop on repair passes |
 | `stale_spans` | what this run refused as stale |
 | `accepted` | each stored acceptance, with a `suppressed` flag for whether it shortened this worklist |
+| `notes` | last: the lines the run wrote to stderr as notes before filing, `[]` when none |
 
-`--json` prints this document with two keys of this run's appended,
-which the sibling does not carry; [CLI.md](CLI.md#-chitragupta-review-agenda)
+`--json` prints this document with two keys of this run's inserted
+before `notes`, which the sibling does not carry; [CLI.md](CLI.md#-chitragupta-review-agenda)
 names them.
 
 The count and bound are data, not constants in a skill's prose, because

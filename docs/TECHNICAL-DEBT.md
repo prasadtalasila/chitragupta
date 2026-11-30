@@ -145,9 +145,10 @@ deletes its entry, in the PR that pays it.
   tuples. A spelling one learns, the other misses, which is the shape
   of #1162. *Refactor:* one scanner returning `(options, name, label, end)`.
 - **R11.** **Three ways to read the version.** `core/version.py:11` and
-  `core/install.py:113` ask the installed metadata, while `core/review/__init__.py:56`
-  reads `pyproject.toml`. Under an editable install of another checkout,
-  `--version` and the report headers name different versions.
+  `core/install.py:113` ask the installed metadata, while
+  `core/envelope.py`'s `version()` reads this checkout's `pyproject.toml`
+  first. Under an editable install of another checkout, `--version` and
+  the report headers name different versions.
   *Refactor:* one reader, in `core/version.py`.
 - **R12.** **Two subprocess wrappers in `scripts/`:**
   `check_version_bump.py:168` (`_git`) and `merge_pr.py:197` (`_gh`); a
