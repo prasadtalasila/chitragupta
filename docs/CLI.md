@@ -1186,6 +1186,17 @@ be accepted, `misquoted` included;
 nothing; a bad baseline exits 2. The `.md` and `.json` are filed on
 every run (there is no `--write`).
 
+**What every filing aid's `--json` prints.** Each review aid that files
+a report (all but `verbatim overlap`, `recheck` and `locate`) prints
+under `--json` the document it files as its `.json` sibling, then one
+more key, `written`: the `{format: path}` of every file this run filed,
+the same paths the written-files summary lists on stderr, and `{}` when
+it filed nothing (an aid run without `--write`). The filed `.json`
+never carries `written`. The agenda's worklist then adds
+`accepted_now`, one string per `--accept` id, worded as the text mode
+prints it (`[]` without `--accept`); its `--baseline` comparison gains
+`written` alone.
+
 ### 📐 `chitragupta review figure`
 
 What a draft's TikZ figures' own geometry says about them.
@@ -1571,7 +1582,8 @@ draft as written, from the first matched word to the last, interior
 punctuation included and a trailing period excluded, so `draft_text`
 can be used as an `Edit` `old_string`. `id` is a digest of
 `(citekey, page, fragment)`, not of position, so it survives the repair
-of another finding. `--write` files the same bytes as
+of another finding. `--write` files the same document, without
+[`written`](#-chitragupta-review-agenda), as
 `content/review/<topic>/<stem>.verbatim.json`, with no timestamp; with
 both flags, the written-files summary goes to stderr.
 [PLAGIARISM.md](PLAGIARISM.md#-repairing-what-the-scan-found) has every

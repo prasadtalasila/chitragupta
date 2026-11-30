@@ -6,6 +6,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import uncited_prose
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.conftest import with_appended
 from tests.core.review.test_review_units import a_draft, draft_at
 
 
@@ -91,6 +92,17 @@ class TestTheCommandLine:
         captured = capsys.readouterr()
         json.loads(captured.out)  # stdout is the payload and nothing else
         assert "uncited.md" in captured.err
+
+    def test_write_under_json_prints_the_filed_document_then_what_was_written(
+        self, isolated_config, capsys
+    ):
+        draft = a_draft("A bare claim.\n")
+        uncited.main([str(draft), "--json", "--write", "--formats", "md"])
+        filed = review.report_path(draft, "uncited", "json")
+        written = {"md": str(review.report_path(draft, "uncited")), "json": str(filed)}
+        assert capsys.readouterr().out == with_appended(
+            filed.read_text(encoding="utf-8"), written=written
+        )
 
     def test_the_entry_point_dispatches_to_it(self, isolated_config, capsys):
         draft = a_draft("A bare claim.\n")

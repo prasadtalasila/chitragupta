@@ -1,5 +1,7 @@
 """How a split review aid prints: its report when the core shows it, then
-the written-files summary, on stderr when stdout is a JSON document."""
+the written-files summary, on stderr when stdout is a JSON document. Under
+`--json` the document is the built payload, `written` included, so it
+prints once the filing is done."""
 
 import argparse
 import json
@@ -69,19 +71,26 @@ def run(
             return
         report = event["report"]
         shown.append(report)
-        if as_json:
-            printed = {key: value for key, value in report.items() if key not in not_yet_printed}
-            sys.stdout.write(json.dumps(printed, indent=2) + "\n")
-        else:
+        if not as_json:
             sys.stdout.write(render_report(report))
+
+    def print_json(document: Mapping[str, Any]) -> None:
+        printed = {key: value for key, value in document.items() if key not in not_yet_printed}
+        sys.stdout.write(json.dumps(printed, indent=2) + "\n")
 
     table = refusals or {}
     with events.sink(show):
         try:
             payload = build(path)
-        except tuple(table) as exc:
-            if shown:
-                raise
-            return print_refusal(exc, table)
+        except BaseException as exc:
+            if isinstance(exc, tuple(table)) and not shown:
+                return print_refusal(exc, table)
+            # The document printed when shown before it carried `written`;
+            # a failed filing still leaves it, as it did then.
+            if as_json and shown:
+                print_json(shown[0])
+            raise
+    if as_json:
+        print_json(payload)
     (sys.stderr if as_json else sys.stdout).write(written_lines(payload["written"]))
     return 0

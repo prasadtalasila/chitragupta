@@ -11,7 +11,7 @@ from chitragupta.core import overlap_index
 from chitragupta.core import review
 from chitragupta.core.review import verbatim_check as vc
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import add_parsed_item, content_draft
+from tests.conftest import add_parsed_item, content_draft, with_appended
 from tests.core.review.test_verbatim_check import _content_draft, _rendered_finding
 
 
@@ -39,7 +39,7 @@ def cmd_locate(citekey, *phrases):
     assert verbatim_cli.main(["locate", citekey, *phrases]) == 0
 
 
-UNPRINTED = ("written", *vc.NOT_YET_PRINTED)
+UNPRINTED = vc.NOT_YET_PRINTED
 
 
 def format_scan(findings, min_run, suppressed=0, not_run=None):
@@ -873,7 +873,7 @@ class TestScanJsonSibling:
         json.loads(captured.out)  # raises if the summary leaked into it
         assert "survey.verbatim.json" in captured.err
 
-    def test_what_it_prints_is_byte_for_byte_what_it_files(
+    def test_what_it_prints_is_what_it_files_then_what_was_written(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
         draft = self._planted(ledger_con, tmp_path)
@@ -881,7 +881,9 @@ class TestScanJsonSibling:
         cmd_scan(str(draft), write=True, formats=["md"], as_json=True)
 
         printed = capsys.readouterr().out
-        assert printed == (config.REVIEW_DIR / "dt" / "survey.verbatim.json").read_text()
+        filed = review.report_path(draft, "verbatim", "json")
+        written = {"md": str(review.report_path(draft, "verbatim")), "json": str(filed)}
+        assert printed == with_appended(filed.read_text(encoding="utf-8"), written=written)
 
     def test_two_runs_over_unchanged_input_are_byte_identical(
         self, ledger_con, isolated_config, tmp_path, capsys
@@ -1138,8 +1140,9 @@ class TestTheTextPath:
         draft.write_text("Nothing to see here at all.\n", encoding="utf-8")
         cmd_scan(draft, write=True, formats=("md",), as_json=True)
         captured = capsys.readouterr()
-        filed = review.report_path(draft, "verbatim", "json").read_text(encoding="utf-8")
-        assert captured.out == filed
+        filed = review.report_path(draft, "verbatim", "json")
+        written = {"md": str(review.report_path(draft, "verbatim")), "json": str(filed)}
+        assert captured.out == with_appended(filed.read_text(encoding="utf-8"), written=written)
         assert "allowlist" not in json.loads(captured.out)
 
 

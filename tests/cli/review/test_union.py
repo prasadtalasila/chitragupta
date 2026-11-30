@@ -6,6 +6,7 @@ from chitragupta.core import review
 from chitragupta.core.draft import unit
 from chitragupta.core.review import citekey_union
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.conftest import with_appended
 from tests.core.review.test_review_citekey_union import (  # noqa: F401
     BOOK_SPEC,
     assemble,
@@ -101,13 +102,17 @@ class TestTheText:
         assert union_cli.main([str(assembled)]) == 0
         assert "  - smith_2024: stood on by ch-model\n" in capsys.readouterr().out
 
-    def test_json_prints_the_filed_document(self, book, isolated_config, capsys):
+    def test_json_prints_the_filed_document_then_what_was_written(
+        self, book, isolated_config, capsys
+    ):
         write_record(book, "ch-model", ["smith_2024"])
         assembled = assemble(book, ["ch-model"])
         assert union_cli.main([str(assembled), "--json", "--write", "--formats", "md"]) == 0
         captured = capsys.readouterr()
-        filed = isolated_config.REVIEW_DIR / "twins" / "book.union.json"
-        assert captured.out == filed.read_text(encoding="utf-8")
+        filed = review.report_path(assembled, "union", "json")
+        assert filed == isolated_config.REVIEW_DIR / "twins" / "book.union.json"
+        written = {"md": str(review.report_path(assembled, "union")), "json": str(filed)}
+        assert captured.out == with_appended(filed.read_text(encoding="utf-8"), written=written)
         assert json.loads(captured.out)["aid"] == "union"
         assert "book.union.md" in captured.err
 

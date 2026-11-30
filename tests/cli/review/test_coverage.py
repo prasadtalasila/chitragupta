@@ -7,7 +7,8 @@ from chitragupta.core import config
 from chitragupta.core.review import citation_coverage
 
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import add_citable
+from chitragupta.core import review
+from tests.conftest import add_citable, with_appended
 
 
 def payload(draft, queries, result):
@@ -67,7 +68,13 @@ class TestSpellingCorrections:
         draft = _draft()
         argv = [str(draft), "--query", "digital twin", "--json", "--write"]
         assert coverage.main(argv) == 0
-        assert "corrections" not in json.loads(capsys.readouterr().out)
+        out = capsys.readouterr().out
+        assert "corrections" not in json.loads(out)
+        filed = review.report_path(draft, "coverage", "json")
+        written = json.loads(out)["written"]
+        assert written["md"] == str(review.report_path(draft, "coverage"))
+        assert written["json"] == str(filed)
+        assert out == with_appended(filed.read_text(encoding="utf-8"), written=written)
         assert "Spelling corrections" not in next(config.REVIEW_DIR.rglob("*.md")).read_text()
         assert coverage.main([str(draft), "--query", "digital twin"]) == 0
         assert "Spelling corrections" not in capsys.readouterr().out

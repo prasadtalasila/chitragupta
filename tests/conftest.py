@@ -371,6 +371,18 @@ def reported(found, channel="report") -> str:
     )
 
 
+def with_appended(document: str, indent: int = 2, **fields) -> str:
+    body = document.rstrip("\n")
+    assert body.endswith("}")
+    pad = " " * indent
+    lines = [
+        f"{pad}{json.dumps(key)}: " + json.dumps(value, indent=indent).replace("\n", "\n" + pad)
+        for key, value in fields.items()
+    ]
+    closing = body.rfind("\n")
+    return body[:closing] + ",\n" + ",\n".join(lines) + body[closing:] + "\n"
+
+
 def synced(**options) -> int:
     from chitragupta.core.corpus.sync import build_sync, sync_verdict
 
