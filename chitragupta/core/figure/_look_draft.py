@@ -15,6 +15,7 @@ import tempfile
 from subprocess import run as _run
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import programs
 from chitragupta.core._atomic_write import write_atomically
@@ -193,6 +194,26 @@ def notes(refreshed: Refresh) -> list[str]:
     return lines
 
 
+class PageEntry(TypedDict):
+    png: str
+    number: int
+    pixels: list[int]
+    pdf_name: str
+
+
+def page_entry(page: Page, pdf: Path) -> PageEntry:
+    return PageEntry(
+        png=str(page.png), number=page.number, pixels=list(page.pixels), pdf_name=pdf.name
+    )
+
+
 def page_line(page: Page, pdf: Path) -> str:
-    columns, rows = page.pixels
-    return f"wrote    {page.png}   (page {page.number} of {pdf.name}; {columns} x {rows} px)"
+    return page_text(page_entry(page, pdf))
+
+
+def page_text(entry: PageEntry) -> str:
+    columns, rows = entry["pixels"]
+    return (
+        f"wrote    {entry['png']}   (page {entry['number']} of {entry['pdf_name']}; "
+        f"{columns} x {rows} px)"
+    )

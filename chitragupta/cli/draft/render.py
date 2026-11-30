@@ -1,18 +1,11 @@
 """The `python -m chitragupta.draft render` entry point."""
 
 import argparse
-from pathlib import Path
 from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core.corpus import ledger
 from chitragupta.core.page import ARTICLE
-from chitragupta.core.draft.render import RenderPayload, RenderRefused, build_render, render_draft
-from chitragupta.core.draft.render_output._errors import (
-    ConversionError,
-    MissingBinary,
-    OutsideContentDir,
-)
+from chitragupta.core.draft.render import REFUSED, RenderPayload, build_render
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Refusal, ToolMissing
@@ -21,7 +14,7 @@ BUILD = build_render  # pylint: disable=invalid-name
 
 # Each printed as the `[error]` or `[missing-binary]` line on stdout a skill
 # reacts to: skills warn and carry on, as the draft is fine.
-CATCH = (MissingBinary, ConversionError, OutsideContentDir, ledger.NoLedger, RenderRefused)
+CATCH = REFUSED
 REFUSALS = {ToolMissing: ("[missing-binary] ", "stdout"), Refusal: ("[error] ", "stdout")}
 
 
@@ -128,18 +121,6 @@ def _options(args: argparse.Namespace) -> dict[str, Any]:
         "fragment": args.fragment,
         "index_terms": args.index_terms,
     }
-
-
-def _rendered(args: argparse.Namespace) -> Path | None:
-    """`render_draft` for `args`, a refusal printed as `draft render` prints
-    it; `None` when it refused. Shared by `figure look --draft` (#1052)."""
-    from chitragupta.cli._run import print_refusal
-
-    try:
-        return render_draft(args.input, args.output_format, **_options(args))
-    except CATCH as exc:
-        print_refusal(exc, REFUSALS)
-        return None
 
 
 def main(argv: list[str] | None = None) -> int:

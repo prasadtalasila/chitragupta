@@ -3,6 +3,7 @@ import json
 import multiprocessing
 import os
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -1693,8 +1694,6 @@ class Poppler:
             return subprocess.CompletedProcess(
                 cmd, self.raster_code, stdout="", stderr="bad page\n"
             )
-        from tests.core.figure.test_figure_look import png_bytes
-
         Path(f"{cmd[-1]}.png").write_bytes(png_bytes(2480, 3508))
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
@@ -1787,3 +1786,120 @@ def redlined(monkeypatch):
 
     monkeypatch.setattr(_redline, "redline", redline)
     return diff_review_dir() / "survey.diff.pdf"
+
+
+def refusing(exc):
+    def refuse(*_args, **_kwargs):
+        raise exc
+
+    return refuse
+
+
+FIGURE_CHECK_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "figure" / "check"
+ONE_PICTURE = "\\begin{tikzpicture}[cg]\n\\node[cgbox] (a) {A};\n\\end{tikzpicture}%\n"
+ONE_TWIN = "+---+\n| A |\n+---+\n"
+NARROW_FIGURE = (FIGURE_CHECK_FIXTURES / "narrow.tex").read_text(encoding="utf-8")
+TIKZ_SCAFFOLDS = config.shipped("assets", "tikz")
+FIGURE_PICTURE = (
+    "\\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shadows.blur}%\n"
+    "\\begin{tikzpicture}[cg]\n"
+    "  \\node[cgbox] (a) {\\cglab{Parse}{text out}};\n"
+    "\\end{tikzpicture}%\n"
+)
+
+needs_poppler = pytest.mark.skipif(
+    shutil.which("pdftoppm") is None or shutil.which("pdfinfo") is None,
+    reason="needs poppler-utils (pdftoppm, pdfinfo)",
+)
+
+
+def png_bytes(width: int, height: int) -> bytes:
+    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", width, height)
+
+
+def write_figure(path: Path, text: str) -> Path:
+    path.write_bytes(text.encode("utf-8"))
+    return path
+
+
+def measured_figure(width=300.0, input_width=None, **fields):
+    from chitragupta.core.review.figure_layout import BBOX_NAME, Drawn, FigureResult
+
+    boxes = {"a": (0.0, 0.0, 10.0, 10.0), BBOX_NAME: (0.0, 0.0, width, 12.0)}
+    fields.setdefault("declared", ["a"])
+    fields.setdefault("drawn", Drawn())
+    return FigureResult(
+        path=Path("fig.tex"),
+        boxes=boxes,
+        input_width=width if input_width is None else input_width,
+        **fields,
+    )
+
+
+class FakeTeX:
+    def __init__(self, width=431.0, height=150.0, depth=30.0, failure=None):
+        self.width, self.height, self.depth, self.failure = width, height, depth, failure
+        self.calls: list[list[str]] = []
+
+    def __call__(self, cmd, cwd=None, **_kwargs):
+        self.calls.append(cmd)
+        if Path(cmd[0]).name.startswith("lualatex"):
+            if self.failure:
+                return subprocess.CompletedProcess(cmd, 1, stdout=self.failure, stderr="")
+            (Path(cwd) / "look.pdf").write_bytes(b"%PDF-fake")
+            line = f"CGLOOK {self.width}pt {self.height}pt {self.depth}pt 452.9679pt\n"
+            return subprocess.CompletedProcess(cmd, 0, stdout=line, stderr="")
+        (Path(cwd) / f"{cmd[-1]}.png").write_bytes(png_bytes(1804, 758))
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    @property
+    def compiles(self) -> int:
+        return sum(Path(cmd[0]).name.startswith("lualatex") for cmd in self.calls)
+
+
+@pytest.fixture
+def fake_tex(monkeypatch):
+    from chitragupta.core.figure import _look
+
+    tex = FakeTeX()
+    monkeypatch.setattr(_look, "_run", tex)
+    monkeypatch.setattr(_look.programs, "require_program", lambda name: name)
+    return tex
+
+
+@pytest.fixture
+def look_flow(isolated_config):
+    path = config.DRAFTS_DIR / "rag" / "figures" / "flow.tex"
+    path.parent.mkdir(parents=True)
+    path.write_text(NARROW_FIGURE, encoding="utf-8")
+    return path
+
+
+@pytest.fixture(scope="module")
+def house():
+    from chitragupta.core import figure
+
+    return figure.load_house()
+
+
+@pytest.fixture
+def with_twin(tmp_path, monkeypatch):
+    from chitragupta.core.figure import _new
+
+    directory = tmp_path / "scaffolds"
+    directory.mkdir()
+    (directory / "pipeline.tex").write_bytes((TIKZ_SCAFFOLDS / "pipeline.tex").read_bytes())
+    (directory / "pipeline.txt").write_text("[ Parse ] --> [ Index ]\n", encoding="utf-8")
+    monkeypatch.setattr(_new, "SCAFFOLD_DIR", directory)
+    return directory
+
+
+@pytest.fixture
+def without_twin(tmp_path, monkeypatch):
+    from chitragupta.core.figure import _new
+
+    directory = tmp_path / "scaffolds"
+    directory.mkdir()
+    (directory / "zoned-spine.tex").write_bytes((TIKZ_SCAFFOLDS / "zoned-spine.tex").read_bytes())
+    monkeypatch.setattr(_new, "SCAFFOLD_DIR", directory)
+    return directory

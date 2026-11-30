@@ -15,14 +15,7 @@ from tests.cli._census import (
     unaccounted,
 )
 
-NOT_YET_SPLIT = frozenset(
-    {
-        "figure sync",
-        "figure new",
-        "figure look",
-        "figure check",
-    }
-)
+NOT_YET_SPLIT = frozenset()
 
 SERVES = frozenset({"webapp"})
 
@@ -133,6 +126,7 @@ def test_every_split_leafs_render_text_takes_its_builders_payload(found):
 
 
 def test_a_verb_module_declaring_build_is_split(monkeypatch):
+    monkeypatch.delattr(check, "BUILD")
     assert not is_split("figure check")
     monkeypatch.setattr(check, "BUILD", build_figure_check, raising=False)
     monkeypatch.setattr(check, "render_text", _render, raising=False)

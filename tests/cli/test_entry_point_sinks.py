@@ -52,7 +52,7 @@ def test_the_review_dispatcher_prints_what_its_aid_emits(monkeypatch, capsys):
 
 
 def test_the_figure_command_prints_what_its_verb_emits(monkeypatch, capsys):
-    monkeypatch.setattr(figure, "_check", _emitting)
+    monkeypatch.setitem(figure.VERBS, "check", _verb_module())
     assert figure.main(["check", "x.tex"]) == 0
     assert capsys.readouterr() == ("", "[note] reached the terminal\n")
 

@@ -29,6 +29,7 @@ from subprocess import CompletedProcess
 from subprocess import run as _run
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core import pdf_fonts, programs, tex_engine
@@ -219,18 +220,49 @@ def look(figure: Path, out_dir: Path | None = None, page: Page | None = None) ->
     return _current(figure, key, out_dir) or _build(figure, source, key, out_dir, on)
 
 
+class LookFiles(TypedDict):
+    action: str
+    pdf: str
+    png: str
+    record: str
+    width: float
+    height: float
+    text_width: float
+    pixels: list[int]
+    detail: str
+
+
+def look_entry(result: Look) -> LookFiles:
+    return LookFiles(
+        action=result.action,
+        pdf=str(result.pdf),
+        png=str(result.png),
+        record=str(result.record),
+        width=result.width,
+        height=result.height,
+        text_width=result.text_width,
+        pixels=list(result.pixels),
+        detail=result.detail,
+    )
+
+
 def lines(result: Look, figure: Path) -> list[str]:
     """What a look reports: one line per file, or one for a failure."""
-    if result.action == "failed":
-        return [f"failed   {figure}: {result.detail}"]
-    width, height, text_width = result.width, result.height, result.text_width
+    return look_lines(look_entry(result), str(figure))
+
+
+def look_lines(entry: LookFiles, figure: str) -> list[str]:
+    if entry["action"] == "failed":
+        return [f"failed   {figure}: {entry['detail']}"]
+    width, height, text_width = entry["width"], entry["height"], entry["text_width"]
     fit = (
         f"{width - text_width:.0f}pt past the text width, line drawn"
-        if result.past_text_width
+        if width > text_width
         else f"text width {text_width:.0f}pt"
     )
-    columns, rows = result.pixels
+    columns, rows = entry["pixels"]
+    action = entry["action"]
     return [
-        f"{result.action:<8} {result.pdf}   ({width:.0f} x {height:.0f}pt; {fit})",
-        f"{result.action:<8} {result.png}   ({columns} x {rows} px at {DPI} dpi)",
+        f"{action:<8} {entry['pdf']}   ({width:.0f} x {height:.0f}pt; {fit})",
+        f"{action:<8} {entry['png']}   ({columns} x {rows} px at {DPI} dpi)",
     ]

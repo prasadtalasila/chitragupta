@@ -11,6 +11,12 @@ from typing import Any, TypedDict
 
 from chitragupta.core import config, events, reference_entries
 from chitragupta.core.draft import render_output
+from chitragupta.core.corpus.ledger_refusals import NoLedger
+from chitragupta.core.draft.render_output._errors import (
+    ConversionError,
+    MissingBinary,
+    OutsideContentDir,
+)
 from chitragupta.core.draft.render_output._figures import _figure_refs
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
@@ -21,6 +27,10 @@ from chitragupta.core.refusals import Refusal
 
 class RenderRefused(Refusal):
     """The gate, a math mapping, pandoc or a key gone mid-render refused the draft."""
+
+
+# What `draft render` prints as a line and `figure look --draft` carries on past.
+REFUSED = (MissingBinary, ConversionError, OutsideContentDir, NoLedger, RenderRefused)
 
 
 class RenderPayload(TypedDict):
