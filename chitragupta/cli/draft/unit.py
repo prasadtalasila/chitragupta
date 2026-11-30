@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.citation_gate_report import format_file
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import spec
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
@@ -126,7 +127,7 @@ def _cmd_accept(args) -> int:
     # concurrent write get a record for ungated prose (#506/m-69).
     text = draft.read_text(encoding="utf-8")
     result = citation_gate.check_text(draft, text, known, unparsed)
-    citation_gate.report(str(draft), result)
+    sys.stdout.write(format_file(citation_gate.file_result(str(draft), result)))
     if not result.ok:
         return _refuse(
             f"the citation gate refuses {draft}, so it cannot be "

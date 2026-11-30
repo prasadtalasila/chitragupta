@@ -22,16 +22,14 @@ Usage:
 
 import hashlib
 import json
-import sys
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core.draft import _abstract
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import UnsafeCitekey, citekey_path
-from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Refusal
 
 
@@ -145,62 +143,30 @@ def resolve(con, citekey: str) -> dict:
     return {"citekey": citekey, "summary": found, "source": "abstract", "stale": False}
 
 
-def _cmd_write(args) -> int:
-    summary = sys.stdin.read()
+class TldrWritePayload(TypedDict):
+    path: str
+
+
+class TldrShowPayload(TypedDict, total=False):
+    citekey: str
+    summary: str | None
+    source: str
+    fingerprint: str
+    stale: bool
+    requested: str  # the citekey asked for, which the text names
+
+
+# Kept off --json's stdout until #1280's J prints it.
+NOT_YET_PRINTED = ("requested",)
+
+
+def build_tldr_write(citekey: str, summary: str) -> TldrWritePayload:
+    """`summary` is read by the caller: a builder never reads stdin."""
     with ledger.reading() as con:
-        path = write(con, args.citekey, summary)
-    print(f"wrote {path}")
-    return 0
+        return TldrWritePayload(path=str(write(con, citekey, summary)))
 
 
-def _describe(citekey: str, result: dict) -> str:
-    """The one human-readable line `show` prints, per `source`, each naming
-    the reader's next move (a re-parse fixes `unknown`, nothing fixes `none`).
-    """
-    if result["source"] == "unknown":
-        return (
-            f"cannot tell whether {citekey} has an abstract: no structural passage "
-            'sidecar. Re-parse it with `[parser].backend = "docling"`, which is '
-            "what records reading order."
-        )
-    if result["source"] == "none":
-        return f"abstract not available for {citekey}, and no TL;DR recorded"
-    if result["source"] == "abstract":
-        return f"{citekey} [the authors' own abstract, no TL;DR recorded]: {result['summary']}"
-    note = " [STALE -- re-parsed since this was written]" if result["stale"] else ""
-    return f"{citekey}{note}: {result['summary']}"
-
-
-def _cmd_show(args) -> int:
+def build_tldr_show(citekey: str) -> TldrShowPayload:
     with ledger.reading() as con:
-        result = resolve(con, args.citekey)
-    if args.json:
-        print(json.dumps(result, indent=2, sort_keys=True))
-        return 0
-    print(_describe(args.citekey, result))
-    return 0
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = ClickParser(
-        prog=f"{prog_for('draft')} tldr",
-        description="A one-paragraph summary per citekey, cached beside a "
-        "fingerprint of its parsed text.",
-    )
-    sub = parser.add_subparsers(dest="command", required=True)
-
-    p_write = sub.add_parser("write", help="Record a summary for one citekey, read from stdin")
-    p_write.add_argument("citekey")
-    p_write.set_defaults(func=_cmd_write)
-
-    p_show = sub.add_parser("show", help="Print the recorded summary, if any, and its staleness")
-    p_show.add_argument("citekey")
-    p_show.add_argument("--json", action="store_true", help="Machine-readable output")
-    p_show.set_defaults(func=_cmd_show)
-
-    args = parser.parse_args(argv)
-    try:
-        return args.func(args)
-    except TldrError as exc:
-        print(f"[error] {exc}", file=sys.stderr)
-        return 1
+        result = resolve(con, citekey)
+    return {**result, "requested": citekey}

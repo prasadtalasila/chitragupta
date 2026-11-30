@@ -1,12 +1,11 @@
-import sys
-
 import pytest
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core import reference_entries, references_ieee, references_section
 from chitragupta.core.draft import references, references_renumber
+from chitragupta.core.refusals import NotFound
 
-from tests.conftest import content_draft, make_reference, run_python
+from tests.conftest import content_draft, make_reference
 
 
 class TestUsedCitekeys:
@@ -572,7 +571,7 @@ class TestApply:
             "# Lesson\n\n## Where to go next\n\nA filter helps [@smith2024].\n\n"
             "## Bibliography\n\n[1] A Paper, 2024. `smith2024`\n"
         )
-        references.apply(draft)
+        references.build_references(str(draft))
 
         text = draft.read_text()
         assert "## Bibliography" not in text
@@ -582,8 +581,7 @@ class TestApply:
     def test_no_citekeys_returns_message_and_leaves_file_untouched(self, isolated_config, tmp_path):
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("Just prose, nothing cited.\n")
-        result = references.apply(draft)
-        assert "nothing to do" in result
+        assert references.build_references(str(draft))["citekeys"] == []
         assert draft.read_text() == "Just prose, nothing cited.\n"
 
     def test_appends_section_when_none_exists(self, isolated_config, tmp_path):
@@ -595,10 +593,10 @@ class TestApply:
 
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("Body text citing [@smith2024].\n")
-        result = references.apply(draft)
+        result = references.build_references(str(draft))
 
         text = draft.read_text()
-        assert "wrote References section with 1 citekey(s)" in result
+        assert result["citekeys"] == ["smith2024"]
         assert "## References" in text
         assert "[1] *A Paper*, 2024. `smith2024`" in text
         assert text.index("Body text") < text.index("## References")
@@ -612,12 +610,12 @@ class TestApply:
 
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("Body text citing [@smith2024].\n\n## References\n\n- stale entry\n")
-        references.apply(draft)
+        references.build_references(str(draft))
         first_pass = draft.read_text()
         assert first_pass.count("## References") == 1
         assert "stale entry" not in first_pass
 
-        references.apply(draft)
+        references.build_references(str(draft))
         second_pass = draft.read_text()
         assert second_pass.count("## References") == 1
         assert second_pass == first_pass
@@ -635,7 +633,7 @@ class TestApply:
             "## References\n\n- stale entry\n\n"
             "## Appendix\n\nSupplementary material.\n"
         )
-        references.apply(draft)
+        references.build_references(str(draft))
 
         text = draft.read_text()
         assert "## Appendix" in text
@@ -643,64 +641,12 @@ class TestApply:
         assert text.index("## References") < text.index("## Appendix")
 
 
-class TestMainCli:
-    def test_success_prints_result_and_returns_0(
-        self, isolated_config, tmp_path, capsys, monkeypatch
-    ):
-        con = ledger.connect()
-        ledger.upsert_reference(con, make_reference(citekey="smith2024"))
-        con.close()
-
-        draft = content_draft(isolated_config, "draft.md")
-        draft.write_text("[@smith2024]\n")
-
-        monkeypatch.setattr(sys, "argv", ["references.py", str(draft)])
-        rc = references.main()
-        out = capsys.readouterr().out
-        assert rc == 0
-        assert "wrote References section" in out
-
-    def test_missing_citekey_prints_error_and_returns_1(
-        self, isolated_config, ledger_con, tmp_path, capsys, monkeypatch
-    ):
-        draft = content_draft(isolated_config, "draft.md")
-        draft.write_text("[@fabricated2024]\n")
-
-        monkeypatch.setattr(sys, "argv", ["references.py", str(draft)])
-        rc = references.main()
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "[error]" in err
-        assert "fabricated2024" in err
-
-    def test_runs_with_bare_system_python3(self, system_python, isolated_config, tmp_path):
-        con = ledger.connect()
-        ledger.upsert_reference(
-            con, make_reference(citekey="smith2024", title="A Paper", year="2024")
-        )
-        con.close()
-
-        draft = content_draft(isolated_config, "draft.md")
-        draft.write_text("Citing [@smith2024] here.\n")
-
-        result = run_python(
-            "-m",
-            "chitragupta.draft",
-            "references",
-            str(draft),
-            python=system_python,
-            env={"PATH": "/usr/bin:/bin", "CONTENT_DIR": str(isolated_config.CONTENT_DIR)},
-        )
-        assert result.returncode == 0, result.stderr
-        assert "wrote References section" in result.stdout
-
-
 class TestInputsAreConfinedToContent:
     def test_a_draft_outside_the_content_directory_is_refused(self, isolated_config, tmp_path):
         loose = tmp_path / "loose.md"
         loose.write_text("A claim [@a_2024].\n")
         with pytest.raises(references.config.OutsideContentDir, match="outside the content"):
-            references.apply(loose)
+            references.build_references(str(loose))
 
     def test_a_draft_anywhere_under_content_is_accepted(self, isolated_config):
         con = ledger.connect()
@@ -710,18 +656,22 @@ class TestInputsAreConfinedToContent:
         scratch.parent.mkdir(parents=True)
         scratch.write_text("A claim [@a_2024].\n")
 
-        references.apply(scratch)
+        references.build_references(str(scratch))
 
         assert "a_2024" in scratch.read_text()
 
-    def test_the_cli_reports_it_rather_than_raising(
-        self, isolated_config, tmp_path, monkeypatch, capsys
+
+class TestBuildReferences:
+    def test_a_cited_key_the_ledger_lacks_is_not_found_in_the_keyerrors_words(
+        self, isolated_config, ledger_con
     ):
-        loose = tmp_path / "loose.md"
-        loose.write_text("A claim [@a_2024].\n")
-        monkeypatch.setattr(sys, "argv", ["references.py", str(loose)])
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("[@fabricated2024]\n", encoding="utf-8")
 
-        rc = references.main()
+        with pytest.raises(NotFound) as raised:
+            references.build_references(str(draft))
 
-        assert rc == 1
-        assert "outside the content directory" in capsys.readouterr().err
+        assert str(raised.value).startswith("'")
+        assert "fabricated2024" in str(raised.value)
+        assert isinstance(raised.value.__cause__, KeyError)
+        assert draft.read_text(encoding="utf-8") == "[@fabricated2024]\n"

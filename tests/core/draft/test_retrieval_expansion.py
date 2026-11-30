@@ -1,6 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import acronyms, retrieval, retrieval_expansion
+from chitragupta.cli._run import notices
 from chitragupta.cli.draft import retrieve as retrieval_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
@@ -134,7 +135,8 @@ class TestAnUnreadableVocabularyIsSkipped:
         ids=["search", "passage-search", "evidence", "dossier-status-all"],
     )
     def test_every_consumer_exits_zero_with_one_note(self, malformed, capsys, run):
-        assert run() == 0
+        with notices():
+            assert run() == 0
         err = capsys.readouterr().err
         assert err.count("acronym file skipped") == 1
         assert str(malformed) in err

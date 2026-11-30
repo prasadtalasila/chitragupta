@@ -236,6 +236,14 @@ def emitted():
         yield found
 
 
+@pytest.fixture
+def hot_ledger(isolated_config):
+    from tests.ledger_faults import leave_hot_journal
+
+    ledger.connect().close()
+    return leave_hot_journal(isolated_config.LEDGER_PATH)
+
+
 def reported(found, channel="report") -> str:
     return "".join(
         f"{event['text']}\n"
@@ -248,6 +256,26 @@ def synced(**options) -> int:
     from chitragupta.core.corpus.sync import build_sync, sync_verdict
 
     return sync_verdict(build_sync(**options))
+
+
+@pytest.fixture
+def survey_draft(isolated_config):
+    path = content_draft(isolated_config, "drafts/topic/survey.md")
+    path.write_text("Prose that is simply wrong.\n", encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def figured_paper(ledger_con):
+    ledger.upsert_reference(ledger_con, make_reference(citekey="a2024", title="A Paper"))
+    config.DOCLING_DIR.mkdir(parents=True, exist_ok=True)
+    return ledger_con
+
+
+def gated(*paths) -> int:
+    from chitragupta.core.draft.citation_gate import build_gate, gate_verdict
+
+    return gate_verdict(build_gate([str(path) for path in paths]))
 
 
 def renames_bib(entries):

@@ -8,18 +8,18 @@ from tests.conftest import REPO_ROOT
 
 
 BACKING_MODULES = {
-    "gate": "citation_gate",
+    "gate": "gate",
     "dossier": "dossier",
     "retrieve": "retrieve",
     "references": "references",
-    "evidence": "evidence_appendix",
+    "evidence": "evidence",
     "render": "render",
-    "style": "style_check",
+    "style": "style",
     "spec": "spec",
     "unit": "unit",
     "registry": "registry",
     "tldr": "tldr",
-    "figures": "draft_figures",
+    "figures": "figures",
     "diff": "diff",
 }
 

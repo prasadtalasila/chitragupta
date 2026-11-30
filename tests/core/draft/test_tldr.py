@@ -1,4 +1,3 @@
-import io
 import json
 import subprocess
 
@@ -6,7 +5,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import tldr
-from tests.conftest import add_item, run_python
+from tests.conftest import add_item
 from tests.conftest import REPO_ROOT
 
 
@@ -219,106 +218,6 @@ class TestNothingIsWrittenToTheLedger:
         assert config.LEDGER_PATH.read_bytes() == before
 
 
-class TestCLI:
-    def test_show_refuses_a_citekey_that_climbs_out_of_the_tldr_directory(self, ledger_con, capsys):
-        outside = config.TLDR_DIR.parent / "outside.json"
-        outside.write_text(json.dumps({"summary": "SECRET"}), encoding="utf-8")
-        assert tldr.main(["show", "../outside"]) == 1
-        captured = capsys.readouterr()
-        assert "SECRET" not in captured.out + captured.err
-        assert "cannot name a file" in captured.err
-
-    def test_write_reads_stdin_and_reports_the_path(self, ledger_con, monkeypatch, capsys):
-        add_item("smith2024", "Original parsed text.")
-        monkeypatch.setattr("sys.stdin", io.StringIO("A summary from stdin.\n"))
-        assert tldr.main(["write", "smith2024"]) == 0
-        assert "wrote" in capsys.readouterr().out
-        assert tldr.read(ledger_con, "smith2024")["summary"] == "A summary from stdin."
-
-    def test_show_prints_the_summary(self, ledger_con, capsys):
-        add_item("smith2024", "Original parsed text.")
-        tldr.write(ledger_con, "smith2024", "A summary.")
-        assert tldr.main(["show", "smith2024"]) == 0
-        assert "A summary." in capsys.readouterr().out
-
-    def test_show_flags_a_stale_summary_in_the_human_output(self, ledger_con, capsys):
-        add_item("smith2024", "Original parsed text.")
-        tldr.write(ledger_con, "smith2024", "A summary.")
-        config.PARSED_DIR.joinpath("smith2024.txt").write_text("New text.", encoding="utf-8")
-        assert tldr.main(["show", "smith2024"]) == 0
-        assert "STALE" in capsys.readouterr().out
-
-    def test_show_json_includes_the_stale_flag(self, ledger_con, capsys):
-        add_item("smith2024", "Original parsed text.")
-        tldr.write(ledger_con, "smith2024", "A summary.")
-        assert tldr.main(["show", "smith2024", "--json"]) == 0
-        payload = json.loads(capsys.readouterr().out)
-        assert payload["stale"] is False
-        assert payload["source"] == "human"
-
-    def test_show_with_no_sidecar_of_either_kind_exits_zero(self, ledger_con, capsys):
-        add_item("smith2024", "Original parsed text.")
-        assert tldr.main(["show", "smith2024"]) == 0
-        out = capsys.readouterr().out
-        assert "cannot tell" in out and "docling" in out
-
-    def test_show_names_the_paper_with_no_abstract(self, ledger_con, capsys):
-        add_item("smith2024", "Original parsed text.")
-        _passage_sidecar(
-            "smith2024", [("1 Introduction", "section_header"), (ABSTRACT_BODY, "text")]
-        )
-        assert tldr.main(["show", "smith2024"]) == 0
-        assert "abstract not available" in capsys.readouterr().out
-
-    def test_show_marks_an_extracted_abstract_as_the_authors_words(self, ledger_con, capsys):
-        add_item("smith2024", "Original parsed text.")
-        _passage_sidecar("smith2024", [("Abstract", "section_header"), (ABSTRACT_BODY, "text")])
-        assert tldr.main(["show", "smith2024"]) == 0
-        out = capsys.readouterr().out
-        assert "authors' own abstract" in out and ABSTRACT_BODY in out
-
-    def test_show_json_carries_the_source_in_every_case(self, ledger_con, capsys):
-        add_item("smith2024", "Original parsed text.")
-        assert tldr.main(["show", "smith2024", "--json"]) == 0
-        assert json.loads(capsys.readouterr().out)["source"] == "unknown"
-
-    def test_write_of_an_unknown_citekey_is_a_refusal_not_a_traceback(
-        self, ledger_con, monkeypatch, capsys
-    ):
-        monkeypatch.setattr("sys.stdin", io.StringIO("A summary.\n"))
-        assert tldr.main(["write", "bogus2099"]) == 1
-        assert "[error]" in capsys.readouterr().err
-
-    def test_no_subcommand_is_a_usage_error(self, ledger_con):
-        with pytest.raises(SystemExit) as exc:
-            tldr.main([])
-        assert exc.value.code == 2
-
-
-class TestRunsWithBareSystemPython3:
-    def test_write_and_show(self, system_python, isolated_config):
-        add_item("smith2024", "Original parsed text.")
-        env = {"PATH": "/usr/bin:/bin", "CONTENT_DIR": str(isolated_config.CONTENT_DIR)}
-
-        written = run_python(
-            "-m",
-            "chitragupta.draft",
-            "tldr",
-            "write",
-            "smith2024",
-            python=system_python,
-            input="A summary written under the bare interpreter.",
-            env=env,
-        )
-        assert written.returncode == 0, written.stderr
-
-        shown = run_python(
-            "-m", "chitragupta.draft", "tldr", "show", "smith2024", python=system_python, env=env
-        )
-        assert shown.returncode == 0, shown.stderr
-        assert "A summary written under the bare interpreter." in shown.stdout
-
-
 class TestTheSidecarIsGitignored:
     def test_git_ignores_the_path_the_module_actually_chooses(self):
         repo = REPO_ROOT
@@ -334,3 +233,26 @@ class TestTheSidecarIsGitignored:
             f"{candidate} is NOT ignored by git -- content/tldr/ should be "
             "covered by .gitignore's blanket `content/*` rule."
         )
+
+
+class TestBuilders:
+    def test_write_returns_the_path_it_wrote(self, ledger_con):
+        add_item("smith2024", "Original parsed text.")
+        ledger_con.commit()
+
+        payload = tldr.build_tldr_write("smith2024", "A summary.")
+
+        assert payload == {"path": str(tldr.sidecar_path("smith2024"))}
+        assert tldr.read(ledger_con, "smith2024")["summary"] == "A summary."
+
+    def test_show_is_resolve_plus_the_citekey_asked_for(self, ledger_con):
+        add_item("smith2024", "Original parsed text.")
+        ledger_con.commit()
+
+        payload = tldr.build_tldr_show("smith2024")
+
+        assert payload == {**tldr.resolve(ledger_con, "smith2024"), "requested": "smith2024"}
+
+    def test_an_unknown_citekey_is_refused(self, ledger_con):
+        with pytest.raises(tldr.TldrError, match="not in the ledger"):
+            tldr.build_tldr_write("bogus2099", "A summary.")

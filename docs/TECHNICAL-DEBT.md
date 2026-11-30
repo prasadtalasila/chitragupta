@@ -156,9 +156,9 @@ deletes its entry, in the PR that pays it.
   documents this by pointing at `check_version_bump`. *Refactor:* one
   `scripts/_proc.py`.
 - **R13.** **Three functions called `sidecar_path`.** Two are citekey-keyed
-  paths, `core/draft/_passage_sidecar.py:17` and `core/draft/tldr.py:39`, the second
+  paths, `core/draft/_passage_sidecar.py:17` and `core/draft/tldr.py:41`, the second
   re-implementing the first's naming "the same way". The third,
-  `core/evidence_appendix.py:121`, is a different thing under the same name.
+  `core/evidence_appendix.py:120`, is a different thing under the same name.
   *Refactor:* one citekey-sidecar helper, and rename the third.
 - **R14.** **Four enrich stages hand-build the same result dict.** `run_stage`
   in `core/corpus/enrich/keyword_extract.py`, `topic_converge.py`,

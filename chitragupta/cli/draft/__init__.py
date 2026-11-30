@@ -21,9 +21,21 @@ Exit codes are each module's own (0 success, 1 refusal, 2 bad usage,
 import argparse
 import sys
 
-from chitragupta.cli.draft import diff, dossier, registry, render, retrieve, spec, unit
-from chitragupta.core.draft import citation_gate, draft_figures, references, style_check, tldr
-from chitragupta.core import evidence_appendix
+from chitragupta.cli.draft import (
+    diff,
+    dossier,
+    evidence,
+    figures,
+    gate,
+    references,
+    registry,
+    render,
+    retrieve,
+    spec,
+    style,
+    tldr,
+    unit,
+)
 from chitragupta.core.corpus import ledger
 from chitragupta.cli.command_help import verbs
 from chitragupta.cli.help_format import dispatcher_parser
@@ -33,18 +45,18 @@ from chitragupta.core.progname import prog_for
 VERBS = {
     verb: (module, verbs("draft")[verb])
     for verb, module in {
-        "gate": citation_gate,
+        "gate": gate,
         "dossier": dossier,
         "retrieve": retrieve,
         "references": references,
-        "evidence": evidence_appendix,
+        "evidence": evidence,
         "render": render,
-        "style": style_check,
+        "style": style,
         "spec": spec,
         "unit": unit,
         "registry": registry,
         "tldr": tldr,
-        "figures": draft_figures,
+        "figures": figures,
         "diff": diff,
     }.items()
 }

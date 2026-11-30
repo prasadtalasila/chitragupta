@@ -2,11 +2,10 @@ import json
 
 import pytest
 
-from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.review import agenda
-from tests.conftest import content_draft
+from tests.conftest import content_draft, gated
 from tests.core.review.test_feature_workflows import _add_paper, _drop_paper
 
 STEM = "agenda-reviser-e2e"
@@ -70,7 +69,7 @@ def draft(isolated_config):
         "| Deployment | `twin_ref_2024` |\n"
     )
     dossier.log_retrieval(draft, "search", "digital twin tracking", 15, 15, 2400)
-    assert citation_gate.run([str(draft)]) == 0, "the draft starts sound"
+    assert gated(draft) == 0, "the draft starts sound"
 
     _drop_paper("twin_ref_2024")
     return draft

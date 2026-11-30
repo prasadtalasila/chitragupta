@@ -137,7 +137,7 @@ if it is a command's front end.
 | `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
 | `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger`, `topics` and `discover` verbs |
-| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), its `dossier`, `retrieve`, `render`, `spec`, `unit`, `registry` and `diff` verbs, and two private helpers |
+| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its thirteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `figures` and `diff`), and two private helpers |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module; every aid's parser and text, and `_emit.py`, which prints them |
 | `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
@@ -149,10 +149,9 @@ if it is a command's front end.
 | `webapp/` | the loopback-only webapp: `serve.py` refuses or starts the server, the rest is the server and its app |
 
 Every argparse front end that is a module of its own is in `cli/`. The
-parsers of the verbs that have none yet (`draft gate`, `references`,
-`evidence`, `style`, `tldr` and `figures`; `init`, `doctor` and
-`install`) still sit beside
-their code in `core/` until #1280 separates them.
+parsers of the verbs that have none yet (`init`, `doctor` and
+`install`) still sit beside their code in `core/` until #1280 separates
+them.
 
 Issue #1280 separates each command's core from its printing: a
 `build_<verb>` in the core returns a payload, and its `cli/` module

@@ -249,9 +249,10 @@ chitragupta/              the package: the public entry points at the top level,
       topics.py                 the read-only `topics` verb's parser and text, over core/corpus/seed_topics.py
       discover.py               the read-only `discover` verb's parser and text, over core/corpus/discover/
     draft/                    the drafting layer's single entry point; one module per verb with its own
-                          parser (dossier, retrieve, render, spec, unit, registry, diff), plus the
-                          private _registry_index.py and _retrieve_passages.py helpers; the other
-                          verbs' parsers still sit in core/draft/ (#1280)
+                          parser (gate, dossier, retrieve, references, evidence, render, style, spec,
+                          unit, registry, tldr, figures, diff), plus the private _registry_index.py
+                          and _retrieve_passages.py helpers. gate.py and its core import only the
+                          standard library, so the gate runs under a bare python3
     review/                   the review layer's single entry point: one parser, eleven subcommands, each
                           wired to its aid's own build_parser()/run(): every aid has its module
                           here, over its core builder, with _emit.py printing it (verbatim's

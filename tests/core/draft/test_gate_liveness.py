@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.core.draft import gate_liveness
-from tests.conftest import content_draft
+from tests.conftest import content_draft, reported
 from tests.conftest import REPO_ROOT
 
 HOOK_PATH = REPO_ROOT / ".claude" / "hooks"
@@ -45,7 +45,7 @@ def test_a_hook_call_records_the_draft(isolated_config, monkeypatch):
     assert record.read_text("utf-8") == gate_liveness._digest(str(draft))
 
 
-def test_two_hooks_on_different_drafts_keep_both_records(isolated_config, monkeypatch, capsys):
+def test_two_hooks_on_different_drafts_keep_both_records(isolated_config, monkeypatch, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     first = draft_in(isolated_config)
     second = content_draft(isolated_config, "drafts/b.md")
@@ -53,52 +53,52 @@ def test_two_hooks_on_different_drafts_keep_both_records(isolated_config, monkey
     as_hook(monkeypatch, [first])
     as_hook(monkeypatch, [second])
     gate_liveness.observe([str(first), str(second)])
-    assert capsys.readouterr().err == ""
+    assert emitted == []
 
 
-def test_a_hook_call_prints_nothing(isolated_config, monkeypatch, capsys):
+def test_a_hook_call_prints_nothing(isolated_config, monkeypatch, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     as_hook(monkeypatch, [draft_in(isolated_config)])
-    assert capsys.readouterr().err == ""
+    assert emitted == []
 
 
-def test_a_draft_no_hook_saw_warns(isolated_config, capsys):
+def test_a_draft_no_hook_saw_warns(isolated_config, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     gate_liveness.observe([str(draft_in(isolated_config))])
-    err = capsys.readouterr().err
+    err = reported(emitted, "note")
     assert "no automatic gate has checked drafts/a.md" in err
 
 
-def test_a_draft_the_hook_saw_is_quiet(isolated_config, monkeypatch, capsys):
+def test_a_draft_the_hook_saw_is_quiet(isolated_config, monkeypatch, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     draft = draft_in(isolated_config)
     as_hook(monkeypatch, [draft])
     gate_liveness.observe([str(draft)])
-    assert capsys.readouterr().err == ""
+    assert emitted == []
 
 
-def test_an_edit_after_the_hook_warns_again(isolated_config, monkeypatch, capsys):
+def test_an_edit_after_the_hook_warns_again(isolated_config, monkeypatch, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     draft = draft_in(isolated_config)
     as_hook(monkeypatch, [draft])
     draft.write_text("changed through a shell\n", encoding="utf-8")
     gate_liveness.observe([str(draft)])
-    assert "no automatic gate has checked" in capsys.readouterr().err
+    assert "no automatic gate has checked" in reported(emitted, "note")
 
 
-def test_the_opencode_plugin_counts_as_a_configured_harness(isolated_config, capsys):
+def test_the_opencode_plugin_counts_as_a_configured_harness(isolated_config, emitted):
     root = isolated_config.CONTENT_DIR.parent
     configure(root, gate_liveness.PLUGIN)
     gate_liveness.observe([str(draft_in(isolated_config))])
-    assert "no automatic gate has checked" in capsys.readouterr().err
+    assert "no automatic gate has checked" in reported(emitted, "note")
 
 
-def test_a_project_with_no_harness_configured_is_quiet(isolated_config, capsys):
+def test_a_project_with_no_harness_configured_is_quiet(isolated_config, emitted):
     gate_liveness.observe([str(draft_in(isolated_config))])
-    assert capsys.readouterr().err == ""
+    assert emitted == []
 
 
-def test_a_stale_record_is_treated_as_unseen(isolated_config, capsys):
+def test_a_stale_record_is_treated_as_unseen(isolated_config, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     draft = draft_in(isolated_config)
     record = (
@@ -109,23 +109,23 @@ def test_a_stale_record_is_treated_as_unseen(isolated_config, capsys):
     record.parent.mkdir(parents=True)
     record.write_text("not the digest of this text", encoding="utf-8")
     gate_liveness.observe([str(draft)])
-    assert "no automatic gate has checked" in capsys.readouterr().err
+    assert "no automatic gate has checked" in reported(emitted, "note")
 
 
-def test_an_unreadable_draft_is_left_to_the_gate(isolated_config, monkeypatch, capsys):
+def test_an_unreadable_draft_is_left_to_the_gate(isolated_config, monkeypatch, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     missing = isolated_config.CONTENT_DIR / "drafts" / "gone.md"
     as_hook(monkeypatch, [missing])
     gate_liveness.observe([str(missing)])
-    assert capsys.readouterr().err == ""
+    assert emitted == []
 
 
-def test_a_path_outside_content_is_keyed_by_its_full_path(isolated_config, tmp_path, capsys):
+def test_a_path_outside_content_is_keyed_by_its_full_path(isolated_config, tmp_path, emitted):
     configure(isolated_config.CONTENT_DIR.parent)
     outside = tmp_path / "elsewhere.md"
     outside.write_text("x\n", encoding="utf-8")
     gate_liveness.observe([str(outside)])
-    assert outside.resolve().as_posix() in capsys.readouterr().err
+    assert outside.resolve().as_posix() in reported(emitted, "note")
 
 
 def test_a_record_that_cannot_be_written_never_fails_the_gate(isolated_config, monkeypatch):
@@ -134,10 +134,10 @@ def test_a_record_that_cannot_be_written_never_fails_the_gate(isolated_config, m
     as_hook(monkeypatch, [draft])  # raises nothing
 
 
-def test_a_dead_launcher_is_warned_about(isolated_config, monkeypatch, capsys):
+def test_a_dead_launcher_is_warned_about(isolated_config, monkeypatch, emitted):
     monkeypatch.setattr(gate_liveness.launcher_configs, "faults", lambda root: ["x: dead"])
     gate_liveness.observe([str(draft_in(isolated_config))])
-    err = capsys.readouterr().err
+    err = reported(emitted, "note")
     assert "WARNING: x: dead" in err
     assert "docs/HOOKS.md" in err
 

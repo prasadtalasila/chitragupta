@@ -48,6 +48,7 @@ CODES = {
     "chitragupta.core.corpus.discover._data.MissingArtefact": (1, 404),
     "chitragupta.core.corpus.discover._export.ExportFailed": (1, 422),
     "chitragupta.core.corpus.enrich._scope.ScopeRefused": (3, 422),
+    "chitragupta.core.evidence_appendix.PandocFailed": (1, 422),
 }
 
 BASES = {

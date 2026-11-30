@@ -7,15 +7,14 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft import style_check, style_language, style_rules
-from tests.conftest import REPO_ROOT, content_draft
+from chitragupta.core.draft import style_check, style_language, style_report, style_rules
+from chitragupta.core.refusals import UsageRefused
+from tests.conftest import REPO_ROOT
 
 
 @pytest.fixture
-def draft(isolated_config):
-    path = content_draft(isolated_config, "drafts/topic/survey.md")
-    path.write_text("Prose that is simply wrong.\n", encoding="utf-8")
-    return path
+def draft(survey_draft):
+    return survey_draft
 
 
 def write_scope(draft, line):
@@ -263,110 +262,44 @@ class TestReport:
         }
 
     def test_an_unset_dialect_is_stated_not_silently_skipped(self, draft):
-        lines = style_check.report(draft, self._payload(draft))
+        lines = style_report.report(draft, self._payload(draft))
         assert any("not checked" in line for line in lines)
 
     def test_a_recorded_dialect_names_where_it_came_from(self, draft):
-        lines = style_check.report(draft, self._payload(draft, "en-GB", "config.toml"))
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "config.toml"))
         assert any("en-GB (from config.toml)" in line for line in lines)
 
     def test_a_tag_with_no_rules_says_nothing_was_checked(self, draft):
-        lines = style_check.report(draft, self._payload(draft, "fr-FR", "scope.md"))
+        lines = style_report.report(draft, self._payload(draft, "fr-FR", "scope.md"))
         assert any("no rules for that tag" in line for line in lines)
 
     def test_a_proposal_prints_the_command_that_records_it(self, draft):
         proposal = {"language": "en-GB", "findings_by_language": {"en-GB": 0, "en-US": 13}}
-        lines = style_check.report(draft, self._payload(draft, proposal=proposal))
+        lines = style_report.report(draft, self._payload(draft, proposal=proposal))
         assert any("dossier set-language en-GB" in line for line in lines)
         assert any("en-US: 13" in line for line in lines)
 
     def test_a_clean_draft_says_so(self, draft):
-        lines = style_check.report(draft, self._payload(draft, "en-GB", "scope.md"))
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md"))
         assert any("no findings" in line for line in lines)
 
     def test_a_repeated_finding_shows_its_count(self, draft):
         collapsed = style_check.collapse([finding(), finding()])
-        lines = style_check.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
         assert any("(x2)" in line for line in lines)
 
     def test_a_single_finding_shows_no_count(self, draft):
         collapsed = style_check.collapse([finding()])
-        lines = style_check.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
         assert not any("(x" in line for line in lines)
 
     def test_the_report_says_it_is_not_a_gate(self, draft):
         collapsed = style_check.collapse([finding()])
-        lines = style_check.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
         assert any("not a gate" in line for line in lines)
 
 
 class TestMain:
-    def test_it_exits_zero_with_findings(self, draft, monkeypatch, capsys):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(draft): [finding()] * 3}))
-        assert style_check.main([str(draft)]) == 0
-        assert "not a gate" in capsys.readouterr().out
-
-    def test_it_exits_zero_with_no_findings(self, draft, monkeypatch, capsys):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({}))
-        assert style_check.main([str(draft)]) == 0
-        assert "no findings" in capsys.readouterr().out
-
-    def test_a_missing_binary_warns_and_still_exits_zero(self, draft, monkeypatch, capsys):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: None)
-        assert style_check.main([str(draft)]) == 0
-        assert "WARNING" in capsys.readouterr().out
-
-    def test_a_missing_binary_stops_after_the_first_draft(self, draft, monkeypatch, capsys):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: None)
-        style_check.main([str(draft), str(draft)])
-        assert capsys.readouterr().out.count("WARNING") == 1
-
-    def test_an_unreadable_draft_warns_and_still_exits_zero(
-        self, isolated_config, monkeypatch, capsys
-    ):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-
-        def _raise(*_args, **_kwargs):
-            raise OSError("no such file")
-
-        monkeypatch.setattr(style_check, "_run", _raise)
-        assert style_check.main(["content/drafts/gone.md"]) == 0
-        assert "WARNING" in capsys.readouterr().out
-
-    def test_a_broken_exceptions_file_is_a_usage_error_not_a_finding(
-        self, draft, monkeypatch, capsys
-    ):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({}))
-
-        def _broken(*_args, **_kwargs):
-            raise ValueError("style_exceptions.toml: malformed TOML")
-
-        monkeypatch.setattr(style_check, "check", _broken)
-        assert style_check.main([str(draft)]) == 2
-        captured = capsys.readouterr()
-        assert "style_exceptions.toml" in captured.err
-        assert captured.out == ""
-
-    def test_json_carries_the_findings_and_the_not_a_verdict_notice(
-        self, draft, monkeypatch, capsys
-    ):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(draft): [finding()]}))
-        assert style_check.main([str(draft), "--json"]) == 0
-        payload = json.loads(capsys.readouterr().out)
-        assert "not a gate" in payload["notice"]
-        assert payload["drafts"][0]["findings"][0]["match"] == "simply"
-
-    def test_json_reports_a_missing_binary_as_a_warning_not_an_empty_result(
-        self, draft, monkeypatch, capsys
-    ):
-        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: None)
-        style_check.main([str(draft), "--json"])
-        assert json.loads(capsys.readouterr().out)["warnings"]
-
     def test_check_returns_the_language_it_used(self, draft, monkeypatch):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
         monkeypatch.setattr(style_check, "_run", fake_run({}))
@@ -584,3 +517,27 @@ class TestWithRepair:
 
     def test_capitalisation_does_not_touch_other_rules(self):
         assert self._repair("chitragupta.DefectMarkers", "scope.md", "Simply") == "edit"
+
+
+class TestBuildStyle:
+    def test_a_value_error_is_a_usage_refusal_in_its_words(self, draft, monkeypatch):
+        def _broken(*_args, **_kwargs):
+            raise ValueError("style_exceptions.toml: malformed TOML")
+
+        monkeypatch.setattr(style_check, "check", _broken)
+
+        with pytest.raises(UsageRefused, match="^style_exceptions.toml: malformed TOML$") as raised:
+            style_check.build_style([str(draft)])
+
+        assert raised.value.exit_code == 2
+
+    def test_an_unreadable_draft_and_a_missing_vale_are_warnings_once(self, draft, monkeypatch):
+        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: None)
+
+        payload = style_check.build_style([str(draft), str(draft), "content/drafts/gone.md"])
+
+        assert payload["notice"] == "Review aid, not a gate."
+        assert len(payload["drafts"]) == 2
+        gone, vale = payload["warnings"]
+        assert gone.startswith(f"{Path('content/drafts/gone.md')}: ")
+        assert vale.startswith("vale is not on PATH")

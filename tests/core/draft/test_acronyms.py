@@ -2,10 +2,13 @@ import pytest
 
 from chitragupta.core.draft import acronyms
 from chitragupta.core import config
+from tests.conftest import reported
 
 
 class TestLoadDegradesCleanly:
-    def test_an_unparseable_user_file_is_skipped_as_if_absent(self, monkeypatch, tmp_path, capsys):
+    def test_an_unparseable_user_file_is_skipped_as_if_absent(
+        self, monkeypatch, tmp_path, capsys, emitted
+    ):
         vendored = tmp_path / "vendored.toml"
         vendored.write_text('PDF = "Portable Document Format"\n', encoding="utf-8")
         bad = tmp_path / "bad.toml"
@@ -17,9 +20,10 @@ class TestLoadDegradesCleanly:
         assert acronyms.load_vocabulary() == {"PDF": "Portable Document Format"}
         assert acronyms.load_vocabulary() == {"PDF": "Portable Document Format"}
         captured = capsys.readouterr()
-        assert captured.out == ""
-        assert captured.err.count("acronym file skipped") == 1
-        assert str(bad) in captured.err
+        assert captured.out == captured.err == ""
+        noted = reported(emitted, "note")
+        assert noted.count("acronym file skipped") == 1
+        assert str(bad) in noted
 
     def test_an_unparseable_vendored_file_is_skipped_too(self, monkeypatch, tmp_path):
         bad = tmp_path / "bad.toml"

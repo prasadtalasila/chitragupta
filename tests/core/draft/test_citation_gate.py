@@ -6,8 +6,8 @@ import pytest
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 
-from tests.conftest import add_citable, content_draft, make_reference, run_python
-from tests.ledger_faults import damage_past_the_header, leave_hot_journal
+from tests.conftest import add_citable, content_draft, make_reference
+from tests.ledger_faults import damage_past_the_header
 
 
 class TestExtractLatexCitations:
@@ -418,99 +418,7 @@ class TestCheckDocument:
         assert result.total_citations == 0
 
 
-class TestRun:
-    def test_empty_ledger_warns_and_fails(self, isolated_config, tmp_path, capsys):
-        ledger.connect().close()
-        path = content_draft(isolated_config, "draft.md")
-        path.write_text("[@smith2024]\n")
-
-        rc = citation_gate.run([str(path)])
-        captured = capsys.readouterr()
-
-        assert rc == 1
-        assert "WARNING: ledger is empty" in captured.err
-        assert "FAIL" in captured.out
-        assert "@smith2024 not found in ledger" in captured.out
-
-    def test_known_citekey_passes(self, isolated_config, tmp_path, capsys):
-        con = ledger.connect()
-        add_citable(con, "smith2024")
-        con.close()
-
-        path = content_draft(isolated_config, "draft.md")
-        path.write_text("[@smith2024]\n")
-        rc = citation_gate.run([str(path)])
-        out = capsys.readouterr().out
-
-        assert rc == 0
-        assert "OK" in out
-        assert "1 citation(s), all verified" in out
-
-    def test_multiple_files_mixed_result(self, isolated_config, tmp_path, capsys):
-        con = ledger.connect()
-        add_citable(con, "smith2024")
-        con.close()
-
-        good = content_draft(isolated_config, "good.md")
-        good.write_text("[@smith2024]\n")
-        bad = content_draft(isolated_config, "bad.md")
-        bad.write_text("[@fabricated2024]\n")
-
-        rc = citation_gate.run([str(good), str(bad)])
-        out = capsys.readouterr().out
-
-        assert rc == 1
-        assert f"OK    {good}" in out
-        assert f"FAIL  {bad}" in out
-
-
 class TestUnparsedRowsAreNotCitable:
-    @pytest.mark.parametrize("status", ["no_pdf", "discovered", "parse_failed"])
-    def test_an_unparsed_key_fails_naming_its_status(
-        self, isolated_config, tmp_path, capsys, status
-    ):
-        con = ledger.connect()
-        add_citable(con, "smith2024")
-        con.execute("UPDATE items SET status = ? WHERE citekey = 'smith2024'", (status,))
-        con.commit()
-        con.close()
-        path = content_draft(isolated_config, "draft.md")
-        path.write_text("Intro.\n\nA web page describes the tool [@smith2024].\n")
-
-        rc = citation_gate.run([str(path)])
-        out = capsys.readouterr().out
-
-        assert rc == 1
-        assert (
-            f"{path}:3: @smith2024 is in the ledger but has no parsed PDF (status {status})" in out
-        )
-        assert "not found in ledger" not in out
-
-    def test_an_absent_key_keeps_its_own_message(self, isolated_config, capsys):
-        con = ledger.connect()
-        ledger.upsert_reference(con, make_reference(citekey="smith2024"))
-        con.close()
-        path = content_draft(isolated_config, "draft.md")
-        path.write_text("[@smith2024] and [@fabricated2024]\n")
-
-        assert citation_gate.run([str(path)]) == 1
-        out = capsys.readouterr().out
-        assert "@fabricated2024 not found in ledger -- not sourced from bib sync" in out
-        assert "@smith2024 is in the ledger but has no parsed PDF (status no_pdf)" in out
-        assert "2 unresolved citekey(s)" in out
-
-    def test_a_ledger_of_only_unparsed_rows_warns_no_parsed_source(self, isolated_config, capsys):
-        con = ledger.connect()
-        ledger.upsert_reference(con, make_reference(citekey="smith2024"))
-        con.close()
-        path = content_draft(isolated_config, "draft.md")
-        path.write_text("[@smith2024]\n")
-
-        assert citation_gate.run([str(path)]) == 1
-        err = capsys.readouterr().err
-        assert "ledger holds no parsed source" in err
-        assert "ledger is empty" not in err
-
     def test_check_text_records_the_status_of_an_unparsed_key(self, tmp_path):
         result = citation_gate.check_text(
             tmp_path / "d.md", "[@a2024] [@b2024]\n", {"a2024"}, {"b2024": "no_pdf"}
@@ -519,186 +427,123 @@ class TestUnparsedRowsAreNotCitable:
         assert result.unparsed == {"b2024": "no_pdf"}
 
 
-class TestLedgerItCannotRead:
-    @staticmethod
-    def _gate(cfg, text, capsys):
-        path = content_draft(cfg, "drafts/draft.md")
-        path.write_text(text)
-        rc = citation_gate.run([str(path)])
-        return rc, capsys.readouterr()
-
-    @staticmethod
-    def _assert_no_verdict(captured):
-        assert captured.out == ""  # no OK or FAIL line to mistake for one
-        assert captured.err.startswith(
-            "ERROR: the citation gate could not read the ledger, so no citekey was checked."
-        )
-        assert "not a verdict on any draft (exit 3)" in captured.err
-
-    def test_a_hot_journal_exits_3_with_its_cause(self, isolated_config, capsys):
+class TestBuildGate:
+    def test_each_file_leaves_as_an_event_in_argument_order(self, isolated_config, emitted):
         con = ledger.connect()
         add_citable(con, "smith2024")
         con.close()
-        journal = leave_hot_journal(isolated_config.LEDGER_PATH)
-        rc, captured = self._gate(isolated_config, "[@someFabricatedKey2099]\n", capsys)
-        assert rc == 3
-        self._assert_no_verdict(captured)
-        assert journal.name in captured.err
-        assert "chitragupta.corpus sync" in captured.err
+        good = content_draft(isolated_config, "good.md")
+        good.write_text("[@smith2024]\n", encoding="utf-8")
+        bad = content_draft(isolated_config, "bad.md")
+        bad.write_text("x\n[@fabricated2024]\n", encoding="utf-8")
 
-    def test_a_ledger_needing_a_sync_exits_3_even_for_a_citation_free_draft(
-        self, isolated_config, capsys
-    ):
-        isolated_config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
-        raw = sqlite3.connect(isolated_config.LEDGER_PATH)
-        raw.execute("CREATE TABLE items (citekey TEXT PRIMARY KEY)")
-        raw.close()
-        rc, captured = self._gate(isolated_config, "No citations here.\n", capsys)
-        assert rc == 3
-        self._assert_no_verdict(captured)
-        assert "predates this version's schema" in captured.err
+        payload = citation_gate.build_gate([str(good), str(bad)])
 
-    def test_a_ledger_damaged_past_its_header_exits_3(self, isolated_config, capsys):
+        assert payload["problem"] is None
+        assert [event["file"] for event in emitted] == payload["files"]
+        assert {event["kind"] for event in emitted} == {citation_gate.CHECKED}
+        assert payload["files"] == [
+            {"path": str(good), "ok": True, "citations": 1, "unknown": [], "outside": None},
+            {
+                "path": str(bad),
+                "ok": False,
+                "citations": 1,
+                "unknown": [{"line": 2, "citekey": "fabricated2024", "status": None}],
+                "outside": None,
+            },
+        ]
+        assert citation_gate.gate_verdict(payload) == 1
+
+    def test_an_unparsed_key_carries_its_status(self, isolated_config):
+        con = ledger.connect()
+        ledger.upsert_reference(con, make_reference(citekey="smith2024"))
+        con.close()
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("[@smith2024]\n", encoding="utf-8")
+
+        payload = citation_gate.build_gate([str(path)])
+
+        assert payload["problem"].startswith("the ledger holds no parsed source")
+        assert payload["files"][0]["unknown"] == [
+            {"line": 1, "citekey": "smith2024", "status": "no_pdf"}
+        ]
+
+    def test_no_ledger_is_a_problem_and_a_note_not_a_refusal(self, isolated_config, emitted):
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("No citations.\n", encoding="utf-8")
+
+        payload = citation_gate.build_gate([str(path)])
+
+        assert payload["problem"].startswith("No ledger at")
+        assert "\n" not in payload["problem"]
+        (note,) = [event for event in emitted if event["kind"] == "notice"]
+        assert note["channel"] == "note"
+        assert note["text"] == (
+            f"WARNING: {payload['problem']} Every citekey will be reported as unknown."
+        )
+        assert citation_gate.gate_verdict(payload) == 0
+
+    def test_a_path_outside_content_is_a_failed_file(self, isolated_config, tmp_path):
+        loose = tmp_path / "loose.md"
+        loose.write_text("[@a_2024]\n", encoding="utf-8")
+
+        (checked,) = citation_gate.build_gate([str(loose)])["files"]
+
+        assert checked["ok"] is False
+        assert checked["citations"] == 0
+        assert "outside the content directory" in checked["outside"]
+
+    def test_an_unreadable_ledger_raises_with_exit_3(self, isolated_config, emitted):
         con = ledger.connect()
         add_citable(con, "smith2024")
         con.close()
         damage_past_the_header(isolated_config.LEDGER_PATH)
-        rc, captured = self._gate(isolated_config, "[@smith2024]\n", capsys)
-        assert rc == 3
-        self._assert_no_verdict(captured)
-        assert "damaged" in captured.err
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("[@smith2024]\n", encoding="utf-8")
 
-    def test_the_usage_documents_exit_3(self):
-        assert "3 = the ledger could not be read" in citation_gate.USAGE
+        with pytest.raises(ledger.UnreadableLedger) as raised:
+            citation_gate.build_gate([str(path)])
 
+        assert raised.value.exit_code == ledger.EXIT_UNREADABLE
+        assert emitted == []
 
-class TestDeadLauncherWarning:
-    @staticmethod
-    def draft(cfg) -> str:
-        con = ledger.connect()
-        add_citable(con, "smith2024")
-        con.close()
-        path = content_draft(cfg, "draft.md")
-        path.write_text("A claim [@smith2024].\n", encoding="utf-8")
-        return str(path)
+    def test_a_ledger_needing_a_sync_raises_with_exit_3(self, isolated_config):
+        isolated_config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+        raw = sqlite3.connect(isolated_config.LEDGER_PATH)
+        raw.execute("CREATE TABLE items (citekey TEXT PRIMARY KEY)")
+        raw.close()
 
-    def test_a_dead_launcher_is_warned_about_without_changing_the_verdict(
-        self, isolated_config, monkeypatch, capsys
-    ):
-        monkeypatch.setattr(
-            citation_gate.gate_liveness.launcher_configs,
-            "faults",
-            lambda root: [
-                ".claude/settings.json: `python` is not on an absolute PATH entry, so a hook cannot start."
-            ],
-        )
-        rc = citation_gate.run([self.draft(isolated_config)])
-        captured = capsys.readouterr()
+        with pytest.raises(ledger.StaleLedger) as raised:
+            citation_gate.build_gate(["draft.md"])
 
-        assert rc == 0
-        assert "OK" in captured.out
-        assert "`python` is not on an absolute PATH entry" in captured.err
-        assert "docs/HOOKS.md" in captured.err
-        assert "WARNING" not in captured.out, "the verdict stream stays the verdict"
+        assert raised.value.exit_code == ledger.EXIT_UNREADABLE
 
-    def test_a_sound_launcher_says_nothing(self, isolated_config, monkeypatch, capsys):
-        monkeypatch.setattr(citation_gate.gate_liveness.launcher_configs, "faults", lambda root: [])
-        assert citation_gate.run([self.draft(isolated_config)]) == 0
-        assert capsys.readouterr().err == ""
+    def test_a_sqlite_error_is_raised_as_an_unreadable_ledger(self, isolated_config, monkeypatch):
+        def broken(_con):
+            raise sqlite3.OperationalError("disk I/O error")
 
+        ledger.connect().close()
+        monkeypatch.setattr(citation_gate, "citable_citekeys", broken)
 
-class TestCliEntrypoint:
-    def test_no_args_prints_usage_and_exits_2(self, isolated_config):
-        result = run_python("-m", "chitragupta.draft", "gate")
-        assert result.returncode == 2
-        assert "Usage:" in result.stderr
+        with pytest.raises(ledger.UnreadableLedger, match="disk I/O error") as raised:
+            citation_gate.build_gate(["draft.md"])
 
-    @pytest.mark.parametrize("flag", ["-h", "--help"])
-    def test_help_prints_usage_and_exits_0(self, isolated_config, flag):
-        result = run_python("-m", "chitragupta.draft", "gate", flag)
-        assert result.returncode == 0
-        assert "Usage:" in result.stdout
-        assert "Traceback" not in result.stderr
+        assert raised.value.exit_code == ledger.EXIT_UNREADABLE
 
-    def test_no_args_in_process_is_the_same_usage_error(self, isolated_config, capsys):
-        assert citation_gate.main([]) == 2
-        assert "Usage:" in capsys.readouterr().err
+    def test_a_missing_file_raises_after_the_files_before_it(self, isolated_config, emitted):
+        good = content_draft(isolated_config, "good.md")
+        good.write_text("No citations.\n", encoding="utf-8")
+        missing = isolated_config.CONTENT_DIR / "missing.md"
 
-    @pytest.mark.parametrize("flag", ["-h", "--help"])
-    def test_help_in_process_is_the_same_answer(self, isolated_config, capsys, flag):
-        assert citation_gate.main([flag]) == 0
-        assert "Usage:" in capsys.readouterr().out
+        with pytest.raises(FileNotFoundError):
+            citation_gate.build_gate([str(good), str(missing)])
 
-    def test_gate_help_reads_like_click(self, isolated_config):
-        out = run_python("-m", "chitragupta.draft", "gate", "--help").stdout
-        assert out.startswith(
-            "Usage: python -m chitragupta.draft gate [OPTIONS] FILE...\n\n  Fail if"
-        )
-        assert out.endswith("\nOptions:\n  -h, --help  Show this message and exit.\n")
+        assert [event["file"]["path"] for event in emitted if "file" in event] == [str(good)]
 
-    def test_runs_with_bare_system_python3_no_bibtexparser(
-        self, system_python, isolated_config, tmp_path
-    ):
-        con = ledger.connect()
-        add_citable(con, "smith2024")
-        con.close()
+    def test_the_verdict_passes_only_when_every_file_does(self):
+        def files(*oks):
+            return {"problem": None, "files": [{"ok": ok} for ok in oks]}
 
-        draft = content_draft(isolated_config, "draft.md")
-        draft.write_text("[@smith2024]\n")
-
-        result = run_python(
-            "-m",
-            "chitragupta.draft",
-            "gate",
-            str(draft),
-            python=system_python,
-            env={"PATH": "/usr/bin:/bin", "CONTENT_DIR": str(isolated_config.CONTENT_DIR)},
-        )
-        assert "bibtexparser" not in (result.stderr or "").lower()
-        assert result.returncode == 0, result.stderr
-        assert "OK" in result.stdout
-
-
-class TestInputsAreConfinedToContent:
-    def test_a_draft_outside_the_content_directory_is_refused(
-        self, isolated_config, tmp_path, capsys
-    ):
-        loose = tmp_path / "loose.md"
-        loose.write_text("A claim [@a_2024].\n")
-
-        rc = citation_gate.run([str(loose)])
-
-        out = capsys.readouterr().out
-        assert rc == 1
-        assert "outside the content directory" in out
-        assert str(loose) in out
-
-    def test_one_bad_path_does_not_stop_the_others_being_checked(
-        self, isolated_config, tmp_path, capsys
-    ):
-        con = ledger.connect()
-        add_citable(con, "a_2024")
-        con.close()
-        good = isolated_config.CONTENT_DIR / "drafts" / "good.md"
-        good.parent.mkdir(parents=True)
-        good.write_text("A claim [@a_2024].\n")
-        loose = tmp_path / "loose.md"
-        loose.write_text("A claim [@a_2024].\n")
-
-        rc = citation_gate.run([str(loose), str(good)])
-
-        out = capsys.readouterr().out
-        assert rc == 1
-        assert "outside the content directory" in out
-        assert f"OK    {good}" in out
-
-    def test_a_draft_anywhere_under_content_is_accepted(self, isolated_config, capsys):
-        con = ledger.connect()
-        add_citable(con, "a_2024")
-        con.close()
-        scratch = isolated_config.CONTENT_DIR / "scratch" / "notes.md"
-        scratch.parent.mkdir(parents=True)
-        scratch.write_text("A claim [@a_2024].\n")
-
-        assert citation_gate.run([str(scratch)]) == 0
-        assert "OK" in capsys.readouterr().out
+        assert citation_gate.gate_verdict(files()) == 0
+        assert citation_gate.gate_verdict(files(True, True)) == 0
+        assert citation_gate.gate_verdict(files(True, False)) == 1

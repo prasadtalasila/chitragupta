@@ -7,7 +7,7 @@ disagree about an author, silently.
 
 Stdlib-only and import-free: the references path is tier 1 under bare
 python3, while `bib_reader` needs bibtexparser.
-`tests/core/draft/test_references.py::test_runs_with_bare_system_python3` enforces
+`tests/cli/draft/test_references.py::test_runs_with_bare_system_python3` enforces
 it.
 """
 

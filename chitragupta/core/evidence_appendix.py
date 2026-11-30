@@ -20,18 +20,17 @@ Usage:
 """
 
 import subprocess
-import sys
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import _private_use, reference_entries
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft.dossier import citekeys_by_section, dossier_dir
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._evidence_check import quotes
-from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.progname import prog_for
+from chitragupta.core.refusals import NotFound, Refusal
 
 # Where a cited key that `sections.md` files nowhere is collected: named,
 # never dropped or misfiled.
@@ -141,7 +140,7 @@ def write(draft: Path, out_dir: Path, draft_text: str | None = None) -> Path | N
     # characters would stop the sidecar's PDF (#1125).
     text, markers = _private_use.mark(text)
     if markers:
-        print(_private_use.note(markers), file=sys.stderr)
+        events.note(_private_use.note(markers))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = sidecar_path(draft, out_dir)
@@ -170,53 +169,24 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
     return render(str(markdown), output_format, output_dir=str(target))
 
 
-def main(argv: list[str] | None = None) -> int:
-    # Deferred like `emit`'s import. `_format_arg` is render's own (#389):
-    # a comma list became a literal `.md,tex,pdf` extension.
-    from chitragupta.cli.draft.render import _format_arg
+class PandocFailed(Refusal):
+    """Pandoc could not convert the sidecar; its Markdown is already on disk."""
 
-    parser = ClickParser(
-        prog=f"{prog_for('draft')} evidence",
-        description="Render the evidence sidecar beside a draft: each cited "
-        "source and the verbatim spans its dossier marked quotable.",
-    )
-    parser.add_argument("input", help="Path to the draft file (Markdown or LaTeX)")
-    parser.add_argument(
-        "--format",
-        dest="output_format",
-        default="md",
-        type=_format_arg,
-        help="Output format (default: md)",
-    )
-    parser.add_argument(
-        "--output-dir",
-        default=None,
-        help="Write the sidecar here instead of content/rendered/<mirrored path>. "
-        "Confined to content/ like every other path this writes",
-    )
-    args = parser.parse_args(argv)
-    # Deferred, as above.
-    from chitragupta.core.draft.render_output._errors import MissingBinary
 
+class EvidencePayload(TypedDict):
+    input: str  # as given
+    path: str | None  # the sidecar written; None when nothing is quoted
+
+
+def build_evidence(
+    draft: str, output_format: str = "md", output_dir: str | None = None
+) -> EvidencePayload:
+    """Raises `NotFound` for a cited key the ledger lacks, `OutsideContentDir`,
+    render's `MissingBinary` and `PandocFailed`."""
     try:
-        out_path = emit(Path(args.input), args.output_format, args.output_dir)
-    except (KeyError, config.OutsideContentDir) as exc:
-        # A refusal, not a bug: reported on stderr, not as a traceback.
-        print(f"[error] {exc.args[0] if exc.args else exc}", file=sys.stderr)
-        return 1
-    except MissingBinary as exc:
-        print(f"[missing-binary] {exc}", file=sys.stderr)
-        return 1
+        written = emit(Path(draft), output_format, output_dir)
+    except KeyError as exc:
+        raise NotFound(f"{exc.args[0] if exc.args else exc}") from exc
     except subprocess.CalledProcessError as exc:
-        # As cli/draft/render.py: skills warn on `[error]` and carry on,
-        # and the Markdown sidecar is already on disk.
-        print(f"[error] pandoc failed: {exc.stderr or exc}", file=sys.stderr)
-        return 1
-
-    if out_path is None:
-        # Exit 0: nothing to show is expected (tutorial-writer, legacy
-        # `support:` dossiers); a refusal would teach skills a workaround.
-        print(f"{args.input}: no quoted evidence recorded -- no sidecar written")
-        return 0
-    print(str(out_path))
-    return 0
+        raise PandocFailed(f"pandoc failed: {exc.stderr or exc}") from exc
+    return EvidencePayload(input=draft, path=None if written is None else str(written))
