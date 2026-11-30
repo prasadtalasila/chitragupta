@@ -16,6 +16,12 @@ class Notice(TypedDict):
     text: str
 
 
+# From the parse pools' Ctrl+C guard, which sync and enrich share.
+class Interrupted(TypedDict):
+    kind: Literal["interrupted"]
+    detail: str
+
+
 Event = Mapping[str, object]
 OnEvent = Callable[[Event], None]
 

@@ -121,7 +121,12 @@ def say(
     multi-line record breaks grep and tail.
     """
     events.report(message)
-    record = (log_as if log_as is not None else message).strip("\n")
+    log_only(logger, log_as if log_as is not None else message, level=level)
+
+
+def log_only(logger: logging.Logger, message: str, *, level: int = logging.INFO) -> None:
+    """`say()`'s log half, for a line `cli/` prints from an event or the payload."""
+    record = message.strip("\n")
     if "\n" in record:
         record = " ".join(record.split())
     logger.log(level, record, extra={"file_only": True})

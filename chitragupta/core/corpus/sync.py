@@ -25,7 +25,7 @@ from chitragupta.core.corpus import (
     sync_report,
 )
 from chitragupta.core.corpus.ledger_view import LedgerFailures
-from chitragupta.core.events import Notice, OnEvent, ignore
+from chitragupta.core.events import Interrupted, Notice, OnEvent, ignore
 
 # A fixed name, not __name__: it is the string in every logs/pipeline.log
 # line and in the grep docs/CLI.md gives schedulers.
@@ -62,11 +62,6 @@ class DocParsed(TypedDict):
 class DocListed(TypedDict):
     kind: Literal["no_pdf", "stale", "pruned"]
     citekey: str
-    detail: str
-
-
-class Interrupted(TypedDict):
-    kind: Literal["interrupted"]
     detail: str
 
 
