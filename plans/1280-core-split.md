@@ -3279,3 +3279,141 @@ Lessons for S11:
   project's `twin-basics` book, `FILE` for a glossary and an
   `index.toml`), `trace/` (`TARGETS` on the three cli `main`s), `bare/`
   and `idmap.py`.
+
+### S13, doctor, init, install (7.3.36)
+
+Landed in six commits: the split with its tests, the docs, the bump, a
+test keyed by command name, a docstring reworded, and this outcome.
+`build_doctor`, `build_init` and `build_install` sit in `core/doctor.py`,
+`core/init.py` and `core/install.py`; `cli/doctor.py`, `cli/init.py`
+and `cli/install.py` hold the parsers, `main` and the text, and the three
+`python -m` shims and `cli/main.py`'s `COMMANDS` point there, so
+`python -m chitragupta.doctor` (and `.init`, `.install`) now run inside
+a sink like every other entry point. `SHIM_TARGETS` is empty;
+`install.remedy()` and `enrich_remedy()` stay in the core for the eight
+modules that cite them. `install` is in `VERDICTS`; the three leaves are
+out of `NOT_YET_SPLIT`. Differences from the plan, each the smallest
+change that worked:
+
+- **Doctor's checks are `tag` and `message`** (F Q11 confirmed): every
+  check line is `[tag] message` with no `]` in the tag, so
+  `build_doctor(root)` splits each helper's line once (`_split`) and
+  `render_text` joins them back. The helpers still return their lines,
+  so the 39 core tests that read them are unchanged. `cli/` reads `Path.cwd()` and
+  passes it as `root`.
+- **Init's payload keeps the report lines** (`report: list[str]`), as
+  A1 says: `scaffold()` returns them and the 41 core tests read them.
+  F Q11's rule lists it: #1275 adds no `--json` to `init`.
+- **Install's plan is the child's argv, not a plan object.**
+  `plan_install(stage)` returns the command and raises the new
+  `InstallRefused(Refusal)` (1, 422; `test_refusals` pins it) for the
+  five refusals, before any child starts. `build_install` emits
+  `install_starting` (stage, command) through its `on_event`, as
+  `build_sync` does, then runs the child itself: the bare-launch scan
+  (`tests/test_bare_launch_scan.py`) must follow `subprocess.run`'s argv
+  back to a literal list whose first element is resolved, which it
+  cannot through a plan passed to a separate run function. The child
+  inherits the streams; nothing is captured.
+- **`cli/install.py` has its own `render_event`**: "About to run (needs
+  root):" and the space-joined argv for `os-deps`, "About to run:" and
+  the `shlex`-joined argv for `enrich`, nothing for `gpu-torch`, written
+  with `print` and **not flushed**, as before. So in a pipe without
+  `PYTHONUNBUFFERED`, the line still lands after the child's output, at
+  exit, before and after; under `PYTHONUNBUFFERED=1` or on a terminal it
+  comes first. Flushing it would change a merged stream's bytes, which
+  is an output change for its own PR. Other kinds go to
+  `cli/_run.render_event`.
+- **The install verdict is the child's return code**
+  (`install_verdict`), so `main` returns what it returned before,
+  negative codes included; `render_text` returns `""`.
+- **`"core imports argparse"` is an empty `frozenset()`** in `ALLOWLIST`
+  rather than a deleted key, and `SHIM_TARGETS` is `{}`; S14 removes both
+  with their tests.
+- **No converted diagnostic reaches the three commands.** With a
+  recording sink, `init` (new, again, forced, refused), `doctor` in an
+  initialised project and `install` (refused and with a fake child) emit
+  only `install_starting`; the module forms print the same bytes as
+  before, which they would not if a dropped note now printed.
+- **`--help` import sets**: each form loads its new cli module;
+  `doctor --help` no longer loads `shlex` (the core install module
+  imported it); `python -m chitragupta.install --help` adds
+  `core.events`, `core.refusals` and `contextvars`, which the core
+  module now imports. Third-party sets unchanged (none).
+- **Tests**: 35 IDs moved to `tests/cli/test_doctor.py`,
+  `test_init.py` and `test_install.py` with their class and name (6, 11,
+  18), and `test_entry_point_sinks`' doctor parameter renamed for the
+  new module. `webapp_build_project`, `codex_launcher`,
+  `make_init_source`, `make_agent_trees`, `init_source` and `RecordedRun`
+  are in `tests/conftest.py`; each half binds what it reads
+  (`project = staticmethod(webapp_build_project)`, a `source` fixture
+  returning `init_source`), so no test body changed. New: builder,
+  split, plan, child and verdict tests in the core; render purity,
+  stdout-is-the-payload, exact refusal lines, an escaping foreign
+  `Refusal`, "About to run" before the child and the module-form sink
+  test in `tests/cli/`.
+
+Kept as before: `doctor` (any form) with a `config.toml` that does not
+parse, or a `CONFIG_PATH` naming no file, is a traceback at import
+(`tomllib.TOMLDecodeError`; the config loader's error), whose frames now
+pass through `cli/doctor.py`. Neither is a `Refusal`. No `Refusal`
+escapes as a traceback in any test or harness run. No output changed.
+
+Proof, on 8a5943776 and a39d7b7e2 (the plan commit changes no code; the
+CLI harness and the trace ran on 8d78dbbc7, whose `chitragupta/` differs
+only in two docstrings): 11,794 test IDs before and 11,844 after; 36
+removed, 35 moves to `tests/cli/` with their class and name and one
+parameter rename, and 50 new. 11,785 passed and 9 skipped before, 11,835
+and 9 after, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,380 and 11,430, 100% on both. The parser
+dump (149 paths) is byte-identical. The 1,320 invocations are
+byte-identical from one checkout path but for the version string (96),
+and from one install of each wheel but for the six `--version` forms;
+two base runs agree. A new harness ran 45 cases by each of six forms
+(`python -m chitragupta X` and `python -m chitragupta.X` from a
+checkout; the `chitragupta` and `cg` scripts, `python -m chitragupta X`
+and `python -m chitragupta.X` from a wheel), 546 runs, all in scratch
+directories: `init` new with two agents, again, `--force --dry-run` and
+`--force` over an edited project, into an empty, a non-empty and a
+nonexistent directory, `.` by default, over a copy of the sample
+project, a shadowing `chitragupta.py` and `chitragupta/`, bad flags;
+`doctor` in an initialised project, outside one, in the sample project
+before and after `init`, with dead launchers and a broken OpenCode
+config, with a broken `config.toml` in the cwd and by `CONFIG_PATH`, a
+`CONFIG_PATH` naming no file, a `PATH` holding no programs; `install` of
+every stage with a fake `bash`, `apt-get` and `pip` exiting 0 and 3,
+without `apt-get`, without `bash`, the refused stages and usage errors;
+23 of the 45 also with stderr merged, with and without
+`PYTHONUNBUFFERED=1`, 91 runs a form. 492 are byte-identical, 24 differ
+only in the version string (the wheel's `install enrich` names it) and
+30 only in traceback frames (the broken-config cases), with the same
+exit codes; the scaffolded trees (35,190 entries, file modes and bytes)
+are identical but for the 36 copies of `docs/ARCHITECTURE.md`, which
+carry this PR's doc edit; two base runs agree in every byte and every
+file. C5, with `TARGETS` on the three commands' core and cli modules:
+all 39 base calls are identical keyed by mapped node ID; 18 head-only
+calls come from new tests. The wheel gains three modules (1,250 to
+1,253). Allowlists 13, 3, 7, 11 become 10, 0, 4, 11; the standard-stream
+rule stays 2; `SHIM_TARGETS` 3 becomes 0. `check_local.sh` is green and
+`uv lock --check` passes.
+
+Lessons for S14:
+
+- Remove `SHIM_TARGETS`, `misplaced_shim_targets`, the shim rule's
+  `target` branch in `violations` and their five tests
+  (`test_a_shim_importing_its_listed_core_target_only_delegates`,
+  `..._a_core_module_that_is_not_its_target_...`,
+  `test_a_listed_target_does_not_reach_another_shim`,
+  `test_no_shim_target_is_outside_core`,
+  `test_a_shim_target_in_the_cli_layer_is_reported`), and the two
+  sentences about it in `docs/CODE-STANDARDS.md`; every shim now imports
+  only `cli/`.
+- `ALLOWLIST` holds an empty `"core imports argparse"`; it goes with the
+  rest.
+- A builder that launches a child must keep the `subprocess.run` call
+  where `tests/test_bare_launch_scan.py` can follow its argv; split the
+  plan as a function returning the argv list.
+- The harnesses are in the scratchpad's `s13/`: `cap.sh` (`helps.py`
+  unchanged), `pkg13.py` (the three commands by six forms with fake
+  `bash`, `apt-get` and `pip`, scaffolds compared by tree),
+  `pkgcmp.py`, `imports13.py`, `evrec/rec.py` (the recording sink),
+  `trace/` (`TARGETS` on the three commands) and `idmap.py`.
