@@ -156,7 +156,8 @@ class TldrShowPayload(TypedDict, total=False):
     requested: str  # the citekey asked for, which the text names
 
 
-# Kept off --json's stdout until #1280's J prints it.
+# Kept off --json's stdout, which is the stored summary's record; the
+# argument as typed is the text's (#1280's J left it out).
 NOT_YET_PRINTED = ("requested",)
 
 
