@@ -206,7 +206,7 @@ class TestMergedStreams:
         assert spec_cli.main(["init", str(isolated_config.DRAFTS_DIR / "fresh")]) == 0
         lines = stream.getvalue().splitlines()
         assert lines[0].startswith("Wrote ") and "spec sign" in lines[0]
-        assert [line.split(":")[1].strip() for line in lines[1:]] == [
+        assert [line.rsplit(": ", 1)[1] for line in lines[1:]] == [
             "the preface is yours to write.",
             "the copyright page is yours to edit.",
             "the index's exceptions are yours to edit.",
