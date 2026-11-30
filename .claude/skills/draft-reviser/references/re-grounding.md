@@ -25,9 +25,11 @@ else:
   every finding list is empty because the check never ran, not because
   there is nothing to find. Say what you checked, point the user at
   `python -m chitragupta.corpus sync`, and stop. Do not report the draft as current.
-- **The dossier does not exist.** `--json` returns an almost-empty entry
-  with `"recorded": false`; branch on that field, not on the exit code.
-  Go to "When there is no dossier", bootstrap, and come back.
+- **The dossier does not exist.** The command exits 1, and `--json`
+  returns an almost-empty entry in which every item of `files` has
+  `"present": false`. `recorded` does not tell you this: it is `null`
+  for a dossier whose `scope.md` has no corpus line too. Go to "When
+  there is no dossier", bootstrap, and come back.
 
 ## R3. Act on the lists -- they are not the same kind of thing
 
