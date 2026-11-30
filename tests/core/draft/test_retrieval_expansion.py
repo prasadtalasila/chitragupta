@@ -94,7 +94,9 @@ class TestAnUnreadableVocabularyIsSkipped:
 
     @staticmethod
     def _status_all() -> int:
+        from chitragupta.core import verdicts
         from chitragupta.core.draft import dossier
+        from chitragupta.core.draft.dossier import _status
 
         draft = config.DRAFTS_DIR / "survey.md"
         draft.parent.mkdir(parents=True, exist_ok=True)
@@ -102,7 +104,8 @@ class TestAnUnreadableVocabularyIsSkipped:
         dossier.init(draft, "survey")
         for query in ("DT fidelity", "DT twin"):
             dossier.log_retrieval(draft, "search", query, 5, 5, 100)
-        return dossier.main(["status", "--all"])
+        payload = _status.build_dossier_status(all_dossiers=True)
+        return verdicts.exit_code("draft dossier status", payload)
 
     @pytest.mark.parametrize("run", [_status_all], ids=["dossier-status-all"])
     def test_every_consumer_exits_zero_with_one_note(self, malformed_acronyms, emitted, run):

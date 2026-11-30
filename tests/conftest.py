@@ -996,3 +996,196 @@ def fake(directory: Path, name: str, body: str) -> Path:
     path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
     path.chmod(0o755)
     return path
+
+
+@pytest.fixture
+def dossier_draft(isolated_config):
+    path = config.DRAFTS_DIR / "dt-for-engineers" / "survey.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("# A survey\n\n## 1. First\n\ntext\n\n## 2. Second\n\nmore\n", encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def outline_draft(isolated_config):
+    path = config.DRAFTS_DIR / "dt-for-engineers" / "survey.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("# A survey\n\n## 1. First\n\ntext\n", encoding="utf-8")
+    return path
+
+
+VERSIONED_DRAFT = "# A survey\n\n## 1. First\n\ntext\n\n<!-- figure: figures/estimator-loop -->\n"
+
+
+def versioned_draft(name="survey.md", text=VERSIONED_DRAFT):
+    path = config.DRAFTS_DIR / "dt" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def seed_ledger_citekeys(citekeys):
+    con = ledger.connect()
+    try:
+        con.executemany(
+            "INSERT INTO items (citekey, status, last_synced) VALUES (?, 'parsed', '2026-01-01')",
+            [(key,) for key in citekeys],
+        )
+        con.commit()
+    finally:
+        con.close()
+
+
+def seed_corpus(entries):
+    config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
+    con = ledger.connect()
+    try:
+        for entry in entries:
+            citekey, title, body = entry[:3]
+            collections = entry[3] if len(entry) > 3 else ()
+            parsed = config.PARSED_DIR / f"{citekey}.txt"
+            parsed.write_text(body, encoding="utf-8")
+            con.execute(
+                "INSERT INTO items (citekey, title, parsed_path, status, last_synced, "
+                "collections) VALUES (?, ?, ?, 'parsed', '2026-01-01', ?)",
+                (
+                    citekey,
+                    title,
+                    str(parsed),
+                    json.dumps(list(collections)) if collections else None,
+                ),
+            )
+        con.commit()
+    finally:
+        con.close()
+
+
+def write_glossary(draft, body):
+    from chitragupta.core.draft import dossier
+
+    scope = dossier.dossier_dir(draft) / "scope.md"
+    text = scope.read_text(encoding="utf-8")
+    head, heading, _ = text.partition("## Glossary\n")
+    assert heading, "the shipped scope.md ends with ## Glossary"
+    scope.write_text(f"{head}## Glossary\n\n{body}\n", encoding="utf-8")
+
+
+@pytest.fixture
+def grounded(dossier_draft):
+    from chitragupta.core.draft import dossier
+
+    draft = dossier_draft
+    dossier.init(draft, "survey")
+    target = dossier.dossier_dir(draft)
+    (target / "evidence.md").write_text(
+        "# Kept evidence\n\n## `kept_paper_2024`\n\nWhy it was kept.\n", encoding="utf-8"
+    )
+    (target / "rejected.md").write_text(
+        "# Rejected candidates\n\n| citekey | query that surfaced it | why rejected |\n"
+        "|---|---|---|\n| `turned_down_2023` | digital twin | off topic |\n",
+        encoding="utf-8",
+    )
+    (target / "sections.md").write_text(
+        "# Sections and their citekeys\n\n| section | citekeys |\n|---|---|\n"
+        "| 1. First | `kept_paper_2024` |\n",
+        encoding="utf-8",
+    )
+    dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 2400)
+    return target
+
+
+@pytest.fixture
+def doubled_evidence(dossier_draft):
+    from chitragupta.core.draft import dossier
+
+    dossier.init(dossier_draft, "survey")
+    target = dossier.dossier_dir(dossier_draft)
+    (target / "evidence.md").write_text(
+        "# Kept evidence\n\n"
+        "## `kept_paper_2024`\n\nThe first reading.\n\n"
+        "## `kept_paper_2024`\n\nThe second reading.\n",
+        encoding="utf-8",
+    )
+    return target
+
+
+def fill_dossier(draft, evidence="", sections_rows=""):
+    from chitragupta.core.draft import dossier
+    from chitragupta.core.draft.dossier import _create
+
+    dossier.init(draft, "deep-research")
+    target = dossier.dossier_dir(draft)
+    if evidence:
+        (target / "evidence.md").write_text(_create._EVIDENCE_TEMPLATE + evidence, encoding="utf-8")
+    if sections_rows:
+        (target / "sections.md").write_text(
+            dossier._SECTIONS_TEMPLATE + sections_rows, encoding="utf-8"
+        )
+    return target
+
+
+TWO_BLOCKS = (
+    "## `ferko_architecting_2022`\n\n"
+    "- relevance: names the service layer this section is about\n"
+    '- support: "a digital twin is composed of services"\n\n'
+    "## `talasila_composable_2025`\n\n"
+    "- relevance: the composition rule the section leans on\n"
+    '- support: "twins compose from tool-agnostic parts"\n'
+)
+
+ATTRIBUTED_DRAFT = (
+    "Opening prose citing [@early_2020].\n"
+    "\n"
+    "# Title\n"
+    "\n"
+    "## 1. Background\n"
+    "\n"
+    "Claims [@a_one_2024] and [@b_two_2024; @a_one_2024].\n"
+    "\n"
+    "```python\n"
+    "# Step 1: not a heading\n"
+    'print("[@fenced_9999]")\n'
+    "```\n"
+    "\n"
+    "## 2. Results\n"
+    "\n"
+    "More [@c_three_2022].\n"
+)
+
+OVERLAP_QUOTE = (
+    "digital twins for software engineers require continuous "
+    "synchronization between the physical system and its virtual "
+    "counterpart to remain valid"
+)
+OVERLAP_REWORDED = (
+    "continuous synchronization between the physical system and its "
+    "virtual counterpart is required for digital twins for software "
+    "engineers to remain valid"
+)
+OVERLAP_RESTATED = (
+    "the paper argues that a digital twin only stays useful if it is "
+    "kept in sync with the real system it mirrors"
+)
+
+REWORDED_BLOCK = (
+    "## `talasila_realising_2024`\n\n"
+    "- relevance: names the synchronization requirement\n"
+    f"- claim: {OVERLAP_REWORDED}\n"
+    f"- quote: {OVERLAP_QUOTE}\n"
+)
+RESTATED_BLOCK = (
+    "## `ferko_architecting_2022`\n\n"
+    "- relevance: names the synchronization requirement\n"
+    f"- claim: {OVERLAP_RESTATED}\n"
+    f"- quote: {OVERLAP_QUOTE}\n"
+)
+
+
+def drift_payload(*reports, ledger="", dossiers_dir=""):
+    return {
+        "view": "drift",
+        "requested": None,
+        "ledger": ledger,
+        "dossiers_dir": dossiers_dir,
+        "dossiers": [report.as_dict() for report in reports],
+    }

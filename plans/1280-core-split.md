@@ -2846,3 +2846,165 @@ Lessons for S8a:
   file), `trace/` (`TARGETS` on retrieve and the moved tests' mains,
   ISO timestamps normalised) and `idmap.py` (`tests/core/` to
   `tests/cli/`).
+
+### S8a, dossier reads (7.3.33)
+
+Landed in five commits: the split with its tests, the docs, the bump, a
+review pass (fixture encodings) and this outcome. `build_dossier_status`
+sits in `_status.py`, `build_dossier_versions` and `build_dossier_snapshot`
+in `_versions.py`, and `build_dossier_sections`, `_outline`, `_brief`,
+`_check_evidence` and `_acronyms_suggest` beside the logic each calls.
+`_drift_report.py` and the eight `_cmd_*` handlers are gone. The text is in
+seven new `cli/draft/_dossier_*.py` modules (`_reads` holds `BUILDS`,
+`RENDERS`, the refusal tables and the runner; `_status`, `_drift`,
+`_sections`, `_versions` and `_evidence` the renderers; `_lines` the
+`(stream, text)` writer); `cli/draft/dossier.py` re-exports `BUILDS` and
+`RENDERS` and sends the eight commands there, every other one through its
+`_cmd_*` as before. Status, outline and brief are in `VERDICTS`; the eight
+leaves are out of `NOT_YET_SPLIT`. Differences from the plan, each the
+smallest change that worked:
+
+- **`status`'s builder computes what each mode always computed (F Q3,
+  narrowed).** Text reads `status()`; `--json` and `--all` read `drift()`.
+  Computing both in one mode would run reads that mode never ran (the
+  draft's text and math findings under `--json`; the retrieval replay,
+  with its acronym notes, under text), so `as_json` picks the computation
+  and `.dossiers[0]` holds the drift dict under `--json` and the status
+  entry in text. J, which prints the status fields, has to add the status
+  computation to the `--json` mode and decide that cost. The payload's
+  `view` (`drift`, `status`, `no_dossier`), `requested`, `ledger` and
+  `dossiers_dir` stay off `--json` through `NOT_YET_PRINTED`. The
+  mode-dependent exit code is in `cli/draft/_dossier_reads.py`, not
+  `cli/draft/dossier.py`, which C2 left no room in: `--json` returns 0
+  before the verdict is read; `TestTheExitCode` pins it.
+- **`versions`' payload is an object, its `--json` the bare array (F Q4).**
+  The text names the draft when there are no snapshots, so the payload is
+  `{"draft_name", "versions": [...]}` and `--json` prints `versions` alone,
+  byte for byte. `build_dossier_versions(as_json=...)` keeps one more
+  difference: a version directory that resolves outside `content/` raised
+  `ValueError` under `--json` only, and still does; text never read that
+  path and still does not raise.
+- **`acronyms-suggest --apply` with no `[style].acronyms` is a payload
+  field, `refused`, not a refusal**, since it exits 0 on stdout
+  (#1275's A1 row 18 asked #1280 to confirm). `NoUserAcronymsFile` stays a
+  plain `RuntimeError`.
+- **Refusals**, each in a per-command table that is also its catch tuple:
+  `status` neither/both is `UsageRefused` (2, `[error]`); `snapshot`'s
+  missing draft is `NotFound` (`[error]`); `sections`' missing draft, no
+  headings under `--citekeys` and no dossier for `--write` are `NotFound`
+  (bare), `--write` without `--citekeys` `UsageRefused(exit_code=1)`;
+  `outline`'s missing file and `brief`'s missing dossier and unknown
+  section are `NotFound` (bare; the unknown section's lines are one
+  message), `brief` with no key or section `UsageRefused(exit_code=1)`;
+  `check-evidence`'s missing dossier is `NotFound` on **stdout**.
+  `DossierError` (and `VersionError` for `versions` and `snapshot`) print
+  `[error]` on stderr as the dossier dispatcher did. A refusal outside a
+  command's table escapes; a test pins it.
+- **Output is written one `(stream, text)` pair per old `print`**, not
+  through `cli/_run.run`, because `brief`, `outline` and `sections
+  --citekeys` interleave stderr and stdout after the build. `render_<verb>`
+  is the stdout half. `_dossier_lines.write` and the `--json` path reuse
+  `cli/_run.py`'s `stream` and `printed`, made public for them,
+  imported after the parse so `--help` loads nothing more.
+- **`status_lines` stays in the core** as a pure formatter of `Staleness`
+  (B9): the renderer rebuilds a `Staleness` from the payload's
+  `fingerprint` dict and calls it, so `_draft_fingerprint` (S8b's) and its
+  `TestStatusLines` are untouched. `Drift.clean` reads a new
+  `_drift.is_clean`, which the `--all` renderer calls on the dicts.
+  `versions_summary` returns data, rendered in `cli/`.
+- **`cli/draft/dossier.py` gained `build_parser`**: the dispatch line put
+  `main` at 26 statements.
+- **No events were added**: none of the eight printed before a write it
+  could fail (`snapshot`, `sections --write` and `acronyms-suggest
+  --apply` print after writing), and the notes they reach (the acronym
+  note through `drift`) were events already.
+- **`--help` loads six modules more** for `draft` (seven new cli modules,
+  `_drift_report` gone); the third-party set is unchanged.
+- **Tests: 91 IDs moved, none replaced.** Every test that drove these
+  commands' `main` (90 functions, one parametrised twice) moved to
+  `tests/cli/draft/test_dossier.py`, `test_dossier_outline.py` and
+  `test_dossier_versions.py` with its class and name, calling the cli
+  module's `main`; three mixed tests moved whole with their S8b calls
+  (`init` then `status` and `sections`; `outline --check` after
+  `init --outline`; `stamp` then `status`), and
+  `TestDriftCollectionScoping::test_an_unresolvable_recorded_collection_is_reported_not_clean`,
+  which called `_drift_report`. The helpers both halves use
+  (`dossier_draft`, `outline_draft`, `grounded`, `doubled_evidence`,
+  `versioned_draft`, `seed_corpus`, `seed_ledger_citekeys`,
+  `write_glossary`, `fill_dossier`, `drift_payload` and the evidence-block
+  constants) are in `tests/conftest.py`; each file's `draft` fixture
+  returns `dossier_draft` (or `outline_draft`). The two core workflow
+  callers (`test_retrieval_expansion`'s `dossier-status-all` case and
+  `test_feature_workflows`' JSON test) call `build_dossier_status`; the two
+  `test_dossier_renames` tests that called `_drift_report` render through
+  `render_status` (that file is on the tests allowlist until S8b). New: 41
+  builder test IDs in `tests/core/draft/test_dossier_reads.py`; 46 render
+  purity, stdout-is-the-payload, exit-code, merged-stream and refusal
+  tests in `tests/cli/draft/test_dossier_reads.py`.
+
+Kept as before: no case of the eight was a traceback in any test or
+harness run, and none is now. No output changed.
+
+Proof, on df144e897 and 6e1e90b25: 11,643 test IDs before and 11,730
+after; 91 removed, all moved to `tests/cli/` with their class and name,
+and 87 new. 11,634 passed and 9 skipped before, 11,721 and 9 after, 100%
+line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,229 and 11,316, 100% on both. The parser
+dump (149 paths) is byte-identical. The 1,128 invocations plus 98 new ones
+(the eight commands by both forms with no dossier and no ledger: each
+mode and flag, `--json`, a draft outside `content/drafts/`, a missing
+draft, a directory, neither or both of `status`'s arguments, usage
+errors) are byte-identical from one checkout path but for the version
+string (96), and from one install of each wheel but for the six
+`--version` forms. C5, with `TARGETS` on `cli/draft/dossier.py`'s `main`
+(which the core's lazy `main` and the dispatcher reach): 136 base calls
+against 163 head calls; 132 keys identical, two base keys from the core
+tests that now call the builder, 29 head keys from new tests, and one
+key differing in `export`'s archive size (4.0 or 4.1 KiB), which twelve
+base runs of that one test show 10 to 2. On copies of the sample project,
+139 commands by each form from a checkout and a wheel (before and after a
+sync; every read on four drafts, a `.tex` draft and a draft with no
+dossier; an outline, a malformed outline and a duplicated evidence block
+with a repeated `claim:`; snapshots named, duplicate, all digits, no
+letters and non-ASCII; `versions` after a `mark-revision` and on a corrupt
+manifest; `sections --citekeys --write` with and without a dossier;
+`stamp` then a hand edit; `acronyms-suggest --apply` twice; a malformed
+acronym file; an unreadable and a stale ledger; 13 of each 139 with
+stderr merged under `PYTHONUNBUFFERED=1`) left identical stdout, stderr
+and exit codes without sorting any stream, and the same 13 written files
+(snapshot `taken_at` normalised), with two base runs agreeing. The wheel
+gains six files (1,239 to 1,245). Allowlists 29, 15, 8, 12 become 21, 9,
+8, 12; the standard-stream rule stays 2. `check_local.sh` is green and
+`uv lock --check` passes.
+
+Lessons for S8b:
+
+- What `tests/core/draft/test_dossier.py` still drives through `main`,
+  and S8b moves: `TestInit::test_digest_is_a_genre_init_records`;
+  `TestCli::test_list_with_nothing_to_list`,
+  `test_export_then_restore_round_trip`,
+  `test_export_with_nothing_to_export_exits_nonzero`,
+  `test_restore_of_a_missing_archive_exits_nonzero`,
+  `test_init_on_a_draft_outside_drafts_reports_the_rule`;
+  `TestRevisionMarker::test_cli_mark_revision_writes_a_row`;
+  `TestInitCLI` (4); `TestListCLIOutput` (1); `TestRestoreCLIOutput` (4);
+  `TestPruneCli` (5); `TestStampCLI::test_missing_dossier_is_refused_not_crashed`
+  and `test_a_missing_draft_is_reported_distinctly_from_a_missing_dossier`.
+  That is 23 tests and 26 calls. Beyond it: `test_dossier_paper` (`init`),
+  `test_style_check`'s two `set-language` calls, and
+  `test_dossier_renames` (`apply-renames`, and the two `render_status`
+  calls this slice added), whose allowlist entry S8b removes.
+- Add S8b's leaves to `_dossier_reads.BUILDS` (or a sibling table) so the
+  dispatch line in `dossier.py` disappears with the last `_cmd_*`; then
+  the lazy `main` in `dossier/__init__.py` and the dispatcher's
+  `except (DossierError, VersionError)` go too.
+- `stamp` and `prune` print refusals on stdout; give them a stdout style
+  in their table, as `check-evidence` has.
+- `mark-revision` prints `[warning]` for an unreadable snapshot from the
+  core (`test_a_corrupt_snapshot_warns_but_still_marks_the_revision`):
+  that one becomes an event before the write.
+- The harnesses are in the scratchpad's `s8a/`: `cap.sh` (`helps.py` with
+  the 98 dossier invocations), `smoke/sample8a.py` (dossier `READS`,
+  `APPEND` of a duplicated block, a corrupt manifest via `FILE`),
+  `trace/` (`TARGETS` on the dossier cli `main`, ISO timestamps
+  normalised) and `idmap.py`.

@@ -12,7 +12,6 @@ from chitragupta.core.draft.dossier import (
     _archive,
     _brief,
     _citekeys,
-    _create,
     _draft_fingerprint,
     _drift,
     _evidence_check,
@@ -22,33 +21,27 @@ from chitragupta.core.draft.dossier import (
     _status,
 )
 from tests.conftest import (
+    ATTRIBUTED_DRAFT,
+    OVERLAP_QUOTE,
+    OVERLAP_RESTATED,
+    OVERLAP_REWORDED,
     REPO_ROOT,
     WRITE_LOCK_HOLD,
     read_under_a_held_write_lock,
     retrieval_cost,
 )
+from tests.conftest import RESTATED_BLOCK as _RESTATED_BLOCK
+from tests.conftest import REWORDED_BLOCK as _REWORDED_BLOCK
+from tests.conftest import TWO_BLOCKS as _TWO_BLOCKS
+from tests.conftest import fill_dossier as _fill_dossier
+from tests.conftest import seed_corpus as _seed_corpus
+from tests.conftest import seed_ledger_citekeys as _seed_ledger
+from tests.conftest import write_glossary as _write_glossary
 
 
 @pytest.fixture
-def draft(isolated_config):
-    path = config.DRAFTS_DIR / "dt-for-engineers" / "survey.md"
-    path.parent.mkdir(parents=True)
-    path.write_text("# A survey\n\n## 1. First\n\ntext\n\n## 2. Second\n\nmore\n")
-    return path
-
-
-def _seed_ledger(citekeys):
-    from chitragupta.core.corpus import ledger
-
-    con = ledger.connect()
-    try:
-        con.executemany(
-            "INSERT INTO items (citekey, status, last_synced) VALUES (?, 'parsed', '2026-01-01')",
-            [(key,) for key in citekeys],
-        )
-        con.commit()
-    finally:
-        con.close()
+def draft(dossier_draft):
+    return dossier_draft
 
 
 class TestDossierDir:
@@ -257,14 +250,6 @@ class TestInit:
         assert "Real section" in path.read_text()
 
 
-def _write_glossary(draft, body):
-    scope = dossier.dossier_dir(draft) / "scope.md"
-    text = scope.read_text()
-    head, heading, _ = text.partition("## Glossary\n")
-    assert heading, "the shipped scope.md ends with ## Glossary"
-    scope.write_text(f"{head}## Glossary\n\n{body}\n")
-
-
 class TestGlossaryTerms:
     def test_returns_empty_dict_without_a_dossier(self, draft):
         assert dossier.glossary_terms(draft) == {}
@@ -366,27 +351,6 @@ class TestSuggestAcronyms:
         )
         assert _acronyms.suggest_acronyms(draft) == {"DT": "Digital twin"}
 
-    def test_cli_reports_no_new_acronyms(self, draft, capsys, monkeypatch):
-        monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
-        dossier.init(draft, "survey")
-        assert dossier.main(["acronyms-suggest", str(draft)]) == 0
-        assert "No new acronyms" in capsys.readouterr().out
-
-    def test_cli_prints_a_suggestion_and_writes_nothing(self, draft, capsys, monkeypatch):
-        monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
-        dossier.init(draft, "survey")
-        _write_glossary(draft, "- **DTaaS** -- Digital Twin as a Service.")
-        vendored = config.shipped("assets", "style", "acronyms.toml")
-        vocab_before = vendored.read_text()
-
-        assert dossier.main(["acronyms-suggest", str(draft)]) == 0
-
-        out = capsys.readouterr().out
-        assert "DTaaS" in out
-        assert "Digital Twin as a Service" in out
-        assert "Case is authoritative" in out
-        assert vendored.read_text() == vocab_before
-
 
 class TestApplySuggestions:
     def test_refuses_to_write_when_the_user_path_is_unset(self, draft, tmp_path, monkeypatch):
@@ -399,24 +363,6 @@ class TestApplySuggestions:
 
         with pytest.raises(_acronyms.NoUserAcronymsFile):
             _acronyms.apply_suggestions(draft)
-
-    def test_cli_apply_refuses_and_writes_nothing_when_unset(
-        self, draft, tmp_path, capsys, monkeypatch
-    ):
-        vendored = tmp_path / "vendored.toml"
-        vendored.write_text('PDF = "Portable Document Format"\n', encoding="utf-8")
-        monkeypatch.setattr(config, "ACRONYMS_DEFAULT_PATH", vendored)
-        monkeypatch.setattr(config, "ACRONYMS_PATH", vendored)
-        monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
-        dossier.init(draft, "survey")
-        _write_glossary(draft, "- **DTaaS** -- Digital Twin as a Service.")
-        vocab_before = vendored.read_text(encoding="utf-8")
-
-        assert dossier.main(["acronyms-suggest", str(draft), "--apply"]) == 0
-
-        out = capsys.readouterr().out
-        assert "[style].acronyms is not set" in out
-        assert vendored.read_text(encoding="utf-8") == vocab_before
 
     def test_creates_the_user_file_and_writes_new_candidates(self, draft, tmp_path, monkeypatch):
         user_path = tmp_path / "content" / "acronyms.toml"
@@ -467,19 +413,6 @@ class TestApplySuggestions:
         assert written == {}
         assert user_path.read_text() == text_after_first_apply
 
-    def test_cli_apply_reports_nothing_new_when_the_user_path_is_set(
-        self, draft, tmp_path, capsys, monkeypatch
-    ):
-        user_path = tmp_path / "content" / "acronyms.toml"
-        monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
-        monkeypatch.setattr(config, "ACRONYMS_PATH", user_path)
-        dossier.init(draft, "survey")
-
-        assert dossier.main(["acronyms-suggest", str(draft), "--apply"]) == 0
-
-        assert "No new acronyms" in capsys.readouterr().out
-        assert not user_path.exists()
-
     def test_escapes_a_quote_or_backslash_in_the_expansion(self, draft, tmp_path, monkeypatch):
         user_path = tmp_path / "content" / "acronyms.toml"
         monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
@@ -493,20 +426,6 @@ class TestApplySuggestions:
         assert written == {"JIT": expected}
         with user_path.open("rb") as handle:
             assert tomllib.load(handle) == {"JIT": expected}
-
-    def test_cli_apply_reports_what_it_wrote(self, draft, tmp_path, capsys, monkeypatch):
-        user_path = tmp_path / "content" / "acronyms.toml"
-        monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
-        monkeypatch.setattr(config, "ACRONYMS_PATH", user_path)
-        dossier.init(draft, "survey")
-        _write_glossary(draft, "- **DTaaS** -- Digital Twin as a Service.")
-
-        assert dossier.main(["acronyms-suggest", str(draft), "--apply"]) == 0
-
-        out = capsys.readouterr().out
-        assert "Wrote 1 new entry" in out
-        assert "DTaaS" in out
-        assert "Case is authoritative" in out
 
 
 class TestKnownCitekeys:
@@ -554,16 +473,6 @@ class TestStatus:
         by_name = {f.name: f for f in _status.status(draft).files}
         assert by_name["evidence.md"].entries == 2
         assert by_name["rejected.md"].entries == 1
-
-    def test_a_prose_file_reports_filled_in_rather_than_a_count(self, draft, capsys):
-        dossier.init(draft, "survey")
-        (dossier.dossier_dir(draft) / "steering.md").write_text(
-            "# Steering\n\n## 2026-08-06 -- shorter\n\nCut the platform section.\n"
-        )
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "steering.md   filled in" in out
-        assert "steering.md   2 entries" not in out
 
     def test_a_skeleton_file_counts_as_empty(self, draft):
         dossier.init(draft, "survey")
@@ -918,27 +827,6 @@ class TestRestore:
 
 
 class TestCli:
-    def test_init_then_status_then_sections(self, draft, capsys):
-        assert dossier.main(["init", str(draft), "--genre", "survey"]) == 0
-        assert dossier.main(["status", str(draft)]) == 0
-        assert dossier.main(["sections", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "scope.md" in out
-        assert "1. First" in out
-
-    def test_status_without_a_dossier_exits_nonzero_with_the_fix(self, draft, capsys):
-        assert dossier.main(["status", str(draft)]) == 1
-        assert "init" in capsys.readouterr().out
-
-    def test_status_without_a_ledger_still_exits_zero(self, draft, capsys):
-        dossier.init(draft, "survey")
-        assert dossier.main(["status", str(draft)]) == 0
-        assert "unavailable" in capsys.readouterr().out
-
-    def test_sections_on_a_missing_draft_exits_nonzero(self, isolated_config, capsys):
-        assert dossier.main(["sections", "content/drafts/nope.md"]) == 1
-        assert "No such draft" in capsys.readouterr().err
-
     def test_list_with_nothing_to_list(self, isolated_config, capsys):
         assert dossier.main(["list"]) == 0
         assert "No dossiers" in capsys.readouterr().out
@@ -1011,18 +899,6 @@ class TestRetrievalLog:
         dossier.init(draft, "survey")
         assert retrieval_cost(dossier.dossier_dir(draft)) == (0, 0)
 
-    def test_status_reports_the_measured_cost(self, draft, capsys):
-        dossier.init(draft, "survey")
-        dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 2400)
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "1 call(s) returned 2,400 characters" in out
-
-    def test_status_says_nothing_about_retrieval_when_nothing_was_logged(self, draft, capsys):
-        dossier.init(draft, "survey")
-        dossier.main(["status", str(draft)])
-        assert "call(s) returned" not in capsys.readouterr().out
-
     def test_a_stale_existence_check_cannot_truncate_another_writers_row(self, draft, monkeypatch):
         dossier.init(draft, "survey")
         (dossier.dossier_dir(draft) / "retrieval.md").unlink()
@@ -1059,23 +935,6 @@ class TestRetrievalLog:
 
         assert injected, "the interleaving never happened, so nothing was tested"
         assert retrieval_cost(dossier.dossier_dir(draft)) == (2, 300)
-
-    def test_status_flags_a_run_that_searched_and_recorded_nothing(self, draft, capsys):
-        dossier.init(draft, "survey")
-        dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 2400)
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "searched and recorded nothing it found" in out
-
-    def test_status_does_not_flag_a_dossier_that_recorded_what_it_found(self, draft, capsys):
-        dossier.init(draft, "survey")
-        dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 2400)
-        evidence = dossier.dossier_dir(draft) / "evidence.md"
-        evidence.write_text(evidence.read_text() + "\n## ferko_architecting_2022\n")
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "1 kept, 0 rejected" in out
-        assert "searched and recorded nothing" not in out
 
     def test_a_newline_in_the_query_does_not_split_the_row(self, draft):
         dossier.init(draft, "survey")
@@ -1227,26 +1086,6 @@ class TestRevisionMarker:
         assert len(segments) == 1
         assert segments[0].label == "shorten | tighten"
 
-    def test_status_prints_the_breakdown_once_there_is_more_than_one_segment(self, draft, capsys):
-        dossier.init(draft, "survey")
-        dossier.log_retrieval(draft, "search", "q1", 15, 15, 100)
-        _retrieval.mark_revision(draft, "shorten intro")
-        dossier.log_retrieval(draft, "search", "q2", 15, 15, 200)
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "by revision:" in out
-        assert "initial draft" in out
-        assert "shorten intro" in out
-        assert "1 call(s), 100 characters" in out
-        assert "1 call(s), 200 characters" in out
-
-    def test_status_omits_the_breakdown_with_only_one_segment(self, draft, capsys):
-        dossier.init(draft, "survey")
-        dossier.log_retrieval(draft, "search", "q", 15, 15, 100)
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "by revision:" not in out
-
     def test_cli_mark_revision_writes_a_row(self, draft, capsys):
         dossier.init(draft, "survey")
         assert dossier.main(["mark-revision", str(draft), "--label", "cli pass"]) == 0
@@ -1266,53 +1105,6 @@ class TestRevisionMarker:
         report = _status.status(draft)
         calls, chars = retrieval_cost(dossier.dossier_dir(draft))
         assert (report.retrieval_calls, report.retrieval_chars) == (calls, chars) == (2, 300)
-
-
-def _seed_corpus(entries):
-    import json
-
-    from chitragupta.core.corpus import ledger
-
-    config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
-    con = ledger.connect()
-    try:
-        for entry in entries:
-            citekey, title, body = entry[:3]
-            collections = entry[3] if len(entry) > 3 else ()
-            parsed = config.PARSED_DIR / f"{citekey}.txt"
-            parsed.write_text(body, encoding="utf-8")
-            con.execute(
-                "INSERT INTO items (citekey, title, parsed_path, status, last_synced, "
-                "collections) VALUES (?, ?, ?, 'parsed', '2026-01-01', ?)",
-                (
-                    citekey,
-                    title,
-                    str(parsed),
-                    json.dumps(list(collections)) if collections else None,
-                ),
-            )
-        con.commit()
-    finally:
-        con.close()
-
-
-@pytest.fixture
-def grounded(draft):
-    dossier.init(draft, "survey")
-    target = dossier.dossier_dir(draft)
-    (target / "evidence.md").write_text(
-        "# Kept evidence\n\n## `kept_paper_2024`\n\nWhy it was kept.\n"
-    )
-    (target / "rejected.md").write_text(
-        "# Rejected candidates\n\n| citekey | query that surfaced it | why rejected |\n"
-        "|---|---|---|\n| `turned_down_2023` | digital twin | off topic |\n"
-    )
-    (target / "sections.md").write_text(
-        "# Sections and their citekeys\n\n| section | citekeys |\n|---|---|\n"
-        "| 1. First | `kept_paper_2024` |\n"
-    )
-    dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 2400)
-    return target
 
 
 class TestRecordedQueries:
@@ -1828,32 +1620,16 @@ class TestOnlyADeclaredKeyCanGoMissing:
 
 
 class TestDuplicateEvidenceBlocks:
-    @pytest.fixture
-    def doubled(self, draft):
-        dossier.init(draft, "survey")
-        target = dossier.dossier_dir(draft)
-        (target / "evidence.md").write_text(
-            "# Kept evidence\n\n"
-            "## `kept_paper_2024`\n\nThe first reading.\n\n"
-            "## `kept_paper_2024`\n\nThe second reading.\n"
-        )
-        return target
-
-    def test_the_first_block_is_the_one_every_reader_gets(self, doubled):
-        block = _citekeys.evidence_blocks(doubled)["kept_paper_2024"]
+    def test_the_first_block_is_the_one_every_reader_gets(self, doubled_evidence):
+        block = _citekeys.evidence_blocks(doubled_evidence)["kept_paper_2024"]
         assert "The first reading." in block
         assert "The second reading." not in block
 
-    def test_the_duplicate_is_counted_rather_than_swallowed(self, doubled):
-        assert _citekeys.duplicate_evidence_keys(doubled) == {"kept_paper_2024": 2}
+    def test_the_duplicate_is_counted_rather_than_swallowed(self, doubled_evidence):
+        assert _citekeys.duplicate_evidence_keys(doubled_evidence) == {"kept_paper_2024": 2}
 
     def test_a_key_appearing_once_is_not_reported(self, grounded):
         assert _citekeys.duplicate_evidence_keys(grounded) == {}
-
-    def test_check_evidence_names_the_duplicated_key(self, draft, doubled, capsys):
-        assert dossier.main(["check-evidence", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "kept_paper_2024: 2 blocks under one citekey" in out
 
 
 class TestDriftCollectionScoping:
@@ -1916,27 +1692,6 @@ class TestDriftCollectionScoping:
             "in_shelf_2024",
             "outside_shelf_2025",
         }
-
-    def test_an_unresolvable_recorded_collection_is_reported_not_clean(self, draft, capsys):
-        dossier.init(draft, "survey")
-        target = dossier.dossier_dir(draft)
-        dossier.log_retrieval(
-            draft, "search", "digital twin", 15, 15, 100, collection="Digital twins > Modelling"
-        )
-        _seed_corpus(
-            [("in_shelf_2024", "In shelf", "digital twin architecture", ("digital-twins",))]
-        )
-        report = _drift.drift(target)
-        assert report.unresolved_collections == ["Digital twins > Modelling"]
-        assert report.candidates == []
-        assert report.clean is False
-        assert report.as_dict()["unresolved_collections"] == ["Digital twins > Modelling"]
-        from chitragupta.core.draft.dossier import _drift_report
-
-        _drift_report._print_drift(report)
-        out = capsys.readouterr().out
-        assert "1 recorded collection(s) no longer resolve" in out
-        assert "Digital twins > Modelling" in out
 
     def test_a_ported_scope_md_covers_old_log_rows(self, draft):
         dossier.init(draft, "survey")
@@ -2103,119 +1858,6 @@ class TestDriftAll:
         assert len(calls) == 1
 
 
-class TestStatusAllCLI:
-    def test_exits_zero_and_names_the_findings(self, grounded, capsys):
-        _seed_corpus(
-            [
-                ("other_paper_2025", "Other", "text"),
-                ("fresh_twin_2026", "A fresh twin", "digital twin co-simulation"),
-            ]
-        )
-        assert dossier.main(["status", "--all"]) == 0
-        out = capsys.readouterr().out
-        assert "kept_paper_2024" in out  # cited, now gone
-        assert "fresh_twin_2026" in out  # new, matches a logged query
-        assert "1. First" in out  # the section to edit
-
-    def test_exits_zero_with_no_dossiers_at_all(self, isolated_config, capsys):
-        assert dossier.main(["status", "--all"]) == 0
-        assert "No dossiers" in capsys.readouterr().out
-
-    def test_exits_zero_with_no_ledger(self, grounded, capsys):
-        assert dossier.main(["status", "--all"]) == 0
-        assert "unavailable" in capsys.readouterr().out
-
-    def test_an_uncheckable_dossier_is_not_reported_as_current(self, grounded, capsys):
-        assert dossier.main(["status", "--all"]) == 0
-        out = capsys.readouterr().out
-        assert "could not be checked" in out
-        assert "drift is unknown" in out
-        assert "Every dossier is current" not in out
-
-    def test_a_mixed_sweep_reports_both_the_drift_and_the_unknown(self, grounded, capsys):
-        stray = config.DOSSIERS_DIR / "orphan"
-        stray.mkdir(parents=True)
-        (stray / "scope.md").write_text("# Scope\n")
-        _seed_corpus([("other_paper_2025", "Other", "text")])
-        assert dossier.main(["status", "--all"]) == 0
-        out = capsys.readouterr().out
-        assert "have drifted" in out
-        assert "could not be checked" not in out
-
-    def test_a_clean_dossier_says_so(self, grounded, capsys):
-        _seed_corpus([("kept_paper_2024", "Kept", "sourdough bread")])
-        assert dossier.main(["status", "--all"]) == 0
-        assert "no drift" in capsys.readouterr().out.lower()
-
-    def test_json_is_machine_readable_for_the_reviser(self, grounded, capsys):
-        _seed_corpus(
-            [
-                ("other_paper_2025", "Other", "text"),
-                ("fresh_twin_2026", "A fresh twin", "digital twin co-simulation"),
-            ]
-        )
-        assert dossier.main(["status", "--all", "--json"]) == 0
-        payload = __import__("json").loads(capsys.readouterr().out)
-        (entry,) = payload["dossiers"]
-        assert entry["missing"] == {"kept_paper_2024": ["1. First"]}
-        assert entry["candidates"][0]["citekey"] == "fresh_twin_2026"
-        assert entry["candidates"][0]["queries"] == ["digital twin"]
-
-    def test_json_for_one_draft_has_the_same_shape(self, grounded, draft, capsys):
-        _seed_corpus([("fresh_twin_2026", "Fresh", "digital twin")])
-        assert dossier.main(["status", str(draft), "--json"]) == 0
-        payload = __import__("json").loads(capsys.readouterr().out)
-        assert len(payload["dossiers"]) == 1
-
-    def test_json_reports_a_missing_dossier_rather_than_exiting_1(self, draft, capsys):
-        _seed_corpus([("fresh_twin_2026", "Fresh", "digital twin")])
-        assert dossier.main(["status", str(draft), "--json"]) == 0
-        (entry,) = __import__("json").loads(capsys.readouterr().out)["dossiers"]
-        assert entry["missing"] == {}
-        assert entry["candidates"] == []
-        assert entry["recorded"] is None, "nothing on disk recorded a fingerprint"
-
-    def test_a_draft_and_all_together_is_refused(self, draft, capsys):
-        assert dossier.main(["status", str(draft), "--all"]) == 2
-        assert "not both" in capsys.readouterr().err
-
-    def test_neither_a_draft_nor_all_is_refused(self, isolated_config, capsys):
-        assert dossier.main(["status"]) == 2
-        assert "--all" in capsys.readouterr().err
-
-    def test_a_dossier_whose_draft_is_gone_is_flagged(self, grounded, draft, capsys):
-        draft.unlink()
-        _seed_corpus([("kept_paper_2024", "Kept", "text")])
-        dossier.main(["status", "--all"])
-        assert "draft missing" in capsys.readouterr().out
-
-    def test_the_candidate_list_is_capped_with_a_visible_remainder(self, grounded, capsys):
-        _seed_corpus(
-            [("kept_paper_2024", "Kept", "digital twin")]
-            + [(f"fresh_{n}_2026", f"Fresh {n}", "digital twin study") for n in range(12)]
-        )
-        dossier.main(["status", "--all"])
-        assert "more" in capsys.readouterr().out
-
-    def test_a_missing_citekey_list_is_capped_too(self, grounded, capsys):
-        (grounded / "sections.md").write_text(
-            "# Sections\n\n| section | citekeys |\n|---|---|\n"
-            + "".join(f"| S{n} | `gone_{n}_2024` |\n" for n in range(12))
-        )
-        _seed_corpus([("survivor_2026", "Survivor", "sourdough")])
-        dossier.main(["status", "--all"])
-        out = capsys.readouterr().out
-        assert "13 cited citekey(s) no longer in the ledger" in out
-        assert "... and 3 more" in out
-
-    def test_missing_citations_are_reported_without_any_candidates(self, grounded, capsys):
-        _seed_corpus([("survivor_2026", "Survivor", "sourdough bread")])
-        dossier.main(["status", "--all"])
-        out = capsys.readouterr().out
-        assert "no longer in the ledger" in out
-        assert "new candidate(s)" not in out
-
-
 class TestDriftEdges:
     def test_a_sections_row_with_the_wrong_cell_count_is_skipped(self, grounded):
         (grounded / "sections.md").write_text(
@@ -2299,77 +1941,6 @@ class TestReconsider:
         _seed_corpus([("kept_paper_2024", "Kept", "digital twin")])
         assert _drift.drift(grounded).reconsider == []
 
-    def test_it_does_not_by_itself_make_a_dossier_drifted(self, grounded, capsys):
-        _seed_corpus(
-            [
-                ("kept_paper_2024", "Kept", "digital twin"),
-                ("turned_down_2023", "Turned down", "digital twin"),
-            ]
-        )
-        report = _drift.drift(grounded)
-        assert report.reconsider
-        assert report.clean
-        assert dossier.main(["status", "--all"]) == 0
-        out = capsys.readouterr().out
-        assert "no drift" in out
-        assert "turned_down_2023" not in out
-
-    def test_it_is_printed_once_the_dossier_is_already_drifting(self, grounded, capsys):
-        _seed_corpus(
-            [
-                ("turned_down_2023", "Turned down", "digital twin"),
-                ("fresh_twin_2026", "Fresh", "digital twin"),
-            ]
-        )
-        dossier.main(["status", "--all"])
-        out = capsys.readouterr().out
-        assert "turned_down_2023" in out
-        assert "off topic" in out
-
-    def test_json_always_carries_it_for_the_reviser(self, grounded, capsys):
-        _seed_corpus(
-            [
-                ("kept_paper_2024", "Kept", "digital twin"),
-                ("turned_down_2023", "Turned down", "digital twin"),
-            ]
-        )
-        dossier.main(["status", "--all", "--json"])
-        (entry,) = __import__("json").loads(capsys.readouterr().out)["dossiers"]
-        assert entry["reconsider"] == [
-            {
-                "citekey": "turned_down_2023",
-                "title": "Turned down",
-                "queries": ["digital twin"],
-                "reason": "off topic",
-            }
-        ]
-
-    def test_the_reconsider_list_is_capped_with_a_visible_remainder(self, grounded, capsys):
-        (grounded / "rejected.md").write_text(
-            "# Rejected\n\n| citekey | query | why |\n|---|---|---|\n"
-            + "".join(f"| `old_{n}_2023` | digital twin | thin |\n" for n in range(12))
-        )
-        _seed_corpus(
-            [("fresh_twin_2026", "Fresh", "digital twin")]
-            + [(f"old_{n}_2023", f"Old {n}", "digital twin study") for n in range(12)]
-        )
-        dossier.main(["status", "--all"])
-        out = capsys.readouterr().out
-        assert "12 previously rejected paper(s)" in out
-        assert "... and 2 more" in out
-
-    def test_the_trailer_does_not_contradict_the_reconsider_list(self, grounded, capsys):
-        _seed_corpus(
-            [
-                ("turned_down_2023", "Turned down", "digital twin"),
-                ("fresh_twin_2026", "Fresh", "digital twin"),
-            ]
-        )
-        dossier.main(["status", "--all"])
-        out = capsys.readouterr().out
-        assert "turned down before" not in out
-        assert "the reconsider list is" in out
-
 
 class TestPathsOutsideTheContentTree:
     def test_draft_name_of_a_draft_outside_drafts_falls_back_to_its_stem(
@@ -2414,113 +1985,6 @@ class TestInitCLI:
     def test_without_outline_flag_no_outline_md(self, draft, capsys):
         assert dossier.main(["init", str(draft), "--genre", "survey"]) == 0
         assert "outline.md" not in capsys.readouterr().out
-
-
-class TestStatusCLIOutput:
-    def test_a_dossier_that_outlived_its_draft_says_so(self, draft, capsys):
-        dossier.init(draft, "survey")
-        draft.unlink()
-        assert dossier.main(["status", str(dossier.dossier_dir(draft))]) == 0
-        assert "MISSING -- the dossier outlived its draft" in capsys.readouterr().out
-
-    def test_a_file_that_was_never_created_reads_absent(self, draft, capsys):
-        dossier.init(draft, "survey")
-        (dossier.dossier_dir(draft) / "steering.md").unlink()
-        dossier.main(["status", str(draft)])
-        assert "steering.md   absent" in capsys.readouterr().out.replace("  ", "  ")
-
-    def test_the_kept_and_rejected_tally_appears_beside_the_retrieval_cost(
-        self, grounded, draft, capsys
-    ):
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "1 call(s) returned" in out
-        assert "1 kept, 1 rejected" in out
-
-    def test_no_outline_md_means_no_outline_block(self, draft, capsys):
-        dossier.init(draft, "survey")
-        dossier.main(["status", str(draft)])
-        assert "Outline:" not in capsys.readouterr().out
-
-    def test_outline_block_reports_run_not_run_and_extended(self, draft, capsys):
-        dossier.init(draft, "survey", outline=True)
-        (dossier.dossier_dir(draft) / "outline.md").write_text(
-            "## Failure modes\n\nbrief: text\n\nqueries:\n"
-            "- timestep mismatch\n- solver divergence\n"
-        )
-        dossier.log_retrieval(draft, "search", "timestep mismatch", 5, 5, 100, origin="declared")
-        dossier.log_retrieval(draft, "search", "surrogate model", 5, 5, 100, origin="extended")
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "Outline: 1 declared query run, 1 not, 1 extended, 0 regrounded." in out
-        assert "not run   Failure modes: 'solver divergence'" in out
-        assert "extended  'surrogate model'" in out
-
-    def test_outline_block_names_a_declared_query_that_returned_nothing(self, draft, capsys):
-        dossier.init(draft, "survey", outline=True)
-        (dossier.dossier_dir(draft) / "outline.md").write_text(
-            "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
-        )
-        dossier.log_retrieval(draft, "search", "timestep mismatch", 5, 0, 0, origin="declared")
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert (
-            "Outline: 1 declared query run (1 with no evidence), 0 not, "
-            "0 extended, 0 regrounded." in out
-        )
-        assert "no evidence  Failure modes: 'timestep mismatch'" in out
-
-    def test_outline_block_reports_a_regrounded_query_as_run(self, draft, capsys):
-        dossier.init(draft, "survey", outline=True)
-        (dossier.dossier_dir(draft) / "outline.md").write_text(
-            "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
-        )
-        dossier.log_retrieval(draft, "search", "timestep mismatch", 5, 5, 100, origin="reground")
-        dossier.main(["status", str(draft)])
-        out = capsys.readouterr().out
-        assert "Outline: 1 declared query run, 0 not, 0 extended, 1 regrounded." in out
-        assert "regrounded  'timestep mismatch'" in out
-
-    def test_a_dossier_with_no_fingerprint_reports_the_current_corpus_instead(self, draft, capsys):
-        dossier.init(draft, "survey")
-        (dossier.dossier_dir(draft) / "scope.md").write_text("# Scope\n\n- genre: survey\n")
-        _seed_ledger(["a_paper_2024", "b_paper_2024"])
-        assert dossier.main(["status", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "scope.md records no corpus fingerprint" in out
-        assert "now: 2 citekeys" in out
-
-    def test_an_unmoved_corpus_says_the_evidence_is_current(self, draft, capsys):
-        _seed_ledger(["a_paper_2024"])
-        dossier.init(draft, "survey")
-        assert dossier.main(["status", str(draft)]) == 0
-        assert "unchanged -- the dossier's evidence is current" in capsys.readouterr().out
-
-    def test_a_moved_corpus_names_what_was_never_considered(self, draft, capsys):
-        _seed_ledger(["a_paper_2024"])
-        dossier.init(draft, "survey")
-        _seed_ledger(["b_paper_2025", "c_paper_2025"])
-        assert dossier.main(["status", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "CHANGED (+2 citekeys)" in out
-        assert "b_paper_2025" in out
-        assert "Drift is not itself a reason to redraft" in out
-
-    def test_the_never_considered_list_is_capped_with_a_visible_remainder(self, draft, capsys):
-        _seed_ledger(["a_paper_2024"])
-        dossier.init(draft, "survey")
-        _seed_ledger([f"new_{n}_paper_2025" for n in range(12)])
-        dossier.main(["status", str(draft)])
-        assert "... and 3 more" in capsys.readouterr().out
-
-
-class TestSectionsCLIOutput:
-    def test_a_draft_with_no_headings_says_so_and_exits_zero(self, isolated_config, capsys):
-        config.DRAFTS_DIR.mkdir(parents=True)
-        flat = config.DRAFTS_DIR / "prose.md"
-        flat.write_text("just prose\nover two lines\n")
-        assert dossier.main(["sections", str(flat)]) == 0
-        assert "No headings in" in capsys.readouterr().out
 
 
 class TestListCLIOutput:
@@ -2583,46 +2047,6 @@ class TestRestoreCLIOutput:
         out = capsys.readouterr().out
         assert "12 existing file(s) would be OVERWRITTEN" in out
         assert "... and 2 more" in out
-
-    def test_a_corpus_that_only_shrank_reports_drift_with_nothing_to_look_at(self, draft, capsys):
-        _seed_ledger(["a_paper_2024", "b_paper_2024"])
-        dossier.init(draft, "survey")
-        (dossier.dossier_dir(draft) / "evidence.md").write_text(
-            "# Kept evidence\n\n## `a_paper_2024`\n\nkept.\n\n## `b_paper_2024`\n\nkept.\n"
-        )
-        from chitragupta.core.corpus import ledger
-
-        con = ledger.connect()
-        con.execute("DELETE FROM items WHERE citekey = 'b_paper_2024'")
-        con.commit()
-        con.close()
-
-        assert dossier.main(["status", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "CHANGED (-1 citekeys)" in out
-        assert "appear nowhere in this dossier" not in out
-
-
-def _fill_dossier(draft, evidence="", sections_rows=""):
-    dossier.init(draft, "deep-research")
-    target = dossier.dossier_dir(draft)
-    if evidence:
-        (target / "evidence.md").write_text(_create._EVIDENCE_TEMPLATE + evidence, encoding="utf-8")
-    if sections_rows:
-        (target / "sections.md").write_text(
-            dossier._SECTIONS_TEMPLATE + sections_rows, encoding="utf-8"
-        )
-    return target
-
-
-_TWO_BLOCKS = (
-    "## `ferko_architecting_2022`\n\n"
-    "- relevance: names the service layer this section is about\n"
-    '- support: "a digital twin is composed of services"\n\n'
-    "## `talasila_composable_2025`\n\n"
-    "- relevance: the composition rule the section leans on\n"
-    '- support: "twins compose from tool-agnostic parts"\n'
-)
 
 
 class TestEvidenceBlocks:
@@ -2761,111 +2185,8 @@ class TestBrief:
         assert report.missing == ["ferko_architecting_2022"]
 
 
-class TestBriefCli:
-    def test_prints_the_blocks_for_the_citekeys_asked_for(self, draft, capsys):
-        _fill_dossier(draft, evidence=_TWO_BLOCKS)
-        assert dossier.main(["brief", str(draft), "ferko_architecting_2022"]) == 0
-        out = capsys.readouterr().out
-        assert "service layer" in out
-        assert "composition rule" not in out
-
-    def test_check_reports_the_count_without_the_bodies(self, draft, capsys):
-        _fill_dossier(draft, evidence=_TWO_BLOCKS)
-        assert dossier.main(["brief", str(draft), "ferko_architecting_2022", "--check"]) == 0
-        captured = capsys.readouterr()
-        assert "1 of 1" in captured.err
-        assert "service layer" not in captured.out + captured.err
-
-    def test_the_dossier_directory_works_as_well_as_the_draft_path(self, draft, capsys):
-        target = _fill_dossier(draft, evidence=_TWO_BLOCKS)
-        assert dossier.main(["brief", str(target), "ferko_architecting_2022"]) == 0
-        assert "service layer" in capsys.readouterr().out
-
-    def test_a_section_is_resolved_and_named_in_the_header(self, draft, capsys):
-        _fill_dossier(
-            draft,
-            evidence=_TWO_BLOCKS,
-            sections_rows=("| 2. Failure modes | `ferko_architecting_2022` |\n"),
-        )
-        assert dossier.main(["brief", str(draft), "--section", "failure modes"]) == 0
-        captured = capsys.readouterr()
-        assert "2. Failure modes" in captured.err, "the header names the row it matched"
-        assert "service layer" in captured.out, "stdout carries only the evidence"
-
-    def test_an_unknown_section_exits_nonzero_and_lists_the_known_ones(self, draft, capsys):
-        _fill_dossier(
-            draft,
-            evidence=_TWO_BLOCKS,
-            sections_rows=("| 2. Failure modes | `ferko_architecting_2022` |\n"),
-        )
-        assert dossier.main(["brief", str(draft), "--section", "adoption"]) == 1
-        err = capsys.readouterr().err
-        assert "2. Failure modes" in err
-
-    def test_an_unknown_section_with_no_plan_at_all_says_so(self, draft, capsys):
-        _fill_dossier(draft, evidence=_TWO_BLOCKS)
-        assert dossier.main(["brief", str(draft), "--section", "adoption"]) == 1
-        assert "sections.md" in capsys.readouterr().err
-
-    def test_nothing_transcribed_exits_nonzero_and_names_the_cause(self, draft, capsys):
-        _fill_dossier(draft)
-        assert dossier.main(["brief", str(draft), "ferko_architecting_2022"]) == 1
-        err = capsys.readouterr().err
-        assert "ferko_architecting_2022" in err
-        assert "evidence.md" in err
-
-    def test_a_partial_result_still_prints_what_it_has_and_warns(self, draft, capsys):
-        _fill_dossier(draft, evidence=_TWO_BLOCKS)
-        assert (
-            dossier.main(["brief", str(draft), "ferko_architecting_2022", "never_seen_2020"]) == 0
-        )
-        captured = capsys.readouterr()
-        assert "service layer" in captured.out
-        assert "never_seen_2020" in captured.err
-
-    def test_no_selector_at_all_is_an_error_rather_than_the_whole_file(self, draft, capsys):
-        _fill_dossier(draft, evidence=_TWO_BLOCKS)
-        assert dossier.main(["brief", str(draft)]) == 1
-        assert "--section" in capsys.readouterr().err
-
-    def test_no_dossier_at_all_points_at_init(self, draft, capsys):
-        assert dossier.main(["brief", str(draft), "a_b_2024"]) == 1
-        assert "init" in capsys.readouterr().err
-
-    def test_a_planned_section_with_no_evidence_assigned_says_which_gap(self, draft, capsys):
-        _fill_dossier(draft, evidence=_TWO_BLOCKS, sections_rows="| 4. Open questions |  |\n")
-        assert dossier.main(["brief", str(draft), "--section", "Open questions"]) == 1
-        assert "planned but has no citekeys" in capsys.readouterr().err
-
-    def test_a_mistyped_dossier_path_gets_the_mirroring_rule_not_init(
-        self, isolated_config, capsys
-    ):
-        config.DRAFTS_DIR.mkdir(parents=True)
-        assert dossier.main(["brief", "content/dossiers/nope", "a_b_2024"]) == 1
-        err = capsys.readouterr().err
-        assert "is not under" in err
-        assert "init" not in err
-
-
 class TestAttributeCitekeys:
-    MD = (
-        "Opening prose citing [@early_2020].\n"
-        "\n"
-        "# Title\n"
-        "\n"
-        "## 1. Background\n"
-        "\n"
-        "Claims [@a_one_2024] and [@b_two_2024; @a_one_2024].\n"
-        "\n"
-        "```python\n"
-        "# Step 1: not a heading\n"
-        'print("[@fenced_9999]")\n'
-        "```\n"
-        "\n"
-        "## 2. Results\n"
-        "\n"
-        "More [@c_three_2022].\n"
-    )
+    MD = ATTRIBUTED_DRAFT
 
     def test_latex_mode_keeps_a_citation_between_latex_quotes(self):
         text = (
@@ -2954,42 +2275,6 @@ class TestSectionsMarkdown:
         assert list(_citekeys.citekeys_by_section(tmp_path)) == [
             section.title for section in dossier.sections(text)
         ]
-
-
-class TestSectionsCitekeysCli:
-    def test_it_prints_the_table(self, draft, capsys):
-        draft.write_text(TestAttributeCitekeys.MD)
-        assert dossier.main(["sections", str(draft), "--citekeys"]) == 0
-        out = capsys.readouterr()
-        assert "| 1. Background | `a_one_2024`, `b_two_2024` |" in out.out
-        assert "early_2020" in out.err, "an unattributed key must be said out loud"
-
-    def test_write_fills_in_the_dossiers_own_file(self, draft, capsys):
-        draft.write_text(TestAttributeCitekeys.MD)
-        dossier.init(draft, "survey")
-        assert dossier.main(["sections", str(draft), "--citekeys", "--write"]) == 0
-        written = (dossier.dossier_dir(draft) / "sections.md").read_text()
-        assert "| 2. Results | `c_three_2022` |" in written
-        assert "sections.md" in capsys.readouterr().out
-
-    def test_a_draft_citing_only_inside_sections_says_nothing_on_stderr(self, draft, capsys):
-        draft.write_text("## 1. First\n\nA claim [@a_one_2024].\n")
-        assert dossier.main(["sections", str(draft), "--citekeys"]) == 0
-        assert capsys.readouterr().err == ""
-
-    def test_write_without_a_dossier_is_refused(self, draft, capsys):
-        draft.write_text(TestAttributeCitekeys.MD)
-        assert dossier.main(["sections", str(draft), "--citekeys", "--write"]) == 1
-        assert "init" in capsys.readouterr().err
-
-    def test_write_needs_citekeys(self, draft, capsys):
-        assert dossier.main(["sections", str(draft), "--write"]) == 1
-        assert "--citekeys" in capsys.readouterr().err
-
-    def test_a_draft_with_no_headings_is_an_error(self, draft, capsys):
-        draft.write_text("Just prose.\n")
-        assert dossier.main(["sections", str(draft), "--citekeys"]) == 1
-        assert "No headings" in capsys.readouterr().err
 
 
 class TestEvidenceBlockSpans:
@@ -3215,20 +2500,9 @@ class TestEvidenceBlocksCoexistence:
 
 
 class TestOverlapScore:
-    QUOTE = (
-        "digital twins for software engineers require continuous "
-        "synchronization between the physical system and its virtual "
-        "counterpart to remain valid"
-    )
-    REWORDED = (
-        "continuous synchronization between the physical system and its "
-        "virtual counterpart is required for digital twins for software "
-        "engineers to remain valid"
-    )
-    RESTATED = (
-        "the paper argues that a digital twin only stays useful if it is "
-        "kept in sync with the real system it mirrors"
-    )
+    QUOTE = OVERLAP_QUOTE
+    REWORDED = OVERLAP_REWORDED
+    RESTATED = OVERLAP_RESTATED
 
     def test_a_reworded_quote_scores_at_or_above_the_threshold(self):
         score = _evidence_check.overlap_score(self.REWORDED, self.QUOTE)
@@ -3248,18 +2522,6 @@ class TestOverlapScore:
         assert _evidence_check.overlap_score("a reusable module design", "twins compose") == 0.0
 
 
-_REWORDED_BLOCK = (
-    "## `talasila_realising_2024`\n\n"
-    f"- relevance: names the synchronization requirement\n"
-    f"- claim: {TestOverlapScore.REWORDED}\n"
-    f"- quote: {TestOverlapScore.QUOTE}\n"
-)
-_RESTATED_BLOCK = (
-    "## `ferko_architecting_2022`\n\n"
-    f"- relevance: names the synchronization requirement\n"
-    f"- claim: {TestOverlapScore.RESTATED}\n"
-    f"- quote: {TestOverlapScore.QUOTE}\n"
-)
 _LEGACY_SUPPORT_ONLY_BLOCK = (
     "## `talasila_composable_2025`\n\n"
     "- relevance: the composition rule the section leans on\n"
@@ -3300,31 +2562,6 @@ class TestRewordedClaims:
         target = dossier.dossier_dir(draft)
         target.mkdir(parents=True)
         assert _evidence_check.reworded_claims(target) == {}
-
-
-class TestCheckEvidenceCommand:
-    def test_flags_a_reworded_quote_without_printing_a_score_by_default(self, draft, capsys):
-        _fill_dossier(draft, evidence=_REWORDED_BLOCK)
-        assert dossier.main(["check-evidence", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "talasila_realising_2024" in out
-        assert "%" not in out, "no score by default -- nothing to optimise against (R3)"
-
-    def test_the_score_flag_prints_the_number(self, draft, capsys):
-        _fill_dossier(draft, evidence=_REWORDED_BLOCK)
-        assert dossier.main(["check-evidence", str(draft), "--score"]) == 0
-        assert "%" in capsys.readouterr().out
-
-    def test_a_clean_dossier_says_so(self, draft, capsys):
-        _fill_dossier(draft, evidence=_RESTATED_BLOCK)
-        assert dossier.main(["check-evidence", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "ferko_architecting_2022" not in out
-        assert "reworded" in out
-
-    def test_missing_dossier_is_refused_not_crashed(self, draft, capsys):
-        assert dossier.main(["check-evidence", str(draft)]) == 1
-        assert "init" in capsys.readouterr().out
 
 
 class TestSeveralQuotes:
@@ -3393,20 +2630,6 @@ class TestSeveralQuotes:
         )
         [(index, of, _)] = _evidence_check.reworded_claims(target)["talasila_realising_2024"]
         assert (index, of) == (2, 2)
-
-    def test_check_evidence_names_which_quote_was_reworded(self, draft, capsys):
-        _fill_dossier(draft, evidence=_REWORDED_BLOCK + "- quote: a second unrelated sentence\n")
-        assert dossier.main(["check-evidence", str(draft), "--score"]) == 0
-        out = capsys.readouterr().out
-        assert "reads like quote 1 of 2 with its words moved" in out
-        assert "overlap with quote 1 of 2" in out
-
-    def test_check_evidence_warns_on_a_repeated_claim_and_says_nothing_clean(self, draft, capsys):
-        _fill_dossier(draft, evidence=_RESTATED_BLOCK + "- claim: a second claim\n")
-        assert dossier.main(["check-evidence", str(draft)]) == 0
-        out = capsys.readouterr().out
-        assert "[warn] ferko_architecting_2022: 2 claim: lines -- only the first is read." in out
-        assert "No claim: reads like" not in out
 
 
 class TestAValueEndsAtTheNextFieldLine:
@@ -3670,13 +2893,6 @@ class TestStatusLines:
 
 
 class TestStampCLI:
-    def test_stamps_and_status_then_reports_unchanged(self, draft, capsys):
-        dossier.init(draft, "survey")
-        assert dossier.main(["stamp", str(draft)]) == 0
-        assert "stamped" in capsys.readouterr().out
-        dossier.main(["status", str(draft)])
-        assert "unchanged since last stamp" in capsys.readouterr().out
-
     def test_missing_dossier_is_refused_not_crashed(self, draft, capsys):
         assert dossier.main(["stamp", str(draft)]) == 1
         assert "init" in capsys.readouterr().out

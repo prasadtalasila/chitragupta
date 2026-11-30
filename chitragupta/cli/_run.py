@@ -19,7 +19,7 @@ Style = tuple[str, str]
 DEFAULT_STYLE: Style = ("", "stderr")
 
 
-def _stream(name: str) -> TextIO:
+def stream(name: str) -> TextIO:
     # Looked up per call, not bound at import: tests and redirects swap them.
     return sys.stdout if name == "stdout" else sys.stderr
 
@@ -55,12 +55,12 @@ def refusal_style(exc: Refusal, table: Mapping[type, Style]) -> Style:
 
 
 def print_refusal(exc: Refusal, table: Mapping[type, Style]) -> int:
-    prefix, stream = refusal_style(exc, table)
-    print(f"{prefix}{exc}", file=_stream(stream))
+    prefix, name = refusal_style(exc, table)
+    print(f"{prefix}{exc}", file=stream(name))
     return exc.exit_code
 
 
-def _printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
+def printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
     if not hidden:
         return payload
     return {key: value for key, value in payload.items() if key not in hidden}
@@ -88,7 +88,7 @@ def run(
         except catch as exc:
             return print_refusal(exc, refusals or {})
     if as_json:
-        print(json.dumps(_printed(payload, not_yet_printed), indent=2, **(json_options or {})))
+        print(json.dumps(printed(payload, not_yet_printed), indent=2, **(json_options or {})))
     else:
         sys.stdout.write(render_text(payload))
     return exit_code(verb, payload)

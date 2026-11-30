@@ -251,8 +251,8 @@ chitragupta/              the package: the public entry points at the top level,
     draft/                    the drafting layer's single entry point; one module per verb with its own
                           parser (gate, dossier, retrieve, references, evidence, render, style, spec,
                           unit, registry, tldr, figures, diff), plus the private _registry_index.py
-                          helper. gate.py and its core import only the standard library, so the gate
-                          runs under a bare python3
+                          helper and dossier's _dossier_*.py renderers. gate.py and its core import
+                          only the standard library, so the gate runs under a bare python3
     review/                   the review layer's single entry point: one parser, eleven subcommands, each
                           wired to its aid's own build_parser()/run(): every aid has its module
                           here, over its core builder, with _emit.py printing it (verbatim's
