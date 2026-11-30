@@ -116,6 +116,22 @@ class TestStdoutIsWhatThePayloadRenders:
         assert dossier_cli.main(["status", str(filled), "--json"]) == 0
         assert json.loads(capsys.readouterr().out) == {"dossiers": payload["dossiers"]}
 
+    def test_json_entry_is_the_drift_then_the_status_fields(self, filled, capsys):
+        assert dossier_cli.main(["status", str(filled), "--json"]) == 0
+        (entry,) = json.loads(capsys.readouterr().out)["dossiers"]
+        drift = dossier.drift(dossier.dossier_dir(filled)).as_dict()
+        assert list(entry)[: len(drift)] == list(drift)
+        assert list(entry)[len(drift) :] == [
+            "sections",
+            "files",
+            "versions",
+            "retrieval_calls",
+            "retrieval_chars",
+            "revisions",
+            "outline",
+            "fingerprint",
+        ]
+
     def test_versions_json_is_the_bare_array(self, filled, capsys):
         assert dossier_cli.main(["versions", str(filled), "--json"]) == 0
         (entry,) = json.loads(capsys.readouterr().out)

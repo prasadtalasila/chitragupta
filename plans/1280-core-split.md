@@ -3845,3 +3845,114 @@ Left as they are: the old strings in `plans/` (1065, 1091, 1125, 1279,
 code-review-2026-09, e1, outline-driven drafting), which record what
 the code was when each plan was written. No other code, test, doc,
 skill or asset named any of the six.
+
+### J, the fields of A2 (7.3.41)
+
+Landed in eight commits: one per command group (the review aids,
+`spec align`, `discover`, `dossier status`), a comment on `tldr show`'s
+hidden key, the bump, a format fix to the tests, and this outcome.
+Every `--json` document J touches is the old one with keys appended at
+the end of an object (C7); text, filed files, exit codes and stderr are
+unchanged. Fields printed:
+
+| Command | Key | Type |
+| --- | --- | --- |
+| every filing review aid (`provenance`, `coverage`, `synthesis`, `uncited`, `support`, `union`, `quotation`, `figure`, `digest` and its `--baseline`, `agenda` and its `--baseline`, `verbatim scan`) | `written` | `{format: path}`, `{}` when nothing was filed |
+| `review agenda` (the worklist, not `--baseline`) | `accepted_now` | `list[str]`, the `--accept` messages as the text prints them |
+| `draft dossier status <draft> --json` | `.dossiers[0]`: `sections`, `files`, `versions`, `retrieval_calls`, `retrieval_chars`, `revisions`, `outline`, `fingerprint` | int, list of objects, object or null, int, int, list of objects, object or null, object or null |
+| `draft spec align --json` | `spec`, `title` | str, str (sorted after `findings`) |
+| `corpus discover <phrase> --json`, topic view | `note` | str, when the resolution degraded |
+
+Kept hidden, each for the reason given: `dossier status`'s `view`,
+`requested`, `ledger` and `dossiers_dir` (renderer aids; top-level keys
+before `dossiers`, so printing them would not append); `discover`'s
+`view` (it leads the payload; #1275's P2 adds it, its Q9) and
+`out_error` (on stderr, with exit 1); `review figure`'s
+`geometry_skipped` and `finding_figure`, and `verbatim scan`'s
+`allowlist` (what the text reads; never in the document or the filed
+`.json`); `tldr show`'s `requested` and `apply-renames`' `draft` (the
+argument as typed, which the text names; not in A2); and the
+`unconsidered` list of `status()`, whose name the drift report already
+uses for its count. **`draft diff`'s `redline` is printed by neither
+stdout nor the filed `.diff.json`** (S11's lesson): printing it means
+printing the document after the redline work, which loses the report
+from stdout when the redline fails, and filing it means rewriting
+`.diff.json` after the PDF exists. The path stays on stderr under
+`--json`, and `--json` stdout stays byte-equal to the filed document.
+Differences from the plan, each the smallest change that worked:
+
+- **The review aids print the payload after the build under `--json`**,
+  as S2a's note foresaw: `written` exists only once the filing is done.
+  `cli/review/_emit.run` no longer prints at the `review_report` event
+  under `--json`; it prints the built payload (less the hidden keys) and
+  then the written-files summary on stderr. On a merged stream a filing
+  note (`WARNING: skipped tex`) now precedes the document; stdout alone
+  is the document, as before. If the build fails after the report was
+  shown, the shown report prints before the exception leaves, so a
+  failed filing still leaves today's document on stdout.
+- **`dossier status <draft> --json` computes both.** The builder runs
+  `drift()` as before, then `status()`, and appends `STATUS_FIELDS`, the
+  eight `StatusEntry` keys the drift lacks; keys both hold keep the
+  drift's value. `status()` reads the dossier files, the draft, the
+  retrieval log and a second ledger list; it emits no event of its own
+  (a test pins that the `--json` mode's events are the drift's plus the
+  text mode's). The exit code (0 under `--json`) and `--all` are
+  unchanged.
+- **The filed `.json` siblings do not gain `written`**: the filed report
+  is the next run's baseline and names no file of its own. `docs/CLI.md`
+  owns the claim; the verbatim section no longer says stdout and the
+  filed file are the same bytes.
+- **Empty tuples removed**: `_align.NOT_YET_PRINTED`, the `Mode` field
+  `not_yet_printed` in `cli/draft/_book_run.py`, and
+  `discover.NOT_YET_PRINTED_TOPIC`. The other tuples keep their names
+  and hold only keys J left out.
+
+Proof, on 7e54f2a02 and the head: 12,042 test IDs before and 12,055 after;
+11 removed, every one renamed with the field it now asserts (two by the
+class `TestTheAddedFieldsStayOffJson` becoming `TestTheJsonFields`),
+and 24 new, each confirmed failing on the base where it asserts a new
+field. 12,033 passed and 9 skipped before, 12,046 and 9 after, 100% line
+and branch on both; for `-m "not slow"` with `coveragerc-windows.toml`,
+11,628 and 11,641, 100% on both. The parser dump is
+byte-identical, as are the import set, the ratchet counts and the wheel's
+file list (1,265 files). The CLI harness of S12 (1,558 invocations, no
+new ones needed: the review aids' `--json` on the checkout's drafts,
+`dossier status <draft> --json`, `spec align --json` were already in it)
+from one checkout path: 1,456 stdouts byte-identical and 102 `--json`
+documents with keys added, C7 holding for every one (80 `written`, 16
+`written` and `accepted_now`, 4 the eight status fields, 2 `spec` and
+`title`); every stderr and exit code identical after the version string.
+From an install of each wheel (no drafts there): 1,552 identical, 6 with
+keys added (the status and `spec align` documents). On copies of the
+sample project, 99 commands by both forms from a checkout and a wheel,
+two base runs and the head (every filing aid with and without `--write`
+and `--json`, `agenda` with a real `--accept` and `--baseline`,
+`spec align`, `discover` degraded to its note, `dossier status` on five
+drafts, a dossier directory, a missing draft, after a `mark-revision`,
+a snapshot and an edit, and with a garbage ledger, `diff --format pdf
+--json`, `tldr show`, `apply-renames`, an empty `PATH`, 8 merged): 46
+stdouts identical and 47 documents with keys added, C7 holding for all;
+stderr and exit codes identical; the 199 project files identical, PDFs
+by their text; of the merged runs, only `synthesis --json --write` with
+no `pandoc` on `PATH` differs in order (its two `WARNING: skipped`
+notes now precede the document), the rest by the added lines alone.
+C7 is `j/c7.py`: both documents parse, every base key is at its old
+place with an equal value, head minus the added keys re-serialises to
+the base bytes under the command's options, and a line diff is
+insertions only (with the comma the line before gains).
+
+Lessons for S14:
+
+- The release notes owe the reader the field table above, and that the
+  review aids' JSON now prints after the filing on a merged stream.
+- What J left for the owner: `redline`; `accepted_now` as messages
+  rather than ids, and absent from the `--baseline` comparison; the
+  `status()` `unconsidered` list; `written: {}` versus omitting the key
+  when nothing was filed; the hops, `--why`, `--path` and `--compare`
+  notes S5 said J may add (not added: not in A2).
+- The harnesses are in the scratchpad's `j/`: `cap.sh` and `helps.py`
+  (S12's, unchanged), `c7.py`, `cmp_j.py` (stdout, stderr and rc per
+  invocation, C7 on any differing stdout, the sync rate normalised as
+  two base runs differ there), `smoke/sample_j.py` (with an `ACCEPT`
+  step that accepts the first acceptable agenda item) and
+  `smoke/compare.py` for the project tree.

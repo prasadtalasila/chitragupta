@@ -124,6 +124,8 @@ def test_align_as_json_is_what_a_skill_reads(book, capsys):
     assert described["not_declared"] == ["An afterthought"]
     retrofit = [c for c in payload["chapters"] if c["id"] == "ch-cost"][0]
     assert retrofit["section_described"] is False
+    assert payload["spec"] == str(spec.spec_path(book))
+    assert payload["title"] == spec.parse(spec.spec_path(book).read_text(encoding="utf-8"))["title"]
 
 
 def test_a_chapter_symlinked_out_of_the_book_is_refused_by_name(book, tmp_path, capsys):

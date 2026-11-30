@@ -6,7 +6,7 @@ import pytest
 from chitragupta.cli.review import _emit
 from chitragupta.core import config, events, review
 from chitragupta.core.refusals import ToolMissing, UsageRefused
-from tests.conftest import content_draft
+from tests.conftest import content_draft, with_appended
 
 
 def _build(report, written, notice=None):
@@ -47,14 +47,27 @@ def test_the_text_prints_when_shown_then_the_summary(isolated_config, capsys):
     assert captured.err == ""
 
 
-def test_json_prints_the_report_without_what_was_written(isolated_config, capsys):
+def test_json_prints_the_report_then_what_was_written(isolated_config, capsys):
     draft = content_draft(isolated_config, "drafts/d.md")
     draft.write_text("x\n", encoding="utf-8")
     build = _build({"aid": "demo"}, {"md": "d.demo.md"})
     assert _emit.run(str(draft), build, lambda r: "unused", as_json=True) == 0
     captured = capsys.readouterr()
-    assert json.loads(captured.out) == {"aid": "demo", "draft": str(draft)}
+    assert json.loads(captured.out) == {
+        "aid": "demo",
+        "draft": str(draft),
+        "written": {"md": "d.demo.md"},
+    }
     assert captured.err == "  md   d.demo.md\n"
+
+
+def test_the_json_is_the_shown_report_with_written_appended(isolated_config, capsys):
+    draft = content_draft(isolated_config, "drafts/d.md")
+    draft.write_text("x\n", encoding="utf-8")
+    build = _build({"aid": "demo"}, {"md": "d.demo.md"})
+    _emit.run(str(draft), build, lambda r: "unused", as_json=True)
+    shown = json.dumps({"aid": "demo", "draft": str(draft)}, indent=2)
+    assert capsys.readouterr().out == with_appended(shown, written={"md": "d.demo.md"})
 
 
 def test_any_other_event_is_rendered_as_a_notice(isolated_config, capsys):
@@ -101,6 +114,21 @@ def test_a_listed_refusal_after_the_report_shows_is_raised(isolated_config, caps
     assert capsys.readouterr().out == "shown\n"
 
 
+def test_a_failure_after_the_report_shows_still_prints_it_under_json(isolated_config, capsys):
+    draft = content_draft(isolated_config, "drafts/d.md")
+    draft.write_text("x\n", encoding="utf-8")
+
+    def build(path):
+        review.show({"aid": "demo", "draft": str(path)})
+        raise RuntimeError("filing failed")
+
+    with pytest.raises(RuntimeError):
+        _emit.run(str(draft), build, lambda r: "unused", as_json=True)
+    assert capsys.readouterr().out == (
+        json.dumps({"aid": "demo", "draft": str(draft)}, indent=2) + "\n"
+    )
+
+
 def test_an_unlisted_refusal_is_not_caught(isolated_config):
     draft = content_draft(isolated_config, "drafts/d.md")
     draft.write_text("x\n", encoding="utf-8")
@@ -125,4 +153,5 @@ def test_fields_not_yet_printed_stay_off_the_json(isolated_config, capsys):
     draft.write_text("x\n", encoding="utf-8")
     build = _build({"aid": "demo", "extra": 1}, {})
     assert _emit.run(str(draft), build, lambda r: "", as_json=True, not_yet_printed=("extra",)) == 0
-    assert json.loads(capsys.readouterr().out) == {"aid": "demo", "draft": str(draft)}
+    printed = json.loads(capsys.readouterr().out)
+    assert printed == {"aid": "demo", "draft": str(draft), "written": {}}

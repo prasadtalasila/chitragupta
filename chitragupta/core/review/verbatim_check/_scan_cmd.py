@@ -30,7 +30,8 @@ class VerbatimScanPayload(VerbatimScanShown):
     written: dict[str, str]
 
 
-# Kept off stdout and the filed `.json` until #1280's J prints them.
+# Kept off stdout and the filed `.json`: the text reads them, and the
+# document never carried them (#1280's J left them out).
 NOT_YET_PRINTED = ("allowlist",)
 
 

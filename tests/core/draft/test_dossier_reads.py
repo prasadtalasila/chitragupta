@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta.core import config, verdicts
+from chitragupta.core import config, events, verdicts
 from chitragupta.core.draft import acronyms, dossier
 from chitragupta.core.draft.dossier import (
     _acronyms,
@@ -47,11 +47,44 @@ class TestBuildDossierStatus:
         assert payload["ledger"] == str(config.LEDGER_PATH)
         assert payload["dossiers_dir"] == dossier.draft_relpath(config.DOSSIERS_DIR)
 
-    def test_json_on_one_draft_is_its_drift_whether_or_not_the_dossier_exists(self, draft):
+    @pytest.mark.parametrize("initialised", [True, False])
+    def test_json_on_one_draft_is_its_drift_then_its_status_fields(self, draft, initialised):
+        if initialised:
+            dossier.init(draft, "survey")
         payload = _status.build_dossier_status(str(draft), as_json=True)
         assert payload["view"] == "drift"
-        assert payload["dossiers"] == [dossier.drift(dossier.dossier_dir(draft)).as_dict()]
+        (entry,) = payload["dossiers"]
+        drift = dossier.drift(dossier.dossier_dir(draft)).as_dict()
+        status = _status.build_dossier_status(str(draft))["dossiers"][0]
+        assert list(entry) == [*drift, *_status.STATUS_FIELDS]
+        assert entry == {**drift, **{key: status[key] for key in _status.STATUS_FIELDS}}
         assert _status.dossier_status_verdict(payload) == 0
+
+    def test_the_status_fields_never_overwrite_a_drift_key(self, draft):
+        dossier.init(draft, "survey")
+        (entry,) = _status.build_dossier_status(str(draft), as_json=True)["dossiers"]
+        assert entry["unconsidered"] == dossier.drift(dossier.dossier_dir(draft)).unconsidered
+        drift = dossier.drift(dossier.dossier_dir(draft)).as_dict()
+        assert not set(_status.STATUS_FIELDS) & set(drift)
+
+    def test_the_json_mode_emits_the_drift_events_then_the_text_modes(
+        self, malformed_acronyms, draft, monkeypatch
+    ):
+        dossier.init(draft, "survey")
+        dossier.log_retrieval(draft, "search", "DT fidelity", 5, 1, 10)
+
+        def emitted_by(build):
+            monkeypatch.setattr(acronyms, "_NOTED", set())
+            found = []
+            with events.sink(found.append):
+                build()
+            return found
+
+        drift_events = emitted_by(lambda: dossier.drift(dossier.dossier_dir(draft)))
+        text_events = emitted_by(lambda: _status.build_dossier_status(str(draft)))
+        json_events = emitted_by(lambda: _status.build_dossier_status(str(draft), as_json=True))
+        assert drift_events
+        assert json_events == drift_events + text_events
 
     def test_json_prints_only_the_dossiers(self, draft):
         payload = _status.build_dossier_status(str(draft), as_json=True)

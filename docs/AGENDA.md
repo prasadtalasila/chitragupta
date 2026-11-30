@@ -249,6 +249,10 @@ computation: every aid's envelope, plus:
 | `stale_spans` | what this run refused as stale |
 | `accepted` | each stored acceptance, with a `suppressed` flag for whether it shortened this worklist |
 
+`--json` prints this document with two keys of this run's appended,
+which the sibling does not carry; [CLI.md](CLI.md#-chitragupta-review-agenda)
+names them.
+
 The count and bound are data, not constants in a skill's prose, because
 a skill cannot import a Python constant and a hardcoded number goes
 stale silently. One item:

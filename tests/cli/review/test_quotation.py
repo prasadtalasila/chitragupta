@@ -10,6 +10,7 @@ from chitragupta.core import review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import quotation
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.conftest import with_appended
 from tests.core.review.test_review_quotation import (
     KEY,
     SPAN,
@@ -85,15 +86,16 @@ class TestTheText:
         assert out.startswith(f"Quotation integrity: {draft}\n\n- Universe: `checked`\n")
         assert out.endswith("p.7 (exact)\n")
 
-    def test_json_prints_the_filed_document(self, isolated_config, capsys):
+    def test_json_prints_the_filed_document_then_what_was_written(self, isolated_config, capsys):
         draft = a_draft()
         a_dossier(draft, block(KEY, SPAN))
         a_page_level_source(KEY, f"It has {SPAN} in it.")
         args = ["quotation", str(draft), "--json", "--write", "--formats", "md"]
         assert review_main.main(args) == 0
         captured = capsys.readouterr()
-        filed = review.report_path(draft, "quotation", "json").read_text(encoding="utf-8")
-        assert captured.out == filed
+        filed = review.report_path(draft, "quotation", "json")
+        written = {"md": str(review.report_path(draft, "quotation")), "json": str(filed)}
+        assert captured.out == with_appended(filed.read_text(encoding="utf-8"), written=written)
         assert "quotation.md" in captured.err
 
 

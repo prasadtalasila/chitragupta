@@ -7,6 +7,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _synthesis_render, synthesis
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.conftest import with_appended
 from tests.core.review.test_review_units import a_draft
 
 
@@ -68,6 +69,24 @@ class TestTheCommandLine:
         captured = capsys.readouterr()
         json.loads(captured.out)
         assert "synthesis.md" in captured.err
+
+    def test_write_under_json_prints_the_filed_document_then_what_was_written(
+        self, isolated_config, capsys
+    ):
+        draft = a_draft("One [@A].\n")
+        review_main.main(["synthesis", str(draft), "--write", "--json", "--formats", "md"])
+        filed = review.report_path(draft, "synthesis", "json")
+        written = {"md": str(review.report_path(draft, "synthesis")), "json": str(filed)}
+        assert capsys.readouterr().out == with_appended(
+            filed.read_text(encoding="utf-8"), written=written
+        )
+
+    def test_json_without_write_ends_with_nothing_written(self, isolated_config, capsys):
+        draft = a_draft("One [@A].\n")
+        review_main.main(["synthesis", str(draft), "--json"])
+        payload = json.loads(capsys.readouterr().out)
+        assert list(payload)[-1] == "written"
+        assert payload["written"] == {}
 
     def test_it_has_a_standalone_parser_too(self, isolated_config):
         args = synthesis_cli.build_parser().parse_args(["draft.md"])

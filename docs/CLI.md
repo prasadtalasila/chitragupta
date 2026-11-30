@@ -548,6 +548,11 @@ failure goes to **stderr**. For `--out` it comes after the view has
 printed, so check the exit status; `--html` and `--app` print nothing
 before the write.
 
+When the resolution degraded (a model that would not load, a reranker
+skipped), the text opens with a `note:` line; under `--json` the topic
+view and the paper-search fallback carry the same text as their last
+key, `note`; the other views' JSON leaves it out.
+
 ### ✅ `chitragupta draft gate`
 
 The hard gate: fails if a draft cites a citekey the ledger doesn't hold
@@ -733,6 +738,20 @@ normal state of a live corpus; it reports `missing` citekeys,
 a row with no citekeys, nothing transcribed), with everything but the
 blocks on stderr
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)).
+
+**`status <draft> --json`** prints `{"dossiers": [entry]}`: the drift
+report `--all --json` gives each dossier, then eight keys holding what
+the text shows and the drift lacks: `sections` (the draft's heading
+count), `files` (per dossier file: `name`, `present`, `entries`,
+`shape`), `versions` (`count`, `latest`, `taken_on`, `unreadable`),
+`retrieval_calls`, `retrieval_chars`, `revisions` (per `mark-revision`
+segment: `label`, `calls`, `chars`), `outline` (`run`, `empty`,
+`not_run`, `extended`, `regrounded`) and `fingerprint` (the draft
+fingerprint's `recorded_digest`, `current_digest` and five finding
+lists). `versions` and `fingerprint` are `null` with no draft, and
+`outline` with no `outline.md`. A key both reports hold keeps the drift's
+value, so `unconsidered` is a count here and a list of citekeys in the
+text.
 
 A bundle carries `drafts/`, `dossiers/`, and the `.md` and `.json`
 files under `review/` (`--with-rendered` adds `rendered/`), paths
@@ -985,6 +1004,10 @@ chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
 | `align` | whether each authored chapter still matches the sections the outline declares | 1 on any finding, or on a chapter file symlinked out of its book |
 | `seed` | write each chapter's declared sections into its dossier `outline.md`, as bare headings | 1 on an unsigned or unparseable outline, or on a chapter file symlinked out of its book |
 
+`align --json` prints, keys sorted, `chapters` (one report per authored
+chapter), `findings` (their total), and the text's header line as two
+keys: `spec`, the outline's path, and `title`, the book's title.
+
 Four heading levels: `#` the book, `##` a part, `###` a chapter, `####`
 a section, each with an explicit `{#id}`, because a derived id changes
 when a heading is reworded. The reserved part and generated-page ids
@@ -1185,6 +1208,17 @@ be accepted, `misquoted` included;
 `--baseline` needs a ledger: with none it exits 1 having changed
 nothing; a bad baseline exits 2. The `.md` and `.json` are filed on
 every run (there is no `--write`).
+
+**What every filing aid's `--json` prints.** Each review aid that files
+a report (all but `verbatim overlap`, `recheck` and `locate`) prints
+under `--json` the document it files as its `.json` sibling, then one
+more key, `written`: the `{format: path}` of every file this run filed,
+the same paths the written-files summary lists on stderr, and `{}` when
+it filed nothing (an aid run without `--write`). The filed `.json`
+never carries `written`. The agenda's worklist then adds
+`accepted_now`, one string per `--accept` id, worded as the text mode
+prints it (`[]` without `--accept`); its `--baseline` comparison gains
+`written` alone.
 
 ### 📐 `chitragupta review figure`
 
@@ -1571,7 +1605,8 @@ draft as written, from the first matched word to the last, interior
 punctuation included and a trailing period excluded, so `draft_text`
 can be used as an `Edit` `old_string`. `id` is a digest of
 `(citekey, page, fragment)`, not of position, so it survives the repair
-of another finding. `--write` files the same bytes as
+of another finding. `--write` files the same document, without
+[`written`](#-chitragupta-review-agenda), as
 `content/review/<topic>/<stem>.verbatim.json`, with no timestamp; with
 both flags, the written-files summary goes to stderr.
 [PLAGIARISM.md](PLAGIARISM.md#-repairing-what-the-scan-found) has every

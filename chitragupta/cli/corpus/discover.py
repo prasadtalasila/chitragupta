@@ -8,7 +8,6 @@ from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events
 from chitragupta.core.corpus.discover import (
     NOT_YET_PRINTED,
-    NOT_YET_PRINTED_TOPIC,
     DiscoverPayload,
     _absence,
     _clusters,
@@ -217,8 +216,7 @@ def _build(args: argparse.Namespace) -> DiscoverPayload:
 def _shown(payload: DiscoverPayload, as_json: bool) -> str:
     if not as_json:
         return render_text(payload)
-    hidden = NOT_YET_PRINTED + (NOT_YET_PRINTED_TOPIC if payload["view"] == "topic" else ())
-    printed = {key: value for key, value in payload.items() if key not in hidden}
+    printed = {key: value for key, value in payload.items() if key not in NOT_YET_PRINTED}
     return json.dumps(printed, indent=2) + "\n"
 
 

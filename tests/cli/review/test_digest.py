@@ -12,6 +12,7 @@ from chitragupta.core.review import _digest_match as match
 from chitragupta.core.review import _digest_recheck as recheck
 from chitragupta.core.review import verbatim_digest
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.conftest import with_appended
 from tests.core.review.test_review_digest import DIGEST, KEY, SOURCE, a_digest, a_payload
 from tests.core.review.test_review_quotation import a_source
 
@@ -70,6 +71,16 @@ class TestRun:
         assert json.loads(captured.out)["aid"] == "digest"
         assert "notes.digest.json" in captured.err
 
+    def test_json_is_the_filed_document_then_what_was_written(self, capsys):
+        a_source(KEY, (4, SOURCE))
+        draft = a_digest(DIGEST)
+        assert review_main.main(["digest", str(draft), "--json", "--formats", "md"]) == 0
+        filed = review.report_path(draft, "digest", "json")
+        written = {"md": str(review.report_path(draft, "digest")), "json": str(filed)}
+        assert capsys.readouterr().out == with_appended(
+            filed.read_text(encoding="utf-8"), written=written
+        )
+
     def test_a_digest_with_no_prose_exits_zero(self, capsys):
         draft = a_digest("# Only a heading\n")
         assert review_main.main(["digest", str(draft), "--json", "--formats", "md"]) == 0
@@ -121,6 +132,11 @@ class TestRun:
         data = json.loads(captured.out)
         assert data["baseline"] == str(js) and data["fell"] is False
         assert data["command"].endswith("--json")
+        assert list(data)[-1] == "written"
+        assert data["written"] == {
+            "md": str(review.report_path(draft, "digest")),
+            "json": str(review.report_path(draft, "digest", "json")),
+        }
         assert "notes.digest.md" in captured.err
 
     def test_the_filed_command_is_the_bare_one_even_under_baseline(self, capsys):

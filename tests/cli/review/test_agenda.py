@@ -15,7 +15,7 @@ from chitragupta.core.review import _aids, agenda
 from chitragupta.core.review.agenda import _accept, _recheck, _refresh, _render, _sources
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.conftest import agenda_item_dict as _item_dict
-from tests.conftest import content_draft
+from tests.conftest import content_draft, with_appended
 
 
 @pytest.fixture
@@ -63,6 +63,20 @@ class TestBuildAgendaAndCli:
         assert payload["aid"] == "agenda"
         assert "json" in out.err  # written-files summary moved to stderr
         assert all(stub.calls == [] for stub in aid_stubs.values())
+
+    def test_json_is_the_filed_worklist_then_written_and_accepted_now(
+        self, isolated_config, monkeypatch, capsys
+    ):
+        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        assert agenda_cli.main([str(draft), "--json"]) == 0
+        out = capsys.readouterr().out
+        filed = review.report_path(draft, "agenda", "json")
+        written = json.loads(out)["written"]
+        assert written["md"] == str(review.report_path(draft, "agenda"))
+        assert written["json"] == str(filed)
+        assert out == with_appended(
+            filed.read_text(encoding="utf-8"), written=written, accepted_now=[]
+        )
 
     def test_missing_draft_exits_one(self, isolated_config, capsys):
         exit_code = agenda_cli.main(["content/drafts/nope.md"])
@@ -183,6 +197,9 @@ class TestBaselineCli:
         assert payload["objective_delta"] == -1
         assert payload["baseline"] == str(baseline)
         assert "--baseline" in payload["command"]
+        assert list(payload)[-1] == "written"
+        assert payload["written"]["json"] == str(review.report_path(draft, "agenda", "json"))
+        assert "accepted_now" not in payload
         assert "json" in out.err  # the written-files summary is still on stderr
         assert all(len(stub.calls) == 1 for stub in aid_stubs.values() if stub.calls)
 
@@ -504,6 +521,15 @@ class TestAcceptedAgendaEndToEnd:
         built = agenda.collect_agenda(draft)
         assert built.items == []
         assert [item.id for item in built.suppressed] == [item_id]
+
+    def test_json_lists_what_this_run_accepted(self, isolated_config, monkeypatch, capsys):
+        draft = self._draft(isolated_config, monkeypatch)
+        item_id = self._only_id(draft)
+        assert agenda_cli.main([str(draft), "--accept", item_id, "--json"]) == 0
+        captured = capsys.readouterr()
+        accepted_now = json.loads(captured.out)["accepted_now"]
+        assert accepted_now == [f"accepted `{item_id}` [uncited-claim]: {self.SENTENCE}"]
+        assert captured.err.startswith(f"{accepted_now[0]}\n")
 
     def test_the_agenda_still_recomputes_from_the_aids(self, isolated_config, monkeypatch, capsys):
         draft = self._draft(isolated_config, monkeypatch)
