@@ -1,0 +1,151 @@
+"""`draft spec`'s text: each mode's lines, from its payload alone."""
+
+from collections.abc import Iterator, Mapping
+from typing import Any
+
+from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.core.draft.spec._align import SpecAlignPayload
+from chitragupta.core.draft.spec._commands import (
+    SpecInitPayload,
+    SpecShowPayload,
+    SpecSignPayload,
+    SpecStatusPayload,
+)
+from chitragupta.core.draft.spec._seed import SpecSeedPayload
+
+
+def _plural(count: int, word: str) -> str:
+    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+
+
+def breakdown(counts: Mapping[str, int]) -> str:
+    """`2 parts, 4 chapters, 4 sections`: not "N unit(s)", since `unit
+    status` counts only draftable units and one word read as two counts
+    (#1165)."""
+    return ", ".join(_plural(count, kind) for kind, count in counts.items())
+
+
+def wrote_spec(written: Mapping[str, Any]) -> Iterator[Line]:
+    yield out(
+        f"Wrote {written['path']}. Edit it, then approve it with "
+        f"`python -m chitragupta.draft spec sign {written['book']}`.\n"
+    )
+
+
+def scaffolded_lines(payload: SpecInitPayload) -> Iterator[Line]:
+    for line in payload["scaffolded"]:
+        yield out(f"{line}\n")
+
+
+def render_init(payload: SpecInitPayload) -> str:
+    return stdout_of([*wrote_spec(payload), *scaffolded_lines(payload)])
+
+
+def show_lines(payload: SpecShowPayload) -> Iterator[Line]:
+    unit = payload["unit"]
+    if unit is None:
+        yield out(f"{payload['title']}\n")
+        if payload["author"]:
+            yield out(f"  author: {payload['author']}\n")
+        for entry in payload["units"]:
+            yield out(f"{'  ' * entry['depth']}[{entry['id']}] {entry['title']}\n")
+        return
+    yield out(f"# {unit['title']}\n")
+    yield out(f"- id: {unit['id']}\n")
+    yield out(f"- kind: {unit['kind']}\n")
+    yield out(f"- in: {' > '.join(unit['ancestor_titles']) or payload['title']}\n")
+    yield out(f"- signed off: {'yes' if payload['signed_off'] else 'no'}\n")
+    yield out("\n")
+    yield out(f"{unit['brief']}\n")
+
+
+def render_show(payload: SpecShowPayload) -> str:
+    return stdout_of(show_lines(payload))
+
+
+def signed_lines(signed: Mapping[str, Any]) -> Iterator[Line]:
+    yield out(f"Signed off {breakdown(signed['breakdown'])} at digest {signed['digest']}.\n")
+    yield out(f"Wrote {signed['path']}.\n")
+
+
+def stamped_lines(payload: SpecSignPayload) -> Iterator[Line]:
+    if payload["stamped"]:
+        yield out(f"{payload['stamped']}\n")
+
+
+def render_sign(payload: SpecSignPayload) -> str:
+    return stdout_of([*signed_lines(payload), *stamped_lines(payload)])
+
+
+def status_lines(payload: SpecStatusPayload) -> Iterator[Line]:
+    yield out(f"{payload['spec']}: {payload['title']}\n")
+    yield out(f"  {breakdown(payload['breakdown'])}\n")
+    recorded, current = payload["recorded"], payload["digest"]
+    if recorded is None:
+        yield out("  not signed off: nobody has approved this outline yet.\n")
+    elif recorded != current:
+        yield out(f"  changed since sign-off: approved at {recorded}, now {current}.\n")
+        yield from _moved_lines(payload)
+    else:
+        yield out(f"  signed off at digest {recorded}.\n")
+
+
+def _moved_lines(payload: SpecStatusPayload) -> Iterator[Line]:
+    chapters = payload["chapters"]
+    if chapters is None:
+        return
+    if chapters["moved"]:
+        yield out(f"  chapters changed: {', '.join(chapters['moved'])}\n")
+    if chapters["gone"]:
+        yield out(f"  chapters no longer in the outline: {', '.join(chapters['gone'])}\n")
+    if not chapters["moved"] and not chapters["gone"]:
+        yield out("  no chapter changed: the edit is outside every chapter's span.\n")
+
+
+def render_status(payload: SpecStatusPayload) -> str:
+    return stdout_of(status_lines(payload))
+
+
+def _chapter_lines(report: Mapping[str, Any]) -> Iterator[Line]:
+    yield out(f"  {report['id']:<24} {report['title']}\n")
+    if not report["section_described"]:
+        yield out("    described at chapter level; nothing to align.\n")
+        return
+    if not report.get("written"):
+        yield out(f"    not written yet: {report['draft']}\n")
+        return
+    for title in report["not_authored"]:
+        yield out(f"    not authored: {title}\n")
+    for title in report["not_declared"]:
+        yield out(f"    not declared: {title}\n")
+    for declared, authored in report["renamed"]:
+        yield out(f"    renamed: {declared} -> {authored}\n")
+    if report["out_of_order"]:
+        yield out("    out of order: the sections are all here, in a different sequence.\n")
+    if not report["findings"]:
+        yield out("    aligned.\n")
+
+
+def align_lines(payload: SpecAlignPayload) -> Iterator[Line]:
+    yield out(f"{payload['spec']}: {payload['title']}\n")
+    for chapter in payload["chapters"]:
+        yield from _chapter_lines(chapter)
+
+
+def render_align(payload: SpecAlignPayload) -> str:
+    return stdout_of(align_lines(payload))
+
+
+def seed_lines(payload: SpecSeedPayload) -> Iterator[Line]:
+    verb = "would add" if payload["dry_run"] else "added"
+    for report in payload["chapters"]:
+        yield out(f"  {report['id']:<24} {report['title']}\n")
+        if not report["added"]:
+            yield out("    unchanged: every declared section is already named.\n")
+            continue
+        for title in report["added"]:
+            yield out(f"    {verb}: {title}\n")
+
+
+def render_seed(payload: SpecSeedPayload) -> str:
+    return stdout_of(seed_lines(payload))

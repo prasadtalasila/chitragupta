@@ -1,21 +1,9 @@
 import pytest
 
 from chitragupta.core.draft import spec, unit
-
-FRESH = """# Composable Digital Twins
-
-## Part I: Foundations {#part-1}
-
-### What a twin is {#ch-what}
-
-#### The model half {#sec-model}
-
-Establish the model.
-
-#### The data half {#sec-data}
-
-Establish the link.
-"""
+from chitragupta.core.draft.spec._commands import build_spec_sign
+from tests.conftest import FRESH_OUTLINE as FRESH
+from tests.conftest import make_spec_book
 
 RETROFIT = """# Digital Twins
 
@@ -28,35 +16,15 @@ RETROFIT = """# Digital Twins
 One chapter, one unit, drafted before this outline existed.
 """
 
-CHAPTER = """# What a twin is
-
-## The model half
-
-A paragraph citing @smith_example_2024.
-
-## The data half
-
-More prose.
-"""
-
-
-def make_book(isolated_config, text):
-    path = isolated_config.DRAFTS_DIR / "twins"
-    spec_file = spec.spec_path(path)
-    spec_file.parent.mkdir(parents=True, exist_ok=True)
-    spec_file.write_text(text, encoding="utf-8")
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
 
 @pytest.fixture
-def fresh(isolated_config):
-    return make_book(isolated_config, FRESH)
+def fresh(fresh_book):
+    return fresh_book
 
 
 @pytest.fixture
 def retrofit(isolated_config):
-    return make_book(isolated_config, RETROFIT)
+    return make_spec_book(isolated_config, RETROFIT)
 
 
 def test_a_section_described_chapter_is_the_acceptance_unit(fresh):
@@ -91,17 +59,17 @@ def test_a_part_is_still_refused(fresh):
 
 
 def test_a_chapter_reads_its_own_sign_off_not_its_parts(fresh):
-    spec.main(["sign", str(fresh)])
+    build_spec_sign(str(fresh))
     assert unit.contract(fresh, "ch-what", [])["signed_off"] is True
 
 
 def test_a_retrofitted_section_still_reads_its_chapters_sign_off(retrofit):
-    spec.main(["sign", str(retrofit)])
+    build_spec_sign(str(retrofit))
     assert unit.contract(retrofit, "01-why-anyone-pays", [])["signed_off"] is True
 
 
 def test_editing_one_chapter_does_not_unsign_another(isolated_config):
-    book = make_book(
+    book = make_spec_book(
         isolated_config,
         FRESH.replace(
             "#### The data half {#sec-data}\n\nEstablish the link.\n",
@@ -109,26 +77,10 @@ def test_editing_one_chapter_does_not_unsign_another(isolated_config):
             "### What a twin costs {#ch-cost}\n\n#### The bill {#sec-bill}\n\nWho pays.\n",
         ),
     )
-    spec.main(["sign", str(book)])
+    build_spec_sign(str(book))
     spec.spec_path(book).write_text(
         spec.spec_path(book).read_text(encoding="utf-8").replace("Who pays.", "Who pays, exactly."),
         encoding="utf-8",
     )
     assert unit.contract(book, "ch-cost", [])["signed_off"] is False
     assert unit.contract(book, "ch-what", [])["signed_off"] is True
-
-
-def test_a_chapter_is_accepted_as_one_document(fresh, example_ledger, capsys):
-    spec.main(["sign", str(fresh)])
-    (fresh / "ch-what.md").write_text(CHAPTER, encoding="utf-8")
-    capsys.readouterr()
-    assert unit.main(["accept", str(fresh), "ch-what", "--source", "smith_example_2024"]) == 0
-    assert unit.record_path(fresh, "ch-what").is_file()
-    assert unit.state(fresh, "ch-what") == "accepted"
-
-
-def test_status_lists_the_acceptance_units_not_the_structural_ones(fresh, capsys):
-    unit.main(["status", str(fresh)])
-    out = capsys.readouterr().out
-    assert "ch-what" in out
-    assert "sec-model" not in out

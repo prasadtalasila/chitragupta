@@ -1,3 +1,4 @@
+from chitragupta.cli.draft import spec as spec_cli
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 
@@ -31,7 +32,7 @@ def outline_of(book, chapter_id):
 
 
 def seed(book, *extra):
-    return spec.main(["seed", str(book), "--genre", "textbook-chapter", *extra])
+    return spec_cli.main(["seed", str(book), "--genre", "textbook-chapter", *extra])
 
 
 def test_seeding_refuses_an_outline_nobody_signed_off(book, capsys):
@@ -41,7 +42,7 @@ def test_seeding_refuses_an_outline_nobody_signed_off(book, capsys):
 
 
 def test_seeding_writes_one_heading_per_declared_section(book, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     capsys.readouterr()
     assert seed(book) == 0
     text = outline_of(book, "ch-what").read_text(encoding="utf-8")
@@ -50,7 +51,7 @@ def test_seeding_writes_one_heading_per_declared_section(book, capsys):
 
 
 def test_seeding_leaves_the_brief_for_whoever_drafts_it(book):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     seed(book)
     text = outline_of(book, "ch-what").read_text(encoding="utf-8")
     assert "brief:" not in text.split("-->")[-1]
@@ -58,13 +59,13 @@ def test_seeding_leaves_the_brief_for_whoever_drafts_it(book):
 
 
 def test_a_chapter_described_only_at_chapter_level_is_not_seeded(book):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     seed(book)
     assert not outline_of(book, "ch-cost").exists()
 
 
 def test_seeding_twice_changes_nothing_the_second_time(book, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     seed(book)
     before = outline_of(book, "ch-what").read_text(encoding="utf-8")
     capsys.readouterr()
@@ -74,7 +75,7 @@ def test_seeding_twice_changes_nothing_the_second_time(book, capsys):
 
 
 def test_a_heading_somebody_filled_in_is_never_rewritten(book):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     seed(book)
     path = outline_of(book, "ch-what")
     path.write_text(
@@ -88,7 +89,7 @@ def test_a_heading_somebody_filled_in_is_never_rewritten(book):
 
 
 def test_a_section_added_to_the_spec_later_is_appended(book, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     seed(book)
     spec.spec_path(book).write_text(
         SPEC.replace(
@@ -98,7 +99,7 @@ def test_a_section_added_to_the_spec_later_is_appended(book, capsys):
         ),
         encoding="utf-8",
     )
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     capsys.readouterr()
     assert seed(book) == 0
     text = outline_of(book, "ch-what").read_text(encoding="utf-8")
@@ -107,7 +108,7 @@ def test_a_section_added_to_the_spec_later_is_appended(book, capsys):
 
 
 def test_appending_to_a_file_with_no_trailing_newline_does_not_glue_the_heading(book):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     seed(book)
     path = outline_of(book, "ch-what")
     path.write_text("## The model half\n\nbrief: mine.", encoding="utf-8")
@@ -119,14 +120,14 @@ def test_appending_to_a_file_with_no_trailing_newline_does_not_glue_the_heading(
         ),
         encoding="utf-8",
     )
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     seed(book)
     assert "brief: mine.\n\n## " in path.read_text(encoding="utf-8")
     assert "## Where the two meet" in path.read_text(encoding="utf-8")
 
 
 def test_dry_run_says_what_it_would_write_and_writes_nothing(book, capsys):
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     capsys.readouterr()
     assert seed(book, "--dry-run") == 0
     assert "would" in capsys.readouterr().out
@@ -155,7 +156,7 @@ Establish the answer.
 def test_a_later_escaping_chapter_refuses_before_any_chapter_is_seeded(book, tmp_path, capsys):
     spec_file = spec.spec_path(book)
     spec_file.write_text(SPEC + SECOND_DESCRIBED, encoding="utf-8")
-    spec.main(["sign", str(book)])
+    spec_cli.main(["sign", str(book)])
     outside = tmp_path / "elsewhere.md"
     outside.write_text("# What a twin decides\n", encoding="utf-8")
     (book / "ch-decide.md").symlink_to(outside)

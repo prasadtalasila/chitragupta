@@ -1,0 +1,209 @@
+"""`spec init`, `show`, `sign` and `status`: each builds its payload here;
+`cli/draft/spec.py` prints it."""
+
+from collections import Counter
+from pathlib import Path
+from typing import Literal, TypedDict
+
+from chitragupta.core import events
+from chitragupta.core.draft.spec import (
+    _KINDS,
+    GENERATED,
+    chapter_digests,
+    digest,
+    recorded_chapter_digests,
+    recorded_digest,
+    signoff_path,
+    spec_path,
+)
+from chitragupta.core.draft.spec import _scaffold
+from chitragupta.core.draft.spec._read import read_parsed
+from chitragupta.core.draft.spec._template import TEMPLATE
+from chitragupta.core.refusals import Conflict, NotFound
+
+# Each leaves before the next write, so a write that fails still has the
+# lines before it printed.
+WRITTEN = "spec_written"
+SIGNED = "spec_signed"
+
+
+class SpecInitPayload(TypedDict):
+    path: str
+    book: str
+    scaffolded: list[str]
+
+
+class ShownUnit(TypedDict):
+    id: str
+    title: str
+    kind: str
+    ancestor_titles: list[str]
+    brief: str
+
+
+class TreeEntry(TypedDict):
+    id: str
+    title: str
+    depth: int
+
+
+class SpecShowPayload(TypedDict):
+    view: Literal["tree", "unit"]
+    title: str
+    author: str | None
+    units: list[TreeEntry]
+    unit: ShownUnit | None
+    signed_off: bool | None
+
+
+class SpecSignPayload(TypedDict):
+    breakdown: dict[str, int]
+    digest: str
+    path: str
+    stamped: str | None
+
+
+class MovedChapters(TypedDict):
+    moved: list[str]
+    gone: list[str]
+
+
+class SpecStatusPayload(TypedDict):
+    spec: str
+    title: str
+    breakdown: dict[str, int]
+    recorded: str | None
+    digest: str
+    chapters: MovedChapters | None
+
+
+def build_spec_init(
+    book: str, *, title: str | None = None, author: str | None = None
+) -> SpecInitPayload:
+    path = spec_path(book)
+    if path.exists():
+        raise Conflict(
+            f"{path} already exists. Edit it rather than starting again "
+            "-- an outline someone signed off is the record of that decision."
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    named = f"- author: {author}\n" if author else ""
+    text = TEMPLATE.replace("{title}", title or Path(book).name).replace("{author}", named)
+    path.write_text(text, encoding="utf-8")
+    events.emit({"kind": WRITTEN, "path": str(path), "book": book})
+    scaffolded = _scaffold.scaffold(book, path.parent)
+    return SpecInitPayload(path=str(path), book=book, scaffolded=scaffolded)
+
+
+def build_spec_show(book: str, *, unit: str | None = None) -> SpecShowPayload:
+    text, parsed = read_parsed(book)
+    payload = SpecShowPayload(
+        view="unit" if unit else "tree",
+        title=parsed["title"],
+        author=parsed["author"],
+        units=[],
+        unit=None,
+        signed_off=None,
+    )
+    if not unit:
+        payload["units"] = [
+            TreeEntry(id=entry["id"], title=entry["title"], depth=len(entry["ancestors"]) + 1)
+            for entry in parsed["units"]
+        ]
+        return payload
+    found = next((entry for entry in parsed["units"] if entry["id"] == unit), None)
+    if found is None:
+        raise NotFound(
+            f"no unit `{unit}` in {spec_path(book)}. It holds: "
+            + ", ".join(entry["id"] for entry in parsed["units"])
+        )
+    payload["unit"] = ShownUnit(
+        id=found["id"],
+        title=found["title"],
+        kind=found["kind"],
+        ancestor_titles=found["ancestor_titles"],
+        brief=found["brief"],
+    )
+    payload["signed_off"] = recorded_digest(book) == digest(text)
+    return payload
+
+
+def _signoff_text(text: str, parsed: dict, by: str) -> str:
+    """What `sign` writes.
+
+    No timestamp: an unchanged outline signs byte-identically, so "did
+    this change?" is a diff. *What* was approved matters, not when.
+    """
+    lines = [
+        "# Sign-off",
+        "",
+        "<!-- Written by `python -m chitragupta.draft spec sign`. The digest covers",
+        "     spec.md alone, so this file can record it without invalidating it. -->",
+        "",
+        f"- spec digest: `{digest(text)}`",
+        f"- units: {len(parsed['units'])}",
+    ]
+    if by:
+        lines.append(f"- signed by: {by}")
+    # One line per chapter, so one chapter's edit does not freeze
+    # acceptance everywhere (#465).
+    lines.append("")
+    lines += [
+        f"- chapter `{chapter}`: `{value}`"
+        for chapter, value in sorted(chapter_digests(text).items())
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def breakdown(parsed: dict) -> dict[str, int]:
+    """The outline by kind, in `_KINDS` order; a generated page is counted
+    as one, and named only when there is one."""
+    counts = Counter(
+        "generated page" if unit["id"] in GENERATED else unit["kind"] for unit in parsed["units"]
+    )
+    kinds = [*_KINDS.values(), "generated page"] if counts["generated page"] else _KINDS.values()
+    return {kind: counts[kind] for kind in kinds}
+
+
+def build_spec_sign(book: str, *, by: str = "") -> SpecSignPayload:
+    text, parsed = read_parsed(book)
+    path = signoff_path(book)
+    path.write_text(_signoff_text(text, parsed, by), encoding="utf-8")
+    signed = {"breakdown": breakdown(parsed), "digest": digest(text), "path": str(path)}
+    events.emit({"kind": SIGNED, **signed})
+    return SpecSignPayload(**signed, stamped=_scaffold.stamp_year(path.parent))
+
+
+def _moved_chapters(book: str, text: str) -> MovedChapters | None:
+    """The chapters that actually moved; None for an older signoff.md,
+    where a per-chapter answer from a whole-book digest would be a guess
+    about what a person approved."""
+    recorded = recorded_chapter_digests(book)
+    if not recorded:
+        return None
+    current = chapter_digests(text)
+    return MovedChapters(
+        moved=sorted(
+            chapter for chapter, value in current.items() if recorded.get(chapter) != value
+        ),
+        gone=sorted(set(recorded) - set(current)),
+    )
+
+
+def build_spec_status(book: str) -> SpecStatusPayload:
+    text, parsed = read_parsed(book)
+    recorded, current = recorded_digest(book), digest(text)
+    changed = recorded is not None and recorded != current
+    return SpecStatusPayload(
+        spec=str(spec_path(book)),
+        title=parsed["title"],
+        breakdown=breakdown(parsed),
+        recorded=recorded,
+        digest=current,
+        chapters=_moved_chapters(book, text) if changed else None,
+    )
+
+
+def spec_status_verdict(payload: SpecStatusPayload) -> int:
+    """`status`'s exit code records a person's decision, not a gate."""
+    return 0 if payload["recorded"] == payload["digest"] else 1

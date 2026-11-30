@@ -16,7 +16,6 @@ it, and `check` exits 0 (docs/WRITE-A-BOOK.md).
 
 import re
 from pathlib import Path
-from typing import Any
 
 from chitragupta.core.draft import spec, unit
 
@@ -26,6 +25,7 @@ from chitragupta.core.draft.acronyms import _REFERENCES_HEADING
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line, is_latex
 from chitragupta.core.draft.registry import _symbols, _terms
+from chitragupta.core.refusals import Conflict
 from chitragupta.core.sentences import split as split_sentences
 
 # Anchored on the closing bracket so a bare `(#id)` in prose is not one.
@@ -43,6 +43,16 @@ _TEX_LABEL = re.compile(r"\\label\{([^}]+)\}")
 # Case, punctuation and wrapping are ignored, so the same claim with
 # different spacing is the duplicate finding.
 _NOT_WORD = re.compile(r"[^a-z0-9]+")
+
+
+class RegistryProblems(Conflict):
+    """A page or index that would have to leave something out: every
+    problem, then what was not written."""
+
+    def __init__(self, problems: "list[tuple[str, str]]", outcome: str) -> None:
+        lines = [f"  [{kind}] {message}" for kind, message in problems]
+        super().__init__("\n".join(lines) + f"\n\n  {outcome}")
+        self.problems = [list(problem) for problem in problems]
 
 
 def registry_dir(book) -> Path:
@@ -200,13 +210,3 @@ def excerpt(book, unit_id: str) -> dict:
         "symbols": [row for row in built["symbols"] if row["unit"] != unit_id and "key" in row],
         "anchors": built["anchors"],
     }
-
-
-# Lazy, as in `retrieval.py`: an eager import is circular once
-# `chitragupta.cli.draft` is imported first.
-def __getattr__(name: str) -> Any:
-    if name == "main":
-        from chitragupta.cli.draft.registry import main
-
-        return main
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
