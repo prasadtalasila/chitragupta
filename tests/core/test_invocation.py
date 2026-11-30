@@ -8,13 +8,13 @@ def test_an_invocation_keeps_its_arguments_in_declaration_order():
     scan = Invocation(
         "review verbatim scan",
         Positional("draft", kind="path"),
-        Option("min_run", "--min-run", kind="int", config_default=True),
+        Option("min_run", "--min-run", kind="int", config_default=lambda: 8),
         Option("gap", "--gap", kind="int", default=1),
         Flag("write", "--write"),
     )
     assert scan.verb == "review verbatim scan"
     assert [argument.name for argument in scan.arguments] == ["draft", "min_run", "gap", "write"]
-    assert scan.arguments[1].config_default and not scan.arguments[2].config_default
+    assert scan.arguments[1].config_default() == 8 and scan.arguments[2].config_default is None
     assert scan.arguments[2].default == 1
 
 
@@ -98,8 +98,60 @@ def test_a_config_default_is_written_even_when_it_equals_the_declared_one():
     scan = Invocation(
         "review verbatim scan",
         Positional("draft", kind="path"),
-        Option("min_run", "--min-run", kind="int", default=8, config_default=True),
+        Option("min_run", "--min-run", kind="int", default=8, config_default=lambda: 8),
     )
     assert scan.command({"draft": "d.md", "min_run": 8}) == (
         "python -m chitragupta.review verbatim scan d.md --min-run 8 --json"
     )
+
+
+def test_an_unset_config_default_is_written_as_the_value_a_run_resolves():
+    resolved = []
+    scan = Invocation(
+        "review verbatim scan",
+        Positional("draft", kind="path"),
+        Option("min_run", "--min-run", kind="int", config_default=lambda: resolved[-1]),
+    )
+    resolved.append(6)
+    assert scan.command({"draft": "d.md", "min_run": None}).endswith(" d.md --min-run 6 --json")
+    resolved.append(9)
+    assert scan.command({"draft": "d.md", "min_run": None}).endswith(" d.md --min-run 9 --json")
+
+
+AGENDA = Invocation(
+    "review agenda",
+    Positional("draft", kind="path"),
+    Option("formats", "--formats", kind="csv", default=("md", "tex", "pdf")),
+    Option("accept", "--accept", kind="append", recorded=False),
+    Option("baseline", "--baseline", kind="path"),
+)
+
+
+def test_an_unrecorded_option_is_left_out_whatever_its_value():
+    arguments = {"draft": "d.md", "formats": ["md"], "accept": ["abc"], "baseline": None}
+    assert AGENDA.command(arguments) == (
+        "python -m chitragupta.review agenda d.md --formats md --json"
+    )
+
+
+def test_an_argument_the_builder_does_not_take_is_unset():
+    assert AGENDA.command({"draft": "d.md"}) == "python -m chitragupta.review agenda d.md --json"
+
+
+def test_a_csv_equal_to_its_default_is_left_out_as_a_list_or_a_tuple():
+    for formats in (["md", "tex", "pdf"], ("md", "tex", "pdf")):
+        assert AGENDA.command({"draft": "d.md", "formats": formats}).endswith(" d.md --json")
+    assert AGENDA.command({"draft": "d.md", "formats": ["pdf", "md", "tex"]}).endswith(
+        " d.md --formats pdf,md,tex --json"
+    )
+
+
+def test_an_option_path_is_written_as_the_platform_spells_it():
+    baseline = Path("content") / "review" / "s.agenda.json"
+    assert AGENDA.command({"draft": "d.md", "baseline": str(baseline)}) == shlex.join(
+        [
+            *("python", "-m", "chitragupta.review", "agenda", "d.md"),
+            *("--baseline", str(baseline), "--json"),
+        ]
+    )
+
