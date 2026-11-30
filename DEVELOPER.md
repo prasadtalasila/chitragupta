@@ -228,11 +228,12 @@ chitragupta/              the package: the public entry points at the top level,
   review.py, enrich.py, figure.py  shims for `python -m chitragupta.review|enrich|figure`, whose code
                           is cli/review/, cli/enrich.py and cli/figure/
   init.py, doctor.py, install.py  shims for the package-level commands, whose code is
-                          core/init.py, core/doctor.py and core/install.py (docs/PACKAGING.md)
+                          cli/init.py, cli/doctor.py and cli/install.py, over the core modules
+                          of the same names (docs/PACKAGING.md)
   webapp/                   the loopback-only webapp (docs/SECURITY.md); serve.py refuses or starts the
                           server for cli/webapp.py
   cli/                      the command-line front ends: one module per verb, no `_cli` suffix and no
-                          __main__ block; the parsers still in core/ move with #1280
+                          __main__ block
     main.py                   the `chitragupta`/`cg` command tree: dispatches corpus, draft, review,
                           enrich, init, doctor, install, figure and the hidden webapp
     command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
@@ -269,6 +270,8 @@ chitragupta/              the package: the public entry points at the top level,
                           core/figure/
     webapp.py                 `chitragupta webapp`'s parser; imports chitragupta.webapp only inside main,
                           so parsing never loads the web stack
+    doctor.py, init.py, install.py  the package commands' parsers and text, over the core modules
+                          of the same names; install's child inherits the terminal
   core/                     every module behind the entry points, grouped by layer; the ones more
                           than one layer reads sit here directly
     config.py                 every setting, as config.NAME; env var overrides

@@ -206,8 +206,7 @@ under `cli/<layer>/`, with no `_cli` suffix and no `__main__` block. The
 top level of `chitragupta/` holds only shims: `__main__.py` for the
 console scripts and `python -m chitragupta`, and one per public
 `python -m chitragupta.<layer>` form. A new verb's parser goes in
-`cli/`, never in a shim or in `core/`; the verbs whose parser still
-sits in `core/` wait for #1280.
+`cli/`, never in a shim or in `core/`.
 
 A core function never prints, exits or writes a standard stream. It
 raises a `Refusal` (`core/refusals.py`) when it cannot do its work,
