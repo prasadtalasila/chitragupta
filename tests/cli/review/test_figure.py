@@ -257,9 +257,7 @@ class TestRegistration:
 
 
 class TestTheJson:
-    def test_it_is_the_filed_document_then_what_was_written(
-        self, isolated_config, capsys
-    ):
+    def test_it_is_the_filed_document_then_what_was_written(self, isolated_config, capsys):
         config.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
         draft = _draft_with_figure(config.DRAFTS_DIR, "\\node (a) {A};\n")
         args = ["figure", str(draft), "--json", "--write", "--formats", "md"]

@@ -153,4 +153,5 @@ def test_fields_not_yet_printed_stay_off_the_json(isolated_config, capsys):
     draft.write_text("x\n", encoding="utf-8")
     build = _build({"aid": "demo", "extra": 1}, {})
     assert _emit.run(str(draft), build, lambda r: "", as_json=True, not_yet_printed=("extra",)) == 0
-    assert json.loads(capsys.readouterr().out) == {"aid": "demo", "draft": str(draft), "written": {}}
+    printed = json.loads(capsys.readouterr().out)
+    assert printed == {"aid": "demo", "draft": str(draft), "written": {}}
