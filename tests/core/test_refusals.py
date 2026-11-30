@@ -42,6 +42,7 @@ CODES = {
     "chitragupta.core.corpus.seed_topics.SeedTopicsError": (1, 422),
     "chitragupta.core.init.ScaffoldSourceMissing": (1, 422),
     "chitragupta.core.init.ScaffoldTargetUnsafe": (1, 422),
+    "chitragupta.core.install.InstallRefused": (1, 422),
     "chitragupta.core.review.agenda._accept.NotAcceptable": (2, 400),
     "chitragupta.core.figure._new.Refused": (2, 422),
     "chitragupta.core.draft.draft_figures.FigureIndexError": (1, 403),

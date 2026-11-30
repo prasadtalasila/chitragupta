@@ -22,22 +22,13 @@ status word and a detail per line; only a `PATH` probe can say
    `frontend/src/`? (#1283)
 """
 
-import argparse
 import importlib.metadata
 import importlib.util
 import json
-import sys
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import install, launcher_configs, pdf_fonts, programs, webapp_build
-from chitragupta.core.progname import prog_for
-from chitragupta.cli.help_format import ClickParser
-
-DESCRIPTION = (
-    "Report the toolchain's state -- OS binaries, the enrich "
-    "extra, torch vs. the GPU driver, a competing distribution, hook launchers, "
-    "the webapp build."
-)
 
 # The binaries render, style, figure and a book build run (#1052, #1168),
 # probed once, up front.
@@ -237,26 +228,31 @@ def _check_webapp_build() -> str:
     return f"[ok] the webapp is built: {app_dir}"
 
 
-def build_parser() -> argparse.ArgumentParser:
-    return ClickParser(prog=prog_for("doctor"), description=DESCRIPTION)
+class DoctorCheck(TypedDict):
+    tag: str
+    message: str
 
 
-def main(argv=None) -> int:
-    build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+class DoctorPayload(TypedDict):
+    checks: list[DoctorCheck]
+
+
+def _split(line: str) -> DoctorCheck:
+    """Every check's line is `[tag] message`; the tag holds no `]`."""
+    tag, _, message = line.removeprefix("[").partition("] ")
+    return DoctorCheck(tag=tag, message=message)
+
+
+def build_doctor(root: Path) -> DoctorPayload:
     lines = [
         *_check_binaries(),
         _check_optional_pdflatex(),
         _check_enrich_extra(),
         _check_gpu_torch(),
         _check_competing_distribution(),
-        *_check_launchers(Path.cwd()),
-        *_check_opencode_skills(Path.cwd()),
+        *_check_launchers(root),
+        *_check_opencode_skills(root),
         *_check_pdf_fonts(),
         _check_webapp_build(),
     ]
-    print("\n".join(lines))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    return DoctorPayload(checks=[_split(line) for line in lines])

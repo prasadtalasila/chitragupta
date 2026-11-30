@@ -1,3 +1,4 @@
+import importlib
 import sys
 import types
 
@@ -22,7 +23,7 @@ def _verb_module():
 
 @pytest.mark.parametrize(
     "command, module",
-    [("corpus", "chitragupta.cli.corpus"), ("doctor", "chitragupta.core.doctor")],
+    [("corpus", "chitragupta.cli.corpus"), ("doctor", "chitragupta.cli.doctor")],
 )
 def test_the_front_door_prints_what_the_command_it_forwards_to_emits(
     monkeypatch, capsys, command, module
@@ -79,3 +80,24 @@ def test_the_webapp_command_prints_what_the_server_emits(monkeypatch, capsys):
     monkeypatch.setattr(config, "discover_project_root", no_project)
     assert webapp.main(["--no-browser", "--port", "8123"]) == 2
     assert capsys.readouterr().err.startswith("[note] reached the terminal\n")
+
+
+@pytest.mark.parametrize(
+    "command, argv, payload",
+    [
+        ("doctor", [], {"checks": []}),
+        ("init", ["unused"], {"report": []}),
+        ("install", ["os-deps"], {"returncode": 0}),
+    ],
+)
+def test_the_module_form_of_a_package_command_prints_what_its_builder_emits(
+    monkeypatch, capsys, command, argv, payload
+):
+    def built(*_args, **_kwargs):
+        events.emit(NOTE)
+        return payload
+
+    cli = importlib.import_module(f"chitragupta.cli.{command}")
+    monkeypatch.setattr(cli, f"build_{command}", built)
+    assert importlib.import_module(f"chitragupta.{command}").main(argv) == 0
+    assert capsys.readouterr().err == "[note] reached the terminal\n"

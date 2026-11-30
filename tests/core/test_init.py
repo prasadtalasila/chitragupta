@@ -8,53 +8,9 @@ import scripts.release as release
 from tests.conftest import run_python
 
 
-def make_source(tmp_path: Path) -> Path:
-    src = tmp_path / "source"
-    (src / ".claude" / "skills" / "survey-writer").mkdir(parents=True)
-    (src / ".claude" / "skills" / "survey-writer" / "SKILL.md").write_text(
-        "# survey", encoding="utf-8"
-    )
-    (src / ".claude" / "hooks").mkdir(parents=True)
-    (src / ".claude" / "hooks" / "session_start_hook.py").write_text("# hook", encoding="utf-8")
-    (src / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
-    (src / "docs").mkdir()
-    (src / "docs" / "CLI.md").write_text("# CLI", encoding="utf-8")
-    (src / "assets" / "style").mkdir(parents=True)
-    (src / "assets" / "style" / "acronyms.toml").write_text("PDF = []", encoding="utf-8")
-    (src / "assets" / "style" / "acronyms.toml.example").write_text(
-        'DT = "Digital Twin"\n', encoding="utf-8"
-    )
-    (src / "AGENTS.md").write_text("agent guidance", encoding="utf-8")
-    (src / "CLAUDE.md").write_text("router", encoding="utf-8")
-    (src / "SOUL.md").write_text("why", encoding="utf-8")
-    (src / "README.md").write_text("readme", encoding="utf-8")
-    (src / "DOCKER.md").write_text("running with docker", encoding="utf-8")
-    make_agent_trees(src)
-    (src / "config.toml.example").write_text(
-        '[bib]\npath = "papers/bibliography.bib"\n', encoding="utf-8"
-    )
-    return src
-
-
-def make_agent_trees(src: Path) -> None:
-    files = {
-        ".codex/hooks.json": '{"hooks": {}}',
-        ".agents/skills/survey-writer/SKILL.md": "# survey, Codex wording",
-        ".opencode/skills/survey-writer-opencode/SKILL.md": "# survey, OpenCode wording",
-        ".opencode/opencode.json": "{}",
-        ".opencode/plugins/chitragupta-gate.js": "// p",
-        ".opencode/chitragupta/gate.js": "// g",
-    }
-    for rel, text in files.items():
-        (src / rel).parent.mkdir(parents=True, exist_ok=True)
-        (src / rel).write_text(text, encoding="utf-8")
-
-
 @pytest.fixture
-def source(tmp_path, monkeypatch):
-    src = make_source(tmp_path)
-    monkeypatch.setattr(init, "SOURCE_ROOT", src)
-    return src
+def source(init_source):
+    return init_source
 
 
 class TestScaffold:
@@ -170,40 +126,25 @@ class TestScaffold:
         assert (dest / "AGENTS.md").read_text(encoding="utf-8") == "agent guidance"
 
 
-class TestMain:
-    def test_default_directory_is_the_current_one(self, source, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
-        assert init.main([]) == 0
-        assert (tmp_path / "config.toml").exists()
+class TestBuildInit:
+    def test_the_report_is_the_scaffolds_line_for_line(self, source, tmp_path):
+        payload = init.build_init(tmp_path / "a", dry_run=True, agents=("codex",))
+        assert payload == {"report": init.scaffold(tmp_path / "a", dry_run=True, agents=("codex",))}
 
-    def test_an_explicit_directory_is_honoured(self, source, tmp_path):
-        dest = tmp_path / "elsewhere"
-        assert init.main([str(dest)]) == 0
-        assert (dest / "config.toml").exists()
-
-    def test_dry_run_flag_reaches_scaffold(self, source, tmp_path):
+    def test_it_writes_what_scaffold_writes(self, source, tmp_path):
         dest = tmp_path / "project"
-        assert init.main([str(dest), "--dry-run"]) == 0
-        assert not dest.exists()
-
-    def test_force_flag_reaches_scaffold(self, source, tmp_path):
-        dest = tmp_path / "project"
-        init.main([str(dest)])
-        (dest / "AGENTS.md").write_text("edited", encoding="utf-8")
-        init.main([str(dest), "--force"])
+        init.build_init(dest)
+        (dest / "AGENTS.md").write_text("mine", encoding="utf-8")
+        report = init.build_init(dest, force=True)["report"]
+        assert f"overwrote: {dest / 'AGENTS.md'}" in report
         assert (dest / "AGENTS.md").read_text(encoding="utf-8") == "agent guidance"
 
-    def test_help_exits_zero_and_is_short(self, capsys):
-        with pytest.raises(SystemExit) as excinfo:
-            init.main(["--help"])
-        assert excinfo.value.code == 0
-        out = capsys.readouterr().out
-        assert "init" in out
-        assert len(out.splitlines()) <= 20
-
-    def test_help_does_not_print_the_module_docstring(self):
-        assert init.DESCRIPTION != init.__doc__
-        assert "\n\n" not in init.DESCRIPTION
+    def test_a_refusal_leaves_the_builder_before_anything_is_written(self, source, tmp_path):
+        dest = tmp_path / "project"
+        (dest / "chitragupta").mkdir(parents=True)
+        with pytest.raises(init.ScaffoldTargetUnsafe):
+            init.build_init(dest)
+        assert [p.name for p in dest.iterdir()] == ["chitragupta"]
 
 
 class TestManifestAgreesWithTheReleaseZip:
@@ -273,11 +214,6 @@ class TestAnIncompleteInstallationRefuses:
         with pytest.raises(init.ScaffoldSourceMissing):
             init.scaffold(tmp_path / "project", dry_run=True)
 
-    def test_the_cli_exits_one_and_says_so(self, tmp_path, monkeypatch, capsys):
-        monkeypatch.setattr(init, "SOURCE_ROOT", tmp_path / "nowhere")
-        assert init.main([str(tmp_path / "project")]) == 1
-        assert "[error]" in capsys.readouterr().err
-
 
 class TestADirectoryThatWouldShadowThePackageRefuses:
     @pytest.mark.parametrize("name", ["chitragupta", "chitragupta.py"])
@@ -299,13 +235,6 @@ class TestADirectoryThatWouldShadowThePackageRefuses:
         (dest / "chitragupta").mkdir(parents=True)
         with pytest.raises(init.ScaffoldTargetUnsafe):
             init.scaffold(dest, **flags)
-
-    def test_the_cli_exits_one_and_says_so(self, source, tmp_path, capsys):
-        dest = tmp_path / "project"
-        dest.mkdir()
-        (dest / "chitragupta.py").write_text("", encoding="utf-8")
-        assert init.main([str(dest)]) == 1
-        assert "chitragupta.py" in capsys.readouterr().err
 
 
 UNSAFE_RUN = re.compile(r"(?<!-P)\s(-m\s+chitragupta\b|-c\s)")
@@ -454,24 +383,9 @@ class TestAgents:
         assert (tmp_path / ".opencode" / "chitragupta" / "gate.js").is_file()
         assert (tmp_path / ".claude" / "skills").is_dir()
 
-    def test_agents_repeat(self, source, tmp_path):
-        assert init.main([str(tmp_path), "--agent", "codex", "--agent", "opencode"]) == 0
-        assert (tmp_path / ".codex").is_dir()
-        assert (tmp_path / ".opencode").is_dir()
-
     def test_an_agent_named_twice_is_written_once(self, source, tmp_path):
         report = init.scaffold(tmp_path, agents=("codex", "codex"))
         assert sum("hooks.json" in line for line in report) == 1
-
-    def test_an_unknown_agent_is_a_usage_error(self, tmp_path):
-        with pytest.raises(SystemExit) as exc:
-            init.main([str(tmp_path), "--agent", "continue"])
-        assert exc.value.code == 2
-
-    def test_dry_run_names_the_agent_trees_and_writes_nothing(self, source, tmp_path, capsys):
-        init.main([str(tmp_path / "p"), "--dry-run", "--agent", "codex"])
-        assert "hooks.json" in capsys.readouterr().out
-        assert not (tmp_path / "p").exists()
 
     def test_a_source_missing_an_agent_tree_is_refused(self, source, tmp_path):
         import shutil

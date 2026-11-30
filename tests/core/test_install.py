@@ -1,154 +1,7 @@
 import pytest
 
 import chitragupta.core.install as install
-
-
-class RecordedRun:
-    def __init__(self, returncode=0):
-        self.returncode = returncode
-        self.calls = []
-
-    def __call__(self, command, **kwargs):
-        self.calls.append((command, kwargs))
-        return self
-
-
-class TestRefusals:
-    @pytest.mark.parametrize("stage", ["python-deps", "dev-deps", "all"])
-    def test_a_repo_shaped_stage_is_refused_by_name(self, stage, capsys):
-        assert install.main([stage]) == 1
-        err = capsys.readouterr().err
-        assert stage in err
-        assert install.REFUSED[stage] in err
-
-    def test_refusal_never_touches_a_subprocess(self, monkeypatch):
-        recorded = RecordedRun()
-        monkeypatch.setattr(install.subprocess, "run", recorded)
-        install.main(["python-deps"])
-        assert recorded.calls == []
-
-
-class TestOsDeps:
-    def test_runs_the_shipped_script_with_the_os_deps_stage(self, monkeypatch):
-        monkeypatch.setattr(install.programs, "resolve_program", lambda b: f"/usr/bin/{b}")
-        recorded = RecordedRun(returncode=0)
-        monkeypatch.setattr(install.subprocess, "run", recorded)
-        assert install.main(["os-deps"]) == 0
-        ((command, _kwargs),) = recorded.calls
-        assert command == ["/usr/bin/bash", str(install.SCRIPT), "os-deps"]
-
-    def test_states_what_it_will_run_before_running_it(self, monkeypatch, capsys):
-        monkeypatch.setattr(install.programs, "resolve_program", lambda b: f"/usr/bin/{b}")
-        monkeypatch.setattr(install.subprocess, "run", RecordedRun())
-        install.main(["os-deps"])
-        out = capsys.readouterr().out
-        assert "About to run" in out
-        assert "os-deps" in out
-
-    def test_refuses_on_a_host_without_apt_get(self, monkeypatch, capsys):
-        monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
-        recorded = RecordedRun()
-        monkeypatch.setattr(install.subprocess, "run", recorded)
-        assert install.main(["os-deps"]) == 1
-        assert "Debian/Ubuntu" in capsys.readouterr().err
-        assert recorded.calls == []
-
-    def test_propagates_the_script_s_exit_code(self, monkeypatch):
-        monkeypatch.setattr(install.programs, "resolve_program", lambda b: f"/usr/bin/{b}")
-        monkeypatch.setattr(install.subprocess, "run", RecordedRun(returncode=1))
-        assert install.main(["os-deps"]) == 1
-
-
-class TestEnrich:
-    def test_pip_installs_the_extra_at_the_running_version(self, monkeypatch, capsys):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
-        monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
-        recorded = RecordedRun()
-        monkeypatch.setattr(install.subprocess, "run", recorded)
-        assert install.main(["enrich"]) == 0
-        ((command, _kwargs),) = recorded.calls
-        assert command == [
-            "/venv/bin/python",
-            "-m",
-            "pip",
-            "install",
-            "chitragupta-cli[enrich]==6.75.1",
-        ]
-        assert "About to run" in capsys.readouterr().out
-
-    def test_a_failing_pip_is_reported_not_swallowed(self, monkeypatch):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
-        monkeypatch.setattr(install.subprocess, "run", RecordedRun(returncode=1))
-        assert install.main(["enrich"]) == 1
-
-    def test_a_checkout_is_refused_with_the_install_script_equivalent(self, monkeypatch, capsys):
-        def not_installed(_dist):
-            raise install.importlib.metadata.PackageNotFoundError
-
-        monkeypatch.setattr(install.importlib.metadata, "version", not_installed)
-        assert install.main(["enrich"]) == 1
-        assert "bash scripts/install_full_pipeline.sh python-deps" in capsys.readouterr().err
-
-
-class TestGpuTorch:
-    def test_targets_the_running_interpreters_own_venv(self, monkeypatch, tmp_path):
-        fake_python = tmp_path / "some-venv" / "bin" / "python"
-        monkeypatch.setattr(install.programs, "resolve_program", lambda b: "/usr/bin/bash")
-        monkeypatch.setattr(install.sys, "executable", str(fake_python))
-        recorded = RecordedRun()
-        monkeypatch.setattr(install.subprocess, "run", recorded)
-        assert install.main(["gpu-torch"]) == 0
-        ((command, kwargs),) = recorded.calls
-        assert command == ["/usr/bin/bash", str(install.SCRIPT), "gpu-torch"]
-        assert kwargs["env"]["CHITRAGUPTA_PYTHON"] == str(fake_python)
-        assert "CHITRAGUPTA_PIP" not in kwargs["env"]
-
-    def test_stays_inside_the_venv_when_python_is_a_symlink(self, monkeypatch, tmp_path):
-        base_python = tmp_path / "usr" / "bin" / "python3.13"
-        base_python.parent.mkdir(parents=True)
-        base_python.touch()
-        venv_python = tmp_path / "some-venv" / "bin" / "python"
-        venv_python.parent.mkdir(parents=True)
-        venv_python.symlink_to(base_python)
-        monkeypatch.setattr(install.programs, "resolve_program", lambda b: "/usr/bin/bash")
-        monkeypatch.setattr(install.sys, "executable", str(venv_python))
-        recorded = RecordedRun()
-        monkeypatch.setattr(install.subprocess, "run", recorded)
-        assert install.main(["gpu-torch"]) == 0
-        ((_command, kwargs),) = recorded.calls
-        assert kwargs["env"]["CHITRAGUPTA_PYTHON"] == str(venv_python)
-
-    def test_refuses_without_bash(self, monkeypatch, capsys):
-        monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
-        recorded = RecordedRun()
-        monkeypatch.setattr(install.subprocess, "run", recorded)
-        assert install.main(["gpu-torch"]) == 1
-        assert "bash" in capsys.readouterr().err
-        assert recorded.calls == []
-
-
-class TestMain:
-    def test_an_unknown_stage_is_rejected_by_argparse(self, capsys):
-        with pytest.raises(SystemExit) as excinfo:
-            install.main(["not-a-real-stage"])
-        assert excinfo.value.code != 0
-
-    def test_help_exits_zero(self):
-        with pytest.raises(SystemExit) as excinfo:
-            install.main(["--help"])
-        assert excinfo.value.code == 0
-
-    def test_help_does_not_print_the_module_docstring(self):
-        assert install.DESCRIPTION != install.__doc__
-        assert "\n\n" not in install.DESCRIPTION
-
-    def test_help_says_which_stages_actually_run(self, capsys):
-        with pytest.raises(SystemExit):
-            install.main(["--help"])
-        out = capsys.readouterr().out
-        for stage in ("os-deps", "gpu-torch", *install.REFUSED):
-            assert stage in out
-        assert "refuse" in out
+from tests.conftest import RecordedRun
 
 
 class TestRemedy:
@@ -166,3 +19,103 @@ class TestEnrichRemedy:
         text = install.enrich_remedy()
         assert "in a git checkout, `bash scripts/install_full_pipeline.sh python-deps`" in text
         assert "in an installed project, `chitragupta install enrich`" in text
+
+
+@pytest.fixture
+def every_program(monkeypatch):
+    monkeypatch.setattr(install.programs, "resolve_program", lambda b: f"/usr/bin/{b}")
+
+
+class TestPlanInstall:
+    def test_os_deps_runs_the_shipped_script(self, every_program):
+        assert install.plan_install("os-deps") == ["/usr/bin/bash", str(install.SCRIPT), "os-deps"]
+
+    def test_enrich_pins_the_running_version(self, monkeypatch):
+        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
+        assert install.plan_install("enrich") == [
+            "/venv/bin/python",
+            "-m",
+            "pip",
+            "install",
+            "chitragupta-cli[enrich]==6.75.1",
+        ]
+
+    def test_gpu_torch_runs_the_shipped_script(self, every_program):
+        assert install.plan_install("gpu-torch")[1:] == [
+            str(install.SCRIPT),
+            "gpu-torch",
+        ]
+
+    @pytest.mark.parametrize("stage", ["python-deps", "dev-deps", "all"])
+    def test_a_repo_shaped_stage_is_refused(self, stage):
+        with pytest.raises(install.InstallRefused, match=stage):
+            install.plan_install(stage)
+
+    @pytest.mark.parametrize("stage", ["os-deps", "gpu-torch"])
+    def test_no_bash_is_refused(self, monkeypatch, stage):
+        monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
+        with pytest.raises(install.InstallRefused, match="bash"):
+            install.plan_install(stage)
+
+    def test_a_checkout_refuses_enrich(self, monkeypatch):
+        def not_installed(_dist):
+            raise install.importlib.metadata.PackageNotFoundError
+
+        monkeypatch.setattr(install.importlib.metadata, "version", not_installed)
+        with pytest.raises(install.InstallRefused, match="python-deps") as raised:
+            install.plan_install("enrich")
+        assert raised.value.__suppress_context__
+
+
+class TestTheChild:
+    def test_it_inherits_the_streams(self, monkeypatch, every_program):
+        recorded = RecordedRun(returncode=4)
+        monkeypatch.setattr(install.subprocess, "run", recorded)
+        assert install.build_install("os-deps")["returncode"] == 4
+        assert recorded.calls == [
+            (["/usr/bin/bash", str(install.SCRIPT), "os-deps"], {"check": False})
+        ]
+
+    def test_gpu_torch_names_the_running_interpreter(self, monkeypatch, every_program):
+        recorded = RecordedRun()
+        monkeypatch.setattr(install.subprocess, "run", recorded)
+        monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
+        install.build_install("gpu-torch")
+        ((_command, kwargs),) = recorded.calls
+        assert set(kwargs) == {"check", "env"}
+        assert kwargs["env"]["CHITRAGUPTA_PYTHON"] == "/venv/bin/python"
+
+
+class TestBuildInstall:
+    def test_the_plan_leaves_as_an_event_before_the_child_starts(self, monkeypatch, every_program):
+        order = []
+
+        def child(command, **kwargs):
+            order.append("child")
+            return RecordedRun(returncode=2)
+
+        monkeypatch.setattr(install.subprocess, "run", child)
+        payload = install.build_install("os-deps", on_event=order.append)
+        command = ["/usr/bin/bash", str(install.SCRIPT), "os-deps"]
+        assert order == [
+            {"kind": "install_starting", "stage": "os-deps", "command": command},
+            "child",
+        ]
+        assert payload == {"stage": "os-deps", "command": command, "returncode": 2}
+
+    def test_a_refusal_emits_nothing_and_starts_nothing(self, monkeypatch):
+        recorded, seen = RecordedRun(), []
+        monkeypatch.setattr(install.subprocess, "run", recorded)
+        with pytest.raises(install.InstallRefused):
+            install.build_install("all", on_event=seen.append)
+        assert (seen, recorded.calls) == ([], [])
+
+    def test_with_no_sink_the_event_is_dropped(self, monkeypatch, every_program, capsys):
+        monkeypatch.setattr(install.subprocess, "run", RecordedRun())
+        assert install.build_install("gpu-torch")["returncode"] == 0
+        assert capsys.readouterr() == ("", "")
+
+
+def test_the_verdict_is_the_childs_return_code():
+    assert install.install_verdict({"stage": "os-deps", "command": [], "returncode": 7}) == 7

@@ -24,11 +24,7 @@ SHIMS = frozenset(
     }
 )
 
-SHIM_TARGETS = {
-    "chitragupta/doctor.py": "chitragupta.core.doctor",
-    "chitragupta/init.py": "chitragupta.core.init",
-    "chitragupta/install.py": "chitragupta.core.install",
-}
+SHIM_TARGETS = {}
 
 TEST_LAYERS = {
     "core": ("cli", "webapp"),
@@ -44,9 +40,6 @@ CHILD_STDERR = "chitragupta/core/_child_stderr.py"
 ALLOWLIST = {
     "core calls print": frozenset(
         {
-            "chitragupta/core/doctor.py",
-            "chitragupta/core/init.py",
-            "chitragupta/core/install.py",
             "chitragupta/core/draft/render_output/__init__.py",
             "chitragupta/core/draft/render_output/_floats.py",
             "chitragupta/core/draft/render_output/_pandoc.py",
@@ -56,18 +49,9 @@ ALLOWLIST = {
             "chitragupta/core/draft/render_output/_unicode.py",
         }
     ),
-    "core imports argparse": frozenset(
-        {
-            "chitragupta/core/doctor.py",
-            "chitragupta/core/init.py",
-            "chitragupta/core/install.py",
-        }
-    ),
+    "core imports argparse": frozenset(),
     "core imports the cli layer": frozenset(
         {
-            "chitragupta/core/doctor.py",
-            "chitragupta/core/init.py",
-            "chitragupta/core/install.py",
             "chitragupta/core/draft/render_output/__init__.py",
         }
     ),

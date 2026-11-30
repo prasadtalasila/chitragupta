@@ -116,9 +116,10 @@ one figure file rather than a draft, so it is not a `draft` verb
 `chitragupta/core/figure/` and its parser in `chitragupta/cli/figure/`;
 `chitragupta/figure.py` is a shim that only delegates to the parser, so
 `python -m chitragupta.figure` keeps working.
-`init`, `doctor` and `install` live in `chitragupta/core/` the same way,
-behind the shims `chitragupta/init.py`, `doctor.py` and `install.py`, and
-the modules more than one layer reads sit beside them there.
+`init`, `doctor` and `install` are split the same way: their code in
+`chitragupta/core/`, beside the modules more than one layer reads, and
+their parsers in `chitragupta/cli/`, behind the shims
+`chitragupta/init.py`, `doctor.py` and `install.py`.
 
 ### 🗂 Where the code lives
 
@@ -132,8 +133,7 @@ if it is a command's front end.
 | --- | --- |
 | `__init__.py` | the package |
 | `__main__.py` | the shim the `chitragupta` and `cg` console scripts and `python -m chitragupta` run: it delegates to `cli/main.py` |
-| `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py` | shims: each delegates to its front end in `cli/`, so `python -m chitragupta.<name>` keeps working; `sync.py` only refuses (exit 64) |
-| `doctor.py`, `init.py`, `install.py` | shims: each delegates to its module in `core/`, so `python -m chitragupta.<name>` keeps working |
+| `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py`, `doctor.py`, `init.py`, `install.py` | shims: each delegates to its front end in `cli/`, so `python -m chitragupta.<name>` keeps working; `sync.py` only refuses (exit 64) |
 | `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
 | `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger`, `topics` and `discover` verbs |
@@ -141,6 +141,7 @@ if it is a command's front end.
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module; every aid's parser and text, and `_emit.py`, which prints them |
 | `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and handler |
+| `cli/doctor.py`, `cli/init.py`, `cli/install.py` | the package commands' parsers and text, over `core/doctor.py`, `core/init.py` and `core/install.py` |
 | `cli/webapp.py` | the `webapp` command's parser, which imports `webapp/` only once it has parsed |
 | `cli/_run.py` | the end every split command's `main` shares: call the builder, print its text or JSON, print a refusal, exit with the verdict; and the sink that prints the core's notices |
 | `core/corpus/`, `core/draft/`, `core/review/`, `core/figure/` | each layer's code; enrichment is `core/corpus/enrich/` |
@@ -148,15 +149,13 @@ if it is a command's front end.
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | how a command's core reports without `print` or `sys.exit`: a refusal is a raised `Refusal`, carrying its exit code and HTTP status; a note or progress line is an event emitted to the sink the caller installed; a verdict is a value the payload holds, turned into the exit code by `verdicts.exit_code` |
 | `webapp/` | the loopback-only webapp: `serve.py` refuses or starts the server, the rest is the server and its app |
 
-Every argparse front end that is a module of its own is in `cli/`. The
-parsers of the verbs that have none yet (`init`, `doctor` and
-`install`) still sit beside their code in `core/` until #1280 separates
-them.
+Every argparse front end is in `cli/`.
 
 Issue #1280 separates each command's core from its printing: a
 `build_<verb>` in the core returns a payload, and its `cli/` module
 prints it through `cli/_run.py`. Every `cli/` entry point (`cli/main.py`,
-the four layer dispatchers, `enrich`, `figure` and `webapp`) already
+the four layer dispatchers, `enrich`, `figure`, `webapp`, `doctor`, `init`
+and `install`) already
 runs the command inside the sink, so a note the core emits reaches the
 terminal on the stream it used before.
 
