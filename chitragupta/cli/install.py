@@ -42,8 +42,8 @@ def _about_to_run(stage: str, command: list[str]) -> str | None:
 
 
 def render_event(event: events.Event) -> None:
-    """Not flushed, as the print it replaced was not: a child that shares
-    a block-buffered stdout writes ahead of it, as it always has."""
+    """Flushed: the child shares this stdout, and on a block-buffered one
+    would otherwise write ahead of the line announcing it."""
     if event.get("kind") != "install_starting":
         from chitragupta.cli._run import render_event as render_notice
 
@@ -51,7 +51,7 @@ def render_event(event: events.Event) -> None:
         return
     line = _about_to_run(str(event["stage"]), list(event["command"]))
     if line is not None:
-        print(line)
+        print(line, flush=True)
 
 
 def main(argv=None) -> int:
