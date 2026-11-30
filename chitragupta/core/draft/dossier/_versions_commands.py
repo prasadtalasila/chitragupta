@@ -41,9 +41,6 @@ class VersionEntry(TypedDict):
 
 
 class DossierVersionsPayload(Envelope, results.Noted):
-    """`dossier_versions`, not `versions`, which would read as the plural
-    of the envelope's `version` (#1275 Q2)."""
-
     draft_name: str
     dossier_versions: list[VersionEntry]
 

@@ -107,7 +107,6 @@ def _report(
 def _write_report(
     report: ChangeReport, review_dir: Path, stem: str, envelope: Envelope, notes: list[str]
 ) -> dict:
-    """The filed `.diff.json`: the envelope, the report, the notes so far."""
     # The stem is an existing draft's, so it names no other directory.
     name = f"{stem}.diff"
     review_dir.mkdir(parents=True, exist_ok=True)
