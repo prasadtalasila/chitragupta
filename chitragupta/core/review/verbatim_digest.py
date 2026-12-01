@@ -22,6 +22,7 @@ report is filed unconditionally because its `.json` is the next pass's
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
@@ -41,6 +42,7 @@ AID = "digest"
 
 
 class DigestReport(review.AidEnvelope):
+    view: Literal["report"]
     unsupported_fraction: float
     copied_fraction: float
     own_fraction: float
@@ -61,6 +63,7 @@ class DigestPayload(DigestReport, results.Noted):
 
 
 class DigestRecheckReport(review.AidEnvelope):
+    view: Literal["recheck"]
     baseline: str
     resolved: list[dict]
     persisting: list[dict]

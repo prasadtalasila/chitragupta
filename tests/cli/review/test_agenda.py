@@ -845,6 +845,10 @@ class TestTextAndJsonAreOneDict:
         draft = self._draft(isolated_config, monkeypatch)
         document = assert_same_dict("review agenda", [str(draft), "--formats", "md"], capsys)
         assert document["verb"] == "review agenda"
+        assert list(document)[5:8] == ["version", "view", "sources"]
+        assert document["view"] == "report"
+        filed = json.loads(Path(document["written"]["json"]).read_text(encoding="utf-8"))
+        assert filed["view"] == "report"
 
     @pytest.mark.usefixtures("refreshable")
     def test_the_comparison(self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs):
@@ -856,4 +860,8 @@ class TestTextAndJsonAreOneDict:
         argv = [str(draft), "--baseline", str(baseline), "--formats", "md"]
         document = assert_same_dict("review agenda", argv, capsys, key="recheck")
         assert document["verb"] == "review agenda"
+        assert list(document)[5:8] == ["version", "view", "baseline"]
+        assert document["view"] == "recheck"
+        filed = json.loads(Path(document["written"]["json"]).read_text(encoding="utf-8"))
+        assert filed["view"] == "report"
         assert [item["id"] for item in document["resolved"]] == ["gone"]

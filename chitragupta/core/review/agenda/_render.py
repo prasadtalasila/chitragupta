@@ -262,6 +262,7 @@ def agenda_payload(agenda, command: str) -> dict:
     payload = review.envelope(agenda.draft, "agenda", command)
     payload.update(
         {
+            "view": "report",
             "sources": _sources_dict(agenda),
             "pass_bound": agenda_module.PASS_BOUND,
             "objective_class_count": agenda.objective_class_count,

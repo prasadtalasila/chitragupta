@@ -23,6 +23,7 @@ the draft's own `retrieval.md` rows, skipping mode `revision`.
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from chitragupta.core import events, results, review
 from chitragupta.core.envelope import Envelope
@@ -100,6 +101,7 @@ def collect_agenda(
 
 
 class AgendaReport(review.AidEnvelope):
+    view: Literal["report"]
     sources: dict
     pass_bound: int
     objective_class_count: int
@@ -114,6 +116,7 @@ class AgendaPayload(AgendaReport, results.Noted):
 
 
 class AgendaRecheckReport(review.AidEnvelope):
+    view: Literal["recheck"]
     baseline: str
     objective_before: int
     objective_after: int

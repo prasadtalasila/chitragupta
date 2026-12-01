@@ -36,6 +36,8 @@ from tests.conftest import content_draft
 from tests.conftest import patch_aid_builder
 from tests.conftest import REPO_ROOT
 
+AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version"]
+
 
 def _sources_stub(**overrides) -> _sources.Sources:
     aids = {aid: _sources.AidSource() for aid in _sources.AID_NAMES}
@@ -1963,6 +1965,8 @@ class TestBuilders:
         payload = agenda.build_agenda(draft, formats=["md"])
         filed = json.loads(review.report_path(draft, "agenda", "json").read_text(encoding="utf-8"))
         assert {k: v for k, v in payload.items() if k not in ("written", "accepted_now")} == filed
+        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "sources"]
+        assert payload["view"] == "report"
         assert list(payload)[-3:] == ["written", "accepted_now", "notes"]
         assert payload["written"] == {
             "md": str(review.report_path(draft, "agenda", "md")),
@@ -2016,10 +2020,32 @@ class TestBuilders:
             draft, self._baseline(tmp_path, [_item_dict("gone")]), formats=["md"]
         )
         assert [item["id"] for item in payload["resolved"]] == ["gone"]
+        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "baseline"]
+        assert payload["view"] == "recheck"
         assert list(payload)[-2:] == ["written", "notes"]
         shown = emitted[-1]["report"]
         assert {k: v for k, v in payload.items() if k not in ("written", "notes")} == shown
         assert set(payload["written"]) == {"md", "json"}
+        filed = json.loads(Path(payload["written"]["json"]).read_text(encoding="utf-8"))
+        assert filed["view"] == "report"
+
+    def test_a_report_filed_without_view_still_reads_as_a_baseline(
+        self, isolated_config, monkeypatch, tmp_path, aid_stubs
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        found = {"findings": [{"id": "u1", "line": 3, "sentence": "Some prose here."}]}
+        review.write_json(draft, "uncited", found)
+        aid_stubs["uncited"].payload = found
+        filed = agenda.build_agenda(draft, formats=["md"])
+        older = {k: v for k, v in filed.items() if k not in ("view", "written", "accepted_now")}
+        baseline = tmp_path / "older.agenda.json"
+        baseline.write_text(json.dumps(older), encoding="utf-8")
+        payload = agenda.build_agenda_recheck(draft, baseline, formats=["md"])
+        assert payload["view"] == "recheck"
+        assert [item["id"] for item in payload["persisting"]] == [
+            item["id"] for item in filed["items"]
+        ]
+        assert payload["resolved"] == [] and payload["new"] == []
 
 
 class TestLoadBaseline:
@@ -2190,6 +2216,8 @@ class TestRecheckPayloadAndText:
         assert payload["aid"] == "agenda"
         assert payload["notice"]
         assert payload["command"] == "cmd"
+        assert list(payload)[4:7] == ["version", "view", "baseline"]
+        assert payload["view"] == "recheck"
         assert payload["not_refreshed"] == []
         assert payload["baseline"] == "b.json"
         assert payload["objective_before"] == 3

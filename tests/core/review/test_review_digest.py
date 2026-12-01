@@ -18,6 +18,7 @@ from tests.core.review.test_review_quotation import a_source
 from tests.core.review.test_review_units import draft_at
 
 KEY = "shao_analysis_2023"
+AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version"]
 SOURCE = (
     "Layered twins separate the physical entity from its models. "
     "Each layer exposes one interface to the next."
@@ -163,6 +164,8 @@ class TestPayload:
         data = render.payload(draft, "cmd", a_checked(), render.items(a_checked(), DIGEST))
         assert data["aid"] == "digest" and data["draft"] == str(draft) and data["command"] == "cmd"
         assert data["notice"] == review.notice()
+        assert list(data)[4:7] == ["version", "view", "unsupported_fraction"]
+        assert data["view"] == "report"
         assert (
             data["words_total"] == 25 and data["words_copied"] == 9 and data["words_flagged"] == 12
         )
@@ -277,6 +280,14 @@ class TestLoadBaseline:
         path = tmp_path / "notes.digest.json"
         path.write_text(json.dumps(data), encoding="utf-8")
         assert recheck.load_baseline(path)["aid"] == "digest"
+
+    def test_reads_a_payload_filed_without_view(self, tmp_path):
+        data = a_payload(a_digest(DIGEST))
+        path = tmp_path / "notes.digest.json"
+        path.write_text(
+            json.dumps({k: v for k, v in data.items() if k != "view"}), encoding="utf-8"
+        )
+        assert "view" not in recheck.load_baseline(path)
 
     def test_an_unreadable_path_is_refused(self, tmp_path):
         with pytest.raises(ValueError, match="Cannot read the baseline"):
@@ -426,6 +437,8 @@ class TestBuildDigest:
         filed = json.loads(js.read_text(encoding="utf-8"))
         assert event["report"] == {k: v for k, v in filed.items() if k != "notes"}
         assert {k: v for k, v in payload.items() if k != "written"} == filed
+        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "unsupported_fraction"]
+        assert payload["view"] == "report"
         assert payload["written"] == {
             "md": str(config.REVIEW_DIR / "dt" / "notes.digest.md"),
             "json": str(js),
@@ -451,3 +464,20 @@ class TestBuildDigest:
             "report"
         ]
         assert set(payload["written"]) == {"md", "json"}
+        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "baseline"]
+        assert payload["view"] == "recheck"
+        filed = json.loads(Path(payload["written"]["json"]).read_text(encoding="utf-8"))
+        assert filed["view"] == "report"
+
+    def test_a_report_filed_without_view_still_rechecks(self, tmp_path):
+        a_source(KEY, (4, SOURCE))
+        draft = a_digest(DIGEST)
+        filed = verbatim_digest.build_digest(draft, formats=["md"])
+        older = tmp_path / "older.digest.json"
+        kept = {k: v for k, v in filed.items() if k not in ("view", "written")}
+        older.write_text(json.dumps(kept), encoding="utf-8")
+        payload = verbatim_digest.build_digest_recheck(draft, older, formats=["md"])
+        assert payload["view"] == "recheck"
+        assert payload["counts_before"] == payload["counts_after"] == filed["counts"]
+        assert len(payload["persisting"]) == len(filed["items"]) > 0
+        assert payload["resolved"] == [] and payload["new"] == []
