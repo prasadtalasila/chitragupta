@@ -17,8 +17,9 @@ from concurrent.futures import (
     wait,
 )
 from concurrent.futures.process import BrokenProcessPool
+from typing import Literal, TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.corpus import pdf_text
 
 logger = logging.getLogger("chitragupta.sync")
@@ -29,6 +30,35 @@ _ParseResult = tuple[str, str | None, Exception | None]
 # Called the moment a result lands; `sync` writes the ledger row here
 # (#961), so Ctrl+C or a pool failure keeps every finished parse.
 OnLanded = Callable[[str, str | None, Exception | None], None]
+
+Outcome = Literal["parsed", "failed", "backend_unavailable"]
+
+
+class ParseProgress(TypedDict):
+    kind: Literal["progress"]
+    done: int
+    total: int
+    citekey: str
+    outcome: Outcome
+
+
+def _outcome(exc: Exception | None) -> Outcome:
+    if exc is None:
+        return "parsed"
+    if isinstance(exc, pdf_text.BackendUnavailable):
+        return "backend_unavailable"
+    return "failed"
+
+
+def _progress(done: int, total: int, citekey: str, exc: Exception | None) -> None:
+    events.emit(
+        ParseProgress(
+            kind="progress", done=done, total=total, citekey=citekey, outcome=_outcome(exc)
+        )
+    )
+    # Progress on stderr, so stdout stays diffable; otherwise a parallel
+    # run looks stuck for tens of minutes.
+    logger.info("[%d/%d] %s", done, total, citekey)
 
 
 def _executor_for(workers: int) -> ProcessPoolExecutor | ThreadPoolExecutor:
@@ -148,9 +178,7 @@ def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exc
                 results[citekey] = (out_path, exc)
                 on_landed(citekey, out_path, exc)
                 done += 1
-                # Progress on stderr, so stdout stays diffable; otherwise a
-                # parallel run looks stuck for tens of minutes.
-                logger.info("[%d/%d] %s", done, len(jobs), citekey)
+                _progress(done, len(jobs), citekey, exc)
     except BrokenProcessPool as pool_exc:
         # submit() itself raises once the pool is already known-broken.
         broken = pool_exc

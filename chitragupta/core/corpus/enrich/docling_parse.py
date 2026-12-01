@@ -31,7 +31,11 @@ from chitragupta.core.draft import passages
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.corpus.enrich._docling_cache import _load_cache, _save_cache
 from chitragupta.core.corpus.enrich._docling_figures import write_figure_outputs
-from chitragupta.core.corpus.enrich._docling_pool import _LazyConverter, _parse_with_pool
+from chitragupta.core.corpus.enrich._docling_pool import (
+    _LazyConverter,
+    _parse_with_pool,
+    progress,
+)
 from chitragupta.core.corpus.enrich._docling_reuse import (
     _corpus_parse_available,
     _outputs_present,
@@ -240,7 +244,7 @@ def parse_corpus(docs: list[CorpusDoc]) -> dict[str, str]:
         converter = _LazyConverter()
         for i, doc in enumerate(docs, 1):
             # Opened before the slow call, or a serial run looks hung (#50).
-            logging_setup.say(logger, f"  [{i}/{len(docs)}] {doc.citekey}")
+            progress(i, len(docs), doc.citekey)
             try:
                 out_path = parse_doc(doc, cache=cache, converter=converter)
                 status[doc.citekey] = f"ok: {out_path}"

@@ -1,6 +1,7 @@
 import contextlib
 import logging
 import multiprocessing
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -189,6 +190,32 @@ class TestParseSerial:
         results = list(sync_pool._parse_serial(refs, _ignore))
         assert results[0][2] is None
         assert isinstance(results[1][2], pdf_text.ExtractionError)
+
+
+class TestParseProgress:
+    def test_each_landed_document_is_a_progress_event_with_its_outcome(
+        self, isolated_config, monkeypatch, emitted
+    ):
+        landed = {
+            "a": None,
+            "b": pdf_text.ExtractionError("bad"),
+            "c": pdf_text.BackendUnavailable("gone"),
+        }
+
+        def extract_one(job):
+            exc = landed[job[1]]
+            return job[1], None if exc else "a.txt", exc
+
+        monkeypatch.setattr(pdf_text, "extract_one", extract_one)
+        jobs = [("x.pdf", citekey, None) for citekey in landed]
+        sync_pool._drain_pool(ThreadPoolExecutor(max_workers=1), jobs, [], _ignore)
+        progress = [event for event in emitted if event["kind"] == "progress"]
+        assert [(event["done"], event["total"]) for event in progress] == [(1, 3), (2, 3), (3, 3)]
+        assert {event["citekey"]: event["outcome"] for event in progress} == {
+            "a": "parsed",
+            "b": "failed",
+            "c": "backend_unavailable",
+        }
 
 
 class TestGpuAssignment:

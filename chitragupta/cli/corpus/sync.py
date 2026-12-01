@@ -12,8 +12,10 @@ prints its events as they arrive and the payload's tail after it.
 """
 
 import sys
+from functools import partial
 
-from chitragupta.cli._run import print_refusal
+from chitragupta.cli._run import run as run_command
+from chitragupta.cli._run import run_lines
 from chitragupta.cli._run import render_event as render_notice
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events
@@ -48,9 +50,15 @@ _LINES = {
 }
 
 
+# Text mode prints no line for it: the `[k/N]` log record on stderr is that line.
+SILENT = frozenset({"progress"})
+
+
 def render_event(event: events.Event) -> None:
     """Sync's typed events on stdout, flushed; anything else as any command
     prints it."""
+    if event.get("kind") in SILENT:
+        return
     template = _LINES.get(str(event.get("kind")))
     if template is None:
         render_notice(event)
@@ -146,17 +154,23 @@ def main(argv: "list[str] | None" = None) -> int:
         help="Delete ledger rows for citekeys no longer in the bib file "
         "(default: report only, don't delete)",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Machine-readable output: JSON Lines, the events and then the result",
+    )
     args = parser.parse_args(argv)
-    try:
-        payload = build_sync(
-            remove_stale=args.remove_stale,
-            reparse=args.reparse,
-            on_event=render_event,
-            configure_logging=True,
-        )
-    except (AlreadyRunning, ledger.PruneRefused) as exc:
-        return print_refusal(exc, REFUSALS)
-    return _print(payload)
+    options = {
+        "remove_stale": args.remove_stale,
+        "reparse": args.reparse,
+        "configure_logging": True,
+    }
+    if args.json:
+        run = partial(run_lines, build_sync, options)
+    else:
+        build = partial(build_sync, **options, on_event=render_event)
+        run = partial(run_command, "corpus sync", build, render_text, catch=tuple(REFUSALS))
+    return run(refusals=REFUSALS)
 
 
 def refuse_direct_invocation() -> int:

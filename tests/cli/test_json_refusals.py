@@ -11,13 +11,15 @@ from chitragupta.cli import main as front
 from chitragupta.core import refusals, results
 from tests.cli._census import leaves, verb_module
 from tests.cli._refusal import KEYS
-from tests.cli.test_json_census import EXCLUDED, WITHOUT_JSON
+from tests.cli.test_json_census import EXCLUDED, JSON_LINES
 from tests.conftest import content_draft
 
 DRAFT = "drafts/t/d.md"
 BOOK = "drafts/t/book"
 
 ARGV = {
+    "corpus sync": [],
+    "enrich": [],
     "corpus ledger": [],
     "corpus topics": [],
     "corpus discover": ["a phrase"],
@@ -105,7 +107,7 @@ def _planted():
 
 
 def _with_json():
-    return sorted(p for p in leaves() if p not in EXCLUDED | WITHOUT_JSON)
+    return sorted(p for p in leaves() if p not in EXCLUDED)
 
 
 def test_every_verb_with_json_is_planted_with_a_refusal():
@@ -137,6 +139,28 @@ def _run(argv, capsys):
     return code, out, err
 
 
+def _lines(exc, text, json_out, json_err):
+    text_code, text_out, text_err = text
+    start, terminal = [json.loads(line) for line in json_out.splitlines()]
+    assert list(start) == ["kind", "verb", "command", "version"]
+    if isinstance(text_code, type):
+        assert text_out == ""
+        assert terminal == {"kind": "error", "message": f"{type(exc).__name__}: {exc}"}
+        return 0
+    assert list(terminal) == ["kind", *KEYS]
+    assert terminal["refusal"] == {
+        "reason": exc.REASON,
+        "message": str(exc),
+        "exit_code": text_code,
+    }
+    assert terminal == {"kind": "refusal", **{key: start[key] for key in KEYS[:3]}} | {
+        "refusal": terminal["refusal"],
+        "notes": [],
+    }
+    assert json_err == text_out + text_err
+    return 1
+
+
 @pytest.fixture
 def project(isolated_config, monkeypatch):
     monkeypatch.chdir(isolated_config.CONTENT_DIR.parent)
@@ -158,6 +182,9 @@ def test_a_refusal_under_json_is_one_document_or_leaves_as_in_text_mode(verb, pr
             text_code, text_out, text_err = _run(argv, capsys)
             json_code, json_out, json_err = _run([*argv, "--json"], capsys)
         assert json_code == text_code, (verb, type(exc))
+        if verb in JSON_LINES:
+            printed += _lines(exc, (text_code, text_out, text_err), json_out, json_err)
+            continue
         if isinstance(text_code, type):
             assert json_out == "" == text_out, (verb, type(exc))
             continue

@@ -13,14 +13,7 @@ from tests.cli._census import _parser, builders, leaves
 
 EXCLUDED = frozenset({"init", "install", "webapp"})
 
-WITHOUT_JSON = frozenset(
-    {
-        "corpus sync",
-        "enrich",
-    }
-)
-
-NOT_ENVELOPED = WITHOUT_JSON
+JSON_LINES = frozenset({"corpus sync", "enrich"})
 
 # `review figure`'s text reads `geometry_skipped` and `finding_figure`,
 # which its --json document does not print (#1280's J left them hidden);
@@ -51,12 +44,12 @@ def takes_json(path):
     return parser is not None and any("--json" in a.option_strings for a in parser._actions)
 
 
-def test_every_leaf_but_the_excluded_and_the_listed_takes_json(found):
-    assert {p for p in found if p not in EXCLUDED and not takes_json(p)} == WITHOUT_JSON
+def test_every_leaf_but_the_excluded_takes_json(found):
+    assert {p for p in found if p not in EXCLUDED and not takes_json(p)} == set()
 
 
-def test_every_leaf_but_the_excluded_and_the_listed_has_registered_builders(found):
-    assert {p for p in found if p not in EXCLUDED and p not in results.REGISTRY} == NOT_ENVELOPED
+def test_every_leaf_but_the_excluded_has_registered_builders(found):
+    assert {p for p in found if p not in EXCLUDED and p not in results.REGISTRY} == set()
 
 
 def test_every_registered_verb_is_a_leaf(found):
@@ -81,13 +74,21 @@ def test_every_registered_payload_declares_the_envelope_and_no_refusal(found):
                 assert "refusal" not in keys, (path, build.__name__)
 
 
+def test_the_json_lines_verbs_are_leaves_and_no_payload_of_theirs_declares_kind(found):
+    assert JSON_LINES <= set(found)
+    for path in JSON_LINES:
+        for build in results.REGISTRY[path]:
+            for keys in _shapes(build):
+                assert "kind" not in keys, (path, build.__name__)
+
+
 def _same_dict_verbs():
     called = set()
     for path in Path(__file__).parent.rglob("test_*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if (
                 isinstance(node, ast.Call)
-                and getattr(node.func, "id", None) == "assert_same_dict"
+                and getattr(node.func, "id", None) in ("assert_same_dict", "assert_same_lines")
                 and isinstance(node.args[0], ast.Constant)
             ):
                 called.add(node.args[0].value)
@@ -95,5 +96,5 @@ def _same_dict_verbs():
 
 
 def test_every_leaf_with_json_but_the_listed_renders_its_text_from_its_document(found):
-    with_json = {p for p in found if p not in EXCLUDED | WITHOUT_JSON}
+    with_json = {p for p in found if p not in EXCLUDED}
     assert with_json - _same_dict_verbs() == NOT_ONE_DICT

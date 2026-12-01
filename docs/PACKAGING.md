@@ -93,7 +93,7 @@ door and redesigns nothing.
 
 | Command | Flags |
 | --- | --- |
-| `chitragupta corpus sync` | `--reparse`, `--remove-stale` |
+| `chitragupta corpus sync` | `--reparse`, `--remove-stale`, `--json` |
 | `chitragupta corpus ledger` | `--list`, `--status`, `--citekey`, `--collection`, `--collections`, `--json` |
 | `chitragupta corpus topics` | `--topic`, `--json` |
 | `chitragupta corpus discover` | `[PHRASE ...]`, `--paper CITEKEY`, `--json`, `--out FILE`, `--k`, `--html FILE`, `--app DIR`, `--why`, `--groups`, `--compare`, `--hops`, `--clusters`, `--inflation`, `--path`, `--family`, `--origins` |
@@ -134,9 +134,9 @@ door and redesigns nothing.
 
 ### 🧠 `enrich` -- optional, whole-corpus
 
-| Command              | Flags                                                                                                                                                                      |
-|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `chitragupta enrich` | `--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`, `--for-draft PATH`, `--target host\|docker` (informational only; the probes decide)   |
+| Command | Flags |
+| --- | --- |
+| `chitragupta enrich` | `--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`, `--for-draft PATH`, `--target host\|docker` (informational only; the probes decide), `--json` |
 
 That is 4 layers and 29 verbs and aids (4 + 13 + 11 + 1), plus 4
 package-level commands, giving **67 invocable leaf commands**: 7 + 4 +

@@ -23,6 +23,7 @@ parses, prints its events as they arrive and the summary after it.
 import argparse
 import json
 import sys
+from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events
@@ -84,6 +85,11 @@ def parse_args() -> argparse.Namespace:
         "together with an explicit --stages naming "
         f"{' or '.join(SCOPE_REFUSED)}.",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Machine-readable output: JSON Lines, the events and then the result",
+    )
     return parser.parse_args()
 
 
@@ -95,6 +101,8 @@ def _line(event: events.Event) -> str | None:
         detail = event["detail"]
         shown = detail if isinstance(detail, str) else json.dumps(detail, indent=2, default=str)
         return f"[{event['status']}] {shown}\n"
+    if kind == "progress":
+        return f"  [{event['done']}/{event['total']}] {event['item']}\n"
     if kind == "embed_reached":
         return f"  [{event['position']}/{event['total']}] {event['citekey']}"
     if kind == "embed_done":
@@ -135,18 +143,17 @@ def main(configure_logging: bool = False) -> int:
     """
     args = parse_args()
     # Past the parse, so `--help` loads no more than it did.
-    from chitragupta.cli._run import print_refusal
-    from chitragupta.core.verdicts import exit_code
+    from chitragupta.cli._run import run, run_lines
 
-    try:
-        payload = build_enrich(
-            stages=args.stages,
-            for_draft=args.for_draft,
-            target=args.target,
-            on_event=render_event,
-            configure_logging=configure_logging,
-        )
-    except (AlreadyRunning, ledger.NoLedger, ScopeRefused) as exc:
-        return print_refusal(exc, REFUSALS)
-    sys.stdout.write(render_text(payload))
-    return exit_code("enrich", payload)
+    options = {
+        "stages": args.stages,
+        "for_draft": args.for_draft,
+        "target": args.target,
+        "configure_logging": configure_logging,
+    }
+    if args.json:
+        command = partial(run_lines, build_enrich, options)
+    else:
+        build = partial(build_enrich, **options, on_event=render_event)
+        command = partial(run, "enrich", build, render_text, catch=tuple(REFUSALS))
+    return command(refusals=REFUSALS)
