@@ -206,8 +206,11 @@ How each harness is made to send every call to the webapp:
 
 ### In the terminal
 
-There is no server, so no scope file. The terminal's grant is fixed:
-the draft scope's rows for any draft under `content/drafts/`. Each
+No server rewrites a scope file in the terminal, so the terminal's scope
+is fixed: the draft scope's rows for any draft under `content/drafts/`.
+Whether the guard also acts there, through a fixed scope file each
+harness names in the agent's environment, is measured in #1332's plan.
+Until it is, the terminal relies on `decide` and the static rules. Each
 harness's hook or plugin calls `decide` with that grant, and *ask*
 becomes the harness's own prompt:
 
