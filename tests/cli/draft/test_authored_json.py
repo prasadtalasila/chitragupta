@@ -167,7 +167,7 @@ class TestDossier:
         assert document["digest"] and [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
     @pytest.mark.parametrize(
-        "flags", [[], ["--apply"], ["--citekey", "dropped_2023", "--citekey", "nope", "--apply"]]
+        "flags", [[], ["--apply"], ["--citekey", "cut_2023", "--citekey", "kept_2024", "--apply"]]
     )
     def test_prune_prints_each_outcome_and_prunes_the_same_bytes(
         self, dossier_draft, flags, capsys, written
