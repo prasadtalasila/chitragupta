@@ -121,6 +121,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_align.add_argument("book", help=_BOOK_HELP)
     p_align.add_argument("--json", action="store_true", help=_JSON_HELP)
 
+    _add_seed_parser(sub)
+    return parser
+
+
+def _add_seed_parser(sub) -> None:
     p_seed = sub.add_parser(
         "seed", help="Write each chapter's declared sections into its dossier outline"
     )
@@ -130,7 +135,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="Say what it would write, and write nothing"
     )
     p_seed.add_argument("--json", action="store_true", help=_JSON_HELP)
-    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
