@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/snapshot",
+  "title": "DossierSnapshotPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier snapshot",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "snapshot": {
+      "type": "string"
+    },
+    "number": {
+      "type": "integer"
+    },
+    "label": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "snapshot",
+    "number",
+    "label",
+    "notes"
+  ],
+  "additionalProperties": false
+}

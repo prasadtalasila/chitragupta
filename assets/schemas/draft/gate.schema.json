@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/gate",
+  "title": "GatePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft gate",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "problem": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GateFile"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "problem",
+    "files",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "GateFile": {
+      "title": "GateFile",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "citations": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateKey"
+          }
+        },
+        "outside": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "ok",
+        "citations",
+        "unknown",
+        "outside"
+      ],
+      "additionalProperties": false
+    },
+    "GateKey": {
+      "title": "GateKey",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "citekey",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/verbatim/recheck",
+  "title": "VerbatimRecheckPayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review verbatim recheck",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "baseline": {
+      "type": "string"
+    },
+    "baseline_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "min_run": {
+      "type": "integer"
+    },
+    "gap": {
+      "type": "integer"
+    },
+    "objective_before": {
+      "type": "integer"
+    },
+    "objective_after": {
+      "type": "integer"
+    },
+    "objective_delta": {
+      "type": "integer"
+    },
+    "resolved": {
+      "type": "array",
+      "items": {}
+    },
+    "persisting": {
+      "type": "array",
+      "items": {}
+    },
+    "new": {
+      "type": "array",
+      "items": {}
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "baseline",
+    "baseline_version",
+    "min_run",
+    "gap",
+    "objective_before",
+    "objective_after",
+    "objective_delta",
+    "resolved",
+    "persisting",
+    "new",
+    "warnings",
+    "notes"
+  ],
+  "additionalProperties": false
+}

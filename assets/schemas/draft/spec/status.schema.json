@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/spec/status",
+  "title": "SpecStatusPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft spec status",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "breakdown": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "recorded": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "digest": {
+      "type": "string"
+    },
+    "chapters": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MovedChapters"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "spec",
+    "title",
+    "breakdown",
+    "recorded",
+    "digest",
+    "chapters",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "MovedChapters": {
+      "title": "MovedChapters",
+      "type": "object",
+      "properties": {
+        "moved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "moved",
+        "gone"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

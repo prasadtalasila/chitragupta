@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/verbatim/locate",
+  "title": "VerbatimLocatePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "review verbatim locate",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "citekey": {
+      "type": "string"
+    },
+    "pages": {
+      "type": "integer"
+    },
+    "phrases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LocatePhrase"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "citekey",
+    "pages",
+    "phrases",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "LocateHit": {
+      "title": "LocateHit",
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer"
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "page",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "LocatePhrase": {
+      "title": "LocatePhrase",
+      "type": "object",
+      "properties": {
+        "phrase": {
+          "type": "string"
+        },
+        "best": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LocateHit"
+          }
+        }
+      },
+      "required": [
+        "phrase",
+        "best"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

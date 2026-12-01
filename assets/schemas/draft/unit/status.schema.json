@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/unit/status",
+  "title": "UnitStatusPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft unit status",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitRow"
+      }
+    },
+    "accepted": {
+      "type": "integer"
+    },
+    "orphaned": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "units",
+    "accepted",
+    "orphaned",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "UnitRow": {
+      "title": "UnitRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

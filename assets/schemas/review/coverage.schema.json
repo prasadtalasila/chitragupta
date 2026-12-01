@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/coverage",
+  "title": "CoveragePayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review coverage",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "k": {
+      "type": "integer"
+    },
+    "coverage_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "candidates_total": {
+      "type": "integer"
+    },
+    "cited_candidates_total": {
+      "type": "integer"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CoverageFinding"
+      }
+    },
+    "corrections": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "queries",
+    "k",
+    "coverage_pct",
+    "candidates_total",
+    "cited_candidates_total",
+    "findings",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CoverageFinding": {
+      "title": "CoverageFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "citekey",
+        "title",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

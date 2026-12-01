@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:figure/look",
+  "title": "FigureLookPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "figure look",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "figure": {
+      "type": "string"
+    },
+    "draft": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pdf": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "figure_look_lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "look": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LookFiles"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "page": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PageEntry"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "figure",
+    "draft",
+    "pdf",
+    "figure_look_lines",
+    "look",
+    "page",
+    "note",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "LookFiles": {
+      "title": "LookFiles",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "pdf": {
+          "type": "string"
+        },
+        "png": {
+          "type": "string"
+        },
+        "record": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "text_width": {
+          "type": "number"
+        },
+        "pixels": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "pdf",
+        "png",
+        "record",
+        "width",
+        "height",
+        "text_width",
+        "pixels",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "PageEntry": {
+      "title": "PageEntry",
+      "type": "object",
+      "properties": {
+        "png": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer"
+        },
+        "pixels": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "pdf_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "png",
+        "number",
+        "pixels",
+        "pdf_name"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

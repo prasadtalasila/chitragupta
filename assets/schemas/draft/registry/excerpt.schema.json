@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/registry/excerpt",
+  "title": "RegistryExcerptPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft registry excerpt",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "book": {
+      "type": "string"
+    },
+    "terms": {
+      "type": "array",
+      "items": {}
+    },
+    "symbols": {
+      "type": "array",
+      "items": {}
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "book",
+    "terms",
+    "symbols",
+    "anchors",
+    "notes"
+  ],
+  "additionalProperties": false
+}

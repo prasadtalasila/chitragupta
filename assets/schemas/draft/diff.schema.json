@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/diff",
+  "title": "DiffPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft diff",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "header": {
+      "type": "string"
+    },
+    "old": {
+      "$ref": "#/$defs/Side"
+    },
+    "new": {
+      "$ref": "#/$defs/Side"
+    },
+    "words_changed": {
+      "type": "integer"
+    },
+    "has_changes": {
+      "type": "boolean"
+    },
+    "unlogged": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SectionRow"
+      }
+    },
+    "citekeys_added": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AddedKey"
+      }
+    },
+    "citekeys_dropped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DroppedKey"
+      }
+    },
+    "figures": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FigureRow"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "log_entries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unmatched_log_sections": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hand_edits": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "header",
+    "old",
+    "new",
+    "words_changed",
+    "has_changes",
+    "unlogged",
+    "sections",
+    "citekeys_added",
+    "citekeys_dropped",
+    "figures",
+    "log_entries",
+    "unmatched_log_sections",
+    "hand_edits",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AddedKey": {
+      "title": "AddedKey",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "section"
+      ],
+      "additionalProperties": false
+    },
+    "DroppedKey": {
+      "title": "DroppedKey",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "FigureRow": {
+      "title": "FigureRow",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "forms": {
+          "type": "string"
+        },
+        "side": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "forms",
+        "side"
+      ],
+      "additionalProperties": false
+    },
+    "SectionRow": {
+      "title": "SectionRow",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "words_changed": {
+          "type": "integer"
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "title",
+        "kind",
+        "words_changed",
+        "log"
+      ],
+      "additionalProperties": false
+    },
+    "Side": {
+      "title": "Side",
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "suffix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "label",
+        "date",
+        "suffix"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

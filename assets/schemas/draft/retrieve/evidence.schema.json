@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/retrieve/evidence",
+  "title": "RetrieveEvidencePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft retrieve evidence",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "query": {
+      "type": "string"
+    },
+    "citekey": {
+      "type": "string"
+    },
+    "passages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "chars": {
+      "type": "integer"
+    },
+    "logged": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "log_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "query",
+    "citekey",
+    "passages",
+    "chars",
+    "logged",
+    "log_error",
+    "notes"
+  ],
+  "additionalProperties": false
+}

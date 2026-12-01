@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/restore",
+  "title": "DossierRestorePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier restore",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "archive": {
+      "type": "string"
+    },
+    "content_dir": {
+      "type": "string"
+    },
+    "performed": {
+      "type": "boolean"
+    },
+    "new": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "overwrite": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "archive",
+    "content_dir",
+    "performed",
+    "new",
+    "overwrite",
+    "notes"
+  ],
+  "additionalProperties": false
+}

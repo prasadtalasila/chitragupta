@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/registry/index",
+  "title": "RegistryIndexPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft registry index",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "integer"
+    },
+    "findings": {
+      "type": "integer"
+    },
+    "report": {
+      "type": "string"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "entries",
+    "findings",
+    "report",
+    "warnings",
+    "notes"
+  ],
+  "additionalProperties": false
+}

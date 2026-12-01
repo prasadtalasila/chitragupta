@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:doctor",
+  "title": "DoctorPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "doctor",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DoctorCheck"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "checks",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "DoctorCheck": {
+      "title": "DoctorCheck",
+      "type": "object",
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/brief",
+  "title": "DossierBriefPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier brief",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "dossier": {
+      "type": "string"
+    },
+    "section": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence": {
+      "type": "string"
+    },
+    "check": {
+      "type": "boolean"
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BlockEntry"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "dossier",
+    "section",
+    "evidence",
+    "check",
+    "blocks",
+    "missing",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "BlockEntry": {
+      "title": "BlockEntry",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "block": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "block"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

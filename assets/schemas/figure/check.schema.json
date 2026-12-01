@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:figure/check",
+  "title": "FigureCheckPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "figure check",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "figure": {
+      "type": "string"
+    },
+    "width_pt": {
+      "type": "number"
+    },
+    "layout": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FindingEntry"
+      }
+    },
+    "advisory": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FindingEntry"
+      }
+    },
+    "allowed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AllowedEntry"
+      }
+    },
+    "stale": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SetAsideEntry"
+      }
+    },
+    "unchecked": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SetAsideEntry"
+      }
+    },
+    "malformed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MalformedEntry"
+      }
+    },
+    "not_measured": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NotMeasuredEntry"
+      }
+    },
+    "diagnostics": {
+      "$ref": "#/$defs/Diagnostics"
+    },
+    "page": {
+      "$ref": "#/$defs/CheckedPage"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "figure",
+    "width_pt",
+    "layout",
+    "findings",
+    "advisory",
+    "allowed",
+    "stale",
+    "unchecked",
+    "malformed",
+    "not_measured",
+    "diagnostics",
+    "page",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AllowedEntry": {
+      "title": "AllowedEntry",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "measurement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "target",
+        "reason",
+        "line",
+        "measurement"
+      ],
+      "additionalProperties": false
+    },
+    "CheckedPage": {
+      "title": "CheckedPage",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text_width_pt": {
+          "type": "number"
+        },
+        "text_height_pt": {
+          "type": "number"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text_width_pt",
+        "text_height_pt",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "Diagnostics": {
+      "title": "Diagnostics",
+      "type": "object",
+      "properties": {
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "empty_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "empty_fraction_note": {
+          "type": "string"
+        },
+        "names_unmeasured": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines_not_between_nodes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "edges",
+        "empty_fraction",
+        "empty_fraction_note",
+        "names_unmeasured",
+        "lines_not_between_nodes"
+      ],
+      "additionalProperties": false
+    },
+    "FindingEntry": {
+      "title": "FindingEntry",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "measurement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "class",
+        "scope",
+        "target",
+        "measurement"
+      ],
+      "additionalProperties": false
+    },
+    "MalformedEntry": {
+      "title": "MalformedEntry",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "text",
+        "problem"
+      ],
+      "additionalProperties": false
+    },
+    "NotMeasuredEntry": {
+      "title": "NotMeasuredEntry",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "SetAsideEntry": {
+      "title": "SetAsideEntry",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "target",
+        "reason",
+        "line",
+        "why"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

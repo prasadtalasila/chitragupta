@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/spec/sign",
+  "title": "SpecSignPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft spec sign",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "breakdown": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "digest": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "stamped": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "breakdown",
+    "digest",
+    "path",
+    "stamped",
+    "notes"
+  ],
+  "additionalProperties": false
+}

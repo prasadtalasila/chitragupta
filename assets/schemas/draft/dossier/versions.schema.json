@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/versions",
+  "title": "DossierVersionsPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier versions",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "dossier_versions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/VersionEntry"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "dossier_versions",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "VersionEntry": {
+      "title": "VersionEntry",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "taken_at": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "revision_label": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "draft_name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "label",
+        "taken_at",
+        "trigger",
+        "revision_label",
+        "fingerprint",
+        "draft_name",
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

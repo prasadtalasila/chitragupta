@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/spec/align",
+  "title": "SpecAlignPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft spec align",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "chapters": {
+      "type": "array",
+      "items": {}
+    },
+    "findings": {
+      "type": "integer"
+    },
+    "spec": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "chapters",
+    "findings",
+    "spec",
+    "title",
+    "notes"
+  ],
+  "additionalProperties": false
+}

@@ -112,3 +112,14 @@ def test_the_metadata_declares_the_licence_as_an_spdx_expression(built):
     assert "License-Expression: MIT" in lines
     assert [line for line in lines if line.startswith(("License:", "Classifier: License ::"))] == []
     assert {f"License-File: {f}" for f in LICENCE_FILES} - set(lines) == set()
+
+
+@pytest.mark.parametrize("kind", ["wheel", "sdist"])
+def test_every_schema_is_inside(built, kind):
+    schemas = sorted(
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in (REPO_ROOT / "assets" / "schemas").rglob("*.schema.json")
+    )
+    assert "assets/schemas/corpus/ledger.schema.json" in schemas
+    assert "assets/schemas/refusal.schema.json" in schemas
+    assert set(schemas) - set(built[kind]) == set()

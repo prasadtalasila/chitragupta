@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/uncited",
+  "title": "UncitedPayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review uncited",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "genre": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "genre_source": {
+      "type": "string"
+    },
+    "standing": {
+      "type": "string"
+    },
+    "sentences_total": {
+      "type": "integer"
+    },
+    "uncited": {
+      "type": "integer"
+    },
+    "bare": {
+      "type": "integer"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UncitedFinding"
+      }
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "genre",
+    "genre_source",
+    "standing",
+    "sentences_total",
+    "uncited",
+    "bare",
+    "findings",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "UncitedFinding": {
+      "title": "UncitedFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "block_cites": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "sentence",
+        "block_cites"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

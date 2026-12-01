@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/init",
+  "title": "DossierInitPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier init",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "dossier": {
+      "type": "string"
+    },
+    "created": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fingerprinted": {
+      "type": "boolean"
+    },
+    "ledger": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "dossier",
+    "created",
+    "fingerprinted",
+    "ledger",
+    "notes"
+  ],
+  "additionalProperties": false
+}
