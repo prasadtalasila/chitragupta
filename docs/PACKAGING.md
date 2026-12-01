@@ -8,10 +8,10 @@ installing without a git checkout, and anyone about to change a command
 name. [CLI.md](CLI.md) is the per-flag reference for what each command
 does.
 
-`uv build --sdist --wheel` produces
-`chitragupta_cli-<version>-py3-none-any.whl`, which installs the
-import package `chitragupta` and the `chitragupta` and `cg` commands.
-Only a major or minor version is released, on GitHub and PyPI together.
+`uv build` produces `chitragupta_cli-<version>-py3-none-any.whl`,
+which installs the import package `chitragupta` and the `chitragupta`
+and `cg` commands. Only a major or minor version is released, on GitHub
+and PyPI together.
 
 ## 🏷 Three names, one of them registered
 
@@ -158,7 +158,7 @@ chitragupta either builds the app or goes without it:
 
 | Channel | Carries the build | How |
 | --- | --- | --- |
-| Wheel and sdist, on PyPI | Yes: `assets/webapp/app/`, never `frontend/` | `release.yml` sets up Node, `scripts/release.py` builds the app, and `uv build --sdist --wheel` packs it, because poetry-core keeps a gitignored file under the `assets` include. `release.yml` then fails if either distribution lacks `assets/webapp/app/index.html` or holds a `frontend/` path, and `tests/test_wheel_contents.py` pins the backend's behaviour |
+| Wheel and sdist, on PyPI | Yes: `assets/webapp/app/`, never `frontend/` | `release.yml` sets up Node, `scripts/release.py` builds the app, and `uv build` packs it, because poetry-core keeps a gitignored file under the `assets` include. `release.yml` then fails if either distribution lacks `assets/webapp/app/index.html` or holds a `frontend/` path, and `tests/test_wheel_contents.py` pins the backend's behaviour |
 | Release zip | Yes, the same build | `scripts/release.py` adds the build to the git-tracked files and leaves `frontend/` out ([CLI.md](CLI.md#-scriptsreleasepy)) |
 | Toolchain image, `docker/Dockerfile` | No, by decision | The image holds the toolchain and no chitragupta source. You mount a checkout and build the app in it, as in the last row, so a build stage would have nothing to copy the app into |
 | Agent image, `docker/Dockerfile.claude` | Whatever the PyPI wheel carries | It installs `chitragupta-cli` from PyPI, without the `webapp` extra |
@@ -189,33 +189,6 @@ this installed package has no built webapp: <site-packages>/assets/webapp/app ha
 `chitragupta webapp` prints either one after its own name, on stderr.
 [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#local-webapp)
 has why the webapp serves only a build, never a development server.
-
-## 📄 What the sdist leaves out
-
-The sdist carries no `docs/`; the wheel does. `chitragupta init` copies
-`docs/` into the project it scaffolds, so the installed package needs
-it, and pip installs the wheel on every platform, since it is pure
-Python. The sdist is the source archive for packagers, and without the
-docs' screenshots, diagrams and demo videos it is about a tenth of the
-size.
-
-Both are built from the source tree, with `uv build --sdist --wheel`.
-Bare `uv build` builds the wheel *from the sdist*, so its wheel would
-have no `docs/` either. A wheel built from the sdist by any other route
-has the same gap, and `chitragupta init` from it refuses rather than
-writing a scaffold without the docs.
-
-`scripts/check_dist.py` holds both files to this, in `ci.yml`'s
-`dist` job on every PR and in `release.yml` before anything is
-published. It fails when:
-
-- the sdist carries `docs/`;
-- a relative link, `src`, `href` or `srcset` in the wheel's docs
-  (`docs/` and its top-level pages) names a file the wheel does not
-  hold, which mirrors the check `docs.yml` runs on the published site;
-- the wheel or the sdist is over its size budget, which is the release
-  files of #1303 plus 10%. Raise a budget only when the growth is
-  wanted, in the PR that causes it.
 
 ---
 

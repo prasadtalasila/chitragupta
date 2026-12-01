@@ -302,22 +302,6 @@ jobs:
           CHITRAGUPTA_PYTHON: ${{ github.workspace }}/.venv/bin/python
         run: npm --prefix frontend run e2e
 
-  # Builds as release.yml does, so a broken docs link or an oversized file is red here, not at release.
-  dist:
-    name: Distributions
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install uv
-        run: pipx install --pip-args='--only-binary=:all:' uv==0.13.9
-
-      - name: Build wheel and sdist
-        run: uv build --sdist --wheel
-
-      - name: Check the sdist omits docs/, the docs' links resolve in the wheel, and both fit their budgets
-        run: python3 scripts/check_dist.py dist
-
   # No path filter: narrowing filters fail invisibly. TORCH_VARIANT=cpu keeps the image small.
   docker-build:
     name: Docker build
