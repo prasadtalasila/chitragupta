@@ -31,9 +31,9 @@ def _run_agenda(draft, *extra):
     if extra:
         flag, baseline = extra
         assert flag == "--baseline"
-        payload = agenda.build_agenda_recheck(draft, baseline, record_json=True)
+        payload = agenda.build_agenda_recheck(draft, baseline)
     else:
-        payload = agenda.build_agenda(draft, record_json=True)
+        payload = agenda.build_agenda(draft)
     shown = {k: v for k, v in payload.items() if k not in ("written", "accepted_now")}
     return json.loads(json.dumps(shown))
 

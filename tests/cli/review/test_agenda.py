@@ -106,7 +106,13 @@ class TestRecheckPayloadAndText:
 
     def _text(self, groups, counts, failed=(), errors=None):
         payload = _recheck.recheck_payload(
-            Path("content/drafts/t/s.md"), "b.json", groups, counts, list(failed), errors
+            Path("content/drafts/t/s.md"),
+            "b.json",
+            groups,
+            counts,
+            list(failed),
+            errors,
+            command="cmd",
         )
         return agenda_cli.render_recheck_report(payload)
 
@@ -264,7 +270,7 @@ class TestBaselineCli:
         filed = json.loads(review.report_path(draft, "agenda", "json").read_text())
         assert "--baseline" not in filed["command"]
         assert filed["command"] == shlex.join(
-            ["python", "-m", "chitragupta.review", "agenda", str(draft)]
+            ["python", "-m", "chitragupta.review", "agenda", str(draft), "--json"]
         )
 
     def test_a_baseline_at_the_path_this_run_overwrites_is_still_compared_against(
@@ -276,6 +282,22 @@ class TestBaselineCli:
         payload = json.loads(capsys.readouterr().out)
         assert payload["resolved"] == [_item_dict("gone")]
         assert json.loads(own.read_text())["items"] == []
+
+    def test_a_report_filed_with_the_old_command_still_serves_as_a_baseline(
+        self, isolated_config, monkeypatch, capsys, aid_stubs
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        agenda_cli.main([str(draft)])
+        filed = review.report_path(draft, "agenda", "json")
+        old = json.loads(filed.read_text(encoding="utf-8"))
+        old["command"] = shlex.join(["python", "-m", "chitragupta.review", "agenda", str(draft)])
+        old["items"] = [*old["items"], _item_dict("gone")]
+        filed.write_text(json.dumps(old, indent=2), encoding="utf-8")
+        capsys.readouterr()
+        assert agenda_cli.main([str(draft), "--baseline", str(filed), "--json"]) == 0
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["resolved"] == [_item_dict("gone")]
+        assert payload["command"].endswith(f"--baseline {shlex.quote(str(filed))} --json")
 
     def test_objective_after_equals_the_agendas_own_objective_class_count(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs

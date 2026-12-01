@@ -40,7 +40,7 @@ def run(args: argparse.Namespace) -> int:
     stderr so `provenance --json > findings.json` stays valid JSON."""
     return _emit.run(
         args.draft,
-        lambda draft: build_provenance(draft, formats=_emit.formats(args), record_json=args.json),
+        lambda draft: build_provenance(draft, formats=_emit.formats(args)),
         render_report,
         as_json=args.json,
     )

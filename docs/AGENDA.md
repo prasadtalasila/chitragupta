@@ -56,7 +56,7 @@ with repeated item lines dropped. Its `Command:` uses the module form of
 > "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/survey.md`
-- Command: `python -m chitragupta.review agenda content/drafts/dt-overview/survey.md`
+- Command: `python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --json`
 - chitragupta 6.166.1
 
 ## How to read this

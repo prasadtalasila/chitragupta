@@ -118,7 +118,7 @@ CHECK = Invocation(
 )
 
 
-@results.command(CHECK.verb, CHECK.command)
+@results.command(CHECK)
 def build_figure_check(
     figure: Path, *, page: str | None = None, width: float | None = None, layout: str = ""
 ) -> FigureCheckPayload:

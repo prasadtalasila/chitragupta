@@ -143,7 +143,7 @@ class TestBlockShapedClaims:
         quoted = [
             line
             for line in _citation_provenance_render.render_markdown(
-                cp.build_report(path)
+                cp.build_report(path), "cmd"
             ).splitlines()
             if line.startswith("> ")
         ]
@@ -384,7 +384,7 @@ class TestReport:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("The hysteresis band matters [@a_2024].\n")
 
-        text = _citation_provenance_render.render_markdown(cp.build_report(path))
+        text = _citation_provenance_render.render_markdown(cp.build_report(path), "cmd")
 
         assert "review aid, not a gate" in text
         assert "does not adjudicate" in text
@@ -404,7 +404,7 @@ class TestReport:
             "Hysteresis prevents relay chatter [@paged_2024].\n"
         )
 
-        text = _citation_provenance_render.render_markdown(cp.build_report(path))
+        text = _citation_provenance_render.render_markdown(cp.build_report(path), "cmd")
 
         assert "> Hysteresis prevents relay chatter." in text
         assert "Best match is on **page 1**" in text
@@ -419,7 +419,7 @@ class TestReport:
         path.write_text("A claim about something [@ghost_2024].\n")
 
         report = cp.build_report(path)
-        text = _citation_provenance_render.render_markdown(report)
+        text = _citation_provenance_render.render_markdown(report, "cmd")
 
         assert "ghost_2024" in report.unreadable
         assert "Sources that could not be read" in text
@@ -430,7 +430,7 @@ class TestReport:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("Prose with no citations at all.\n")
         assert "No citations found" in _citation_provenance_render.render_markdown(
-            cp.build_report(path)
+            cp.build_report(path), "cmd"
         )
 
 
@@ -589,7 +589,7 @@ class TestEdgeShapes:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("Hysteresis prevents chatter [@a_2024].\n")
 
-        text = _citation_provenance_render.render_markdown(cp.build_report(path))
+        text = _citation_provenance_render.render_markdown(cp.build_report(path), "cmd")
         assert "No passage in the source matched" in text
 
     def test_md_only_request_skips_the_render_import(self, isolated_config):
@@ -714,8 +714,15 @@ class TestBuildProvenance:
         }
 
     def test_the_command_records_json(self, isolated_config):
-        payload = cp.build_provenance(self._draft(), formats=["md"], record_json=True)
+        payload = cp.build_provenance(self._draft(), formats=["md"])
         assert payload["command"].endswith(" --json")
+
+    def test_the_report_and_its_payload_record_the_same_command(self, isolated_config):
+        path = self._draft()
+        payload = cp.build_provenance(path, formats=["md"])
+        markdown = review.report_path(path, "provenance").read_text(encoding="utf-8")
+        assert f"- Command: `{payload['command']}`" in markdown.splitlines()
+        assert payload["command"].endswith(" --formats md --json")
 
     def test_the_report_is_shown_once_it_is_filed(self, isolated_config):
         path = self._draft()

@@ -70,7 +70,6 @@ def run(args: argparse.Namespace) -> int:
     options = {
         "accept": args.accept or (),
         "formats": _emit.formats(args),
-        "record_json": args.json,
     }
 
     def build(draft: Path) -> AgendaPayload | AgendaRecheckPayload:

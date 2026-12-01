@@ -58,7 +58,6 @@ def run(args: argparse.Namespace) -> int:
             args.queries,
             k=args.k,
             formats=_emit.formats(args),
-            record_json=args.json,
             write=args.write,
         ),
         render_report,

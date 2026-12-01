@@ -14,7 +14,6 @@ Usage:
     python -m chitragupta.review provenance <draft.md> --formats md,tex,pdf
 """
 
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +23,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
 
@@ -140,14 +140,11 @@ def build_report(draft_path: Path) -> Report:
     return report
 
 
-def _command(draft_path: Path, as_json: bool) -> str:
-    """The invocation recorded in the JSON envelope; `--formats` is left
-    out, as it changes nothing in the payload.
-    """
-    parts = ["python", "-m", "chitragupta.review", "provenance", str(draft_path)]
-    if as_json:
-        parts += ["--json"]
-    return shlex.join(parts)
+INVOCATION = Invocation(
+    "review provenance",
+    Positional("draft", kind="path"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
+)
 
 
 # Shared with `build_provenance` (#515/m-90), which passes its already-built `report`
@@ -158,24 +155,23 @@ def write_report(
     draft_path: Path, formats: list[str], report: "dict | None" = None
 ) -> dict[str, Path]:
     """Writes the report and returns {format: path} for what succeeded."""
+    command = INVOCATION.command({"draft": draft_path, "formats": formats})
     return review.write(
         draft_path,
         "provenance",
         _citation_provenance_render.render_markdown(
-            build_report(draft_path) if report is None else report
+            build_report(draft_path) if report is None else report, command
         ),
         formats,
     )
 
 
-# The `.md` and `.json` are filed whatever the output mode; `record_json`
-# is recorded in `command` until #1275 makes it canonical.
-@results.command("review provenance", lambda a: _command(Path(a["draft"]), a["record_json"]))
+# The `.md` and `.json` are filed whatever the output mode.
+@results.command(INVOCATION)
 def build_provenance(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     envelope: Envelope,
     notes: list[str],
 ) -> ProvenancePayload:

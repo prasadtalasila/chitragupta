@@ -166,7 +166,7 @@ def _redlined(
     return str(pdf)
 
 
-@results.command(INVOCATION.verb, INVOCATION.command)
+@results.command(INVOCATION)
 def build_diff(
     draft: str,
     against: str | None = None,

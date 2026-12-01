@@ -28,7 +28,7 @@ class TestRecheckOutput:
         draft = a_digest(DIGEST)
         stays = match.Finding("unquoted-text", 8, "Stays sentence.", (KEY,))
         comparison = recheck.compare(a_payload(draft, stays), a_payload(draft, stays))
-        data = recheck.recheck_payload(draft, "b.json", comparison)
+        data = recheck.recheck_payload(draft, "b.json", comparison, command="cmd")
         text = digest_cli.render_recheck_report(data)
         assert data["aid"] == "digest" and data["baseline"] == "b.json"
         assert data["fell"] is False and "fell: no" in text
@@ -57,7 +57,7 @@ class TestRun:
         assert str(md) in out and str(js) in out
         data = json.loads(js.read_text(encoding="utf-8"))
         expected = ["python", "-m", "chitragupta.review", "digest", str(draft), "--formats", "md"]
-        assert data["command"] == shlex.join(expected)
+        assert data["command"] == shlex.join([*expected, "--json"])
         assert data["counts"]["unquoted-text"] == 2
         assert data["counts"]["unsupported-text"] == 2
         assert data["words_copied"] == 17 and data["words_flagged"] == 12
@@ -148,13 +148,27 @@ class TestRun:
         review_main.main(["digest", str(draft), "--baseline", str(js), "--formats", "md"])
         assert "--baseline" not in json.loads(js.read_text(encoding="utf-8"))["command"]
 
+    def test_a_report_filed_with_the_old_command_still_serves_as_a_baseline(self, capsys):
+        a_source(KEY, (4, SOURCE))
+        draft = a_digest(DIGEST)
+        review_main.main(["digest", str(draft), "--formats", "md"])
+        js = config.REVIEW_DIR / "dt" / "notes.digest.json"
+        old = json.loads(js.read_text(encoding="utf-8"))
+        old["command"] = shlex.join(["python", "-m", "chitragupta.review", "digest", str(draft)])
+        js.write_text(json.dumps(old, indent=2), encoding="utf-8")
+        capsys.readouterr()
+        argv = ["digest", str(draft), "--formats", "md", "--baseline", str(js), "--json"]
+        assert review_main.main(argv) == 0
+        data = json.loads(capsys.readouterr().out)
+        assert data["persisting"] == old["items"] and data["resolved"] == data["new"] == []
+
     def test_main_with_default_formats_files_the_bare_command(self, capsys):
         a_source(KEY, (4, SOURCE))
         draft = a_digest(DIGEST)
         assert digest_cli.main([str(draft)]) == 0
         js = config.REVIEW_DIR / "dt" / "notes.digest.json"
         assert json.loads(js.read_text(encoding="utf-8"))["command"] == shlex.join(
-            ["python", "-m", "chitragupta.review", "digest", str(draft)]
+            ["python", "-m", "chitragupta.review", "digest", str(draft), "--json"]
         )
         assert "notes.digest.md" in capsys.readouterr().out
 

@@ -79,14 +79,6 @@ def _unattended(items: list[dict]) -> int:
     return sum(1 for item in items if item["unattended"])
 
 
-def recheck_command(draft: str | Path, baseline: str | Path) -> str:
-    """The invocation recorded in the comparison payload's envelope, always
-    with `--json` (only JSON has an envelope). Not what the filed
-    `<stem>.agenda.json` records, which must regenerate an agenda.
-    """
-    return review.recheck_command("agenda", draft, baseline)
-
-
 def recheck_payload(
     draft: str | Path,
     baseline_path: str | Path,
@@ -94,13 +86,14 @@ def recheck_payload(
     counts: tuple[int, int],
     refresh_failed: list[str],
     refresh_errors: "dict[str, str] | None" = None,
+    *,
+    command: str,
 ) -> dict:
     """The comparison as data: `verbatim recheck`'s shape plus `accepted`,
     `not_refreshed` and `refresh_errors`, and the baseline's path, since a
     verdict needs its basis recorded."""
     resolved, persisting, appeared, accepted = groups
     before, after = counts
-    command = recheck_command(draft, baseline_path)
     payload = review.envelope(Path(draft), "agenda", command)
     payload.update(
         {
@@ -126,7 +119,9 @@ def recheck_payload(
     return payload
 
 
-def recheck(draft: str | Path, baseline_path: str | Path, report: dict, baseline: dict) -> dict:
+def recheck(
+    draft: str | Path, baseline_path: str | Path, report: dict, baseline: dict, command: str
+) -> dict:
     """`report` (this run's filed agenda) against `baseline`, as
     `recheck_payload`'s comparison."""
     # Suppressed ids come off the report just filed: without them an
@@ -139,4 +134,4 @@ def recheck(draft: str | Path, baseline_path: str | Path, report: dict, baseline
         report["items"], baseline["items"], suppressed_ids, unverified
     )
     groups, counts = (resolved, persisting, appeared, accepted), (before, after)
-    return recheck_payload(draft, baseline_path, groups, counts, failed, errors)
+    return recheck_payload(draft, baseline_path, groups, counts, failed, errors, command=command)

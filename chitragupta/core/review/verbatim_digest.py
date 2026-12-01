@@ -20,7 +20,6 @@ report is filed unconditionally because its `.json` is the next pass's
 `--baseline`. Reads the ledger read-only (#843).
 """
 
-import shlex
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -28,6 +27,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import (
     _digest_match,
@@ -38,7 +38,6 @@ from chitragupta.core.review import (
 )
 
 AID = "digest"
-DEFAULT_FORMATS = "md,tex,pdf"
 
 
 class DigestReport(review.AidEnvelope):
@@ -99,15 +98,6 @@ def build_report(draft: Path) -> tuple[_digest_match.Checked, list[dict]]:
     return checked, _digest_render.items(checked, text)
 
 
-def _command(draft: Path, record_formats: str) -> str:
-    """The bare invocation, even under `--baseline`: the filed `.json` is
-    the next run's baseline, so it must name a regenerating command."""
-    parts = ["python", "-m", "chitragupta.review", "digest", str(draft)]
-    if record_formats != DEFAULT_FORMATS:
-        parts += ["--formats", record_formats]
-    return shlex.join(parts)
-
-
 def _file(
     draft: Path, formats: Sequence[str], env: Envelope, notes: list[str]
 ) -> tuple[dict, dict[str, str]]:
@@ -118,14 +108,22 @@ def _file(
     return payload, review.file_report(draft, AID, payload, body, formats, notes)
 
 
+# `--baseline` names the comparison, never the filed report, which must
+# regenerate it as the next pass's baseline (C1.6).
+INVOCATION = Invocation(
+    "review digest",
+    Positional("draft", kind="path"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    Option("baseline", "--baseline", kind="path"),
+)
+
+
 # Filed whatever the output mode: its `.json` is the next pass's baseline.
-# `record_formats` is `--formats` as typed, recorded in `command`.
-@results.command("review digest", lambda a: _command(Path(a["draft"]), a["record_formats"]))
+@results.command(INVOCATION)
 def build_digest(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
-    record_formats: str = DEFAULT_FORMATS,
     envelope: Envelope,
     notes: list[str],
 ) -> DigestPayload:
@@ -138,16 +136,12 @@ def build_digest(
 # The draft is checked first (exit 1), then the baseline (exit 2) before
 # anything is computed, the order `agenda` keeps. The filed report records
 # the bare command, which regenerates it.
-@results.command(
-    "review digest",
-    lambda a: _digest_recheck.recheck_command(Path(a["draft"]), a["baseline"]),
-)
+@results.command(INVOCATION)
 def build_digest_recheck(
     draft: Path,
     baseline: str | Path,
     *,
     formats: Sequence[str] = review.FORMATS,
-    record_formats: str = DEFAULT_FORMATS,
     envelope: Envelope,
     notes: list[str],
 ) -> DigestRecheckPayload:
@@ -156,11 +150,13 @@ def build_digest_recheck(
         loaded = _digest_recheck.load_baseline(baseline)
     except ValueError as exc:
         raise UsageRefused(str(exc)) from exc
-    filed: Envelope = {**envelope, "command": _command(draft_path, record_formats)}
+    regenerating = INVOCATION.command({"draft": draft, "formats": formats})
+    filed: Envelope = {**envelope, "command": regenerating}
     payload, written = _file(draft_path, formats, filed, notes)
     comparison = _digest_recheck.compare(payload, loaded)
-    recheck = review.placed(
-        envelope, _digest_recheck.recheck_payload(draft_path, baseline, comparison)
+    compared = _digest_recheck.recheck_payload(
+        draft_path, baseline, comparison, command=envelope["command"]
     )
+    recheck = review.placed(envelope, compared)
     review.show(recheck)
     return DigestRecheckPayload(**recheck, written=written)

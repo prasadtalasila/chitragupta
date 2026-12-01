@@ -20,7 +20,6 @@ Usage:
     python -m chitragupta.review quotation <draft.md> --json --write
 """
 
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +30,7 @@ from chitragupta.core import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.review import _quotation_render
 from chitragupta.core.review._quotation_match import Checked, check_one
@@ -133,25 +133,19 @@ def findings(report: Report) -> list[QuotationFinding]:
     return sorted(found, key=lambda f: (f["near_miss_score"], f["citekey"]))
 
 
-def _command(draft: Path, as_json: bool, write: bool) -> str:
-    """The invocation recorded in the Markdown header and JSON envelope."""
-    parts = ["python", "-m", "chitragupta.review", "quotation", str(draft)]
-    if as_json:
-        parts += ["--json"]
-    if write:
-        parts += ["--write"]
-    return shlex.join(parts)
-
-
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command(
-    "review quotation", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"])
+INVOCATION = Invocation(
+    "review quotation",
+    Positional("draft", kind="path"),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
 )
+
+
+@results.command(INVOCATION)
 def build_quotation(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],

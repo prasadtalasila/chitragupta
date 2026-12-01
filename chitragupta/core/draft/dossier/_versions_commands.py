@@ -51,7 +51,7 @@ NOT_YET_PRINTED = ("draft_name",)
 VERSIONS = Invocation("draft dossier versions", Positional("draft", kind="path"))
 
 
-@results.command(VERSIONS.verb, VERSIONS.command)
+@results.command(VERSIONS)
 def build_dossier_versions(draft: str, *, as_json: bool = False) -> DossierVersionsPayload:
     """`as_json`: a version directory resolving outside `content/` raises,
     as `--json` always did; text never read that path."""

@@ -244,9 +244,26 @@ what produced it:
 | Key | Type | What it holds |
 | --- | --- | --- |
 | `verb` | string | the command's path in the help tree, such as `review agenda` or `review verbatim scan`; it names the document's shape |
-| `command` | string | the invocation that produced it, as `python -m chitragupta.<layer> ...`. Outside the review aids: the positionals as given, then the options in the order `--help` lists them, a default left out, and `--json` last |
+| `command` | string | the invocation that reproduces it, built from the arguments the command ran with (see below) |
 | `version` | string | the chitragupta version that ran: this checkout's `pyproject.toml` when run from a checkout, the installed distribution's otherwise, `unknown` when neither can be read |
 | `notes` | list of strings | every line text mode writes to stderr as a note while the command runs (a skipped render, a private-use character set aside), verbatim, leading spaces included, in order; `[]` when there are none. Log records are not notes |
+
+`command` is canonical: the same arguments give the same string,
+however they were typed. It is `python -m chitragupta.<layer> <verb>`,
+then the positionals as given (a relative path stays relative), then
+the options in the order `--help` lists them, not the order typed, then
+`--json`, always, since that is the run that prints the document. An
+option at its default is left out, because `version` says which default
+applied, and so are a flag that is off and an option given no value.
+One option is always written, with the value the run used:
+`review verbatim scan`'s `--min-run`, whose default is the floor the
+overlap index is built with. Two writes are never in it: `review
+agenda`'s `--accept`, recorded in the acceptance file instead, and the
+`--baseline` of an agenda or digest comparison in the report that run
+files, which names the run that regenerates it. Values are quoted for a
+POSIX shell. A review aid's Markdown report shows the same string on its
+`- Command:` line. Before 7.4.5 each aid built its own, and most
+recorded `--json` only when the run printed JSON.
 
 A review aid's document, printed and filed, opens with `notice`,
 `aid`, `verb`, `draft`, `command` and `version`, then the aid's own

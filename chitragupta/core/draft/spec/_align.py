@@ -177,7 +177,7 @@ class SpecAlignPayload(Envelope, results.Noted):
 ALIGN = Invocation("draft spec align", Positional("book", kind="path"))
 
 
-@results.command(ALIGN.verb, ALIGN.command)
+@results.command(ALIGN)
 def build_spec_align(book: str) -> SpecAlignPayload:
     _, parsed = read_parsed(book)
     report = align(book, parsed)

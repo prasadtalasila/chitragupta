@@ -100,7 +100,9 @@ class TestBuildCoverage:
         draft = self._draft(isolated_config, ledger_con)
         payload = citation_coverage.build_coverage(draft, ["digital twin"])
         result = citation_coverage.compute_coverage(draft, ["digital twin"])
-        command = citation_coverage._command(draft, ["digital twin"], 5, False, False)
+        command = citation_coverage.INVOCATION.command(
+            {"draft": draft, "queries": ["digital twin"]}
+        )
         report = citation_coverage.coverage_payload(draft, ["digital twin"], 5, result, command)
         placed = review.placed(envelope.envelope("review coverage", command), report)
         assert payload == {**placed, "written": {}, "notes": []}
@@ -136,7 +138,7 @@ class TestBuildCoverage:
     def test_the_command_records_json_and_write(self, isolated_config, ledger_con, emitted):
         draft = self._draft(isolated_config, ledger_con)
         payload = citation_coverage.build_coverage(
-            draft, ["digital twin"], k=3, formats=["md"], record_json=True, write=True
+            draft, ["digital twin"], k=3, formats=["md"], write=True
         )
-        assert payload["command"].endswith("--k 3 --json --write")
+        assert payload["command"].endswith("--k 3 --write --formats md --json")
         assert [event["kind"] for event in emitted] == [review.REPORT_READY]

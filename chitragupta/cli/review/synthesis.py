@@ -51,7 +51,6 @@ def run(args: argparse.Namespace) -> int:
             draft,
             unit=args.unit,
             formats=_emit.formats(args),
-            record_json=args.json,
             write=args.write,
         ),
         render_report,

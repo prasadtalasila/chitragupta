@@ -3,6 +3,7 @@ import inspect
 import json
 import os
 import re
+import shlex
 from pathlib import Path
 
 import pytest
@@ -1987,11 +1988,9 @@ class TestBuilders:
         assert emitted[0] == {"kind": "notice", "channel": "report", "text": message}
         assert emitted[-1]["kind"] == review.REPORT_READY
 
-    def test_the_command_records_json_only_when_asked(self, isolated_config, monkeypatch):
+    def test_the_command_always_records_json(self, isolated_config, monkeypatch):
         draft = self._draft(isolated_config, monkeypatch)
-        assert agenda.build_agenda(draft, formats=["md"], record_json=True)["command"].endswith(
-            " --json"
-        )
+        assert agenda.build_agenda(draft, formats=["md"])["command"].endswith(" --json")
 
     def test_a_missing_draft_is_refused_first(self, isolated_config, tmp_path):
         with pytest.raises(NotFound):
@@ -2177,19 +2176,20 @@ class TestRecheckPayloadAndText:
         )
 
     def test_command_reproduces_the_invocation(self):
-        assert _recheck.recheck_command("content/drafts/t/s.md", "b.json") == (
-            "python -m chitragupta.review agenda content/drafts/t/s.md --baseline b.json --json"
+        draft = Path("content/drafts/t/s.md")
+        arguments = {"draft": draft, "formats": ["md", "tex", "pdf"], "baseline": "b.json"}
+        assert agenda.INVOCATION.command(arguments) == shlex.join(
+            ["python", "-m", "chitragupta.review", "agenda", str(draft)]
+            + ["--baseline", "b.json", "--json"]
         )
 
     def test_payload_carries_the_envelope_the_groups_and_the_delta(self):
         payload = _recheck.recheck_payload(
-            Path("content/drafts/t/s.md"), "b.json", self._groups(), (3, 1), []
+            Path("content/drafts/t/s.md"), "b.json", self._groups(), (3, 1), [], command="cmd"
         )
         assert payload["aid"] == "agenda"
         assert payload["notice"]
-        assert payload["command"] == _recheck.recheck_command(
-            Path("content/drafts/t/s.md"), "b.json"
-        )
+        assert payload["command"] == "cmd"
         assert payload["not_refreshed"] == []
         assert payload["baseline"] == "b.json"
         assert payload["objective_before"] == 3
@@ -2202,7 +2202,7 @@ class TestRecheckPayloadAndText:
 
     def test_a_rising_count_gives_a_positive_delta(self):
         payload = _recheck.recheck_payload(
-            Path("content/drafts/t/s.md"), "b.json", self._groups(), (1, 4), []
+            Path("content/drafts/t/s.md"), "b.json", self._groups(), (1, 4), [], command="cmd"
         )
         assert payload["objective_delta"] == 3
 
@@ -2214,7 +2214,7 @@ class TestRecheckPayloadAndText:
             [],
         )
         payload = _recheck.recheck_payload(
-            Path("content/drafts/t/s.md"), "b.json", groups, (1, 1), []
+            Path("content/drafts/t/s.md"), "b.json", groups, (1, 1), [], command="cmd"
         )
         assert payload["objective_delta"] == 0
         assert payload["objective_new"] == 1
@@ -2222,13 +2222,18 @@ class TestRecheckPayloadAndText:
     def test_no_unattended_arrival_gives_zero_new(self):
         groups = ([_item_dict("r")], [], [_item_dict("s", unattended=False)], [])
         payload = _recheck.recheck_payload(
-            Path("content/drafts/t/s.md"), "b.json", groups, (1, 0), []
+            Path("content/drafts/t/s.md"), "b.json", groups, (1, 0), [], command="cmd"
         )
         assert payload["objective_new"] == 0
 
     def test_payload_lists_the_aids_that_were_not_refreshed(self):
         payload = _recheck.recheck_payload(
-            Path("content/drafts/t/s.md"), "b.json", self._groups(), (3, 1), ["verbatim"]
+            Path("content/drafts/t/s.md"),
+            "b.json",
+            self._groups(),
+            (3, 1),
+            ["verbatim"],
+            command="cmd",
         )
         assert payload["not_refreshed"] == ["verbatim"]
 
@@ -2240,13 +2245,14 @@ class TestRecheckPayloadAndText:
             (3, 1),
             ["verbatim", "support"],
             {"verbatim": "OSError: gone"},
+            command="cmd",
         )
         assert payload["not_refreshed"] == ["verbatim", "support"]
         assert payload["refresh_errors"] == {"verbatim": "OSError: gone"}
 
     def test_payload_has_an_empty_error_map_when_nothing_raised(self):
         payload = _recheck.recheck_payload(
-            Path("content/drafts/t/s.md"), "b.json", self._groups(), (3, 1), []
+            Path("content/drafts/t/s.md"), "b.json", self._groups(), (3, 1), [], command="cmd"
         )
         assert payload["refresh_errors"] == {}
 

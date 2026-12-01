@@ -97,7 +97,7 @@ class FiguresPayload(Envelope, results.Noted):
 INVOCATION = Invocation("draft figures", Positional("citekey"))
 
 
-@results.command(INVOCATION.verb, INVOCATION.command)
+@results.command(INVOCATION)
 def build_figures(citekey: str) -> FiguresPayload:
     """No index and no figures are answers, never refusals; a citekey the
     ledger lacks raises `NotFound`, an untrustworthy index `FigureIndexError`."""

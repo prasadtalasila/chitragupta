@@ -3,17 +3,20 @@ import inspect
 import pytest
 
 from chitragupta.core import envelope, events, results
+from chitragupta.core.invocation import Invocation, Option, Positional
+
+LEDGER = Invocation("corpus ledger", Positional("citekey"), Option("view", "--view"))
+AGENDA = Invocation("review agenda", Positional("draft"))
+RECHECK = Invocation("review verbatim recheck", Positional("draft"))
+LOOK = Invocation("figure look")
 
 
 @pytest.fixture
 def registry(monkeypatch):
     fresh = {}
     monkeypatch.setattr(results, "REGISTRY", fresh)
+    monkeypatch.setattr(results, "INVOCATIONS", {})
     return fresh
-
-
-def _recorded(arguments):
-    return f"python -m chitragupta.corpus ledger {arguments['citekey']}"
 
 
 def _note(text):
@@ -26,33 +29,30 @@ def _report(text):
 
 class TestAWrappedBuilder:
     def test_its_payload_gains_the_envelope_first_and_notes_last(self, registry):
-        @results.command("corpus ledger", _recorded)
+        @results.command(LEDGER)
         def build_ledger(citekey, *, view="row"):
             return {"view": view, "citekey": citekey}
 
         document = build_ledger("smith_2024")
         assert list(document) == ["verb", "command", "version", "view", "citekey", "notes"]
         assert document["verb"] == "corpus ledger"
-        assert document["command"] == "python -m chitragupta.corpus ledger smith_2024"
+        assert document["command"] == (
+            "python -m chitragupta.corpus ledger smith_2024 --view row --json"
+        )
         assert document["version"] == envelope.version()
         assert document["notes"] == []
 
     def test_command_is_built_from_the_bound_arguments_defaults_included(self, registry):
-        seen = []
-
-        def recorded(arguments):
-            seen.append(dict(arguments))
-            return "cmd"
-
-        @results.command("corpus ledger", recorded)
+        @results.command(LEDGER)
         def build_ledger(citekey, *, view="row"):
             return {"citekey": citekey}
 
-        build_ledger(citekey="smith_2024")
-        assert seen == [{"citekey": "smith_2024", "view": "row"}]
+        assert build_ledger(citekey="smith_2024")["command"].endswith(
+            " ledger smith_2024 --view row --json"
+        )
 
     def test_a_payload_carrying_an_envelope_key_is_refused(self, registry):
-        @results.command("corpus ledger", _recorded)
+        @results.command(LEDGER)
         def build_ledger(citekey):
             return {"version": "mine"}
 
@@ -60,7 +60,7 @@ class TestAWrappedBuilder:
             build_ledger("smith_2024")
 
     def test_a_payload_carrying_notes_is_refused(self, registry):
-        @results.command("figure look", lambda _arguments: "cmd")
+        @results.command(LOOK)
         def build_figure_look():
             return {"notes": ["the payload's own"]}
 
@@ -68,21 +68,30 @@ class TestAWrappedBuilder:
             build_figure_look()
 
     def test_it_is_registered_under_its_verb(self, registry):
-        @results.command("corpus ledger", _recorded)
+        @results.command(LEDGER)
         def build_ledger(citekey):
             return {}
 
-        @results.command("corpus ledger", _recorded)
+        @results.command(LEDGER)
         def build_ledger_rows(citekey):
             return {}
 
         assert registry == {"corpus ledger": [build_ledger, build_ledger_rows]}
+        assert results.INVOCATIONS == {"corpus ledger": LEDGER}
         assert build_ledger.__wrapped__.__name__ == "build_ledger"
+
+    def test_a_verb_given_a_second_invocation_is_refused(self, registry):
+        @results.command(LEDGER)
+        def build_ledger(citekey):
+            return {}
+
+        with pytest.raises(ValueError, match="corpus ledger"):
+            results.command(Invocation("corpus ledger", Positional("citekey")))
 
 
 class TestNotes:
     def test_each_note_is_collected_in_order_and_still_reaches_the_callers_sink(self, registry):
-        @results.command("corpus ledger", _recorded)
+        @results.command(LEDGER)
         def build_ledger(citekey):
             _note("[note] one")
             _report("a report line")
@@ -102,7 +111,7 @@ class TestNotes:
         ]
 
     def test_with_no_sink_the_notes_are_still_collected(self, registry):
-        @results.command("corpus ledger", _recorded)
+        @results.command(LEDGER)
         def build_ledger(citekey):
             _note("only here")
             return {}
@@ -110,7 +119,7 @@ class TestNotes:
         assert build_ledger("smith_2024")["notes"] == ["only here"]
 
     def test_the_callers_sink_is_restored_afterwards(self, registry):
-        @results.command("corpus ledger", _recorded)
+        @results.command(LEDGER)
         def build_ledger(citekey):
             return {}
 
@@ -124,7 +133,7 @@ class TestABuilderThatPlacesTheEnvelope:
     def test_it_is_handed_the_envelope_and_the_live_notes_and_keeps_its_order(self, registry):
         handed = {}
 
-        @results.command("review agenda", lambda arguments: f"agenda {arguments['draft']}")
+        @results.command(AGENDA)
         def build_agenda(draft, *, envelope, notes):
             _note("before filing")
             handed["filed"] = {**envelope, "draft": draft, "notes": list(notes)}
@@ -133,19 +142,19 @@ class TestABuilderThatPlacesTheEnvelope:
 
         document = build_agenda("d.md")
         assert list(document) == ["aid", "verb", "command", "version", "draft", "notes"]
-        assert document["command"] == "agenda d.md"
+        assert document["command"] == "python -m chitragupta.review agenda d.md --json"
         assert document["notes"] == ["before filing", "after filing"]
         assert handed["filed"]["notes"] == ["before filing"]
 
     def test_one_that_takes_only_the_envelope_gets_no_notes_argument(self, registry):
-        @results.command("review verbatim recheck", lambda _arguments: "cmd")
+        @results.command(RECHECK)
         def build_verbatim_recheck(draft, *, envelope):
             return {**envelope, "draft": draft}
 
         assert build_verbatim_recheck("d.md")["notes"] == []
 
     def test_the_supplied_parameters_are_not_part_of_its_signature(self, registry):
-        @results.command("review agenda", lambda _arguments: "cmd")
+        @results.command(AGENDA)
         def build_agenda(draft, *, accept=(), envelope, notes):
             return {**envelope}
 

@@ -2,7 +2,7 @@
 `command` is built from (#1275 C1). Standard library only."""
 
 import shlex
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -23,8 +23,12 @@ class Option:
     flag: str
     kind: Kind = "str"
     default: object = None
-    # Read from config.toml at run time, so always written with the value used.
-    config_default: bool = False
+    # The default a run resolves when the option is unset, which another
+    # project or version may resolve differently: always written, with the
+    # value used.
+    config_default: Callable[[], object] | None = None
+    # False for a one-time write the document does not reproduce (C1.6).
+    recorded: bool = True
 
 
 @dataclass(frozen=True)
@@ -47,10 +51,18 @@ def _positional(argument: Positional, value: object) -> list[str]:
     return [_word(argument.kind, item) for item in values]
 
 
+def _is_default(argument: Option, value: object) -> bool:
+    if argument.kind == "csv":
+        return tuple(value) == argument.default  # type: ignore[call-overload]
+    return value == argument.default
+
+
 def _option(argument: Option, value: object) -> list[str]:
-    if value is None or value is False or value in ([], ()):
+    if value is None and argument.config_default is not None:
+        value = argument.config_default()
+    if not argument.recorded or value is None or value is False or value in ([], ()):
         return []
-    if not argument.config_default and value == argument.default:
+    if argument.config_default is None and _is_default(argument, value):
         return []
     if argument.kind == "append":
         return [word for item in value for word in (argument.flag, str(item))]
@@ -76,9 +88,10 @@ class Invocation:
 
     def command(self, arguments: Mapping[str, object]) -> str:
         """C1's rule: the layer's module, the verb, the positionals and the
-        options in declaration order, a literal default left out, `--json` last."""
+        options in declaration order, a literal default left out, `--json` last.
+        An argument a builder does not take is unset."""
         group, *rest = self.verb.split()
         words = ["python", "-m", f"chitragupta.{group}", *rest]
         for argument in self.arguments:
-            words += _words(argument, arguments[argument.name])
+            words += _words(argument, arguments.get(argument.name))
         return shlex.join([*words, "--json"])

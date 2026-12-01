@@ -20,7 +20,6 @@ Usage:
     python -m chitragupta.review support <draft.md> --json --write
 """
 
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -33,6 +32,7 @@ from chitragupta.core.refusals import ToolMissing
 from chitragupta.core.review import entailment
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
 from chitragupta.core.review import citation_provenance
@@ -157,16 +157,6 @@ def build_report(draft_path: Path, entailer, top_k: int | None = None) -> Report
     return report
 
 
-def _command(draft: Path, as_json: bool, write: bool) -> str:
-    """The invocation recorded in the Markdown header and JSON envelope."""
-    parts = ["python", "-m", "chitragupta.review", "support", str(draft)]
-    if as_json:
-        parts += ["--json"]
-    if write:
-        parts += ["--write"]
-    return shlex.join(parts)
-
-
 def _scored(draft_path: Path) -> Report:
     """The scored report; `ToolMissing`, with exit code 0, when the
     entailer is not installed or its model will not load: an unbuilt
@@ -183,15 +173,19 @@ def _scored(draft_path: Path) -> Report:
         raise ToolMissing(str(unavailable), exit_code=0) from unavailable
 
 
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command(
-    "review support", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"])
+INVOCATION = Invocation(
+    "review support",
+    Positional("draft", kind="path"),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
 )
+
+
+@results.command(INVOCATION)
 def build_support(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],

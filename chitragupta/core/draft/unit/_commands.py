@@ -71,7 +71,7 @@ CONTRACT = Invocation(
 STATUS = Invocation("draft unit status", Positional("book", kind="path"))
 
 
-@results.command(CONTRACT.verb, CONTRACT.command)
+@results.command(CONTRACT)
 def build_unit_contract(book: str, unit: str, *, sources: list[str]) -> UnitContractPayload:
     built = contract(book, unit, sources)
     return UnitContractPayload(**built, input_digest=input_digest(built))
@@ -196,7 +196,7 @@ def _orphaned(book, found: list[dict]) -> list[str]:
     return sorted(path.stem for path in units.glob("*.json") if path.stem not in held)
 
 
-@results.command(STATUS.verb, STATUS.command)
+@results.command(STATUS)
 def build_unit_status(book: str) -> UnitStatusPayload:
     found = acceptance_units(book)
     orphaned = _orphaned(book, found)

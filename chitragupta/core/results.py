@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, TypedDict
 
 from chitragupta.core import envelope, events
+from chitragupta.core.invocation import Invocation
 
 NOTES = "notes"
 
@@ -19,9 +20,11 @@ class Noted(TypedDict):
     notes: list[str]
 
 
-Recorded = Callable[[Mapping[str, Any]], str]
-
 REGISTRY: dict[str, list[Callable[..., Any]]] = {}
+
+# One per verb, shared by its builders, so the parser check (#1275 F4) has
+# one declaration to compare each leaf with.
+INVOCATIONS: dict[str, Invocation] = {}
 
 
 def noted(payload: Mapping[str, object], notes: list[str]) -> dict:
@@ -40,13 +43,14 @@ def _collect(notes: list[str], outer: events.OnEvent) -> events.OnEvent:
     return forward
 
 
-def command(verb: str, recorded: Recorded) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Registers a builder under `verb` and returns it wrapped: its payload
-    gains the envelope (placed by the builder when it takes `envelope`) and
-    ends with `notes`, each note the caller's sink also receives.
-
-    `recorded` builds `command` from the bound arguments.
-    """
+def command(invocation: Invocation) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Registers a builder under `invocation`'s verb and returns it wrapped:
+    its payload gains the envelope (placed by the builder when it takes
+    `envelope`), `command` built by `invocation` from the bound arguments,
+    and ends with `notes`, each note the caller's sink also receives."""
+    verb = invocation.verb
+    if INVOCATIONS.setdefault(verb, invocation) is not invocation:
+        raise ValueError(f"{verb!r} already has another invocation.")
 
     def decorate(build: Callable[..., Any]) -> Callable[..., Any]:
         signature = inspect.signature(build)
@@ -59,7 +63,7 @@ def command(verb: str, recorded: Recorded) -> Callable[[Callable[..., Any]], Cal
         def built(*args: Any, **kwargs: Any) -> dict:
             bound = public.bind(*args, **kwargs)
             bound.apply_defaults()
-            env = envelope.envelope(verb, recorded(bound.arguments))
+            env = envelope.envelope(verb, invocation.command(bound.arguments))
             notes: list[str] = []
             values = {"envelope": env, "notes": notes}
             with events.sink(_collect(notes, events.current())):

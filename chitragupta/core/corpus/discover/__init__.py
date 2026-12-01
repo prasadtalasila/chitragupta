@@ -77,7 +77,7 @@ INVOCATION = Invocation(
 )
 
 
-@results.command(INVOCATION.verb, INVOCATION.command)
+@results.command(INVOCATION)
 def build_discover(
     phrase: Sequence[str] = (),
     *,

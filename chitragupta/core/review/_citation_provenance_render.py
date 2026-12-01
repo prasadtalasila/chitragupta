@@ -8,7 +8,6 @@ three-way split through the import they already have.
 """
 
 import hashlib
-import shlex
 
 from chitragupta.core import config
 from chitragupta.core import review
@@ -23,15 +22,10 @@ def _band(score: float) -> str:
     return "supported"
 
 
-def render_markdown(report) -> str:
+def render_markdown(report, command: str) -> str:
     weak = config.PROVENANCE_WEAK_SCORE
     good = config.PROVENANCE_GOOD_SCORE
-    lines = review.header(
-        report.draft,
-        "provenance",
-        # shlex.join, so a draft path with a space reproduces as one argument.
-        shlex.join(["python", "-m", "chitragupta.review", "provenance", str(report.draft)]),
-    ) + [
+    lines = review.header(report.draft, "provenance", command) + [
         "## How to read this",
         "",
         "Each entry pairs a citing sentence from the draft with the passage of",

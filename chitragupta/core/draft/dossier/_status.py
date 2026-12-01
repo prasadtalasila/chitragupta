@@ -197,7 +197,7 @@ STATUS = Invocation(
 )
 
 
-@results.command(STATUS.verb, STATUS.command)
+@results.command(STATUS)
 def build_dossier_status(
     draft: str | None = None, *, all_dossiers: bool = False, as_json: bool = False
 ) -> DossierStatusPayload:

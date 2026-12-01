@@ -26,13 +26,13 @@ Usage:
 # advisory report, generous so ordinary layouts pass: a finding to agree
 # or disagree with, not a number to drive down.
 
-import shlex
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import (
     _figure_refs,
@@ -185,25 +185,19 @@ class FigurePayload(FigureShown, results.Noted):
 NOT_YET_PRINTED = ("geometry_skipped", "finding_figure")
 
 
-def _command(draft_path: Path, as_json: bool, write: bool) -> str:
-    """The invocation recorded in the Markdown header and JSON envelope."""
-    parts = ["python", "-m", "chitragupta.review", "figure", str(draft_path)]
-    if as_json:
-        parts += ["--json"]
-    if write:
-        parts += ["--write"]
-    return shlex.join(parts)
-
-
-# `record_json` and `write` are recorded in `command` until #1275 makes it canonical.
-@results.command(
-    "review figure", lambda a: _command(Path(a["draft"]), a["record_json"], a["write"])
+INVOCATION = Invocation(
+    "review figure",
+    Positional("draft", kind="path"),
+    Flag("write", "--write"),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS),
 )
+
+
+@results.command(INVOCATION)
 def build_figure(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
-    record_json: bool = False,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],
