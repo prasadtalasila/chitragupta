@@ -1719,3 +1719,148 @@ Lessons for P4:
   and `cmp_p3.py` (`out`, `files`, writing the distinct old and new
   `command` pairs), and the base and head as git worktrees, since a
   `git archive` export fails the suite's git checks.
+
+### P4, refusals under --json (7.4.6)
+
+Landed in eight commits: `verbatim scan`'s default `--min-run` left
+out of `command`, the reasons and the envelope on refusals, the
+refusal printed as a document, the F5 scan, the docs, the bump, the
+dispatcher's exit code, and this outcome. Under `--json`, every
+refusal of the 24 commands now prints D1's document on stdout, where
+stdout was empty; the sentence stays on stderr with its prefix, and
+the exit code does not move. Text output, stderr and exit codes are
+unchanged. The one other output change is the owner's (2026-12-01):
+`review verbatim scan` at its default floor records no `--min-run`
+(`... scan <d> --min-run 8 --json` became `... scan <d> --json`), in
+its printed and filed `.json` and its report's `Command` line; any
+other floor is still written.
+
+Refusal documents seen on the sample project (both forms, from a
+checkout and a wheel; `×n` runs):
+
+| Command | `reason` and exit code |
+| --- | --- |
+| `corpus discover` | `not_found` 1 ×7 (an unknown citekey, an unresolvable phrase, no graph, no readable ledger); `usage` 1 (`--origins bogus`); `refused` 1 (an unwritable `--html` target) |
+| `draft dossier status` | `usage` 2 ×2 (neither or both of a draft and `--all`); `refused` 1 (a file outside the drafts) |
+| `draft dossier apply-renames` | `refused` 1 ×4 (no dossier, outside the drafts, a broken or stale ledger) |
+| `draft dossier versions` | `refused` 1 (a draft outside the drafts) |
+| `draft style` | `usage` 2 ×2 (a malformed `style_exceptions.toml`) |
+| `draft spec align` | `outside_project` 1 ×3 (no book, a file outside the drafts) |
+| `draft unit contract` | `conflict` 1 ×5 (a unit the spec does not hold, no book) |
+| `draft unit status` | `conflict` 1 |
+| `draft tldr show` | `unreadable_ledger` 1, `stale_ledger` 1 |
+| `draft figures` | `not_found` 1 ×2, `unreadable_ledger` 1, `stale_ledger` 1 |
+| `draft diff` | `refused` 1 ×4 (no draft, no snapshot, an unknown `--against`, outside the drafts); `unreadable_ledger` 1, `stale_ledger` 1 |
+| `figure check` | `not_found` 2 (no figure); `tool_missing` 2 (no LuaLaTeX) |
+| each of the twelve review aids | `not_found` 1 (no draft), `outside_project` 1 (outside `content/`) |
+| `review provenance`, `quotation`, `support`, `digest`, `verbatim scan`, `verbatim recheck` | also `unreadable_ledger` 1; `provenance` `stale_ledger` 1 |
+| `review verbatim scan`, `verbatim recheck`, `agenda`, `digest` | also `usage` 2 (`--min-run 4`; an unreadable `--baseline`; agenda's unknown `--accept`) |
+| `review union` | also `conflict` 1 (a draft that is not an assembled book) |
+| `review support` | also `tool_missing` **0** (no `enrich` extra) |
+
+Differences from the plan, each the smallest change that worked:
+
+- **`--min-run` is a literal default** (owner, 2026-12-01). P3 marked
+  it `config_default`, but `overlap_index.DEFAULT_N` is a code
+  constant. It is declared `Option(default=DEFAULT_N, resolved=True)`:
+  `resolved` tells F4 the parser's default is `None` because the
+  builder resolves it. `config_default` stays, used by no option
+  (C1.3 for a `config.toml` default). C1 to C3 above are edited.
+- **`Refusal.envelope` is a `Mapping`, `notes` a tuple**:
+  `core/refusals.py` may import only the standard library
+  (`test_core_split_imports.py`), so it cannot name `Envelope`.
+- **`SpecError` reports `outside_project`**, its #1280 base, so
+  `spec align` on a missing book or outside `content/drafts/` is
+  `outside_project`, not A1's `conflict`; its problems
+  (`SpecProblems`) are `conflict`. `reason` follows the class tree.
+- **A refusal raised before the builder runs** (the review aids'
+  draft check in `_emit.run`, and `verbatim recheck`'s) gets its
+  envelope from `results.refused(exc, built, *args, **kwargs)`: the
+  envelope `built` gives the same arguments. So each aid hands
+  `_emit.run` a `functools.partial` of its registered builder, where
+  it passed a lambda.
+- **`NoLedger` left to a dispatcher.** The draft and review
+  dispatchers catch it but cannot see `--json`, so under `--json` the
+  verb's runner prints it as they would (the `[error]` prefix, stderr, exit 1
+  whatever the raise site passed) with its document. The corpus and
+  figure dispatchers catch none, so their verbs' `NoLedger` is a
+  traceback in both modes, as Q7.
+- **F6 is "one document, or leaves as in text mode"**: each of the 24
+  builders is replaced by one raising each of the 44 refusal classes
+  under `core/`. Where text mode prints the refusal, `--json` prints
+  exactly one document with the class's `REASON`, its exit code and
+  text mode's sentence on stderr; where a command's narrowed `catch`
+  lets a class through (a refusal it never raises), `--json` lets it
+  through too, since turning that traceback into a document would
+  change stderr. F6's second half (a fixed payload printed as
+  `json.dumps(enveloped(...))`) is not written: F3's same-dict uses
+  cover the printed result.
+- **No second document**: `draft diff --format pdf --json` prints its
+  report as an event, so `run(shown_by=REPORT)` prints nothing at the
+  end and a failed redline after it prints the sentence alone; the
+  aids already keep a failure after the report shown to the sentence.
+- **`review support` without the `enrich` extra** prints a
+  `tool_missing` document that exits 0, as its text does. For the
+  owner: a refusal document with `exit_code` 0 is the only one.
+- **F5 is a ratchet**, not yet a ban: 14 modules under `cli/` still
+  write a stream (38 calls), registered with their counts in
+  `tests/cli/test_one_printing_path.py`; a new write fails, a moved
+  one must lower its count.
+- **Tracebacks' `_run.py` line numbers move**: `draft references`,
+  `evidence` and `render` on a missing draft raise an uncaught
+  `FileNotFoundError` through `_run.run` at base and head alike, and
+  only the frame's line number differs (a pre-existing bug, for the
+  owner).
+
+Tests edited (each in the PR with before and after): eight discover,
+figures, figure-check and verbatim-scan tests that pinned an empty
+stdout under `--json` now parse a refusal document (five renamed);
+support's not-run test is split into its text and its `--json` half;
+`TestScanCommand`'s floor test and C2's scan row, for `--min-run`.
+No exit-code assertion changed.
+
+Proof, on d79324698 and a7c9d0731 (the code head; the suite and
+`check_local.sh` again on the final head): 12,249 test IDs before
+and 12,293 after; eight removed, each renamed or split above, and 52
+new (25 of them F6's). 12,240 passed and 9 skipped before, 12,284
+and 9 after, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,835 and 11,879, 100% on both. The
+parser dump (149 paths) and the `--help` import sets are identical.
+S12's CLI harness (1,558 invocations), from a checkout: 1,404 stdouts
+identical, 138 empty stdouts now a refusal document, 16 documents
+changed only by `--min-run 8` leaving `command`; every exit code
+identical; every stderr identical but six tracebacks' `_run.py` line
+number; of its 106 filed files, 4 `.json` and 4 `.md` change by
+`--min-run 8` alone. From an installed wheel: 1,324 identical, 234
+refusal documents, 28 traceback line numbers, its 46 files
+identical. #1280 J's sample-project script with 174 refusal
+invocations added (297 in all), by both forms from a checkout and a
+wheel: two base runs identical; at head 212 stdouts identical, 83
+refusal documents and 2 documents changed by `--min-run 8` alone,
+stderr and exit codes identical; of the files the runs write, one
+`.json` and one `.md` by `--min-run 8`, the rest identical but for
+the noise two base runs show (indexes, latexdiff). A second run for
+`draft style` (a malformed `style_exceptions.toml`) gave its two
+`usage` documents. Every refusal document (`p4/cmp_p4.py`) has the
+five keys in order, a declared `reason`, the run's exit code, a
+`message` that ends the run's stderr, and a canonical `command`. Not
+run: C5, the suite trace.
+
+Lessons for P5:
+
+- A new `--json` verb gets its refusal document by raising inside its
+  decorated builder and catching the class in `run(catch=...)`; a
+  refusal raised before the builder needs `results.refused(...)` or
+  should move into the builder.
+- F6's `ARGV` must name each new verb (its census test fails until
+  it does), with arguments that reach the builder; F1's
+  `WITHOUT_JSON` shrinks with it.
+- `draft gate` prints its own refusals (`gate.py`, outside `_run`);
+  under `--json` they need `print_refusal(..., as_json=...)`, and its
+  write count in F5's register falls if it moves.
+- A traceback through `_run.py` changes line number whenever `_run.py`
+  changes; mask frame line numbers when comparing stderr.
+- The harnesses are in the scratchpad's `p4/`: P3's, with
+  `cmp_p4.py` (`out`, `files`; a refusal document checked against
+  rc and stderr), `smoke/sample_j.py` with the refusal invocations,
+  `smoke/supp_j.py`, and the base and head as git worktrees.
