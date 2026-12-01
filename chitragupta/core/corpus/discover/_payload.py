@@ -1,26 +1,146 @@
 """`corpus discover`'s views, one shape each, every one under the envelope."""
 
-from typing import Literal, NotRequired
+from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.envelope import Envelope
 
 
+class TopicSummary(TypedDict):
+    label: str
+    provenance: Literal["seed", "emergent"]
+    size: int
+    terms: list[str]
+
+
+class ScoredTopic(TypedDict):
+    label: str
+    score: float
+
+
+class TopicMember(TypedDict):
+    citekey: str
+    score: float
+    entry: str
+    topics: list[str]
+
+
+class OverlapLink(TypedDict):
+    label: str
+    jaccard: float
+    overlap_coeff: float
+    shared: list[str]
+
+
+class SemanticLink(TypedDict):
+    label: str
+    similarity: float
+    bridge: list[str]
+
+
+class LinkedTopics(TypedDict):
+    overlap: list[OverlapLink]
+    semantic: list[SemanticLink]
+
+
+class FamilyBrokerage(TypedDict):
+    degree: int
+    ego_density: float | None
+    effective_size: float
+    constraint: float | None
+
+
+class Brokerage(TypedDict):
+    overlap: FamilyBrokerage
+    semantic: FamilyBrokerage
+
+
+class SearchHit(TypedDict):
+    citekey: str
+    title: str | None
+    score: float
+    snippet: str
+    topics: list[ScoredTopic]
+
+
+class TopicGroup(TypedDict):
+    label: str
+    members: list[str]
+
+
+class RingTopic(TypedDict):
+    label: str
+    via: NotRequired[str]
+
+
+class HopRing(TypedDict):
+    hop: int
+    topics: list[RingTopic]
+
+
+class ClusterPair(TypedDict):
+    a: str
+    b: str
+    shared: int
+
+
+class PathHop(TypedDict):
+    a: str
+    b: str
+    family: str
+    strength: float
+    index: int
+    evidence: list[str]
+
+
+class SharedPair(TypedDict):
+    a: str
+    b: str
+    shared: list[str]
+
+
+class BridgePaper(TypedDict):
+    citekey: str
+    topics: list[str]
+    entry: str
+
+
+class OverlapEdge(TypedDict):
+    a: str
+    b: str
+    jaccard: float
+    overlap_coeff: float
+    p_value: float
+    shared: list[str]
+
+
+class SemanticEdge(TypedDict):
+    a: str
+    b: str
+    similarity: float
+    bridge: list[str]
+
+
+class MutualEdges(TypedDict):
+    overlap: list[OverlapEdge]
+    semantic: list[SemanticEdge]
+
+
 class DiscoverList(Envelope, results.Noted):
     view: Literal["list"]
     n_docs: int
-    topics: list[dict]
+    topics: list[TopicSummary]
     uncovered: list[str]
 
 
 class DiscoverTopic(Envelope, results.Noted):
     view: Literal["topic"]
-    topic: dict
-    members: list[dict]
-    linked: dict
-    brokerage: NotRequired[dict]
+    topic: TopicSummary
+    members: list[TopicMember]
+    linked: LinkedTopics
+    brokerage: NotRequired[Brokerage]
     resolved_via: str
-    neighbourhood: NotRequired[list[dict]]
+    neighbourhood: NotRequired[list[ScoredTopic]]
     note: NotRequired[str]
     out_error: NotRequired[str]
 
@@ -29,7 +149,7 @@ class DiscoverSearch(Envelope, results.Noted):
     view: Literal["search"]
     resolved_via: Literal["search"]
     query: str
-    results: list[dict]
+    results: list[SearchHit]
     note: NotRequired[str]
 
 
@@ -37,7 +157,7 @@ class DiscoverPaper(Envelope, results.Noted):
     view: Literal["paper"]
     citekey: str
     entry: str
-    topics: list[dict]
+    topics: list[ScoredTopic]
 
 
 class DiscoverWhy(Envelope, results.Noted):
@@ -59,7 +179,7 @@ class DiscoverGroups(Envelope, results.Noted):
     target: int
     reached: int
     threshold: float
-    groups: list[dict]
+    groups: list[TopicGroup]
 
 
 class DiscoverHops(Envelope, results.Noted):
@@ -67,7 +187,7 @@ class DiscoverHops(Envelope, results.Noted):
     topic: str
     max_hops: int | Literal["all"]
     families: list[str]
-    rings: list[dict]
+    rings: list[HopRing]
     unreached: int
     resolved_via: str
 
@@ -75,17 +195,17 @@ class DiscoverHops(Envelope, results.Noted):
 class DiscoverClusters(Envelope, results.Noted):
     view: Literal["clusters"]
     inflation: float
-    overlap: list
-    semantic: list
-    semantic_only: list[dict]
-    overlap_only: list[dict]
+    overlap: dict[str, list[str]]
+    semantic: dict[str, list[str]]
+    semantic_only: list[ClusterPair]
+    overlap_only: list[ClusterPair]
     dropped: int
 
 
 class DiscoverPath(Envelope, results.Noted):
     view: Literal["path"]
     labels: list[str] | None
-    hops: list[dict]
+    hops: list[PathHop]
     family: str
     resolved_via: dict[str, str]
 
@@ -93,11 +213,11 @@ class DiscoverPath(Envelope, results.Noted):
 class DiscoverCompare(Envelope, results.Noted):
     view: Literal["compare"]
     topics: list[str]
-    pairs: list[dict]
+    pairs: list[SharedPair]
     intersection: list[str]
     union: int
-    bridges: list[dict]
-    edges: dict
+    bridges: list[BridgePaper]
+    edges: MutualEdges
     resolved_via: dict[str, str]
 
 
