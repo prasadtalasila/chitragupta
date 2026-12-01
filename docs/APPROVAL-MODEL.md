@@ -7,7 +7,7 @@ its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
 and the terminal adapters
 ([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332)).
-The tier table it reads is [plans/1269-tier-table.md](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1269-tier-table.md), the canonical
+The tier table it reads is [plans/1269-tier-table.md][tiers], the canonical
 table for
 [issue 1269](https://github.com/prasadtalasila/chitragupta/issues/1269).
 
@@ -125,6 +125,7 @@ Under `draft:<path>` the agent may also, for the bound draft only:
 - `draft references` and `figure sync`, bound to the draft.
 
 The rest stays outside the draft scope:
+
 - `agenda --accept`, `set-language`, `acronyms-suggest --apply`,
   `restore` and `export`;
 - the whole book track (`draft spec init` and `seed`, `draft registry
@@ -294,3 +295,5 @@ keep that move to one new adapter, with `core/` unchanged:
 - **Building the chitragupta-only tool now.** It would hold up the
   webapp, require every skill to be rewritten and re-benched, and still
   need each harness's own tools denied through the same path.
+
+[tiers]: https://github.com/prasadtalasila/chitragupta/blob/main/plans/1269-tier-table.md
