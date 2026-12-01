@@ -2037,6 +2037,7 @@ class TestBuilders:
         review.write_json(draft, "uncited", found)
         aid_stubs["uncited"].payload = found
         filed = agenda.build_agenda(draft, formats=["md"])
+        assert len(filed["items"]) == 1
         older = {k: v for k, v in filed.items() if k not in ("view", "written", "accepted_now")}
         baseline = tmp_path / "older.agenda.json"
         baseline.write_text(json.dumps(older), encoding="utf-8")
