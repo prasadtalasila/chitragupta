@@ -2230,3 +2230,132 @@ Lessons for P8:
   reused P6 base's checkout path), `cmp_p7.py` (a `--json` run against
   its text twin, merged streams, tracebacks, a writer's second run),
   and `smoke/sample_p7.py` with `runall.sh` and `all.sh`.
+
+### P8, --json for authored content (7.5.2)
+
+Landed in seven commits: the book track's progress lines off stdout
+under `--json` (P6's and P7's `_book_run.py` hunks, carried so this
+branch stands alone), the flag on the thirteen authored-content
+verbs with their tests, the docs, the bump, `spec seed`'s parser in
+a function of its own, a test's citekeys, and this outcome. `draft
+dossier init`, `mark-revision`, `snapshot`, `stamp`, `prune`,
+`set-language` and `restore`, `draft spec init`, `sign` and `seed`,
+`draft unit accept`, `draft tldr write` and `figure new` take
+`--json`. Each builder is decorated with `results.command` and an
+`Invocation`, so each prints its payload between the envelope and
+`notes`, and a refusal prints D1's document. Without `--json`,
+nothing changes but the thirteen help texts, which list the flag.
+
+| Command | Keys between the envelope and `notes` |
+| --- | --- |
+| `dossier init` | `dossier`, `created`, `fingerprinted`, `ledger` |
+| `dossier mark-revision` | `path`, `label` |
+| `dossier snapshot` | `draft`, `snapshot`, `number`, `label` |
+| `dossier stamp` | `draft`, `digest` |
+| `dossier prune` | `draft`, `apply`, `results` |
+| `dossier set-language` | `language`, `scope` |
+| `dossier restore` | `archive`, `content_dir`, `performed`, `new`, `overwrite` |
+| `spec init` | `path`, `book`, `scaffolded` |
+| `spec sign` | `breakdown`, `digest`, `path`, `stamped` |
+| `spec seed` | `dry_run`, `chapters` |
+| `unit accept` | `unit`, `input_digest`, `path`, `gate` |
+| `tldr write` | `path` |
+| `figure new` | `layout`, `figure`, `twin`, `twin_written`, `sync` |
+
+Differences from the plan, each the smallest change that worked:
+
+- **`stamp` and `prune` follow P6's stderr rule.** Their text mode
+  prints a missing draft or dossier on stdout; under `--json` that
+  sentence moves to stderr with the document on stdout, as D2 says,
+  and nothing else goes there: their payload lines are stdout lines
+  in text mode and are in the document. So the rule P6 wrote for
+  `sections`, `outline` and `brief` (under `--json`, a dossier mode
+  writes nothing on stderr but a refusal's sentence and its notes)
+  holds for every dossier mode, and `docs/CLI.md` says so beside the
+  writes. A `mark-revision` warning is a note: on stderr in both
+  modes and in `notes`.
+- **The book track's progress lines go to stderr under `--json`.**
+  `spec init`'s "Wrote ..." line, `spec sign`'s two lines and `unit
+  accept`'s gate report are printed as their events arrive, before
+  any refusal; under `--json` they are printed on stderr, through
+  P7's `_book_run._writer`, carried here in the first commit with
+  P6's `Mode.sort_keys`. The document holds each of them, so the
+  text still renders from it. Drop that commit on rebase.
+- **`tldr write`'s summary is not an argument.** It is read from
+  stdin in both modes; `command` leaves it out (C3), and F4 names it
+  per verb (`READ_FROM_STDIN`, beside `RUN_DIRECTORY`). Its document
+  is not sorted; `tldr show`'s still is.
+- **Reasons follow the class tree, not A1**: `dossier init`,
+  `mark-revision`, `stamp`, `prune` and `set-language` refuse a
+  draft outside `content/drafts/` as `refused` (`DossierError`), and
+  `snapshot` a used or all-digit label (`VersionError`);
+  `set-language`'s bad tag is `refused` and its missing `scope.md`
+  `not_found`; `restore`'s unreadable archive is `refused`
+  (`DossierError`), where A1 says `conflict`; `spec init`, `sign` and
+  `seed` on a book outside `content/drafts/` are `outside_project`
+  (`SpecError`); `unit accept`'s refusals are `conflict`
+  (`UnitError`), where A1 says `refused`; `tldr write`'s are
+  `refused`; `figure new`'s are `refused` at exit 2. `unit accept`
+  and `tldr write` with no ledger print `no_ledger` at exit 1, the
+  draft dispatcher's code, as P4's `NoLedger` rule says.
+- **F3 for writes**: `assert_same_dict` takes a `between` callable,
+  run between its text and its `--json` run. The tests'
+  `tests/cli/_authored.py` puts the tree back as it was before the
+  text run there, then checks the `--json` run wrote the same bytes.
+- **`spec seed`'s parser moved into `_add_seed_parser`.** `spec.py`'s
+  `build_parser` is at 25 statements with this branch's flags and
+  would be at 27 with P6's `show` and `status` flags (found by a
+  trial rebase onto P6); the split is forced by the two PRs' sum.
+
+Tests edited: five core tests in `test_dossier_writes.py`, and one
+in each of `test_dossier_reads.py`, `test_figure_builders.py` and
+`test_tldr.py`, compared a whole payload and now expect the envelope
+and `notes`. The census lists changed by the thirteen verbs' lines
+alone. No exit-code assertion changed.
+
+Proof, on 062c31b29 and aa551a372 (the code head before the parser
+split), the suite again on 3212a7bb0: 12,372 test IDs before and
+12,469 after; none removed, 97 new (45 in the two new test files,
+39 F4's and 13 F6's, parametrised by the thirteen verbs). 12,363
+passed and 9 skipped before, 12,460 and 9 after (3212a7bb0 the
+same), 100% line and branch on each; for `-m "not slow"` with
+`coveragerc-windows.toml`, 11,958 and 12,055, 100%. The parser dump
+(149 paths): 113 identical, and 36 that differ only by the `--json`
+action of the thirteen leaves' parsers, in both forms (26 parsers);
+3212a7bb0's dump is aa551a372's. The `--help` import sets are
+identical. S12's CLI harness (1,558 invocations), base and head side
+by side in directories of equal length: from a checkout, 1,532
+identical once the version and the directory name are masked (no
+traceback line moved), 26 `--help` texts of the thirteen differing
+by the `--json` line alone; every stderr and exit code identical;
+its 106 filed files identical. From an installed wheel the same:
+1,532 identical, the same 26 help texts, its 46 files identical, and
+the wheel's file list identical but for the version. A P8
+sample-project script (`p8/smoke/sample_p8.py`: 79 text runs, before
+and after a sync, each write's twin started from a copy of the
+project as the text run found it, with refusals, existing targets,
+a stale outline, a gate failure and six merged-stream twins), by
+both forms from a checkout and a wheel, on aa551a372 and 3212a7bb0:
+every text run identical to base in stdout, stderr, exit code and
+the files it wrote (snapshot `taken_at` and sync's timing masked),
+with or without the twins between them; at head 78 twins a root, 41
+payload documents whose `render_text` is the twin's stdout and 37
+refusal documents (`refused` 16, `not_found` 8, `conflict` 7,
+`outside_project` 4, `no_ledger` 2), each with its twin's exit code,
+a canonical `command`, its twin's stdout and stderr on stderr and
+the files its twin wrote, byte for byte (base ran the text runs
+alone). Not run: C5, the suite trace.
+
+Lessons for P9:
+
+- A write's F3 test needs the tree put back between the text and
+  the `--json` run: `assert_same_dict(..., between=...)` with
+  `tests/cli/_authored.py`'s `Written(root).between`, and
+  `Written.changed()` after it.
+- Two PRs that each add a parser line can sum past the 25-statement
+  limit; a trial rebase onto the PR before shows it.
+- The harnesses are in the scratchpad's `p8/`: `cap/` and `cah/`
+  (S12's, writing to `/tmp/p8a-outside` and `/tmp/p8h-outside` so
+  both can run at once), `cmp_cap.py` (P5's, with this version
+  pair), `c1_p8.py`, and `smoke/sample_p8.py` with `runall.sh` and
+  `cmp_p8.py` (`text`, `twins`).

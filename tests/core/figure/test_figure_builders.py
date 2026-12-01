@@ -58,12 +58,18 @@ class TestBuildFigureSync:
 class TestBuildFigureNew:
     def test_a_layout_without_a_twin_names_the_twin_to_write(self, figures, without_twin):
         built = _commands.build_figure_new(figures, "flow", "zoned-spine")
+        command = shlex.join(
+            ["python", "-m", "chitragupta.figure", "new", str(figures), "flow"]
+            + ["--layout", "zoned-spine", "--json"]
+        )
         assert built == {
+            **envelope.envelope("figure new", command),
             "layout": "zoned-spine",
             "figure": str(figures / "flow.tex"),
             "twin": str(figures / "flow.txt"),
             "twin_written": False,
             "sync": {"path": str(figures / "flow.tex"), "action": "current", "detail": ""},
+            "notes": [],
         }
         assert not (figures / "flow.txt").exists()
 

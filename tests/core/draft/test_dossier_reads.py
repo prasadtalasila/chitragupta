@@ -1,8 +1,9 @@
 import json
+import shlex
 
 import pytest
 
-from chitragupta.core import config, events, verdicts
+from chitragupta.core import config, envelope, events, verdicts
 from chitragupta.core.draft import acronyms, dossier
 from chitragupta.core.draft.dossier import (
     _acronyms,
@@ -215,11 +216,17 @@ class TestBuildDossierSnapshot:
     def test_the_payload_names_the_version_taken(self, isolated_config):
         draft = versioned_draft()
         payload = _versions_commands.build_dossier_snapshot(str(draft), "sent to supervisor")
+        command = shlex.join(
+            ["python", "-m", "chitragupta.draft", "dossier", "snapshot", str(draft)]
+            + ["--label", "sent to supervisor", "--json"]
+        )
         assert payload == {
+            **envelope.envelope("draft dossier snapshot", command),
             "draft": dossier.draft_relpath(draft),
             "snapshot": "001-sent-to-supervisor",
             "number": 1,
             "label": "sent to supervisor",
+            "notes": [],
         }
 
 

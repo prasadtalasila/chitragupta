@@ -11,6 +11,8 @@ NOT_ARGUMENTS = frozenset({"envelope", "notes", "on_event", "as_json", "configur
 
 RUN_DIRECTORY = {"doctor": "root"}
 
+READ_FROM_STDIN = {"draft tldr write": "summary"}
+
 PARSED_BY_HAND = frozenset({"draft gate"})
 
 
@@ -84,6 +86,7 @@ def test_every_builder_parameter_is_an_argument_and_every_argument_a_parameter(v
     for build in results.REGISTRY[verb]:
         parameters = set(inspect.signature(build.__wrapped__).parameters)
         unaccounted = parameters - NOT_ARGUMENTS - {RUN_DIRECTORY.get(verb)}
+        unaccounted -= {READ_FROM_STDIN.get(verb)}
         assert unaccounted <= declared, build.__name__
         taken |= parameters
     assert declared <= taken

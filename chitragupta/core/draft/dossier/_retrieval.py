@@ -8,9 +8,8 @@ re-exported here so existing call sites keep working.
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import TypedDict
 
-from chitragupta.core import config, events
+from chitragupta.core import config, events, results
 from chitragupta.core.draft.dossier import (
     RETRIEVAL_MD,
     _REVISION_MARKER_MODE,
@@ -20,6 +19,8 @@ from chitragupta.core.draft.dossier import (
 from chitragupta.core.draft.dossier._create import _RETRIEVAL_TEMPLATE
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
 from chitragupta.core.draft.dossier._versions import MARK_REVISION, VersionError, take
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 
 
 def log_retrieval(
@@ -155,11 +156,19 @@ from chitragupta.core.draft.dossier._retrieval_queries import (  # noqa: F401,E4
 # pylint: enable=unused-import,wrong-import-position
 
 
-class DossierMarkRevisionPayload(TypedDict):
+class DossierMarkRevisionPayload(Envelope, results.Noted):
     path: str
     label: str
 
 
+MARK_REVISION_COMMAND = Invocation(
+    "draft dossier mark-revision",
+    Positional("draft", kind="path"),
+    Option("label", "--label", default=""),
+)
+
+
+@results.command(MARK_REVISION_COMMAND)
 def build_dossier_mark_revision(draft: str, label: str = "") -> DossierMarkRevisionPayload:
     path = mark_revision(Path(draft), label)
     return DossierMarkRevisionPayload(path=draft_relpath(path), label=label)

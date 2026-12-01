@@ -99,6 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("book", help=_BOOK_HELP)
     p_init.add_argument("--title", help="The book's title (default: the directory's name)")
     p_init.add_argument("--author", help="The name on the title and copyright pages")
+    p_init.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_show = sub.add_parser("show", help="The outline as a tree, or one unit's slice")
     p_show.add_argument("book", help=_BOOK_HELP)
@@ -108,6 +109,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sign = sub.add_parser("sign", help="Record that a human approved this outline")
     p_sign.add_argument("book", help=_BOOK_HELP)
     p_sign.add_argument("--by", default="", help="Who approved it")
+    p_sign.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_status = sub.add_parser("status", help="What the outline holds, and whether it is signed off")
     p_status.add_argument("book", help=_BOOK_HELP)
@@ -119,6 +121,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_align.add_argument("book", help=_BOOK_HELP)
     p_align.add_argument("--json", action="store_true", help=_JSON_HELP)
 
+    _add_seed_parser(sub)
+    return parser
+
+
+def _add_seed_parser(sub) -> None:
     p_seed = sub.add_parser(
         "seed", help="Write each chapter's declared sections into its dossier outline"
     )
@@ -127,7 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_seed.add_argument(
         "--dry-run", action="store_true", help="Say what it would write, and write nothing"
     )
-    return parser
+    p_seed.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def main(argv: list[str] | None = None) -> int:

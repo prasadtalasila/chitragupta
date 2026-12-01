@@ -4,9 +4,11 @@
 
 import re
 from pathlib import Path
-from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound, Refusal
 
 # A BCP-47 tag's shape, not the checker's list: a true declaration must
@@ -47,11 +49,17 @@ def set_language(draft: Path, tag: str) -> Path:
     return scope
 
 
-class DossierSetLanguagePayload(TypedDict):
+class DossierSetLanguagePayload(Envelope, results.Noted):
     language: str
     scope: str
 
 
+SET_LANGUAGE = Invocation(
+    "draft dossier set-language", Positional("draft", kind="path"), Positional("language")
+)
+
+
+@results.command(SET_LANGUAGE)
 def build_dossier_set_language(draft: str, language: str) -> DossierSetLanguagePayload:
     """A bad tag, or a `scope.md` that is not UTF-8, is a `ValueError`."""
     try:
