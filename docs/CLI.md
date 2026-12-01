@@ -285,11 +285,20 @@ Every other document opens with `verb`, `command` and `version`, then
 the command's own keys in their usual order, and ends with `notes`. Four
 are printed with their keys sorted, so the envelope's keys land where
 they sort: `draft spec align`, `draft unit contract`, `draft unit
-status` and `draft tldr show`. Three have more to say:
+status` and `draft tldr show`. Six have more to say:
 
 - **`corpus discover`** opens its own keys with `view`, which names the
   shape: `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`,
   `clusters`, `path`, `compare`, or `written` for `--html` and `--app`.
+- **`corpus ledger`** opens its own keys with `view` too: `summary`,
+  `item`, `items`, `collections`, or `no_ledger`, which holds the
+  instruction text mode prints and exits 0.
+- **`draft gate`** prints one entry per file in `files` and, when no
+  key is citable, why in `problem`. `--json` may come anywhere among
+  the files, and replaces the report lines rather than following them.
+- **`draft retrieve search` and `evidence`** print the hits, or the
+  passages, and where `--log` recorded the call (`logged`, or
+  `log_error`). Their stderr notes are the same in both modes.
 - **`draft dossier versions`** holds its snapshots in
   `dossier_versions`; until 7.4.4 it printed them as a bare array.
 - **`draft diff`** prints the report it files as `<stem>.diff.json`,
@@ -387,7 +396,8 @@ missing or the target is unsafe.
 Probes and reports: OS binaries, the enrich extra, torch against the GPU
 driver, a competing distribution, the hook launchers, and whether the
 webapp is built (and, in a checkout, older than `frontend/src/`). Takes
-no flags, installs nothing and always exits `0`.
+one flag, `--json` ([Structured output](#-structured-output---json)),
+installs nothing and always exits `0`.
 
 ### 🔧 `chitragupta install`
 
@@ -569,6 +579,7 @@ a sync is running. With no flags it prints a summary.
 | `--citekey CITEKEY` | -- | Show one item in full |
 | `--collections` | off | List every collection the corpus holds, with its slug path, display path and paper count, and stop |
 | `--collection PATH` | -- | List only items in this collection or one beneath it: a slug path or a `/` display path. An unknown or ambiguous one exits 2 |
+| `--json` | off | Machine-readable output, with `view` naming its shape ([Structured output](#-structured-output---json)) |
 
 ```bash
 chitragupta corpus ledger
@@ -581,10 +592,10 @@ chitragupta corpus ledger
 ```
 
 Exits `0` with no ledger yet, or one that needs a sync to migrate it,
-printing the instruction. Exits `3` with the cause on stderr when SQLite
-will not read the ledger (an interrupted write's journal, a lock held
-past the timeout, a damaged file). A stale ledger still exits `0` here,
-unlike the gate.
+printing the instruction (under `--json`, the `no_ledger` view). Exits
+`3` with the cause on stderr when SQLite will not read the ledger (an
+interrupted write's journal, a lock held past the timeout, a damaged
+file). A stale ledger still exits `0` here, unlike the gate.
 
 Collections come from a bib written by chitragupta-importer
 ([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)); without
@@ -605,6 +616,7 @@ topic.
 | --- | --- | --- |
 | `-h`, `--help` | -- | Show help and exit |
 | `--topic PHRASE` | -- | Show only this seed topic's papers |
+| `--json` | off | Machine-readable output ([Structured output](#-structured-output---json)) |
 
 ```bash
 chitragupta corpus topics
@@ -676,11 +688,12 @@ The hard gate: fails if a draft cites a citekey the ledger doesn't hold
 as a parsed source. A key with no ledger row fails as `not found in
 ledger`; one whose PDF never parsed (`no_pdf`, `discovered`,
 `parse_failed`) fails naming its status.
-**Takes no options**: every argument is a file to check.
+**Takes one option, `--json`**: every other argument is a file to check.
 
 | Argument | What it does |
 | --- | --- |
 | `-h`, `--help` | Show usage and exit 0 |
+| `--json` | Machine-readable output, anywhere among the files; the exit codes do not change ([Structured output](#-structured-output---json)) |
 | `<file> [<file> ...]` | One or more drafts to check |
 
 ```bash
@@ -741,6 +754,7 @@ year until the next `chitragupta corpus sync`.
 | `-h`, `--help` | -- | Show help and exit |
 | `<input>` | required | The draft file (Markdown) |
 | `--heading HEADING` | `References` | Heading text, e.g. `"6. References"` to match a draft's own numbered headings |
+| `--json` | off | Machine-readable output: the draft and the citekeys written ([Structured output](#-structured-output---json)) |
 
 ```bash
 chitragupta draft references content/drafts/survey.md
@@ -906,6 +920,7 @@ withdrawn).
 | `--log DRAFT` | all | -- | Record the call, its collection and its payload size in DRAFT's dossier `retrieval.md` |
 | `--origin declared\|extended\|reground` | all | -- | With `--log`: whether this query came from `outline.md` verbatim, extended a section that came up thin, or re-ran a section's query with `--y-prev` after a hand edit |
 | `--y-prev TEXT` | `search` | -- | Append this text (bounded to 1500 characters) to the query for a second retrieval round, merged with the first and capped back to `--k` (FEATURE-ROADMAP.md's E4). The text is never spelling-corrected |
+| `--json` | all | off | Machine-readable output ([Structured output](#-structured-output---json)); the text, which skills parse, is unchanged |
 
 ```bash
 chitragupta draft retrieve search "digital twin architecture" --k 15 \
