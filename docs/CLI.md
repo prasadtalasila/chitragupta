@@ -832,7 +832,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--genre GENRE` | `init` | Required: `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial`, `deep-research`, `digest`, `research-paper` (which also gets a `paper.md`) |
 | `--outline` | `init` | Also create `outline.md`. Opt-in |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
-| `--json` | `status`, `versions`, `apply-renames` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
+| `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--label TEXT` | `mark-revision` | Optional name for this revision; unlabelled markers are numbered (`revision 1`, ...) |
 | `--label TEXT` | `snapshot` | Required: the milestone's name. Not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--citekeys` | `sections` | Print the derived `sections.md` table. A citekey cited above the first heading is reported on stderr |
@@ -869,6 +869,13 @@ normal state of a live corpus; it reports `missing` citekeys,
 a row with no citekeys, nothing transcribed), with everything but the
 blocks on stderr
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)).
+
+Under `--json`, `sections`, `outline` and `brief` write nothing on
+stderr: what text mode writes there (a citekey cited before the first
+heading, the section and problem counts, the brief's headers and
+warnings) is in the document instead, as `unattributed`, `sections`
+and `problems`, and `blocks` and `missing`. A refusal still writes its
+sentence there, as for every command.
 
 **`status <draft> --json`** prints the envelope, then `dossiers`, a
 one-element list, then `notes`. The entry is the drift
@@ -1120,10 +1127,10 @@ The outline a book is generated from, and the human sign-off on it
 
 ```bash
 chitragupta draft spec init content/drafts/<book> --title "<title>" [--author "<name>"]
-chitragupta draft spec show content/drafts/<book>
+chitragupta draft spec show content/drafts/<book> [--json]
 chitragupta draft spec show content/drafts/<book> --unit sec-1
 chitragupta draft spec sign content/drafts/<book> --by "<name>"
-chitragupta draft spec status content/drafts/<book>
+chitragupta draft spec status content/drafts/<book> [--json]
 chitragupta draft spec align  content/drafts/<book> [--json]
 chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
 ```
@@ -1140,7 +1147,11 @@ chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
 `align --json` prints, keys sorted among the envelope's, `chapters` (one
 report per authored chapter), `findings` (their total), and the text's
 header line as two keys: `spec`, the outline's path, and `title`, the
-book's title.
+book's title. `show --json` and `status --json` keep their keys in the
+order the text reads them, since `status`'s `breakdown` is in outline
+order: `show` prints `view` (`tree` or `unit`), `title`, `author`,
+`units`, `unit` and `signed_off`; `status` prints `spec`, `title`,
+`breakdown`, `recorded`, `digest` and `chapters`.
 
 Four heading levels: `#` the book, `##` a part, `###` a chapter, `####`
 a section, each with an explicit `{#id}`, because a derived id changes
@@ -1184,8 +1195,8 @@ units ([WRITE-A-BOOK.md](WRITE-A-BOOK.md)), written under
 
 ```bash
 chitragupta draft registry build   content/drafts/<book> [--glossary PATH] [--notation PATH] [--index PATH]
-chitragupta draft registry check   content/drafts/<book>
-chitragupta draft registry excerpt content/drafts/<book> <unit-id>
+chitragupta draft registry check   content/drafts/<book> [--json]
+chitragupta draft registry excerpt content/drafts/<book> <unit-id> [--json]
 chitragupta draft registry index   content/drafts/<book> --idx content/rendered/<book>/book.idx
 ```
 
@@ -1201,9 +1212,11 @@ chitragupta draft registry index   content/drafts/<book> --idx content/rendered/
 machine's reading of prose, not a human's decision, and no flag makes
 it block
 ([the book design notes](book/DESIGN-NOTES.md#-why-registry-check-exits-0-when-the-two-status-commands-do-not)).
-Every report names the units it skipped. Contradiction between claims
-is **not** detected, only duplication, because a machine can decide
-that.
+Every report names the units it skipped. `check --json` prints
+`accepted`, `skipped` and `findings`, each finding a `[kind, message]`
+pair; `excerpt --json` prints `book`, `terms`, `symbols` and `anchors`.
+Contradiction between claims is **not** detected, only duplication,
+because a machine can decide that.
 
 ### 🔭 `chitragupta draft tldr`
 
@@ -1702,10 +1715,10 @@ misses, severity buckets, cost, the `--json` fields, repair, and
 
 | Subcommand | Arguments | What it does |
 | --- | --- | --- |
-| `overlap` | `<draft> <citekey> [--n N]` | Longest verbatim word-n-gram runs shared between the draft's sentences citing `<citekey>` and that source's parsed text. `--n` defaults to `8` |
+| `overlap` | `<draft> <citekey> [--n N] [--json]` | Longest verbatim word-n-gram runs shared between the draft's sentences citing `<citekey>` and that source's parsed text. `--n` defaults to `8` |
 | `scan` | `<draft> [--min-run N] [--gap N] [--limit N] [--json] [--write] [--formats F]` | Slides the whole draft across the whole corpus index, catching reuse `overlap` cannot: an uncited source, or prose that cites nothing. `--min-run` (default `8`) is the reporting length floor; `--gap` (default `1`) tolerates that many non-matching words inside a run; `--limit` caps how many findings print (default all). `--json`, `--write` and `--formats` (default `md,tex,pdf`) as for the other aids |
 | `recheck` | `<draft> --baseline PATH [--json]` | Re-scans the draft and compares it against a payload `scan --write` filed earlier, reporting each finding as resolved, persisting or new plus the change in the objective count. `--baseline` is required and its `--min-run`/`--gap` are reused, so the two scans are comparable. Prints only; there is no `--write` |
-| `locate` | `<citekey> "<phrase>" [more...]` | Which PDF page each phrase (or its distinctive words) appears on |
+| `locate` | `<citekey> "<phrase>" [more...] [--json]` | Which PDF page each phrase (or its distinctive words) appears on |
 
 **Exit codes**, shared with the other ten review aids. `0` on every
 successful invocation, findings or not: these are advisory, never a
@@ -1724,6 +1737,11 @@ chitragupta review verbatim scan content/drafts/survey.md
 # chitragupta review verbatim recheck content/drafts/survey.md --baseline content/review/survey.verbatim.json
 # chitragupta review verbatim locate talasila_composable_2025 "a digital twin is"
 ```
+
+`overlap --json` prints `citekey`, `n`, `source_found` and `runs`, each
+run with `words`, `page`, `fragment` and `context`; `locate --json`
+prints `citekey`, `pages` and `phrases`, each phrase with its `best`
+pages as `page` and `score`. Neither files anything.
 
 **A clean scan is not a clean bill of health.** The exact tier cannot
 see a substituted word, the skip-gram tier cannot see restatement, and
