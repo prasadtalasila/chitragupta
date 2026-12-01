@@ -73,7 +73,9 @@ The two segments are encoded separately and joined: `demo.mp4` with
 `libx264 -crf 28`, then `demo.webm` (`libvpx-vp9 -crf 40 -b:v 0`).
 `demo.gif` (`fps=10`, `scale=640`, one `palettegen`/`paletteuse` pass)
 was re-encoded from the earlier 1280x720 `demo.mp4`; from this one it
-came out at 12 MB. To re-record one segment, cut `demo.mp4` on the
+came out at 12 MB. It was then put through `gifsicle -O3`, which is
+lossless: the frames it merges were identical, and their durations add
+up to the same 53.4 seconds. To re-record one segment, cut `demo.mp4` on the
 keyframe where the browser segment starts and stream-copy the other half.
 `demo-webapp.png` is a separate still of the topic map with topic-1
 selected, captured at 1040x600 and twice the pixel density so the README
