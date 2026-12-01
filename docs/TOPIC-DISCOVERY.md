@@ -299,8 +299,8 @@ note once. Every enrich stage's self-probe degrades the same way, never
 by silent substitution. An unresolvable phrase whose fallback also
 returns nothing exits 1 naming the known topics on **stderr**, like
 every refusal this verb raises (an absent artefact, a citekey in no
-topic). Stdout carries a document or nothing, so a `--json` caller never
-parses English.
+topic). Under `--json` stdout carries a document, a refusal's too, so a
+caller never parses English.
 
 ## 🎯 The precision tier
 

@@ -296,6 +296,61 @@ status` and `draft tldr show`. Three have more to say:
   byte for byte, so its `notes` are those written before the report
   was filed; a redline's notes come after.
 
+### 🚫 A refusal under `--json`
+
+When a command refuses under `--json` (a missing draft, no ledger yet,
+flags that do not combine), stdout carries a refusal document, where
+until 7.4.6 it carried nothing. The exit code is the one text mode
+gives:
+
+```json
+{
+  "verb": "review agenda",
+  "command": "python -m chitragupta.review agenda content/drafts/nope.md --json",
+  "version": "7.4.6",
+  "refusal": {
+    "reason": "not_found",
+    "message": "No such draft: content/drafts/nope.md",
+    "exit_code": 1
+  },
+  "notes": []
+}
+```
+
+The envelope is the one the command's result would have carried, so
+`command` is canonical here too. `refusal.message` is the sentence text
+mode prints, without its prefix. `notes` holds the notes written
+before the refusal. `refusal.reason` is one of `refused`, `not_found`,
+`outside_project`, `usage`, `conflict`, `tool_missing`,
+`writer_busy`, `command_removed`, `no_ledger`, `stale_ledger` and
+`unreadable_ledger`. A refusal document is the only document with a
+`refusal` key, so that key tells it from a result. A review aid's
+refusal is this document too, without the aid's `notice`, `aid` and
+`draft`.
+
+| Mode | stdout | stderr | Exit |
+| --- | --- | --- | --- |
+| text | as before: nothing, or the sentence, for the commands that print their refusals on stdout | the sentence, with the command's own prefix | unchanged |
+| `--json` | the refusal document, `indent=2`, and nothing else | the same sentence with the same prefix, whichever stream text mode uses | unchanged |
+
+These are not refusals, and print as before under `--json`:
+
+- **A command line argparse cannot read** (a missing argument, an
+  unknown flag): the usage on stderr, exit 2, nothing on stdout. No
+  `command` can be built from it.
+- **A verdict**, such as findings or a failed check: the document, with
+  the verdict's exit code. `draft dossier status <draft>` with no
+  dossier is one: its entry, exit 1.
+- **A failure after the document has printed**: `draft diff --format
+  pdf`'s failed redline, or a review aid's failed filing, leaves the
+  document it already printed as the only one, the sentence on stderr.
+- **A failed `discover --out` write**: the view's `out_error`, exit 1.
+- **An uncaught exception**, which is a bug: a traceback on stderr, exit
+  1, nothing on stdout.
+
+`review support` without the `enrich` extra is a refusal that exits 0,
+as its text does: under `--json` it prints a `tool_missing` document.
+
 ## ⌨ Every command and flag
 
 Defaults shown are the value used when the flag is omitted. Examples
@@ -1389,7 +1444,8 @@ Does the cited source entail the claim citing it? Scored with an NLI
 entailment model rather than [`provenance`](#-chitragupta-review-provenance)'s
 lexical overlap, and ranked rather than banded. **Advisory, exits 0
 whatever it finds.** Needs the `enrich` extra; without it, it prints a
-notice on stderr and still exits 0.
+notice on stderr and still exits 0 (under `--json`, with a
+`tool_missing` refusal document on stdout).
 
 | Flag | Default | What it does |
 | --- | --- | --- |
