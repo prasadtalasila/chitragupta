@@ -239,7 +239,10 @@ spec, the topic artefacts). Two rules follow from what it is:
   documentation snippets quoting the artefact must move in the same PR
   (the docs sweep in
   [the shipping cycle](#-shipping-a-code-change-the-full-cycle)'s step 4
-  covers those).
+  covers those). `assets/schemas/` is held to the same rule outside
+  this directory: `python -m scripts.gen_schemas` writes it from the
+  core's types, and `tests/test_schemas_current.py` fails on a file
+  edited by hand or left behind a type change.
 - **The citekey invariant holds even here.** The sample citekeys
   (`sample_*`) exist in `docs/examples/sample-project/papers/bibliography.bib`
   and were synced from real (if synthetic) PDFs; a new sample citation
@@ -1280,6 +1283,11 @@ not merely started:
    the pushed tag against `pyproject.toml`'s version on `main`, so the
    bump has to land *before* the tag exists, i.e. in this PR, not after.
    A PATCH bump is never tagged, and it lands in the PR all the same.
+   A PR that changes a file under `assets/schemas/` lists each changed
+   file and its class from
+   [CLI.md's table](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CLI.md#-what-counts-as-a-breaking-change)
+   under a "Schema changes" line in its description, and the bump is
+   the highest class among them. No test checks it; the review does.
 3. Run the [OpenCodeReview plugin](#-reviewing-before-you-push-the-opencodereview-plugin)
    over the branch and act on what it finds. Nothing invokes it for you
    (it is not in CI and not a dependency), so if this step is skipped it

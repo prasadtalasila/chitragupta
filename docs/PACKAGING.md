@@ -190,6 +190,12 @@ this installed package has no built webapp: <site-packages>/assets/webapp/app ha
 [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#local-webapp)
 has why the webapp serves only a build, never a development server.
 
+The JSON Schemas of the `--json` documents, `assets/schemas/`
+([CLI.md](CLI.md#-schemas)), are committed rather than built, so the
+wheel, the sdist, the release zip and a git checkout all carry them;
+`tests/test_wheel_contents.py` fails if the wheel or the sdist lacks
+one.
+
 ---
 
 Everything below is for maintainers: why the surface is shaped and

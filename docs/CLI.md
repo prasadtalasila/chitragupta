@@ -446,6 +446,75 @@ $ chitragupta corpus sync --json
 {"kind": "result", "verb": "corpus sync", "command": "python -m chitragupta.corpus sync --json", "version": "7.6.0", "bib_file": "/home/you/thesis/papers/bibliography.bib", "found": 5, "parsed": 5, ..., "notes": []}
 ```
 
+### 📐 Schemas
+
+Every document has a JSON Schema (draft 2020-12) under
+`assets/schemas/`, shipped in the wheel and generated from the types
+the core declares for it. The path is the `verb` with each space a
+slash: `assets/schemas/corpus/ledger.schema.json`,
+`assets/schemas/draft/dossier/status.schema.json`,
+`assets/schemas/doctor.schema.json`. Two files belong to no verb:
+`refusal.schema.json`, the [refusal document](#-a-refusal-under---json)
+every command prints, and `api/status.schema.json`, the body of the
+webapp's `/api/status`. `init`, `install` and `webapp` print no
+document and have no schema.
+
+What one file describes:
+
+- **The document `--json` prints**, envelope included, its properties
+  in the order the document prints its keys (the four sorted documents
+  aside). `verb` is a `const`, so a document names its own schema, and
+  `required` lists every key the document always has.
+- **Every shape a command prints.** Where there are several (`corpus
+  ledger`, `corpus discover`, `review agenda`, `review digest`), the
+  root is an `anyOf` of them, and each shape's `view` is a `const`
+  that tells them apart.
+- **One line**, for `corpus sync` and `enrich`: an `anyOf` of the
+  `start` line, each event and the four last lines, each with its
+  `kind` a `const`. Validate a stream line by line.
+- **A success only.** A reader tells a refusal by its `refusal` key and
+  validates it against `refusal.schema.json`.
+
+Every object is closed (`additionalProperties: false`): a key the
+schema does not declare fails it. `title` names the root type, and
+`$defs` holds the nested types under their names in the core.
+`$id` is `urn:chitragupta:schema:` and the path without its suffix,
+`urn:chitragupta:schema:corpus/ledger`, and carries no version: a
+document's `version` says which release printed it, and that release's
+wheel holds the schemas it matches. A field the core has not typed yet
+is `{}`, which allows any value; thirteen commands still have one, and
+`tests/cli/test_schema_census.py` lists them. A field whose
+`description` says it holds lines for a person is text, not data: its
+wording may change in any release.
+
+```console
+$ chitragupta corpus ledger --json > ledger.json
+$ python -c "import json, jsonschema; jsonschema.validate(json.load(open('ledger.json')), json.load(open('assets/schemas/corpus/ledger.schema.json')))"
+```
+
+#### ⚖ What counts as a breaking change
+
+A schema changes when a document's shape does, and the version bump
+follows the change's class. Every addition is a fix release, so a
+reader ignores a property, a `view`, a status or an event `kind` it
+does not know rather than refusing the document:
+
+| Change | Class |
+| --- | --- |
+| A property removed or renamed | MAJOR |
+| A property's type changed, widened (`str` to `str \| None`) or moved under another key | MAJOR |
+| A required property made optional | MAJOR |
+| A property added, required or optional | PATCH |
+| A type narrowed (`str \| None` to `str`, `str` to a `Literal`) | MINOR |
+| A `Literal` value or union member added (a new `view`, status, event `kind`) | PATCH |
+| A `description` or a `$defs` name changed | PATCH |
+| A pre-rendered text field's wording | not a schema change |
+| A new command's file | MINOR |
+
+A release's version is the highest class among all its changes, so a
+new `view` that arrives with a new option is a MINOR release, though
+its schema change alone is a PATCH.
+
 ## ⌨ Every command and flag
 
 Defaults shown are the value used when the flag is omitted. Examples
