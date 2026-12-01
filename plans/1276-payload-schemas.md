@@ -1158,3 +1158,141 @@ For T2 and T3:
   when typing the region.
 - After T4 merges, `corpus discover` leaves `NOT_YET_TYPED` and its
   schema must be regenerated in the rebase.
+
+### T3, type the aids and draft regions (7.6.4)
+
+Landed in nine commits: the six draft commands, `enrich`, the five
+review aids, the pre-rendered marks, `docs/CLI.md`'s sentence, the
+bump, the verbatim buckets read off their literal, the baseline item
+types, and this outcome. Every region A2 lists outside `discover` is a
+`TypedDict`, a `Literal` or a union of them; with T4's `discover`
+typed, every verb generates in strict mode, so the census's
+`NOT_YET_TYPED` and its stale-entry test are gone and
+`test_every_verb_is_fully_typed` requires it. No printed byte changes.
+
+Rebased from T1's old tip (dfb5ec6b4) onto main after T4 (#1359) and
+T1 (#1360). The conflicts were all in `tests/cli/test_schema_census.py`
+(each typing commit removed entries from a set T4 had also shrunk);
+the review aids' commit, which empties it, removes the set and the
+stale-entry test as the PR table's T4 row says. `docs/CLI.md` now says
+every field is typed. All 67 schemas regenerated, unchanged by the
+rebase.
+
+Measured sites: 28 field sites in the 12 leaves, as A2 counts them
+(`enrich` once for `StageOutcome.detail`, which `StageResult`
+inherits). Typing them reached nested `Any` the census could not see
+behind them: `draft dossier status`'s `files`, `revisions`,
+`fingerprint`, `recorded` and `current`, and `Drift.renamed`.
+
+| Leaf | New types |
+| --- | --- |
+| `draft dossier status` | `DriftEntry`, `CandidateEntry`, `ReconsiderEntry`, `RenamedEntry`, `DriftStatusEntry`, `FileEntry`, `RevisionEntry`, `FingerprintEntry`; `dossiers` is `DriftEntry \| DriftStatusEntry \| StatusEntry` |
+| `draft figures` | `FigureRecord` |
+| `draft registry excerpt` | `ExcerptTerm`, `ExcerptSymbol` |
+| `draft spec align` | `ChapterSkipped`, `ChapterUnwritten`, `ChapterAligned` (`section_described` and `written` as `Literal` booleans) |
+| `draft spec seed` | `SeededChapter` |
+| `draft style` | `StyleReport`, `StyleFinding`, `LanguageProposal` |
+| `enrich` | `StageDetail`: `str`, two maps, `StageSkipped` and one `TypedDict` per stage; `status` a four-value `Literal` |
+| `review agenda` | `AgendaItem`, `AlsoFlagged`, one detail per class, `StaleSpan`, `AcceptedRecord`, `AgendaSources` and its four flag types |
+| `review digest` | `DigestItem`, five details, `SpanEntry`, `UnverifiableEntry` |
+| `review verbatim scan`, `recheck` | `VerbatimFinding`, `TierNotRun` |
+| `review figure` | one `TypedDict` per finding `kind` |
+
+Pre-rendered fields marked `Annotated[str, PRE_RENDERED]` (Q7):
+`corpus ledger --collections`' `lines`, `draft render`'s `looks`,
+`draft spec init`'s `scaffolded`, `draft spec sign`'s `stamped` and
+`figure look`'s `figure_look_lines` (#1275's P7 renamed `notes`, so A5's
+collision is gone). `draft registry index`'s `report` is a path, not
+text, and is not marked.
+
+Differences from the plan:
+
+- **Real inconsistencies, kept as `NotRequired`**: `style_acronym_drift`
+  stamps no `repair` on its findings, and a figure index the docling
+  stage wrote before #657 has no `bbox`.
+- **Item classes are read off the literal**: `agenda/_items.CLASSES`,
+  `_digest_model.CLASSES` and verbatim's `BUCKET_ORDER` are now
+  `get_args` of the `Literal` the payload is typed with, so the two
+  cannot part.
+- **Module splits forced by C2**: `_status.py` was at 218 code lines, so
+  its entry types (with `QueryEntry` and `OutlineEntry`, moved) are in
+  `dossier/_status_entries.py`; the agenda's in `agenda/_payload.py`;
+  `enrich`'s in `enrich/_stage_details.py`.
+- **`docs/CLI.md`** said thirteen commands had an untyped field; it now
+  says every field is typed and the census fails on a new `{}`. The
+  plan said no docs.
+- **Strict mode's test** used `draft style`; it now registers a verb of
+  its own, so typing a real verb cannot break it.
+- **Baseline items have a looser type.** `--baseline` copies the
+  baseline file's items unchanged into `resolved` (and agenda's
+  `accepted`), and `read_baseline` checks only `aid` and `items`, so a
+  baseline an older release filed prints older-shaped items. The
+  owner's decision (2026-12-01): "a looser 'baseline item' type", a
+  separate `BaselineItem` `TypedDict` in which `id` and `class` are
+  required and every other key the current item has is `NotRequired`
+  with the same value type, so any baseline chitragupta ever filed
+  validates; the agenda's own `items` keep the strict type.
+  `review/_baseline_form.py` builds such a type from the current one.
+  Applied to every list copied from the file unchanged:
+  - `review agenda --baseline`'s `resolved` and `accepted`:
+    `BaselineItem`. Two extensions the rule needed to hold: `class`
+    also admits the two classes #759 retired (`uncited-source`,
+    `candidate`, with their details), which a pre-#759 baseline
+    holds; and `detail` is any class's detail with every key optional,
+    since the six tests in `tests/cli/review/test_agenda.py` file
+    `"detail": {}` through `_item_dict` and must pass unchanged. The
+    detail key sets themselves never changed since #419 (checked
+    across every commit touching the item builders).
+  - `review digest --baseline`'s `resolved`: `BaselineDigestItem`,
+    `id` and `class` required, detail keys optional likewise.
+  - `review verbatim recheck`'s `resolved`: `BaselineFinding`, with the
+    eight `_BASELINE_FIELDS` that `load_baseline` refuses a baseline
+    without kept required: the series check limits the shape drift,
+    but a version-less baseline or a patch release's field still
+    reaches `resolved`.
+  `persisting` and `new` are this run's items and keep the strict
+  types. `jsonschema` joins the dev extra (as T2 adds it) for a test
+  that a pre-#759 baseline item validates and a current item without
+  `id` does not.
+
+Proof, base main a8f52cd68 (7.6.3) against the head:
+
+- **Suite**: head 12,804 passed and 9 skipped, slow tests included,
+  100% line and branch; `-m "not slow"` with `coveragerc-windows.toml`
+  12,399 and 9, 100%. Test IDs 12,813 on both: the census's two
+  `NOT_YET_TYPED` tests became one, and the baseline test is new.
+- **No output change**: `cmp_t3.py` (T1's comparison, no allowance)
+  over #1280's J sample, 297 runs by each launch form: every stdout,
+  stderr and exit code identical (891 streams per form), and every
+  written file but one, a `draft diff --format pdf` LuaLaTeX `.log`
+  the head rewrote and the base did not, T1's font-memory case. The
+  parser dump (149 paths) is identical once the checkout names are
+  masked.
+- **Validation** (`jsonschema` 4.26.0) of the regenerated schemas: the
+  head's sample run, 84 documents of the typed verbs (176 documents
+  and 166 refusals in all), no problem; agenda, digest and verbatim
+  rechecks in a synced sample copy against old-shaped baselines (the
+  sample's 6.166.1 agenda baseline without page and paragraph keys
+  plus one item of each retired class, a digest baseline without
+  `disposition` and `section`, a verbatim baseline of only the eight
+  required fields; 29, 6 and 11 items in `resolved`) validate, and
+  fail the pre-change schemas; and the whole suite under T2's printed
+  document fixture (its `tests/document_schemas.py` as a plugin):
+  12,804 passed, so every document `cli/` printed validates, the six
+  agenda documents included.
+
+For T2 and T5:
+
+- **T2 adds `jsonschema` to the dev extra too**: the same line here,
+  so its rebase keeps one.
+- **A detail built with `.get` is nullable**: the agenda's details read
+  filed aid `.json` and in-process `style_check` findings with `.get`,
+  so their values are `X | None` even where the source always has them.
+  Two tests stub `style_check.check` with findings lacking `message`
+  and `count`, and narrowing those to `str`/`int` would fail them too.
+- **A6's nested paths now point into types**, but some sit under a
+  union (`items[].detail` is one `anyOf` member per class, `dossiers[]`
+  three), so C3's resolver must look through `anyOf` inside a
+  property, not only at the root; `same_pdf` is on each
+  `dossiers[].renamed` value, not on the entry as A6 assumed.
+- **T2's census edits** meet a file without `NOT_YET_TYPED`.
