@@ -160,7 +160,7 @@ def paper_passages(citekey: str) -> PaperPayload: ...
    `finally`.
 
 A row that exists with no passages is not a refusal: it is the empty
-state, with `passages: []` and the ladder's reason ("status is failed
+state, with `passages: []` and the ladder's reason ("status is parse_failed
 -- no current parsed text", "the PDF has no extractable text layer").
 
 **Not a CLI command.** Making it one (`corpus passages <key> --json`)
@@ -454,7 +454,7 @@ the stronger claim for this route: nothing under the project changes.
   `sample_dt_overview_2024` on rung 1, `sample_dt_sync_2023` on rung
   2, `sample_dt_factory_2022` on rung 3, `sample_ml_anomaly_2023` on
   rung 4 (`subprocess.run` patched as `test_passages.py:459` does) and
-  `sample_std_interop_2021` with status `failed`. Every file's mtime
+  `sample_std_interop_2021` with status `parse_failed`. Every file's mtime
   is set to a fixed past time first, so a rewrite with the same bytes
   still shows.
 - **The run**: the app under `TestClient` with its lifespan; the state
