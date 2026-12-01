@@ -1,5 +1,6 @@
 import argparse
 import json
+import shlex
 
 import pytest
 
@@ -10,6 +11,7 @@ from chitragupta.core import config
 from chitragupta.core import overlap_index
 from chitragupta.core import review
 from chitragupta.core.review import verbatim_check as vc
+from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import add_parsed_item, content_draft, filed_then
@@ -1243,7 +1245,25 @@ class TestRefusals:
     def test_a_missing_scan_draft_exits_one_with_json_too(self, isolated_config, capsys):
         missing = config.DRAFTS_DIR / "nope.md"
         assert verbatim_cli.main(["scan", str(missing), "--json"]) == 1
-        assert capsys.readouterr() == ("", f"No such draft: {missing}\n")
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "review verbatim scan", "not_found", 1)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.review", "verbatim", "scan", str(missing), "--json"]
+        )
+        assert captured.err == f"No such draft: {missing}\n"
+
+    def test_a_missing_recheck_draft_under_json_names_the_recheck_it_refused(
+        self, isolated_config, capsys
+    ):
+        missing = config.DRAFTS_DIR / "nope.md"
+        argv = ["recheck", str(missing), "--baseline", "b.json", "--json"]
+        assert verbatim_cli.main(argv) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "review verbatim recheck", "not_found", 1)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.review", "verbatim", *argv]
+        )
+        assert captured.err == f"No such draft: {missing}\n"
 
 
 class TestTextAndJsonAreOneDict:

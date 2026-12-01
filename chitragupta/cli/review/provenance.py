@@ -1,6 +1,7 @@
 """`review provenance`: what in each cited source supports the claim citing it."""
 
 import argparse
+from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
@@ -40,7 +41,7 @@ def run(args: argparse.Namespace) -> int:
     stderr so `provenance --json > findings.json` stays valid JSON."""
     return _emit.run(
         args.draft,
-        lambda draft: build_provenance(draft, formats=_emit.formats(args)),
+        partial(build_provenance, formats=_emit.formats(args)),
         render_report,
         as_json=args.json,
     )

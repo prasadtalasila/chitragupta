@@ -1,7 +1,7 @@
 """`review agenda`: one ranked, deduplicated worklist merged across every other aid."""
 
 import argparse
-from pathlib import Path
+from functools import partial
 
 from chitragupta.cli._run import DEFAULT_STYLE, print_refusal
 from chitragupta.cli.help_format import ClickParser
@@ -71,12 +71,10 @@ def run(args: argparse.Namespace) -> int:
         "accept": args.accept or (),
         "formats": _emit.formats(args),
     }
-
-    def build(draft: Path) -> AgendaPayload | AgendaRecheckPayload:
-        if args.baseline:
-            return build_agenda_recheck(draft, args.baseline, **options)
-        return build_agenda(draft, **options)
-
+    if args.baseline:
+        build = partial(build_agenda_recheck, baseline=args.baseline, **options)
+    else:
+        build = partial(build_agenda, **options)
     return _emit.run(
         args.draft,
         build,

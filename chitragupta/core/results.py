@@ -4,10 +4,11 @@ the payload with the envelope and the notes (#1275). Standard library only."""
 import functools
 import inspect
 from collections.abc import Callable, Mapping
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
 
 from chitragupta.core import envelope, events
 from chitragupta.core.invocation import Invocation
+from chitragupta.core.refusals import Refusal
 
 NOTES = "notes"
 
@@ -17,6 +18,33 @@ SUPPLIED = ("envelope", "notes")
 
 
 class Noted(TypedDict):
+    notes: list[str]
+
+
+# Every `Refusal.REASON`; tests/core/test_refusals.py pins the two together.
+Reason = Literal[
+    "refused",
+    "not_found",
+    "outside_project",
+    "usage",
+    "conflict",
+    "tool_missing",
+    "writer_busy",
+    "command_removed",
+    "no_ledger",
+    "stale_ledger",
+    "unreadable_ledger",
+]
+
+
+class RefusalBody(TypedDict):
+    reason: Reason
+    message: str
+    exit_code: int
+
+
+class RefusalDocument(envelope.Envelope):
+    refusal: RefusalBody
     notes: list[str]
 
 
@@ -43,11 +71,33 @@ def _collect(notes: list[str], outer: events.OnEvent) -> events.OnEvent:
     return forward
 
 
+def refusal_document(exc: Refusal) -> RefusalDocument:
+    """What `--json` prints for a refusal, and the webapp's error body."""
+    if exc.envelope is None:
+        raise ValueError(f"{type(exc).__name__} was raised outside a builder: no envelope.")
+    body = RefusalBody(reason=exc.REASON, message=str(exc), exit_code=exc.exit_code)
+    return RefusalDocument(**exc.envelope, refusal=body, notes=list(exc.notes))
+
+
+def _envelope(invocation: Invocation, bound: inspect.BoundArguments) -> envelope.Envelope:
+    bound.apply_defaults()
+    return envelope.envelope(invocation.verb, invocation.command(bound.arguments))
+
+
+def refused(exc: Refusal, built: Callable[..., Any], *args: Any, **kwargs: Any) -> Refusal:
+    """`exc`, raised before `built` ran, with the envelope `built` gives
+    these arguments."""
+    verb = next(verb for verb, found in REGISTRY.items() if built in found)
+    exc.envelope = _envelope(INVOCATIONS[verb], inspect.signature(built).bind(*args, **kwargs))
+    return exc
+
+
 def command(invocation: Invocation) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Registers a builder under `invocation`'s verb and returns it wrapped:
     its payload gains the envelope (placed by the builder when it takes
     `envelope`), `command` built by `invocation` from the bound arguments,
-    and ends with `notes`, each note the caller's sink also receives."""
+    and ends with `notes`, each note the caller's sink also receives. A
+    refusal raised inside leaves carrying the envelope and the notes."""
     verb = invocation.verb
     if INVOCATIONS.setdefault(verb, invocation) is not invocation:
         raise ValueError(f"{verb!r} already has another invocation.")
@@ -61,13 +111,15 @@ def command(invocation: Invocation) -> Callable[[Callable[..., Any]], Callable[.
 
         @functools.wraps(build)
         def built(*args: Any, **kwargs: Any) -> dict:
-            bound = public.bind(*args, **kwargs)
-            bound.apply_defaults()
-            env = envelope.envelope(verb, invocation.command(bound.arguments))
+            env = _envelope(invocation, public.bind(*args, **kwargs))
             notes: list[str] = []
             values = {"envelope": env, "notes": notes}
             with events.sink(_collect(notes, events.current())):
-                payload = build(*args, **kwargs, **{name: values[name] for name in supplied})
+                try:
+                    payload = build(*args, **kwargs, **{name: values[name] for name in supplied})
+                except Refusal as exc:
+                    exc.envelope, exc.notes = env, tuple(notes)
+                    raise
             if "envelope" not in supplied:
                 payload = envelope.enveloped(env, payload)
             return noted(payload, notes)

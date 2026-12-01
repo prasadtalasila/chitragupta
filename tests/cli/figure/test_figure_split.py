@@ -13,6 +13,7 @@ from chitragupta.core.figure._check_report import page_entry, payload
 from chitragupta.core.figure._look import look_entry
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.refusals import NotFound
+from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli.draft.test_retrieve import merged
 from tests.conftest import ONE_PICTURE, ONE_TWIN, fake_look, measured_figure, refusing, rendered
@@ -245,10 +246,10 @@ class TestRefusals:
         monkeypatch.setattr(_commands, "_require", refusing(MissingBinary("no lualatex.")))
         assert cli.main(["check", str(figure), "--json"]) == 2
         captured = capsys.readouterr()
-        assert (captured.out, captured.err) == (
-            "",
+        refusal_in(captured.out, "figure check", "tool_missing", 2)
+        assert captured.err == (
             "figure check: no lualatex. Nothing was checked. "
-            "`chitragupta doctor` checks the install.\n",
+            "`chitragupta doctor` checks the install.\n"
         )
 
     @pytest.mark.parametrize(

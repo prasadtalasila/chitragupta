@@ -10,6 +10,7 @@ from chitragupta.core import review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import _claim_support_render as render
 from chitragupta.core.review import claim_support, entailment
+from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import add_item, plant_sidecar, filed_then
@@ -157,12 +158,22 @@ class TestCli:
 
 
 class TestTheText:
-    def test_the_not_run_line_is_the_whole_output(self, isolated_config, capsys, monkeypatch):
+    def test_the_not_run_line_is_the_whole_text_output(self, isolated_config, capsys, monkeypatch):
+        monkeypatch.setattr(entailment, "open_entailer", lambda: (None, "not installed"))
+        draft = _draft(config, "No citations here.\n")
+        assert review_main.main(["support", str(draft)]) == 0
+        assert capsys.readouterr() == ("", "support: not run -- not installed\n")
+
+    def test_under_json_it_is_a_refusal_document_that_still_exits_zero(
+        self, isolated_config, capsys, monkeypatch
+    ):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (None, "not installed"))
         draft = _draft(config, "No citations here.\n")
         assert review_main.main(["support", str(draft), "--json"]) == 0
         captured = capsys.readouterr()
-        assert (captured.out, captured.err) == ("", "support: not run -- not installed\n")
+        document = refusal_in(captured.out, "review support", "tool_missing", 0)
+        assert document["refusal"]["message"] == "not installed"
+        assert captured.err == "support: not run -- not installed\n"
 
     def test_it_prints_one_line_per_citation(self, isolated_config, capsys, monkeypatch):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))

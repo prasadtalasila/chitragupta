@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core import envelope, events, results
 from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.refusals import NotFound, Refusal, UsageRefused
 
 LEDGER = Invocation("corpus ledger", Positional("citekey"), Option("view", "--view"))
 AGENDA = Invocation("review agenda", Positional("draft"))
@@ -170,3 +171,60 @@ class TestNoted:
         notes.append("two")
         assert document == {"a": 1, "notes": ["one"]}
         assert list(document)[-1] == "notes"
+
+
+class TestARefusal:
+    def test_raised_inside_a_builder_it_carries_the_envelope_and_the_notes_so_far(self, registry):
+        @results.command(LEDGER)
+        def build_ledger(citekey, *, view="row"):
+            _note("[note] read nothing")
+            raise NotFound(f"No such citekey: {citekey}")
+
+        with pytest.raises(NotFound) as raised:
+            build_ledger("smith_2024")
+        assert raised.value.envelope == envelope.envelope(
+            "corpus ledger", "python -m chitragupta.corpus ledger smith_2024 --view row --json"
+        )
+        assert raised.value.notes == ("[note] read nothing",)
+
+    def test_its_document_is_the_envelope_the_refusal_and_the_notes(self, registry):
+        @results.command(LEDGER)
+        def build_ledger(citekey):
+            _note("[note] one")
+            raise UsageRefused("bad view", exit_code=1)
+
+        with pytest.raises(UsageRefused) as raised:
+            build_ledger("smith_2024")
+        document = results.refusal_document(raised.value)
+        assert list(document) == ["verb", "command", "version", "refusal", "notes"]
+        assert document["refusal"] == {"reason": "usage", "message": "bad view", "exit_code": 1}
+        assert document["notes"] == ["[note] one"]
+
+    def test_a_subclass_reports_its_nearest_declared_reason(self, registry):
+        class Planted(NotFound):
+            pass
+
+        @results.command(LEDGER)
+        def build_ledger(citekey):
+            raise Planted("gone")
+
+        with pytest.raises(Planted) as raised:
+            build_ledger("smith_2024")
+        assert results.refusal_document(raised.value)["refusal"]["reason"] == "not_found"
+
+    def test_one_raised_outside_a_builder_has_no_document(self):
+        with pytest.raises(ValueError, match="outside a builder"):
+            results.refusal_document(Refusal("never enveloped"))
+
+    def test_one_raised_before_a_builder_ran_takes_the_envelope_it_would_have_had(self, registry):
+        @results.command(LEDGER)
+        def build_ledger(citekey, *, view="row"):
+            return {}
+
+        exc = results.refused(NotFound("gone"), build_ledger, "smith_2024", view="all")
+        built = build_ledger("smith_2024", view="all")
+        assert exc.envelope == {key: built[key] for key in ("verb", "command", "version")}
+        assert exc.envelope["command"] == (
+            "python -m chitragupta.corpus ledger smith_2024 --view all --json"
+        )
+        assert results.refusal_document(exc)["notes"] == []

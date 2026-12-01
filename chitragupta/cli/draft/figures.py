@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.draft_figures import FigureIndexError, FiguresPayload, build_figures
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.refusals import NotFound, Refusal
 
 BUILD = build_figures  # pylint: disable=invalid-name
 
@@ -32,12 +32,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: "list[str] | None" = None) -> int:
     args = build_parser().parse_args(argv)
-    from chitragupta.cli._run import print_refusal
+    from chitragupta.cli._run import dispatched, print_dispatched, print_refusal
 
     try:
         payload = build_figures(args.citekey)
     except (NotFound, FigureIndexError) as exc:
-        return print_refusal(exc, REFUSALS)
+        return print_refusal(exc, REFUSALS, as_json=args.json)
+    except Refusal as exc:
+        if not dispatched(exc, args.json, "draft"):
+            raise
+        return print_dispatched(exc)
     if args.json:
         print(json.dumps(payload, indent=2))
     else:

@@ -82,9 +82,7 @@ def scan_payload(
 INVOCATION = Invocation(
     "review verbatim scan",
     Positional("draft", kind="path"),
-    # The floor a scan resolves when unset, the n-gram size the index is
-    # built with, so a later version's index may resolve another.
-    Option("min_run", "--min-run", kind="int", config_default=lambda: overlap_index.DEFAULT_N),
+    Option("min_run", "--min-run", kind="int", default=overlap_index.DEFAULT_N, resolved=True),
     Option("gap", "--gap", kind="int", default=1),
     Option("limit", "--limit", kind="int"),
     Flag("write", "--write"),

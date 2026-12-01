@@ -1,6 +1,7 @@
 """`review uncited`: which sentences of a draft carry no citation at all."""
 
 import argparse
+from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
@@ -54,12 +55,7 @@ def main(argv: list[str] | None = None) -> int:
 def run(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        lambda draft: build_uncited(
-            draft,
-            genre=args.genre,
-            formats=_emit.formats(args),
-            write=args.write,
-        ),
+        partial(build_uncited, genre=args.genre, formats=_emit.formats(args), write=args.write),
         render_report,
         as_json=args.json,
     )

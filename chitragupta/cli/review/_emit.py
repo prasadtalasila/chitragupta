@@ -7,11 +7,12 @@ import argparse
 import json
 import sys
 from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from chitragupta.cli._run import Style, print_refusal, render_event
-from chitragupta.core import events, install, review
+from chitragupta.cli._run import Style, print_refusal, render_event, with_dispatched
+from chitragupta.core import events, install, results, review
 from chitragupta.core.refusals import Refusal
 
 WRITTEN_ORDER = ("md", "tex", "pdf", "json")
@@ -42,7 +43,7 @@ def written_lines(written: Mapping[str, str]) -> str:
 
 def run(
     draft: str,
-    build: Callable[[Path], Mapping[str, Any]],
+    build: "partial[Mapping[str, Any]]",
     render_report: Callable[[Any], str],
     *,
     as_json: bool,
@@ -51,14 +52,18 @@ def run(
     not_yet_printed: tuple[str, ...] = (),
     renderers: Mapping[str, Callable[[events.Event], None]] | None = None,
 ) -> int:
-    """Exits 0 whatever the aid found: a review aid is advisory."""
+    """Exits 0 whatever the aid found: a review aid is advisory. `build` is
+    a registered builder given all but the draft, so a draft refused
+    before it runs takes the envelope it would have had."""
     # Only the draft check, and `refusals` raised before the report shows,
     # are refusals here: any other raise leaves as it did before the split
-    # (the dispatcher catches `NoLedger`).
+    # (the dispatcher catches `NoLedger`; under `--json` this prints it).
     try:
         path = review.reviewable(Path(draft), what)
     except Refusal as exc:
-        return print_refusal(exc, {})
+        if as_json:
+            results.refused(exc, build.func, *build.args, Path(draft), **build.keywords)
+        return print_refusal(exc, {}, as_json=as_json)
     shown = []
     typed = renderers or {}
 
@@ -78,13 +83,13 @@ def run(
         printed = {key: value for key, value in document.items() if key not in not_yet_printed}
         sys.stdout.write(json.dumps(printed, indent=2) + "\n")
 
-    table = refusals or {}
+    table = with_dispatched(refusals or {}, as_json)
     with events.sink(show):
         try:
             payload = build(path)
         except BaseException as exc:
             if isinstance(exc, tuple(table)) and not shown:
-                return print_refusal(exc, table)
+                return print_refusal(exc, table, as_json=as_json)
             # The document printed when shown before it carried `written`;
             # a failed filing still leaves it, as it did then.
             if as_json and shown:

@@ -103,6 +103,17 @@ class TestStreams:
         markdown = (diff_review_dir() / "survey.diff.md").read_text(encoding="utf-8")
         assert stream.getvalue() == f"{markdown}[error] no pdf\n"
 
+    def test_under_json_a_failed_redline_leaves_the_report_the_only_document(
+        self, isolated_config, ledger_con, monkeypatch, capsys
+    ):
+        path = snapshotted_draft(ledger_con)
+        monkeypatch.setattr(render_output, "render", fake_tex_render([]))
+        monkeypatch.setattr(_redline, "redline", refusing(_redline.RedlineFailed("no pdf")))
+        assert diff.main([str(path), "--format", "pdf", "--json"]) == 1
+        captured = capsys.readouterr()
+        assert captured.out == (diff_review_dir() / "survey.diff.json").read_text(encoding="utf-8")
+        assert captured.err == "[error] no pdf\n"
+
 
 class TestRefusals:
     @pytest.mark.parametrize(

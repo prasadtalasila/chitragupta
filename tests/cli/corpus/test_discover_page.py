@@ -2,6 +2,7 @@ import json
 
 from chitragupta.cli.corpus import discover
 
+from tests.cli._refusal import refusal_in
 from tests.core.corpus.test_discover import prepare
 
 
@@ -38,12 +39,12 @@ class TestCli:
         assert str(target) in streams.err
         assert str(target) not in streams.out
 
-    def test_an_unwritable_target_under_json_keeps_prose_off_stdout(
+    def test_an_unwritable_target_under_json_prints_its_refusal_document_alone(
         self, isolated_config, tmp_path, capsys
     ):
         prepare(isolated_config)
         target = tmp_path / "no-dir" / "t.html"
         assert discover.main(["--html", str(target), "--json"]) == 1
         streams = capsys.readouterr()
-        assert streams.out == ""
+        refusal_in(streams.out, "corpus discover", "refused", 1)
         assert str(target) in streams.err

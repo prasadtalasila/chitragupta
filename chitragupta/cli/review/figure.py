@@ -1,6 +1,7 @@
 """`review figure`: what a draft's TikZ figures' own geometry says."""
 
 import argparse
+from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
@@ -46,7 +47,7 @@ def run(args: argparse.Namespace) -> int:
     """Exits 0 whatever it finds; 1 for a draft the layer will not read."""
     return _emit.run(
         args.draft,
-        lambda draft: build_figure(draft, formats=_emit.formats(args), write=args.write),
+        partial(build_figure, formats=_emit.formats(args), write=args.write),
         render_report,
         as_json=args.json,
         not_yet_printed=NOT_YET_PRINTED,

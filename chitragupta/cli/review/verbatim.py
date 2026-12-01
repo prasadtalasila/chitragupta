@@ -4,10 +4,11 @@ import argparse
 import json
 import sys
 from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from chitragupta.cli._run import DEFAULT_STYLE, print_refusal
+from chitragupta.cli._run import DEFAULT_STYLE, dispatched, print_dispatched, print_refusal
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.cli.review._verbatim_render import (
@@ -17,7 +18,7 @@ from chitragupta.cli.review._verbatim_render import (
     render_scan,
     render_scan_report,
 )
-from chitragupta.core import review
+from chitragupta.core import results, review
 from chitragupta.core.refusals import Refusal, UsageRefused
 from chitragupta.core.review.verbatim_check import (
     NOT_YET_PRINTED,
@@ -157,7 +158,11 @@ def _show(
     try:
         payload = build()
     except UsageRefused as exc:
-        return print_refusal(exc, REFUSALS)
+        return print_refusal(exc, REFUSALS, as_json=as_json)
+    except Refusal as exc:
+        if not dispatched(exc, as_json, "review"):
+            raise
+        return print_dispatched(exc)
     sys.stdout.write(json.dumps(payload, indent=2) + "\n" if as_json else render(payload))
     return 0
 
@@ -165,8 +170,8 @@ def _show(
 def _scan(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        lambda draft: build_verbatim_scan(
-            draft,
+        partial(
+            build_verbatim_scan,
             min_run=args.min_run,
             gap=args.gap,
             limit=args.limit,
@@ -192,13 +197,16 @@ def run(args: argparse.Namespace) -> int:
         )
     if args.mode == "scan":
         return _scan(args)
+    as_json = args.mode == "recheck" and args.json
     # Only the draft check is a refusal here, as in `_emit.run`.
     try:
         draft = review.reviewable(Path(args.draft))
     except Refusal as exc:
-        return print_refusal(exc, {})
+        if as_json:
+            results.refused(exc, build_verbatim_recheck, Path(args.draft), args.baseline)
+        return print_refusal(exc, {}, as_json=as_json)
     if args.mode == "overlap":
         return _show(
             lambda: build_verbatim_overlap(draft, args.citekey, args.n), render_overlap, False
         )
-    return _show(lambda: build_verbatim_recheck(draft, args.baseline), render_recheck, args.json)
+    return _show(lambda: build_verbatim_recheck(draft, args.baseline), render_recheck, as_json)

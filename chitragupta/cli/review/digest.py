@@ -1,7 +1,7 @@
 """`review digest`: how much of a verbatim digest is not the sources' own words."""
 
 import argparse
-from pathlib import Path
+from functools import partial
 
 from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
@@ -50,12 +50,10 @@ def main(argv: list[str] | None = None) -> int:
 
 def run(args: argparse.Namespace) -> int:
     options = {"formats": _emit.formats(args)}
-
-    def build(draft: Path) -> DigestPayload | DigestRecheckPayload:
-        if args.baseline:
-            return build_digest_recheck(draft, args.baseline, **options)
-        return build_digest(draft, **options)
-
+    if args.baseline:
+        build = partial(build_digest_recheck, baseline=args.baseline, **options)
+    else:
+        build = partial(build_digest, **options)
     render = render_recheck_report if args.baseline else render_report
     return _emit.run(args.draft, build, render, as_json=args.json, refusals=REFUSALS)
 

@@ -10,6 +10,7 @@ from chitragupta.core.corpus.discover._views import show
 from chitragupta.core.corpus.ledger_refusals import NoLedger
 from chitragupta.core.draft import retrieval
 
+from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.cli.corpus.test_discover_path_cli import prepare as prepare_paths
@@ -53,10 +54,12 @@ class TestListView:
         assert discover.main([]) == 1
         assert "topic-graph" in capsys.readouterr().err
 
-    def test_a_missing_artefact_under_json_leaves_stdout_empty(self, isolated_config, capsys):
+    def test_a_missing_artefact_under_json_prints_its_refusal_document(
+        self, isolated_config, capsys
+    ):
         assert discover.main(["--json"]) == 1
         streams = capsys.readouterr()
-        assert streams.out == ""
+        refusal_in(streams.out, "corpus discover", "not_found", 1)
         assert "topic-graph" in streams.err
 
 
@@ -120,7 +123,7 @@ class TestTopicView:
         assert discover.main(["zzz qqq"]) == 1
         assert "digital twin" in capsys.readouterr().err
 
-    def test_an_unanswerable_phrase_under_json_leaves_stdout_empty(
+    def test_an_unanswerable_phrase_under_json_prints_its_refusal_document(
         self, isolated_config, capsys, monkeypatch
     ):
         from chitragupta.core.draft import retrieval
@@ -134,7 +137,7 @@ class TestTopicView:
         monkeypatch.setattr(retrieval, "search", lambda query, k=5: [])
         assert discover.main(["zzz qqq", "--json"]) == 1
         streams = capsys.readouterr()
-        assert streams.out == ""
+        refusal_in(streams.out, "corpus discover", "not_found", 1)
         assert "digital twin" in streams.err
 
 
@@ -214,11 +217,16 @@ class TestPaperView:
         assert discover.main(["--paper", "nope2020"]) == 1
         assert "nope2020" in capsys.readouterr().err
 
-    def test_an_unknown_citekey_under_json_leaves_stdout_empty(self, isolated_config, capsys):
+    def test_an_unknown_citekey_under_json_prints_its_refusal_document(
+        self, isolated_config, capsys
+    ):
         prepare(isolated_config)
         assert discover.main(["--paper", "nope2020", "--json"]) == 1
         streams = capsys.readouterr()
-        assert streams.out == ""
+        document = refusal_in(streams.out, "corpus discover", "not_found", 1)
+        assert (
+            document["command"] == "python -m chitragupta.corpus discover --paper nope2020 --json"
+        )
         assert "nope2020" in streams.err
 
     def test_json_shape(self, isolated_config, capsys):

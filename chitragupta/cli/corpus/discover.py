@@ -188,7 +188,7 @@ def main(argv=None) -> int:
             payload = _build(args)
         except REFUSALS as exc:
             # Stderr in every mode, so stdout carries a payload or nothing.
-            return print_refusal(exc, {})
+            return print_refusal(exc, {}, as_json=args.json)
     if args.json:
         print(json.dumps(printed(payload, NOT_YET_PRINTED), indent=2))
     if payload.get("out_error"):

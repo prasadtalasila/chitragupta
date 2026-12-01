@@ -17,6 +17,11 @@ from chitragupta.core.verdicts import exit_code
 
 Style = tuple[str, str]
 DEFAULT_STYLE: Style = ("", "stderr")
+# The layers whose dispatcher prints a `NoLedger` a verb lets through, how,
+# and the code it exits with, whatever the raise site passed.
+DISPATCHING = ("draft", "review")
+DISPATCHED_STYLE: Style = ("[error] ", "stderr")
+DISPATCHED_EXIT = 1
 
 
 def stream(name: str) -> TextIO:
@@ -71,10 +76,40 @@ def refusal_style(exc: Refusal, table: Mapping[type, Style]) -> Style:
     return next((table[cls] for cls in type(exc).__mro__ if cls in table), DEFAULT_STYLE)
 
 
-def print_refusal(exc: Refusal, table: Mapping[type, Style]) -> int:
+def print_refusal(exc: Refusal, table: Mapping[type, Style], *, as_json: bool = False) -> int:
+    """The sentence as text mode prints it; under `--json` on stderr, with
+    the refusal document alone on stdout (#1275 D2)."""
+    from chitragupta.core.results import refusal_document
+
+    document = refusal_document(exc) if as_json else None
     prefix, name = refusal_style(exc, table)
-    print(f"{prefix}{exc}", file=stream(name))
+    print(f"{prefix}{exc}", file=sys.stderr if as_json else stream(name))
+    if document is not None:
+        print(json.dumps(document, indent=2))
     return exc.exit_code
+
+
+def _left_to_dispatcher() -> type[Refusal]:
+    from chitragupta.core.corpus.ledger_refusals import NoLedger
+
+    return NoLedger
+
+
+def dispatched(exc: BaseException, as_json: bool, layer: str) -> bool:
+    """Under `--json`, a refusal the verb leaves to its dispatcher, which
+    has no `--json` to honour, so the verb prints it with its document."""
+    return as_json and layer in DISPATCHING and isinstance(exc, _left_to_dispatcher())
+
+
+def print_dispatched(exc: Refusal) -> int:
+    exc.exit_code = DISPATCHED_EXIT
+    return print_refusal(exc, {Refusal: DISPATCHED_STYLE}, as_json=True)
+
+
+def with_dispatched(table: Mapping[type, Style], as_json: bool) -> dict[type, Style]:
+    """A review aid's `table`, and under `--json` what `dispatched` catches;
+    `table` wins."""
+    return {_left_to_dispatcher(): DISPATCHED_STYLE, **table} if as_json else dict(table)
 
 
 def printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
@@ -94,19 +129,39 @@ def run(
     catch: tuple[type[Refusal], ...] = (Refusal,),
     not_yet_printed: tuple[str, ...] = (),
     progress: Progress | None = None,
+    shown_by: str | None = None,
 ) -> int:
     """`verb` is the help-tree path `core/verdicts.py` keys its table by.
 
     `catch` narrows the refusals printed as a line to the ones the command
     raises itself, so any other still leaves as it did before the split.
+    `shown_by` names the `progress` kind that prints the `--json` document
+    as it arrives; a refusal after it prints no second one.
     """
+    shown: list[events.Event] = []
+    if shown_by is not None and progress:
+        progress = {**progress, shown_by: _recording(progress[shown_by], shown)}
     with notices(as_json=as_json, progress=progress):
         try:
             payload = build()
         except catch as exc:
-            return print_refusal(exc, refusals or {})
-    if as_json:
-        print(json.dumps(printed(payload, not_yet_printed), indent=2, **(json_options or {})))
-    else:
+            return print_refusal(exc, refusals or {}, as_json=as_json and not shown)
+        except Refusal as exc:
+            if not dispatched(exc, as_json and not shown, verb.split()[0]):
+                raise
+            return print_dispatched(exc)
+    if not as_json:
         sys.stdout.write(render_text(payload))
+    elif shown_by is None:
+        print(json.dumps(printed(payload, not_yet_printed), indent=2, **(json_options or {})))
     return exit_code(verb, payload)
+
+
+def _recording(
+    handler: Callable[[events.Event], None], shown: list[events.Event]
+) -> Callable[[events.Event], None]:
+    def record(event: events.Event) -> None:
+        shown.append(event)
+        handler(event)
+
+    return record

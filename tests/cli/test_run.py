@@ -7,6 +7,7 @@ import pytest
 
 from chitragupta.cli import _run
 from chitragupta.core import events, verdicts
+from chitragupta.core.corpus.ledger_refusals import NoLedger
 from chitragupta.core.refusals import NotFound, Refusal, ToolMissing, UsageRefused
 
 
@@ -174,3 +175,72 @@ def test_the_runner_imports_only_the_standard_library_and_the_core():
     assert all(
         name == "chitragupta.core" or name.startswith("chitragupta.core.") for name in outside
     )
+
+
+@pytest.fixture
+def enveloped_refusal():
+    exc = NotFound("no draft at x.md", exit_code=2)
+    exc.envelope = {
+        "verb": "x run",
+        "command": "python -m chitragupta.x run --json",
+        "version": "v",
+    }
+    exc.notes = ("[note] one",)
+    return exc
+
+
+def test_under_json_a_refusal_is_its_sentence_on_stderr_and_its_document_on_stdout(
+    capsys, enveloped_refusal
+):
+    table = {Refusal: ("[error] ", "stdout")}
+    assert _run.print_refusal(enveloped_refusal, table, as_json=True) == 2
+    out, err = capsys.readouterr()
+    assert err == "[error] no draft at x.md\n"
+    assert json.loads(out) == {
+        **enveloped_refusal.envelope,
+        "refusal": {"reason": "not_found", "message": "no draft at x.md", "exit_code": 2},
+        "notes": ["[note] one"],
+    }
+
+
+def test_run_under_json_prints_a_caught_refusal_as_its_document(capsys, enveloped_refusal):
+    def build():
+        raise enveloped_refusal
+
+    assert _run.run("x run", build, _render, as_json=True) == 2
+    out, err = capsys.readouterr()
+    assert json.loads(out)["refusal"]["reason"] == "not_found"
+    assert err == "no draft at x.md\n"
+
+
+def test_run_under_json_prints_a_missing_ledger_only_where_a_dispatcher_would(capsys):
+    exc = NoLedger("No ledger here.", exit_code=3)
+    exc.envelope = {"verb": "draft x", "command": "c", "version": "v"}
+
+    def build():
+        raise exc
+
+    assert _run.run("draft x", build, _render, as_json=True, catch=(UsageRefused,)) == 1
+    refusal = json.loads(capsys.readouterr().out)["refusal"]
+    assert (refusal["reason"], refusal["exit_code"]) == ("no_ledger", 1)
+    for verb, as_json in (("draft x", False), ("figure x", True)):
+        with pytest.raises(NoLedger):
+            _run.run(verb, build, _render, as_json=as_json, catch=(UsageRefused,))
+
+
+def test_run_with_a_document_shown_by_an_event_prints_it_once_and_no_refusal_after(
+    capsys, enveloped_refusal, verdict
+):
+    def build(refuse):
+        events.emit({"kind": "report", "n": 3})
+        if refuse:
+            raise enveloped_refusal
+        return {"n": 0}
+
+    def report(event):
+        print(json.dumps({"n": event["n"]}))
+
+    options = {"as_json": True, "progress": {"report": report}, "shown_by": "report"}
+    assert _run.run("x run", lambda: build(False), _render, **options) == 0
+    assert _run.run("x run", lambda: build(True), _render, **options) == 2
+    assert capsys.readouterr() == ('{"n": 3}\n{"n": 3}\n', "no draft at x.md\n")
