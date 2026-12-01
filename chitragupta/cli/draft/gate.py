@@ -29,8 +29,9 @@ USAGE = """Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
   verified, 1 = at least one unresolved citekey, 2 = bad usage,
   3 = the ledger could not be read, so nothing was checked.
 
-  Every argument but --json is a file to check. Reads only content/ledger.sqlite
-  via stdlib sqlite3, so it runs under a bare python3 with no venv.
+  Every argument but --json is a file to check. Reads only
+  content/ledger.sqlite via stdlib sqlite3, so it runs under a bare
+  python3 with no venv.
 
 Options:
   -h, --help  Show this message and exit.
@@ -38,8 +39,8 @@ Options:
 
 
 def main(argv: list[str] | None = None) -> int:
-    # Not argparse: a stdlib-only gate with no options. -h/--help must
-    # still be answered rather than read as a filename.
+    # Not argparse: a stdlib-only gate whose one option is --json. -h/--help
+    # must still be answered rather than read as a filename.
     argv = sys.argv[1:] if argv is None else argv
     as_json = "--json" in argv
     argv = [arg for arg in argv if arg != "--json"]
