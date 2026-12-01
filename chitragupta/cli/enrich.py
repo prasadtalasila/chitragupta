@@ -95,6 +95,8 @@ def _line(event: events.Event) -> str | None:
         detail = event["detail"]
         shown = detail if isinstance(detail, str) else json.dumps(detail, indent=2, default=str)
         return f"[{event['status']}] {shown}\n"
+    if kind == "progress":
+        return f"  [{event['done']}/{event['total']}] {event['item']}\n"
     if kind == "embed_reached":
         return f"  [{event['position']}/{event['total']}] {event['citekey']}"
     if kind == "embed_done":

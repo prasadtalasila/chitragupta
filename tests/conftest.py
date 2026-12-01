@@ -371,6 +371,14 @@ def reported(found, channel="report") -> str:
     )
 
 
+def progressed(found) -> str:
+    return "".join(
+        f"  [{event['done']}/{event['total']}] {event['item']}\n"
+        for event in found
+        if event["kind"] == "progress"
+    )
+
+
 def with_appended(document: str, indent: int = 2, **fields) -> str:
     body = document.rstrip("\n")
     assert body.endswith("}")

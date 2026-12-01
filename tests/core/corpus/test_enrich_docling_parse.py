@@ -23,7 +23,7 @@ from chitragupta.core.corpus.enrich import (
     docling_parse,
 )
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
-from tests.conftest import reported
+from tests.conftest import progressed, reported
 
 
 FAKE_IMAGE_NAME = "picture_{i:06d}.png"
@@ -1047,7 +1047,7 @@ class TestParseCorpus:
             Path(doc.pdf_path).write_bytes(b"%PDF")
 
         docling_parse.parse_corpus(docs)
-        out = reported(emitted)
+        out = progressed(emitted)
         assert "[1/2] d0" in out
         assert "[2/2] d1" in out
 
@@ -1161,7 +1161,7 @@ class TestParseCorpusParallel:
         monkeypatch.setattr(_docling_pool, "parse_one", gated)
         monkeypatch.setattr(_docling_pool, "_save_cache", counting_save)
         docling_parse.parse_corpus(self._docs(tmp_path))
-        lines = [line for line in reported(emitted).splitlines() if line.startswith("  [")]
+        lines = progressed(emitted).splitlines()
         assert "d4" not in lines[0]
         assert "d4" in lines[-1]
 
@@ -1701,7 +1701,7 @@ class TestParseCorpusInterrupt:
         self, isolated_config, fake_docling, tmp_path, emitted
     ):
         docling_parse.parse_corpus(self._docs(tmp_path))
-        out = reported(emitted)
+        out = progressed(emitted)
         assert "[1/6]" in out
         assert "[6/6]" in out
 

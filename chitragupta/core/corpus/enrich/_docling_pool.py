@@ -12,14 +12,31 @@ import logging
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from concurrent.futures.process import BrokenProcessPool
-from typing import Any
+from typing import Any, Literal, TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.corpus import logging_setup, pdf_text
 from chitragupta.core.corpus.enrich._docling_cache import _save_cache
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 logger = logging.getLogger("chitragupta.enrich.docling_parse")
+
+STAGE = "docling"
+
+
+class StageProgress(TypedDict):
+    kind: Literal["progress"]
+    stage: str
+    done: int
+    total: int
+    item: str
+
+
+def progress(done: int, total: int, citekey: str) -> None:
+    """One `[k/N]` line: `cli/` prints it from the event, the log keeps
+    the record `say()` wrote."""
+    events.emit(StageProgress(kind="progress", stage=STAGE, done=done, total=total, item=citekey))
+    logging_setup.log_only(logger, f"  [{done}/{total}] {citekey}")
 
 
 class _LazyConverter:
@@ -176,7 +193,7 @@ def _drain(executor, jobs: list[tuple], cache: dict, status: dict[str, str]) -> 
                     cache.update(worker_cache)
                     _save_cache(cache)
                 done += 1
-                logging_setup.say(logger, f"  [{done}/{len(jobs)}] {citekey}")
+                progress(done, len(jobs), citekey)
     except KeyboardInterrupt:
         # terminate_workers before shutdown: shutdown() sets
         # executor._processes = None, leaving nothing to kill, so a wedged

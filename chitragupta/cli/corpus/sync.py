@@ -48,9 +48,15 @@ _LINES = {
 }
 
 
+# Text mode prints no line for it: the `[k/N]` log record on stderr is that line.
+SILENT = frozenset({"progress"})
+
+
 def render_event(event: events.Event) -> None:
     """Sync's typed events on stdout, flushed; anything else as any command
     prints it."""
+    if event.get("kind") in SILENT:
+        return
     template = _LINES.get(str(event.get("kind")))
     if template is None:
         render_notice(event)
