@@ -16,7 +16,7 @@ WRITES_LEFT_TO_MOVE = {
     "draft/figures.py": 3,
     "draft/gate.py": 3,
     "draft/retrieve.py": 6,
-    "enrich.py": 3,
+    "enrich.py": 2,
     "figure/look.py": 1,
     "install.py": 1,
     "review/__init__.py": 1,

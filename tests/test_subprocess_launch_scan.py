@@ -54,6 +54,16 @@ EXEMPT = {
         "run_python waits for the child to exit. It puts this checkout on the "
         "child's PYTHONPATH itself, as run_python would."
     ),
+    "cli/corpus/test_sync_json_lines.py::test_sigint_during_the_pool_ends_the_stream_with_interrupted_and_130": (
+        "Reads a running `corpus sync --json` child's lines until its pool "
+        "starts, then signals it; run_python waits for the child to exit. "
+        "It puts this checkout on the child's PYTHONPATH itself."
+    ),
+    "cli/test_enrich_json_lines.py::test_sigint_during_a_stage_ends_the_stream_with_interrupted_and_130": (
+        "Reads a running `enrich --json` child's lines until a stage starts, "
+        "then signals it; run_python waits for the child to exit. It puts "
+        "this checkout on the child's PYTHONPATH itself."
+    ),
 }
 
 _LAUNCHERS = {"run", "Popen", "call", "check_call", "check_output"}

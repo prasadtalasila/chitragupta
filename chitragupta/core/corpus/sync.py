@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from chitragupta.core import config, events, runlock
+from chitragupta.core import config, events, results, runlock
 from chitragupta.core.corpus import (
     bib_reader,
     ledger,
@@ -25,7 +25,10 @@ from chitragupta.core.corpus import (
     sync_report,
 )
 from chitragupta.core.corpus.ledger_view import LedgerFailures
+from chitragupta.core.corpus.sync_pool import ParseProgress
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.events import Interrupted, Notice, OnEvent, ignore
+from chitragupta.core.invocation import Flag, Invocation
 
 # A fixed name, not __name__: it is the string in every logs/pipeline.log
 # line and in the grep docs/CLI.md gives schedulers.
@@ -65,10 +68,19 @@ class DocListed(TypedDict):
     detail: str
 
 
-SyncEvent = Notice | BibReading | BibFound | DocParsing | DocParsed | DocListed | Interrupted
+SyncEvent = (
+    Notice
+    | BibReading
+    | BibFound
+    | DocParsing
+    | DocParsed
+    | DocListed
+    | ParseProgress
+    | Interrupted
+)
 
 
-class SyncPayload(TypedDict):
+class SyncPayload(Envelope, results.Noted):
     bib_file: str
     found: int
     parsed: int
@@ -113,6 +125,12 @@ class _Tally:
     bib_problems: dict = field(default_factory=dict)
 
 
+INVOCATION = Invocation(
+    "corpus sync", Flag("reparse", "--reparse"), Flag("remove_stale", "--remove-stale")
+)
+
+
+@results.command(INVOCATION)
 def build_sync(
     *,
     remove_stale: bool = False,

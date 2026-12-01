@@ -11,13 +11,16 @@ import logging
 from types import SimpleNamespace
 from typing import Literal, TypedDict
 
-from chitragupta.core import config, events, runlock
+from chitragupta.core import config, events, results, runlock
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import corpus
+from chitragupta.core.corpus.enrich._docling_pool import StageProgress
 from chitragupta.core.corpus.enrich._scope import resolve_scope, scope_corpus
 from chitragupta.core.corpus.enrich.embed_index import EmbedDone, EmbedReached
 from chitragupta.core.corpus.enrich.stages import STAGE_FUNCS
+from chitragupta.core.envelope import Envelope
 from chitragupta.core.events import Interrupted, Notice, OnEvent, ignore
+from chitragupta.core.invocation import Invocation, Option
 
 # A fixed name, not __name__: logs/pipeline.log lines carry this name, and
 # docs/CONFIG.md tells readers to grep for it.
@@ -51,10 +54,12 @@ class StageResult(StageOutcome):
     kind: Literal["stage_result"]
 
 
-EnrichEvent = Notice | StageStarted | StageResult | EmbedReached | EmbedDone | Interrupted
+EnrichEvent = (
+    Notice | StageStarted | StageResult | StageProgress | EmbedReached | EmbedDone | Interrupted
+)
 
 
-class EnrichPayload(TypedDict):
+class EnrichPayload(Envelope, results.Noted):
     target: str
     for_draft: str | None
     bib_file: str
@@ -64,6 +69,15 @@ class EnrichPayload(TypedDict):
     errored: list[str]
 
 
+INVOCATION = Invocation(
+    "enrich",
+    Option("target", "--target", default="host"),
+    Option("stages", "--stages"),
+    Option("for_draft", "--for-draft", kind="path"),
+)
+
+
+@results.command(INVOCATION)
 def build_enrich(
     *,
     stages: str | None = None,

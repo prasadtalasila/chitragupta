@@ -175,3 +175,54 @@ def _recording(
         handler(event)
 
     return record
+
+
+# What a shell reports for a run ended by SIGINT, as the pools' guard exits.
+EXIT_INTERRUPTED = 130
+
+
+def write_line(line: Mapping[str, Any]) -> None:
+    """One JSON Lines object in one write, flushed, so a signal handler
+    cannot split it and a pipe reader gets it at once (#1275 E1)."""
+    sys.stdout.write(json.dumps(line) + "\n")
+    sys.stdout.flush()
+
+
+def write_event(event: events.Event) -> None:
+    write_line({"kind": event["kind"], **event})
+
+
+def _error_line(exc: Exception) -> None:
+    write_line({"kind": "error", "message": f"{type(exc).__name__}: {exc}"})
+
+
+def run_lines(
+    build: Callable[..., Mapping[str, Any]],
+    options: Mapping[str, Any],
+    refusals: Mapping[type, Style],
+) -> int:
+    """`--json` for a long-running writer: a `start` line, every event as
+    it is emitted, then exactly one terminal line (#1275 E). Only the
+    refusals in `refusals` are a `refusal` line; any other exception is an
+    `error` line and leaves as in text mode."""
+    from chitragupta.core.results import envelope_of, refusal_document
+
+    start = envelope_of(build, **options)
+    write_line({"kind": "start", **start})
+    try:
+        payload = build(**options, on_event=write_event)
+    except KeyboardInterrupt:
+        write_line({"kind": "interrupted", "detail": "stopped by SIGINT"})
+        return EXIT_INTERRUPTED
+    except Refusal as exc:
+        if not isinstance(exc, tuple(refusals)):
+            _error_line(exc)
+            raise
+        print(f"{refusal_style(exc, refusals)[0]}{exc}", file=sys.stderr)
+        write_line({"kind": "refusal", **refusal_document(exc)})
+        return exc.exit_code
+    except Exception as exc:
+        _error_line(exc)
+        raise
+    write_line({"kind": "result", **payload})
+    return exit_code(start["verb"], payload)
