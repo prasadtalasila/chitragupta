@@ -1997,3 +1997,108 @@ Lessons for P6 to P8:
   it), `c1_p5.py` (the parser dump less added `--json` actions), and
   `smoke/sample_p5.py` with `runall.sh` (a tag holding `text` drops
   the `--json` runs, so base and head run the same list).
+
+### P6, --json for the read views (7.4.8)
+
+Landed in four commits: the flag on the twelve read views with their
+tests, the docs, the bump, and this outcome. `draft dossier sections`,
+`outline`, `brief`, `acronyms-suggest`, `check-evidence` and `list`,
+`draft spec show` and `status`, `draft registry check` and `excerpt`,
+and `review verbatim overlap` and `locate` take `--json`. Each builder
+is decorated with `results.command` and an `Invocation` declared beside
+it, so each prints its payload between the envelope and `notes`, and a
+refusal prints D1's document. Without `--json`, nothing changes.
+
+| Command | Keys between the envelope and `notes` |
+| --- | --- |
+| `dossier sections` | `draft`, `citekeys`, `sections`, `table`, `written`, `unattributed` |
+| `dossier outline` | `outline`, `check`, `sections`, `problems` |
+| `dossier brief` | `dossier`, `section`, `evidence`, `check`, `blocks`, `missing` |
+| `dossier acronyms-suggest` | `apply`, `path`, `acronyms`, `refused` |
+| `dossier check-evidence` | `score`, `duplicates`, `repeated`, `findings` |
+| `dossier list` | `dossiers_dir`, `relpath`, `dossiers` |
+| `spec show` | `view`, `title`, `author`, `units`, `unit`, `signed_off` |
+| `spec status` | `spec`, `title`, `breakdown`, `recorded`, `digest`, `chapters` |
+| `registry check` | `accepted`, `skipped`, `findings` |
+| `registry excerpt` | `book`, `terms`, `symbols`, `anchors` |
+| `verbatim overlap` | `citekey`, `n`, `source_found`, `runs` |
+| `verbatim locate` | `citekey`, `pages`, `phrases` |
+
+Differences from the plan, each the smallest change that worked:
+
+- **The book track's new documents are not sorted.** `_book_run` printed
+  every mode with `sort_keys`, which reorders `spec status`'s
+  `breakdown` (part, chapter, section) so the text no longer renders
+  from the document (F3). `Mode.sort_keys` defaults to off; `spec
+  align`, `unit contract` and `unit status`, sorted since before #1275,
+  set it. The new documents follow B3: envelope, payload order, `notes`.
+- **Under `--json`, `sections`, `outline` and `brief` write nothing on
+  stderr but a refusal's sentence.** Their text mode writes diagnostics
+  there, rendered from the payload (an unattributed citekey, the
+  outline's counts and problems, the brief's headers and warnings);
+  the dossier runner prints no renderer line under `--json`, as for
+  `apply-renames`' `[refused]` lines, and the document holds them.
+  `docs/CLI.md` says so. For the owner: write them to stderr as well.
+- **Reasons follow the class tree, not A1**: `spec show` and `status` on
+  a missing book are `outside_project` (`SpecError`, as P4 found for
+  `align`), a malformed outline `conflict` (`SpecProblems`); `registry
+  check` and `excerpt` on a missing book are `conflict` (`UnitError`).
+  `check-evidence` on a draft outside `content/drafts/` is `refused`
+  (`DossierError`). `registry excerpt` with an unknown unit exits 0 with
+  empty lists, as its text does.
+- **`verbatim overlap` refuses before its builder**, like `recheck`:
+  its draft check runs in `cli/`, so both now build a `partial` first
+  and hand it to `results.refused` under `--json`.
+- **`--json`'s help string** is the layer's existing wording: the
+  book track's "Machine-readable, for a skill to read" (now one
+  constant per module, `spec align`'s unchanged), and "Print the result
+  as JSON instead of as text" for the dossier and verbatim modes.
+
+Tests edited: `test_no_dossiers_is_an_empty_list` now expects the
+envelope and `notes` in `build_dossier_list()`'s payload. No exit-code
+assertion changed.
+
+Proof, on 7f588ac87 and 3d059a4a0 (the code head; `check_local.sh` on
+it, rc 0): 12,293 test IDs before and 12,365 after; none removed, 72
+new (48 of them F4's and F6's, parametrised by the twelve verbs).
+12,284 passed and 9 skipped before, 12,356 and 9 after, 100% line and
+branch on both; for `-m "not slow"` with `coveragerc-windows.toml`,
+11,879 and 11,951, 100% on both. The parser dump (149 paths): 119
+identical, and the twelve leaves and their parent parsers, both forms,
+differ by the `--json` action alone (20 leaf entries, plus `overlap`
+and `locate` inside `review verbatim`'s). The `--help` import sets are
+identical. S12's CLI harness (1,558 invocations), from a checkout and
+from an installed wheel: 1,538 identical, 20 `--help` texts of the
+twelve differing by the `--json` line and usage token alone; every
+stderr and exit code identical; its filed files (106 and 46) identical,
+PDFs by text. A P6 sample-project script (`p6/smoke/sample_p6.py`,
+143 invocations, every text run beside its `--json` twin, with
+refusals, no dossier, no `outline.md`, a broken and a stale ledger),
+by both forms from a checkout and a wheel, two base runs identical but
+for the overlap index's rewrite and sync's timing: at head the 70 text
+runs identical in stdout, stderr, exit code and files; at base every
+`--json` run is argparse's exit 2; at head 42 payload documents whose
+`render_text` equals the twin's stdout, with its exit code and a
+canonical `command`, and 27 refusal documents (`not_found` 12,
+`outside_project` 5, `conflict` 5, `usage` 2, `refused`,
+`unreadable_ledger`, `stale_ledger` 1 each) whose stderr is the twin's
+stdout and stderr; four merged-stream runs print one document; a
+`--json` write (`sections --write`, `acronyms-suggest --apply`) changes
+the same files with the same bytes as its twin. Not run: C5, the suite
+trace.
+
+Lessons for P7 and P8:
+
+- A book-track mode is unsorted by default now; a new one needs only
+  `--json` on its parser.
+- A dossier write prints no renderer line under `--json`: `prune` and
+  `stamp` print refusals on stdout in text mode, which `print_refusal`
+  already moves to stderr under `--json`; their `[refused]` and other
+  stderr lines drop, so decide that before P8, with the owner's answer
+  above.
+- F3 needs a literal verb string in each `assert_same_dict` call: the
+  census reads the first argument as an AST constant.
+- The harnesses are in the scratchpad's `p6/`: `cmp_p6.py` (a `--json`
+  run against its text twin), `cmp_help_p6.py` (`help`, `dump`),
+  `cmp_files_p6.py` (P4's `files` with this version pair), and
+  `smoke/sample_p6.py` with `SAVE` and `RESTORE` steps.
