@@ -142,3 +142,27 @@ markers the same way, and the thesis chapter uses real LaTeX floats and
 textbook chapter carries the most mathematics, the tutorial the least,
 and `deep-research` numbers equations only once the parallel writers'
 sections are reconciled.
+
+## 🧾 Reading a command's `--json` document
+
+A skill or hook that runs a command with `--json`, or reads the `.json`
+report such a command files, relies on the names of that document's
+fields. Each field it names is a row in `ROWS` in
+`tests/test_payload_fields_skills.py`: the file that reads it, the
+verb, the field as a JSON path (`items[].unattended`,
+`dossiers[0].renamed.*.same_pdf`, `*` for any key of a map), and, for
+`review agenda` and `review digest`, the `view` it is read under
+(`report`, or `recheck` for a `--baseline` run). The test resolves each
+path through the verb's schema under `assets/schemas/`, so renaming or
+removing a field a skill reads fails it.
+
+Add the rows in the same change as the text that reads the field. The
+test also scans `.claude/skills/`, `.claude/skills-common/`,
+`.claude/hooks/`, `.claude/agents/`, `.agents/` and `.opencode/` for
+`--json`, and fails on a file that has no row, or that runs a verb with
+`--json` it has no row for. The `.agents/` and `.opencode/` copies of a
+skill are scanned and listed in their own right, since their text is
+not `.claude`'s. A file that mentions `--json` and names no field
+(`figure-drawer`'s `check.md`) goes in `NAMES_NO_FIELD`, and a hook
+that runs a script of this repository rather than a command goes in
+`RUNS_A_SCRIPT_NOT_A_DOCUMENT`.
