@@ -403,9 +403,8 @@ its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
 and the terminal policy
 ([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332))
-are designed on. The design and the decisions behind it are in
-[issue 1269](https://github.com/prasadtalasila/chitragupta/issues/1269)'s
-comments of 2026-12-01.
+are designed on. The design they serve is
+[APPROVAL-MODEL.md](APPROVAL-MODEL.md).
 
 Measured on 2026-12-01 with Claude Code 2.1.323, Codex 0.172.0
 (`codex app-server` and its TUI) and OpenCode 1.19.6 (`opencode serve`
