@@ -22,6 +22,7 @@ _SYNC = "python -m chitragupta.corpus sync"
 class NoLedger(Refusal, RuntimeError):
     """There is no ledger to read: `read_connection`'s refusal."""
 
+    REASON = "no_ledger"
     http_status = 409
 
     # The default message is what skills and the session-start hook tell
@@ -38,6 +39,8 @@ class NoLedger(Refusal, RuntimeError):
 
 class StaleLedger(NoLedger):
     """The ledger predates this version's schema; refused wherever `NoLedger` is."""
+
+    REASON = "stale_ledger"
 
 
 # Keyed by `sqlite_errorname` prefix, never the message, whose wording
@@ -77,6 +80,7 @@ class UnreadableLedger(NoLedger):
     so callers print it as an `[error]` line, not a traceback.
     """
 
+    REASON = "unreadable_ledger"
     http_status = 503
 
     def __init__(self, path: Path, error: sqlite3.Error, *, exit_code: int | None = None) -> None:

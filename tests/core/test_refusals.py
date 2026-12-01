@@ -1,10 +1,11 @@
 import json
 import sqlite3
+import typing
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config_path, refusals, runlock
+from chitragupta.core import config_path, refusals, results, runlock
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
 from chitragupta.core.corpus.discover import _data
 from chitragupta.core.draft import dossier, draft_figures, spec, style_check, tldr, unit
@@ -60,6 +61,53 @@ CODES = {
     "chitragupta.core.draft.spec._read.SpecProblems": (1, 409),
     "chitragupta.core.draft.registry.RegistryProblems": (1, 409),
     "chitragupta.core.draft.draft_diff._command.DiffRefused": (1, 422),
+}
+
+REASONS = {
+    "chitragupta.core.refusals.Refusal": "refused",
+    "chitragupta.core.refusals.NotFound": "not_found",
+    "chitragupta.core.corpus.discover._data.MissingArtefact": "not_found",
+    "chitragupta.core.figure._commands.FigureUnreadable": "not_found",
+    "chitragupta.core.refusals.OutsideProject": "outside_project",
+    "chitragupta.core.config_path.OutsideContentDir": "outside_project",
+    "chitragupta.core.draft.spec.SpecError": "outside_project",
+    "chitragupta.core.draft.draft_figures.FigureIndexError": "outside_project",
+    "chitragupta.core.figure._commands.FigureHomeless": "outside_project",
+    "chitragupta.core.refusals.UsageRefused": "usage",
+    "chitragupta.core.draft.retrieve.YPrevRefused": "usage",
+    "chitragupta.core.review.agenda._accept.NotAcceptable": "usage",
+    "chitragupta.core.refusals.Conflict": "conflict",
+    "chitragupta.core.corpus.ledger.PruneRefused": "conflict",
+    "chitragupta.core.draft.spec._read.SpecProblems": "conflict",
+    "chitragupta.core.draft.unit.UnitError": "conflict",
+    "chitragupta.core.draft.registry.RegistryProblems": "conflict",
+    "chitragupta.core.refusals.ToolMissing": "tool_missing",
+    "chitragupta.core.draft.render_output._errors.MissingBinary": "tool_missing",
+    "chitragupta.core.draft.style_check.MissingBinary": "tool_missing",
+    "chitragupta.core.figure._commands.FigureToolMissing": "tool_missing",
+    "chitragupta.core.refusals.WriterBusy": "writer_busy",
+    "chitragupta.core.runlock.AlreadyRunning": "writer_busy",
+    "chitragupta.core.refusals.CommandRemoved": "command_removed",
+    "chitragupta.core.corpus.ledger_refusals.NoLedger": "no_ledger",
+    "chitragupta.core.corpus.ledger_refusals.StaleLedger": "stale_ledger",
+    "chitragupta.core.corpus.ledger_refusals.UnreadableLedger": "unreadable_ledger",
+    "chitragupta.core.corpus.seed_topics.SeedTopicsError": "refused",
+    "chitragupta.core.corpus.discover._export.ExportFailed": "refused",
+    "chitragupta.core.install.InstallRefused": "refused",
+    "chitragupta.core.corpus.enrich._scope.ScopeRefused": "refused",
+    "chitragupta.core.draft.dossier.DossierError": "refused",
+    "chitragupta.core.draft.dossier._renames.RenamesRefused": "refused",
+    "chitragupta.core.draft.render_output._errors.ConversionError": "refused",
+    "chitragupta.core.draft.dossier._versions.VersionError": "refused",
+    "chitragupta.core.draft.draft_diff._command.DiffRefused": "refused",
+    "chitragupta.core.draft.render.RenderRefused": "refused",
+    "chitragupta.core.draft.tldr.TldrError": "refused",
+    "chitragupta.core.evidence_appendix.PandocFailed": "refused",
+    "chitragupta.core.figure._new.Refused": "refused",
+    "chitragupta.core.figure._commands.BrokenInstall": "refused",
+    "chitragupta.core.figure._commands.LookUnwritable": "refused",
+    "chitragupta.core.init.ScaffoldSourceMissing": "refused",
+    "chitragupta.core.init.ScaffoldTargetUnsafe": "refused",
 }
 
 BASES = {
@@ -134,6 +182,15 @@ def _name(cls):
 def test_every_refusal_under_core_has_the_exit_code_and_http_status_the_table_pins():
     found = json.loads(run_python("-c", _EVERY_REFUSAL, check=True).stdout)
     assert {name: tuple(codes) for name, codes in found.items()} == CODES
+
+
+def test_every_refusal_under_core_has_the_reason_the_table_pins():
+    script = _EVERY_REFUSAL.replace("[c.exit_code, c.http_status]", "c.REASON")
+    assert json.loads(run_python("-c", script, check=True).stdout) == REASONS
+
+
+def test_the_reasons_a_document_may_carry_are_exactly_the_declared_ones():
+    assert set(typing.get_args(results.Reason)) == set(REASONS.values())
 
 
 @pytest.mark.parametrize("cls", list(BASES), ids=_name)
