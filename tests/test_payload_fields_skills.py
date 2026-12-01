@@ -18,6 +18,7 @@ SCANNED = (
     ".opencode",
 )
 SCANNED_SUFFIXES = {".md", ".py", ".js", ".sh"}
+INSTALLED_DEPENDENCIES = "node_modules"
 JSON_FLAG = "--json"
 BASELINE_FLAG = "--baseline"
 RECHECK = "recheck"
@@ -192,7 +193,8 @@ def json_readers(root: Path) -> dict[str, set[tuple[str, bool]]]:
         base = root.joinpath(*top.split("/"))
         files = sorted(base.rglob("*")) if base.is_dir() else []
         for path in files:
-            if path.suffix not in SCANNED_SUFFIXES or not path.is_file():
+            installed = INSTALLED_DEPENDENCIES in path.relative_to(base).parts
+            if installed or path.suffix not in SCANNED_SUFFIXES or not path.is_file():
                 continue
             text = path.read_text(encoding="utf-8")
             if JSON_FLAG in text:
@@ -338,6 +340,7 @@ class TestScan:
         planted(
             tmp_path, ".opencode/skills/x/notes.txt", "python -m chitragupta.draft gate --json\n"
         )
+        planted(tmp_path, ".opencode/node_modules/x/index.js", "chitragupta.draft gate --json\n")
         text = "`--json` prints data; run `python -m chitragupta.draft gate` and `agenda --json`.\n"
         readers = planted(tmp_path, ".agents/skills/x/SKILL.md", text)
         assert readers == {".agents/skills/x/SKILL.md": set()}
