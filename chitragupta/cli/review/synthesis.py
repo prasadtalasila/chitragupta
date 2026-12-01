@@ -1,6 +1,7 @@
 """`review synthesis`: how many sources each unit of a draft rests on."""
 
 import argparse
+from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
@@ -47,12 +48,7 @@ def main(argv: list[str]) -> int:
 def run(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        lambda draft: build_synthesis(
-            draft,
-            unit=args.unit,
-            formats=_emit.formats(args),
-            write=args.write,
-        ),
+        partial(build_synthesis, unit=args.unit, formats=_emit.formats(args), write=args.write),
         render_report,
         as_json=args.json,
     )

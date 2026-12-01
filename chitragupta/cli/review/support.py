@@ -1,6 +1,7 @@
 """`review support`: whether the cited source entails the claim citing it."""
 
 import argparse
+from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
@@ -48,7 +49,7 @@ def run(args: argparse.Namespace) -> int:
     optional check is not a failure."""
     return _emit.run(
         args.draft,
-        lambda draft: build_support(draft, formats=_emit.formats(args), write=args.write),
+        partial(build_support, formats=_emit.formats(args), write=args.write),
         render_report,
         as_json=args.json,
         refusals=REFUSALS,

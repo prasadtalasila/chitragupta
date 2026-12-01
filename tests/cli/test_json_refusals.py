@@ -1,0 +1,133 @@
+import inspect
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+import pytest
+
+from chitragupta.cli import main as front
+from chitragupta.core import refusals, results
+from tests.cli._census import leaves, verb_module
+from tests.cli._refusal import KEYS
+from tests.cli.test_json_census import EXCLUDED, WITHOUT_JSON
+from tests.conftest import content_draft
+
+DRAFT = "drafts/t/d.md"
+BOOK = "drafts/t/book"
+
+ARGV = {
+    "corpus discover": ["a phrase"],
+    "draft dossier status": [DRAFT],
+    "draft dossier apply-renames": [DRAFT],
+    "draft dossier versions": [DRAFT],
+    "draft style": [DRAFT],
+    "draft spec align": [BOOK],
+    "draft unit contract": [BOOK, "u"],
+    "draft unit status": [BOOK],
+    "draft tldr show": ["k"],
+    "draft figures": ["k"],
+    "draft diff": [DRAFT],
+    "figure check": ["drafts/t/figures/f.tex"],
+    "review provenance": [DRAFT],
+    "review verbatim scan": [DRAFT],
+    "review verbatim recheck": [DRAFT, "--baseline", "b.json"],
+    "review coverage": [DRAFT, "--query", "q"],
+    "review synthesis": [DRAFT],
+    "review figure": [DRAFT],
+    "review uncited": [DRAFT],
+    "review quotation": [DRAFT],
+    "review agenda": [DRAFT],
+    "review support": [DRAFT],
+    "review union": [DRAFT],
+    "review digest": [DRAFT],
+}
+
+SPECIAL = {
+    "SpecProblems": lambda cls: cls(["planted"], Path("spec.toml")),
+    "RegistryProblems": lambda cls: cls([("u", "planted")], "planted"),
+    "UnreadableLedger": lambda cls: cls(Path("l.sqlite"), sqlite3.DatabaseError("planted")),
+    "RenamesRefused": lambda cls: cls([], {"k": "planted"}),
+}
+
+
+def _every(cls):
+    for sub in cls.__subclasses__():
+        yield sub
+        yield from _every(sub)
+
+
+def _planted():
+    classes = [refusals.Refusal, *_every(refusals.Refusal)]
+    return [SPECIAL.get(cls.__name__, lambda c: c("planted"))(cls) for cls in classes]
+
+
+def _with_json():
+    return sorted(p for p in leaves() if p not in EXCLUDED | WITHOUT_JSON)
+
+
+def test_every_verb_with_json_is_planted_with_a_refusal():
+    assert sorted(ARGV) == _with_json()
+
+
+def _plant(monkeypatch, verb, exc):
+    monkeypatch.setattr(results, "REGISTRY", {k: list(v) for k, v in results.REGISTRY.items()})
+    for original in list(results.REGISTRY[verb]):
+
+        def raising(*_args, **_kwargs):
+            raise exc
+
+        raising.__signature__ = inspect.signature(original.__wrapped__)
+        planted = results.command(results.INVOCATIONS[verb])(raising)
+        for module in list(sys.modules.values()):
+            if getattr(module, "__name__", "").startswith("chitragupta.cli"):
+                for name, value in list(vars(module).items()):
+                    if value is original:
+                        monkeypatch.setattr(module, name, planted)
+
+
+def _run(argv, capsys):
+    try:
+        code = front.main(argv)
+    except refusals.Refusal as raised:
+        code = type(raised)
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+@pytest.fixture
+def project(isolated_config, monkeypatch):
+    monkeypatch.chdir(isolated_config.CONTENT_DIR.parent)
+    for name in (DRAFT, f"{BOOK}/book.md"):
+        content_draft(isolated_config, name).write_text("Text.\n", encoding="utf-8")
+    return isolated_config
+
+
+@pytest.mark.parametrize("verb", sorted(ARGV))
+def test_a_refusal_under_json_is_one_document_or_leaves_as_in_text_mode(verb, project, capsys):
+    path = ["content/" + a if a.startswith("drafts/") else a for a in ARGV[verb]]
+    argv = [*verb.split(), *path]
+    verb_module(verb)
+    printed = 0
+    for exc in _planted():
+        with pytest.MonkeyPatch.context() as patch:
+            _plant(patch, verb, exc)
+            text_code, text_out, text_err = _run(argv, capsys)
+            json_code, json_out, json_err = _run([*argv, "--json"], capsys)
+        assert json_code == text_code, (verb, type(exc))
+        if isinstance(text_code, type):
+            assert json_out == "" == text_out, (verb, type(exc))
+            continue
+        printed += 1
+        document = json.loads(json_out)
+        assert list(document) == KEYS
+        assert (document["verb"], document["notes"]) == (verb, [])
+        assert document["command"].startswith(f"python -m chitragupta.{verb.split()[0]} ")
+        assert document["refusal"] == {
+            "reason": exc.REASON,
+            "message": str(exc),
+            "exit_code": text_code,
+        }
+        assert json_out == json.dumps(document, indent=2) + "\n"
+        assert json_err == text_out + text_err
+    assert printed

@@ -3,6 +3,7 @@ import json
 from chitragupta.cli.corpus import discover
 from chitragupta.core.corpus.discover import _origin
 
+from tests.cli._refusal import refusal_in
 from tests.core.corpus.test_discover import place_nowhere, prepare
 from tests.core.corpus.test_discover_app import payload_of
 
@@ -33,11 +34,14 @@ class TestCli:
         assert discover.main(["--origins", "bogus"]) == 1
         assert "bogus" in capsys.readouterr().err
 
-    def test_the_refusal_goes_to_stderr_under_json_too(self, isolated_config, capsys):
+    def test_the_refusal_is_a_document_under_json_and_its_sentence_stays_on_stderr(
+        self, isolated_config, capsys
+    ):
         prepare(isolated_config)
         assert discover.main(["--origins", "bogus", "--json"]) == 1
         captured = capsys.readouterr()
-        assert captured.out == ""
+        document = refusal_in(captured.out, "corpus discover", "usage", 1)
+        assert document["refusal"]["message"] + "\n" == captured.err
         assert "bogus" in captured.err
 
     def test_the_page_carries_only_the_selected_classes(self, isolated_config, tmp_path):

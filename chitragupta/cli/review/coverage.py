@@ -1,6 +1,7 @@
 """`review coverage`: whether a draft cites what retrieval surfaces for its queries."""
 
 import argparse
+from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
@@ -53,9 +54,9 @@ def main(argv: list[str]) -> int:
 def run(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        lambda draft: build_coverage(
-            draft,
-            args.queries,
+        partial(
+            build_coverage,
+            queries=args.queries,
             k=args.k,
             formats=_emit.formats(args),
             write=args.write,

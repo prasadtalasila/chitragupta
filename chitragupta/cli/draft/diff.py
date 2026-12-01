@@ -91,12 +91,14 @@ def main(argv: list[str] | None = None) -> int:
         "draft diff",
         lambda: build_diff(args.draft, args.against, args.output_format),
         lambda _payload: "",
+        as_json=args.json,
         refusals=REFUSALS,
         catch=CATCH,
         progress={
             REPORT: partial(_print_report, as_json=args.json),
             REDLINE: partial(_print_redline, as_json=args.json),
         },
+        shown_by=REPORT,
     )
 
 

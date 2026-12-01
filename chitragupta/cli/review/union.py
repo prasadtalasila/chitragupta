@@ -1,6 +1,7 @@
 """`review union`: whether an assembled book carries every citekey its units do."""
 
 import argparse
+from functools import partial
 
 from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
@@ -51,7 +52,7 @@ def main(argv: list[str]) -> int:
 def run(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        lambda draft: build_union(draft, formats=_emit.formats(args), write=args.write),
+        partial(build_union, formats=_emit.formats(args), write=args.write),
         render_report,
         as_json=args.json,
         what=ASSEMBLED,

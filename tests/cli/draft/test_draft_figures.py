@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.cli.draft import figures
 
+from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.test_draft_figures import RECORDS, _write_index
@@ -53,7 +54,7 @@ class TestCli:
         _write_index([{**RECORDS[0], "image": "../../outside.png"}])
         assert figures.main(["a2024", "--json"]) == 1
         captured = capsys.readouterr()
-        assert captured.out == ""
+        refusal_in(captured.out, "draft figures", "outside_project", 1)
         assert "[error]" in captured.err
         assert "../../outside.png" in captured.err
 

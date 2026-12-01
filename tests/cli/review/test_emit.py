@@ -1,11 +1,16 @@
 import argparse
 import json
+import shlex
+from functools import partial
 
 import pytest
 
 from chitragupta.cli.review import _emit
-from chitragupta.core import config, events, review
+from chitragupta.core import config, events, results, review
+from chitragupta.core.corpus import ledger
+from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import ToolMissing, UsageRefused
+from tests.cli._refusal import refusal_in
 from tests.conftest import content_draft, with_appended
 
 
@@ -155,3 +160,44 @@ def test_fields_not_yet_printed_stay_off_the_json(isolated_config, capsys):
     assert _emit.run(str(draft), build, lambda r: "", as_json=True, not_yet_printed=("extra",)) == 0
     printed = json.loads(capsys.readouterr().out)
     assert printed == {"aid": "demo", "draft": str(draft), "written": {}}
+
+
+DEMO = Invocation("review demo", Positional("draft", kind="path"), Flag("write", "--write"))
+
+
+@pytest.fixture
+def demo(monkeypatch):
+    monkeypatch.setattr(results, "REGISTRY", {})
+    monkeypatch.setattr(results, "INVOCATIONS", {})
+
+    @results.command(DEMO)
+    def build_demo(draft, *, write=False):
+        raise ledger.NoLedger("No ledger here.")
+
+    return build_demo
+
+
+def test_under_json_a_refused_draft_is_a_document_naming_the_builders_command(
+    isolated_config, demo, capsys
+):
+    missing = config.DRAFTS_DIR / "nope.md"
+    assert _emit.run(str(missing), partial(demo, write=True), lambda r: "", as_json=True) == 1
+    captured = capsys.readouterr()
+    document = refusal_in(captured.out, "review demo", "not_found", 1)
+    assert document["command"] == shlex.join(
+        ["python", "-m", "chitragupta.review", "demo", str(missing), "--write", "--json"]
+    )
+    assert captured.err == f"No such draft: {missing}\n"
+
+
+def test_under_json_a_missing_ledger_is_printed_as_the_dispatcher_would_with_a_document(
+    isolated_config, demo, capsys
+):
+    draft = content_draft(isolated_config, "drafts/d.md")
+    draft.write_text("x\n", encoding="utf-8")
+    assert _emit.run(str(draft), partial(demo), lambda r: "", as_json=True) == 1
+    captured = capsys.readouterr()
+    refusal_in(captured.out, "review demo", "no_ledger", 1)
+    assert captured.err == "[error] No ledger here.\n"
+    with pytest.raises(ledger.NoLedger):
+        _emit.run(str(draft), partial(demo), lambda r: "", as_json=False)
