@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.core.draft.dossier import (
     SECTIONS_MD,
@@ -14,6 +15,8 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
     draft_relpath,
 )
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 # A citekey as the dossier templates write one: backticked or `@`-prefixed
@@ -233,7 +236,7 @@ class SectionEntry(TypedDict):
     lines: int
 
 
-class DossierSectionsPayload(TypedDict):
+class DossierSectionsPayload(Envelope, results.Noted):
     draft: str
     citekeys: bool
     sections: list[SectionEntry]
@@ -242,6 +245,15 @@ class DossierSectionsPayload(TypedDict):
     unattributed: list[str]
 
 
+SECTIONS = Invocation(
+    "draft dossier sections",
+    Positional("draft", kind="path"),
+    Flag("citekeys", "--citekeys"),
+    Flag("write", "--write"),
+)
+
+
+@results.command(SECTIONS)
 def build_dossier_sections(
     draft: str, *, citekeys: bool = False, write: bool = False
 ) -> DossierSectionsPayload:

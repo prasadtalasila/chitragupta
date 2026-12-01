@@ -1252,6 +1252,26 @@ class TestRefusals:
         )
         assert captured.err == f"No such draft: {missing}\n"
 
+    @pytest.mark.parametrize("where", ["missing", "outside"])
+    def test_an_overlap_refused_under_json_names_the_overlap_it_refused(
+        self, isolated_config, tmp_path, where, capsys
+    ):
+        draft = config.DRAFTS_DIR / "nope.md"
+        if where == "outside":
+            draft = tmp_path / "loose.md"
+            draft.write_text("x\n", encoding="utf-8")
+        argv = ["overlap", str(draft), "smith_2024", "--n", "4"]
+        assert verbatim_cli.main(argv) == 1
+        text = capsys.readouterr()
+        assert verbatim_cli.main([*argv, "--json"]) == 1
+        captured = capsys.readouterr()
+        reason = "not_found" if where == "missing" else "outside_project"
+        document = refusal_in(captured.out, "review verbatim overlap", reason, 1)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.review", "verbatim", *argv, "--json"]
+        )
+        assert (text.out, captured.err) == ("", text.err)
+
     def test_a_missing_recheck_draft_under_json_names_the_recheck_it_refused(
         self, isolated_config, capsys
     ):
@@ -1294,3 +1314,58 @@ class TestTextAndJsonAreOneDict:
         argv = [str(draft), "--baseline", baseline]
         document = assert_same_dict("review verbatim recheck", argv, capsys)
         assert document["verb"] == "review verbatim recheck"
+
+    def test_overlap(self, ledger_con, tmp_path, capsys):
+        add_parsed_item(ledger_con, tmp_path, "smith_2024", "Intro. brown fox jumps over. More.")
+        draft = content_draft(config, "draft.md")
+        draft.write_text(
+            "As shown [@smith_2024], brown fox jumps over the rest.\n", encoding="utf-8"
+        )
+        argv = [str(draft), "smith_2024", "--n", "4"]
+        document = assert_same_dict("review verbatim overlap", argv, capsys)
+        assert list(document) == [
+            "verb",
+            "command",
+            "version",
+            "citekey",
+            "n",
+            "source_found",
+            "runs",
+            "notes",
+        ]
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.review", "verbatim", "overlap", *argv, "--json"]
+        )
+        assert document["runs"]
+
+    def test_overlap_without_a_source(self, isolated_config, capsys):
+        draft = content_draft(config, "draft.md")
+        draft.write_text("Some claim citing smith_2024.\n", encoding="utf-8")
+        argv = [str(draft), "smith_2024"]
+        document = assert_same_dict("review verbatim overlap", argv, capsys)
+        assert document["source_found"] is False
+        assert document["command"].endswith(" smith_2024 --json")
+
+    def test_locate(self, fixture_repo, capsys):
+        config.BIB_FILE_PATH.write_text(
+            "@article{smith_2024,\n  title = {T},\n}\n", encoding="utf-8"
+        )
+        parsed_dir = fixture_repo / "content" / "parsed"
+        parsed_dir.mkdir(parents=True)
+        (parsed_dir / "smith_2024.txt").write_text(
+            "nothing relevant\fdigital twin platform", encoding="utf-8"
+        )
+        argv = ["smith_2024", "digital twin", "platform"]
+        document = assert_same_dict("review verbatim locate", argv, capsys)
+        assert list(document) == [
+            "verb",
+            "command",
+            "version",
+            "citekey",
+            "pages",
+            "phrases",
+            "notes",
+        ]
+        assert document["command"] == (
+            "python -m chitragupta.review verbatim locate smith_2024 'digital twin' platform --json"
+        )

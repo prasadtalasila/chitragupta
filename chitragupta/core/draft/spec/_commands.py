@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from chitragupta.core import events
+from chitragupta.core import events, results
 from chitragupta.core.draft.spec import (
     _KINDS,
     GENERATED,
@@ -19,6 +19,8 @@ from chitragupta.core.draft.spec import (
 from chitragupta.core.draft.spec import _scaffold
 from chitragupta.core.draft.spec._read import read_parsed
 from chitragupta.core.draft.spec._template import TEMPLATE
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import Conflict, NotFound
 
 # Each leaves before the next write, so a write that fails still has the
@@ -47,7 +49,7 @@ class TreeEntry(TypedDict):
     depth: int
 
 
-class SpecShowPayload(TypedDict):
+class SpecShowPayload(Envelope, results.Noted):
     view: Literal["tree", "unit"]
     title: str
     author: str | None
@@ -68,7 +70,7 @@ class MovedChapters(TypedDict):
     gone: list[str]
 
 
-class SpecStatusPayload(TypedDict):
+class SpecStatusPayload(Envelope, results.Noted):
     spec: str
     title: str
     breakdown: dict[str, int]
@@ -95,6 +97,10 @@ def build_spec_init(
     return SpecInitPayload(path=str(path), book=book, scaffolded=scaffolded)
 
 
+SHOW = Invocation("draft spec show", Positional("book", kind="path"), Option("unit", "--unit"))
+
+
+@results.command(SHOW)
 def build_spec_show(book: str, *, unit: str | None = None) -> SpecShowPayload:
     text, parsed = read_parsed(book)
     payload = SpecShowPayload(
@@ -190,6 +196,10 @@ def _moved_chapters(book: str, text: str) -> MovedChapters | None:
     )
 
 
+STATUS = Invocation("draft spec status", Positional("book", kind="path"))
+
+
+@results.command(STATUS)
 def build_spec_status(book: str) -> SpecStatusPayload:
     text, parsed = read_parsed(book)
     recorded, current = recorded_digest(book), digest(text)

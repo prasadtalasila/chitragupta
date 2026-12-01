@@ -26,6 +26,7 @@ from chitragupta.core.draft.unit import UnitError
 from chitragupta.core.progname import prog_for
 
 _BOOK_HELP = "The book's directory under content/drafts/"
+_JSON_HELP = "Machine-readable, for a skill to read"
 
 BUILDS = {  # pylint: disable=invalid-name
     "build": build_registry_build,
@@ -116,12 +117,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_check = sub.add_parser("check", help="What the registries disagree on (always exits 0)")
     p_check.add_argument("book", help=_BOOK_HELP)
+    p_check.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_excerpt = sub.add_parser(
         "excerpt", help="What one unit's generation should be told about the rest"
     )
     p_excerpt.add_argument("book", help=_BOOK_HELP)
     p_excerpt.add_argument("unit", help="The section's `{#id}` from the outline")
+    p_excerpt.add_argument("--json", action="store_true", help=_JSON_HELP)
     return parser
 
 

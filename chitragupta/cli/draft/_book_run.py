@@ -21,6 +21,8 @@ class Mode:
     lines: LineSource
     refusals: Mapping[type[Refusal], tuple[str, str]]
     progress: Mapping[str, LineSource] = field(default_factory=dict)
+    # The three documents printed with sorted keys before #1275 keep them.
+    sort_keys: bool = False
 
 
 def _writer(lines: LineSource) -> Callable[[Any], None]:
@@ -36,7 +38,7 @@ def run(verb: str, mode: Mode, args: argparse.Namespace) -> int:
         lambda payload: _dossier_lines.stdout_of(mode.lines(payload)),
         as_json=getattr(args, "json", False),
         refusals=mode.refusals,
-        json_options={"sort_keys": True},
+        json_options={"sort_keys": mode.sort_keys},
         catch=tuple(mode.refusals),
         progress={kind: _writer(lines) for kind, lines in mode.progress.items()},
     )

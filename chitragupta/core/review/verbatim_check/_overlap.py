@@ -5,8 +5,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap_index, results
 from chitragupta.core import review
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.review.verbatim_check._corpus import norm, pages, sentences_citing
 
 
@@ -35,7 +37,7 @@ class OverlapRun(TypedDict):
     context: str
 
 
-class VerbatimOverlapPayload(TypedDict):
+class VerbatimOverlapPayload(Envelope, results.Noted):
     citekey: str
     n: int
     source_found: bool
@@ -52,13 +54,23 @@ class LocatePhrase(TypedDict):
     best: list[LocateHit]
 
 
-class VerbatimLocatePayload(TypedDict):
+class VerbatimLocatePayload(Envelope, results.Noted):
     citekey: str
     pages: int
     phrases: list[LocatePhrase]
 
 
+OVERLAP = Invocation(
+    "review verbatim overlap",
+    Positional("draft", kind="path"),
+    Positional("citekey"),
+    Option("n", "--n", kind="int", default=8),
+)
+LOCATE = Invocation("review verbatim locate", Positional("citekey"), Positional("phrases"))
+
+
 # Only the 25 longest runs are kept: all the report ever shows.
+@results.command(OVERLAP)
 def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOverlapPayload:
     """Verbatim word-n-gram overlap between `draft`'s paragraphs citing
     `citekey` and that source's ledger-parsed text, fingerprinted and
@@ -91,6 +103,7 @@ def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOve
     return VerbatimOverlapPayload(citekey=citekey, n=n, source_found=True, runs=runs)
 
 
+@results.command(LOCATE)
 def build_verbatim_locate(citekey: str, phrases: Sequence[str]) -> VerbatimLocatePayload:
     """Which pages of `citekey` each phrase's distinctive words are on, best four first."""
     src_pages = pages(citekey)

@@ -13,10 +13,13 @@ import re
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft.dossier import _resolve_dossier, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import duplicate_evidence_keys, evidence_blocks
 from chitragupta.core.overlap_index import _norm, gram_hashes
 from chitragupta.core.overlap_skipgram import stem_filter
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
 # A bigram (tests/core/draft/test_dossier.py TestOverlapScore): reworded quotes score
@@ -177,7 +180,7 @@ class FindingEntry(TypedDict):
     score: float
 
 
-class DossierCheckEvidencePayload(TypedDict):
+class DossierCheckEvidencePayload(Envelope, results.Noted):
     """`score` is whether to show each finding's score: behind `--score`
     so a drafting run is not handed a number to reword against (R3)."""
 
@@ -187,6 +190,12 @@ class DossierCheckEvidencePayload(TypedDict):
     findings: list[FindingEntry]
 
 
+CHECK_EVIDENCE = Invocation(
+    "draft dossier check-evidence", Positional("draft", kind="path"), Flag("score", "--score")
+)
+
+
+@results.command(CHECK_EVIDENCE)
 def build_dossier_check_evidence(draft: str, *, score: bool = False) -> DossierCheckEvidencePayload:
     """Advisory, never a verdict: it exits 0 whatever it finds."""
     target = _resolve_dossier(Path(draft))

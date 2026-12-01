@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
@@ -18,6 +19,8 @@ from chitragupta.core.draft.dossier import (
     dossier_name,
     draft_relpath,
 )
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 
@@ -93,7 +96,7 @@ class BlockEntry(TypedDict):
     block: str
 
 
-class DossierBriefPayload(TypedDict):
+class DossierBriefPayload(Envelope, results.Noted):
     dossier: str
     section: str | None
     evidence: str
@@ -102,6 +105,16 @@ class DossierBriefPayload(TypedDict):
     missing: list[str]
 
 
+BRIEF = Invocation(
+    "draft dossier brief",
+    Positional("draft", kind="path"),
+    Positional("citekeys"),
+    Option("section", "--section"),
+    Flag("check", "--check"),
+)
+
+
+@results.command(BRIEF)
 def build_dossier_brief(
     draft: str,
     citekeys: "list[str] | tuple[str, ...]" = (),
