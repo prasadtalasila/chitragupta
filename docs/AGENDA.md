@@ -244,6 +244,7 @@ them), plus:
 
 | Key | What it holds |
 | --- | --- |
+| `view` | first after the envelope: `report`. A `--baseline` comparison prints `recheck` instead, so a reader tells the two documents apart by it. A report filed before 7.6.1 has none, and still reads as a baseline |
 | `sources` | per aid: `available` and `stale`; the prose check adds `partial`; dossier drift adds `corpus_available`; the acceptance record adds `count` |
 | `items` | per entry: `id`, `class`, `section`, `citekey`, `line`, `unattended`, `summary`, and a class-specific `detail` object |
 | `objective_class_count` | how many `unattended` items there are; a repair loop watches it fall |
