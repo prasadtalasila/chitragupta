@@ -125,7 +125,7 @@ before code relies on it.
 | 1 | Read, #1269 | Nothing under the project except the named rebuildable caches (Q2) | `GET` | Yes, one entry per row | Yes |
 | 2 | Regenerable output, #1270 | Only files rebuilt from inputs the human owns; losing one costs a re-run, not work. Written where the CLI writes them | `POST`, no confirmation | No | Only the rows bound to its draft (Q4) |
 | 3 | Pipeline writer, #1271 | The ledger, parsed text and enrichment artefacts, under the corpus writer lock | `POST` to the job runner (subprocess); destructive options confirmed | No | No: human-only |
-| 4 | Authored content, #1272 | What the human authored or signed off: drafts, dossiers, specs, sign-offs, picks, uploads; a generated region of an authored file (Q3); plus anything that writes but fits no other tier | `POST` with confirmation | No | The rows #1339 names, `prune --apply` and `apply-renames`, bound to its draft (Q4); `draft references` and `figure sync` open (F1) |
+| 4 | Authored content, #1272 | What the human authored or signed off: drafts, dossiers, specs, sign-offs, picks, uploads; a generated region of an authored file (Q3); plus anything that writes but fits no other tier | `POST` with confirmation | No | The rows #1339 names, `prune --apply` and `apply-renames`, bound to its draft (Q4); `draft references` and `figure sync` bound to its draft (F1) |
 | X | Excluded, #1273 | `init`, `install`, `webapp`: no route | none: CLI only | No | No |
 
 ## B. The table
@@ -142,7 +142,8 @@ L the ledger (`content/ledger.sqlite`), P parsed text
 its stem. **[m]** measured by the harness; **[code]** read from the
 code; "guard" means the row's write mode shares its entry with a read
 mode and is kept out by the scope guard (Q1, C3), not by the entry.
-**F1** marks the two rows whose draft-session answer is open. Entries are in
+**F1** marks the two rows whose draft-session answer was a follow-up
+(decided: yes, bound to the draft; section F). Entries are in
 the module form the skills use, `python -m chitragupta.<layer> <verb>
 [<mode>]` (R1); a draft-session entry carries the bound draft's path,
 shown as `<slug>`.
@@ -185,7 +186,7 @@ shown as `<slug>`.
 | 34 | `draft retrieve search --log DRAFT` (`--origin`) | 4 | as search | a row in DRAFT's S `retrieval.md` [m] | no, guard | yes (#1339), bound DRAFT only, by the guard | same entry as search | #1272 |
 | 35 | `draft retrieve evidence` (`--citekey`, `--chars`, `--windows`) | 1 | L, P | nothing [m, also with no index] | yes, guard | yes | `Bash(python -m chitragupta.draft retrieve evidence:*)` | #1261, #1269 |
 | 36 | `draft retrieve evidence --log DRAFT` | 4 | as evidence | a row in DRAFT's S `retrieval.md` [m] | no, guard | yes (#1339), bound, by the guard | same entry as evidence | #1272 |
-| 37 | `draft references` (`--heading`) | 4 (Q3) | D, L | **rewrites D's References section in place** [m, code: `references.py`] | no | **F1** | `Bash(python -m chitragupta.draft references content/drafts/<slug>:*)` | #1272, with confirmation |
+| 37 | `draft references` (`--heading`) | 4 (Q3) | D, L | **rewrites D's References section in place** [m, code: `references.py`] | no | yes, D only (F1) | `Bash(python -m chitragupta.draft references content/drafts/<slug>:*)` | #1272, with confirmation |
 | 38 | `draft evidence` (`--format`, `--output-dir`) | 2 | D, S, L | N `<stem>.evidence.md`, and `.pdf` with `--format pdf`; confined to `content/` [m] | no | yes (Q4), bound | `Bash(python -m chitragupta.draft evidence content/drafts/<slug>:*)` | #1270 |
 | 39 | `draft render` (every `--format`, `--fragment`, `--index-terms`, `--output-dir`) | 2 | D, L, figures | N `<stem>.pdf`/`.docx`/`.tex`/`.md`; `bibliography.bib` with `--fragment`; confined [m] | no | yes (#1339), bound | `Bash(python -m chitragupta.draft render content/drafts/<slug>:*)` | #1270 |
 | 40 | `draft style` (`--language`, `--json`) | 1 | D, S `scope.md`, config | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft style:*)` | #1269 |
@@ -239,7 +240,7 @@ shown as `<slug>`.
 | 88 | `init --dry-run` | X | the shipped assets | nothing [m] | no | no | none | none: CLI only (#1273) |
 | 89 | `doctor` | 1 | the OS, the interpreter, config, hooks | nothing [m] | yes | yes | `Bash(python -m chitragupta.doctor:*)` | #1269 |
 | 90 | `install` (stage) | X | the interpreter | `pip install` into the running interpreter, or `scripts/install_full_pipeline.sh` (`os-deps` runs `apt-get`) [code: `core/install.py`; not run] | no | no (#1339) | none | none: CLI only (#1273: changes the server's own interpreter) |
-| 91 | `figure sync` (paths) | 4 (Q3) | figure `.tex` files | rewrites the house block in each named figure file, default `content/drafts/**/figures/*.tex`; **paths not confined** [code: `_sync.py`; m] | no, guard | **F1** | `Bash(python -m chitragupta.figure sync content/drafts/<slug>/figures:*)` | #1272, with confirmation (moved from #1270) |
+| 91 | `figure sync` (paths) | 4 (Q3) | figure `.tex` files | rewrites the house block in each named figure file, default `content/drafts/**/figures/*.tex`; **paths not confined** [code: `_sync.py`; m] | no, guard | yes, D's figures only (F1) | `Bash(python -m chitragupta.figure sync content/drafts/<slug>/figures:*)` | #1272, with confirmation (moved from #1270) |
 | 92 | `figure sync --check` | 1 | as sync | nothing [m] | yes, guard: the entry is `figure sync`'s, and the scope guard refuses the bare mode (R4) | yes | `Bash(python -m chitragupta.figure sync:*)` | #1269 |
 | 93 | `figure new` (`--layout`) | 4 | the shipped scaffolds | `<figures_dir>/<name>.tex` and `.txt` [m]; **any directory named `figures`** [m] | no | yes (#1339), bound draft's `figures/` | `Bash(python -m chitragupta.figure new content/drafts/<slug>/figures:*)` | #1272 |
 | 94 | `figure look` (`--output-dir`) | 2 | the figure | N `figures/<name>.look.json`, `.pdf`, `.png` [m] | no | yes (Q4), bound | `Bash(python -m chitragupta.figure look content/drafts/<slug>/figures:*)` | #1270 |
@@ -260,9 +261,9 @@ shown as `<slug>`.
   (`review provenance`, `review agenda`, `review digest`, which file
   nothing under `read`), and `figure sync --check` (R4). The other 24
   have no write mode at all.
-- **Draft session**: 68 rows allowed: 40 read rows, the 9 write rows
-  #1339 names, and 19 that Q4 added. 2 rows are open (F1: `draft
-  references`, `figure sync`), and 27 stay out.
+- **Draft session**: 70 rows allowed: 40 read rows, the 9 write rows
+  #1339 names, 19 that Q4 added, and `draft references` and `figure
+  sync` (F1); 27 stay out.
 
 ### B2. The rules this table settles
 
@@ -379,8 +380,9 @@ rows that #1339 names: `draft dossier init` (with or without `--outline`),
 diff` modes, the seven aids' `--write`, the three always-filing aids,
 `agenda --baseline` and `digest --baseline`, `figure look` (with and
 without `--draft`), `dossier prune --apply` and `apply-renames`.
-`draft references` and `figure sync` wait on F1. An entry whose first
-argument is the draft carries its path, for example
+`draft references` and `figure sync` run bound to the draft (F1).
+An entry whose first argument is the draft carries its path, for
+example
 `Bash(python -m chitragupta.draft render content/drafts/<slug>.md:*)`.
 An entry whose draft comes later (`retrieve --log`), or whose output
 path is an option (`--output-dir`), relies on the scope guard to bind
@@ -637,7 +639,7 @@ only that section replaced (the harness saw the draft rewritten);
 the confirmation of #1272 (not the recommendation). Rows 37 and 91 moved;
 `figure sync` leaves #1270's list and joins #1272's, and #1270's issue
 text, which lists `figure sync`, needs updating (B5). Whether the draft
-session may still run them is F1.
+session may still run them was F1: yes, bound to its draft.
 
 ### Q4. Which write rows that the skills run may the draft session run?
 
@@ -679,7 +681,8 @@ evidence`, both `draft diff` modes, the aids' filing and `--baseline`,
 `--accept`, `set-language`, `acronyms-suggest --apply`, `restore`,
 `export` and the book track stay human-only. The answer named `draft
 references` and `figure sync` among the allowed rows before Q3 moved
-them to tier 4, so they are left open as F1, not decided here.
+them to tier 4; F1 then decided that the session may still run them,
+bound to its draft, with no approval card.
 
 ## E. What each issue takes from this table
 
@@ -715,9 +718,16 @@ them to tier 4, so they are left open as F1, not decided here.
   five drafting skills run `draft references` on every draft and
   figure-drawer runs `figure sync` on every figure, and the session's
   snapshot undoes either.
+  **Decided (owner, 2026-12-01):** (a), yes, bound to the draft, with
+  no approval card.
 - **F2. Does the pre-tool hook read the scope file or ask the server?**
   (a) read the file, (b) ask the server, (c) whichever #1335's
   measurement shows is fast enough on each harness. Recommended: (a) by
   default, so a busy or restarting server cannot stall every command,
   with (b) only where a harness's hook cannot read a file; (c) decides
   if (a) proves too slow.
+  **Decided (owner, 2026-12-01):** (a), the hook reads the scope file;
+  it asks the server only where a harness's hook cannot read a file.
+- **B3's two additions** (the three always-filing aids under `read`,
+  and `figure sync --check` under `figure sync`'s entry). **Decided
+  (owner, 2026-12-01):** keep both; the read allowlist has 41 entries.
