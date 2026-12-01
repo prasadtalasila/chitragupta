@@ -1050,3 +1050,111 @@ Branch `wa-1276-t4`, run before T1 and T2 (in parallel with T0), version
     checkout and from the wheel (stdout, stderr and exit code). Both were
     compared after normalising the version and the root path.
   - **Lint:** `check_local.sh` rc 0, and `uv lock --check` passed.
+
+### T1, generator and schemas (7.6.3)
+
+Landed in seven commits: what the core declares for the generator, the
+generator with its tests, the 67 generated files with the drift test,
+the census and the wheel check, the docs, the bump, a markdownlint fix,
+and this outcome. `python -m scripts.gen_schemas` imports every core
+module, which fills `results.REGISTRY`, and writes one file per verb,
+`refusal.schema.json` and `api/status.schema.json`: 67 files, 145 KB.
+No printed byte changes.
+
+Differences from the plan:
+
+- **The command is `python -m scripts.gen_schemas`**, not `python
+  scripts/gen_schemas.py`: CI installs the project with
+  `--no-install-project`, and `scripts/` puts no checkout on
+  `sys.path`, so only the module form imports this checkout's core.
+- **`events=` is new** (P9 had not added it): `results.command(...,
+  events=SyncEvent)`, recorded in `results.EVENTS`. The argument shadows
+  the `events` module inside `command`, so the collecting sink moved
+  into `_collecting_sink`.
+- **A JSON Lines file** is an `anyOf` of `StartLine` (the envelope),
+  each event, `ResultLine` (the payload), `RefusalLine` (the refusal
+  document), `Interrupted` (the event's own type, which the terminal
+  line shares) and `ErrorLine`, a new `TypedDict` in `results.py`
+  that `cli/_run.py` now builds its error line from. The first three
+  are composed by the generator with `kind` first; the root is
+  `SyncLine` or `EnrichLine`.
+- **Keys `--json` does not print** are left out of the schema: the
+  generator reads `NOT_YET_PRINTED` from each builder's module, keeping
+  only keys that builder's type declares. `draft diff` printed its
+  filed report without `redline`, which no constant named; its module
+  gains `NOT_YET_PRINTED = ("redline",)`. The census checks that every
+  listed key is declared by a builder of its module; nothing yet checks
+  that `cli/` hides exactly those keys per verb, which T2's fixture
+  will.
+- **An untyped region is `{}`**, any value, whatever its annotation:
+  `corpus discover`'s `overlap` and `semantic` are annotated `list` and
+  print an object, so `{"type": "array"}` would have rejected real
+  documents. T4 should type them as what they print.
+- **Root titles.** `review agenda` and `review digest`, whose B5 name is
+  their report member's own class, are titled `AgendaDocument` and
+  `DigestDocument`; `corpus ledger` and `corpus discover` keep
+  `LedgerPayload` and `DiscoverPayload`. Each `$defs` entry carries its
+  class name as `title`.
+- **`PRE_RENDERED`** is in `results.py` and the generator turns
+  `Annotated[str, PRE_RENDERED]` into the `description`; no field is
+  marked yet (T3, as the PR table says).
+- **`StatusPayload`** is in `chitragupta/webapp/_status.py`, which
+  imports no FastAPI, so the generator and the lint job's pylint read it
+  without the `webapp` extra. The route is registered with
+  `response_model=None` (Q10); its body is unchanged.
+- **Property order** matches the printed key order on every document
+  checked but the four printed with `sort_keys` (`spec align`, `unit
+  status`, `tldr show` seen; `unit contract` the fourth).
+- **Docs**: `docs/CLI.md` gains "Schemas" and "What counts as a
+  breaking change" (D1, without its Q8 reference); DEVELOPER-AGENTS.md
+  the "Schema changes" sentence in step 2 of the shipping cycle and
+  `assets/schemas/` under "Regenerate, never hand-edit"; DEVELOPER.md's
+  tree and `docs/PACKAGING.md` list the files.
+
+`NOT_YET_TYPED` holds the 13 leaves of A2: `corpus discover`, `draft
+dossier status`, `draft figures`, `draft registry excerpt`, `draft spec
+align`, `draft spec seed`, `draft style`, `enrich`, `review agenda`,
+`review digest`, `review figure`, `review verbatim recheck`, `review
+verbatim scan`. A test fails when an entry generates in strict mode.
+
+Proof, base 4e5875a75 (7.6.1) against the head:
+
+- **Suite**: base 12,679 passed and 9 skipped, head 12,751 and 9, slow
+  tests included, 100% line and branch on both; `-m "not slow"` with
+  `coveragerc-windows.toml` 12,274 and 12,346, 100%. Test IDs 12,688
+  to 12,760: none removed, 72 added (57 generator, 8 census, 2 drift,
+  2 wheel, 2 webapp, 1 decorator).
+- **Determinism**: two runs into empty directories are identical to
+  each other and to the committed files.
+- **No output change**: T0's field comparison with its `view` allowance
+  removed (`cmp_t1.py`), #1280's J sample run, 297 runs by each launch
+  form: every stdout, stderr and exit code identical, and every written
+  file but one, a `draft diff --format pdf` run's LuaLaTeX `.log` whose
+  only line of difference is `44 fonts using N bytes`, which the head
+  rewrote and the base did not. The parser dump (149 paths) is
+  identical once the two checkouts' directory names are masked.
+- **Validation** (`jsonschema` 4.26.0, draft 2020-12): every printed
+  document of the head's sample run (176 documents and 166 refusals
+  over both forms) and 23 more from a synced copy of the sample project
+  (`doctor`, `corpus ledger` in five views, `draft gate` and 13 others)
+  validate, 39 verbs and the refusal in all; so do the 508 lines of
+  P9's 64 JSON Lines streams (every `kind` of both verbs) and 23 lines
+  of fresh head runs.
+- **Wheel**: `uv build --wheel` holds all 67 under `assets/schemas/`.
+
+For T2 and T3:
+
+- **Filed aid reports do not match the printed schemas**: the filed
+  `.json` lacks `written` (and the agenda's `accepted_now`), and
+  `draft diff`'s `.diff.json` is the printed document.
+  `assert_matches_schema` on a filed aid needs those keys dropped from
+  the required set, or a schema of its own; the plan's C1 assumed one
+  schema.
+- The C1 fixture closes the one hole the census leaves: it sees the
+  document `_run` printed, so a hidden key the generator kept or
+  dropped wrongly fails there.
+- A docstring on a payload with hidden keys can describe them
+  (`DossierStatusPayload`'s mentions `view`); T3 may want to trim it
+  when typing the region.
+- After T4 merges, `corpus discover` leaves `NOT_YET_TYPED` and its
+  schema must be regenerated in the rebase.
