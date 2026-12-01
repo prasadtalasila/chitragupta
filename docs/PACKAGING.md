@@ -82,10 +82,10 @@ door and redesigns nothing.
 | `chitragupta init [DIR] [--force] [--dry-run] [--agent NAME]` | Scaffold a project directory: `config.toml`, `.claude/` skills and hooks, `papers/`, `content/`, `assets/`, the prose docs. `--agent codex` or `opencode` (repeatable, default `claude`) adds that harness's launcher and copy of each `SKILL.md`; `.claude/` is always written, as it holds the hooks and each skill's references ([LLM-AGENTS.md](LLM-AGENTS.md), [HARNESS.md](HARNESS.md)) |
 | `chitragupta doctor [--json]` | Probe OS binaries, the `enrich` extra, torch against the GPU driver, a competing `chitragupta` distribution, and hook launchers that cannot start. Exits 0 on findings; never a gate |
 | `chitragupta install os-deps\|gpu-torch\|enrich` | Run the shipped `install_full_pipeline.sh` for stages pip cannot do, or install the `enrich` extra at the running version. `all`, `dev-deps` and `python-deps` are refused with the pip equivalent |
-| `chitragupta figure sync [PATH ...] [--check]` | Stamp or refresh the house figure-style block in each figure file, never touching a hand-edited block ([TIKZ-STYLE.md](TIKZ-STYLE.md#-the-house-figure-style)). Exits 0; `--check` writes nothing and exits 1 if a file is not current; 2 if the installed block cannot be read |
+| `chitragupta figure sync [PATH ...] [--check] [--json]` | Stamp or refresh the house figure-style block in each figure file, never touching a hand-edited block ([TIKZ-STYLE.md](TIKZ-STYLE.md#-the-house-figure-style)). Exits 0; `--check` writes nothing and exits 1 if a file is not current; 2 if the installed block cannot be read |
 | `chitragupta figure check <figure.tex> [--page article\|book] [--width PT] [--layout NAME] [--json]` | Report every rule one figure breaks, its `% cg-allow:` exceptions, and its size beside its layout's reference ranges ([figure-checks/README.md](figure-checks/README.md)). Exits 0 whatever it finds; 2 on a usage error or with no `lualatex` or `tikz.sty` |
 | `chitragupta figure new <figures-dir> <name> --layout ID` | Start a figure from a layout's scaffold in `assets/tikz/`, never overwriting one ([CLI.md](CLI.md#-chitragupta-figure-new)). Exits 0 once written; 2 on a refusal or an unreadable install |
-| `chitragupta figure look <figure.tex> [--draft DRAFT] [--output-dir DIR]` | Set one figure on the page it prints on, cropped, as a PDF and a 300 dpi PNG under `content/rendered/` or `DIR`; `--draft` also pictures the draft's page that holds it ([CLI.md](CLI.md#-chitragupta-figure-look)). Exits 0 whatever it finds; 2 on an unreadable figure or a missing tool |
+| `chitragupta figure look <figure.tex> [--draft DRAFT] [--output-dir DIR] [--json]` | Set one figure on the page it prints on, cropped, as a PDF and a 300 dpi PNG under `content/rendered/` or `DIR`; `--draft` also pictures the draft's page that holds it ([CLI.md](CLI.md#-chitragupta-figure-look)). Exits 0 whatever it finds; 2 on an unreadable figure or a missing tool |
 | `chitragupta --help` | Every layer and package command with its verbs under it; each command's own `--help` has its flags ([CLI.md](CLI.md#-every-command-and-flag)) |
 | `chitragupta --version` | The installed distribution's version, from `importlib.metadata` |
 
@@ -104,8 +104,8 @@ door and redesigns nothing.
 | --- | --- |
 | `chitragupta draft gate <file>...` | `--json` (its only option; this is the hard gate) |
 | `chitragupta draft references <file>` | `--heading`, `--json` |
-| `chitragupta draft evidence <file>` | `--format`, `--output-dir` |
-| `chitragupta draft render <file>` | `--format`, `--documentclass`, `--fontsize`, `--papersize`, `--margin`, `--csl`, `--output-dir`, `--fragment`, `--no-collapse-citations` |
+| `chitragupta draft evidence <file>` | `--format`, `--output-dir`, `--json` |
+| `chitragupta draft render <file>` | `--format`, `--documentclass`, `--fontsize`, `--papersize`, `--margin`, `--csl`, `--output-dir`, `--fragment`, `--no-collapse-citations`, `--json` |
 | `chitragupta draft style <draft>...` | `--language`, `--json` |
 | `chitragupta draft retrieve` | `search`, `evidence` |
 | `chitragupta draft dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `set-language`, `acronyms-suggest`, `check-evidence`, `list`, `export`, `restore` |
