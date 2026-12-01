@@ -179,9 +179,9 @@ and moves to stderr under `--json` only.
 | 22 | `draft dossier restore` | - | `DossierRestorePayload` | payload + envelope | doc | `not_found 1` (no archive); `conflict 1` (`DossierError`, `TarError`) | P8 | W6 |
 | 23 | `draft retrieve search` | - | `RetrieveSearchPayload` | payload + envelope | doc | `no_ledger 1`; `usage 1` (`--y-prev` with passages); `refused 1` (no outcome); `usage 2` (collection) | P5 | W1, W3 |
 | 24 | `draft retrieve evidence` | - | `RetrieveEvidencePayload` | payload + envelope | doc | `no_ledger 1`; `refused 1` | P5 | W1, W3 |
-| 25 | `draft references` | - | `ReferencesPayload` (the Markdown) | payload + envelope | doc | `not_found 1` (`KeyError`); `outside_project 1`; `no_ledger 1` | P5 | W3 |
-| 26 | `draft evidence` | - | `EvidencePayload` (written path) | payload + envelope | doc | `not_found 1`; `outside_project 1`; `tool_missing 1` | P7 | W4 (Q11) |
-| 27 | `draft render` | - | `RenderPayload` (`output`, format, looks) | payload + envelope | doc | `tool_missing 1`, `refused 1` (both stdout) | P7 | W4 |
+| 25 | `draft references` | - | `ReferencesPayload` (the Markdown) | payload + envelope | doc | `not_found 2` (no such draft); `not_found 1` (`KeyError`); `outside_project 1`; `no_ledger 1` | P5 | W3 |
+| 26 | `draft evidence` | - | `EvidencePayload` (written path) | payload + envelope | doc | `not_found 2` (no such draft); `not_found 1`; `outside_project 1`; `tool_missing 1` | P7 | W4 (Q11) |
+| 27 | `draft render` | - | `RenderPayload` (`output`, format, looks) | payload + envelope | doc | `not_found 2` (no such draft, stderr); `tool_missing 1`, `refused 1` (both stdout) | P7 | W4 |
 | 28 | `draft style` | J | `StylePayload` | today's + envelope | doc | `usage 2` (`ValueError`); a missing file is 0 findings, exit 0, as today | P2 | W3 |
 | 29 | `draft spec init` | - | `SpecInitPayload` | payload + envelope | doc | `conflict 1` (exists, `SpecError`) | P8 | W6 |
 | 30 | `draft spec show` | - | `SpecShowPayload` | payload + envelope | doc | `not_found 1` (unknown unit); `conflict 1` (problems) | P6 | W3 |

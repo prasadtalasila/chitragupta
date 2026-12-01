@@ -10,7 +10,7 @@ from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render import RenderRefused, build_render
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.figure import _look_draft
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.refusals import Conflict
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
@@ -95,8 +95,8 @@ class TestRefusals:
         assert (captured.out, captured.err) == (line, "")
 
     def test_a_refusal_it_does_not_raise_escapes(self, plain_draft, monkeypatch):
-        monkeypatch.setattr(render_output, "render", refusing(NotFound("elsewhere")))
-        with pytest.raises(NotFound):
+        monkeypatch.setattr(render_output, "render", refusing(Conflict("elsewhere")))
+        with pytest.raises(Conflict):
             render.main([str(plain_draft)])
 
     def test_every_flag_reaches_the_builder(self, monkeypatch, capsys):
@@ -143,7 +143,9 @@ class TestJson:
         assert render.main([str(plain_draft), "--json"]) == 0
         assert capsys.readouterr().err == "[figure-look] 1 wrote; 1 page PNGs\n"
 
-    def test_every_option_is_in_the_command_in_parser_order(self, monkeypatch, capsys):
+    def test_every_option_is_in_the_command_in_parser_order(self, monkeypatch, capsys, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "d.md").write_text("# D\n", encoding="utf-8")
         monkeypatch.setattr(render_output, "render", lambda *a, **k: Path("o.tex"))
         argv = ["--no-collapse-citations", "--index-terms", "t.json", "--fragment", "d.md"]
         argv += ["--margin", "2cm", "--csl", "x.csl", "--format", "tex", "--output-dir", "out"]

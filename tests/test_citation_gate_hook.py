@@ -271,6 +271,18 @@ class TestADraftThatIsNotThere:
         assert path.name in reason
         assert "Fix the offending citekey" not in reason
 
+    def test_a_directory_blocks_the_same_way(self, hook_repo):
+        path = hook_repo.draft()
+        path.mkdir()
+
+        result = hook_repo.run(path)
+
+        assert result.returncode == 0
+        reason = json.loads(result.stdout)["reason"]
+        assert reason.startswith("The citation gate refused what it was given")
+        assert f"gate: is a directory: {path}" in reason
+        assert "Fix the offending citekey" not in reason
+
 
 class TestEnvironmentFaultDistinctFromCitekeyFault:
     def test_interpreter_that_cannot_import_chitragupta_is_named_as_the_fault(

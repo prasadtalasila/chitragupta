@@ -31,7 +31,7 @@ from chitragupta.core.draft import _markdown_inert, _pandoc_cites, gate_liveness
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.config_path import require_files
 
 # Matched by substring ("contains cite"), not an enumerated list: ordered
 # alternation silently missed \citealp, \footcite, \Textcite..., and a
@@ -272,7 +272,7 @@ def build_gate(paths: list[str]) -> GatePayload:
     before any draft, so "I could not check" never shares the verdict's
     code 1 (#1066, #1302).
     """
-    _require_files(paths)
+    require_files("gate", paths)
     # Here, and only here, can it be said whether the automatic gate runs
     # at all (gate_liveness.py).
     gate_liveness.observe(paths)
@@ -285,12 +285,6 @@ def build_gate(paths: list[str]) -> GatePayload:
         events.emit(GateChecked(kind=CHECKED, file=checked))
         files.append(checked)
     return GatePayload(problem=None if known else problem, files=files)
-
-
-def _require_files(paths: list[str]) -> None:
-    missing = [p for p in paths if not Path(p).exists()]
-    if missing:
-        raise NotFound("\n".join(f"gate: no such file: {p}" for p in missing), exit_code=2)
 
 
 def _citable() -> tuple[set[str], dict[str, str], str]:

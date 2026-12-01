@@ -6,6 +6,7 @@ from chitragupta.core.draft import references, references_renumber
 from chitragupta.core.refusals import NotFound
 
 from tests.conftest import content_draft, make_reference
+from tests.ledger_faults import damage_past_the_header
 
 
 class TestUsedCitekeys:
@@ -675,3 +676,43 @@ class TestBuildReferences:
         assert "fabricated2024" in str(raised.value)
         assert isinstance(raised.value.__cause__, KeyError)
         assert draft.read_text(encoding="utf-8") == "[@fabricated2024]\n"
+
+
+class TestAPathNamingNoFile:
+    def test_a_missing_draft_is_not_found_exit_2(self, isolated_config):
+        missing = isolated_config.CONTENT_DIR / "drafts" / "missing.md"
+
+        with pytest.raises(NotFound) as raised:
+            references.build_references(str(missing))
+
+        assert str(raised.value) == f"references: no such file: {missing}"
+        assert raised.value.exit_code == 2
+        assert raised.value.envelope["verb"] == "draft references"
+
+    def test_a_directory_is_refused_as_one(self, isolated_config):
+        folder = isolated_config.CONTENT_DIR / "drafts"
+        folder.mkdir(parents=True)
+
+        with pytest.raises(NotFound) as raised:
+            references.build_references(str(folder))
+
+        assert str(raised.value) == f"references: is a directory: {folder}"
+        assert raised.value.exit_code == 2
+
+    def test_a_missing_draft_outside_content_is_refused_as_missing(self, isolated_config, tmp_path):
+        nowhere = tmp_path / "nowhere.md"
+
+        with pytest.raises(NotFound) as raised:
+            references.build_references(str(nowhere))
+
+        assert str(raised.value) == f"references: no such file: {nowhere}"
+
+    def test_a_missing_draft_wins_over_an_unreadable_ledger(self, isolated_config):
+        ledger.connect().close()
+        damage_past_the_header(isolated_config.LEDGER_PATH)
+        missing = isolated_config.CONTENT_DIR / "missing.md"
+
+        with pytest.raises(NotFound) as raised:
+            references.build_references(str(missing))
+
+        assert raised.value.exit_code == 2

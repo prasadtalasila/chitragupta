@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from chitragupta.core import config, events, reference_entries, results
+from chitragupta.core.config_path import require_files
 from chitragupta.core.draft import render_output
 from chitragupta.core.corpus.ledger_refusals import NoLedger
 from chitragupta.core.draft.render_output._errors import (
@@ -179,8 +180,10 @@ def build_render(
     fragment: bool = False,
     index_terms: str | None = None,
 ) -> RenderPayload:
-    """Raises `RenderRefused`, render's `MissingBinary`, `ConversionError`,
+    """Raises `NotFound` with exit code 2 when `input_path` names no file,
+    then `RenderRefused`, render's `MissingBinary`, `ConversionError`,
     `OutsideContentDir` and `NoLedger`."""
+    require_files("render", [input_path])
     output = render_draft(
         input_path,
         output_format,

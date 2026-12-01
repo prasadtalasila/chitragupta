@@ -8,6 +8,7 @@ import pytest
 from chitragupta.cli import _run
 from chitragupta.core import events, verdicts
 from chitragupta.core.corpus.ledger_refusals import NoLedger
+from chitragupta.core.figure._commands import FigureUnreadable
 from chitragupta.core.refusals import NotFound, Refusal, ToolMissing, UsageRefused
 
 
@@ -62,9 +63,19 @@ def test_a_refusal_is_printed_in_the_style_of_its_most_specific_class():
     assert _run.refusal_style(NotFound("no draft"), {}) == ("", "stderr")
 
 
+def test_a_path_naming_no_file_is_bare_on_stderr_whatever_the_table(capsys):
+    table = {Refusal: ("[error] ", "stdout"), NotFound: ("[error] ", "stdout")}
+    refused = NotFound("x: no such file: a.md", exit_code=2)
+    assert _run.refusal_style(refused, table) == ("", "stderr")
+    assert _run.refusal_style(NotFound("no draft", exit_code=3), table) == ("[error] ", "stdout")
+    assert _run.refusal_style(FigureUnreadable("gone"), table) == ("[error] ", "stdout")
+    assert _run.print_refusal(refused, table) == 2
+    assert capsys.readouterr() == ("", "x: no such file: a.md\n")
+
+
 def test_print_refusal_writes_the_bare_message_and_returns_its_code(capsys):
     assert _run.print_refusal(NotFound("no draft at x.md"), {}) == 1
-    assert _run.print_refusal(NotFound("gone", exit_code=2), {Refusal: ("  ", "stdout")}) == 2
+    assert _run.print_refusal(NotFound("gone", exit_code=3), {Refusal: ("  ", "stdout")}) == 3
     assert capsys.readouterr() == ("  gone\n", "no draft at x.md\n")
 
 
@@ -179,7 +190,7 @@ def test_the_runner_imports_only_the_standard_library_and_the_core():
 
 @pytest.fixture
 def enveloped_refusal():
-    exc = NotFound("no draft at x.md", exit_code=2)
+    exc = NotFound("no draft at x.md", exit_code=3)
     exc.envelope = {
         "verb": "x run",
         "command": "python -m chitragupta.x run --json",
@@ -193,12 +204,12 @@ def test_under_json_a_refusal_is_its_sentence_on_stderr_and_its_document_on_stdo
     capsys, enveloped_refusal
 ):
     table = {Refusal: ("[error] ", "stdout")}
-    assert _run.print_refusal(enveloped_refusal, table, as_json=True) == 2
+    assert _run.print_refusal(enveloped_refusal, table, as_json=True) == 3
     out, err = capsys.readouterr()
     assert err == "[error] no draft at x.md\n"
     assert json.loads(out) == {
         **enveloped_refusal.envelope,
-        "refusal": {"reason": "not_found", "message": "no draft at x.md", "exit_code": 2},
+        "refusal": {"reason": "not_found", "message": "no draft at x.md", "exit_code": 3},
         "notes": ["[note] one"],
     }
 
@@ -207,7 +218,7 @@ def test_run_under_json_prints_a_caught_refusal_as_its_document(capsys, envelope
     def build():
         raise enveloped_refusal
 
-    assert _run.run("x run", build, _render, as_json=True) == 2
+    assert _run.run("x run", build, _render, as_json=True) == 3
     out, err = capsys.readouterr()
     assert json.loads(out)["refusal"]["reason"] == "not_found"
     assert err == "no draft at x.md\n"
@@ -242,5 +253,5 @@ def test_run_with_a_document_shown_by_an_event_prints_it_once_and_no_refusal_aft
 
     options = {"as_json": True, "progress": {"report": report}, "shown_by": "report"}
     assert _run.run("x run", lambda: build(False), _render, **options) == 0
-    assert _run.run("x run", lambda: build(True), _render, **options) == 2
+    assert _run.run("x run", lambda: build(True), _render, **options) == 3
     assert capsys.readouterr() == ('{"n": 3}\n{"n": 3}\n', "no draft at x.md\n")

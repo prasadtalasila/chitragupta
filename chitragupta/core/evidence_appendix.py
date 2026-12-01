@@ -24,6 +24,7 @@ from pathlib import Path
 
 from chitragupta.core import _private_use, reference_entries
 from chitragupta.core import config, events, results
+from chitragupta.core.config_path import require_files
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft.dossier import citekeys_by_section, dossier_dir
@@ -191,8 +192,10 @@ EVIDENCE = Invocation(
 def build_evidence(
     draft: str, output_format: str = "md", output_dir: str | None = None
 ) -> EvidencePayload:
-    """Raises `NotFound` for a cited key the ledger lacks, `OutsideContentDir`,
+    """Raises `NotFound` with exit code 2 when `draft` names no file, then
+    `NotFound` for a cited key the ledger lacks, `OutsideContentDir`,
     render's `MissingBinary` and `PandocFailed`."""
+    require_files("evidence", [draft])
     try:
         written = emit(Path(draft), output_format, output_dir)
     except KeyError as exc:

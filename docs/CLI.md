@@ -715,7 +715,8 @@ chitragupta draft gate content/drafts/survey.md
 
 # Exit codes: 0 = every citation verified,
 #             1 = at least one unresolved citekey, or a file outside content/,
-#             2 = no files given, or a path that names no file,
+#             2 = no files given, or a path that names no file
+#                 (missing, or a directory),
 #             3 = the ledger could not be read, so nothing was checked.
 ```
 
@@ -724,11 +725,14 @@ are still checked, so one bad path cannot hide the others; it exits 1,
 not the usage code 2, because it is a document that did not pass.
 
 **A path that names no file is not a verdict either.** Every path is
-checked for existence first, inside `content/` or not, before the
-ledger is read. If any names no file, the gate prints
-`gate: no such file: <path>` on stderr for each one, prints nothing on
-stdout, checks nothing, and exits 2, even when the ledger could not
-have been read either.
+checked first, inside `content/` or not, before the ledger is read. If
+any is missing or a directory, the gate prints
+`gate: no such file: <path>` or `gate: is a directory: <path>` on
+stderr for each one, in argument order, prints nothing on stdout,
+checks nothing, and exits 2, even when the ledger could not have been
+read either. Under `--json` stdout is the refusal document, reason
+`not_found`. `references`, `evidence` and `render` refuse their draft
+path the same way, each under its own name.
 
 **Exit 3 is never a verdict.** The ledger is there but could not be
 read (an interrupted write's journal, another process holding the
@@ -772,6 +776,11 @@ year until the next `chitragupta corpus sync`.
 ```bash
 chitragupta draft references content/drafts/survey.md
 # chitragupta draft references content/drafts/thesis.md --heading "6. References"
+
+# Exit codes: 2 = bad usage, or a draft path that names no file
+#                 (`references: no such file: <path>` or
+#                 `references: is a directory: <path>` on stderr; nothing
+#                 read or written, before any other refusal).
 ```
 
 ### 🧾 `chitragupta draft evidence`
@@ -805,6 +814,11 @@ fragment gets a standalone sidecar too.
 chitragupta draft evidence content/drafts/dt/survey.md --format pdf
 # leaves survey.evidence.md beside survey.evidence.pdf -- the Markdown is
 # the sidecar's own source, and the only diffable form of it
+
+# Exit codes: 2 = bad usage, or a draft path that names no file
+#                 (`evidence: no such file: <path>` or
+#                 `evidence: is a directory: <path>` on stderr; nothing
+#                 read or written, before any other refusal).
 ```
 
 ### 🗂 `chitragupta draft dossier`
@@ -1041,6 +1055,12 @@ chitragupta draft render content/drafts/survey.md --format pdf
 # chitragupta draft render content/drafts/survey.md --format md   # numbered Markdown, no pandoc needed
 # chitragupta draft render content/drafts/thesis.md \
 #     --documentclass report --fontsize 11pt --papersize letter --margin 1.5in
+
+# Exit codes: 2 = bad usage, or a draft path that names no file
+#                 (`render: no such file: <path>` or
+#                 `render: is a directory: <path>` on stderr, not the
+#                 `[error]` line on stdout; nothing read or written,
+#                 before any other refusal).
 ```
 
 **`--format md` on a Markdown draft** needs no `pandoc`: it writes a

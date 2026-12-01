@@ -8,13 +8,14 @@ from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render import REFUSED, RenderPayload, build_render
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import Refusal, ToolMissing
+from chitragupta.core.refusals import NotFound, Refusal, ToolMissing
 
 BUILD = build_render  # pylint: disable=invalid-name
 
 # Each printed as the `[error]` or `[missing-binary]` line on stdout a skill
-# reacts to: skills warn and carry on, as the draft is fine.
-CATCH = REFUSED
+# reacts to: skills warn and carry on, as the draft is fine. A draft path
+# that names no file is bad usage instead: stderr, exit 2 (`_run.py`).
+CATCH = (*REFUSED, NotFound)
 REFUSALS = {ToolMissing: ("[missing-binary] ", "stdout"), Refusal: ("[error] ", "stdout")}
 
 

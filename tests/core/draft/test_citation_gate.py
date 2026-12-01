@@ -585,6 +585,28 @@ class TestBuildGate:
 
         assert raised.value.exit_code == 2
 
+    def test_a_directory_refuses_before_any_file_is_checked(
+        self, isolated_config, emitted, monkeypatch
+    ):
+        observed = []
+        monkeypatch.setattr(citation_gate.gate_liveness, "observe", observed.append)
+        good = content_draft(isolated_config, "good.md")
+        good.write_text("No citations.\n", encoding="utf-8")
+        folder = isolated_config.CONTENT_DIR / "drafts"
+        folder.mkdir()
+        missing = isolated_config.CONTENT_DIR / "missing.md"
+
+        with pytest.raises(refusals.NotFound) as raised:
+            citation_gate.build_gate([str(good), str(folder), str(missing)])
+
+        assert str(raised.value) == (
+            f"gate: is a directory: {folder}\ngate: no such file: {missing}"
+        )
+        assert raised.value.exit_code == 2
+        assert raised.value.envelope["verb"] == "draft gate"
+        assert emitted == []
+        assert observed == []
+
     def test_the_verdict_passes_only_when_every_file_does(self):
         def files(*oks):
             return {"problem": None, "files": [{"ok": ok} for ok in oks]}
