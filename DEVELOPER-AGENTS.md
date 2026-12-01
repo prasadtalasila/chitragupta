@@ -448,7 +448,11 @@ There are three, each one the fix for a failure that is easy to repeat:
   whose one-line-per-entry shape would withhold the citekey until the
   work finished: `embed_index` emits the opening half as one event
   (`embed_reached`, which `cli/` prints with no newline) and the outcome
-  as another (`embed_done`). A worker process writes through
+  as another (`embed_done`). `sync`'s and `docling_parse`'s counters
+  are also a typed `progress` event, so `--json`'s JSON Lines carry
+  them as fields: `cli/` prints `docling_parse`'s line from it, and
+  nothing for `sync`'s, whose line stays the log record. A worker
+  process writes through
   `core/_child_stderr.py`, since no sink reaches it. `cli/` flushes every
   line it prints: stdout is block-buffered when it isn't a terminal, and
   the tail of an interrupted run is the part worth keeping.

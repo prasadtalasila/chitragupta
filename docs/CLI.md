@@ -238,7 +238,9 @@ checkout copies `config.toml.example` and runs
 
 A command that takes `--json` prints one JSON document on stdout,
 `indent=2`, and nothing else; whatever text mode writes to stderr still
-goes to stderr. Every document carries an envelope, the fields that say
+goes to stderr. The two long-running writers, `corpus sync` and
+`enrich`, print [JSON Lines](#-json-lines-corpus-sync-and-enrich)
+instead. Every document carries an envelope, the fields that say
 what produced it:
 
 | Key | Type | What it holds |
@@ -373,6 +375,72 @@ These are not refusals, and print as before under `--json`:
 `review support` without the `enrich` extra is a refusal that exits 0,
 as its text does: under `--json` it prints a `tool_missing` document.
 
+### 📡 JSON Lines: `corpus sync` and `enrich`
+
+`corpus sync --json` and `enrich --json` run for minutes, so they print
+one JSON object per line on stdout while they work, each written whole
+and flushed, rather than one document at the end. Every line opens
+with `kind`:
+
+| Line | When | Fields after `kind` |
+| --- | --- | --- |
+| `start` | first, before the write lock is taken | `verb`, `command`, `version` |
+| an event | while the run works, as text mode prints its line | the event's own fields (below) |
+| `result` | last, when the run finished | the payload: `verb`, `command`, `version`, the command's own keys, `notes` |
+| `refusal` | last, when the run refused | `verb`, `command`, `version`, `refusal`, `notes`, as [a refusal document](#-a-refusal-under---json) |
+| `interrupted` | last, on Ctrl+C or SIGINT | `detail` |
+| `error` | last, on an uncaught exception | `message` (`Type: text`); the traceback follows on stderr |
+
+Exactly one of the last four ends the stream; read lines until one
+arrives. The exit code is text mode's in every case, and 130 after
+`interrupted`. SIGTERM and SIGKILL end the process with no last line.
+`result` is the `--json` document the command would print in one piece,
+with `kind` first; `refusal` is a refusal document with `kind` first.
+The two refusals of `sync` are `writer_busy` (exit 2) and `conflict`
+(the prune refused for a bib file that read as empty); `enrich` adds
+`no_ledger` and `refused` (a `--for-draft` scope, exit 3).
+
+The events of `corpus sync`:
+
+| `kind` | Fields | Text mode's line |
+| --- | --- | --- |
+| `notice` | `channel` (`report` or `note`), `text` | `text`, verbatim |
+| `bib_reading` | `path` | `Reading bibliography from ...` |
+| `bib_found` | `count` | `found N bibliographic item(s)` |
+| `parsing` | `count`, `workers` | `parsing N document(s) with W workers` |
+| `progress` | `done`, `total`, `citekey`, `outcome` (`parsed`, `failed` or `backend_unavailable`) | none on stdout; the `[k/N]` line on stderr |
+| `parsed`, `no_pdf`, `stale`, `pruned` | `citekey`, and `detail` but for `parsed` | one per document |
+| `interrupted` | `detail` | the `interrupted -- ...` line; it is also the last line |
+
+The events of `enrich`: `notice` as above (`Target:`, `Corpus:`, a
+stage's own reports and warnings), `stage` (`name`) as a stage starts,
+`progress` (`stage`, `done`, `total`, `item`) for each of `docling`'s
+`[k/N]` lines, `embed_reached` (`position`, `total`, `citekey`) and
+`embed_done` (`outcome`, `chunks`) for each document `embed` reaches,
+`stage_result` (`name`, `status`, `detail`) as a stage ends, and
+`interrupted` from a worker pool.
+
+`progress` lines arrive in the order documents finish, which differs
+from run to run under a pool; `parsed` lines follow the pool, in the
+bib file's order. Key by `citekey`, never by position. Everything else,
+but the result's `parse_elapsed`, is the same for two runs over
+unchanged inputs. A `notice` is a line on stdout and is not repeated on
+stderr; stderr keeps the log records it has in text mode (the
+warnings, errors and `[k/N]` lines), a refusal's sentence, and a
+traceback. `logs/pipeline.log` is unchanged. On a Windows console a
+line may end `\r\n`.
+
+```console
+$ chitragupta corpus sync --json
+{"kind": "start", "verb": "corpus sync", "command": "python -m chitragupta.corpus sync --json", "version": "7.6.0"}
+{"kind": "bib_reading", "path": "/home/you/thesis/papers/bibliography.bib"}
+{"kind": "bib_found", "count": 5}
+{"kind": "parsing", "count": 5, "workers": 2}
+{"kind": "progress", "done": 1, "total": 5, "citekey": "...", "outcome": "parsed"}
+...
+{"kind": "result", "verb": "corpus sync", "command": "python -m chitragupta.corpus sync --json", "version": "7.6.0", "bib_file": "/home/you/thesis/papers/bibliography.bib", "found": 5, "parsed": 5, ..., "notes": []}
+```
+
 ## ⌨ Every command and flag
 
 Defaults shown are the value used when the flag is omitted. Examples
@@ -435,6 +503,7 @@ than waiting.
 | `-h`, `--help` | -- | Show help and exit |
 | `--reparse` | off | Re-extract every PDF, ignoring the ledger's record of what is already parsed. For when output is recorded as fine but you have reason to doubt it |
 | `--remove-stale` | off (report only) | Delete ledger rows for citekeys no longer in the bib file. Without it they are only *reported* |
+| `--json` | off | Print [JSON Lines](#-json-lines-corpus-sync-and-enrich): the run's events, then its result |
 
 ```bash
 chitragupta corpus sync
@@ -2032,6 +2101,7 @@ without the enrich extra is a correct answer.
 | `--target {host,docker}` | `host` | **Informational only**: stages self-probe regardless |
 | `--stages STAGES` | all seven, or `docling` alone with `--for-draft` | Comma-separated subset of `docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph` |
 | `--for-draft PATH` | -- | Scope `docling` to the papers this draft cites. Refused with an explicit `--stages embed`, `bertopic`, `extract-keywords`, `seed-topics`, `converge` or `topic-graph` |
+| `--json` | off | Print [JSON Lines](#-json-lines-corpus-sync-and-enrich): the run's events, then its result |
 
 **Exit code**, which is all a schedule can read: `1` when any stage
 reports `error` or there is no ledger, `2` when another run holds the
