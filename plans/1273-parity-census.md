@@ -642,10 +642,11 @@ criterion.
 - **(c)** Decide #1277 now: the standalone app stays and the topic view
   is not built. The three rows become `CLI_ONLY`, with that reason.
 
-**Recommendation: (b).** The census makes the gap a checked fact
-rather than an open epic, and the decision the owner postponed stays
-postponed. Under (a) or (c) nothing in the slices changes but F's
-closing table.
+**Decided (owner, 2026-12-01): (b).** When #1273 closes, #1277 is
+taken out of #1260 and the epic closes. The census keeps rows 6, 8 and
+9 as `POSTPONED` naming #1277, so the gap stays a checked fact in
+`docs/CLI.md` and in a pinned count, and the decision the owner
+postponed stays postponed.
 
 Nothing else here conflicts with `docs/APPROVAL-MODEL.md` or the tier
 table. One inconsistency inside the tier table is settled in B: its
