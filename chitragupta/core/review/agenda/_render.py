@@ -4,6 +4,7 @@ computed item list, so the two forms cannot disagree.
 
 from chitragupta.core import review
 from chitragupta.core.review.agenda._items import CLASSES
+from chitragupta.core.review.agenda._payload import AcceptedRecord, AgendaItem, AgendaSources
 from chitragupta.core.review.agenda._sources import AID_NAMES
 from chitragupta.core.review.agenda._passages import (
     _passage_lines,
@@ -186,7 +187,7 @@ def render_markdown(agenda, command: str) -> str:
     return "\n".join(lines)
 
 
-def _item_dict(agenda, item) -> dict:
+def _item_dict(agenda, item) -> AgendaItem:
     """One item as the payload publishes it.
 
     `page`/`end_page`/`paragraph`/`end_paragraph` are joined from the
@@ -216,7 +217,7 @@ def _item_dict(agenda, item) -> dict:
     }
 
 
-def _sources_dict(agenda) -> dict:
+def _sources_dict(agenda) -> AgendaSources:
     return {
         "aids": {aid: source.flags() for aid, source in agenda.sources.aids.items()},
         "style": {
@@ -234,7 +235,7 @@ def _sources_dict(agenda) -> dict:
     }
 
 
-def _accepted_dicts(agenda) -> list[dict]:
+def _accepted_dicts(agenda) -> list[AcceptedRecord]:
     """The acceptance record as the payload publishes it. `suppressed` is
     computed per run, never stored: a stored copy would be the mutable
     per-item state #767 rejected.

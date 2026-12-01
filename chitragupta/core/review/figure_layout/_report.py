@@ -7,6 +7,7 @@ findings array is one something will try to drive to zero.
 """
 
 from pathlib import Path
+from typing import Literal, TypedDict
 
 from chitragupta.core import review
 from chitragupta.core.review.figure_layout._result import FigureResult
@@ -19,6 +20,52 @@ EMPTINESS_LABEL = "advisory, human-read only -- nothing consumes this"
 UNMEASURABLE = (
     "names no node, so nothing was measured -- the overlap, protrusion "
     "and emptiness checks did not run"
+)
+
+
+class DoesNotCompile(TypedDict):
+    figure: str
+    kind: Literal["does-not-compile"]
+    detail: str
+
+
+class NodeTextOverload(TypedDict):
+    figure: str
+    kind: Literal["node-text-overload"]
+    node: str
+    words: int
+
+
+class NodeOverlap(TypedDict):
+    figure: str
+    kind: Literal["node-overlap"]
+    nodes: list[str]
+
+
+class StrandedArrowhead(TypedDict):
+    figure: str
+    kind: Literal["stranded-arrowhead"]
+    at: str
+
+
+class LoadsLibraryByHand(TypedDict):
+    figure: str
+    kind: Literal["loads-library-by-hand"]
+    internal: str
+
+
+class WholeFigureFinding(TypedDict):
+    figure: str
+    kind: Literal["content-protrusion", "nothing-measurable"]
+
+
+FigureFinding = (
+    DoesNotCompile
+    | NodeTextOverload
+    | NodeOverlap
+    | StrandedArrowhead
+    | LoadsLibraryByHand
+    | WholeFigureFinding
 )
 
 
@@ -112,7 +159,7 @@ def render_markdown(shown: dict) -> str:
     return "\n".join(lines)
 
 
-def _result_findings(result: FigureResult) -> list[dict]:
+def _result_findings(result: FigureResult) -> list[FigureFinding]:
     figure = str(result.path)
     findings = []
     if result.failed:
@@ -139,7 +186,7 @@ def _result_findings(result: FigureResult) -> list[dict]:
     return findings
 
 
-def _findings(results: list[FigureResult]) -> list[dict]:
+def _findings(results: list[FigureResult]) -> list[FigureFinding]:
     """One object per binary finding.
 
     `empty_fraction` and the unmeasured names ride per-figure instead

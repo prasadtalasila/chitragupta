@@ -11,7 +11,11 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.verbatim_check._baseline import load_baseline
-from chitragupta.core.review.verbatim_check._scan import published, scan_findings
+from chitragupta.core.review.verbatim_check._scan import (
+    VerbatimFinding,
+    published,
+    scan_findings,
+)
 
 
 class VerbatimRecheckPayload(review.AidEnvelope, results.Noted):
@@ -22,9 +26,9 @@ class VerbatimRecheckPayload(review.AidEnvelope, results.Noted):
     objective_before: int
     objective_after: int
     objective_delta: int
-    resolved: list[dict]
-    persisting: list[dict]
-    new: list[dict]
+    resolved: list[VerbatimFinding]
+    persisting: list[VerbatimFinding]
+    new: list[VerbatimFinding]
     warnings: list[str]
 
 

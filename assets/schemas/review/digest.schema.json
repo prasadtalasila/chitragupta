@@ -11,6 +11,107 @@
     }
   ],
   "$defs": {
+    "DanglingDetail": {
+      "title": "DanglingDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "cross-reference",
+            "reference-marker",
+            "opener"
+          ],
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "kind",
+        "match"
+      ],
+      "additionalProperties": false
+    },
+    "DigestItem": {
+      "title": "DigestItem",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "unsupported-text",
+            "copy-mismatch",
+            "dangling-reference",
+            "repeated-text",
+            "unquoted-text"
+          ],
+          "type": "string"
+        },
+        "disposition": {
+          "const": "surfaced",
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "line": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnsupportedDetail"
+            },
+            {
+              "$ref": "#/$defs/MismatchDetail"
+            },
+            {
+              "$ref": "#/$defs/DanglingDetail"
+            },
+            {
+              "$ref": "#/$defs/RepeatedDetail"
+            },
+            {
+              "$ref": "#/$defs/UnquotedDetail"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "disposition",
+        "section",
+        "citekeys",
+        "line",
+        "summary",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
     "DigestPayload": {
       "title": "DigestPayload",
       "type": "object",
@@ -73,15 +174,21 @@
         },
         "items": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/DigestItem"
+          }
         },
         "spans": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/SpanEntry"
+          }
         },
         "unverifiable": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/UnverifiableEntry"
+          }
         },
         "written": {
           "type": "object",
@@ -154,15 +261,21 @@
         },
         "resolved": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/DigestItem"
+          }
         },
         "persisting": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/DigestItem"
+          }
         },
         "new": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/DigestItem"
+          }
         },
         "counts_before": {
           "type": "object",
@@ -225,6 +338,187 @@
         "fell",
         "written",
         "notes"
+      ],
+      "additionalProperties": false
+    },
+    "MismatchDetail": {
+      "title": "MismatchDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "share": {
+          "type": "number"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "text",
+        "page",
+        "share",
+        "missing"
+      ],
+      "additionalProperties": false
+    },
+    "RepeatedDetail": {
+      "title": "RepeatedDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "first_line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "text",
+        "first_line"
+      ],
+      "additionalProperties": false
+    },
+    "SpanEntry": {
+      "title": "SpanEntry",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "cited": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "citekeys",
+        "text",
+        "tier",
+        "pages",
+        "cited",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "UnquotedDetail": {
+      "title": "UnquotedDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "UnsupportedDetail": {
+      "title": "UnsupportedDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "support_score": {
+          "type": "number"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "support_score",
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "UnverifiableEntry": {
+      "title": "UnverifiableEntry",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "words": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "citekeys",
+        "words",
+        "reason"
       ],
       "additionalProperties": false
     }

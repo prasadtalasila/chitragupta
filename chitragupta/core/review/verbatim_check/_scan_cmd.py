@@ -9,7 +9,12 @@ from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review.verbatim_check._scan import published, scan_findings
+from chitragupta.core.review.verbatim_check._scan import (
+    TierNotRun,
+    VerbatimFinding,
+    published,
+    scan_findings,
+)
 from chitragupta.core.review.verbatim_check._scan_render import render_scan_markdown
 
 
@@ -18,9 +23,9 @@ class VerbatimScanReport(review.AidEnvelope):
     gap: int
     limit: int | None
     suppressed: int
-    tiers_not_run: list[dict]
+    tiers_not_run: list[TierNotRun]
     corpus_key: str
-    findings: list[dict]
+    findings: list[VerbatimFinding]
 
 
 class VerbatimScanShown(VerbatimScanReport):

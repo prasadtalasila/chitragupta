@@ -11,6 +11,221 @@
     }
   ],
   "$defs": {
+    "AcceptedFlags": {
+      "title": "AcceptedFlags",
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "available",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "AcceptedRecord": {
+      "title": "AcceptedRecord",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "missing-citekey",
+            "recorded-but-uncited",
+            "verbatim-run",
+            "prose",
+            "unsupported-claim",
+            "claim-support",
+            "uncited-claim",
+            "misquoted"
+          ],
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citekey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "suppressed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "section",
+        "citekey",
+        "summary",
+        "suppressed"
+      ],
+      "additionalProperties": false
+    },
+    "AgendaItem": {
+      "title": "AgendaItem",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "missing-citekey",
+            "recorded-but-uncited",
+            "verbatim-run",
+            "prose",
+            "unsupported-claim",
+            "claim-support",
+            "uncited-claim",
+            "misquoted"
+          ],
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citekey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_paragraph": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unattended": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MissingCitekeyDetail"
+            },
+            {
+              "$ref": "#/$defs/RecordedDetail"
+            },
+            {
+              "$ref": "#/$defs/VerbatimRunDetail"
+            },
+            {
+              "$ref": "#/$defs/ProseDetail"
+            },
+            {
+              "$ref": "#/$defs/UnsupportedClaimDetail"
+            },
+            {
+              "$ref": "#/$defs/ClaimSupportDetail"
+            },
+            {
+              "$ref": "#/$defs/UncitedClaimDetail"
+            },
+            {
+              "$ref": "#/$defs/MisquotedDetail"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "section",
+        "citekey",
+        "line",
+        "page",
+        "end_page",
+        "paragraph",
+        "end_paragraph",
+        "unattended",
+        "summary",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
     "AgendaPayload": {
       "title": "AgendaPayload",
       "type": "object",
@@ -38,7 +253,9 @@
           "const": "report",
           "type": "string"
         },
-        "sources": {},
+        "sources": {
+          "$ref": "#/$defs/AgendaSources"
+        },
         "pass_bound": {
           "type": "integer"
         },
@@ -47,15 +264,21 @@
         },
         "items": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/AgendaItem"
+          }
         },
         "stale_spans": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/StaleSpan"
+          }
         },
         "accepted": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/AcceptedRecord"
+          }
         },
         "written": {
           "type": "object",
@@ -140,19 +363,27 @@
         },
         "resolved": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/AgendaItem"
+          }
         },
         "persisting": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/AgendaItem"
+          }
         },
         "new": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/AgendaItem"
+          }
         },
         "accepted": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/AgendaItem"
+          }
         },
         "not_refreshed": {
           "type": "array",
@@ -200,6 +431,465 @@
         "refresh_errors",
         "written",
         "notes"
+      ],
+      "additionalProperties": false
+    },
+    "AgendaSources": {
+      "title": "AgendaSources",
+      "type": "object",
+      "properties": {
+        "aids": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/AidFlags"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/StyleFlags"
+        },
+        "drift": {
+          "$ref": "#/$defs/DriftFlags"
+        },
+        "accepted": {
+          "$ref": "#/$defs/AcceptedFlags"
+        }
+      },
+      "required": [
+        "aids",
+        "style",
+        "drift",
+        "accepted"
+      ],
+      "additionalProperties": false
+    },
+    "AidFlags": {
+      "title": "AidFlags",
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "refreshed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "refresh_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "available",
+        "stale",
+        "refreshed",
+        "refresh_error"
+      ],
+      "additionalProperties": false
+    },
+    "AlsoFlagged": {
+      "title": "AlsoFlagged",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "missing-citekey",
+            "recorded-but-uncited",
+            "verbatim-run",
+            "prose",
+            "unsupported-claim",
+            "claim-support",
+            "uncited-claim",
+            "misquoted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "class"
+      ],
+      "additionalProperties": false
+    },
+    "ClaimSupportDetail": {
+      "title": "ClaimSupportDetail",
+      "type": "object",
+      "properties": {
+        "score": {
+          "type": "number"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "support_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "also_flagged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoFlagged"
+          }
+        }
+      },
+      "required": [
+        "score",
+        "claim",
+        "support_id"
+      ],
+      "additionalProperties": false
+    },
+    "DriftFlags": {
+      "title": "DriftFlags",
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "corpus_available": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "available",
+        "corpus_available"
+      ],
+      "additionalProperties": false
+    },
+    "MisquotedDetail": {
+      "title": "MisquotedDetail",
+      "type": "object",
+      "properties": {
+        "near_miss_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "near_miss_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quotation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "near_miss_page",
+        "near_miss_score",
+        "quotation_id"
+      ],
+      "additionalProperties": false
+    },
+    "MissingCitekeyDetail": {
+      "title": "MissingCitekeyDetail",
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "corroborating_claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "ProseDetail": {
+      "title": "ProseDetail",
+      "type": "object",
+      "properties": {
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "also_flagged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoFlagged"
+          }
+        }
+      },
+      "required": [
+        "message",
+        "severity",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "RecordedDetail": {
+      "title": "RecordedDetail",
+      "type": "object",
+      "properties": {
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "surfaces"
+      ],
+      "additionalProperties": false
+    },
+    "StaleSpan": {
+      "title": "StaleSpan",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "missing-citekey",
+            "recorded-but-uncited",
+            "verbatim-run",
+            "prose",
+            "unsupported-claim",
+            "claim-support",
+            "uncited-claim",
+            "misquoted"
+          ],
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "refused": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "section",
+        "summary",
+        "refused"
+      ],
+      "additionalProperties": false
+    },
+    "StyleFlags": {
+      "title": "StyleFlags",
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "partial": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "available",
+        "partial"
+      ],
+      "additionalProperties": false
+    },
+    "UncitedClaimDetail": {
+      "title": "UncitedClaimDetail",
+      "type": "object",
+      "properties": {
+        "block_cites": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uncited_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "also_flagged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoFlagged"
+          }
+        }
+      },
+      "required": [
+        "block_cites",
+        "uncited_id"
+      ],
+      "additionalProperties": false
+    },
+    "UnsupportedClaimDetail": {
+      "title": "UnsupportedClaimDetail",
+      "type": "object",
+      "properties": {
+        "band": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claim": {
+          "type": "string"
+        },
+        "provenance_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "also_flagged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoFlagged"
+          }
+        }
+      },
+      "required": [
+        "band",
+        "score",
+        "claim",
+        "provenance_id"
+      ],
+      "additionalProperties": false
+    },
+    "VerbatimRunDetail": {
+      "title": "VerbatimRunDetail",
+      "type": "object",
+      "properties": {
+        "severity": {
+          "enum": [
+            "long",
+            "short"
+          ],
+          "type": "string"
+        },
+        "verbatim_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "also_flagged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoFlagged"
+          }
+        }
+      },
+      "required": [
+        "severity",
+        "verbatim_id"
       ],
       "additionalProperties": false
     }

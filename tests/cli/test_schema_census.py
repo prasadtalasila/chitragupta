@@ -9,16 +9,6 @@ from scripts import gen_schemas
 from tests.cli._census import leaves
 from tests.cli.test_json_census import EXCLUDED, JSON_LINES
 
-NOT_YET_TYPED = frozenset(
-    {
-        "review agenda",
-        "review digest",
-        "review figure",
-        "review verbatim recheck",
-        "review verbatim scan",
-    }
-)
-
 RESERVED = (gen_schemas.REFUSAL, gen_schemas.STATUS.split("/", maxsplit=1)[0])
 
 
@@ -68,25 +58,14 @@ def test_each_schema_names_the_verb_its_file_is_for(rendered):
         assert verbs == {verb}, verb
 
 
-def test_every_verb_but_the_listed_is_fully_typed(rendered):
+def test_every_verb_is_fully_typed(rendered):
     untyped = set()
     for verb in results.REGISTRY:
         try:
             gen_schemas.document(verb, strict=True)
         except gen_schemas.Untyped:
             untyped.add(verb)
-    assert untyped - NOT_YET_TYPED == set()
-
-
-def test_no_listed_verb_is_fully_typed_already(rendered):
-    stale = set()
-    for verb in NOT_YET_TYPED:
-        try:
-            gen_schemas.document(verb, strict=True)
-        except gen_schemas.Untyped:
-            continue
-        stale.add(verb)
-    assert stale == set()
+    assert untyped == set()
 
 
 def test_every_member_of_a_union_carries_its_own_discriminator(rendered):

@@ -5,17 +5,75 @@ from the matcher so this says what a result is and that decides it.
 """
 
 from dataclasses import dataclass, field
+from typing import Literal, TypedDict, get_args
 
 # Worst first: the report's order, and a repair pass's.
-CLASSES = (
-    "unsupported-text",
-    "copy-mismatch",
-    "dangling-reference",
-    "repeated-text",
-    "unquoted-text",
-)
+DigestClass = Literal[
+    "unsupported-text", "copy-mismatch", "dangling-reference", "repeated-text", "unquoted-text"
+]
+CLASSES = get_args(DigestClass)
 
 FRACTION_CLASSES = ("unsupported-text", "copy-mismatch", "unquoted-text")
+
+
+class UnquotedDetail(TypedDict):
+    text: str
+
+
+class UnsupportedDetail(UnquotedDetail):
+    support_score: float
+    page: int | None
+
+
+class MismatchDetail(UnquotedDetail):
+    page: int | None
+    share: float
+    missing: list[str]
+
+
+class DanglingDetail(UnquotedDetail):
+    kind: Literal["cross-reference", "reference-marker", "opener"]
+    match: str
+
+
+class RepeatedDetail(UnquotedDetail):
+    first_line: int
+
+
+DigestItem = TypedDict(
+    "DigestItem",
+    {
+        "id": str,
+        "class": DigestClass,
+        "disposition": Literal["surfaced"],
+        "section": str | None,
+        "citekeys": list[str],
+        "line": int,
+        "summary": str,
+        "detail": UnsupportedDetail
+        | MismatchDetail
+        | DanglingDetail
+        | RepeatedDetail
+        | UnquotedDetail,
+    },
+)
+
+
+class SpanEntry(TypedDict):
+    line: int
+    citekeys: list[str]
+    text: str
+    tier: str
+    pages: list[int]
+    cited: list[int] | None
+    note: str | None
+
+
+class UnverifiableEntry(TypedDict):
+    line: int
+    citekeys: list[str]
+    words: int
+    reason: str
 
 
 @dataclass(frozen=True)
