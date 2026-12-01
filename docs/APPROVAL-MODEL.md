@@ -51,24 +51,26 @@ It is never parsed generously.
 
 ### The tiers
 
-Issue 1269's table puts every command and mode in one tier. The tier
-decides the default answer:
+Issue 1269's table puts every command and mode in one tier, by reading
+its code path, not its help text. The tier decides the default answer:
 
 | Tier | What it covers | Default |
 | --- | --- | --- |
-| 1 Read | Writes nothing | **allow** |
+| 1 Read | Writes nothing, or only a cache any run rebuilds (the retrieval indexes, `content/overlap/`) | **allow** |
 | 2 Regenerable output | Writes only what a rerun rebuilds | **ask** |
 | 3 Pipeline writers | `corpus sync`, `enrich` | **deny** |
 | 4 Authored content | Every other write, and anything that fits no tier cleanly | **ask** |
 
 A command missing from the table asks. It never fails silently, and it
-is never allowed by default.
+is never allowed by default. A write outside `content/` asks, whatever
+the tier: `draft dossier export`, for example, writes to the current
+directory by default.
 
 ### The always-denied list
 
 Refused whatever is clicked or granted:
 
-- `corpus sync`, `enrich`, `install`, `init`;
+- `corpus sync`, `enrich`, `install`, `init`, `webapp`;
 - network access from the agent's shell;
 - writes to `.bib`, `papers/`, the ledger, the `outline.md` generator,
   `.claude/`, `.codex/`, `.agents/` and `.opencode/` (which hold the
@@ -84,11 +86,16 @@ A grant is a person's answer to an *ask*, never something the agent can
 give itself. Three scopes:
 
 - **once**: this call only;
-- **for this draft**: the drafting set for one draft. That is writes
-  under `content/drafts/<slug>*` and `content/dossiers/<slug>/`, plus
-  `draft retrieve *`, `draft gate`, `draft render`, the `draft dossier`
-  modes `init`, `mark-revision`, `stamp`, `sections --write` and
-  `snapshot`, and `figure new`;
+- **for this draft**: the drafting set for one draft. That is:
+  - writes under `content/drafts/<slug>*` and `content/dossiers/<slug>/`;
+  - every tier-2 output about that draft: `draft render`,
+    `draft evidence`, `draft diff`, and the `review` aids' reports
+    (`--write`, `agenda`, `agenda --baseline`, `digest`);
+  - `draft references`, which rewrites the draft's References section;
+  - `draft retrieve ... --log` for its dossier;
+  - the `draft dossier` modes `init`, `mark-revision`, `stamp`,
+    `sections --write` and `snapshot`;
+  - `figure new`;
 - **for this conversation**: this kind of call, until the conversation
   ends.
 
