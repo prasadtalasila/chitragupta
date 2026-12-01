@@ -17,6 +17,7 @@ from chitragupta.core.progname import prog_for
 __all__ = ["BUILDS", "RENDERS", "build_parser", "main"]
 
 _DRAFT_PATH_HELP = "Path to the draft under content/drafts/"
+_JSON_HELP = "Print the result as JSON instead of as text"
 
 
 def _add_init_parser(sub) -> None:
@@ -108,6 +109,7 @@ def _add_sections_parser(sub) -> None:
         action="store_true",
         help="With --citekeys: write the table to the dossier's sections.md",
     )
+    p_sections.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_prune_parser(sub) -> None:
@@ -141,6 +143,7 @@ def _add_outline_parser(sub) -> None:
     p_outline.add_argument(
         "--check", action="store_true", help="Report shape problems without printing the sections"
     )
+    p_outline.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_brief_parser(sub) -> None:
@@ -153,6 +156,7 @@ def _add_brief_parser(sub) -> None:
     p_brief.add_argument(
         "--check", action="store_true", help="Report what resolves without printing the blocks"
     )
+    p_brief.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_set_language_parser(sub) -> None:
@@ -176,6 +180,7 @@ def _add_acronyms_suggest_parser(sub) -> None:
         help="write the suggestions to your [style].acronyms file (fails if "
         "that key is unset -- see docs/CONFIG.md)",
     )
+    p_suggest.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_check_evidence_parser(sub) -> None:
@@ -190,10 +195,12 @@ def _add_check_evidence_parser(sub) -> None:
         help="Also print the overlap score -- off by default so there is nothing "
         "to reword against until it drops (see _evidence_check.py)",
     )
+    p_check_evidence.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_list_parser(sub) -> None:
-    sub.add_parser("list", help="Every dossier on this machine")
+    p_list = sub.add_parser("list", help="Every dossier on this machine")
+    p_list.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_export_parser(sub) -> None:

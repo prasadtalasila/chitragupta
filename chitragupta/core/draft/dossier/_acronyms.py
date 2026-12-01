@@ -5,11 +5,12 @@ request -- writing them.
 
 import tomllib
 from pathlib import Path
-from typing import TypedDict
 
 from chitragupta.core.draft import acronyms
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.draft.dossier._glossary import glossary_terms
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Positional
 
 
 def suggest_acronyms(draft: Path) -> dict[str, str]:
@@ -80,7 +81,7 @@ def apply_suggestions(draft: Path) -> dict[str, str]:
     return candidates
 
 
-class DossierAcronymsSuggestPayload(TypedDict):
+class DossierAcronymsSuggestPayload(Envelope, results.Noted):
     """`refused`: why `--apply` wrote nothing (no `[style].acronyms`); it
     still exits 0, since only a person at a terminal reads this."""
 
@@ -90,6 +91,12 @@ class DossierAcronymsSuggestPayload(TypedDict):
     refused: str | None
 
 
+ACRONYMS_SUGGEST = Invocation(
+    "draft dossier acronyms-suggest", Positional("draft", kind="path"), Flag("apply", "--apply")
+)
+
+
+@results.command(ACRONYMS_SUGGEST)
 def build_dossier_acronyms_suggest(
     draft: str, *, apply: bool = False
 ) -> DossierAcronymsSuggestPayload:

@@ -1,5 +1,6 @@
 import dataclasses
 import json
+import shlex
 
 import pytest
 
@@ -11,6 +12,7 @@ from chitragupta.core.draft import spec
 from chitragupta.core.draft.registry import _commands
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
 from tests.conftest import (
@@ -150,6 +152,46 @@ class TestStdoutIsWhatThePayloadRenders:
 
 
 class TestJson:
+    def test_the_read_views_are_rendered_from_their_printed_documents(self, book, capsys):
+        capsys.readouterr()
+        shown = [
+            assert_same_dict("draft spec show", [str(book)], capsys),
+            assert_same_dict("draft spec show", [str(book), "--unit", "ch-model"], capsys),
+            assert_same_dict("draft spec status", [str(book)], capsys),
+            assert_same_dict("draft registry check", [str(book)], capsys),
+            assert_same_dict("draft registry excerpt", [str(book), "ch-model"], capsys),
+        ]
+        quoted = shlex.quote(str(book))
+        assert [document["command"] for document in shown] == [
+            f"python -m chitragupta.draft spec show {quoted} --json",
+            f"python -m chitragupta.draft spec show {quoted} --unit ch-model --json",
+            f"python -m chitragupta.draft spec status {quoted} --json",
+            f"python -m chitragupta.draft registry check {quoted} --json",
+            f"python -m chitragupta.draft registry excerpt {quoted} ch-model --json",
+        ]
+        assert [document["view"] for document in shown[:2]] == ["tree", "unit"]
+        assert shown[1]["unit"]["id"] == "ch-model"
+        assert shown[3]["accepted"] == ["ch-model"] and shown[4]["notes"] == []
+
+    @pytest.mark.parametrize(
+        "verb, argv, reason",
+        [
+            ("draft spec show", ["show", "{b}", "--unit", "ch-nope"], "not_found"),
+            ("draft spec status", ["status", "{n}"], "outside_project"),
+            ("draft registry check", ["check", "{n}"], "conflict"),
+            ("draft registry excerpt", ["excerpt", "{n}", "ch-model"], "conflict"),
+        ],
+    )
+    def test_a_read_views_refusal_is_one_document(self, book, verb, argv, reason, capsys):
+        argv = [a.format(b=book, n=book.parent / "no-book") for a in argv]
+        cli = CLIS[verb.split()[1]]
+        text_code = cli.main(argv)
+        text = capsys.readouterr()
+        assert cli.main([*argv, "--json"]) == text_code == 1
+        captured = capsys.readouterr()
+        refusal_in(captured.out, verb, reason, 1)
+        assert (text.out, captured.err) == ("", text.err)
+
     def test_the_text_is_rendered_from_the_printed_document(self, book, capsys):
         capsys.readouterr()
         align = assert_same_dict("draft spec align", [str(book)], capsys)

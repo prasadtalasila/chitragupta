@@ -13,9 +13,11 @@ import sqlite3
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.ledger_citable import PARSED
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation
 from chitragupta.core.refusals import Refusal
 
 # One constant per dossier filename: a filename spelled at every use
@@ -259,7 +261,7 @@ class DossierEntry(TypedDict):
     draft_missing: bool
 
 
-class DossierListPayload(TypedDict):
+class DossierListPayload(Envelope, results.Noted):
     """`dossiers_dir` as the empty message prints it; `relpath` as the count does."""
 
     dossiers_dir: str
@@ -267,6 +269,7 @@ class DossierListPayload(TypedDict):
     dossiers: list[DossierEntry]
 
 
+@results.command(Invocation("draft dossier list"))
 def build_dossier_list() -> DossierListPayload:
     root = config.DOSSIERS_DIR.resolve()
     entries = [

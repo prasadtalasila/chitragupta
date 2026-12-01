@@ -5,12 +5,14 @@ import subprocess
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import events
+from chitragupta.core import events, results
 from chitragupta.core.draft.registry import _markdown, _pages, _symbols, _terms
 from chitragupta.core.draft.registry import RegistryProblems, build, excerpt, findings
 from chitragupta.core.draft.registry._index_command import IndexTerms, write_index
 from chitragupta.core.draft.render_output._errors import ConversionError
 from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 
 # Each leaves as soon as its files are on disk, so a later write that
 # fails still has the lines before it printed.
@@ -33,13 +35,13 @@ class RegistryBuildPayload(TypedDict):
     pages: list[PageEntry]
 
 
-class RegistryCheckPayload(TypedDict):
+class RegistryCheckPayload(Envelope, results.Noted):
     accepted: list[str]
     skipped: list[str]
     findings: list[list[str]]
 
 
-class RegistryExcerptPayload(TypedDict):
+class RegistryExcerptPayload(Envelope, results.Noted):
     book: str
     terms: list[dict]
     symbols: list[dict]
@@ -110,6 +112,10 @@ def _coverage_of(built: dict) -> dict:
     return {"accepted": built["accepted"], "skipped": built["skipped"]}
 
 
+CHECK = Invocation("draft registry check", Positional("book", kind="path"))
+
+
+@results.command(CHECK)
 def build_registry_check(book: str) -> RegistryCheckPayload:
     """Reports, whatever it finds: a machine's reading of prose "reports and
     never blocks" (docs/ARCHITECTURE.md, Layer 4); the human sign-off
@@ -119,6 +125,10 @@ def build_registry_check(book: str) -> RegistryCheckPayload:
     return RegistryCheckPayload(**_coverage_of(built), findings=found)
 
 
+EXCERPT = Invocation("draft registry excerpt", Positional("book", kind="path"), Positional("unit"))
+
+
+@results.command(EXCERPT)
 def build_registry_excerpt(book: str, unit: str) -> RegistryExcerptPayload:
     slice_ = excerpt(book, unit)
     return RegistryExcerptPayload(

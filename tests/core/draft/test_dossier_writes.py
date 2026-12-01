@@ -2,7 +2,7 @@ import tarfile
 
 import pytest
 
-from chitragupta.core import config, verdicts
+from chitragupta.core import config, envelope, verdicts
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import (
     DossierError,
@@ -163,9 +163,13 @@ class TestBuildDossierList:
     def test_no_dossiers_is_an_empty_list(self, isolated_config):
         payload = dossier.build_dossier_list()
         assert payload == {
+            "verb": "draft dossier list",
+            "command": "python -m chitragupta.draft dossier list --json",
+            "version": envelope.version(),
             "dossiers_dir": str(config.DOSSIERS_DIR),
             "relpath": dossier.draft_relpath(config.DOSSIERS_DIR),
             "dossiers": [],
+            "notes": [],
         }
 
     def test_each_dossier_says_whether_its_draft_is_missing(self, draft):

@@ -1,4 +1,5 @@
 import json
+import shlex
 
 import pytest
 
@@ -8,6 +9,8 @@ from chitragupta.core.draft import acronyms, dossier
 from chitragupta.core.draft.dossier import _versions
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
 from tests.conftest import (
     REWORDED_BLOCK,
@@ -140,6 +143,140 @@ class TestStdoutIsWhatThePayloadRenders:
         assert list(document) == ["verb", "command", "version", "dossier_versions", "notes"]
         (entry,) = document["dossier_versions"]
         assert entry["label"] == "sent"
+
+
+def _command(*words):
+    return shlex.join(["python", "-m", "chitragupta.draft", "dossier", *words, "--json"])
+
+
+class TestJson:
+    def test_sections_text_is_rendered_from_its_document(self, filled, capsys):
+        bare = assert_same_dict("draft dossier sections", [str(filled)], capsys)
+        cited = assert_same_dict("draft dossier sections", [str(filled), "--citekeys"], capsys)
+        assert list(bare) == [
+            "verb",
+            "command",
+            "version",
+            "draft",
+            "citekeys",
+            "sections",
+            "table",
+            "written",
+            "unattributed",
+            "notes",
+        ]
+        assert bare["command"] == _command("sections", str(filled))
+        assert cited["command"] == _command("sections", str(filled), "--citekeys")
+        assert cited["table"] is not None
+
+    def test_outline_text_is_rendered_from_its_document(self, filled, capsys):
+        shown = assert_same_dict("draft dossier outline", [str(filled)], capsys)
+        checked = assert_same_dict("draft dossier outline", [str(filled), "--check"], capsys)
+        assert list(shown) == [
+            "verb",
+            "command",
+            "version",
+            "outline",
+            "check",
+            "sections",
+            "problems",
+            "notes",
+        ]
+        assert checked["command"] == _command("outline", str(filled), "--check")
+
+    def test_brief_text_is_rendered_from_its_document(self, filled, capsys):
+        argv = [str(filled), "--section", "First"]
+        section = assert_same_dict("draft dossier brief", argv, capsys)
+        argv = [str(filled), "ferko_architecting_2022", "--check"]
+        checked = assert_same_dict("draft dossier brief", argv, capsys)
+        assert list(section) == [
+            "verb",
+            "command",
+            "version",
+            "dossier",
+            "section",
+            "evidence",
+            "check",
+            "blocks",
+            "missing",
+            "notes",
+        ]
+        assert section["command"] == _command("brief", str(filled), "--section", "First")
+        assert checked["command"] == _command("brief", *argv)
+
+    def test_a_brief_that_resolved_nothing_prints_its_document_and_exits_1(self, filled, capsys):
+        assert dossier_cli.main(["brief", str(filled), "x_2024", "--json"]) == 1
+        document = json.loads(capsys.readouterr().out)
+        assert (document["blocks"], document["missing"]) == ([], ["x_2024"])
+
+    def test_acronyms_suggest_text_is_rendered_from_its_document(self, filled, capsys):
+        document = assert_same_dict("draft dossier acronyms-suggest", [str(filled)], capsys)
+        assert list(document) == [
+            "verb",
+            "command",
+            "version",
+            "apply",
+            "path",
+            "acronyms",
+            "refused",
+            "notes",
+        ]
+        assert document["command"] == _command("acronyms-suggest", str(filled))
+        assert document["acronyms"] == {"DTaaS": "Digital Twin as a Service."}
+
+    def test_check_evidence_text_is_rendered_from_its_document(self, filled, capsys):
+        argv = [str(filled), "--score"]
+        document = assert_same_dict("draft dossier check-evidence", argv, capsys)
+        assert list(document) == [
+            "verb",
+            "command",
+            "version",
+            "score",
+            "duplicates",
+            "repeated",
+            "findings",
+            "notes",
+        ]
+        assert document["command"] == _command("check-evidence", *argv)
+        assert document["findings"]
+
+    def test_list_text_is_rendered_from_its_document(self, filled, capsys):
+        document = assert_same_dict("draft dossier list", [], capsys)
+        assert list(document) == [
+            "verb",
+            "command",
+            "version",
+            "dossiers_dir",
+            "relpath",
+            "dossiers",
+            "notes",
+        ]
+        assert document["command"] == _command("list")
+        assert [entry["draft_missing"] for entry in document["dossiers"]] == [False]
+
+    @pytest.mark.parametrize(
+        "argv, reason",
+        [
+            (["sections", "nowhere.md"], "not_found"),
+            (["sections", "{d}", "--write"], "usage"),
+            (["sections", "{d}", "--citekeys", "--write"], "not_found"),
+            (["outline", "{d}"], "not_found"),
+            (["brief", "{d}"], "usage"),
+            (["brief", "{d}", "--section", "First"], "not_found"),
+            (["check-evidence", "{d}"], "not_found"),
+        ],
+    )
+    def test_a_refusal_is_one_document_and_its_sentence_on_stderr(
+        self, draft, argv, reason, capsys
+    ):
+        argv = [a.format(d=draft) for a in argv]
+        text_code = dossier_cli.main(argv)
+        text = capsys.readouterr()
+        assert dossier_cli.main([*argv, "--json"]) == text_code == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, f"draft dossier {argv[0]}", reason, 1)
+        assert document["command"] == _command(*argv)
+        assert captured.err == text.out + text.err
 
 
 class TestTheExitCode:
