@@ -14,16 +14,18 @@ is redefined; where this plan adds to one of their types or rules, it
 names it.
 
 **Written for** whoever implements #1340, one PR at a time, and for the
-owner, who answers the one question at the end.
+owner, whose answer of 2026-12-01 to the one question is recorded at
+the end.
 
 **Assumed:** #1335 and #1339 are merged as their plans describe, and
-\#1336 is merged with its fake-agent smoke test. Where an open question
-of those plans matters, this plan takes its recommendation:
+\#1336 is merged with its fake-agent smoke test. The questions of those
+plans that matter here are decided (owner, 2026-12-01):
 
-- **#1335 Q3 (b):** reads under the project's skill directories are
-  allowed like reads inside `content/`. Codex reads its skills from
-  `.agents/skills/` (HARNESS.md, "Harness facts learned"), so this
-  plan's Q1 covers those directories too.
+- **#1335 Q3 (b):** one read rule in `decide` for every harness; reads
+  inside `content/`, the skill directories and `AGENTS.md` are allowed
+  (#1335 E, rule 4). Codex reads its skills from `.agents/skills/`
+  (HARNESS.md, "Harness facts learned"), so this plan's shell reads
+  cover those directories too.
 - **#1335 Q1 (b)** and **Q2 (a)**; **#1339 Q1 (c)** (the runtime
   directory is denied, and `open.html` leaves the project) and **Q2
   (a)**. None changes this plan except as noted.
@@ -333,6 +335,34 @@ The gate hook reads a patch's paths from the envelope's headers
 (`.claude/hooks/patch_paths.py:39`). The adapter uses Codex's item
 instead, which is what Codex will apply, with absolute paths.
 
+### Reads through the shell
+
+Codex has no file-read tool: it reads with `cat`, `sed -n`, `rg` and
+`ls` in the shell, which reaches `decide` as `Command(line)` (Q1). So
+`decide` gains one rule, in `core/policy/lines.py` and `decide.py`,
+before #1335's rule 5: **a plain read line is `ReadFile` for each of
+its paths**, so the read rule (#1335 E, rule 4) answers it, and it is
+*allow* when every path falls inside the read roots.
+
+- **The programs:** `cat`, `sed -n`, `head`, `tail`, `rg`, `grep` and
+  `ls`, and no other.
+- **Their options**, an allowlist: `head` and `tail` with `-n`; `ls`
+  with `-l`, `-a`, `-1`; `sed` with `-n` and one script matching
+  `^\d+(,\d+)?p$`; `grep` and `rg` with `-n`, `-i`, `-l`, `-c`, `-w`,
+  `-F`, `-e`, `-C`, `-A`, `-B`, `-m` and `--glob`.
+- **No pipe, redirect** or other operator: rule 5's plain-line test
+  comes first.
+- **Falls through to rule 5 and asks:** any other program or option
+  (`rg --pre`, `sed -i`, `find -exec`), a missing path argument (a
+  search of the whole root), or a path outside the roots. A path in
+  `content/.webapp/`, the scope directory or a harness home is *deny*,
+  by rule 1.
+
+The rule is in the core, so the same line through Claude Code's `Bash`
+or OpenCode's `bash` is a read too (APPROVAL-MODEL.md, "The read
+rule"). It can only turn an *ask* into an *allow* for a read the model
+already allows.
+
 ### One request, several actions
 
 A patch can touch several files, and #1335's `ApprovalRequest` carries
@@ -553,18 +583,20 @@ run and the docs each touches swept.
 - **Done:** "A measured Codex session is recorded in `docs/HARNESS.md`
   before the adapter lands".
 
-### S2. The core: `decide_all`, the Codex home in rule 1, Q1
+### S2. The core: `decide_all`, the Codex home in rule 1, shell reads
 
 - **Scope and files:** `core/policy/decide.py` (`decide_all`,
   `Layout.codex_home`), `cards.py` (the several-path card);
-  `core/policy/lines.py` and `decide.py` for Q1 (b) if chosen;
-  APPROVAL-MODEL.md, "`decide`, and the tier table" and the Codex row
+  `core/policy/lines.py` and `decide.py` for F's shell reads;
+  APPROVAL-MODEL.md, "The read rule" (its Codex row) and the Codex row
   of "In the webapp" (web search, image viewing and MCP off).
 - **Tests first** (`tests/core/policy/test_decide_all.py`): one action
   equals `decide`; any deny wins, first in order; all allow; the grant
   tuple and its `None`; `bind` shared, differing and absent, with the
   invariant checked for every case; a line or file naming the Codex
-  home denies; for Q1 (b), F's table of read lines.
+  home denies; F's shell reads, as a table of lines and verdicts: each
+  program and option allowed inside the roots, and asked for with a
+  pipe, a redirect, an unknown option, no path or a path outside.
 - **Done:** the `decide` half of "A request `decide` denies is
   declined, one it asks about shows the card".
 
@@ -694,16 +726,19 @@ change. The smoke test counts toward neither bar.
 
 ## Questions for the owner
 
+Answered by the owner on 2026-12-01; F, "Reads through the shell",
+applies the answer.
+
 ### Q1. Codex reads through the shell, and every such read asks
 
 Claude Code reads with `Read`, `Glob` and `Grep`, which `decide` allows
 inside `content/` (#1335 E, rule 4). Codex has no file-read tool: it
 runs `cat`, `sed -n`, `rg` and `ls` in the shell, which is
-`Command(line)`, not `ReadFile`, so rule 5 asks about each one with a
-grant on the exact line, which never repeats. A drafting skill reads
-dozens of files a turn, so a Codex session would raise a card for
-nearly every step, and the page would not behave "the same as with
-Claude Code".
+`Command(line)`, not `ReadFile`, so rule 5 would ask about each one with
+a grant on the exact line, which never repeats. A drafting skill reads
+dozens of files a turn, so a Codex session would raise a card for nearly
+every step, and the page would not behave "the same as with Claude
+Code".
 
 - **(a)** Keep it: every shell read asks.
 - **(b)** Add one rule to `decide`, before rule 5: a plain line whose
@@ -720,10 +755,13 @@ Claude Code".
 - **(c)** Trust Codex's `commandActions`, which marks reads: rejected
   in F, being "best-effort ... for friendly display".
 
-**Recommendation: (b).** It gives the shell the read rule
-APPROVAL-MODEL.md already grants the file tools, in the core, for every
-harness (OpenCode's `bash` and a Claude Code `cat` benefit too). It can
-only turn an *ask* into an *allow* for a read the model already allows,
-and an option it does not know asks. S2 builds it if the answer is
-(b), with a table test of lines and verdicts; under (a) S2 drops it,
-and the parity test's scenarios avoid shell reads.
+**Decided (owner, 2026-12-01): (b), as one read rule in `decide` for
+all three harnesses.** Reads are allowed inside `content/`, the skill
+directories (`.claude/skills/`, `.agents/skills/`, `.opencode/skills/`)
+and `AGENTS.md`; reads of `content/.webapp/`, the scope file and the
+harness homes are refused. For Codex, a plain read command line
+(`cat`, `sed -n`, `head`, `tail`, `rg`, `grep`, `ls`, with no pipes or
+redirects) whose paths all fall inside those roots counts as a read;
+`wc` and `nl` are not among them. Claude Code's `Read` and OpenCode's
+`read`, `glob` and `grep` go through the same rule. APPROVAL-MODEL.md
+documents the per-harness table. S2 builds it.

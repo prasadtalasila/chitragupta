@@ -19,7 +19,8 @@ route convention), [1339](1339-draft-scope.md),
 plan expected to build, it says so.
 
 **Written for** whoever implements #1269, one PR at a time, and for the
-owner, who answers the one question at the end.
+owner, whose answer of 2026-12-01 to the one question is recorded at
+the end.
 
 **Assumed:**
 
@@ -27,14 +28,17 @@ owner, who answers the one question at the end.
   merged: each registered verb has
   `assets/schemas/<group>/<verb>.schema.json`, a generated TypeScript
   type and a standalone validator under `frontend/src/api/generated/`.
-- Where an earlier plan's open question matters, this plan takes its
-  recommendation: **#1342 Q2 (a)** (#1342 built row 13's route; under
-  (b), S3 adds it); **#1342 Q1 (a)** and **#1343 Q1 (a)** (their new
-  views are options of rows 4, 13 and 44, so no row is added and the
-  generated specs carry the options); **#1336 Q1 (a)** and **#1338 Q1
-  (a)** (the new keys join the written Safari check; `Ctrl+K` alone
-  reaches search). #1335 Q1, #1339 Q1 and Q2, #1270 Q1, #1272 Q1 and
-  Q2 and #1273 Q1 change no route, row or test here.
+- The earlier plans' questions are decided (owner, 2026-12-01):
+  **#1342 Q2 (a)** (#1342 built row 13's route); **#1342 Q1 (a)** and
+  **#1343 Q1 (a)** (their new views are options of rows 4, 13 and 44,
+  so no row is added and the generated specs carry the options);
+  **#1336 Q1 (a)** and **#1338 Q1 (a)** (the new keys join the Safari
+  check made by hand on a Mac; `Ctrl+K` alone reaches search).
+  \#1335 Q1, #1339 Q1 and Q2, #1270 Q1, #1271 Q1, #1272 Q1 and Q2 and
+  \#1273 Q1 change no route, row or test here; #1272 Q2 removed the
+  upload routes, which were never read views. Row 98, `draft dossier
+  skeleton` (#1272), is tier 4 and always denied, so it has no view
+  here.
 
 **Not covered here:** every write route (#1270 to #1272); the census
 over every row and route, and `docs/CLI.md`'s "where each verb lives"
@@ -108,7 +112,7 @@ from WA-1 plans, each built "in #1338's convention" for #1269 to adopt;
 | 5, 17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55, 62, 63, 65, 66, 67, 71, 73, 75, 77, 79, 89, 92, 96 | the other 25 | B | **this plan** |
 | 61, 81, 84 | the always-filing aids, unfiled | B | **this plan** |
 | 6 | `corpus discover` | none before #1277 (R7) | -- |
-| 21, 31, 46 | R3's dry runs | none (tier table E; Q1) | -- |
+| 21, 31, 46 | R3's dry runs | none: no page (tier table B and E; Q1, decided) | -- |
 
 So this plan adds **28 routes** and gives all **40 views** a
 `CommandView`, a parity case, the `read` scope and the no-write test.
@@ -126,7 +130,8 @@ read-views table (E).
 **Rows 21, 31 and 46.** #1269's body says "all but `corpus discover`";
 the tier table's section E, canonical by the same body, excludes "the
 previews of R3, which need no page of their own", and #1273 lists them
-as `PREVIEW`. This plan follows E and asks the owner to confirm (Q1).
+as `PREVIEW`. The owner decided they get no route, as E says, and the
+tier table's main table now says "no page" for them (Q1).
 
 ## B. The routes
 
@@ -725,6 +730,8 @@ excluded (`vite.config.ts:75`). The smoke test counts toward neither.
 
 ## Questions for the owner
 
+Answered by the owner on 2026-12-01; A applies the answer.
+
 ### Q1. The three dry runs: a view, or none
 
 Rows 21, 31 and 46 (`draft dossier prune` without `--apply`, `draft
@@ -744,11 +751,18 @@ three as `PREVIEW`.
   by #1272's `ROOT_ARCHIVE` area, which would move here; #1273's
   `PREVIEW` entries removed.
 
-**Recommendation: (a)**, which keeps the canonical table and #1273's
-census as written; (b) costs three entries, three cases and one area.
-This plan builds (a); under (b), S4 adds the three.
+**Decided (owner, 2026-12-01): (a).** The three dry-run previews (tier
+table rows 21, 31 and 46) get no route, as the tier table's section E
+says, and the tier table's main table now says "no page" for them,
+which fixes its internal mismatch. #1273's census keeps them as
+`PREVIEW`. #1269's checklist line needs to read "all but `corpus
+discover` and R3's previews" in the issue body.
 
 Nothing else here conflicts with `docs/APPROVAL-MODEL.md` or the tier
 table: every route is a tier-1 read or an unfiled view, called under
 `read`, and the agent's way to the same commands is `decide`'s,
 unchanged.
+
+The #1276 wording this plan reconciles ("One wording reconciled") is
+for the issue-body update, not a plan change: #1276's body needs that
+line corrected.

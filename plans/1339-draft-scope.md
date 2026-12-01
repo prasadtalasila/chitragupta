@@ -15,19 +15,20 @@ entries), [plans/1336-shell-agent-pane.md](1336-shell-agent-pane.md)
 their rules, it names the rule.
 
 **Written for** whoever implements #1339, one PR at a time, and for the
-owner, who answers the two questions at the end.
+owner, whose answers of 2026-12-01 to the two questions are recorded at
+the end.
 
 **Assumed:** #1335 and #1336 are merged as their plans describe, and
-\#1337's executor exists. Where an open question of those plans matters,
-this plan takes its recommendation:
+\#1337's executor exists. The questions of those plans that matter here
+are decided (owner, 2026-12-01):
 
 - **#1335 Q1 (b):** `decide` turns *allow* into *ask* for a
-  write-selecting option whose row the scope does not list. Under
-  `draft:<path>` that makes `review agenda --accept`, `acronyms-suggest
-  --apply` and `review union --write` ask every time rather than be
-  refused by the guard. Under (a) those three are refused, and nothing
-  else here changes.
-- **#1335 Q2 (a)** and **Q3 (b)**; #1336's Q2 does not matter here.
+  write-selecting option whose row the scope does not list (#1335 E,
+  rule 7). Under `draft:<path>` that makes `review agenda --accept`,
+  `acronyms-suggest --apply` and `review union --write` ask every time
+  rather than be refused by the guard.
+- **#1335 Q2 (a)** and **Q3 (b)**, the read rule; #1336's Q2 does not
+  matter here.
 
 **Not covered here:** the Codex and OpenCode adapters (#1340, #1341);
 the terminal's fixed draft scope (#1332); the draft-steps rail (#1343);
@@ -123,14 +124,31 @@ the draft's own, so the scope covers it whole; Risks records the cost.
 
 Three of #1335's rules (its E) change; the rest stand.
 
-**Rule 1** also covers `Layout.runtime`. `content/.webapp/open.html`
-holds the bearer token (`webapp/_launch.py:31`, `:51`), and #1335's
-rule 4 allows reads inside `content/`. A non-browser client can send
-any `Origin` (`_guards.py:55`), so the token is the only check
-(`_guards.py:66`), and a program the person allowed once could post to
-the scope route with it. A read, a write or a line naming the
-directory is *deny*. This narrows APPROVAL-MODEL.md's read rule, so it
-is Q1.
+**Rule 1** also covers `Layout.runtime`. Today
+`content/.webapp/open.html` holds the bearer token
+(`webapp/_launch.py:31`, `:51`), and #1335's rule 4 allows reads inside
+`content/`. A non-browser client can send any `Origin`
+(`_guards.py:55`), so the token is the only check (`_guards.py:66`),
+and a program the person allowed once could post to the scope route
+with it. A read, a write or a line naming the directory is *deny*:
+the exception APPROVAL-MODEL.md's read rule names (Q1, decided (c)).
+
+**The token leaves the project tree** (Q1's other half). S3 moves
+`open.html` into #1335's private runtime directory, the one that holds
+the scope files: `tempfile.mkdtemp(prefix="chitragupta-webapp-")` in
+the operating system's temporary directory (`tempfile.gettempdir()`,
+which honours `TMPDIR`; under the user's profile on Windows), `0700`,
+each file `0600`, removed when the server stops (#1335 C). Options
+considered: `$XDG_RUNTIME_DIR` (Linux only, and absent in some
+containers) and a fixed per-user path (it outlives a crash with the
+token in it). `open.html` is the only runtime file holding the token;
+`server.json` (port and pid) and `server.lock` hold no secret and stay
+in `content/.webapp/`, where a second start finds them. So
+`_launch.write_open_file` takes the private directory, `serve.py`
+creates that directory before it writes the page, and
+`remove_runtime_files` no longer removes `open.html` from
+`content/.webapp/`. A once-approved script that searches the project
+for the token finds nothing, which rule 1 alone could not promise.
 
 **Rule 4, files.** Under `draft:<path>`, a write whose resolved path is
 in A's file-tool set is *allow*. A write to a draft file asks, reason
@@ -302,7 +320,7 @@ draft per conversation; binding it again reuses the first.
 
 **A new draft** has no bytes to copy, and `build_dossier_snapshot`
 refuses a missing draft (`_versions_commands.py:30`). The binding
-records `new: true` and offers no rollback (Q2).
+records `new: true` and offers no rollback (Q2, decided (a)).
 
 ## F. The gate after every edit
 
@@ -467,8 +485,8 @@ and the docs each touches swept.
 - **Scope and files:** A to C: `core/policy/draft_paths.py`,
   `binding.py` (new); `scope.py`, `decide.py`, `cards.py`, `guard.py`;
   `core/results.py`; APPROVAL-MODEL.md, "The scope guard" and "The
-  draft scope's rows" (the paths; the runtime directory if Q1 is (a)
-  or (c)).
+  draft scope's rows" (the paths; the read rule already names
+  `content/.webapp/`).
 - **Tests first:** B's and C's lists; `test_lightness.py` still finds
   no `config`.
 - **Done:** "B4's rows for the bound draft run without a card and
@@ -502,7 +520,10 @@ and the docs each touches swept.
   `sessions.py` (the lock), `scope_files.py` (`write`),
   `draft_watch.py` (new), `routes.py`, `events.py`;
   `webapp/_executor.py` (`submit`); `webapp/drafts.py`;
-  `docs/SECURITY.md`, "Local webapp"; APPROVAL-MODEL.md's status line.
+  `webapp/_launch.py` and `serve.py` (`open.html` moves to the private
+  runtime directory, B); `docs/SECURITY.md`, "Local webapp";
+  APPROVAL-MODEL.md's status line; the tier table's row 97, whose
+  "Writes" cell names the new place.
 - **Tests first**, with `httpx.AsyncClient` and the fake Claude Code on
   a copy of the sample project:
   - *for this draft* snapshots before the call runs, rewrites the
@@ -518,6 +539,10 @@ and the docs each touches swept.
     at most two; a failing draft sets `binding.gate` to `fail`;
   - rollback restores, and refuses during a turn, with a card pending
     and for a new binding;
+  - `open.html` is written in the private directory (`0700`, the file
+    `0600` on POSIX), never under `content/`, and is gone after
+    shutdown; `server.json` and the lock stay in `content/.webapp/`;
+    a second start still finds a running server;
   - `tests/webapp/agent/test_no_always.py` walks
     `chitragupta/webapp/agent/` with `ast` and fails on the string
     `"always"`, so no adapter, #1341's included, can send it.
@@ -609,14 +634,17 @@ item and the dialog. The smoke test counts toward neither bar.
 
 ## Questions for the owner
 
+Both were answered by the owner on 2026-12-01, and B, E and S3 apply
+the answers.
+
 ### Q1. The bearer token is readable as a read inside `content/`
 
-`open.html`, with the token, lives in `content/.webapp/`
-(`_launch.py:31`, `:51`; tier-table row 97). APPROVAL-MODEL.md allows
-reads inside `content/`, so the agent can read it without a card, and
-a program the person allows once could then post to the scope or the
-approval route. The read rule conflicts with "no route lets the agent
-change the scope file".
+`open.html`, with the token, lived in `content/.webapp/`
+(`_launch.py:31`, `:51`; tier-table row 97). APPROVAL-MODEL.md allowed
+reads inside `content/`, so the agent could read it without a card,
+and a program the person allows once could then post to the scope or
+the approval route. The read rule conflicted with "no route lets the
+agent change the scope file".
 
 - **(a)** `decide` treats `content/.webapp/` as the scope directory:
   any read, write or line naming it is *deny* (B, rule 1), and
@@ -626,10 +654,12 @@ change the scope file".
   and the lock, which hold no secret, stay.
 - **(c)** Both.
 
-**Recommendation: (c).** (a) closes the path the agent can name; (b)
-the one it cannot, a once-approved script that finds the file itself.
-(b) is a few lines in `webapp/_launch.py` and `serve.py`. S1 builds
-(a) unless told otherwise; (b) goes into S3.
+**Decided (owner, 2026-12-01): (c), both.** `decide` refuses any read,
+write or command line naming `content/.webapp/` (B, rule 1; S1). And
+`open.html`, the webapp's one runtime file that holds the token, moves
+out of the project tree into a private per-user runtime directory,
+`0700` with its files `0600`: #1335's `tempfile.mkdtemp` directory in
+the operating system's temporary directory (B; S3).
 
 ### Q2. Rollback for a draft that did not exist at the bind
 
@@ -641,7 +671,7 @@ nothing to return to.
 - **(b)** **Discard**: delete the draft, its dossier and the figures
   created since the bind, after a confirmation.
 
-**Recommendation: (a).** Deleting authored content from a webapp button
-is #1272's ground, and a new draft's damage stays inside the new draft.
-"Binding takes a `dossier snapshot`" then holds for every draft that
-exists when bound.
+**Decided (owner, 2026-12-01): (a).** No rollback for a draft that did
+not exist at the bind; the page says so, and the draft's own
+`mark-revision` snapshots are its history. "Binding takes a `dossier
+snapshot`" holds for every draft that exists when bound.

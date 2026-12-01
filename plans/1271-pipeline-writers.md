@@ -16,12 +16,13 @@ guard, sessions, the stream encoding and shutdown),
 [plans/1336-shell-agent-pane.md](1336-shell-agent-pane.md) (the stores,
 `lib/sse.ts`, `request()`, the reconnect schedule, `Sheet` and
 `Dialog`), [plans/1342-landing-explorer.md](1342-landing-explorer.md)
-(the health strip and its disabled Sync) and
+(the status bar on every screen and its disabled Sync) and
 [plans/1343-steps-rail-subway.md](1343-steps-rail-subway.md) (the
 actions table and its `ready` flag). None is redefined.
 
 **Written for** whoever implements #1271, one PR at a time, and for
-the owner, who answers the one question at the end.
+the owner, whose answer of 2026-12-01 to the one question is recorded
+at the end.
 
 **Assumed:**
 
@@ -29,14 +30,16 @@ the owner, who answers the one question at the end.
   exist. #1275 is merged through P9, so `corpus sync --json` and
   `enrich --json` print JSON Lines (1275 E), and #1276 generates a
   schema, a TypeScript type and a validator for every event kind.
-- Where an open question of an earlier plan matters, this plan takes
-  its recommendation:
+- The questions of earlier plans that matter here are decided (owner,
+  2026-12-01):
   - **#1339 Q1 (c):** `decide` denies anything naming
     `content/.webapp/`, and the bearer token leaves the project tree,
     so the agent cannot read the token the job routes need.
-  - **#1335 Q2:** the agent's reply streams on the tab's one session
-    stream; the job stream is the tab's second and last (1262 plan,
-    "Streaming").
+  - **#1335 Q2 (a):** the agent's reply streams on the tab's one
+    session stream; the job stream is the tab's second and last (1262
+    plan, "Streaming").
+  - **#1271 Q1, this plan's:** a job's progress shows in #1342's status
+    bar, on every screen; there is no top-bar job chip (G).
 
 **Not covered here:** the in-process routes (#1269, #1270, #1272);
 `init`, `install` and `webapp` (tier X, #1273); scheduling a sync
@@ -374,9 +377,8 @@ So the runner does not stop in the lifespan:
 
 - `_server.make_server` returns a `uvicorn.Server` subclass whose
   `shutdown` first awaits the registered `on_stopping` callbacks, then
-  calls the parent's. If #1335 S5 has already added such a hook for its
-  session streams, the runner registers on it; otherwise S1 adds it and
-  #1335's sessions may use it.
+  calls the parent's. #1335 S5 adds this hook for its agent streams
+  (its G, "Shutdown"); the runner registers on the same hook.
 - The runner's callback sends `closed` (`server_stopping`) to every job
   stream and ends it, then runs the escalation on the running job and
   awaits its exit, at most 15 s.
@@ -426,11 +428,18 @@ the refused call's id is `404`.
 
 ## G. What the page shows
 
-**Sync lights up.** #1342's health strip draws Sync disabled. S3 makes
-it a #1343 actions-table entry, `{id: "sync", ready: true, run:
-openJobs}`, rendered by `ActionButton` so its element does not change
-(1343 H). While a job runs it reads "Syncing 120 of 400" (or "Enriching:
-embed") with `aria-busy`, and still opens the sheet.
+**Sync lights up, in the status bar.** #1342's status bar, along the
+bottom of every screen and above the tabs on phones, draws Sync
+disabled (1342 D, decision 9). S3 makes it a #1343 actions-table entry,
+`{id: "sync", ready: true, run: openJobs}`, rendered by `ActionButton`
+so its element does not change (1343 H). **The job's progress** fills
+the place the bar leaves at its end (Q1): while a job runs it reads
+"Syncing 120 of 400" (or "Enriching: embed") with a small `<progress>`,
+Sync is `aria-busy`, and either opens the sheet. Below 900px the text
+shortens to "Sync 120/400". After the job ends, the bar shows its
+outcome in one word ("Synced", "Stopped", "Failed") until the sheet is
+opened. One polite live region in the bar announces the start and the
+end, never each progress line. There is no top-bar job chip.
 
 **The sheet**, `jobs/JobSheet.vue`, a right `Sheet` (full screen below
 900px), loaded on first open as Help is, so the 150 KB budget is
@@ -474,8 +483,9 @@ same body (B), so neither side alone is trusted.
 
 **Refreshing the read views.** The `jobs` store raises `ledgerEpoch`
 when a job ends, whatever the outcome (a refused sync costs one
-re-read). The `landing` store (#1342), the corpus list (#1338) and the
-paper store's four-paper cache (#1337) watch it and fetch again. A run
+re-read). The `status` and `landing` stores (#1342), the corpus list
+(#1338) and the paper store's four-paper cache (#1337) watch it and
+fetch again. A run
 from a terminal is not seen until the person reloads, as today.
 
 **Validation.** Each line's `data` is checked with #1276's validator
@@ -512,11 +522,11 @@ and the docs each touches swept. S1 needs #1270 merged and #1275 P9.
 - **Scope and files:** `webapp/_jobs.py`, `_jobs_process.py`,
   `_jobs_buffer.py`, `_jobs_events.py`; `_routes/jobs.py` with `POST
   /api/corpus/sync`, `GET /api/jobs/current`, the events stream and
-  cancel; `_app.py` registers them; `_server.py`'s stopping hook;
-  `serve.py`'s backstop; `core/corpus/pdf_text/_interrupt.py` and
-  `cli/_run.py` for `SIGBREAK`;
-  `tests/core/policy/test_decide_tier3.py`; `docs/SECURITY.md`,
-  "Local webapp" and "One writer at a time"; `docs/WINDOWS.md`.
+  cancel; `_app.py` registers them; the runner's callback on #1335's
+  `on_stopping` hook in `_server.py`; `serve.py`'s backstop;
+  `core/corpus/pdf_text/_interrupt.py` and `cli/_run.py` for `SIGBREAK`;
+  `tests/core/policy/test_decide_tier3.py`; `docs/SECURITY.md`, "Local
+  webapp" and "One writer at a time"; `docs/WINDOWS.md`.
 - **Tests first** (`tests/webapp/jobs/`), with a scripted child
   (`_fake_pipeline.py`: prints JSON Lines on cue, takes the real lock,
   starts a grandchild, handles `SIGINT` like the CLI) and with the real
@@ -581,21 +591,24 @@ and the docs each touches swept. S1 needs #1270 merged and #1275 P9.
   `jobs/options.ts`, `stores/jobs.ts`, `jobs/JobSheet.vue`,
   `SyncForm.vue`, `EnrichForm.vue`, `ConfirmDestructive.vue`,
   `JobProgress.vue`, `JobResult.vue`; #1343's `actions/actions.ts`
-  gains Sync, `ready`; #1342's `HealthStrip.vue` renders it; the
-  `landing`, `corpus` and `paper` stores watch `ledgerEpoch`;
-  `api/client.ts`'s `openStream` accepts a `GET`; Q1's chip if agreed.
+  gains Sync, `ready`; #1342's `shell/StatusBar.vue` renders it and
+  gains `jobs/JobStatus.vue`, the job's progress and outcome (G); the
+  `status`, `landing`, `corpus` and `paper` stores watch `ledgerEpoch`;
+  `api/client.ts`'s `openStream` accepts a `GET`.
 - **Tests first:** vitest: `reduce.ts` per kind, a replayed `id`, a
-  `gap`, an invalid event; `options.ts` for every combination of the
-  two boxes and of `confirmed`, and that no returned body holds an
-  unconfirmed flag; `ConfirmDestructive`: Cancel, `Esc` and closing
-  send nothing (a fake `request` records zero calls), Confirm sends
-  once with `confirmed`; the store's attach, reconnect schedule,
-  `after`, `401` stop, `ledgerEpoch`; Sync rendered `ready` and not
-  ready, element trees equal (1343 H). Smoke: on a copy of the sample
-  project, Sync runs a real sync to its result; the strip's paper count
-  and last sync change without a reload; a reload mid-run shows the
-  same job; the confirmation at 1440 and 375px; `axe` on the sheet and
-  the dialog.
+  `gap`, an invalid event; `options.ts` for every combination of the two
+  boxes and of `confirmed`, and that no returned body holds an
+  unconfirmed flag; `ConfirmDestructive`: Cancel, `Esc` and closing send
+  nothing (a fake `request` records zero calls), Confirm sends once with
+  `confirmed`; the store's attach, reconnect schedule, `after`, `401`
+  stop, `ledgerEpoch`; Sync rendered `ready` and not ready, element
+  trees equal (1343 H); `JobStatus` for each job state, its narrow text,
+  and one live-region message at the start and one at the end. Smoke: on
+  a copy of the sample project, Sync runs a real sync to its result; the
+  status bar shows its progress on the landing and on the explorer, at
+  1440 and 375px; the status bar's last sync and the Health sheet's
+  counts change without a reload; a reload mid-run shows the same job;
+  the confirmation at 1440 and 375px; `axe` on the sheet and the dialog.
 - **Done:** "Closing the tab neither kills nor orphans a job, and the
   job's state can be found again on reload"; the page half of the
   confirmation test; "When a job ends, the read views refresh".
@@ -657,9 +670,10 @@ the agent starts a job; a queue of jobs.
   server, and the bibliography may have changed since; the dialog says
   which run it came from, and the run removes what is stale when it
   runs, as the CLI does.
-- **#1335's shutdown.** Its plan stops sessions in the lifespan, which
-  uvicorn 0.54 reaches only after open streams end (E). The hook S1
-  adds serves both; if #1335 S5 lands first with its own, S1 uses that.
+- **Shutdown with streams open.** uvicorn 0.54 reaches the lifespan
+  only after open streams end (E); #1335 S5's `on_stopping` hook ends
+  the agent streams and S1 registers the runner on it, so one hook
+  serves both.
 
 ## Coverage
 
@@ -676,11 +690,14 @@ counts toward neither bar.
 
 ## Questions for the owner
 
+Answered by the owner on 2026-12-01, with a choice of the owner's own;
+G and S3 apply it.
+
 ### Q1. Where a running job shows away from the landing screen
 
-\#1342's health strip is on the landing screen only. A sync runs for
-minutes to hours, and a person who moves to the explorer or a draft
-loses sight of it.
+\#1342's health strip was on the landing screen only. A sync runs for
+minutes to hours, and a person who moved to the explorer or a draft
+lost sight of it.
 
 - **(a)** A job chip in the top bar, shown only while a job runs or
   until its result is seen: "Syncing 120/400", a dot and the word
@@ -690,9 +707,13 @@ loses sight of it.
   returns.
 - **(c)** (b), plus one polite live-region message when the job ends.
 
-**Recommendation: (a)**, since the issue's purpose is watching
-progress, and (c)'s message is easy to miss. S3 builds (a) unless told
-otherwise; under (b) or (c) it drops `JobChip.vue` and its tests.
+**Decided (owner, 2026-12-01): none of these; a status bar on every
+screen.** The landing's health strip becomes a slim status bar along
+the bottom of every screen, above the tabs on phones. It shows the last
+sync, drifted dossiers, Health, Sync (disabled until #1271) and a
+running job's progress. There is no top-bar job chip. #1342 builds the
+bar with Sync disabled; this plan lights Sync up and adds the job's
+progress to it (G, S3).
 
 Nothing else here conflicts with `docs/APPROVAL-MODEL.md` or the tier
 table: the four tier-3 rows run only from a person's click, the agent

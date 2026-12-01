@@ -5,8 +5,8 @@ Status: **design; written 2026-12-01, not yet approved**
 Written on branch `1335-harness-approval-facts` (`97af189e0`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2). It is the twelfth
 of thirteen plans written in sequence. It builds on
-[plans/1269-tier-table.md](1269-tier-table.md) (its 21 tier-4 rows are
-this issue's scope),
+[plans/1269-tier-table.md](1269-tier-table.md) (its 22 tier-4 rows,
+row 98 this plan's own, are this issue's scope),
 [plans/1270-regenerable-outputs.md](1270-regenerable-outputs.md) (the
 `webapp/_routes/` layout, bodies, `confined`, the in-flight `409`),
 [plans/1271-pipeline-writers.md](1271-pipeline-writers.md) (the
@@ -21,12 +21,13 @@ with its dossier, the gate watch, the draft list) and
 actions table and its `ready` flag). None is redefined.
 
 **This issue is design first.** Its checklist requires this plan to be
-approved by the owner before any route lands, and the two questions the
-owner deferred on 2026-11-28 (the editor and uploads) are put here, with
-options and a recommendation.
+approved by the owner before any route lands. The two questions the
+owner deferred on 2026-11-28 (the editor and uploads) were put here,
+with options, and the owner answered both on 2026-12-01: the editor is
+CodeMirror 6, and there are no uploads (Q1, Q2).
 
-**Written for** the owner, who approves the plan and answers Q1 and Q2,
-and whoever then implements #1272, one PR at a time.
+**Written for** the owner, who approves the plan (Q1 and Q2 are
+answered), and whoever then implements #1272, one PR at a time.
 
 **Assumed:**
 
@@ -34,24 +35,26 @@ and whoever then implements #1272, one PR at a time.
   `rows.py`, `decide`, the guard, the scope route, the draft list
   (`GET /api/draft/dossier/list`), #1270's `confined()`, `_inflight.py`
   and route helper, and #1269's generic `CommandView` all exist.
-- Where an open question of an earlier plan matters, this plan takes
-  its recommendation:
+- The questions of earlier plans that matter here are decided (owner,
+  2026-12-01):
   - **#1335 Q1 (b):** a write-selecting option outside the scope's list
-    asks instead of meeting the guard's refusal, so rows 22, 27, 34, 36
-    and 83 ask under `read` (G). Under (a) they are refused; nothing
-    else changes.
+    asks instead of meeting the guard's refusal (#1335 E, rule 7), so
+    rows 22, 27, 34, 36 and 83 ask under `read` (G).
   - **#1339 Q1 (c):** the token is outside the project tree and
     `decide` denies `content/.webapp/`, so the agent cannot call these
     routes.
   - **#1339 Q2 (a):** no route here deletes authored content.
-  - **#1343 Q2 (a):** Sign-off 2 stays `unrecorded`; nothing here
-    records it.
+  - **#1343 Q2 (a):** Sign-off 2 shows as "not recorded"; nothing
+    here records it.
 
 **Not covered here:** the census of every route against every row
 (#1273); removing a pick or editing `outline.md` in the page (a hand
 edit, documented in S2); editing figures or dossier files in the page;
 deleting a draft; Assemble, which is no CLI command (#1343 H); the
-terminal's sign-off prompts (#1332).
+terminal's sign-off prompts (#1332); uploading a PDF or a `.bib`
+export, which the owner ruled out (Q2): `papers/` and the `.bib` live
+in the project folder the person launches from, and they manage those
+files themselves.
 
 ## Intent
 
@@ -60,9 +63,10 @@ a dossier's `outline.md`, for an outline before any draft exists or for
 a draft that does. They edit and save a draft, and every save is gated.
 They sign an outline off and accept a unit, with the same words the
 agent's card shows. They run every other tier-4 row behind a
-confirmation, and add a PDF or a new `.bib` export. Each write is the
-core's, in-process, and none of it is reachable by the agent except
-through `decide`.
+confirmation. They add PDFs and `.bib` exports in their own project
+folder, as today; the page uploads nothing. Each write is the core's,
+in-process, and none of it is reachable by the agent except through
+`decide`.
 
 ## Decisions this plan builds on
 
@@ -70,8 +74,10 @@ Recorded in the issue and the tier table, and not reopened here.
 
 1. **Scope: the 21 tier-4 rows** (11, 12, 14 to 16, 18, 22, 25, 27, 32,
    34, 36, 37, 41, 43, 47, 49, 56, 83, 91, 93), with `draft references`
-   and `figure sync` moved here by Q3 (1269 B, B1, Q3), plus the draft
-   itself and the inputs `papers/` and the `.bib` (#1272).
+   and `figure sync` moved here by Q3 (1269 B, B1, Q3), plus row 98,
+   which this plan adds (B; 1269 H1), and the draft itself (#1272). The
+   issue also named the inputs `papers/` and the `.bib`; the owner
+   removed their uploads (Q2).
 2. **Tier 4 is `POST` with confirmation**; the agent's list holds none
    of it, and the draft scope runs B4's tier-4 rows on its bound draft
    with no card (1269 A, Q4, F1).
@@ -96,10 +102,16 @@ Recorded in the issue and the tier table, and not reopened here.
    issue's route, or by the agent after the person answers the sign-off
    card; no grant and no draft scope covers one (owner, 2026-12-01;
    1269 G5).
-9. **Uploads** get a separate, larger limit on their route only, with a
-   recorded reason, and never create a citekey (#1272; SOUL.md).
+9. **No uploads** (owner, 2026-12-01, Q2): `papers/` and the `.bib`
+   export live in the project folder the person launches from, and
+   they manage those files themselves. The issue's upload limit is
+   therefore not built.
 10. **One MINOR for this issue, on its last PR**; every earlier PR is a
     PATCH (owner, 2026-12-01).
+11. **The editor is CodeMirror 6** (owner, 2026-12-01, Q1): Markdown
+    and LaTeX modes, the browser's own spell checker, `draft style`'s
+    findings inline, loaded only when the editor opens, and a plain
+    textarea if the CSP measurement fails (D).
 
 ## A. Routes, one per row, and how each is confirmed
 
@@ -134,9 +146,9 @@ at most 64. Each route calls its builder on the core executor with
 | 93 | `figure new` | `POST /api/figure/new` | `figures_dir`, `name`, `layout` | -- |
 | 98 | `draft dossier skeleton` (new, B) | `POST /api/draft/dossier/skeleton` | `draft` | -- |
 
-That is 22 routes. Three more writes have no CLI row, as #1339's
-rollback has none: the pick (B), the draft save (D) and the two uploads
-(E). Each is listed with its own section.
+That is 22 routes. Two more writes have no CLI row, as #1339's
+rollback has none: the pick (B) and the draft save (D). Each is listed
+with its own section. There are no upload routes (E).
 
 **Bodies the routes never take**, so no write selector reaches the
 browser: `outline`, `apply`, `force`, `check`, `dry_run`, `write` and an
@@ -439,55 +451,53 @@ the executor:
 
 **Size.** A save is JSON under the middleware's 1 MiB cap
 (`_guards.py:10`). Fact E3 measures the largest draft; if any is near
-the cap, S6 gives this route its own limit with E's mechanism and a
-reason, rather than raising the global cap.
+the cap, S6 gives this one route its own limit, read from
+`Content-Length` before the body as `check_body_size`
+(`_guards.py:77-92`) reads the global one, with the reason
+SECURITY.md requires, rather than raising the global cap.
 
-**The editor** is Q1's answer. Whatever it is, it is loaded on first
-open as Help is (#1336 K), shows the gate's unknown citekeys under it
-with their lines, and moves to a line when one is chosen.
+**The editor is CodeMirror 6** (Q1), behind one component,
+`editor/DraftEditor.vue`:
 
-## E. Uploads, as recommended in Q2
+- **Loaded only when the editor opens**, by a dynamic `import()`, as
+  Help is (#1336 K), so it stays outside the 150 KB initial budget
+  (E2).
+- **Modes:** Markdown through `@codemirror/lang-markdown`; LaTeX
+  through the `stex` mode of `@codemirror/legacy-modes`, chosen by the
+  draft's suffix.
+- **Spelling** is the browser's own spell checker: the content element
+  carries `spellcheck="true"` (`EditorView.contentAttributes`). No
+  dictionary ships.
+- **`draft style` findings inline** through `@codemirror/lint`: after a
+  save, the editor calls #1269's `GET /api/draft/style` (row 40, a
+  tier-1 read) for the draft and shows each Vale finding at its line,
+  with its rule and message. The gate's unknown citekeys are shown the
+  same way, and in a list under the editor that moves to a line when one
+  is chosen.
+- **The CSP comes first.** CodeMirror injects its styles at run time;
+  E1 measures how today's `style-src 'self'` treats them, through
+  constructed stylesheets and through the `<style>` element that
+  `EditorView.cspNonce` labels. If they are refused, the plain
+  monospaced `<textarea>` ships instead, with no CSP change; only
+  `DraftEditor.vue` differs.
 
-**The limit, per route, before the body.** `_guards.py` gains
-`BODY_LIMITS`, a table of path, limit and the reason SECURITY.md
-requires, and `check_body_size` (`_guards.py:77-92`) reads the route's
-limit, else `MAX_BODY`. Only `Content-Length` is read, so the `413`
-leaves before any body byte, as it does today.
+Monaco was rejected: no browser spell check, not supported on mobile,
+about 2 to 4 MB plus web workers, and more CSP change. A rich-text
+editor re-serialises Markdown and so rewrites citekeys (Q1).
 
-| Route | Limit | Body |
-| --- | --- | --- |
-| `POST /api/corpus/pdf?citekey=<key>` | 64 MiB, to be set by U1 | the PDF, raw, `Content-Type: application/pdf` |
-| `POST /api/corpus/bib` | 16 MiB, to be set by U1 | the `.bib`, raw, `text/plain` or `application/x-bibtex` |
+## E. No uploads
 
-**Raw bodies, not multipart.** The `webapp` extra is FastAPI and
-uvicorn only (`pyproject.toml:51-54`), and FastAPI's form parsing needs
-`python-multipart`. A raw body is read with `request.stream()` into a
-temporary sibling of its target, counted as it arrives, and moved into
-place with `os.replace`; a disconnect removes the temporary file.
-
-**Where a PDF lands: the path the `.bib` names.** The ledger finds a
-PDF only through the `.bib` entry's `file` field, confined to the
-`.bib`'s directory (`bib_reader.py:159-188`). So the route takes a
-citekey, reads the human's `.bib` (`config.BIB_FILE_PATH`,
-`config.py:94`), and writes the entry's first pdf-mime path that is
-confined and missing. An entry with no such path is refused: "Your
-`.bib` names no PDF for `<key>`. Attach it in your reference manager
-and export again." An existing file is never replaced (`409`). The body
-must start with `%PDF-`. The key is never created or changed here; the
-paper reaches the ledger at the next sync, which the result offers.
-
-**A new `.bib` export, in two steps.** The upload is staged in the
-server's private temporary directory (#1335 C) and parsed with the
-core's reader; `/api/confirm` for `POST /api/corpus/bib/apply {stage,
-expect}` shows the entry count, the citekeys added and removed against
-the current `.bib`, and any parse problem. Apply copies the old file to
-`<name>.<YYYYMMDD-HHMMSS>.bak` beside it, then replaces it. Nothing is
-synced; the result offers Sync (#1271). A stage lives until the server
-stops.
-
-**The agent.** Writes to `papers/` and the `.bib` stay always denied
-(APPROVAL-MODEL.md); these routes need the token, which the agent
-cannot read.
+The owner decided there are no uploads (Q2). `papers/` and the `.bib`
+export live in the project folder the person launches the webapp from,
+and the person manages those files themselves: they copy a PDF into
+`papers/` or export a `.bib` from their reference manager, as today,
+and then run Sync (#1271). So this plan has no upload route, no
+per-route upload limit, no staged `.bib` and no PDF target, and the
+1 MiB body cap (`_guards.py:10`) holds for every route but, if E3 says
+so, the draft save (D). Writes to `papers/` and the `.bib` stay always
+denied to the agent (APPROVAL-MODEL.md). #1272's checklist item "An
+upload above its limit is refused before its body is read" no longer
+applies; the issue body needs updating to say so.
 
 ## F. Which buttons light up
 
@@ -506,16 +516,14 @@ and its confirmation; the element does not change.
 | book subway, a chapter | **Accept chapter**, per unit | 49 | S5 |
 | landing (#1342) | **Book** card: a Start a book dialog | 41 | S7 |
 | Paper pane header | Write summary (new entry) | 56 | S7 |
-| Corpus pane, a paper with no PDF | Add PDF (new entry) | upload | S8 |
-| landing health strip | Replace .bib (new entry) | upload | S8 |
 
 **The other rows** (11, 12, 14, 15, 18, 22, 25, 27, 32, 34, 36, 47, 91,
 93) get a #1269 `CommandView` write form each, filtered to the route's
 body, posting through `confirmThen`, as #1270 E did for tier-2 rows
 with no view.
 
-**Stay disabled:** Assemble (no CLI command, #1343 H). Sign-off 2 stays
-`unrecorded` (#1343 Q2 (a)).
+**Stay disabled:** Assemble (no CLI command, #1343 H). Sign-off 2 shows
+as "not recorded" (#1343 Q2 (a)).
 
 ## G. The agent reaches none of this except through `decide`
 
@@ -541,7 +549,7 @@ raises `WriteScopeRefused` and writes no `signoff.md`; with a one-shot
 entry for exactly that line, it writes one. `dossier skeleton` is
 refused with a one-shot entry too.
 
-**End to end** (S9, `tests/webapp/agent/test_tier4_agent.py`, #1335's
+**End to end** (S8, `tests/webapp/agent/test_tier4_agent.py`, #1335's
 fake Claude Code): bound to the unit's draft, the fake runs `draft spec
 sign`; an `approval` event with the sign-off text and `["once",
 "deny"]` arrives; answering `conversation` is `422`; *deny* writes
@@ -563,12 +571,10 @@ on it, and recorded in the PR and `frontend/e2e/README.md`:
 | # | Fact | How |
 | --- | --- | --- |
 | P1 | the longest quotable passage on the sample and the owner's corpus, so a pick line's length is known | a script over `paper_passages` for every ledger key; recorded only |
-| E1 | under Q1 (b), CodeMirror 6 styles itself through constructed stylesheets and raises no `securitypolicyviolation` under today's `style-src 'self'` | the smoke test opens the editor in chrome-headless-shell and Firefox with a CSP violation listener; a failure means Q1 (a), never a CSP change |
-| E2 | the editor chunk's gzipped size, loaded on demand outside #1336's 150 KB initial budget | the budget check's per-chunk print |
+| E1 | CodeMirror 6's runtime styles (constructed stylesheets, and the `<style>` element `EditorView.cspNonce` labels) raise no `securitypolicyviolation` under today's `style-src 'self'` | measured first, before the editor is built: the smoke test opens the editor in chrome-headless-shell and Firefox with a CSP violation listener; a failure means the plain textarea, never a CSP change |
+| E2 | the editor chunk's gzipped size (CodeMirror, both modes and the lint extension), loaded on demand outside #1336's 150 KB initial budget | the budget check's per-chunk print |
 | E3 | the largest draft in the owner's project, as JSON, against the 1 MiB cap | one run; recorded |
-| U1 | the largest PDF and `.bib` in the owner's project; each limit is set to twice it, rounded up to a power of two | one run; the reasons beside `BODY_LIMITS` cite it |
-| U2 | a request whose `Content-Length` exceeds the limit gets `413` before any body byte is sent | a raw socket sends the headers only and reads the response |
-| U3 | a 64 MiB upload streams to disk with the server's memory growing by under 8 MiB | the server's RSS sampled during the upload |
+| E4 | the browser's spell checker marks a misspelt word in the editor, in Chrome, Firefox and (by hand) Safari | the smoke test types a misspelt word and checks `spellcheck` on the content element; the mark itself is checked by eye and recorded |
 
 ## Slices
 
@@ -606,8 +612,8 @@ approves this plan (the issue's first checklist item).
   `refuse_always` site; `docs/DOSSIER.md` (the field, the skeleton),
   `docs/CLI.md`, `docs/USER-EDITS.md` (its Step 2 lists `outline.md` as
   a file not to hand-edit, against DOSSIER.md's "Written by you"; the
-  line is corrected); `plans/1269-tier-table.md` gains row 98 with a
-  dated note.
+  line is corrected); `plans/1269-tier-table.md` already carries row
+  98 (its section H).
 - **Tests first:** on a copy of the sample, a pick on `survey.md`
   writes its title and six headings and the pick under its section; a
   second pick never regenerates (the first pick's lines unchanged); an
@@ -669,14 +675,21 @@ approves this plan (the issue's first checklist item).
 ### S6. The draft editor and the rewriting rows
 
 - **Scope and files:** `webapp/_routes/draft_text.py` (D); rows 15, 22
-  and 37 with their snapshot and gate; the editor per Q1 in
-  `frontend/src/editor/`; Edit and References `ready`.
+  and 37 with their snapshot and gate; CodeMirror 6 in
+  `frontend/src/editor/` (`DraftEditor.vue`, its lint source from
+  `draft style` and the gate), with `@codemirror/lang-markdown`,
+  `@codemirror/legacy-modes` and `@codemirror/lint` as dependencies;
+  Edit and References `ready`. E1 runs first; on failure the textarea
+  ships.
 - **Tests first:** a save gated, its result returned, a failing gate's
   save kept on disk; a stale `expect` `409`, then Keep mine; a running
   bound turn `409`; one snapshot for a run of saves, a second after an
-  outside write; rows 15 and 37 snapshot first and gate after. Smoke:
-  edit, save, see a failing gate's citekey and jump to its line; E1 to
-  E3.
+  outside write; rows 15 and 37 snapshot first and gate after. vitest:
+  the mode chosen by suffix; `draft style` findings and unknown
+  citekeys mapped to lint diagnostics at their lines; the editor module
+  imported only on open. Smoke: edit, save, see a failing gate's
+  citekey and a `draft style` finding inline and jump to its line; E1
+  to E4.
 - **Done:** "A draft saved from the webapp is gated, and the gate's
   result is shown".
 
@@ -691,33 +704,22 @@ approves this plan (the issue's first checklist item).
   `Conflict`).
 - **Done:** every tier-4 row has its route.
 
-### S8. Uploads
+### S8. The agent end to end, docs, release (closes #1272)
 
-- **Scope and files:** `BODY_LIMITS` in `_guards.py` with reasons;
-  `webapp/_routes/uploads.py`; `core/corpus/pdf_target.py` (the
-  `.bib`-named path); Add PDF and Replace .bib; `docs/SECURITY.md`'s
-  reasons. Under Q2 (a) this slice is dropped.
-- **Tests first:** an over-limit `Content-Length` `413` with no body
-  read (U2); `/api/status` still capped at 1 MiB; a PDF lands at the
-  `.bib`'s path; no path, an existing file, a non-PDF are refused; a
-  `.bib` staged, confirmed, backed up and replaced; the ledger
-  unchanged until a sync.
-- **Done:** "An upload above its limit is refused before its body is
-  read".
-
-### S9. The agent end to end, docs, release (closes #1272)
+The upload slice is removed: the owner decided there are no uploads
+(Q2, E). The slices after it move up one.
 
 - **Scope and files:** `tests/webapp/agent/test_tier4_agent.py` (G);
   `docs/ARCHITECTURE.md`'s module table; `docs/APPROVAL-MODEL.md`'s
-  always-denied list names `dossier skeleton`; CHANGELOG; the MINOR
-  bump and the release.
+  always-denied list, which already names `dossier skeleton`, checked
+  against the code; CHANGELOG; the MINOR bump and the release.
 - **Tests first:** the end-to-end test; the full smoke test.
 - **Done:** the end-to-end half of the sign-off item; coverage and the
   citekey item, checked one by one in the PR body. Closes #1272.
 
 ## Versioning
 
-S1 to S8 are PATCH bumps, each from `main` when its PR opens. S9
+S1 to S7 are PATCH bumps, each from `main` when its PR opens. S8
 carries the issue's one MINOR and its release. Everything is additive:
 the routes, `dossier skeleton`, the `picks:` field and its payload
 keys, and the status line. One text changes: `dossier outline`'s
@@ -737,21 +739,20 @@ empty-section problem names `picks:`. The CHANGELOG names each.
   `core/refusals.py` only (#1335's lightness test).
 - No core function prints or exits; refusals are typed.
 - The page computes no domain state: targets, texts, digests and
-  sources all come from the server.
+  sources all come from the server; the editor shows `draft style`'s
+  and the gate's findings as the server returns them.
 - C1 and C2 hold for every new module (`docs/CODE-STANDARDS.md`).
 - **No new gate and no citekey invented.** A pick's citekey is the
   ledger's, an accept's sources are the draft's own keys the person
-  ticks, an upload takes its key from the `.bib`, and the save writes
-  the person's text. Tests use the sample project's five keys, and
-  `<citekey>` where a missing one is needed.
+  ticks, and the save writes the person's text. Tests use the sample
+  project's five keys, and `<citekey>` where a missing one is needed.
 
 **Ruled out:** a route that deletes authored content; a pick from text
 the browser sends; regenerating or rewriting `outline.md`; any route,
 grant or scope that records a sign-off without a person; a bulk
 accept; a save that adds or rewrites a citekey to pass the gate; a
-global body-cap rise; multipart parsing; a CSP change for the editor;
-a WYSIWYG editor; an upload that writes outside the `.bib`'s directory
-or replaces a PDF.
+global body-cap rise; a CSP change for the editor; Monaco; a WYSIWYG
+editor; any upload route, of a PDF or a `.bib`.
 
 **Risks.**
 
@@ -765,23 +766,23 @@ or replaces a PDF.
 - **Re-parsing moves a pick's page.** Nothing re-locates picks; the
   quote a skill records from one is checked by `review quotation` where
   it is quoted.
-- **The `.bib` is often auto-exported.** A replaced file is overwritten
-  by the next export; the dialog says so.
 
 ## Coverage
 
 Python stays at 100% line and branch: `tests/core/draft/dossier/`
 carries the field, the skeleton, `add_pick` and the status report;
-`tests/core/policy/` the row, rule 3 and `sign_off_text`;
-`tests/cli/` the new leaf and the guard test; `tests/webapp/` the
-confirmation, every route, the save, the uploads and the guards'
-limits; `tests/webapp/agent/` the end-to-end case. vitest stays at 100%
-line, branch, function and statement per file: `confirm.ts` and the
-dialogs' pure helpers carry the branches, component tests the dialogs,
-the editor's wrapper and the action entries. The smoke test counts
-toward neither bar.
+`tests/core/policy/` the row, rule 3 and `sign_off_text`; `tests/cli/`
+the new leaf and the guard test; `tests/webapp/` the confirmation, every
+route and the save; `tests/webapp/agent/` the end-to-end case. vitest
+stays at 100% line, branch, function and statement per file:
+`confirm.ts` and the dialogs' pure helpers and the editor's lint mapping
+carry the branches, component tests the dialogs, the editor's wrapper
+and the action entries. The smoke test counts toward neither bar.
 
 ## Questions for the owner
+
+Both were answered by the owner on 2026-12-01, and D, E, the facts and
+the slices apply the answers.
 
 ### Q1. Which editor edits a draft, under the CSP
 
@@ -804,32 +805,41 @@ reports problems by line.
   Markdown, and a re-serialised `[@key]` or `\citep{}` is a rewritten
   citekey; ruled out by the one invariant.
 
-**Recommendation: (b)**, falling back to (a) if E1 fails. S6 builds the
-editor behind one component, so the choice changes one file.
+**Decided (owner, 2026-12-01): (b), CodeMirror 6.** Markdown via
+`@codemirror/lang-markdown`; LaTeX via the `stex` mode from
+`@codemirror/legacy-modes`. Spelling through the browser's own spell
+checker (`spellcheck` on the content element). `draft style` (Vale)
+findings shown inline via `@codemirror/lint`. Loaded only when the
+editor opens. The CSP's handling of its runtime styles
+(`EditorView.cspNonce`) is measured first (E1), with a plain textarea
+as the fallback. Monaco was rejected: no browser spell check, not
+supported on mobile, about 2 to 4 MB plus web workers, and more CSP
+change. D and S6 build it.
 
 ### Q2. How an upload is bounded, and where it lands
 
 - **(a) No uploads.** The person copies a PDF into `papers/` or
-  exports a `.bib` from their reference manager, as today. S8 is
-  dropped and no limit changes.
-- **(b) Raw bodies with a per-route limit** (E): a PDF to the path its
+  exports a `.bib` from their reference manager, as today. The upload
+  slice is dropped and no limit changes.
+- **(b) Raw bodies with a per-route limit**: a PDF to the path its
   `.bib` entry names, a `.bib` staged and confirmed with the citekeys it
-  adds and removes; 64 and 16 MiB until U1 sets them; refused at
+  adds and removes; 64 and 16 MiB until measured; refused at
   `Content-Length`, before the body.
 - **(c) Chunked uploads under the 1 MiB cap**: no guard change, but the
   server holds partial uploads, and a test of "refused before its body
   is read" covers only each chunk.
 
-**Recommendation: (b).** It keeps the cap everywhere else, needs no
-new dependency, and never names a file the `.bib` does not: the key
-and the path come from the human's own export. A PDF for an entry whose
-`.bib` names no file stays a reference-manager task.
+**Decided (owner, 2026-12-01): no uploads at all, (a).** `papers/` and
+the `.bib` export live in the project folder the person launches from,
+and they manage those files themselves. The upload routes, their
+limits and the upload slice are removed from this plan (E), and the
+other slices move up one.
 
 Nothing else here conflicts with `docs/APPROVAL-MODEL.md` or the tier
 table: every route is a tier-4 row the table assigns to #1272, or a
-write with no CLI row (the pick, the save, the uploads) made only by a
-person's click; row 98 is the CLI mode the issue requires, added as
-always denied; and the agent's path to every row is `decide`'s,
-unchanged. One documentation conflict is fixed in S2:
-`docs/USER-EDITS.md` tells a person not to hand-edit `outline.md`,
-which `docs/DOSSIER.md` says the person writes.
+write with no CLI row (the pick, the save) made only by a person's
+click; row 98 is the CLI mode the issue requires, added as always denied
+and now in the tier table; and the agent's path to every row is
+`decide`'s, unchanged. One documentation conflict is fixed in S2:
+`docs/USER-EDITS.md` tells a person not to hand-edit `outline.md`, which
+`docs/DOSSIER.md` says the person writes.

@@ -3,11 +3,13 @@
 Status: **approved by the owner on 2026-12-01; the canonical tier table
 for #1269.** Q1 to Q4 and both follow-ups are answered (D, F). Section G
 records how the table fits the approval model the owner decided later
-the same day ([docs/APPROVAL-MODEL.md](../docs/APPROVAL-MODEL.md)); where
-G and an earlier section differ, G holds. Written 2026-11-30 at
-`origin/main` 935025477 (7.4.4). It is #1269's first task, and it is
-the data the agent policy reads: the read scope's list (#1335) and the
-draft scope's (#1339).
+the same day ([docs/APPROVAL-MODEL.md](../docs/APPROVAL-MODEL.md));
+where G and an earlier section differ, G holds. Section H records the
+owner's later answers of the same day (row 98, write flags, the read
+rule, rows 21, 31 and 46, row 97), and holds over both. Written
+2026-11-30 at `origin/main` 935025477 (7.4.4). It is #1269's first task,
+and it is the data the agent policy reads: the read scope's list (#1335)
+and the draft scope's (#1339).
 
 **Written for** the owner, who approves the table and answers Q1 to Q4,
 and for whoever builds #1335, #1339 and #1269 to #1273 from it.
@@ -127,7 +129,7 @@ before code relies on it.
 | 1 | Read, #1269 | Nothing under the project except the named rebuildable caches (Q2) | `GET` | Yes, one entry per row | Yes |
 | 2 | Regenerable output, #1270 | Only files rebuilt from inputs the human owns; losing one costs a re-run, not work. Written where the CLI writes them | `POST`, no confirmation | No | Only the rows bound to its draft (Q4) |
 | 3 | Pipeline writer, #1271 | The ledger, parsed text and enrichment artefacts, under the corpus writer lock | `POST` to the job runner (subprocess); destructive options confirmed | No | No: human-only |
-| 4 | Authored content, #1272 | What the human authored or signed off: drafts, dossiers, specs, sign-offs, picks, uploads; a generated region of an authored file (Q3); plus anything that writes but fits no other tier | `POST` with confirmation | No | The rows #1339 names, `prune --apply` and `apply-renames`, bound to its draft (Q4); `draft references` and `figure sync` bound to its draft (F1) |
+| 4 | Authored content, #1272 | What the human authored or signed off: drafts, dossiers, specs, sign-offs, picks; a generated region of an authored file (Q3); plus anything that writes but fits no other tier | `POST` with confirmation | No | The rows #1339 names, `prune --apply` and `apply-renames`, bound to its draft (Q4); `draft references` and `figure sync` bound to its draft (F1) |
 | X | Excluded, #1273 | `init`, `install`, `webapp`: no route | none: CLI only | No | No |
 
 ## B. The table
@@ -172,7 +174,7 @@ shown as `<slug>`.
 | 18 | `draft dossier stamp` | 4 | D, S | S `scope.md`'s digest line [m] | no | yes (#1339), bound | `Bash(python -m chitragupta.draft dossier stamp content/drafts/<slug>:*)` | #1272 |
 | 19 | `draft dossier sections` (`--citekeys`) | 1 | D, S | nothing [m] | yes, guard | yes | `Bash(python -m chitragupta.draft dossier sections:*)` | #1269 |
 | 20 | `draft dossier sections --citekeys --write` | 2 | D | S `sections.md`, derived from D [m] | no, guard | yes (#1339), bound | same entry; in a draft session the guard admits the bound draft only | #1270 |
-| 21 | `draft dossier prune` (dry run, `--citekey`) | 1 | D, S | nothing [m] | no: preview of a tier-4 write (rule R3) | yes | `Bash(python -m chitragupta.draft dossier prune content/drafts/<slug>:*)` | #1269 |
+| 21 | `draft dossier prune` (dry run, `--citekey`) | 1 | D, S | nothing [m] | no: preview of a tier-4 write (rule R3) | yes | `Bash(python -m chitragupta.draft dossier prune content/drafts/<slug>:*)` | no page (R3; E) |
 | 22 | `draft dossier prune --apply` | 4 | D, S | rewrites S `evidence.md` without the pruned blocks [code: `_prune.py`] | no, guard | yes (Q4), bound | same entry as the dry run; guard | #1272 |
 | 23 | `draft dossier outline` (`--check`) | 1 | S `outline.md` | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft dossier outline:*)` | #1269 |
 | 24 | `draft dossier brief` (`--section`, `--check`) | 1 | S, L | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft dossier brief:*)` | #1269 |
@@ -182,7 +184,7 @@ shown as `<slug>`.
 | 28 | `draft dossier check-evidence` (`--score`) | 1 | D, S, P | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft dossier check-evidence:*)` | #1269 |
 | 29 | `draft dossier list` | 1 | `content/dossiers/` | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft dossier list:*)` | #1269 |
 | 30 | `draft dossier export` (names, `--out`, `--with-rendered`) | 2 | drafts, dossiers (and `rendered/`) | a `.tar.gz`: by default `drafts-<names>-<date>.tar.gz` in the working directory, or at `--out`, **not confined** [m] | no | no | none | #1270 |
-| 31 | `draft dossier restore` (dry run) | 1 | the archive | nothing [m] | no: preview of a tier-4 write (R3) | no | none | #1269 |
+| 31 | `draft dossier restore` (dry run) | 1 | the archive | nothing [m] | no: preview of a tier-4 write (R3) | no | none | no page (R3; E) |
 | 32 | `draft dossier restore --force` | 4 | the archive | overwrites drafts and dossiers from the archive [m] | no | no | none | #1272, with confirmation |
 | 33 | `draft retrieve search` (`--k`, `--chars`, `--unit`, `--collection`, `--y-prev`) | 1 | L, P, the BM25 indexes | cache only: `retrieval_index.json` when stale [m], `retrieval_passage_index.json` with `--unit passage` [m] (Q2) | yes, guard | yes | `Bash(python -m chitragupta.draft retrieve search:*)` | #1261 (paper pane), #1269 |
 | 34 | `draft retrieve search --log DRAFT` (`--origin`) | 4 | as search | a row in DRAFT's S `retrieval.md` [m] | no, guard | yes (#1339), bound DRAFT only, by the guard | same entry as search | #1272 |
@@ -197,7 +199,7 @@ shown as `<slug>`.
 | 43 | `draft spec sign` (`--by`) | 4 | B | B `signoff.md` [m]: a human sign-off | no | no (#1339: human click) | none | #1272 |
 | 44 | `draft spec status` | 1 | B | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec status:*)` | #1269 |
 | 45 | `draft spec align` (`--json`) | 1 | B, the book's drafts | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec align:*)` | #1269 |
-| 46 | `draft spec seed --dry-run` (`--genre`) | 1 | B | nothing [m] | no: preview of a tier-4 write (R3) | no | none | #1269 |
+| 46 | `draft spec seed --dry-run` (`--genre`) | 1 | B | nothing [m] | no: preview of a tier-4 write (R3) | no | none | no page (R3; E) |
 | 47 | `draft spec seed` (`--genre`) | 4 | B | one dossier per unit under `content/dossiers/<book>/` (18 files on the sample) [m] | no | no (R5) | none | #1272 |
 | 48 | `draft unit contract` (`--source`, `--json`) | 1 | B, the unit's draft | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft unit contract:*)` | #1269 |
 | 49 | `draft unit accept` (`--source`) | 4 | B, the unit's draft | B `units/<unit>.json` [m]: a human acceptance | no | no (#1339: human click) | none | #1272 |
@@ -248,15 +250,17 @@ shown as `<slug>`.
 | 94 | `figure look` (`--output-dir`) | 2 | the figure | N `figures/<name>.look.json`, `.pdf`, `.png` [m] | no | yes (Q4), bound | `Bash(python -m chitragupta.figure look content/drafts/<slug>/figures:*)` | #1270 |
 | 95 | `figure look --draft DRAFT` | 2 | the figure, DRAFT | as look, and re-renders DRAFT's N `.pdf` [m] | no | yes (Q4), bound | same entry as look | #1270 |
 | 96 | `figure check` (`--page`, `--width`, `--layout`, `--json`) | 1 | the figure | nothing [m] | yes | yes | `Bash(python -m chitragupta.figure check:*)` | #1269 |
-| 97 | `webapp` (`--port`, `--no-browser`) | X | config | `content/.webapp/open.html` (0600) while it runs [code: `webapp/_launch.py`] | no | no | none | none: CLI only (#1273: it is the server) |
+| 97 | `webapp` (`--port`, `--no-browser`) | X | config | `open.html` (0600, holding the token) in a private per-user runtime directory outside the project, and `content/.webapp/server.json` and its lock, while it runs [code: `webapp/_launch.py`; `open.html` moved by #1339, H] | no | no | none | none: CLI only (#1273: it is the server) |
+| 98 | `draft dossier skeleton` (new, #1272; H) | 4 | D | S `outline.md`: the draft's title and headings only; refused when `outline.md` exists [#1272 plan, B] | no | no: always denied, the `outline.md` generator | none | #1272 |
 
 ### B1. Counts
 
-- **97 rows**: the 68 leaves of `HELP` and 29 flag-selected modes.
-- **By tier**: 41 read, 27 regenerable output, 4 pipeline writer, 21
+- **98 rows**: the 69 leaves of `HELP` and 29 flag-selected modes
+  (row 98, `draft dossier skeleton`, added by #1272; H).
+- **By tier**: 41 read, 27 regenerable output, 4 pipeline writer, 22
   authored content (Q3 moved `draft references` and `figure sync`
-  here), and 4 excluded (`init`, `init --dry-run`, `install`,
-  `webapp`).
+  here, and #1272 added row 98), and 4 excluded (`init`, `init
+  --dry-run`, `install`, `webapp`).
 - **Safe for the read-only allowlist: 41 rows, 41 entries** (B3). 17 of
   them share their entry with a write mode and rely on the scope guard
   (Q1): the 13 of the first count, the three always-filing aids
@@ -265,7 +269,7 @@ shown as `<slug>`.
   have no write mode at all.
 - **Draft session**: 70 rows allowed: 40 read rows, the 9 write rows
   #1339 names, 19 that Q4 added, and `draft references` and `figure
-  sync` (F1); 27 stay out.
+  sync` (F1); 28 stay out, row 98 among them.
 
 ### B2. The rules this table settles
 
@@ -704,9 +708,10 @@ bound to its draft, with no approval card.
   aids. Its no-write snapshot test excludes Q2's three named caches.
 - **#1270** takes the 27 tier-2 rows (no longer `figure sync`; its
   issue text needs updating), **#1271** the four tier-3 rows, **#1272**
-  the 21 tier-4 rows (now with `draft references` and `figure sync`,
-  both behind confirmation), and **#1273** the four excluded rows as its
-  exclusion list and this table as the census's expected map.
+  the 22 tier-4 rows (now with `draft references` and `figure sync`,
+  both behind confirmation, and its own row 98), and **#1273** the four
+  excluded rows as its exclusion list and this table as the census's
+  expected map.
 - **#1332** takes B4 for terminal drafting sessions.
 
 ## F. Follow-ups for the owner
@@ -747,8 +752,8 @@ section of this plan says otherwise, this section holds.
   scope) → allow | deny | ask`, matches each command line against B3
   (under `read`) or B4 (under `draft:<path>`). The webapp answers
   **every** harness approval request with `decide`, and a terminal hook
-  calls the same function. `decide` never parses flags; the guard
-  handles them.
+  calls the same function. `decide` reads flags only to turn *allow*
+  into *ask* (H2); the guard handles them.
 - **G2. *Ask* is a card, not a refusal.** A command outside the
   scope's list, or missing from this table, is no longer refused. In the
   webapp it raises a card that blocks the Agent pane, waits with no
@@ -783,3 +788,37 @@ section of this plan says otherwise, this section holds.
     server's answers to Codex's approval requests carry `decide`;
   - OpenCode's "Allow always" grants `chitragupta *`, so the server
     answers `once` and never `always`.
+
+## H. Changes after approval (owner, 2026-12-01)
+
+The owner's answers to the WA plans' questions, later on 2026-12-01,
+change the table in five places. Where an earlier section says
+otherwise, this section holds.
+
+- **H1. Row 98, `draft dossier skeleton`** (#1272's plan, B). The
+  `outline.md` generator #1272 requires is a leaf of its own: tier 4,
+  always denied to the agent (`decide`'s rule 3, the builder's
+  `refuse_always`), in neither allowlist, routed by #1272 for a
+  person's click. The counts move to 98 rows (69 leaves, 29 modes) and
+  22 tier-4 rows; the draft session's 70 rows are unchanged, and 28
+  stay out.
+- **H2. Write flags ask.** `decide` turns *allow* into *ask* when a
+  line on an allowed entry carries a write flag of a row the scope does
+  not list, or an abbreviation of one (#1335's plan, E, rule 7). So
+  `agenda --accept`, `acronyms-suggest --apply` and `union --write`
+  ask, as G4 promises, and under `read` every "guard" row asks. The
+  guard stays the last line. No row or entry changes.
+- **H3. One read rule.** Decision 4's `Read(./content/**)` widens to
+  reads inside `content/`, `.claude/skills/`, `.agents/skills/`,
+  `.opencode/skills/` and of `AGENTS.md`, for every harness, with
+  reads of `content/.webapp/`, the scope file and the harness homes
+  refused; for Codex, a plain read line (`cat`, `sed -n`, `head`,
+  `tail`, `rg`, `grep`, `ls`) inside those roots counts as a read
+  (APPROVAL-MODEL.md, "The read rule").
+- **H4. Rows 21, 31 and 46 have no page.** The main table said #1269
+  for them while E said they need no page; the main table now says "no
+  page", as E does (#1269 read-views plan, Q1).
+- **H5. Row 97's token leaves the project.** `open.html` moves into a
+  private per-user runtime directory (#1339's plan, B), and the root's
+  `opencode.json` and `opencode.jsonc` join G4's always-denied writes
+  (#1341's plan, Q1).

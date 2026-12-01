@@ -9,7 +9,8 @@ thirteen plans written in sequence. The plans for issues #1336 to
 format, the event shape and the routes it names.
 
 **Written for** whoever implements #1335, one PR at a time, and for the
-owner, who answers the three questions at the end.
+owner, whose answers of 2026-12-01 to the three questions are recorded
+at the end.
 
 **Assumed:** [docs/APPROVAL-MODEL.md](../docs/APPROVAL-MODEL.md) (the
 design); [plans/1269-tier-table.md](1269-tier-table.md), sections B, D,
@@ -47,8 +48,10 @@ Recorded in the issues and not reopened here.
    environment holds only its path, `CHITRAGUPTA_WRITE_SCOPE_FILE`. A
    missing, unreadable or unparseable file means `read`; with the
    variable unset the CLI is unchanged (#1335).
-3. **`decide` never parses flags**; the guard handles them, after
-   argparse (APPROVAL-MODEL.md).
+3. **`decide` reads flags only to ask more**: a write flag on an
+   allowed entry turns *allow* into *ask*; the guard handles every
+   flag after argparse and stays the last line (APPROVAL-MODEL.md;
+   owner, 2026-12-01, Q1).
 4. **One entry per command and mode**, `python -m chitragupta.<layer>
    <verb> [<mode>]`, never a layer or group prefix: B3's 41 under
    `read`, B4 under `draft:<path>` (1269 decision 4, R1).
@@ -69,6 +72,11 @@ Recorded in the issues and not reopened here.
     most two open streams, the agent's and one job's (1262 plan).
 11. **Every WA-1 PR is a PATCH**; the MINOR goes on the PR that closes
     #1261 (#1261).
+12. **The read rule**: reads are allowed inside `content/`, the skill
+    directories (`.claude/skills/`, `.agents/skills/`,
+    `.opencode/skills/`) and `AGENTS.md`, for every harness; reads of
+    `content/.webapp/`, the scope file and the harness homes are refused
+    (APPROVAL-MODEL.md, "The read rule"; owner, 2026-12-01, Q3).
 
 ## A. Module layout
 
@@ -121,6 +129,7 @@ class Row:
     unfiled_under_read: bool    # the three always-filing aids
     every_time: bool            # G4: asks, no grant
     sign_off: bool              # G5
+    flags: tuple[str, ...]      # the options selecting this write mode
 ```
 
 `when` names the **builder's** argument, not the flag: `{"write":
@@ -129,12 +138,14 @@ True}`, `{"baseline": True}` (set), `{"check": False}`,
 means equal; row 52 uses `when_any=("glossary", "notation", "index")`.
 Every row whose predicate holds applies to a call, and the verb's base
 row (empty `when`) always does. `DISPLAY` lists, per verb, the
-arguments that change only what is printed.
+arguments that change only what is printed. `flags` holds the option
+strings of a flag-selected write row (`("--accept",)` for row 83), for
+E's write-flag rule; a test ties each to its parser option.
 
-Rows 1 to 3, 86 to 88, 90 and 97 are always denied. Rows 25, 27, 30,
-32, 41, 47, 51 to 53, 80 and 83 carry `every_time`; rows 43 and 49
-carry `sign_off`. R3's previews (rows 21, 31, 46) are ordinary rows
-outside B3: they ask, with a grant.
+Rows 1 to 3, 86 to 88, 90 and 97 are always denied, and row 98 when
+\#1272 S2 adds it. Rows 25, 27, 30, 32, 41, 47, 51 to 53, 80 and 83
+carry `every_time`; rows 43 and 49 carry `sign_off`. R3's previews (rows
+21, 31, 46) are ordinary rows outside B3: they ask, with a grant.
 
 **Tests first** (`tests/core/policy/test_rows.py`,
 `tests/cli/test_policy_leaves.py`):
@@ -149,7 +160,10 @@ outside B3: they ask, with a grant.
 - every `entry` is the words of one whole leaf, never a layer or group
   prefix (`python -m chitragupta.draft dossier` fails);
 - the counts of 1269 B1: 97 rows; 41, 27, 4, 21 and 4 by tier; 41
-  `read`; 70 `draft`.
+  `read`; 70 `draft`. #1272 S2 adds row 98 (`draft dossier skeleton`,
+  tier 4, always denied) and moves them to 98 rows and 22 tier-4;
+- every flag-selected write row has non-empty `flags`, each an option
+  of its verb's parser.
 
 ## C. The scope file
 
@@ -159,7 +173,10 @@ on POSIX, under the user's profile on Windows. Each session's scope
 file is `scope-<16 hex>` in it, mode `0600`, written whole through a
 temp sibling and `os.replace`, as `webapp/_launch.py:37` writes
 `open.html`. The Claude Code settings file (F) sits beside them, and
-the directory is removed when the server stops.
+the directory is removed when the server stops. It is the private
+per-user runtime directory of the owner's decision on #1339 Q1:
+\#1339 S3 moves `open.html`, the one runtime file holding the token,
+into it from `content/.webapp/`.
 
 Options considered: `content/.webapp/` (under `content/`, which the
 model forbids), the project root (inside the agent's working tree) and
@@ -308,7 +325,8 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision
 
 1. **The scope file.** A line holding the scope directory's path, or
    the variable's name other than as a leading assignment, is *deny*;
-   so is a file tool on a path in that directory.
+   so is a file tool on a path in that directory. #1339 adds
+   `content/.webapp/`, #1340 and #1341 the harness homes.
 2. **Network.** `WebFetch`, `WebSearch`, and a line with `curl`,
    `wget`, `ssh`, `scp`, `rsync`, `nc` or a network `git` subcommand in
    command position are *deny*. Other programs reach rule 5's *ask*.
@@ -318,11 +336,16 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision
    `init`, `install` or `webapp`, and the shims `chitragupta.sync`,
    `.enrich`, `.init` and `.install`, are *deny*.
 4. **Files.** A write under `papers/`, to a `.bib` or the ledger, or
-   under `.claude/`, `.codex/`, `.agents/` or `.opencode/` is *deny*;
-   any other write asks (`outside_scope`, grant: tool and path). A read
-   whose resolved path is inside `content/` is *allow*; others ask.
+   under `.claude/`, `.codex/`, `.agents/` or `.opencode/` is *deny*
+   (#1341 adds the root's `opencode.json` and `opencode.jsonc`); any
+   other write asks (`outside_scope`, grant: tool and path). **The read
+   rule:** a read whose resolved path is inside a read root
+   (`content/`, `.claude/skills/`, `.agents/skills/`,
+   `.opencode/skills/`, or the file `AGENTS.md` at the root) is
+   *allow*; others ask. Writes to the skill directories stay denied.
    `Task`, `TodoWrite` and `Skill` are *allow*; an unknown or MCP tool
-   asks.
+   asks. #1340 adds the plain shell read line, for Codex, which has no
+   read tool.
 5. **Lines.** A line that `shlex` cannot split, or that holds an
    operator, a substitution, a redirect, a newline or an environment
    assignment, asks (`not_plain`, no grant). A plain line that is not
@@ -335,6 +358,17 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision
    and B4 with its first argument the bound draft or its `figures/`.
    Anything else asks (`unlisted` or `outside_scope`, grant: the
    entry's words).
+7. **Write flags** (owner, Q1). An *allow* from rule 6 becomes *ask*
+   when a word in the line, or its part before `=`, is a prefix of
+   `--` and at least one letter of a `flags` option of the verb's write
+   rows that the scope does not list. The row's own `every_time` or
+   `sign_off` applies (no grant); otherwise the reason is `write_flag`,
+   grant: the entry's words and the option. The rule never turns
+   anything into *allow*, so a wrong match only asks more; the guard
+   stays the authority, and *once*'s one-shot entry lets the write
+   through. Under `read` every flag-selected write asks; under
+   `draft:<path>`, `agenda --accept`, `acronyms-suggest --apply` and
+   `union --write` do, as G4 requires.
 
 An *ask* whose `grant` the conversation already holds is answered
 *allow* with no card (G).
@@ -355,7 +389,13 @@ card if it moved.
 reason code; every B3 entry allows under `read`; every always-denied
 command, in every spelling, denies under every scope;
 `CHITRAGUPTA_WRITE_SCOPE_FILE=<x> python -m ...` asks; sign-offs and
-`every_time` rows ask with no grant under every scope.
+`every_time` rows ask with no grant under every scope; rule 7 asks for
+`--accept`, `--acc`, `--accept=x`, `--apply`, `--write` and `--wri` on
+their entries, and leaves `--baseline` allowed under a draft scope that
+lists it; reads of `.claude/skills/x/references/y.md`,
+`.agents/skills/`, `.opencode/skills/` and `AGENTS.md` allow, a read of
+`CLAUDE.md` or `.claude/settings.json` asks, and a write to a skill
+directory denies.
 `test_lightness.py` imports `chitragupta.core.policy.decide` in a fresh
 interpreter and asserts that no layer, no ledger module and not
 `chitragupta.core.config` is in `sys.modules`.
@@ -441,10 +481,10 @@ issue #1339 adds `draft`. The session route is a `POST` because it
 starts work, and a `GET` must not change state.
 
 **One stream per tab** carries every event, turn after turn; the prompt
-route returns at once (Q2). The 1262 plan allows a tab two streams, the
-agent's and one job's, and a subagent's approval requests arrive after
-the parent's `result` (measured), when a per-prompt stream would have
-closed.
+route returns at once (decided, Q2). The 1262 plan allows a tab two
+streams, the agent's and one job's, and a subagent's approval requests
+arrive after the parent's `result` (measured), when a per-prompt stream
+would have closed.
 
 **How the server learns a tab closed, and tells a reload from a
 close.**
@@ -455,8 +495,8 @@ close.**
   starts.
 - **A reload re-attaches** with the same `tab`, since `sessionStorage`
   survives a reload and is per tab. The timer is cancelled, the process
-  is untouched, and the stream replays the current turn's events and
-  every pending approval.
+  is untouched, and the stream replays the current turn's events, its
+  `prompt` event first (H), and every pending approval.
 - **A close never re-attaches.** The timer fires, pending approvals are
   answered *deny*, the process stops and its scope file is deleted.
 - **A second attach while a stream is live** (a duplicated tab copies
@@ -475,8 +515,11 @@ prompt resumes the conversation.
 1. The adapter yields an `ApprovalRequest`; the session calls `decide`.
 2. *allow* is answered at once. *deny* is answered at once and sends a
    `refusal` event (`by: "policy"`).
-3. *ask* with a held grant is treated as *allow*. Otherwise the request
-   is kept, an `approval` event is sent, and it waits with no timeout.
+3. *ask* with a held grant is treated as *allow*, and is handled as in
+   step 4: for a plain chitragupta line the scope's list did not allow,
+   the server adds a one-shot entry before answering, so the guard lets
+   the granted write through. Otherwise the request is kept, an
+   `approval` event is sent, and it waits with no timeout.
 4. *once* or *for this conversation*: for a plain chitragupta line the
    scope's list did not allow, the server first adds a one-shot entry;
    it stores the grant for *conversation*; then it answers *allow*.
@@ -492,10 +535,20 @@ defined only for a plain line.
 
 **New conversation** stops the process, rewrites the scope file to
 `read`, drops every grant and the session id, and sends `session`; the
-next prompt starts afresh. **Shutdown:** `_server.py:54` moves to
-`lifespan="on"`, the app's lifespan stops every session inside the
-event loop, and `serve.py`'s `finally` kills any process still recorded
-and removes the scope directory.
+next prompt starts afresh.
+
+**Shutdown.** `_server.py:54` moves to `lifespan="on"`, so the app's
+lifespan can hold state such as #1337's executor. But uvicorn 0.54 waits
+for every open connection to finish before it runs the lifespan's
+shutdown (1271 plan, E), and an agent stream stays open while its tab
+is. So S5 adds the hook #1271's plan names: `_server.make_server`
+returns a `uvicorn.Server` subclass whose `shutdown` first awaits the
+registered `on_stopping` callbacks, then calls the parent's. The
+sessions' callback sends `closed` (`server_stopping`) on every agent
+stream and ends it, answers every pending approval *deny*, and stops
+every process. #1271's job runner registers on the same hook.
+`serve.py`'s `finally` kills any process still recorded and removes the
+scope directory.
 
 ## H. The event shape
 
@@ -509,6 +562,7 @@ and `agent` (`null`, or a subagent's id).
 | `kind` | Fields | Sent |
 | --- | --- | --- |
 | `session` | `session_id`, `harness`, `scope`, `state` (`idle`, `running`, `stopped`), `resumed` | on attach and on any change |
+| `prompt` | `text`, `turn` | when the prompt route accepts a prompt; first in a reload's replay |
 | `text` | `delta` | each text delta |
 | `command` | `call`, `tool`, `subject` (the line or path) | each tool call |
 | `approval` | `request`, `call`, `tool`, `subject`, `reason`, `why`, `card`, `answers`, `draft`, `last_lines` | an *ask* with no held grant |
@@ -520,8 +574,10 @@ and `agent` (`null`, or a subagent's id).
 | `closed` | `why` (`superseded`, `server_stopping`) | the server ends the stream |
 
 The issue's seven kinds are `text`, `command`, `result`, `approval`,
-`refusal`, `turn_end` and `error`; `session`, `answered` and `closed`
-carry the state a reloaded page needs. `answers` is drawn from `once`,
+`refusal`, `turn_end` and `error`; `session`, `prompt`, `answered` and
+`closed` carry the state a reloaded page needs. `prompt` is additive,
+added for #1336 (owner, 2026-12-01, #1336 Q2), so a reload shows the
+question the replayed reply answers. `answers` is drawn from `once`,
 `conversation` and `deny`, and is `["once", "deny"]` for a sign-off;
 `last_lines` is the agent's last five lines of text in the turn.
 
@@ -589,7 +645,8 @@ run and the docs each touches swept (the shipping cycle's step 4).
 - **Scope and files:** sections B and E, with no behaviour change:
   `core/policy/__init__.py`, `rows.py`, `lines.py`, `decide.py`,
   `cards.py`; `docs/ARCHITECTURE.md`, "Where the code lives".
-- **Tests first:** the lists in B and E.
+- **Tests first:** the lists in B and E, rule 7 and the read roots
+  included.
 - **Done:** "The tier table is data in `core/`; a test fails on an
   unclassified command or mode, or on a layer or group prefix"; the
   `decide` halves of the always-denied and sign-off items.
@@ -649,11 +706,11 @@ run and the docs each touches swept (the shipping cycle's step 4).
 - **Tests first**, through `httpx.AsyncClient` with the fake Claude
   Code:
   - two prompts share context; deltas precede `turn_end`; interrupt
-    ends a turn;
-  - re-attach within the grace keeps the process and replays the turn
-    and the pending card; past the grace (an injected clock) the
-    process stops and the pending approval is denied; a second attach
-    supersedes the first;
+    ends a turn; the prompt route answers `202` before any delta;
+  - re-attach within the grace keeps the process and replays the turn's
+    `prompt`, its events and the pending card; past the grace (an
+    injected clock) the process stops and the pending approval is
+    denied; a second attach supersedes the first;
   - every call reaches `decide`, an auto-allowed read and a subagent's
     call included (from the transcripts);
   - an *ask* waits with the clock run far ahead; a crash, an error and
@@ -667,8 +724,12 @@ run and the docs each touches swept (the shipping cycle's step 4).
     conversation grant does not cover it;
   - new conversation gives a fresh session at `read` with no grant;
   - the scope directory is `0700` and each file `0600` (POSIX), and all
-    of it is gone after shutdown.
+    of it is gone after shutdown;
+  - with a stream open and a card pending, `SIGINT` ends the stream with
+    `closed` (`server_stopping`), denies the card and exits within the
+    hook's bound, through the `on_stopping` hook.
 - **Done:** the rest of #1335's checklist.
+- **Also:** `_server.py`'s `on_stopping` hook, which #1271 S1 reuses.
 
 ## Versioning
 
@@ -692,11 +753,10 @@ unhides `chitragupta webapp`. The new refusal `reason` value
 - No new gate. Neither the guard nor `decide` reads or writes a
   citekey, and nothing joins `core/draft/citation_gate.py`.
 
-**Ruled out:** flag parsing in `decide` (unless Q1 says otherwise); a
-permission list fixed at start; `--dangerously-skip-permissions`; the
-Claude Agent SDK; `EventSource` and WebSockets; an `always`-style
-answer to any harness; any route that lets the agent change the scope
-file.
+**Ruled out:** flag parsing in `decide` beyond rule 7, which only asks;
+a permission list fixed at start; `--dangerously-skip-permissions`; the
+Claude Agent SDK; `EventSource` and WebSockets; an `always`-style answer
+to any harness; any route that lets the agent change the scope file.
 
 **Risks.**
 
@@ -728,13 +788,16 @@ untouched.
 
 ## Questions for the owner
 
+All three were answered by the owner on 2026-12-01, and the sections
+above apply the answers.
+
 ### Q1. Three human-only modes share an entry the scope allows
 
 G4 says `review agenda --accept`, `draft dossier acronyms-suggest
 --apply` and `review union --write` ask through a card every time. Each
-shares its entry with a mode in B3 and B4, and `decide` never parses
-flags, so `decide` answers *allow* and the guard refuses: no card is
-shown, and the mode is refused rather than asked. This conflicts with
+shared its entry with a mode in B3 and B4, and `decide` parsed no
+flag, so `decide` answered *allow* and the guard refused: no card was
+shown, and the mode was refused rather than asked. This conflicted with
 G4 and APPROVAL-MODEL.md's "Each of these asks, every time".
 
 - **(a)** Keep the model as written: the three are refused, with a
@@ -747,9 +810,11 @@ G4 and APPROVAL-MODEL.md's "Each of these asks, every time".
   through. Every flag-selected write would then get a card under
   `read` too.
 
-**Recommendation: (b)**, which keeps G4's promise and shows the person
-a card where the agent now meets only a refusal. S2 builds (a) unless
-the answer is (b), which adds one rule and its tests.
+**Decided (owner, 2026-12-01): (b).** `decide` turns *allow* into
+*ask* when a write flag, or an abbreviation of one, is present on a
+command whose entry is allowed (`agenda --accept`, `acronyms-suggest
+--apply`, `union --write`). The guard stays the last line. E's rule 7
+and S2 build it.
 
 ### Q2. The reply streams on the tab's stream, not the prompt route's
 
@@ -763,12 +828,14 @@ route returns `202` (G).
 - **(b)** The prompt route streams its turn, and tab presence comes
   from a heartbeat, which background-tab throttling makes unreliable.
 
-**Recommendation: (a).** SSE over `fetch` from a `StreamingResponse` is
-unchanged; only the route that carries it moves.
+**Decided (owner, 2026-12-01): (a).** Replies stream on the tab's one
+long-lived stream, and the prompt route returns at once. SSE over
+`fetch` from a `StreamingResponse` is unchanged; only the route that
+carries it moves.
 
 ### Q3. Reads of the project's skills
 
-The model allows reads inside `content/` only. The `Skill` tool is
+The model allowed reads inside `content/` only. The `Skill` tool is
 allowed (E), but skills also `Read` their `references/*.md` under
 `.claude/skills/`, so a skill run in the webapp raises a card per
 reference file.
@@ -778,5 +845,10 @@ reference file.
   (`.claude/skills/`, `.agents/skills/`) and of `AGENTS.md` and
   `CLAUDE.md`. Writes there stay denied.
 
-**Recommendation: (b).** They are the project's own instructions, put
-there by `chitragupta init`, and reading them changes nothing.
+**Decided (owner, 2026-12-01): (b), narrowed to one read rule for
+every harness.** Reads inside `content/`, `.claude/skills/`,
+`.agents/skills/`, `.opencode/skills/` and of `AGENTS.md` are allowed
+without a card; `CLAUDE.md` is not among them. Reads of
+`content/.webapp/`, the scope file and the harness homes are refused,
+and writes to the skill directories stay denied (E, rules 1 and 4;
+APPROVAL-MODEL.md, "The read rule").

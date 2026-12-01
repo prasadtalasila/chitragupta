@@ -50,8 +50,12 @@ setting fixed when the agent starts.
   rewritten by the webapp server. It holds `read`, or `draft:<path>` for
   the one draft the agent may write.
 - It lives outside every path the agent may write (not under
-  `content/`), with permissions the server sets. A missing, unreadable
-  or unparseable file means `read`, never "anything".
+  `content/`), in a private per-user runtime directory the server makes
+  in the operating system's temporary directory (`0700`, each file
+  `0600`). The webapp's launch file, `open.html`, which holds the bearer
+  token, lives there too, so the token is never in the project tree. A
+  missing, unreadable or unparseable file means `read`, never
+  "anything".
 - **Only a person changes it**: by answering a card with *for this
   draft*, or by choosing a draft in the top bar's draft selector. The
   server rewrites the file, and the same agent session carries on.
@@ -85,29 +89,64 @@ current scope. It answers:
 - **allow**, when the line starts with an entry in the scope's list,
   one entry per command and mode, in the form `python -m
   chitragupta.<layer> <verb> [<mode>]`:
-  - under `read`, the plan's 41 read entries, plus reads scoped to
-    `content/`;
+  - under `read`, the plan's 41 read entries, plus reads under the read
+    rule (below);
   - under `draft:<path>`, those plus the draft scope's write rows for
     the bound draft (below).
 - **deny**, for the always-denied list (below), whatever the scope.
 - **ask**, for everything else:
   - any other chitragupta command or mode, including one missing from
     the table;
+  - an allowed entry whose line carries one of the entry's write flags
+    (below);
   - any line that is not a single plain chitragupta command (a pipe,
     `&&`, `$(...)`, a redirect, an environment assignment such as
     `CHITRAGUPTA_WRITE_SCOPE_FILE=... python -m ...`, or another
-    program);
+    program), except a plain read line under the read rule;
   - any file write outside the scope.
 
-`decide` never parses flags. Flags are the guard's job.
+**Write flags turn *allow* into *ask*.** When a line matches an entry
+the scope allows, and a word in it selects a write mode whose row the
+scope does not list (the option itself, any abbreviation of it from
+`--` and one letter up, or either with `=`), `decide` answers *ask*
+instead of *allow*. That is how `review agenda --accept`, `draft
+dossier acronyms-suggest --apply` and `review union --write` reach a
+card although each shares its entry with an allowed mode; under
+`read`, every flag-selected write asks the same way. The rule only
+ever asks more: it never turns anything into *allow*. The guard stays
+the last line, after argparse, and refuses any write the scope and the
+one-shot entries do not cover.
 
-The tier table (`plans/1269-tier-table.md`) puts 97 rows (68 commands
+The tier table (`plans/1269-tier-table.md`) puts 98 rows (69 commands
 and 29 flag-selected modes) in five classes: 41 read, 27 regenerable
-output, 4 pipeline writers, 21 authored content, 4 excluded. A write
+output, 4 pipeline writers, 22 authored content, 4 excluded. A write
 whose only effect is a rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`) counts as a read.
 A rewrite of a generated region of an authored file (`draft
 references`, `figure sync`) counts as authored content.
+
+### The read rule
+
+One rule, in `decide`, for every harness. A read is *allow* when every
+path it names resolves inside:
+
+- `content/`;
+- the project's skill directories: `.claude/skills/`, `.agents/skills/`
+  and `.opencode/skills/`;
+- `AGENTS.md` at the project root.
+
+Inside those roots, reads of `content/.webapp/`, of the scope file and
+its directory, and of the webapp's own harness homes (Codex's and
+OpenCode's) are *deny*. Any other read asks.
+
+| Harness | What counts as a read |
+| --- | --- |
+| Claude Code | the `Read`, `Glob`, `Grep` and `NotebookRead` tools |
+| Codex | it has no read tool: a plain read command line (`cat`, `sed -n`, `head`, `tail`, `rg`, `grep` or `ls`, with no pipe or redirect) whose paths all fall inside the roots |
+| OpenCode | the `read`, `glob` and `grep` tools |
+
+The same plain read line run through Claude Code's `Bash` or
+OpenCode's `bash` is a read too, since `decide` sees only the line.
 
 ### The draft scope's rows
 
@@ -131,7 +170,9 @@ The rest stays outside the draft scope:
 - the whole book track (`draft spec init` and `seed`, `draft registry
   build` and `index`, `review union --write`).
 
-Each of these asks, every time.
+Each of these asks, every time. The three that share an entry with
+an allowed mode (`--accept`, `--apply`, `union --write`) ask through
+`decide`'s write-flag rule above.
 
 The first change to a draft scope takes a `dossier snapshot`, and
 `draft gate` runs after every edit to the draft. So a bad session can
@@ -143,11 +184,15 @@ These are refused whatever is clicked or granted:
 
 - `corpus sync`, `enrich`;
 - the excluded commands: `init`, `install`, `webapp`;
+- the `outline.md` generator, `draft dossier skeleton` (tier-table
+  row 98);
 - network access from the agent's shell;
-- writes to `.bib`, `papers/`, the ledger, the `outline.md` generator,
-  the scope file, `.claude/`, `.codex/`, `.agents/` and `.opencode/`.
-  The last four hold the hooks, plugins and skills, and an edit there
-  would make an attack persist.
+- any read, write or command line naming `content/.webapp/`, the scope
+  file's directory or the webapp's harness homes;
+- writes to `.bib`, `papers/`, the ledger, the scope file, `.claude/`,
+  `.codex/`, `.agents/`, `.opencode/`, and the root's `opencode.json`
+  and `opencode.jsonc`. These last hold the hooks, plugins, skills and
+  agent configuration, and an edit there would make an attack persist.
 
 A person runs these themselves, in a terminal or through a webapp
 button.
@@ -255,7 +300,9 @@ It cannot:
 
 - run `corpus sync` or `enrich`, or reach the network from the agent's
   shell;
-- edit `.bib`, `papers/`, the scope file, or the hooks and skills;
+- edit `.bib`, `papers/`, the scope file, or the hooks, skills and
+  agent configuration;
+- read the webapp's bearer token, which is outside the project tree;
 - write outside the bound draft without a card;
 - record a sign-off without a person answering one.
 

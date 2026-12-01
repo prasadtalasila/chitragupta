@@ -16,17 +16,19 @@ event's `resume`, the tripwire, the parity test). None is redefined;
 where this plan adds to one of their types or rules, it names it.
 
 **Written for** whoever implements #1341, one PR at a time, and for the
-owner, who answers the one question at the end.
+owner, whose answer of 2026-12-01 to the one question is recorded at
+the end.
 
 **Assumed:** #1335, #1339 and #1340 are merged as their plans describe,
-and #1336 is merged with its fake-agent smoke test. Where an open
-question of those plans matters, this plan takes its recommendation:
+and #1336 is merged with its fake-agent smoke test. The questions of
+those plans that matter here are decided (owner, 2026-12-01):
 
-- **#1335 Q3 (b):** reads under the project's skill directories are
-  allowed like reads inside `content/`. OpenCode reads its skills from
-  `.opencode/skills/`, and also `.claude/skills/` and `.agents/skills/`
-  (HARNESS.md, "Harness facts learned"), so S2 adds `.opencode/skills/`
-  to that rule's directories.
+- **#1335 Q3 (b):** one read rule in `decide` for every harness; reads
+  inside `content/`, the skill directories and `AGENTS.md` are allowed.
+  OpenCode reads its skills from `.opencode/skills/`, and also
+  `.claude/skills/` and `.agents/skills/` (HARNESS.md, "Harness facts
+  learned"); #1335's read roots already include all three. OpenCode's
+  `read`, `glob` and `grep` tools go through that rule.
 - **#1340 Q1 (b):** a plain shell read inside the read roots is
   `ReadFile`, so *allow*. OpenCode has `read`, `glob` and `grep` tools,
   so it needs this less than Codex, but its `bash` reads benefit.
@@ -126,7 +128,7 @@ measures each point again, with transcripts (OC1 to OC10):
 | `webapp/agent/_auth_link.py` | the auth link and its copy-back, moved out of #1340's `codex_home.py` |
 | `webapp/agent/_local_http.py` | a standard-library client for `127.0.0.1`: JSON requests and an SSE reader |
 | `webapp/agent/harness.py` | (changed) `opencode` becomes available; its version check |
-| `core/policy/decide.py` | (changed) `Layout.opencode_home`, the password's name, Q1 |
+| `core/policy/decide.py` | (changed) `Layout.opencode_home`, the password's name, the root's `opencode.json[c]` (Q1) |
 | `core/launcher_configs.py` | (changed) `OPENCODE_PLUGIN`, and `harnesses()` lists `opencode` |
 | `tests/webapp/agent/fake_opencode.py` | an HTTP stand-in for `opencode serve`, run with `sys.executable` |
 
@@ -682,19 +684,20 @@ run and the docs each touches swept.
 ### S2. The core: the home and the password in rule 1, detection, Q1
 
 - **Scope and files:** `core/policy/decide.py` (`Layout.opencode_home`,
-  the password's name in rule 1, `.opencode/skills/` among #1335 Q3's
-  read roots, Q1 (b) if chosen); `core/launcher_configs.py`
-  (`OPENCODE_PLUGIN`, `harnesses()`), `core/draft/gate_liveness.py`
-  and `core/doctor.py` importing it; APPROVAL-MODEL.md, "The
-  always-denied list" (Q1) and the OpenCode row of "In the webapp" (the
-  plugin, the password).
+  the password's name in rule 1, the root's `opencode.json` and
+  `opencode.jsonc` among rule 4's denied writes, Q1);
+  `core/launcher_configs.py` (`OPENCODE_PLUGIN`, `harnesses()`),
+  `core/draft/gate_liveness.py` and `core/doctor.py` importing it;
+  APPROVAL-MODEL.md, "The always-denied list" (Q1) and the OpenCode row
+  of "In the webapp" (the plugin, the password).
 - **Tests first** (`tests/core/policy/test_decide.py`, the
   `launcher_configs` tests): a read, write or line naming the home
   denies; `echo $OPENCODE_SERVER_PASSWORD` and `env -u
   OPENCODE_SERVER_PASSWORD ...` deny; a read under `.opencode/skills/`
-  allows; Q1's rows if (b); `harnesses()` lists `opencode` with the
-  plugin and not with a bare `.opencode/`; `doctor` and the liveness
-  check behave as before.
+  allows; a write to the root's `opencode.json` or `opencode.jsonc`
+  denies under every scope and grant; `harnesses()` lists `opencode`
+  with the plugin and not with a bare `.opencode/`; `doctor` and the
+  liveness check behave as before.
 - **Done:** the `decide` half of "A request `decide` denies is
   rejected".
 
@@ -868,13 +871,15 @@ neither bar.
 
 ## Questions for the owner
 
+Answered by the owner on 2026-12-01; S2 applies the answer.
+
 ### Q1. OpenCode's project config at the root is writable
 
 APPROVAL-MODEL.md's always-denied list covers writes under `.claude/`,
 `.codex/`, `.agents/` and `.opencode/`, "because an edit there would
 make an attack persist". OpenCode also loads `opencode.json` and
 `opencode.jsonc` from the project root. Under #1335's rule 4 a write
-there asks, so a card answered *once* could add an `allow` rule, a
+there would ask, so a card answered *once* could add an `allow` rule, a
 plugin or an MCP server that the next start (after a crash, or the
 next conversation) loads. D's checks catch a changed `permission`,
 `share` or `snapshot`, but not a plugin or a custom tool.
@@ -884,8 +889,9 @@ next conversation) loads. D's checks catch a changed `permission`,
   4's denied writes, and to the always-denied list in
   APPROVAL-MODEL.md, as agent configuration.
 
-**Recommendation: (b).** They are the same kind of file as
-`.opencode/opencode.json`, the model's stated reason covers them, and a
-person edits them in their own editor, not through the agent. S2 builds
-(b) unless the answer is (a); both the hook and the server then deny
-the write.
+**Decided (owner, 2026-12-01): (b).** The root's `opencode.json` and
+`opencode.jsonc` join the always-denied writes, in rule 4 and in
+APPROVAL-MODEL.md's always-denied list. They are the same kind of file
+as `.opencode/opencode.json`, and a person edits them in their own
+editor, not through the agent. S2 builds it; both the hook and the
+server deny the write.
