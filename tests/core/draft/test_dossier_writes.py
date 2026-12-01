@@ -1,3 +1,4 @@
+import shlex
 import tarfile
 
 import pytest
@@ -189,7 +190,18 @@ class TestBuildDossierExport:
         dossier.init(draft, "survey")
         out = tmp_path / "b.tar.gz"
         payload = _archive.build_dossier_export([], out=str(out))
-        assert payload == {"archive": str(out), "count": 9, "size": out.stat().st_size}
+        assert payload == {
+            "verb": "draft dossier export",
+            "command": shlex.join(
+                ["python", "-m", "chitragupta.draft", "dossier", "export", "--out", str(out)]
+                + ["--json"]
+            ),
+            "version": envelope.version(),
+            "archive": str(out),
+            "count": 9,
+            "size": out.stat().st_size,
+            "notes": [],
+        }
 
     def test_the_default_name_carries_the_names_and_the_date(self, draft, tmp_path, monkeypatch):
         dossier.init(draft, "survey")

@@ -2102,3 +2102,131 @@ Lessons for P7 and P8:
   run against its text twin), `cmp_help_p6.py` (`help`, `dump`),
   `cmp_files_p6.py` (P4's `files` with this version pair), and
   `smoke/sample_p6.py` with `SAVE` and `RESTORE` steps.
+
+### P7, --json for the regenerable outputs (7.5.1)
+
+Landed in five commits: `figure look`'s own `notes` field renamed, the
+flag on the seven commands with their tests, the docs, the bump, and
+this outcome. `draft evidence`, `draft render`, `draft dossier
+export`, `draft registry build`, `draft registry index`, `figure sync`
+and `figure look` take `--json`. Each builder is decorated with
+`results.command` and an `Invocation` declared beside it, so each
+prints what it wrote (decision 5) between the envelope and `notes`,
+and a refusal prints D1's document. Without `--json`, stdout, stderr,
+exit codes and every file written are unchanged, but for the seven
+commands' help and two uncaught tracebacks (below).
+
+| Command | Keys between the envelope and `notes` |
+| --- | --- |
+| `draft evidence` | `input`, `path` (`null` when nothing is quoted) |
+| `draft render` | `output`, `format`, `looks` |
+| `draft dossier export` | `archive`, `count`, `size` |
+| `draft registry build` | `written`, `accepted`, `skipped`, `index`, `pages` |
+| `draft registry index` | `entries`, `findings`, `report`, `warnings` |
+| `figure sync` | `check`, `outcomes` |
+| `figure look` | `figure`, `draft`, `pdf`, `figure_look_lines`, `look`, `page`, `note` |
+
+Differences from the plan, each the smallest change that worked:
+
+- **`figure look`'s own `notes` is `figure_look_lines`** (#1276's
+  collision note). The field held the `[figure-look]` lines a draft
+  render's look refresh writes; no document printed it and the text
+  never read it, so the rename moved no released output. Those lines
+  are also notes, so under `--json` they are in both keys; `draft
+  render` calls the same lines `looks`, a name `figure look` could not
+  take beside its `look`.
+- **"Renderer notes leave stdout" meant three kinds of line.** Every
+  render note (`[pandoc]`, `[figure-look]`, `[math]`, ...) is already
+  a `note` event on stderr, so it is on stderr in both modes and in
+  `notes` under `--json`. The lines text mode prints on stdout while a
+  write lands are not notes: `registry build`'s `Wrote ...` and
+  coverage lines, and `figure look`'s `wrote <pdf>` and a refused
+  draft render's `[error]` or `[missing-binary]` line. Under `--json`
+  they go to stderr in the same order (the book runner's progress
+  writer and two `figure look` handlers take `as_json`), and are not
+  in `notes`, which holds note events only (B6). Their content is in
+  the document (`written`, `index`, `pages`, `pdf`) except the refused
+  render's message: `pdf` is `null` and the reason is on stderr only.
+  For the owner: add the message to the payload (additive).
+- **`build_render` takes its options as parameters**, not
+  `**options`, so the decorator can bind them into `command`. `draft
+  render`'s `--no-collapse-citations` is a `store_false` flag, so
+  `Flag` gained `negated` (written when the argument is `False`), and
+  F4 checks such a flag against `_StoreFalseAction`. C2's render row
+  now uses the real invocation.
+- **Reasons follow the class tree, not A1**, as in P4 to P6: `registry
+  build` on a missing book is `outside_project` (`SpecError`), its
+  index problems are `conflict` (`RegistryProblems`); `dossier export`
+  matching nothing is `refused` (`DossierError`); a missing pandoc or
+  LuaLaTeX is `tool_missing`, exit 1 for `render` and `evidence`, 2 for
+  `figure look`.
+- **A traceback gains a frame**, as P5 found: `draft evidence` and
+  `draft render` on a missing draft raise `FileNotFoundError` through
+  the decorator at base and head alike; render's frame also quotes the
+  reformatted `render_draft` call.
+- **The two registry documents print sorted keys on this branch's
+  base**, through the book runner's old `sort_keys`; on P6's
+  `Mode.sort_keys`, default off, they follow B3. A trial rebase onto
+  P6 had three code conflicts, each a census line or an import line,
+  and one in `docs/PACKAGING.md`.
+
+Tests edited: five core tests that compared a whole payload (`build_figure_sync`,
+`build_evidence` twice, `build_dossier_export`, `build_render`) now
+expect the envelope and `notes`; three that read `figure look`'s
+`notes` read `figure_look_lines`. No exit-code assertion changed.
+
+Proof, on 7f588ac87 and 8f2410383 (the code head), both as git
+worktrees: 12,293 test IDs before and 12,343 after; none removed, 50
+new (28 of them F4's and F6's, parametrised by the seven verbs).
+12,284 passed and 9 skipped before, 12,334 and 9 after, 100% line and
+branch on both; for `-m "not slow"` with `coveragerc-windows.toml`,
+11,879 and 11,929, 100% on both. `check_local.sh` rc 0 and `uv lock
+--check` on the head. The parser dump (149 paths): 129 identical, 20
+differing by the `--json` action alone (the seven leaves in both
+forms, and the `dossier`, `registry` and `figure` parsers). The
+`--help` import sets and the wheel's file list are identical. S12's
+CLI harness (1,558 invocations), reusing P6's base capture of the same
+commit: from a checkout, 1,534 identical, 20 `--help` texts of the
+seven differing by the `--json` line and usage token alone (`figure
+look --draft=--help` prints render's), and 4 tracebacks differing by
+line numbers and the decorator's frame; from an installed wheel, 1,522,
+the same 20, and 16 such tracebacks; every exit code identical; its
+filed files (106 and 46) identical, PDFs by text. A P7 sample-project
+script (`p7/smoke/sample_p7.py`, 157 invocations: 76 text runs and 81
+`--json` runs, most straight after their text twin, with refusals,
+no LuaLaTeX, no pandoc, an empty `PATH`, and a broken and a stale
+ledger), by both forms from a checkout and a wheel, two base runs
+identical but for a `.docx`'s `docProps/custom.xml`, the look PDFs'
+bytes inside a `--with-rendered` archive and its KiB figure: at head
+the 76 text runs identical in stdout, stderr, exit code and files
+(PDFs by text, archives by member), but the two tracebacks above; at
+base every `--json` run is a usage error; at head 43 payload
+documents, 28 refusal documents (`tool_missing` 9, `outside_project`
+7, `conflict` 4, `refused` 3, `unreadable_ledger` 2, `stale_ledger` 2,
+`not_found` 1), six merged streams each holding one document, two
+usage errors and two tracebacks as in text mode. Each document has
+its twin's exit code; 40 payloads render the twin's stdout less the
+lines moved to stderr (`registry build` 6, `figure look` 4), with
+stderr the twin's plus those lines; three are a writer's second run
+(`figure sync` and `figure look` report `current` for what the twin
+wrote), whose stderr is their notes; each refusal's stderr is the
+twin's stdout and stderr. Every `--json` run wrote the same files as
+its twin. `registry index` refused on the sample project (no typeset
+book); its document is checked by the suite, against a faked
+`upmendex`. Not run: C5, the suite trace.
+
+Lessons for P8:
+
+- A writer's `--json` twin run straight after its text run sees what
+  the first wrote: compare it with a fresh copy, or expect `current`.
+- A line text mode prints on stdout during a build is a progress
+  handler's: under `--json` route it to stderr (`_book_run._writer`
+  does for the book track, so `unit accept`'s `CHECKED` lines move
+  already), and put anything a reader needs into the payload.
+- `prune` and `stamp` print refusals on stdout in text mode;
+  `print_refusal` already moves them to stderr under `--json`.
+- The harnesses are in the scratchpad's `p7/`: P6's `cap.sh` and
+  `helps.py` repointed, `cmp_help_p7.py` (`help`, `dump`, reading the
+  reused P6 base's checkout path), `cmp_p7.py` (a `--json` run against
+  its text twin, merged streams, tracebacks, a writer's second run),
+  and `smoke/sample_p7.py` with `runall.sh` and `all.sh`.

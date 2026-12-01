@@ -12,7 +12,7 @@ from chitragupta.core.draft.registry._index_command import IndexTerms, write_ind
 from chitragupta.core.draft.render_output._errors import ConversionError
 from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.invocation import Invocation, Option, Positional
 
 # Each leaves as soon as its files are on disk, so a later write that
 # fails still has the lines before it printed.
@@ -27,7 +27,7 @@ class PageEntry(TypedDict):
     written: bool
 
 
-class RegistryBuildPayload(TypedDict):
+class RegistryBuildPayload(Envelope, results.Noted):
     written: list[str]
     accepted: list[str]
     skipped: list[str]
@@ -78,6 +78,16 @@ def _write_pages(built: dict, glossary: str | None, notation: str | None) -> lis
     return entries
 
 
+BUILD = Invocation(
+    "draft registry build",
+    Positional("book", kind="path"),
+    Option("glossary", "--glossary", kind="path"),
+    Option("notation", "--notation", kind="path"),
+    Option("index", "--index", kind="path"),
+)
+
+
+@results.command(BUILD)
 def build_registry_build(
     book: str,
     *,

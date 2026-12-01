@@ -106,6 +106,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="Also write the index's term table (index-terms.json) to PATH",
     )
+    p_build.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_index = sub.add_parser(
         "index", help="Turn a typeset book's .idx into its index, and report on it"
@@ -114,6 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_index.add_argument(
         "--idx", required=True, metavar="PATH", help="The book's .idx, after its second pass"
     )
+    p_index.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_check = sub.add_parser("check", help="What the registries disagree on (always exits 0)")
     p_check.add_argument("book", help=_BOOK_HELP)

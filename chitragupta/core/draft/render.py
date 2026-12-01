@@ -7,9 +7,8 @@ own leaves as `RenderRefused`, carrying the line skills react to.
 import re
 import subprocess
 from pathlib import Path
-from typing import Any, TypedDict
 
-from chitragupta.core import config, events, reference_entries
+from chitragupta.core import config, events, reference_entries, results
 from chitragupta.core.draft import render_output
 from chitragupta.core.corpus.ledger_refusals import NoLedger
 from chitragupta.core.draft.render_output._errors import (
@@ -21,6 +20,8 @@ from chitragupta.core.draft.render_output._figures import _figure_refs
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
 from chitragupta.core.draft.render_output._tex_preview import undefined_command_hint
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.refusals import Refusal
 
@@ -33,7 +34,7 @@ class RenderRefused(Refusal):
 REFUSED = (MissingBinary, ConversionError, OutsideContentDir, NoLedger, RenderRefused)
 
 
-class RenderPayload(TypedDict):
+class RenderPayload(Envelope, results.Noted):
     output: str
     format: str
     looks: list[str]  # the `[figure-look]` notes of a pdf render, as printed
@@ -147,11 +148,53 @@ def _looks(draft: Path, pdf: Path, output_dir: str | None) -> list[str]:
     return lines
 
 
-def build_render(input_path: str, output_format: str = "pdf", **options: Any) -> RenderPayload:
-    """`options` are `render_draft`'s. Raises `RenderRefused`, render's
-    `MissingBinary`, `ConversionError`, `OutsideContentDir` and `NoLedger`."""
-    output = render_draft(input_path, output_format, **options)
+RENDER = Invocation(
+    "draft render",
+    Positional("input_path", kind="path"),
+    Option("output_format", "--format", default="pdf"),
+    Option("documentclass", "--documentclass", default=ARTICLE.documentclass),
+    Option("fontsize", "--fontsize", default=ARTICLE.fontsize),
+    Option("papersize", "--papersize", default=ARTICLE.papersize),
+    Option("margin", "--margin", default=ARTICLE.margin),
+    Option("csl", "--csl", kind="path"),
+    Option("output_dir", "--output-dir", kind="path"),
+    Flag("fragment", "--fragment"),
+    Option("index_terms", "--index-terms", kind="path"),
+    Flag("collapse_citations", "--no-collapse-citations", negated=True),
+)
+
+
+@results.command(RENDER)
+def build_render(
+    input_path: str,
+    output_format: str = "pdf",
+    *,
+    documentclass: str = ARTICLE.documentclass,
+    fontsize: str = ARTICLE.fontsize,
+    papersize: str = ARTICLE.papersize,
+    margin: str = ARTICLE.margin,
+    csl: str | None = None,
+    collapse_citations: bool | None = None,
+    output_dir: str | None = None,
+    fragment: bool = False,
+    index_terms: str | None = None,
+) -> RenderPayload:
+    """Raises `RenderRefused`, render's `MissingBinary`, `ConversionError`,
+    `OutsideContentDir` and `NoLedger`."""
+    output = render_draft(
+        input_path,
+        output_format,
+        documentclass=documentclass,
+        fontsize=fontsize,
+        papersize=papersize,
+        margin=margin,
+        csl=csl,
+        collapse_citations=collapse_citations,
+        output_dir=output_dir,
+        fragment=fragment,
+        index_terms=index_terms,
+    )
     looks = []
     if output_format == "pdf":
-        looks = _looks(Path(input_path), output, options.get("output_dir"))
+        looks = _looks(Path(input_path), output, output_dir)
     return RenderPayload(output=str(output), format=output_format, looks=looks)

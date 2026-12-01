@@ -1,4 +1,5 @@
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from chitragupta.core.page import ARTICLE
 from chitragupta.core.refusals import NotFound
 from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
 from tests.conftest import ONE_PICTURE, ONE_TWIN, fake_look, measured_figure, refusing, rendered
 
@@ -45,7 +47,7 @@ LOOKS = [
         "figure": FIGURE,
         "draft": None,
         "pdf": None,
-        "notes": [],
+        "figure_look_lines": [],
         "look": LOOK,
         "page": None,
         "note": None,
@@ -54,7 +56,7 @@ LOOKS = [
         "figure": FIGURE,
         "draft": "survey.md",
         "pdf": "survey.pdf",
-        "notes": ["[figure-look] 1 wrote; 1 page PNGs"],
+        "figure_look_lines": ["[figure-look] 1 wrote; 1 page PNGs"],
         "look": LOOK,
         "page": {"png": "flow.page.png", "number": 3, "pixels": [1, 2], "pdf_name": "survey.pdf"},
         "note": "",
@@ -63,7 +65,7 @@ LOOKS = [
         "figure": FIGURE,
         "draft": "survey.md",
         "pdf": "survey.pdf",
-        "notes": [],
+        "figure_look_lines": [],
         "look": None,
         "page": None,
         "note": "no look: gone",
@@ -283,3 +285,77 @@ class TestRefusals:
     def test_the_rendered_pdf_line(self, capsys):
         look._rendered({"pdf": str(rendered("rag", "survey.pdf"))})
         assert capsys.readouterr().out == f"wrote    {rendered('rag', 'survey.pdf')}\n"
+
+
+def _twins(argv, capsys):
+    text_code = cli.main(argv)
+    text = capsys.readouterr()
+    json_code = cli.main([*argv, "--json"])
+    return text_code, text, json_code, capsys.readouterr()
+
+
+class TestJson:
+    def test_sync_is_rendered_from_its_document(self, figures, house, capsys):
+        (figures / "a.tex").write_text(ONE_PICTURE, encoding="utf-8")
+        document = assert_same_dict("figure sync", ["--check", str(figures)], capsys)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.figure", "sync", str(figures), "--check", "--json"]
+        )
+        assert (document["check"], document["outcomes"][0]["action"]) == (True, "missing")
+
+    def test_sync_with_a_broken_house_block_is_one_document(self, figures, monkeypatch, capsys):
+        monkeypatch.setattr(_commands, "load_house", refusing(OSError("gone")))
+        text_code, text, json_code, captured = _twins(["sync"], capsys)
+        assert json_code == text_code == 2
+        document = refusal_in(captured.out, "figure sync", "refused", 2)
+        assert document["command"] == "python -m chitragupta.figure sync --json"
+        assert (text.out, captured.err) == ("", text.err)
+
+    def test_look_in_a_draft_is_rendered_from_its_document(
+        self, looked_draft, look_toolchain, monkeypatch, capsys
+    ):
+        flow = looked_draft.parent / "figures" / "flow.tex"
+        refreshed = _look_draft.Refresh(skipped="pdftoppm not found on PATH")
+        monkeypatch.setattr(_look_command, "render_draft", lambda *a, **k: Path("survey.pdf"))
+        monkeypatch.setattr(_look_command, "refresh", lambda d, p, o: refreshed)
+        argv = [str(flow), "--draft", str(looked_draft)]
+        document = assert_same_dict("figure look", argv, capsys)
+        assert (
+            document["figure_look_lines"]
+            == document["notes"]
+            == ["[figure-look] skipped: pdftoppm not found on PATH"]
+        )
+        text_code, text, json_code, captured = _twins(["look", *argv], capsys)
+        assert json_code == text_code == 0
+        assert captured.err == text.err + "wrote    survey.pdf\n"
+        assert json.loads(captured.out)["pdf"] == "survey.pdf"
+
+    def test_a_refused_render_under_json_leaves_stdout_to_the_document(
+        self, looked_draft, look_toolchain, monkeypatch, capsys
+    ):
+        def note_then_refuse(*_args, **_kwargs):
+            events.note("[pandoc] a warning")
+            raise RenderRefused("the gate refuses")
+
+        monkeypatch.setattr(_look_command, "render_draft", note_then_refuse)
+        flow = looked_draft.parent / "figures" / "flow.tex"
+        argv = ["look", str(flow), "--draft", str(looked_draft)]
+        text_code, text, json_code, captured = _twins(argv, capsys)
+        assert json_code == text_code == 0
+        assert captured.err == "[pandoc] a warning\n[error] the gate refuses\n"
+        document = json.loads(captured.out)
+        assert (document["pdf"], document["notes"]) == (None, ["[pandoc] a warning"])
+        assert text.out == "[error] the gate refuses\n" + look.render_text(document)
+
+    def test_look_on_an_unreadable_figure_is_one_document(self, tmp_path, capsys):
+        argv = ["look", str(tmp_path / "gone.tex")]
+        text_code, text, json_code, captured = _twins(argv, capsys)
+        assert json_code == text_code == 2
+        refusal_in(captured.out, "figure look", "not_found", 2)
+        assert (text.out, captured.err) == ("", text.err)
+
+    def test_the_render_lines_go_to_stderr_under_json(self, capsys):
+        look._render_refused({"message": "m", "tool_missing": True}, as_json=True)
+        look._render_refused({"message": "m", "tool_missing": False}, as_json=True)
+        look._rendered({"pdf": "survey.pdf"}, as_json=True)
+        assert capsys.readouterr() == ("", "[missing-binary] m\n[error] m\nwrote    survey.pdf\n")

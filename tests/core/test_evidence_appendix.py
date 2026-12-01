@@ -1,10 +1,11 @@
+import shlex
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from chitragupta.core.draft import citation_gate, references
-from chitragupta.core import evidence_appendix
+from chitragupta.core import envelope, evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.refusals import NotFound
@@ -633,15 +634,26 @@ class TestBuildEvidence:
         payload = evidence_appendix.build_evidence(str(draft))
 
         sidecar = isolated_config.RENDERED_DIR / "topic" / "survey.evidence.md"
-        assert payload == {"input": str(draft), "path": str(sidecar)}
+        assert payload == {
+            "verb": "draft evidence",
+            "command": shlex.join(["python", "-m", "chitragupta.draft", "evidence", str(draft)])
+            + " --json",
+            "version": envelope.version(),
+            "input": str(draft),
+            "path": str(sidecar),
+            "notes": [],
+        }
 
     def test_nothing_quoted_is_a_payload_with_no_path(self, isolated_config):
         draft = content_draft(isolated_config, "drafts/topic/tutorial.md")
         draft.write_text("A lesson.\n", encoding="utf-8")
 
-        assert evidence_appendix.build_evidence(str(draft), "pdf") == {
+        payload = evidence_appendix.build_evidence(str(draft), "pdf")
+        assert payload["command"].endswith(" --format pdf --json")
+        assert {key: payload[key] for key in ("input", "path", "notes")} == {
             "input": str(draft),
             "path": None,
+            "notes": [],
         }
 
     def test_a_key_the_ledger_lacks_is_not_found_in_its_own_words(

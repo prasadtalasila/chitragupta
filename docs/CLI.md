@@ -305,6 +305,19 @@ status` and `draft tldr show`. Six have more to say:
   byte for byte, so its `notes` are those written before the report
   was filed; a redline's notes come after.
 
+A command that writes a file prints what it wrote, never the file's
+content: `draft evidence` the sidecar's `path` (`null` when nothing is
+quoted), `draft render` its `output`, `draft dossier export` its
+`archive`, `draft registry build` the registries `written` and its
+`index` and `pages`, `draft registry index` its `report`, `figure sync`
+each file's `outcomes`, and `figure look` its `look`, `page` and the
+draft's `pdf`. The lines `draft registry build` and `figure look` print
+on stdout as each write lands (`Wrote ...`, `wrote ...`, and `draft
+render`'s refusal line when `figure look --draft` cannot render the
+draft) go to stderr under `--json`, in the same order, since stdout is
+the document's. `figure look` holds its `[figure-look]` notes in
+`figure_look_lines` as well as in `notes`.
+
 ### 🚫 A refusal under `--json`
 
 When a command refuses under `--json` (a missing draft, no ledger yet,
@@ -786,6 +799,7 @@ fragment gets a standalone sidecar too.
 | `<input>` | required | The draft file (Markdown or LaTeX) |
 | `--format FORMAT` | `md` | Output format, passed to `render` for anything but `md`. Exactly one; a comma-separated list is a usage error (`exit 2`) |
 | `--output-dir DIR` | mirrored | Write here instead of `content/rendered/<mirrored path>`; confined to `content/` |
+| `--json` | off | Machine-readable output: the draft and the sidecar written ([Structured output](#-structured-output---json)) |
 
 ```bash
 chitragupta draft evidence content/drafts/dt/survey.md --format pdf
@@ -842,6 +856,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--score` | `check-evidence` | Also print each warning's overlap score. Off by default, so there is nothing to reword against |
 | `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
+| `--json` | `export` | Emit JSON: the archive written, its file count and size ([Structured output](#-structured-output---json)) |
 | `--force` | `restore` | Actually write, overwriting what is there |
 
 ```bash
@@ -1002,6 +1017,7 @@ has what this does and does not cover.
 | `--fragment` | off | Emit an `\input`-able LaTeX fragment (no preamble) whose top heading is a chapter, for assembling a book; see [below](#-assembling-a-book---fragment-and---output-dir) |
 | `--output-dir DIR` | mirrored | Write here instead of `content/rendered/<mirrored path>`, a `pdf`'s figure looks included; confined to `content/` |
 | `--index-terms PATH` | off | With `--fragment` only: place the book index's entries from the term table `registry build --index` wrote, and write `<unit>.index.json` beside the fragment; see [the index](book/BOOK-INDEX.md) |
+| `--json` | off | Machine-readable output: the file written, its format and the figure looks' notes ([Structured output](#-structured-output---json)). A refusal's line goes to stderr, where text mode prints it on stdout |
 
 ```bash
 chitragupta draft render content/drafts/survey.md --format pdf
@@ -1199,6 +1215,10 @@ chitragupta draft registry check   content/drafts/<book> [--json]
 chitragupta draft registry excerpt content/drafts/<book> <unit-id> [--json]
 chitragupta draft registry index   content/drafts/<book> --idx content/rendered/<book>/book.idx
 ```
+
+`build` and `index` take `--json` too
+([Structured output](#-structured-output---json)); `build`'s `Wrote`
+lines then go to stderr.
 
 | Command | Does | Exit |
 | --- | --- | --- |
@@ -1826,6 +1846,7 @@ changes nothing.
 | *(none)* | **0** whatever it found; it is an aid |
 | `--check` | writes nothing; **1** if any file is not current, else 0 |
 | either | **2** on a usage error, or when the installed block or its version register cannot be read (`chitragupta doctor`) |
+| `--json` | prints each file's outcome as JSON instead ([Structured output](#-structured-output---json)); the exit codes do not change |
 
 `chitragupta draft render` reports a stale or missing block as a
 `[figure]` warning naming this command, and renders anyway. In a
@@ -1932,6 +1953,7 @@ deleted.
 | --- | --- | --- |
 | `--draft DRAFT` | none | Also render this draft and write `<name>.page.png` |
 | `--output-dir DIR` | mirrored | Write the look (and with `--draft`, the render) here instead of `content/rendered/<mirrored path>`; required for a figure outside `content/drafts/`; confined to `content/` |
+| `--json` | off | Print the look as JSON; the `wrote` line and a refused render's line go to stderr ([Structured output](#-structured-output---json)) |
 
 | Exit | When |
 | --- | --- |

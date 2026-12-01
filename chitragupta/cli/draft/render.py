@@ -106,6 +106,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Render a consecutive run as [3], [4], [5], [6] instead of [3]-[6] "
         "-- i.e. leave the CSL style exactly as it is on disk",
     )
+    parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
 
@@ -138,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         "draft render",
         lambda: build_render(args.input, args.output_format, **_options(args)),
         render_text,
+        as_json=args.json,
         refusals=REFUSALS,
         catch=CATCH,
     )
