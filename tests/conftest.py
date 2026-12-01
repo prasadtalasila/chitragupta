@@ -17,6 +17,8 @@ from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
 from tests import content_guard
 
+pytest_plugins = ["tests.document_schemas"]
+
 
 # A dependency's sys.path entry can shadow stdlib for every later spawn child;
 # test_runlock spawns directly, so sanitise once here.
