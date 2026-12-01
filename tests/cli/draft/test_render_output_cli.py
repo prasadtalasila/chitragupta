@@ -246,6 +246,7 @@ class TestFragmentOutput:
             "render",
             lambda *args, **kwargs: seen.update(kwargs) or tmp_path / "out.tex",
         )
+        (tmp_path / "x.md").write_text("# T\n", encoding="utf-8")
         assert _cli.main(["--fragment", "--format", "tex", str(tmp_path / "x.md")]) == 0
         assert seen["fragment"] is True
 
@@ -638,6 +639,7 @@ class TestOutputDirFlag:
             return tmp_path / "out.tex"
 
         monkeypatch.setattr(render_output, "render", fake_render)
+        (tmp_path / "x.md").write_text("# T\n", encoding="utf-8")
         assert (
             _cli.main(["--format", "tex", "--output-dir", str(tmp_path), str(tmp_path / "x.md")])
             == 0

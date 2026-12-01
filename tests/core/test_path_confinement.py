@@ -4,12 +4,13 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.corpus import bib_reader, ledger, ledger_upsert
-from chitragupta.core import config
+from chitragupta.core import config, config_path
 from chitragupta.core import overlap_index_ledger
 from chitragupta.core.draft import passages, retrieval, retrieval_cache, tldr
 from chitragupta.core.corpus.discover import _overview
 from chitragupta.core.corpus.enrich import corpus as enrich_corpus
 from chitragupta.core.review.verbatim_check import _corpus as verbatim_corpus
+from chitragupta.core.refusals import NotFound
 from tests.conftest import reported
 
 SECRET = "brahmastra ssh private key material"
@@ -341,3 +342,34 @@ class TestBibFileFieldIsConfined:
         )
         ledger_con.commit()
         assert verbatim_corpus.pdf_path("leaky2024") is None
+
+
+class TestRequireFiles:
+    def test_files_pass(self, tmp_path):
+        draft = tmp_path / "draft.md"
+        draft.write_text("x\n", encoding="utf-8")
+        assert config_path.require_files("verb", [str(draft), draft]) is None
+
+    def test_each_path_naming_no_file_is_one_line_in_argument_order(self, tmp_path):
+        draft = tmp_path / "draft.md"
+        draft.write_text("x\n", encoding="utf-8")
+        missing = tmp_path / "missing.md"
+        folder = tmp_path / "folder.md"
+        folder.mkdir()
+
+        with pytest.raises(NotFound) as raised:
+            config_path.require_files("verb", [str(missing), str(draft), str(folder)])
+
+        assert str(raised.value) == (
+            f"verb: no such file: {missing}\nverb: is a directory: {folder}"
+        )
+        assert raised.value.exit_code == 2
+
+    def test_a_path_is_named_as_given(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        relative = os.path.join("sub", "..", "gone.md")
+
+        with pytest.raises(NotFound) as raised:
+            config_path.require_files("verb", [relative])
+
+        assert str(raised.value) == f"verb: no such file: {relative}"

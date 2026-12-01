@@ -23,6 +23,7 @@ from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config, results
+from chitragupta.core.config_path import require_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.corpus import ledger
@@ -127,8 +128,10 @@ INVOCATION = Invocation(
 
 @results.command(INVOCATION)
 def build_references(draft: str, heading: str = "References") -> ReferencesPayload:
-    """Raises `OutsideContentDir`, `NoLedger`, and `NotFound` for a cited
-    key the ledger lacks (AGENTS.md's citekey invariant)."""
+    """Raises `NotFound` with exit code 2 when `draft` names no file, then
+    `OutsideContentDir`, `NoLedger`, and `NotFound` for a cited key the
+    ledger lacks (AGENTS.md's citekey invariant)."""
+    require_files("references", [draft])
     try:
         return _apply(Path(draft), heading)
     except KeyError as exc:

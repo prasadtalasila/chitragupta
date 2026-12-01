@@ -12,6 +12,7 @@ from chitragupta.core.refusals import NotFound
 
 from tests.conftest import content_draft, make_reference, pandoc_available, reported
 from tests.conftest import REPO_ROOT
+from tests.ledger_faults import damage_past_the_header
 
 
 def seed(con, *citekeys):
@@ -684,3 +685,37 @@ class TestBuildEvidence:
 
         with pytest.raises(evidence_appendix.PandocFailed, match="^pandoc failed: Command"):
             evidence_appendix.build_evidence(str(draft), "pdf")
+
+
+class TestAPathNamingNoFile:
+    def test_a_missing_draft_is_not_found_exit_2_and_writes_nothing(self, isolated_config):
+        missing = isolated_config.CONTENT_DIR / "drafts" / "topic" / "missing.md"
+
+        with pytest.raises(NotFound) as raised:
+            evidence_appendix.build_evidence(str(missing), "md", str(isolated_config.CONTENT_DIR))
+
+        assert str(raised.value) == f"evidence: no such file: {missing}"
+        assert raised.value.exit_code == 2
+        assert raised.value.envelope["verb"] == "draft evidence"
+        assert not isolated_config.RENDERED_DIR.exists()
+
+    def test_a_directory_is_refused_as_one(self, isolated_config):
+        folder = isolated_config.CONTENT_DIR / "drafts"
+        folder.mkdir(parents=True)
+
+        with pytest.raises(NotFound) as raised:
+            evidence_appendix.build_evidence(str(folder))
+
+        assert str(raised.value) == f"evidence: is a directory: {folder}"
+        assert raised.value.exit_code == 2
+        assert not isolated_config.RENDERED_DIR.exists()
+
+    def test_a_missing_draft_wins_over_an_unreadable_ledger(self, isolated_config):
+        ledger.connect().close()
+        damage_past_the_header(isolated_config.LEDGER_PATH)
+        missing = isolated_config.CONTENT_DIR / "missing.md"
+
+        with pytest.raises(NotFound) as raised:
+            evidence_appendix.build_evidence(str(missing))
+
+        assert raised.value.exit_code == 2

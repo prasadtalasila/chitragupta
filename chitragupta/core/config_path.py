@@ -9,9 +9,10 @@ hit a partially initialised `config`.
 """
 
 import os
+from collections.abc import Iterable
 from pathlib import Path
 from chitragupta.core import events
-from chitragupta.core.refusals import OutsideProject
+from chitragupta.core.refusals import NotFound, OutsideProject
 
 
 class OutsideContentDir(OutsideProject, RuntimeError):
@@ -100,3 +101,19 @@ def require_inside_content(path: Path, what: str = "draft") -> Path:
             f"tree you are really working in."
         )
     return Path(path)
+
+
+def require_files(verb: str, paths: "Iterable[str | Path]") -> None:
+    """Refuses every path that names no file, before the command does any
+    work: one line per path, in argument order, as given, exit 2 (#1302)."""
+    problems = [problem for problem in (_not_a_file(verb, path) for path in paths) if problem]
+    if problems:
+        raise NotFound("\n".join(problems), exit_code=2)
+
+
+def _not_a_file(verb: str, path: "str | Path") -> str:
+    if Path(path).is_dir():
+        return f"{verb}: is a directory: {path}"
+    if not Path(path).exists():
+        return f"{verb}: no such file: {path}"
+    return ""

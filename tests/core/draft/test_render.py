@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import envelope, page, reference_entries
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render as core_render
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render import RenderRefused, build_render, render_draft
@@ -13,7 +14,9 @@ from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
 from chitragupta.core.figure import _look_draft
+from chitragupta.core.refusals import NotFound
 from tests.conftest import content_draft, reported
+from tests.ledger_faults import damage_past_the_header
 
 
 def failing(exc):
@@ -79,6 +82,46 @@ class TestBuildRender:
         defaults = inspect.signature(render_draft).parameters
         for field in ("documentclass", "fontsize", "papersize", "margin"):
             assert defaults[field].default == getattr(page.ARTICLE, field)
+
+
+class TestAPathNamingNoFile:
+    @pytest.mark.parametrize(
+        "options", [{}, {"fragment": True}, {"fragment": True, "index_terms": "t.json"}]
+    )
+    def test_a_missing_draft_is_not_found_exit_2_before_any_render(
+        self, isolated_config, monkeypatch, options
+    ):
+        monkeypatch.setattr(render_output, "render", failing(AssertionError("rendered")))
+        missing = isolated_config.CONTENT_DIR / "drafts" / "missing.md"
+
+        with pytest.raises(NotFound) as raised:
+            build_render(str(missing), "tex", **options)
+
+        assert str(raised.value) == f"render: no such file: {missing}"
+        assert raised.value.exit_code == 2
+        assert raised.value.envelope["verb"] == "draft render"
+        assert not isolated_config.RENDERED_DIR.exists()
+
+    def test_a_directory_is_refused_as_one(self, isolated_config, monkeypatch):
+        monkeypatch.setattr(render_output, "render", failing(AssertionError("rendered")))
+        folder = isolated_config.CONTENT_DIR / "drafts"
+        folder.mkdir(parents=True)
+
+        with pytest.raises(NotFound) as raised:
+            build_render(str(folder), "pdf")
+
+        assert str(raised.value) == f"render: is a directory: {folder}"
+        assert raised.value.exit_code == 2
+
+    def test_a_missing_draft_wins_over_an_unreadable_ledger(self, isolated_config):
+        ledger.connect().close()
+        damage_past_the_header(isolated_config.LEDGER_PATH)
+        missing = isolated_config.CONTENT_DIR / "missing.md"
+
+        with pytest.raises(NotFound) as raised:
+            build_render(str(missing), "md")
+
+        assert raised.value.exit_code == 2
 
 
 class TestRefusals:
