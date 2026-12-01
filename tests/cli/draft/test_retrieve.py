@@ -1,4 +1,6 @@
 import io
+import json
+import shlex
 import sys
 
 import pytest
@@ -10,6 +12,8 @@ from chitragupta.core.draft import retrieve as core_retrieve
 from chitragupta.core.refusals import OutsideProject
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import add_citable
 from tests.core.draft.test_retrieval_passages import FILLER, paragraph, seeded
 
@@ -199,3 +203,95 @@ class TestRefusals:
         captured = capsys.readouterr()
         assert "interrupted -- stopped" in captured.err
         assert captured.out == ""
+
+
+def _command(mode, *argv):
+    return shlex.join(["python", "-m", "chitragupta.draft", "retrieve", mode, *argv, "--json"])
+
+
+class TestJson:
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["digital twin"],
+            ["quantum chromodynamics"],
+            ["x digital twin", "--k", "3", "--chars", "40"],
+            ["digital twin", "--y-prev", "digital twin " * 300],
+        ],
+        ids=["hits", "no-hits", "options", "y-prev-cut"],
+    )
+    def test_search_prints_the_document_its_text_renders_from(self, twin_patterns, capsys, argv):
+        document = assert_same_dict("draft retrieve search", argv, capsys)
+        assert document["verb"] == "draft retrieve search"
+        assert document["command"] == _command("search", *argv)
+
+    def test_a_logged_search_and_evidence_print_where_they_logged(
+        self, twin_patterns, drafts_survey, capsys
+    ):
+        log = ["--log", str(drafts_survey), "--origin", "declared"]
+        searched = assert_same_dict("draft retrieve search", ["digital twin", *log], capsys)
+        argv = ["architecture patterns", "--citekey", "a2024", *log]
+        evidenced = assert_same_dict("draft retrieve evidence", argv, capsys)
+        assert searched["logged"] == evidenced["logged"] is not None
+        assert evidenced["command"] == _command("evidence", *argv)
+
+    def test_passage_search_prints_the_document_its_text_renders_from(self, ledger_con, capsys):
+        seeded(ledger_con, "a2024", [paragraph(f"greenhouse humidity {FILLER}", page=7)])
+        argv = ["greenhouse humidity", "--unit", "passage"]
+        document = assert_same_dict("draft retrieve search", argv, capsys)
+        assert document["results"][0]["page"] == 7
+
+    @pytest.mark.parametrize(
+        "argv",
+        [["architecture patterns", "--citekey", "a2024"], ["nothing", "--citekey", "a2024"]],
+        ids=["passages", "none"],
+    )
+    def test_evidence_prints_the_document_its_text_renders_from(self, twin_patterns, capsys, argv):
+        document = assert_same_dict("draft retrieve evidence", argv, capsys)
+        assert document["command"] == _command("evidence", *argv)
+
+    def test_the_default_options_are_left_out_of_the_command(self, twin_patterns, capsys):
+        argv = ["search", "digital twin", "--k", "5", "--chars", "500", "--unit", "document"]
+        assert retrieve.main([*argv, "--json"]) == 0
+        assert json.loads(capsys.readouterr().out)["command"] == _command("search", "digital twin")
+
+    def test_stderr_is_the_text_modes_and_the_notes_are_in_the_document(
+        self, twin_patterns, tmp_path, capsys
+    ):
+        add_citable(twin_patterns, "b2024", title="Twin Gone")
+        argv = ["search", "x digital twin", "--log", str(tmp_path / "s.md")]
+        assert retrieve.main(argv) == 0
+        text = capsys.readouterr()
+        assert retrieve.main([*argv, "--json"]) == 0
+        captured = capsys.readouterr()
+        document = json.loads(captured.out)
+        assert captured.err == text.err
+        assert document["notes"] == [text.err.splitlines()[0]]
+        assert document["missing_parsed"] == 1
+        assert document["log_error"] in text.err
+
+    def test_no_ledger_is_a_document(self, isolated_config, capsys):
+        assert retrieve.main(["search", "x", "--json"]) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft retrieve search", "no_ledger", 1)
+        assert captured.err == f"{document['refusal']['message']}\n"
+
+    def test_y_prev_with_passages_is_a_usage_document_exit_1(self, twin_patterns, capsys):
+        argv = ["search", "digital", "--unit", "passage", "--y-prev", "prose", "--json"]
+        assert retrieve.main(argv) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft retrieve search", "usage", 1)
+        assert captured.err == f"[error] {document['refusal']['message']}\n"
+
+    def test_an_unknown_collection_is_a_usage_document_exit_2(self, twin_patterns, capsys):
+        assert retrieve.main(["search", "digital", "--collection", "nope", "--json"]) == 2
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft retrieve search", "usage", 2)
+        assert captured.err == f"{document['refusal']['message']}\n"
+
+    def test_an_unknown_citekey_is_a_not_found_document(self, twin_patterns, capsys):
+        assert retrieve.main(["evidence", "digital", "--citekey", "b2024", "--json"]) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft retrieve evidence", "not_found", 1)
+        assert captured.err == f"[error] {document['refusal']['message']}\n"
+        assert document["command"] == _command("evidence", "digital", "--citekey", "b2024")

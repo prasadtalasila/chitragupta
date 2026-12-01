@@ -1,3 +1,5 @@
+import json
+import shlex
 import sys
 
 import pytest
@@ -6,6 +8,8 @@ from chitragupta.cli.draft import references
 from chitragupta.core.corpus import ledger
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import content_draft, make_reference, run_python
 
 
@@ -124,3 +128,64 @@ class TestRefusals:
         assert references.main([str(draft)]) == 1
 
         assert capsys.readouterr().err.startswith("[error] '")
+
+
+class TestJson:
+    @pytest.mark.parametrize(
+        "text, extra",
+        [
+            ("[@smith2024]\n", []),
+            ("No citations.\n", []),
+            ("# Draft\n\n[@smith2024]\n", ["--heading", "6. References"]),
+        ],
+        ids=["cites", "cites-nothing", "heading"],
+    )
+    def test_it_prints_the_document_its_text_renders_from(
+        self, isolated_config, capsys, text, extra
+    ):
+        con = ledger.connect()
+        ledger.upsert_reference(con, make_reference(citekey="smith2024"))
+        con.close()
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text(text, encoding="utf-8")
+        document = assert_same_dict("draft references", [str(draft), *extra], capsys)
+        assert document["verb"] == "draft references"
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.draft", "references", str(draft), *extra, "--json"]
+        )
+
+    def test_the_default_heading_is_left_out_of_the_command(self, isolated_config, capsys):
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("No citations.\n", encoding="utf-8")
+        assert references.main([str(draft), "--heading", "References", "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.draft", "references", str(draft), "--json"]
+        )
+
+    def test_no_ledger_is_a_document(self, isolated_config, capsys):
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("[@smith2024]\n", encoding="utf-8")
+        assert references.main([str(draft), "--json"]) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft references", "no_ledger", 1)
+        assert captured.err == f"[error] {document['refusal']['message']}\n"
+
+    def test_a_missing_key_is_a_not_found_document(self, isolated_config, ledger_con, capsys):
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("[@fabricated2024]\n", encoding="utf-8")
+        assert references.main([str(draft), "--json"]) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft references", "not_found", 1)
+        assert "fabricated2024" in document["refusal"]["message"]
+        assert captured.err == f"[error] {document['refusal']['message']}\n"
+
+    def test_a_draft_outside_content_is_an_outside_project_document(
+        self, isolated_config, tmp_path, capsys
+    ):
+        loose = tmp_path / "loose.md"
+        loose.write_text("A claim [@a_2024].\n", encoding="utf-8")
+        assert references.main([str(loose), "--json"]) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft references", "outside_project", 1)
+        assert captured.err == f"[error] {document['refusal']['message']}\n"

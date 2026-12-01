@@ -8,8 +8,10 @@ library only, so the command keeps its bare-python3 rung.
 import sqlite3
 from typing import Literal, TypedDict
 
-from chitragupta.core import collection_filter, config, ledger_tables
+from chitragupta.core import collection_filter, config, ledger_tables, results
 from chitragupta.core.corpus import bib_collections, ledger
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option
 from chitragupta.core.refusals import UsageRefused
 
 STATUSES = ("parsed", "no_pdf", "discovered", "parse_failed")
@@ -32,7 +34,7 @@ class LedgerFailures(TypedDict):
     transient: int
 
 
-class LedgerSummary(TypedDict):
+class LedgerSummary(Envelope, results.Noted):
     view: Literal["summary"]
     ledger: str
     bib_file: str
@@ -54,32 +56,42 @@ class LedgerRow(TypedDict):
     last_synced: str | None
 
 
-class LedgerItem(TypedDict):
+class LedgerItem(Envelope, results.Noted):
     view: Literal["item"]
     citekey: str
     row: LedgerRow | None
 
 
-class LedgerItems(TypedDict):
+class LedgerItems(Envelope, results.Noted):
     view: Literal["items"]
     status: str | None
     collection: str | None
     rows: list[LedgerRow]
 
 
-class LedgerCollections(TypedDict):
+class LedgerCollections(Envelope, results.Noted):
     view: Literal["collections"]
     lines: list[str]
 
 
-class LedgerAbsent(TypedDict):
+class LedgerAbsent(Envelope, results.Noted):
     view: Literal["no_ledger"]
     message: str
 
 
 LedgerPayload = LedgerSummary | LedgerItem | LedgerItems | LedgerCollections | LedgerAbsent
 
+INVOCATION = Invocation(
+    "corpus ledger",
+    Flag("list_all", "--list"),
+    Option("status", "--status"),
+    Option("citekey", "--citekey"),
+    Option("collection", "--collection"),
+    Flag("collections", "--collections"),
+)
 
+
+@results.command(INVOCATION)
 def build_ledger(
     *,
     citekey: str | None = None,

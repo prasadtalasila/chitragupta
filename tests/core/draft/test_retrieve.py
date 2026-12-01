@@ -36,7 +36,12 @@ class TestBuildRetrieveSearch:
     ):
         payload = retrieve.build_retrieve_search("digital twin", log=str(drafts_survey))
         (before,) = shown(emitted)
-        assert before == {**payload, "logged": None, "log_error": None}
+        assert set(payload) - set(before) == {"verb", "command", "version", "notes"}
+        assert before == {
+            **{key: payload[key] for key in before},
+            "logged": None,
+            "log_error": None,
+        }
         assert payload["logged"] == str(dossier.dossier_dir(drafts_survey) / "retrieval.md")
 
     def test_a_failed_log_is_a_field_not_a_raise(self, twin_patterns, isolated_config, tmp_path):

@@ -80,7 +80,7 @@ door and redesigns nothing.
 | Command | What it does |
 | --- | --- |
 | `chitragupta init [DIR] [--force] [--dry-run] [--agent NAME]` | Scaffold a project directory: `config.toml`, `.claude/` skills and hooks, `papers/`, `content/`, `assets/`, the prose docs. `--agent codex` or `opencode` (repeatable, default `claude`) adds that harness's launcher and copy of each `SKILL.md`; `.claude/` is always written, as it holds the hooks and each skill's references ([LLM-AGENTS.md](LLM-AGENTS.md), [HARNESS.md](HARNESS.md)) |
-| `chitragupta doctor` | Probe OS binaries, the `enrich` extra, torch against the GPU driver, a competing `chitragupta` distribution, and hook launchers that cannot start. Exits 0 on findings; never a gate |
+| `chitragupta doctor [--json]` | Probe OS binaries, the `enrich` extra, torch against the GPU driver, a competing `chitragupta` distribution, and hook launchers that cannot start. Exits 0 on findings; never a gate |
 | `chitragupta install os-deps\|gpu-torch\|enrich` | Run the shipped `install_full_pipeline.sh` for stages pip cannot do, or install the `enrich` extra at the running version. `all`, `dev-deps` and `python-deps` are refused with the pip equivalent |
 | `chitragupta figure sync [PATH ...] [--check]` | Stamp or refresh the house figure-style block in each figure file, never touching a hand-edited block ([TIKZ-STYLE.md](TIKZ-STYLE.md#-the-house-figure-style)). Exits 0; `--check` writes nothing and exits 1 if a file is not current; 2 if the installed block cannot be read |
 | `chitragupta figure check <figure.tex> [--page article\|book] [--width PT] [--layout NAME] [--json]` | Report every rule one figure breaks, its `% cg-allow:` exceptions, and its size beside its layout's reference ranges ([figure-checks/README.md](figure-checks/README.md)). Exits 0 whatever it finds; 2 on a usage error or with no `lualatex` or `tikz.sty` |
@@ -94,16 +94,16 @@ door and redesigns nothing.
 | Command | Flags |
 | --- | --- |
 | `chitragupta corpus sync` | `--reparse`, `--remove-stale` |
-| `chitragupta corpus ledger` | `--list`, `--status`, `--citekey`, `--collection`, `--collections` |
-| `chitragupta corpus topics` | `--topic` |
+| `chitragupta corpus ledger` | `--list`, `--status`, `--citekey`, `--collection`, `--collections`, `--json` |
+| `chitragupta corpus topics` | `--topic`, `--json` |
 | `chitragupta corpus discover` | `[PHRASE ...]`, `--paper CITEKEY`, `--json`, `--out FILE`, `--k`, `--html FILE`, `--app DIR`, `--why`, `--groups`, `--compare`, `--hops`, `--clusters`, `--inflation`, `--path`, `--family`, `--origins` |
 
 ### ✍ `draft` -- work on one draft
 
 | Command | Subcommands / flags |
 | --- | --- |
-| `chitragupta draft gate <file>...` | -- (takes no options; this is the hard gate) |
-| `chitragupta draft references <file>` | `--heading` |
+| `chitragupta draft gate <file>...` | `--json` (its only option; this is the hard gate) |
+| `chitragupta draft references <file>` | `--heading`, `--json` |
 | `chitragupta draft evidence <file>` | `--format`, `--output-dir` |
 | `chitragupta draft render <file>` | `--format`, `--documentclass`, `--fontsize`, `--papersize`, `--margin`, `--csl`, `--output-dir`, `--fragment`, `--no-collapse-citations` |
 | `chitragupta draft style <draft>...` | `--language`, `--json` |

@@ -1,4 +1,5 @@
 import json
+import shlex
 
 import pytest
 
@@ -7,6 +8,8 @@ from chitragupta.core.corpus.seed_topics import build_topics
 from chitragupta.core.refusals import Refusal
 from chitragupta.cli.corpus import topics
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.core.corpus.test_seed_topics import SAMPLE, write_report
 
 
@@ -227,3 +230,41 @@ class TestRenderText:
             write_report(isolated_config, data)
         payload = build_topics(topic=phrase)
         assert_renders_from_its_payload(topics.render_text, payload, tmp_path, monkeypatch)
+
+
+class TestJson:
+    @pytest.mark.parametrize(
+        "argv, code",
+        [
+            ([], 0),
+            (["--topic", "digital twin"], 0),
+            (["--topic", "  Digital   TWIN "], 0),
+            (["--topic", "quantum gravity"], 1),
+        ],
+        ids=["every-topic", "one-topic", "respelled", "unknown-topic"],
+    )
+    def test_each_view_prints_the_document_its_text_renders_from(
+        self, isolated_config, capsys, argv, code
+    ):
+        write_report(isolated_config, SAMPLE)
+        document = assert_same_dict("corpus topics", argv, capsys)
+        assert document["verb"] == "corpus topics"
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.corpus", "topics", *argv, "--json"]
+        )
+        assert topics.main([*argv, "--json"]) == code
+
+    def test_no_report_is_a_document_with_exit_1(self, isolated_config, capsys):
+        document = assert_same_dict("corpus topics", [], capsys)
+        assert document["recorded"] is False
+        assert topics.main(["--json"]) == 1
+
+    def test_a_malformed_report_is_a_refusal_document(self, isolated_config, capsys):
+        path = isolated_config.TOPIC_SEEDS_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{", encoding="utf-8")
+        assert topics.main(["--topic", "digital twin", "--json"]) == 1
+        out, err = capsys.readouterr()
+        document = refusal_in(out, "corpus topics", "refused", 1)
+        assert err == f"{document['refusal']['message']}\n"
+        assert document["refusal"]["message"].startswith(f"{path} is not valid JSON: ")

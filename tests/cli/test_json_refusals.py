@@ -17,7 +17,13 @@ DRAFT = "drafts/t/d.md"
 BOOK = "drafts/t/book"
 
 ARGV = {
+    "corpus ledger": [],
+    "corpus topics": [],
     "corpus discover": ["a phrase"],
+    "draft gate": [DRAFT],
+    "draft retrieve search": ["q"],
+    "draft retrieve evidence": ["q", "--citekey", "k"],
+    "draft references": [DRAFT],
     "draft dossier status": [DRAFT],
     "draft dossier apply-renames": [DRAFT],
     "draft dossier versions": [DRAFT],
@@ -29,6 +35,7 @@ ARGV = {
     "draft figures": ["k"],
     "draft diff": [DRAFT],
     "figure check": ["drafts/t/figures/f.tex"],
+    "doctor": [],
     "review provenance": [DRAFT],
     "review verbatim scan": [DRAFT],
     "review verbatim recheck": [DRAFT, "--baseline", "b.json"],
@@ -49,6 +56,8 @@ SPECIAL = {
     "UnreadableLedger": lambda cls: cls(Path("l.sqlite"), sqlite3.DatabaseError("planted")),
     "RenamesRefused": lambda cls: cls([], {"k": "planted"}),
 }
+
+CATCHES_NONE = frozenset({"doctor"})
 
 
 def _every(cls):
@@ -130,4 +139,4 @@ def test_a_refusal_under_json_is_one_document_or_leaves_as_in_text_mode(verb, pr
         }
         assert json_out == json.dumps(document, indent=2) + "\n"
         assert json_err == text_out + text_err
-    assert printed
+    assert bool(printed) == (verb not in CATCHES_NONE)

@@ -18,14 +18,16 @@ DESCRIPTION = (
 
 
 def build_parser() -> argparse.ArgumentParser:
-    return ClickParser(prog=prog_for("doctor"), description=DESCRIPTION)
+    parser = ClickParser(prog=prog_for("doctor"), description=DESCRIPTION)
+    parser.add_argument("--json", action="store_true", help="Machine-readable output")
+    return parser
 
 
 def main(argv=None) -> int:
-    build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
     from chitragupta.cli._run import run
 
-    return run("doctor", lambda: build_doctor(Path.cwd()), render_text, catch=())
+    return run("doctor", lambda: build_doctor(Path.cwd()), render_text, as_json=args.json, catch=())
 
 
 def render_text(payload: DoctorPayload) -> str:

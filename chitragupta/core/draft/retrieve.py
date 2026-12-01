@@ -9,11 +9,13 @@ import sqlite3
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from chitragupta.core import collection_filter, events
+from chitragupta.core import collection_filter, events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval_added, retrieval_iterative
 from chitragupta.core.draft.retrieval import _full_text, _windows, query_terms, rank
 from chitragupta.core.draft.retrieval import short_query_terms
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.refusals import NotFound, UsageRefused
 
@@ -42,7 +44,7 @@ class SearchHit(TypedDict):
     passage_index: int | None
 
 
-class RetrieveSearchPayload(TypedDict):
+class RetrieveSearchPayload(Envelope, results.Noted):
     query: str
     unit: str
     collection: str | None
@@ -55,7 +57,7 @@ class RetrieveSearchPayload(TypedDict):
     log_error: str | None
 
 
-class RetrieveEvidencePayload(TypedDict):
+class RetrieveEvidencePayload(Envelope, results.Noted):
     query: str
     citekey: str
     passages: list[str]
@@ -185,6 +187,30 @@ def _passage_hits(query: str, k: int, collection) -> dict:
     }
 
 
+SEARCH = Invocation(
+    "draft retrieve search",
+    Positional("query"),
+    Option("k", "--k", kind="int", default=5),
+    Option("chars", "--chars", kind="int", default=500),
+    Option("unit", "--unit", default=DOCUMENT),
+    Option("collection", "--collection"),
+    Option("y_prev", "--y-prev"),
+    Option("log", "--log", kind="path"),
+    Option("origin", "--origin"),
+)
+
+EVIDENCE = Invocation(
+    "draft retrieve evidence",
+    Positional("query"),
+    Option("citekey", "--citekey"),
+    Option("chars", "--chars", kind="int", default=EVIDENCE_CHARS),
+    Option("windows", "--windows", kind="int", default=EVIDENCE_WINDOWS),
+    Option("log", "--log", kind="path"),
+    Option("origin", "--origin"),
+)
+
+
+@results.command(SEARCH)
 def build_retrieve_search(
     query: str,
     *,
@@ -231,6 +257,7 @@ def build_retrieve_search(
     return {**shown, "logged": logged, "log_error": log_error}
 
 
+@results.command(EVIDENCE)
 def build_retrieve_evidence(
     query: str,
     *,

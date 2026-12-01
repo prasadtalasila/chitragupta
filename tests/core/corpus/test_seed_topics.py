@@ -3,6 +3,7 @@ import json
 import pytest
 
 from chitragupta.core.corpus import seed_topics
+from chitragupta.core.envelope import envelope
 
 
 def write_seed_file(cfg, body: str):
@@ -123,6 +124,7 @@ def write_report(cfg, data):
 class TestBuildTopics:
     def test_no_artefact_is_not_recorded(self, isolated_config):
         assert seed_topics.build_topics() == {
+            **envelope("corpus topics", "python -m chitragupta.corpus topics --json"),
             "seed_topics": str(isolated_config.SEED_TOPICS_PATH),
             "topic": None,
             "recorded": False,
@@ -130,6 +132,7 @@ class TestBuildTopics:
             "topics": [],
             "n_docs": 0,
             "unmatched": [],
+            "notes": [],
         }
 
     def test_every_recorded_topic_is_shown_with_what_it_considered(self, isolated_config):

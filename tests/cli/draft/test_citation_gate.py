@@ -1,3 +1,5 @@
+import json
+import shlex
 import sqlite3
 
 import pytest
@@ -8,6 +10,8 @@ from chitragupta.core.corpus import ledger
 
 from tests.conftest import add_citable, content_draft, make_reference, run_python
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.ledger_faults import damage_past_the_header, leave_hot_journal
 
 
@@ -229,7 +233,10 @@ class TestCliEntrypoint:
         assert out.startswith(
             "Usage: python -m chitragupta.draft gate [OPTIONS] FILE...\n\n  Fail if"
         )
-        assert out.endswith("\nOptions:\n  -h, --help  Show this message and exit.\n")
+        assert out.endswith(
+            "\nOptions:\n  -h, --help  Show this message and exit.\n"
+            "  --json      Machine-readable output\n"
+        )
 
     def test_runs_with_bare_system_python3_no_bibtexparser(
         self, system_python, isolated_config, tmp_path
@@ -399,3 +406,110 @@ class TestMain:
 
         assert captured.out == ""
         assert captured.err.startswith(gate.COULD_NOT_READ + "The ledger at ")
+
+
+class TestJson:
+    @staticmethod
+    def _drafts(cfg, tmp_path):
+        con = ledger.connect()
+        add_citable(con, "smith2024")
+        con.close()
+        good = content_draft(cfg, "good.md")
+        good.write_text("[@smith2024]\n", encoding="utf-8")
+        bad = content_draft(cfg, "bad.md")
+        bad.write_text("[@fabricated2024]\n", encoding="utf-8")
+        loose = tmp_path / "loose.md"
+        loose.write_text("x\n", encoding="utf-8")
+        return good, bad, loose
+
+    @pytest.mark.parametrize(
+        "picked, code", [((0,), 0), ((1,), 1), ((0, 1, 2), 1)], ids=["pass", "fail", "mixed"]
+    )
+    def test_each_verdict_prints_the_document_its_text_renders_from(
+        self, isolated_config, tmp_path, capsys, picked, code
+    ):
+        drafts = self._drafts(isolated_config, tmp_path)
+        argv = [str(drafts[index]) for index in picked]
+        document = assert_same_dict("draft gate", argv, capsys)
+        assert document["verb"] == "draft gate"
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.draft", "gate", *argv, "--json"]
+        )
+        assert [checked["path"] for checked in document["files"]] == argv
+        assert gate.main([*argv, "--json"]) == code
+
+    def test_the_flag_may_come_first_and_is_recorded_last(self, isolated_config, tmp_path, capsys):
+        good, bad, _ = self._drafts(isolated_config, tmp_path)
+        assert gate.main(["--json", str(good), str(bad)]) == 1
+        document = json.loads(capsys.readouterr().out)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.draft", "gate", str(good), str(bad), "--json"]
+        )
+
+    def test_with_no_ledger_the_warning_is_a_note_and_still_on_stderr(
+        self, isolated_config, capsys
+    ):
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("[@smith2024]\n", encoding="utf-8")
+        assert gate.main([str(path), "--json"]) == 1
+        captured = capsys.readouterr()
+        document = json.loads(captured.out)
+        assert document["problem"] == " ".join(str(ledger.NoLedger()).split("\n"))
+        assert captured.err == "".join(f"{note}\n" for note in document["notes"])
+        assert document["notes"][0].startswith("WARNING: No ledger at ")
+
+    def test_no_file_is_still_a_usage_error_with_nothing_on_stdout(self, isolated_config, capsys):
+        assert gate.main(["--json"]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == gate.USAGE + "\n"
+
+    def test_help_beside_the_flag_is_still_help(self, isolated_config, capsys):
+        assert gate.main(["--json", "--help"]) == 0
+        assert capsys.readouterr().out == gate.USAGE + "\n"
+
+    def test_a_missing_file_is_a_not_found_document_exit_2(self, isolated_config, capsys):
+        missing = isolated_config.CONTENT_DIR / "missing.md"
+        assert gate.main([str(missing), "--json"]) == 2
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft gate", "not_found", 2)
+        assert document["refusal"]["message"] == f"gate: no such file: {missing}"
+        assert captured.err == f"gate: no such file: {missing}\n"
+
+    def test_an_unreadable_ledger_is_its_document_exit_3(self, isolated_config, capsys):
+        ledger.connect().close()
+        damage_past_the_header(isolated_config.LEDGER_PATH)
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("x\n", encoding="utf-8")
+        assert gate.main([str(path), "--json"]) == ledger.EXIT_UNREADABLE
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft gate", "unreadable_ledger", 3)
+        assert captured.err == gate.COULD_NOT_READ + document["refusal"]["message"] + "\n"
+
+    def test_a_ledger_needing_a_sync_is_its_document_exit_3(self, isolated_config, capsys):
+        isolated_config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+        raw = sqlite3.connect(isolated_config.LEDGER_PATH)
+        raw.execute("CREATE TABLE items (citekey TEXT PRIMARY KEY)")
+        raw.close()
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("x\n", encoding="utf-8")
+        assert gate.main([str(path), "--json"]) == 3
+        refusal_in(capsys.readouterr().out, "draft gate", "stale_ledger", 3)
+
+    def test_runs_with_bare_system_python3(self, system_python, isolated_config):
+        con = ledger.connect()
+        add_citable(con, "smith2024")
+        con.close()
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("[@smith2024]\n", encoding="utf-8")
+        result = run_python(
+            "-m",
+            "chitragupta.draft",
+            "gate",
+            str(draft),
+            "--json",
+            python=system_python,
+            env={"PATH": "/usr/bin:/bin", "CONTENT_DIR": str(isolated_config.CONTENT_DIR)},
+        )
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["files"][0]["ok"] is True

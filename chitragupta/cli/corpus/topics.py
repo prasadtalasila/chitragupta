@@ -23,6 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PHRASE",
         help="show only this seed topic's papers, instead of every topic",
     )
+    parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
 
@@ -35,6 +36,7 @@ def main(argv=None) -> int:
         "corpus topics",
         lambda: build_topics(topic=args.topic),
         render_text,
+        as_json=args.json,
         catch=(SeedTopicsError,),
     )
 

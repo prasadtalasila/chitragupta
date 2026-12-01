@@ -1864,3 +1864,136 @@ Lessons for P5:
   `cmp_p4.py` (`out`, `files`; a refusal document checked against
   rc and stderr), `smoke/sample_j.py` with the refusal invocations,
   `smoke/supp_j.py`, and the base and head as git worktrees.
+
+### P5, --json for the webapp's first verbs (7.4.7)
+
+Landed in seven commits: the flag for `corpus ledger`, `corpus
+topics`, `draft references` and `doctor`; for `draft retrieve search`
+and `evidence`; for `draft gate`; the docs; the bump; the gate's
+usage text after review; and this outcome. Each of the seven prints
+its builder's payload with `verb`, `command` and `version` first and
+`notes` last, and a refusal as D1's document. Without `--json`,
+stdout, stderr and exit codes are unchanged, but for the seven
+commands' help, which lists the flag, and one stack frame in an
+uncaught traceback (below).
+
+| Command | Printed `--json` (top-level keys) |
+| --- | --- |
+| `corpus ledger` | envelope, `view`, then by view: `summary` `ledger`, `bib_file`, `total`, `counts`, `failures`; `item` `citekey`, `row`; `items` `status`, `collection`, `rows`; `collections` `lines`; `no_ledger` `message`; then `notes` |
+| `corpus topics` | envelope, `seed_topics`, `topic`, `recorded`, `known`, `topics`, `n_docs`, `unmatched`, `notes` |
+| `draft gate` | envelope, `problem`, `files`, `notes` |
+| `draft references` | envelope, `path`, `citekeys`, `notes` |
+| `draft retrieve search` | envelope, `query`, `unit`, `collection`, `y_prev_truncated`, `missing_parsed`, `without_sidecar`, `results`, `chars`, `logged`, `log_error`, `notes` |
+| `draft retrieve evidence` | envelope, `query`, `citekey`, `passages`, `chars`, `logged`, `log_error`, `notes` |
+| `doctor` | envelope, `checks`, `notes` |
+
+Differences from the plan, each the smallest change that worked:
+
+- **The builders were not yet decorated.** G1's "nothing else, the
+  payloads exist" held for the payloads, not the envelope: each
+  builder now has its `Invocation` and `results.command`, and its
+  payload `TypedDict`s inherit `Envelope` and `Noted` (F1 checks
+  every shape of `corpus ledger`'s union). Four core tests that
+  compared a whole payload gained the envelope keys.
+- **The gate parses `--json` by hand**, anywhere among the files, and
+  keeps its stdlib-only imports; its hook passes paths alone and is
+  untouched. Under `--json` its report lines are not printed, a
+  `NoLedger` is printed as its document as the other draft verbs do
+  (the dispatcher cannot see the flag), and `-h --json` prints the
+  usage. With no file, `--json` is still usage on stderr, exit 2,
+  nothing on stdout: A1 lists it as a refusal, but the builder never
+  runs, so it is treated as Q6's argparse error. For the owner: a
+  file named exactly `--json` can no longer be gated.
+- **`doctor`'s `root`**, the directory it runs in, is a builder
+  parameter but no argument; F4 names it for `doctor` alone
+  (`RUN_DIRECTORY`). The gate has no parser, so F4 checks its
+  invocation by a test of its own (`PARSED_BY_HAND`) and F1 checks
+  it takes the flag by running it. `doctor` catches no refusal, so
+  F6 records it as printing none (`CATCHES_NONE`).
+- **`reason` follows the class tree**, as in P4: a ledger needing a
+  sync is `stale_ledger`, a damaged one `unreadable_ledger`, for
+  `retrieve` and `references`, where A1 has `no_ledger`; the exit
+  code is text mode's (1; the gate's and `ledger`'s 3).
+- **`retrieve`'s two CLI-written stderr lines** (the missing parsed
+  text note and `[not logged]`) stay on stderr in both modes and are
+  not `notes`, which are event notes only (B6); the payload already
+  holds `missing_parsed` and `log_error`.
+- **`print_document`** in `cli/_run.py` prints a document for `run()`
+  and for the gate and `retrieve`, which keep their own mains, so
+  F5's write counts do not move.
+- **A traceback gains one frame.** An uncaught exception inside a
+  newly decorated builder now passes `results.py`'s wrapper, so its
+  traceback has one more frame: seen for `draft gate` on a directory
+  (`IsADirectoryError`) and `draft references` on a missing draft
+  (`FileNotFoundError`), both tracebacks at base too. For the owner:
+  the gate on a directory is a pre-existing crash.
+- **Docs**: `docs/RETRIEVAL.md` lists no output and is unchanged;
+  `docs/PACKAGING.md`'s flag tables gain `--json` beside
+  `docs/CLI.md`'s rows. `--help` of `corpus ledger` and of `enrich`
+  loads three or four more chitragupta modules (the envelope's), no
+  third-party one.
+
+Tests edited: the four whole-payload core tests above, and
+`test_gate_help_reads_like_click` for the usage's `--json` line. The
+census lists changed by the seven verbs' lines alone. No exit-code
+assertion changed.
+
+Proof, on 7f588ac87 and 349f207cd (the code head before its review
+commit), the suite and `check_local.sh` again on the final code head
+71ad7f13c: 12,293 test IDs before and 12,372 after, none removed and
+79 new (20 of them F4's, 7 F6's). 12,284 passed and 9 skipped before,
+12,363 and 9 after, 100% line and branch on both; for `-m "not slow"`
+with `coveragerc-windows.toml`, 11,879 and 11,958, 100% on both. The
+parser dump (149 paths): 13 differ, each by an added `--json` action
+and the help text that lists it, on the six argparse verbs. S12's CLI
+harness (1,558 invocations) from a checkout, head run from a directory
+as long as the base's: 1,530 identical; 16 `--help` outputs and 6 gate
+usages that list the flag; `retrieve search q --json`, twice, an
+unknown flag at base (exit 2) and a `no_ledger` refusal document now
+(exit 1); and 4 uncaught tracebacks one frame longer (above). From an
+installed wheel, 1,522 identical, the same 22 help texts, the same
+two, and 12 tracebacks (`references` on drafts the wheel root lacks).
+Its filed files (106 and 46) identical. The harness with a `--json`
+twin after each run of the seven (98 twins a root, `P5_TWINS`):
+every twin has its text's exit code; each document's text renders
+from it, its stderr is the text run's and its notes are on it; each
+refusal document's stderr is the text run's stdout and stderr, its
+message ends it; 34 and 42 are usage with nothing on stdout. Two
+wheel `corpus topics` twins differ from their text by the launcher
+name the text prints, which an out-of-process renderer cannot know.
+A sample-project script (`smoke/sample_p5.py`: no ledger, a sync,
+every mode and view, refusals, a damaged and a stale ledger, merged
+streams; 78 text runs and 77 `--json` twins), by both forms from a
+checkout and a wheel: two base runs identical once `last_synced` and
+index mtimes are masked; at head, every text run identical but the
+gate's three usages; every twin as above, 308 in all, none bad. The
+gate under `/usr/bin/python3 -S` with an empty environment, with and
+without `--json`: exit 0, 1 and 2 as before, a document under
+`--json`. Not run: C5, the suite trace.
+
+Lessons for P6 to P8:
+
+- Decorate each builder with its module's `Invocation` and make its
+  payload types inherit `Envelope` and `results.Noted`; then grep
+  `tests/core/` for whole-payload equalities, which gain the envelope
+  keys (`chitragupta.core.envelope.envelope(verb, command)` builds
+  them).
+- A verb on `run()` needs only `as_json=args.json`. A verb with its
+  own `main` needs `render_event(..., as_json=)`, `print_refusal(...,
+  as_json=)`, the `dispatched` branch for a `NoLedger` its dispatcher
+  would print, and `_run.print_document` rather than its own `print`,
+  or F5's count rises.
+- F6's `CATCHES_NONE` takes a verb whose `run(catch=())` lets every
+  refusal through; F4's `RUN_DIRECTORY` a builder parameter that is
+  not an argument.
+- S12's harness takes about 40 minutes per root here; run head and
+  the `--json` twins (`P5_TWINS`) in parallel copies whose directory
+  names are as long as the base's, or pandoc's `...` truncation and
+  help wrapping differ by path length. `/tmp/s12-outside` is shared
+  with any other harness running at the time.
+- The harnesses are in the scratchpad's `p5/`: `cap/`, `cah/` and
+  `cap_twins/` (S12's, with `P5_TWINS`), `cmp_p5.py` (`text`,
+  `files`, `twins`: each `--json` run against the text run before
+  it), `c1_p5.py` (the parser dump less added `--json` actions), and
+  `smoke/sample_p5.py` with `runall.sh` (a tag holding `text` drops
+  the `--json` runs, so base and head run the same list).

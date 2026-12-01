@@ -10,7 +10,7 @@ from chitragupta.core import events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.citation_gate import CHECKED, GatePayload, build_gate
 from chitragupta.core.draft.citation_gate_report import format_file
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.refusals import NotFound, Refusal
 
 BUILD = build_gate  # pylint: disable=invalid-name
 
@@ -29,37 +29,47 @@ USAGE = """Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
   verified, 1 = at least one unresolved citekey, 2 = bad usage,
   3 = the ledger could not be read, so nothing was checked.
 
-  Every argument is a file to check. Reads only content/ledger.sqlite
-  via stdlib sqlite3, so it runs under a bare python3 with no venv.
+  Every argument but --json is a file to check. Reads only
+  content/ledger.sqlite via stdlib sqlite3, so it runs under a bare
+  python3 with no venv.
 
 Options:
-  -h, --help  Show this message and exit."""
+  -h, --help  Show this message and exit.
+  --json      Machine-readable output"""
 
 
 def main(argv: list[str] | None = None) -> int:
-    # Not argparse: a stdlib-only gate with no options. -h/--help must
-    # still be answered rather than read as a filename.
+    # Not argparse: a stdlib-only gate whose one option is --json. -h/--help
+    # must still be answered rather than read as a filename.
     argv = sys.argv[1:] if argv is None else argv
+    as_json = "--json" in argv
+    argv = [arg for arg in argv if arg != "--json"]
     if len(argv) < 1:
         print(USAGE, file=sys.stderr)
         return 2
     if argv[0] in ("-h", "--help"):
         print(USAGE)
         return 0
-    from chitragupta.cli._run import print_refusal, render_event
+    from chitragupta.cli import _run
     from chitragupta.core.verdicts import exit_code
 
     def show(event: events.Event) -> None:
-        if event.get("kind") == CHECKED:
+        if event.get("kind") != CHECKED:
+            _run.render_event(event, as_json=as_json)
+        elif not as_json:
             sys.stdout.write(format_file(event["file"]))
-        else:
-            render_event(event)
 
     with events.sink(show):
         try:
             payload = build_gate(argv)
         except (NotFound, ledger.StaleLedger, ledger.UnreadableLedger) as exc:
-            return print_refusal(exc, REFUSALS)
+            return _run.print_refusal(exc, REFUSALS, as_json=as_json)
+        except Refusal as exc:
+            if not _run.dispatched(exc, as_json, "draft"):
+                raise
+            return _run.print_dispatched(exc)
+    if as_json:
+        _run.print_document(payload)
     return exit_code("draft gate", payload)
 
 

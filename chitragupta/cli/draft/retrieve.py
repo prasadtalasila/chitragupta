@@ -110,26 +110,30 @@ def build_parser() -> argparse.ArgumentParser:
             "thin (extended), or is a --y-prev re-grounding round after a "
             "hand edit (reground). Omit for a call outline.md had no say in",
         )
+        each.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    from chitragupta.cli._run import print_refusal, render_event
+    from chitragupta.cli._run import print_document, print_refusal, render_event
     from chitragupta.core.verdicts import exit_code
 
     def show(event: events.Event) -> None:
         if event.get("kind") == SHOWN:
-            _write_shown(event["payload"])
+            _write_shown(event["payload"], args.json)
         else:
-            render_event(event)
+            render_event(event, as_json=args.json)
 
     with events.sink(show):
         try:
             payload = _build(args)
         except CATCH as exc:
-            return print_refusal(exc, REFUSALS)
-    sys.stdout.writelines(_logged_lines(payload))
+            return print_refusal(exc, REFUSALS, as_json=args.json)
+    if args.json:
+        print_document(payload)
+    else:
+        sys.stdout.writelines(_logged_lines(payload))
     if payload["log_error"]:
         print(f"  [not logged] {payload['log_error']}", file=sys.stderr)
     return exit_code(f"draft retrieve {args.command}", payload)
@@ -157,17 +161,23 @@ def _build(args: argparse.Namespace) -> RetrieveSearchPayload | RetrieveEvidence
     )
 
 
-def _write_shown(payload: RetrieveSearchPayload | RetrieveEvidencePayload) -> None:
+def _write_shown(payload: RetrieveSearchPayload | RetrieveEvidencePayload, as_json: bool) -> None:
     """Written as each line was printed, so a line that cannot be encoded
-    still leaves the lines before it."""
-    if "passages" in payload:
+    still leaves the lines before it. Under `--json`, the stderr note alone."""
+    if as_json:
+        _note_missing(payload)
+    elif "passages" in payload:
         sys.stdout.writelines(_evidence_lines(payload))
-        return
-    if payload["y_prev_truncated"]:
-        sys.stdout.write(_Y_PREV_CUT)
-    if payload["missing_parsed"]:
+    else:
+        if payload["y_prev_truncated"]:
+            sys.stdout.write(_Y_PREV_CUT)
+        _note_missing(payload)
+        sys.stdout.writelines(_search_lines(payload))
+
+
+def _note_missing(payload: RetrieveSearchPayload | RetrieveEvidencePayload) -> None:
+    if payload.get("missing_parsed"):
         print(_missing_parsed_note(payload["missing_parsed"]), file=sys.stderr)
-    sys.stdout.writelines(_search_lines(payload))
 
 
 _Y_PREV_CUT = (

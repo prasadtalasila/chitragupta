@@ -5,6 +5,7 @@ import pytest
 import chitragupta.core.doctor as core_doctor
 from chitragupta.cli import doctor
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import codex_launcher, webapp_build_project
 
 PAYLOAD = {
@@ -103,3 +104,18 @@ class TestRenderText:
 
     def test_it_renders_from_its_payload_alone(self, tmp_path, monkeypatch):
         assert_renders_from_its_payload(doctor.render_text, PAYLOAD, tmp_path, monkeypatch)
+
+
+class TestJson:
+    def test_it_prints_the_document_its_text_renders_from(self, monkeypatch, capsys):
+        monkeypatch.setattr(core_doctor.programs, "resolve_program", lambda b: None)
+        monkeypatch.setattr(core_doctor.importlib.util, "find_spec", lambda name: None)
+        monkeypatch.setattr(importlib.metadata, "distributions", lambda: [])
+        document = assert_same_dict("doctor", [], capsys)
+        assert list(document)[:3] == ["verb", "command", "version"]
+        assert (document["verb"], document["command"]) == (
+            "doctor",
+            "python -m chitragupta.doctor --json",
+        )
+        assert [check["tag"] for check in document["checks"]].count("missing-binary") > 0
+        assert doctor.main(["--json"]) == 0
