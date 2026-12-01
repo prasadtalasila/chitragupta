@@ -254,16 +254,16 @@ then the positionals as given (a relative path stays relative), then
 the options in the order `--help` lists them, not the order typed, then
 `--json`, always, since that is the run that prints the document. An
 option at its default is left out, because `version` says which default
-applied, and so are a flag that is off and an option given no value.
-One option is always written, with the value the run used:
-`review verbatim scan`'s `--min-run`, whose default is the floor the
-overlap index is built with. Two writes are never in it: `review
+applied, and so are a flag that is off and an option given no value:
+`review verbatim scan` at its default `--min-run` of 8 records no
+`--min-run`, as it records no `--gap 1`. Two writes are never in it: `review
 agenda`'s `--accept`, recorded in the acceptance file instead, and the
 `--baseline` of an agenda or digest comparison in the report that run
 files, which names the run that regenerates it. Values are quoted for a
 POSIX shell. A review aid's Markdown report shows the same string on its
 `- Command:` line. Before 7.4.5 each aid built its own, and most
-recorded `--json` only when the run printed JSON.
+recorded `--json` only when the run printed JSON; 7.4.5 recorded
+`--min-run 8` in every scan's.
 
 A review aid's document, printed and filed, opens with `notice`,
 `aid`, `verb`, `draft`, `command` and `version`, then the aid's own

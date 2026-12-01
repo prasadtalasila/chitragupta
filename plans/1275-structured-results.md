@@ -626,11 +626,13 @@ which defaults applied.
    - a `store_true` flag appears, bare, when true;
    - an `append` option appears once per value, in the order given;
    - an option whose default is a **literal** fixed by this version
-     (`--k 5`, `--gap 1`, `--formats md,tex,pdf`) is left out when the
-     value equals it, since `version` names the default;
+     (`--k 5`, `--gap 1`, `--formats md,tex,pdf`, and `verbatim scan
+     --min-run 8`, a code constant the builder resolves) is left out
+     when the value equals it, since `version` names the default (owner,
+     2026-12-01, for `--min-run`: P3 wrote it always);
    - an option whose default is **read from `config.toml` at run time**
-     (`verbatim scan --min-run`) is always written, with the value used,
-     because another project's config would give another answer;
+     is always written, with the value used, because another project's
+     config would give another answer (no option today);
    - `None`, `False` and empty lists are left out.
 4. **`--json` last**, always: the command that printed this document.
 5. **Quoting** by `shlex.join`, as today.
@@ -673,7 +675,7 @@ marked so, with the `config` key each reads.
 | `chitragupta corpus ledger --status parsed --json` | `python -m chitragupta.corpus ledger --status parsed --json` |
 | `cg draft retrieve search "digital twin" --unit passage --k 10` (the webapp passes the same typed arguments) | `python -m chitragupta.draft retrieve search 'digital twin' --k 10 --unit passage --json` (`--chars 500` is the default and left out; parser order puts `--k` first) |
 | `chitragupta review coverage content/drafts/dt/survey.md --write --query "digital twin" --query composability` | `python -m chitragupta.review coverage content/drafts/dt/survey.md --query 'digital twin' --query composability --write --json` (today: `... --query composability --k 5 --write`) |
-| `chitragupta review verbatim scan content/drafts/dt/survey.md --write`, config floor 8 | `python -m chitragupta.review verbatim scan content/drafts/dt/survey.md --min-run 8 --write --json` (today: `... --min-run 8 --gap 1 --write`) |
+| `chitragupta review verbatim scan content/drafts/dt/survey.md --write`, default floor 8 | `python -m chitragupta.review verbatim scan content/drafts/dt/survey.md --write --json` (today: `... --min-run 8 --gap 1 --write`) |
 | `chitragupta draft gate content/drafts/a.md content/drafts/b.md --json` | `python -m chitragupta.draft gate content/drafts/a.md content/drafts/b.md --json` |
 | `chitragupta draft dossier prune content/drafts/s.md --apply --citekey b_2024 --citekey a_2023` | `python -m chitragupta.draft dossier prune content/drafts/s.md --citekey b_2024 --citekey a_2023 --apply --json` |
 | `chitragupta draft render content/drafts/s.md --fragment --format tex` | `python -m chitragupta.draft render content/drafts/s.md --format tex --fragment --json` |
@@ -732,7 +734,7 @@ left out by C1's rule; `V...` a list; every template ends `--json`.
 | `draft diff` | `python -m chitragupta.draft diff <draft> [--against V] [--format V]` |
 | `review provenance` | `python -m chitragupta.review provenance <draft> [--formats V]` |
 | `review verbatim overlap` | `python -m chitragupta.review verbatim overlap <draft> <citekey> [--n V]` |
-| `review verbatim scan` | `python -m chitragupta.review verbatim scan <draft> --min-run V [--gap V] [--limit V] [--write] [--formats V]` |
+| `review verbatim scan` | `python -m chitragupta.review verbatim scan <draft> [--min-run V] [--gap V] [--limit V] [--write] [--formats V]` |
 | `review verbatim recheck` | `python -m chitragupta.review verbatim recheck <draft> --baseline V` |
 | `review verbatim locate` | `python -m chitragupta.review verbatim locate <citekey> <phrases>...` |
 | `review coverage` | `python -m chitragupta.review coverage <draft> --query V... [--k V] [--write] [--formats V]` |

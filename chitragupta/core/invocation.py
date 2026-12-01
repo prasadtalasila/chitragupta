@@ -27,6 +27,9 @@ class Option:
     # project or version may resolve differently: always written, with the
     # value used.
     config_default: Callable[[], object] | None = None
+    # The parser leaves it None and the builder resolves `default`, a
+    # constant of this version: left out at that value, like a literal.
+    resolved: bool = False
     # False for a one-time write the document does not reproduce (C1.6).
     recorded: bool = True
 

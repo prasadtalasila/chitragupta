@@ -918,9 +918,13 @@ def scan_command(draft, min_run, limit=None, write=False):
 
 
 class TestScanCommand:
-    def test_records_the_reporting_floor(self):
-        assert scan_command("d.md", 8) == (
-            "python -m chitragupta.review verbatim scan d.md --min-run 8 --json"
+    def test_leaves_the_default_floor_out_whether_given_or_resolved(self):
+        assert scan_command("d.md", 8) == "python -m chitragupta.review verbatim scan d.md --json"
+        assert scan_command("d.md", None) == scan_command("d.md", 8)
+
+    def test_records_a_floor_other_than_the_default(self):
+        assert scan_command("d.md", 12) == (
+            "python -m chitragupta.review verbatim scan d.md --min-run 12 --json"
         )
 
     def test_records_a_limit_only_when_one_was_given(self):

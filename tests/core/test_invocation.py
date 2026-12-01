@@ -224,11 +224,13 @@ class TestTheFiveShapesOfC2:
             *("--query", "digital twin", "--query", "composability", "--write"),
         )
 
-    def test_a_scan_writes_the_floor_it_resolved_and_leaves_the_default_gap_out(self, monkeypatch):
-        monkeypatch.setattr(overlap_index, "DEFAULT_N", 8)
+    def test_a_scan_leaves_the_default_floor_and_the_default_gap_out(self):
         arguments = {"draft": SURVEY, "min_run": None, "gap": 1, "limit": None, "write": True}
         assert SCAN.command(arguments) == joined(
-            "chitragupta.review", "verbatim", "scan", SURVEY, "--min-run", "8", "--write"
+            "chitragupta.review", "verbatim", "scan", SURVEY, "--write"
+        )
+        assert SCAN.command({**arguments, "min_run": overlap_index.DEFAULT_N}) == (
+            SCAN.command(arguments)
         )
 
     def test_a_positional_list(self):
