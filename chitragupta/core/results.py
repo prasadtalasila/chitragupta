@@ -16,6 +16,10 @@ NOTES = "notes"
 # to one that places the fields itself, `notes` to one that files a copy.
 SUPPLIED = ("envelope", "notes")
 
+# A builder that installs its caller's sink itself: it is wrapped, so the
+# notes are collected under the builder's own sink too.
+ON_EVENT = "on_event"
+
 
 class Noted(TypedDict):
     notes: list[str]
@@ -84,12 +88,28 @@ def _envelope(invocation: Invocation, bound: inspect.BoundArguments) -> envelope
     return envelope.envelope(invocation.verb, invocation.command(bound.arguments))
 
 
+def envelope_of(built: Callable[..., Any], *args: Any, **kwargs: Any) -> envelope.Envelope:
+    """The envelope `built` gives these arguments, before it runs."""
+    verb = next(verb for verb, found in REGISTRY.items() if built in found)
+    return _envelope(INVOCATIONS[verb], inspect.signature(built).bind(*args, **kwargs))
+
+
 def refused(exc: Refusal, built: Callable[..., Any], *args: Any, **kwargs: Any) -> Refusal:
     """`exc`, raised before `built` ran, with the envelope `built` gives
     these arguments."""
-    verb = next(verb for verb, found in REGISTRY.items() if built in found)
-    exc.envelope = _envelope(INVOCATIONS[verb], inspect.signature(built).bind(*args, **kwargs))
+    exc.envelope = envelope_of(built, *args, **kwargs)
     return exc
+
+
+def _collecting(
+    notes: list[str], public: inspect.Signature, args: tuple, kwargs: dict
+) -> tuple[tuple, dict]:
+    if ON_EVENT not in public.parameters:
+        return args, kwargs
+    bound = public.bind(*args, **kwargs)
+    bound.apply_defaults()
+    bound.arguments[ON_EVENT] = _collect(notes, bound.arguments[ON_EVENT])
+    return bound.args, bound.kwargs
 
 
 def command(invocation: Invocation) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
@@ -114,6 +134,7 @@ def command(invocation: Invocation) -> Callable[[Callable[..., Any]], Callable[.
             env = _envelope(invocation, public.bind(*args, **kwargs))
             notes: list[str] = []
             values = {"envelope": env, "notes": notes}
+            args, kwargs = _collecting(notes, public, args, kwargs)
             with events.sink(_collect(notes, events.current())):
                 try:
                     payload = build(*args, **kwargs, **{name: values[name] for name in supplied})

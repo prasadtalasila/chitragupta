@@ -130,6 +130,31 @@ class TestNotes:
             assert events.current() == seen.append
 
 
+class TestABuilderThatInstallsItsCallersSink:
+    def test_the_notes_it_sends_through_on_event_are_collected_and_still_delivered(self, registry):
+        @results.command(LOOK)
+        def build_figure_look(*, on_event=events.ignore):
+            with events.sink(on_event):
+                _note("kept")
+                _report("shown")
+            return {}
+
+        seen = []
+        document = build_figure_look(on_event=seen.append)
+        assert document["notes"] == ["kept"]
+        assert [event["text"] for event in seen] == ["kept", "shown"]
+
+    def test_its_default_sink_still_drops_every_event(self, registry, emitted):
+        @results.command(LOOK)
+        def build_figure_look(*, on_event=events.ignore):
+            with events.sink(on_event):
+                _note("kept")
+            return {}
+
+        assert build_figure_look()["notes"] == ["kept"]
+        assert emitted == []
+
+
 class TestABuilderThatPlacesTheEnvelope:
     def test_it_is_handed_the_envelope_and_the_live_notes_and_keeps_its_order(self, registry):
         handed = {}
@@ -215,6 +240,16 @@ class TestARefusal:
     def test_one_raised_outside_a_builder_has_no_document(self):
         with pytest.raises(ValueError, match="outside a builder"):
             results.refusal_document(Refusal("never enveloped"))
+
+    def test_the_envelope_of_a_run_is_known_before_it_runs(self, registry):
+        @results.command(LEDGER)
+        def build_ledger(citekey, *, view="row", on_event=events.ignore):
+            return {}
+
+        built = build_ledger("smith_2024", view="all")
+        assert results.envelope_of(build_ledger, "smith_2024", view="all") == {
+            key: built[key] for key in ("verb", "command", "version")
+        }
 
     def test_one_raised_before_a_builder_ran_takes_the_envelope_it_would_have_had(self, registry):
         @results.command(LEDGER)
