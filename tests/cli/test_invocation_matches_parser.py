@@ -11,6 +11,8 @@ NOT_ARGUMENTS = frozenset({"envelope", "notes", "on_event", "as_json", "configur
 
 RUN_DIRECTORY = {"doctor": "root"}
 
+PARSED_BY_HAND = frozenset({"draft gate"})
+
 
 def _actions(verb):
     parser = _parser(verb.split())
@@ -44,17 +46,21 @@ def _verbs():
     return sorted(results.INVOCATIONS)
 
 
+def _parsed_verbs():
+    return [verb for verb in _verbs() if verb not in PARSED_BY_HAND]
+
+
 def test_every_registered_verb_declares_one_invocation():
     assert set(results.INVOCATIONS) == set(results.REGISTRY)
 
 
-@pytest.mark.parametrize("verb", _verbs())
+@pytest.mark.parametrize("verb", _parsed_verbs())
 def test_its_positionals_and_flags_are_the_parsers_in_the_parsers_order(verb):
     declared = [_shape(argument) for argument in results.INVOCATIONS[verb].arguments]
     assert declared == [_action_shape(action) for action in _actions(verb)]
 
 
-@pytest.mark.parametrize("verb", _verbs())
+@pytest.mark.parametrize("verb", _parsed_verbs())
 def test_each_option_is_the_kind_and_has_the_literal_default_its_parser_gives(verb):
     pairs = zip(results.INVOCATIONS[verb].arguments, _actions(verb), strict=True)
     for argument, action in pairs:
@@ -80,3 +86,8 @@ def test_every_builder_parameter_is_an_argument_and_every_argument_a_parameter(v
         assert unaccounted <= declared, build.__name__
         taken |= parameters
     assert declared <= taken
+
+
+def test_the_gate_parses_its_arguments_by_hand_and_declares_its_files_alone():
+    assert _parser(["draft", "gate"]) is None
+    assert results.INVOCATIONS["draft gate"].arguments == (Positional("paths", kind="path"),)

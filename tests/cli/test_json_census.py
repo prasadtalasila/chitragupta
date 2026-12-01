@@ -1,9 +1,13 @@
 import ast
+import contextlib
+import io
+import json
 import typing
 from pathlib import Path
 
 import pytest
 
+from chitragupta.cli import main as front
 from chitragupta.core import results
 from tests.cli._census import _parser, builders, leaves
 
@@ -12,7 +16,6 @@ EXCLUDED = frozenset({"init", "install", "webapp"})
 WITHOUT_JSON = frozenset(
     {
         "corpus sync",
-        "draft gate",
         "draft dossier init",
         "draft dossier mark-revision",
         "draft dossier snapshot",
@@ -66,7 +69,16 @@ def found():
     return leaves()
 
 
+def _gate_prints_a_document():
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        front.main(["draft", "gate", "no-such-file.md", "--json"])
+    return json.loads(out.getvalue())["verb"] == "draft gate"
+
+
 def takes_json(path):
+    if path == "draft gate":
+        return _gate_prints_a_document()
     parser = _parser(path.split())
     return parser is not None and any("--json" in a.option_strings for a in parser._actions)
 

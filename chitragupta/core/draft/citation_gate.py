@@ -25,9 +25,11 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import _code_regions
-from chitragupta.core import config, events
+from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, gate_liveness
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
 from chitragupta.core.refusals import NotFound
 
@@ -235,7 +237,7 @@ class GateFile(TypedDict):
     outside: str | None  # why a path outside content/ was not checked
 
 
-class GatePayload(TypedDict):
+class GatePayload(Envelope, results.Noted):
     problem: str | None  # why no citekey is citable, when none is
     files: list[GateFile]
 
@@ -258,6 +260,10 @@ def file_result(label: str, result: GateResult) -> GateFile:
     )
 
 
+INVOCATION = Invocation("draft gate", Positional("paths", kind="path"))
+
+
+@results.command(INVOCATION)
 def build_gate(paths: list[str]) -> GatePayload:
     """Each file's result leaves as a `gate_checked` event as it is checked.
 
