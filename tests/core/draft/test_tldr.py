@@ -243,7 +243,13 @@ class TestBuilders:
 
         payload = tldr.build_tldr_write("smith2024", "A summary.")
 
-        assert payload == {"path": str(tldr.sidecar_path("smith2024"))}
+        assert payload == {
+            **envelope(
+                "draft tldr write", "python -m chitragupta.draft tldr write smith2024 --json"
+            ),
+            "path": str(tldr.sidecar_path("smith2024")),
+            "notes": [],
+        }
         assert tldr.read(ledger_con, "smith2024")["summary"] == "A summary."
 
     def test_show_is_resolve_plus_the_citekey_asked_for(self, ledger_con):

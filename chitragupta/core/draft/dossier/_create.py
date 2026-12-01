@@ -4,9 +4,8 @@ files and the logic that decides which of them are still missing.
 
 from datetime import date
 from pathlib import Path
-from typing import TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     OUTLINE_MD,
@@ -25,6 +24,8 @@ from chitragupta.core.draft.dossier import (
     known_citekeys,
 )
 from chitragupta.core.draft.dossier import _paper
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 
 
 def _readme(name: str, draft: Path, genre: str) -> str:
@@ -290,13 +291,22 @@ def init(draft: Path, genre: str, outline: bool = False) -> list[Path]:
     return written
 
 
-class DossierInitPayload(TypedDict):
+class DossierInitPayload(Envelope, results.Noted):
     dossier: str
     created: list[str]
     fingerprinted: bool
     ledger: str
 
 
+INIT = Invocation(
+    "draft dossier init",
+    Positional("draft", kind="path"),
+    Option("genre", "--genre"),
+    Flag("outline", "--outline"),
+)
+
+
+@results.command(INIT)
 def build_dossier_init(draft: str, genre: str, *, outline: bool = False) -> DossierInitPayload:
     path = Path(draft)
     written = init(path, genre, outline=outline)

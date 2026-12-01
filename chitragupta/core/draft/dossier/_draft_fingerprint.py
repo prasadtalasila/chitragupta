@@ -21,13 +21,15 @@ permanent wall of findings.
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_symbols
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
 # The draft-digest line in scope.md, read like the corpus line: any other
@@ -190,11 +192,15 @@ def status_lines(report: Staleness) -> "list[str]":
     return lines
 
 
-class DossierStampPayload(TypedDict):
+class DossierStampPayload(Envelope, results.Noted):
     draft: str
     digest: "str | None"
 
 
+STAMP = Invocation("draft dossier stamp", Positional("draft", kind="path"))
+
+
+@results.command(STAMP)
 def build_dossier_stamp(draft: str) -> DossierStampPayload:
     path = Path(draft)
     if not path.is_file():

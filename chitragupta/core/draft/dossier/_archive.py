@@ -217,7 +217,7 @@ def build_dossier_export(
     return DossierExportPayload(archive=str(written), count=count, size=written.stat().st_size)
 
 
-class DossierRestorePayload(TypedDict):
+class DossierRestorePayload(Envelope, results.Noted):
     archive: str
     content_dir: str
     performed: bool
@@ -225,6 +225,12 @@ class DossierRestorePayload(TypedDict):
     overwrite: list[str]
 
 
+RESTORE = Invocation(
+    "draft dossier restore", Positional("archive", kind="path"), Flag("force", "--force")
+)
+
+
+@results.command(RESTORE)
 def build_dossier_restore(archive: str, *, force: bool = False) -> DossierRestorePayload:
     path = Path(archive)
     if not path.is_file():

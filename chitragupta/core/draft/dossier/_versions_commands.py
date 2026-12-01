@@ -8,17 +8,23 @@ from chitragupta.core import config, results
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, Snapshot, list_versions, take
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 
 
-class DossierSnapshotPayload(TypedDict):
+class DossierSnapshotPayload(Envelope, results.Noted):
     draft: str
     snapshot: str
     number: int
     label: str
 
 
+SNAPSHOT = Invocation(
+    "draft dossier snapshot", Positional("draft", kind="path"), Option("label", "--label")
+)
+
+
+@results.command(SNAPSHOT)
 def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
     path = Path(draft)
     if not path.is_file():

@@ -17,6 +17,7 @@ def add_parser(verbs) -> None:
     # Not `choices=`: that reads every scaffold at parser build, so one unreadable
     # file would break `sync` and `check` too. `figure new` refuses unknown ids itself.
     new.add_argument("--layout", required=True, help="the scaffold's layout id, e.g. pipeline")
+    new.add_argument("--json", action="store_true", help="print the result as JSON")
 
 
 def render_text(payload: FigureNewPayload) -> str:
@@ -35,6 +36,7 @@ def run(args: argparse.Namespace) -> int:
         "figure new",
         lambda: build_figure_new(args.figures_dir, args.name, args.layout),
         render_text,
+        as_json=args.json,
         refusals={Refused: ("figure new: ", "stderr"), BrokenInstall: ("figure new: ", "stderr")},
         catch=(Refused, BrokenInstall),
     )

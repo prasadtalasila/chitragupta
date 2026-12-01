@@ -53,7 +53,16 @@ class TestBuildDossierMarkRevision:
         dossier.init(draft, "survey")
         payload = _retrieval.build_dossier_mark_revision(str(draft), "pass 1")
         log = dossier.dossier_dir(draft) / "retrieval.md"
-        assert payload == {"path": dossier.draft_relpath(log), "label": "pass 1"}
+        command = shlex.join(
+            ["python", "-m", "chitragupta.draft", "dossier", "mark-revision", str(draft)]
+            + ["--label", "pass 1", "--json"]
+        )
+        assert payload == {
+            **envelope.envelope("draft dossier mark-revision", command),
+            "path": dossier.draft_relpath(log),
+            "label": "pass 1",
+            "notes": [],
+        }
 
     def test_the_unreadable_snapshot_note_leaves_before_the_marker_is_written(
         self, draft, monkeypatch
@@ -104,7 +113,13 @@ class TestBuildDossierStamp:
         dossier.init(draft, "survey")
         payload = _draft_fingerprint.build_dossier_stamp(str(draft))
         recorded = _draft_fingerprint.recorded_draft_digest(dossier.dossier_dir(draft))
-        assert payload == {"draft": dossier.draft_relpath(draft), "digest": recorded}
+        command = f"python -m chitragupta.draft dossier stamp {shlex.quote(str(draft))} --json"
+        assert payload == {
+            **envelope.envelope("draft dossier stamp", command),
+            "draft": dossier.draft_relpath(draft),
+            "digest": recorded,
+            "notes": [],
+        }
 
     def test_a_missing_draft_is_not_found(self, isolated_config):
         with pytest.raises(NotFound, match="No such draft: nowhere.md"):
@@ -119,10 +134,13 @@ class TestBuildDossierPrune:
     def test_a_dry_run_reports_and_exits_0(self, draft):
         prune_fixture(draft)
         payload = _prune.build_dossier_prune(str(draft))
+        command = f"python -m chitragupta.draft dossier prune {shlex.quote(str(draft))} --json"
         assert payload == {
+            **envelope.envelope("draft dossier prune", command),
             "draft": dossier.draft_relpath(draft),
             "apply": False,
             "results": {"cut_2023": _prune.WOULD_REMOVE},
+            "notes": [],
         }
         assert verdicts.exit_code("draft dossier prune", payload) == 0
 
@@ -147,7 +165,16 @@ class TestBuildDossierSetLanguage:
         dossier.init(draft, "survey")
         payload = _language.build_dossier_set_language(str(draft), "en-GB")
         scope = dossier.dossier_dir(draft) / dossier.SCOPE_MD
-        assert payload == {"language": "en-GB", "scope": str(scope)}
+        command = shlex.join(
+            ["python", "-m", "chitragupta.draft", "dossier", "set-language", str(draft), "en-GB"]
+            + ["--json"]
+        )
+        assert payload == {
+            **envelope.envelope("draft dossier set-language", command),
+            "language": "en-GB",
+            "scope": str(scope),
+            "notes": [],
+        }
 
     def test_a_bad_tag_is_a_refusal_with_exit_1(self, draft):
         dossier.init(draft, "survey")
@@ -220,12 +247,15 @@ class TestBuildDossierRestore:
         out = tmp_path / "b.tar.gz"
         _archive.export([], out)
         payload = _archive.build_dossier_restore(str(out))
+        command = f"python -m chitragupta.draft dossier restore {shlex.quote(str(out))} --json"
         assert payload == {
+            **envelope.envelope("draft dossier restore", command),
             "archive": str(out),
             "content_dir": dossier.draft_relpath(config.CONTENT_DIR),
             "performed": False,
             "new": [],
             "overwrite": [dossier.draft_relpath(draft)],
+            "notes": [],
         }
 
     def test_force_restores(self, draft, tmp_path):

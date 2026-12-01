@@ -10,14 +10,16 @@ names must not look decided.
 """
 
 from pathlib import Path
-from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._create import init as _init_dossier
 from chitragupta.core.draft.dossier._outline import parse as _parse_outline
 from chitragupta.core.draft.spec import digest, recorded_digest
 from chitragupta.core.draft.spec._align import chapter_draft, chapters, normalise, section_described
 from chitragupta.core.draft.spec._read import read_parsed
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import Conflict
 
 
@@ -81,11 +83,20 @@ def seed(book: Path, parsed: dict, genre: str, write: bool = True) -> list[dict]
     ]
 
 
-class SpecSeedPayload(TypedDict):
+class SpecSeedPayload(Envelope, results.Noted):
     dry_run: bool
     chapters: list[dict]
 
 
+SEED = Invocation(
+    "draft spec seed",
+    Positional("book", kind="path"),
+    Option("genre", "--genre"),
+    Flag("dry_run", "--dry-run"),
+)
+
+
+@results.command(SEED)
 def build_spec_seed(book: str, *, genre: str, dry_run: bool = False) -> SpecSeedPayload:
     text, parsed = read_parsed(book)
     if recorded_digest(book) != digest(text):
