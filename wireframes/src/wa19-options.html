@@ -1,0 +1,116 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>WA-1.9 options</title>
+<style>
+:root{--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--bg:#f5f6f8;--blue:#4f63e0;--blue-l:#e8ebfd;--green:#22a06b;--green-l:#e3f5ec;--amber:#d97706;--amber-l:#fdf0dc;--sk:#dde1e6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:"Noto Sans",system-ui,sans-serif;color:var(--ink);padding:28px 36px}
+h1{font-size:30px;margin:0 0 6px}.sub{color:#4b5563;font-size:15px;margin-bottom:22px;max-width:1500px}
+.row{display:flex;gap:26px;align-items:flex-start}
+.col{width:600px}.cap{font-weight:700;font-size:16px;margin-bottom:4px}.capsub{font-size:12.5px;color:var(--mute);margin-bottom:8px;min-height:32px}
+.dev{background:#fff;border:1px solid #cfd4da;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.06);height:430px;display:flex;flex-direction:column;overflow:hidden}
+.top{height:30px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:10px}
+.top b{font-size:10.5px}.crumb{background:#f1f3f5;border-radius:4px;padding:2px 6px;color:#374151}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;margin-left:auto}
+.body{flex:1;display:flex;gap:6px;padding:6px;background:#f8f9fa;min-height:0}
+.pane{background:#fff;border:1px solid var(--line);border-radius:5px;padding:8px;min-height:0;overflow:hidden}
+.ph{font-size:8.5px;font-weight:700;letter-spacing:.06em;color:#374151;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.rail{width:170px}.mid{flex:1;display:flex;flex-direction:column;gap:7px}.agent{width:118px}
+.step{display:flex;align-items:center;gap:6px;font-size:9.5px;padding:4px 4px;border-radius:4px;margin-bottom:2px}
+.step.cur{background:var(--blue-l);font-weight:700}
+.c{width:13px;height:13px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:7.5px;flex:none}
+.c.done{background:var(--green);color:#fff}.c.now{background:var(--blue);color:#fff}.c.todo{border:1px solid #9ca3af;color:#6b7280}
+.tag{margin-left:auto;font-size:7.5px;border-radius:8px;padding:1px 6px}.tag.g{background:var(--green-l);color:var(--green)}.tag.a{background:var(--amber-l);color:var(--amber)}
+.sk{height:5px;background:var(--sk);border-radius:3px;margin:5px 0}
+.card{border:1px solid var(--line);border-radius:5px;padding:7px}
+.ct{font-size:10px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.b{font-size:8.5px;border-radius:4px;padding:4px 8px;border:1px solid #cdd2d8;background:#fff;color:#1f2937;white-space:nowrap}
+.b.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.b.off{background:#f3f4f6;color:#a3a8b0;border-style:dashed;border-color:#c9cdd3}
+.b.off.p{background:#e6e9f7;color:#9aa3cf;border-color:#b9c1ea}
+.tip{font-size:7.5px;color:#6b7280;background:#fff8e6;border:1px solid #f3dca5;border-radius:4px;padding:3px 6px;margin-top:5px}
+.read{font-size:7px;color:var(--green);margin-left:3px}
+.confirm{border:1.5px solid var(--blue);border-radius:6px;padding:7px;background:#fbfcff;box-shadow:0 4px 12px rgba(79,99,224,.18)}
+.confirm .ct{color:var(--blue)}
+.mini{font-size:8px;color:#4b5563;line-height:1.35}
+.bubble{height:16px;background:#e6e9ef;border-radius:5px;margin:6px 0 6px 18px}
+.inp{margin-top:auto;display:flex;gap:4px}.inp div{flex:1;height:16px;border:1px solid var(--line);border-radius:4px}.inp span{width:26px;height:16px;background:var(--blue);border-radius:4px}
+.agent{display:flex;flex-direction:column}
+.notes{margin-top:10px;background:#fff;border:1px solid #d9dde2;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.45}
+.notes b{display:block;margin-bottom:3px}
+.pro{color:#166534}.con{color:#9a3412}
+.legend{display:flex;gap:18px;font-size:12px;color:#4b5563;margin:-8px 0 18px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sub2{font-size:8px;color:#6b7280;padding-left:19px;margin:-1px 0 3px}
+.chk{display:flex;align-items:center;gap:5px;font-size:8.5px;padding:2px 0 2px 19px}
+.box{width:8px;height:8px;border:1px solid #9ca3af;border-radius:2px}.box.on{background:var(--green);border-color:var(--green)}
+.line{border-left:2px solid #cbd5e1;margin-left:10px;height:8px}
+.ch{display:flex;align-items:center;gap:6px;font-size:9px;padding:3px 4px 3px 22px;border-radius:4px}.ch.cur{background:var(--blue-l);font-weight:700}
+.st{margin-left:auto;font-size:8px}
+</style></head><body>
+<div id="root"></div>
+<script>
+const P = new URLSearchParams(location.search).get('board') || 'a3';
+const B = (t, kind) => `<span class="b ${kind||''}">${t}</span>`;
+function agent(){return `<div class="pane agent"><div class="ph">AGENT</div><div class="bubble"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:65%"></div><div class="bubble" style="margin-left:30px"></div><div class="sk" style="width:70%"></div><div class="inp"><div></div><span></span></div></div>`}
+function topbar(crumb){return `<div class="top"><b>chitragupta</b><span style="color:#9ca3af">~/thesis</span><span class="crumb">${crumb}</span><span class="dot"></span><span style="font-size:9px">Connected</span></div>`}
+function a3rail(){return `<div class="pane rail"><div class="ph">SURVEY · STEPS</div>
+<div class="step"><span class="c done">✓</span>Scope<span class="tag g">done</span></div>
+<div class="step"><span class="c done">✓</span>Evidence<span class="tag g">done</span></div>
+<div class="step"><span class="c done">✓</span>Outline<span class="tag g">done</span></div>
+<div class="step"><span class="c done">✓</span>Draft<span class="tag g">done</span></div>
+<div class="step cur"><span class="c now">5</span>Check<span class="tag a">3 open</span></div>
+<div class="chk"><span class="box on"></span>draft gate</div>
+<div class="chk"><span class="box on"></span>review agenda</div>
+<div class="chk"><span class="box"></span>Fix 3 findings</div>
+<div class="step"><span class="c todo">6</span>Output</div></div>`}
+function a3mid(mode){
+  const r = (t)=>B(t+'<span class="read">read</span>');
+  let w;
+  if(mode==='off') w=[B('Rerun agenda --baseline','off'),B('Accept finding','off'),B('Snapshot dossier','off'),B('Render PDF','off p')];
+  if(mode==='on') w=[B('Rerun agenda --baseline'),B('Accept finding'),B('Snapshot dossier'),B('Render PDF','p')];
+  if(mode==='hide') w=[];
+  const tip = mode==='off' ? `<div class="tip">Write actions arrive with #1270 (render, baseline) and #1272 (accept, snapshot). Until then: ask the agent, or run them in a terminal.</div>` : '';
+  const confirm = mode==='on' ? `<div class="confirm"><div class="ct">Accept finding 401e348db58b?</div><div class="mini">Writes survey.agenda-accepted.json. This records <b>your</b> decision.</div><div class="btns">${B('Accept','p')}${B('Cancel')}</div></div>` : '';
+  const hideNote = mode==='hide' ? `<div class="mini" style="color:#9ca3af;font-style:italic">(no write buttons on this screen yet)</div>` : '';
+  return `<div class="mid"><div class="pane" style="flex:1"><div class="ph">STEP 5 · CHECK <span class="tag a" style="margin-left:auto">agenda 3</span></div>
+  <div class="card"><div class="ct">Review agenda · 3 findings</div><div class="sk" style="width:90%"></div><div class="sk" style="width:75%"></div><div class="sk" style="width:82%"></div>
+  <div class="btns">${r('Run gate')}${r('Show agenda')}${w.join('')}</div>${tip}${hideNote}</div>
+  ${confirm}
+  <div class="card"><div class="ct">uncited-claim · §2.3</div><div class="sk" style="width:85%"></div><div class="sk" style="width:60%"></div></div>
+  </div></div>`}
+function d2rail(){return `<div class="pane rail"><div class="ph">DT-BOOK · PIPELINE</div>
+<div class="step"><span class="c done">✓</span>Spec</div><div class="line"></div>
+<div class="step cur"><span class="c now">2</span>Sign-off 1<span class="tag a">changed</span></div><div class="line"></div>
+<div class="step"><span class="c todo">3</span>Chapters<span class="tag" style="background:#f1f3f5;color:#6b7280">1/5</span></div>
+<div class="ch">Ch 1<span class="st" style="color:var(--green)">✓</span></div>
+<div class="ch">Ch 2<span class="st" style="color:var(--blue)">●</span></div>
+<div class="ch">Ch 3<span class="st" style="color:#9ca3af">○</span></div>
+<div class="line"></div><div class="step"><span class="c todo">4</span>Assemble</div><div class="line"></div><div class="step"><span class="c todo">5</span>Sign-off 2</div></div>`}
+function d2mid(mode){
+  const r = (t)=>B(t+'<span class="read">read</span>');
+  let w;
+  if(mode==='off') w=[B('Sign the outline','off p')];
+  if(mode==='on') w=[B('Sign the outline','p')];
+  if(mode==='hide') w=[];
+  const tip = mode==='off' ? `<div class="tip">Signing arrives with #1272. Until then run <code>chitragupta draft spec sign content/drafts/dt-book --by "…"</code>, or ask the agent (it asks you first).</div>` : '';
+  const confirm = mode==='on' ? `<div class="confirm"><div class="ct">Sign outline dt-book at digest 6246a85473b1?</div><div class="mini">This records that <b>you</b> approved it, signed as "Your Name". Changed since last sign-off: Ch 2's brief.</div><div class="btns">${B('Sign','p')}${B('Cancel')}</div></div>` : '';
+  const hideNote = mode==='hide' ? `<div class="mini" style="color:#9ca3af;font-style:italic">(no Sign button yet; nothing says how to sign)</div>` : '';
+  return `<div class="mid"><div class="pane" style="flex:1"><div class="ph">SIGN-OFF 1 · OUTLINE <span class="tag a" style="margin-left:auto">changed since sign-off</span></div>
+  <div class="card"><div class="ct">Approved at 7cfc6678f261 · now 6246a85473b1</div><div class="mini">Chapters that moved: <b>ch-cost</b></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div>
+  <div class="btns">${r('Spec status')}${r('Show outline')}${r('Align')}${w.join('')}</div>${tip}${hideNote}</div>
+  ${confirm}
+  <div class="card"><div class="ct">Ch 2 · Model types</div><div class="sk" style="width:80%"></div><div class="sk" style="width:55%"></div></div>
+  </div></div>`}
+const OPTS=[
+ ['off','1 · State-only, write buttons disabled (recommended)','Writes appear greyed with a note saying which issue adds them and how to do it meanwhile.',
+  ['<span class="pro">+ #1261 adds no write routes, so its scope and security review stay small.</span>','<span class="pro">+ You see where each action will live, and how to do it today.</span>','<span class="con">− Disabled buttons can frustrate until #1270–#1272 land.</span>']],
+ ['on','2 · Include writes now','Write buttons work, each behind a confirmation card (sign-offs show what is recorded).',
+  ['<span class="pro">+ Usable end to end straight away.</span>','<span class="con">− Pulls #1270–#1272 routes (render, accept, sign) into #1261; bigger PRs and review.</span>','<span class="con">− Changes the epic order #1260 set.</span>']],
+ ['hide','3 · State-only, write buttons hidden','Only read actions show; write buttons appear when their issue lands.',
+  ['<span class="pro">+ Cleanest screen; nothing disabled.</span>','<span class="con">− Nothing tells you an action exists or how to do it now.</span>','<span class="con">− Layout shifts when buttons arrive later.</span>']]];
+const isA3 = P==='a3';
+const title = isA3 ? 'WA-1.9 · A3 checklist rail: three options for write actions' : 'WA-1.9 · D2 book subway: three options for write actions';
+const sub = isA3 ? 'Survey draft at step 5 (Check). Read actions (marked <span class="read" style="font-size:12px">read</span>) work in every option; only the write actions differ.' : 'Book at Sign-off 1, with the outline changed since it was signed. Read actions work in every option; the sign-off is the write action.';
+document.getElementById('root').innerHTML = `<h1>${title}</h1><div class="sub">${sub}</div>
+<div class="row">${OPTS.map(o=>`<div class="col"><div class="cap">${o[1]}</div><div class="capsub">${o[2]}</div><div class="dev">${topbar(isA3?'Home ▸ survey-cosim.md · Survey':'Home ▸ dt-book · Book')}<div class="body">${isA3?a3rail():d2rail()}${isA3?a3mid(o[0]):d2mid(o[0])}${agent()}</div></div><div class="notes">${o[3].map(x=>`<div>${x}</div>`).join('')}</div></div>`).join('')}</div>`;
+</script></body></html>
