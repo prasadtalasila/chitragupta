@@ -394,7 +394,10 @@ def with_appended(document: str, indent: int = 2, **fields) -> str:
 
 
 def filed_then(document: str, **fields) -> str:
+    from tests.document_schemas import assert_matches_schema
+
     data = json.loads(document)
+    assert_matches_schema(data, filed=True)
     notes = data.pop("notes")
     return json.dumps({**data, **fields, "notes": notes}, indent=2) + "\n"
 

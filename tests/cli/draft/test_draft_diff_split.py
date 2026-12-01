@@ -16,6 +16,7 @@ from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli.draft.test_retrieve import merged
 from tests.cli.draft.test_render import refusing
+from tests.document_schemas import assert_matches_schema
 from tests.conftest import (
     diff_draft,
     diff_review_dir,
@@ -72,6 +73,7 @@ class TestRenderText:
         assert captured.out == f"{document}\n"
         filed = (diff_review_dir() / "survey.diff.json").read_text(encoding="utf-8")
         assert captured.out == filed
+        assert_matches_schema(json.loads(filed), filed=True)
         assert captured.err == f"[pandoc] a note\n{redlined}\n"
 
 
