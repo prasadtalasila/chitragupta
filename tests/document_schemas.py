@@ -12,7 +12,6 @@ from jsonschema.exceptions import best_match
 from chitragupta.cli import _run
 from scripts.gen_schemas import KIND, REFUSAL, ROOT, SUFFIX, VERB
 
-# An aid adds these to its document after filing, so its `.json` lacks them.
 FILED_LATER = ("written", "accepted_now")
 PRINTING = "chitragupta.cli."
 FIXTURE = "printed_documents"
@@ -78,7 +77,7 @@ class Printed:
     def see(self, document: Mapping, caller: FrameType) -> None:
         if caller.f_code is LINE_WRITER:
             self._line(document)
-        elif VERB in document and caller.f_globals["__name__"].startswith(PRINTING):
+        elif VERB in document and caller.f_globals.get("__name__", "").startswith(PRINTING):
             self._check(document, schema_name(document))
 
     def _line(self, document: Mapping) -> None:
