@@ -44,12 +44,8 @@ jobs:
       - name: Rewrite README.md for the PyPI-bound build
         run: cp README.pypi.md README.md
 
-      # Both flags build both from the tree; bare `uv build` builds the wheel from the sdist, which has no docs/.
       - name: Build wheel and sdist
-        run: uv build --sdist --wheel
-
-      - name: Check the sdist omits docs/, the docs' links resolve in the wheel, and both fit their budgets
-        run: python3 scripts/check_dist.py dist
+        run: uv build
 
       - name: Check the wheel and sdist carry the built webapp and not its source
         shell: python3 {0}

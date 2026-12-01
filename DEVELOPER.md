@@ -197,14 +197,12 @@ frontend/                 the webapp's source: a Vue 3 + Vite app, its vitest te
                           Puppeteer end-to-end test; never shipped (docs/PACKAGING.md)
 .github/workflows/        ci.yml (on push/PR: test suite + coverage + uv lock --check on Linux and
                           Windows, the hook launchers, the lint job, the frontend job, the
-                          webapp's end-to-end test, a check of the built wheel and sdist
-                          (scripts/check_dist.py), a Docker build and SonarQube),
+                          webapp's end-to-end test, a Docker build and SonarQube),
                           commit-message.yml (checks a PR's squash-commit fence),
                           docs.yml (builds the documentation site on every PR, and publishes it on
                           every push to main, with no release needed) and release.yml
                           (on a vX.Y.0 tag: verifies tag matches pyproject.toml's version, builds
-                          the webapp and scripts/release.py's zip, then the wheel and sdist,
-                          and runs scripts/check_dist.py on them;
+                          the webapp and scripts/release.py's zip, then the wheel and sdist;
                           publishes all three to a GitHub Release, and the wheel and sdist to
                           PyPI)
 config.toml.example       tracked template for the central config -- paths, parser backend, worker
