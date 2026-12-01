@@ -9,6 +9,8 @@ from tests.cli._census import _parser, leaves
 
 NOT_ARGUMENTS = frozenset({"envelope", "notes", "on_event", "as_json", "configure_logging"})
 
+RUN_DIRECTORY = {"doctor": "root"}
+
 
 def _actions(verb):
     parser = _parser(verb.split())
@@ -74,6 +76,7 @@ def test_every_builder_parameter_is_an_argument_and_every_argument_a_parameter(v
     taken = set()
     for build in results.REGISTRY[verb]:
         parameters = set(inspect.signature(build.__wrapped__).parameters)
-        assert parameters - NOT_ARGUMENTS <= declared, build.__name__
+        unaccounted = parameters - NOT_ARGUMENTS - {RUN_DIRECTORY.get(verb)}
+        assert unaccounted <= declared, build.__name__
         taken |= parameters
     assert declared <= taken

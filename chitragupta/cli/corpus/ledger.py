@@ -54,6 +54,7 @@ def main(argv: "list[str] | None" = None) -> int:
         action="store_true",
         help="List every collection the corpus holds, and stop",
     )
+    parser.add_argument("--json", action="store_true", help="Machine-readable output")
     args = parser.parse_args(argv)
 
     from chitragupta.cli._run import run
@@ -68,6 +69,7 @@ def main(argv: "list[str] | None" = None) -> int:
             collections=args.collections,
         ),
         render_text,
+        as_json=args.json,
     )
 
 

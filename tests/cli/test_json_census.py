@@ -12,8 +12,6 @@ EXCLUDED = frozenset({"init", "install", "webapp"})
 WITHOUT_JSON = frozenset(
     {
         "corpus sync",
-        "corpus ledger",
-        "corpus topics",
         "draft gate",
         "draft dossier init",
         "draft dossier mark-revision",
@@ -31,7 +29,6 @@ WITHOUT_JSON = frozenset(
         "draft dossier restore",
         "draft retrieve search",
         "draft retrieve evidence",
-        "draft references",
         "draft evidence",
         "draft render",
         "draft spec init",
@@ -48,7 +45,6 @@ WITHOUT_JSON = frozenset(
         "review verbatim overlap",
         "review verbatim locate",
         "enrich",
-        "doctor",
         "figure sync",
         "figure new",
         "figure look",

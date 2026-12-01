@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
         help='Heading text, e.g. "6. References" to match a draft\'s own '
         'numbered headings (default: "References")',
     )
+    parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
 
@@ -41,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         "draft references",
         lambda: build_references(args.input, args.heading),
         render_text,
+        as_json=args.json,
         refusals=REFUSALS,
         catch=CATCH,
     )

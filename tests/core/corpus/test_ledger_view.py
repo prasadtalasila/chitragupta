@@ -5,6 +5,7 @@ import pytest
 from chitragupta.core import config, runlock
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.ledger_view import STATUSES, build_ledger, ledger_verdict
+from chitragupta.core.envelope import envelope
 from chitragupta.core.refusals import UsageRefused
 from tests.conftest import (
     WRITE_LOCK_HOLD,
@@ -16,12 +17,14 @@ from tests.conftest import (
 class TestViews:
     def test_the_summary_counts_every_status_and_the_failures(self, ledger_corpus):
         assert build_ledger() == {
+            **envelope("corpus ledger", "python -m chitragupta.corpus ledger --json"),
             "view": "summary",
             "ledger": str(config.LEDGER_PATH),
             "bib_file": config.BIB_FILE_PATH.name,
             "total": 5,
             "counts": {"parsed": 2, "no_pdf": 1, "discovered": 1, "parse_failed": 1},
             "failures": {"deterministic": 1, "transient": 0},
+            "notes": [],
         }
 
     def test_an_empty_ledger_counts_zero_of_every_status(self, isolated_config, ledger_con):
@@ -45,9 +48,13 @@ class TestViews:
 
     def test_an_unknown_citekey_is_an_item_with_no_row(self, ledger_corpus):
         assert build_ledger(citekey="nope_2024") == {
+            **envelope(
+                "corpus ledger", "python -m chitragupta.corpus ledger --citekey nope_2024 --json"
+            ),
             "view": "item",
             "citekey": "nope_2024",
             "row": None,
+            "notes": [],
         }
 
     def test_a_list_is_in_citekey_order(self, ledger_corpus):

@@ -1,3 +1,7 @@
+import json
+import shlex
+import sqlite3
+
 import pytest
 
 from chitragupta.core import config
@@ -5,7 +9,10 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.cli.corpus import ledger as ledger_cli
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import make_reference, parsed_text, run_python
+from tests.ledger_faults import damage_past_the_header
 
 
 def _run(args=(), cwd=None):
@@ -172,3 +179,70 @@ class TestRefusals:
         captured = capsys.readouterr()
         assert captured.out == ""
         assert captured.err.startswith("no collection 'nonexistent'")
+
+
+class TestJson:
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            [],
+            ["--citekey", "broken_1"],
+            ["--citekey", "nope_2024"],
+            ["--list"],
+            ["--status", "parsed"],
+            ["--status", "discovered_typo"],
+            ["--collections"],
+        ],
+        ids=["summary", "item", "unknown-item", "list", "status", "empty-list", "collections"],
+    )
+    def test_each_view_prints_the_document_its_text_renders_from(self, ledger_corpus, capsys, argv):
+        document = assert_same_dict("corpus ledger", argv, capsys)
+        assert document["verb"] == "corpus ledger"
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.corpus", "ledger", *argv, "--json"]
+        )
+        assert document["notes"] == []
+
+    def test_the_command_keeps_the_parsers_order_not_the_order_typed(self, ledger_corpus, capsys):
+        assert ledger_cli.main(["--status", "parsed", "--list", "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert document["command"] == (
+            "python -m chitragupta.corpus ledger --list --status parsed --json"
+        )
+
+    def test_no_ledger_is_its_view_at_exit_0(self, isolated_config, capsys):
+        document = assert_same_dict("corpus ledger", [], capsys)
+        assert document["view"] == "no_ledger"
+        assert ledger_cli.main(["--json"]) == 0
+
+    def test_a_ledger_needing_a_sync_is_the_no_ledger_view_too(self, isolated_config, capsys):
+        isolated_config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+        raw = sqlite3.connect(isolated_config.LEDGER_PATH)
+        raw.execute("CREATE TABLE items (citekey TEXT PRIMARY KEY)")
+        raw.close()
+        document = assert_same_dict("corpus ledger", [], capsys)
+        assert document["view"] == "no_ledger"
+        assert "predates this version's schema" in document["message"]
+
+    def test_an_empty_ledger_prints_its_summary(self, isolated_config, ledger_con, capsys):
+        document = assert_same_dict("corpus ledger", [], capsys)
+        assert (document["view"], document["total"]) == ("summary", 0)
+
+    def test_an_unknown_collection_is_a_usage_document_exit_2(self, ledger_corpus, capsys):
+        assert ledger_cli.main(["--collection", "nonexistent"]) == 2
+        text = capsys.readouterr()
+        assert ledger_cli.main(["--collection", "nonexistent", "--json"]) == 2
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "corpus ledger", "usage", 2)
+        assert document["command"] == (
+            "python -m chitragupta.corpus ledger --collection nonexistent --json"
+        )
+        assert captured.err == text.err == f"{document['refusal']['message']}\n"
+
+    def test_an_unreadable_ledger_is_a_document_exit_3(self, isolated_config, capsys):
+        ledger.connect().close()
+        damage_past_the_header(isolated_config.LEDGER_PATH)
+        assert ledger_cli.main(["--json"]) == ledger.EXIT_UNREADABLE
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "corpus ledger", "unreadable_ledger", 3)
+        assert captured.err == f"{document['refusal']['message']}\n"

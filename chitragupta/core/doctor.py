@@ -28,7 +28,9 @@ import json
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import install, launcher_configs, pdf_fonts, programs, webapp_build
+from chitragupta.core import install, launcher_configs, pdf_fonts, programs, results, webapp_build
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation
 
 # The binaries render, style, figure and a book build run (#1052, #1168),
 # probed once, up front.
@@ -233,7 +235,7 @@ class DoctorCheck(TypedDict):
     message: str
 
 
-class DoctorPayload(TypedDict):
+class DoctorPayload(Envelope, results.Noted):
     checks: list[DoctorCheck]
 
 
@@ -243,6 +245,11 @@ def _split(line: str) -> DoctorCheck:
     return DoctorCheck(tag=tag, message=message)
 
 
+INVOCATION = Invocation("doctor")
+
+
+# `root` is the project directory the CLI runs in, not an argument.
+@results.command(INVOCATION)
 def build_doctor(root: Path) -> DoctorPayload:
     lines = [
         *_check_binaries(),

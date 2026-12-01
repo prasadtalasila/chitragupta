@@ -16,7 +16,9 @@ import tomllib
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, results
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option
 from chitragupta.core.refusals import Refusal
 
 TOPICS_KEY = "topics"
@@ -106,7 +108,7 @@ class SeedTopic(TypedDict):
     matches: list[TopicMatch]
 
 
-class TopicsPayload(TypedDict):
+class TopicsPayload(Envelope, results.Noted):
     seed_topics: str
     topic: str | None
     recorded: bool
@@ -116,6 +118,10 @@ class TopicsPayload(TypedDict):
     unmatched: list[str]
 
 
+INVOCATION = Invocation("corpus topics", Option("topic", "--topic"))
+
+
+@results.command(INVOCATION)
 def build_topics(*, topic: "str | None" = None) -> TopicsPayload:
     """`topics` holds every recorded topic, or only the one `topic` names
     (matched case- and spacing-insensitively). A paper is listed under every
