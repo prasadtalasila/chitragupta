@@ -1,9 +1,11 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "agenda",
+  "verb": "review agenda",
   "draft": "content/drafts/dt-overview/staleness-chapter.md",
-  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/staleness-chapter.md",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/staleness-chapter.md --json",
+  "version": "7.6.1",
+  "view": "report",
   "sources": {
     "aids": {
       "provenance": {
@@ -179,5 +181,6 @@
     }
   ],
   "stale_spans": [],
-  "accepted": []
+  "accepted": [],
+  "notes": []
 }

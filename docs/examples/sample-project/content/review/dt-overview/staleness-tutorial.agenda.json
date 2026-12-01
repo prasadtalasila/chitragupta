@@ -1,9 +1,11 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "agenda",
+  "verb": "review agenda",
   "draft": "content/drafts/dt-overview/staleness-tutorial.md",
-  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/staleness-tutorial.md",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/staleness-tutorial.md --json",
+  "version": "7.6.1",
+  "view": "report",
   "sources": {
     "aids": {
       "provenance": {
@@ -84,7 +86,7 @@
       "unattended": false,
       "summary": "chitragupta.WideCodeLine: 'print(f\"STALE ({age:.0f}s old) -- last known temperature: {s' (1x)",
       "detail": {
-        "message": "this code line is 90 columns wide, over the 76 a page fits. A fenced block renders as LaTeX `verbatim`, which wraps only because the render loads `fvextra`; keeping the line short avoids the continuation marker a wrap leaves behind (WRITING-STANDARDS.md \u00a714).",
+        "message": "this code line is 90 columns wide, over the 76 a page fits. A fenced block renders as LaTeX `verbatim`, which wraps only because the render loads `fvextra`; keeping the line short avoids the continuation marker a wrap leaves behind (docs/writing-standards/page.md \u00a714).",
         "severity": "suggestion",
         "count": 1
       }
@@ -166,5 +168,6 @@
     }
   ],
   "stale_spans": [],
-  "accepted": []
+  "accepted": [],
+  "notes": []
 }

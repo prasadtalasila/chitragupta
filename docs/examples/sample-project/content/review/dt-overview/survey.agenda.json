@@ -1,9 +1,11 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "agenda",
+  "verb": "review agenda",
   "draft": "content/drafts/dt-overview/survey.md",
-  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/survey.md",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --json",
+  "version": "7.6.1",
+  "view": "report",
   "sources": {
     "aids": {
       "provenance": {
@@ -283,6 +285,30 @@
       }
     },
     {
+      "id": "c04889846e34",
+      "class": "prose",
+      "section": "1. Introduction",
+      "citekey": null,
+      "line": 5,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "proselint.Very: 'very' (1x)",
+      "detail": {
+        "message": "Remove 'very'. (WRITING-STANDARDS.md \u00a74)",
+        "severity": "suggestion",
+        "count": 1,
+        "also_flagged": [
+          {
+            "id": "91bd35436e62",
+            "class": "uncited-claim"
+          }
+        ]
+      }
+    },
+    {
       "id": "401e348db58b",
       "class": "unsupported-claim",
       "section": "6. Conclusion",
@@ -477,7 +503,13 @@
       "summary": "The phrase *digital twin* is applied to systems with very different levels of am",
       "detail": {
         "block_cites": true,
-        "uncited_id": "4d7403ef038c"
+        "uncited_id": "4d7403ef038c",
+        "also_flagged": [
+          {
+            "id": "c04889846e34",
+            "class": "prose"
+          }
+        ]
       }
     },
     {
@@ -608,5 +640,6 @@
     }
   ],
   "stale_spans": [],
-  "accepted": []
+  "accepted": [],
+  "notes": []
 }
