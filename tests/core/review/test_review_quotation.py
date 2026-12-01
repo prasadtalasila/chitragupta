@@ -1,4 +1,5 @@
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -423,7 +424,9 @@ class TestCommandSurface:
         assert quotation.INVOCATION.command({"draft": draft, "write": True}).endswith(
             " --write --json"
         )
-        assert quotation.INVOCATION.command({"draft": draft}).endswith(f"{draft.name} --json")
+        assert quotation.INVOCATION.command({"draft": draft}).endswith(
+            f"{shlex.quote(str(draft))} --json"
+        )
 
 
 class TestTierPrecedence:
