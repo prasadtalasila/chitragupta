@@ -900,3 +900,81 @@ Risks with no question attached:
    topic-graph app (decision 10).
 6. #1280's E, "the event union is the `on_event` parameter's
    annotation": the parameter is `OnEvent`; B1's `events=` replaces it.
+
+## Outcome
+
+### T0, view on agenda and digest (7.6.1)
+
+Landed in seven commits: this plan, the code with its tests, the docs,
+the sample agendas re-run, the bump, a test tightened, and this
+outcome. `review agenda` and `review digest` documents gain one key,
+`view`, right after `version`: `report` on the worklist or report,
+printed and filed, and `recheck` on a `--baseline` comparison. The
+filed `.json` is always a `report`, since a `--baseline` run files the
+regenerated report. Refusal documents, text output, stderr, exit codes
+and every other command are unchanged.
+
+| Document | Before | After |
+| --- | --- | --- |
+| `review agenda` printed and filed | `... "version", "sources", ...` | `... "version", "view": "report", "sources", ...` |
+| `review agenda --baseline` printed | `... "version", "baseline", ...` | `... "version", "view": "recheck", "baseline", ...` |
+| `review digest` printed and filed | `... "version", "unsupported_fraction", ...` | `... "version", "view": "report", "unsupported_fraction", ...` |
+| `review digest --baseline` printed | `... "version", "baseline", ...` | `... "version", "view": "recheck", "baseline", ...` |
+
+Differences from the plan:
+
+- **`view` is declared on the four `*Report` classes**
+  (`AgendaReport`, `AgendaRecheckReport`, `DigestReport`,
+  `DigestRecheckReport`), not on the `*Payload` classes the PR table
+  names. The filed `.json` is the report, and each payload inherits
+  from its report, so declaring it there puts it first among the
+  payload's own keys in both, in the order T1's generator reads.
+- **The sample agendas moved by more than `view`.** The four committed
+  `*.agenda.json` were filed by 6.166.1, before #1275, and #1275's Q3
+  regeneration PR has not landed. Re-running `review agenda` on the
+  synced sample project also gives them `verb`, the `--json` command,
+  `version` 7.6.1 and `notes`, and the survey's agenda one surfaced
+  `prose` item (`proselint.Very`) and two `also_flagged` links; one
+  staleness-tutorial message now names
+  `docs/writing-standards/page.md`. Their `.md` siblings were refiled
+  by the same run and are committed with them, and `docs/AGENDA.md`'s
+  quoted agenda moved to the new run. The other 28 sample aid reports
+  are still 6.166.1's. The same run at the base and at the head differs
+  only by `view`.
+- **The risk line on filed reports** says "a report from before
+  7.6.0"; the first release with `view` is 7.6.1.
+
+Proof, base `af90cf942` (7.6.0) against the head:
+
+- **Suite**: base 12676 passed, 9 skipped; head 12679 passed, 9 skipped,
+  405 slow tests included, 100% line and branch; `-m "not slow"` with
+  `coveragerc-windows.toml` 12274 passed (base 12271), 100%. No test ID
+  removed; three added (the agenda's and the digest's view-less
+  baseline tests and the digest's view-less `load_baseline` test).
+- **Field comparison**: #1280's J sample run (297 runs, 177 of them
+  `--json`, refusals included) by both launch forms, base and head,
+  compared after masking the version, the run directory, timings,
+  timestamps and the overlap index's per-run corpus key: every stdout,
+  stderr, exit code and written file identical except 12 printed and 11
+  filed agenda and digest documents per form, each the base document
+  plus `view` after `version` (`recheck` on the two comparisons, a
+  `report` on every other) and nothing else, and one merged-stream run
+  differing by the one `"view": "report",` line. The parser dump (149
+  paths) is identical, and so are the 1,558 runs of the help harness
+  (every `--help` and refusal, by both forms), but for its 16 `review
+  agenda --json` runs, each one `"view": "report",` line longer.
+- **Old baselines**: an agenda and a digest report filed by 7.6.0 (no
+  `view`) recheck under the head with exit 0: 28 agenda items
+  persisting, none resolved or new; 6 digest items persisting.
+
+For T1:
+
+- The four shapes now carry a `const` `view`, so the census's
+  discriminator rule (C2) needs no exemption for agenda or digest.
+- A schema generated from the committed sample reports would not match
+  them: 28 of the 32 still lack `verb` and `notes`. Validate printed
+  documents and freshly filed ones (T2), never the committed samples,
+  until a PR regenerates them.
+- The field comparison is `scratchpad/t0/smoke/cmp_t0.py` over
+  `sample_t0.py` (J's run unchanged); T1 to T6 can reuse it with the
+  `view` allowance removed, so it must report no difference at all.
