@@ -1,0 +1,653 @@
+# WA-7: the parity census that keeps the CLI and the webapp in step (#1273)
+
+Status: **design; written 2026-12-01, not yet approved**
+
+Written on branch `1335-harness-approval-facts` (`d12191811`, whose
+code matches `origin/main` at `0a9139079`, 7.5.2). It is the last of
+thirteen plans written in sequence, and the closing step of #1260's
+parity sequence (#1260, "Order", step 8). It builds on
+[plans/1269-tier-table.md](1269-tier-table.md) (the rows, the excluded
+tier, and section E's line on #1273),
+[plans/1335-agent-session.md](1335-agent-session.md)
+(`core/policy/rows.py`, the tier table as data),
+[plans/1270-regenerable-outputs.md](1270-regenerable-outputs.md),
+[plans/1271-pipeline-writers.md](1271-pipeline-writers.md) and
+[plans/1272-authored-content.md](1272-authored-content.md) (their route
+tables, their per-tier route registers and row 98), and the WA-1 plans
+that build read routes early:
+[1337](1337-paper-pane.md), [1338](1338-corpus-pane.md),
+[1339](1339-draft-scope.md), [1342](1342-landing-explorer.md) and
+[1343](1343-steps-rail-subway.md). None is redefined.
+
+**Written for** whoever implements #1273, one PR at a time, and for
+the owner, who answers the one question at the end.
+
+**Assumed:**
+
+- \#1261 and #1269 to #1272 are closed as their plans describe.
+  `core/policy/rows.py` holds 98 rows (#1335 B; #1272 B adds row 98),
+  and `rows.matching(verb, arguments)` exists (#1270 A adds it if
+  #1335 did not). #1337's executor is `webapp/_executor.py`'s
+  `call(request, fn, /, *args, **kwargs)` (1337 C), and its
+  `tests/webapp/_tree.py` has `tree_state`.
+- \#1269 has no plan of its own. This plan assumes what #1270 assumed of
+  it: a `GET` route per tier-1 row it builds, named by #1338's
+  convention (the CLI's layer and verb as the path, 1338 B), and its
+  parity tests in `tests/feature-parity/`. If #1269 named them
+  differently, the census reads whatever it registered; only the
+  expected list in B changes.
+- Where an open question of an earlier plan matters, this plan takes
+  its recommendation:
+  - **#1272 Q2 (b):** the upload routes exist. Under (a) three
+    webapp-only entries in C disappear and nothing else changes.
+  - **#1342 Q2 (a):** #1342 built row 13's route.
+  - **#1270 Q1, #1271 Q1, #1272 Q1:** none changes a route or a row,
+    so the census is the same under every answer.
+
+**Not covered here:** parity of every option a row accepts (A explains
+why the unit is the row); the agent's side, which `decide`'s per-tier
+tests already hold (1270 G, 1271 F, 1272 G); the page's controls,
+whose mapping to routes is #1343's actions table and its vitest; the
+topic view (#1277).
+
+## Intent
+
+Make "the webapp can do what the CLI does" a claim a test checks. The
+census walks every leaf of `chitragupta --help` and every mode the tier
+table records, and fails unless each has a webapp route whose parity
+with the CLI is proved by a test, or sits in one exclusion list with a
+reason. It also fails when a route has no row and no reason. A new
+verb or mode, a renamed route, or a route that starts selecting a
+different mode each turn CI red, with a message that says which issue
+should build what. `docs/CLI.md` says where every command lives in
+the webapp, and a test keeps that table equal to the data.
+
+## Decisions this plan builds on
+
+Recorded in the issues and not reopened here.
+
+1. **The census is a test in `tests/feature-parity/`**, the one test
+   directory that may import both `cli/` and `webapp/` (#1273, #1282;
+   `tests/test_import_direction_scan.py:30-35`, where
+   `"feature-parity": ()` forbids nothing).
+2. **It walks the help tree**, `command_help.HELP`
+   (`cli/command_help.py:11`), the source `tree_rows` reads
+   (`cli/main.py:83-93`), and asserts that every verb and mode maps to
+   a route or to one exclusion list with a reason beside each entry
+   (#1273).
+3. **The exclusions start with `init`, `install` and `webapp`**, which
+   cannot apply inside a running webapp (#1273; 1269 decision 7, rows
+   87, 88, 90 and 97, tier X).
+4. **`docs/CLI.md` says where each verb lives in the webapp, with one
+   owner for each claim** (#1273).
+5. **A test, not a gate**: it fails CI for a missing mapping and judges
+   nothing about a draft (#1273; SOUL.md).
+6. **A hand-kept checklist was rejected**: guidance that relies on
+   memory does not stick (#1273, citing DEVELOPER-AGENTS.md's ratchet).
+7. **The tier table is data in the core**: `core/policy/rows.py`,
+   frozen `Row`s with `number`, `verb`, `tier` and the `when`
+   predicates over builder arguments (1335 B). It is the census's
+   expected map, not the Markdown table in `plans/`, which may go stale
+   (`plans/README.md`).
+8. **One MINOR for this issue, on its last PR**; every earlier PR is a
+   PATCH (owner, 2026-12-01). #1273 is not part of #1261.
+
+## How the census reads the code today
+
+- **The leaves.** `tests/cli/_census.py:45-51`'s `leaves()` walks
+  `HELP` and each caught parser's subparsers;
+  `tests/cli/test_census.py:25` pins 68 leaves. A name in `HELP` with
+  no parser behind it is still returned as a leaf
+  (`_census.py:49-50`), which is what lets a planted verb reach the
+  census (S1).
+- **Leaf to row.** #1335's `tests/cli/test_policy_leaves.py` fails when
+  a leaf has no base row, and its `test_rows.py` fails when a builder
+  argument is in no predicate and not in `DISPLAY` (1335 B). So a new
+  verb or flag is already forced into the tier table; the census
+  takes it from there.
+- **The routes.** `build_app` registers every route with
+  `add_api_route`, never `include_router` (`webapp/_app.py:22-23`), so
+  `app.app.routes` lists each `APIRoute` with its path and methods, as
+  `tests/webapp/test_webapp_app.py:83-92`'s route census already reads
+  them.
+- **Registers it replaces.** #1270 keeps
+  `tests/webapp/test_tier2_routes.py` (`NOT_YET`, `DEFERRED`), #1272
+  `test_tier4_routes.py` (`NOT_YET`), and #1270 a static
+  row-selection test (1270 A). Each is one tier's census; this issue
+  folds them into one.
+- **Lists it leaves alone.** `tests/cli/test_json_census.py:14`'s
+  `EXCLUDED` and `test_census.py:16`'s `SERVES` name the same three
+  commands for a different claim (no `--json`, no builder split). They
+  stay.
+
+## A. What the census proves, and from where
+
+### The unit is the row
+
+The census's unit is a row of `rows.py`: a leaf's base row, or a mode
+a flag selects. That is the issue's "every verb and mode", and the
+tier table's definition of a mode (1269 Intent).
+
+Options considered: (a) the leaf only, which lets `review coverage
+--write` go unrouted while `review coverage` has a view; (b) every
+option of every row, which fails on deliberate omissions already
+decided (#1338 keeps `unit`, `y_prev` and `origin` off the search
+route; #1270 keeps `output_dir` off every route) and on route parameter
+names that do not all match the builder's (`q` for `query`, 1338 B).
+**Chosen: the row.** Each display-only option (`DISPLAY`, 1335 B) is
+outside the census, and so is any option a route deliberately omits.
+
+### Who owns the claim "route R serves row N"
+
+| Option | Where the claim lives | Cost |
+| --- | --- | --- |
+| (a) a `route` field on `Row` | the core | the core names webapp paths it cannot check, against the import direction in spirit; a row has several routes (`GET` and `POST` for row 81); webapp-only routes have no row |
+| (b) a `rows=` argument at each route's registration | the webapp | test-only data in the shipped package; every WA-1 module's `add_api_route` call changes; still unproved until something runs the route |
+| (c) derived from the path (1270 A's naming rule) | nowhere | fails for #1271's one sync route, which maps to rows 1 to 3 by its body (1271 B), and for paths shared by `GET` and `POST` |
+| (d) a parity case in `tests/feature-parity/` | the test that proves it | the claim is a line of data beside the test that runs it |
+
+**Chosen: (d).** A `Case` is the only place where the claim and its
+proof are the same object. Each case names one row, one route, the
+request, and the CLI line; running it compares the two sides and
+checks that the route really selected that row (D). The census reads
+the cases statically, so it is fast and does not depend on which tests
+were selected.
+
+### The three lists
+
+All three live in `tests/feature-parity/`:
+
+- **`CASES`**, the union of the per-tier case modules (B). A row is
+  *routed* when at least one case names it.
+- **`NO_ROUTE`**, `{row number: NoRoute(kind, reason, issue)}`: the
+  rows with no route, the issue's exclusion list. Kinds are closed:
+  - `CLI_ONLY`: the command cannot apply inside a running webapp;
+    allowed only for a tier-X row, and every tier-X row must be one;
+  - `POSTPONED`: the owner postponed the view; `issue` names the issue
+    that will decide it;
+  - `PREVIEW`: a dry run of a tier-4 row; `reason` names the tier-4
+    row whose confirmation shows what it will change.
+- **`WEBAPP_ONLY`**, `{(method, path): Only(kind, reason, proof)}`: the
+  routes that serve no row (C).
+
+**One owner each.** `rows.py` owns which rows exist and their tiers;
+a case owns "this route serves this row"; `NO_ROUTE` owns the reason a
+row has no route; `WEBAPP_ONLY` owns the reason a route has no row.
+The `CLI_ONLY` kind is checked against the tier, so the tier and the
+exclusion cannot disagree; the reason text exists only in `NO_ROUTE`.
+`docs/CLI.md`'s table (E) is rendered from these and owns nothing.
+
+### The checks
+
+`_parity_census.py` holds pure functions over (leaves, rows, cases,
+`NO_ROUTE`, `WEBAPP_ONLY`, the app's routes), each returning a list of
+problems; `test_parity_census.py` asserts each list is empty.
+
+1. **Every leaf has a base row.** Restated here, with its own message,
+   so the census stands alone when read: "`draft frobnicate` is a leaf
+   of `chitragupta --help` with no row in `core/policy/rows.py`".
+2. **Every row is routed or in `NO_ROUTE`, never both.** A row in both
+   is a stale exclusion: "row 8 has a route now; remove it from
+   `NO_ROUTE`".
+3. **`NO_ROUTE`'s kinds hold.** `CLI_ONLY` rows are exactly the tier-X
+   rows; a `PREVIEW` row is tier 1 and its named row is tier 4 and
+   routed; a `POSTPONED` entry names an issue (`#\d+`); every reason is
+   a non-empty sentence.
+4. **Every case's route exists** in `build_app`'s routes, with the
+   case's method, and every case's row exists in `rows.py`.
+5. **Every `/api/` route is named by a case or by `WEBAPP_ONLY`, never
+   both**, and no `WEBAPP_ONLY` key names a route that is gone.
+6. **The sizes are pinned**, as CODE-STANDARDS pins its registers'
+   sizes (its item 5): routed rows, `NO_ROUTE` by kind, `WEBAPP_ONLY`
+   by kind, and the cases that are `slow` only (D). Changing one is a
+   visible line in the diff.
+7. **`docs/CLI.md`'s table equals its rendering** (E).
+
+**The app the census reads** is built by the fixture
+`test_route_census` uses (`tests/webapp/test_webapp_app.py:83`), and
+the test first asserts that the agent, job and upload routes are
+present, so a route registered only under some condition cannot make
+the census pass by being absent.
+
+### What a failure says
+
+Each message names the row, its command and mode, its tier, the issue
+the tier table assigns (tier 1 #1269, tier 2 #1270, tier 3 #1271,
+tier 4 #1272), and both ways out:
+
+```text
+row 99 `draft frobnicate` (tier 1, #1269's tier) has no webapp route
+and no exclusion. Either add a route and a Case in
+tests/feature-parity/_parity_cases_read.py, or add the row to NO_ROUTE
+in tests/feature-parity/_parity_exclusions.py with its reason.
+```
+
+The label "`draft frobnicate`" is built from the row: its verb, then
+each `when` item that is set, as the parser spells the option for that
+builder argument (`tests/cli/test_invocation_matches_parser.py` already
+ties each option to its argument). So the label is derived, never
+typed, and the same function labels E's table.
+
+## B. The parity-test inventory
+
+**Layout.** The directory name is not a Python identifier, so its
+modules import each other by basename, as pytest's default `prepend`
+mode allows for a directory without `__init__.py`. Helpers are named
+`_parity_*.py` so no basename collides. If #1269 laid the directory
+out otherwise, S1 follows it and only the names change. S1 confirms
+the layout with `pytest --collect-only tests/feature-parity`.
+
+| Module | Holds | Built from |
+| --- | --- | --- |
+| `_parity_cases.py` | `Case`, `NoRoute`, `Only`, `DIFFERENCES` | this plan |
+| `_parity_run.py` | run one case on both sides, compare, record (D) | #1270 S1's parity helper, generalised |
+| `_parity_exclusions.py` | `NO_ROUTE`, `WEBAPP_ONLY` | this plan (C) |
+| `_parity_census.py` | the pure checks of A, and the label function | this plan |
+| `_parity_doc.py` | E's table, rendered | this plan |
+| `_parity_cases_read.py`, `test_parity_read.py` | tier 1, and the unfiled views of rows 61, 81, 84 | #1269's cases; #1338, #1339, #1342 and #1343's parity tests, moved |
+| `_parity_cases_outputs.py`, `test_parity_outputs.py` | tier 2 | #1270 S1 to S4 |
+| `_parity_cases_jobs.py`, `test_parity_jobs.py` | tier 3 | #1271 |
+| `_parity_cases_authored.py`, `test_parity_authored.py` | tier 4 | #1272 |
+| `test_parity_census.py` | A's checks | this plan |
+| `test_parity_census_proof.py` | the planted failures (S1) | this plan |
+
+**The case.**
+
+```python
+@dataclass(frozen=True)
+class Case:
+    row: int
+    method: Literal["GET", "POST"]
+    path: str                        # the route's template path
+    request: Mapping[str, object]    # query or body; never `expect`
+    argv: tuple[str, ...]            # the CLI line, without `--json`
+    scope: Literal["unrestricted", "read"] = "unrestricted"
+    setup: str | None = None         # "snapshot", "export", "figure"
+    differs: str | None = None       # a key of DIFFERENCES
+    slow: bool = False
+```
+
+- `scope="read"` is the unfiled view of an always-filing aid: the route
+  is `GET`, and the CLI side runs under a scope file holding `read`
+  (1335 C's format), so both print and file nothing (1269 Q1).
+- `differs` names a recorded difference between the route's payload and
+  the CLI's document, each with its source: #1339's additive `draft`
+  field on `dossier list`, #1342's `printed` projection. `DIFFERENCES`
+  is pinned by size, so a new difference is a reviewed line.
+- `setup` names one step from a closed set, run on both copies: a
+  snapshot before `draft diff`, an export before `restore`, a figure
+  made by `figure new` before `figure look` (1269 "How this was
+  measured"; 1270 S4).
+- Tier-4 cases leave out `expect`: the runner gets it from
+  `/api/confirm` first, as the page does (1272 A).
+
+**What moves here.** Every test that compares a route with the CLI's
+`--json` moves into a case module, unchanged in what it asserts:
+`tests/webapp/test_webapp_corpus.py`'s parity block (1338 I, which
+already says "#1269 may move them"), #1342's and #1343's route parity,
+\#1339's `dossier list`, #1270's per-route parity, #1271's sync and
+enrich, #1272's per-route parity. Their webapp-only behaviour stays in
+`tests/webapp/`: `422` bodies, path confinement, `409`, the token. A
+test of refusal parity (a status against an exit code) stays where it
+is, since the census needs one success case per row and route, not
+every input.
+
+**What the census expects**, from the earlier plans:
+
+| Tier | Rows | Routed | Not routed, and why |
+| --- | --- | --- | --- |
+| 1 | 41 | 37 rows; 12 by WA-1 (4, 10, 13, 23, 29, 33, 42, 44, 50, 57, 58, 69), 25 by #1269 | 6 `POSTPONED` (#1277, R7); 21, 31, 46 `PREVIEW` (1269 R3, E) |
+| 2 | 27 | 25 rows, one `POST` each (1270 A); rows 61, 81 and 84 also by #1269's unfiled `GET` | 8, 9 `POSTPONED` (#1277, R7) |
+| 3 | 4 | 4 rows on two routes: `POST /api/corpus/sync` for 1 to 3 by body, `POST /api/enrich` for 86 (1271 B) | none |
+| 4 | 22 | 22 rows, one `POST` each (1272 A, row 98 included) | none |
+| X | 4 | none | 87, 88, 90, 97 `CLI_ONLY` |
+
+That is 98 rows: 88 routed, 10 in `NO_ROUTE` (4 `CLI_ONLY`, 3
+`POSTPONED`, 3 `PREVIEW`), and 91 row and route pairs. S4 pins the
+numbers the real app gives; a difference from this table is reported
+in the PR, not forced.
+
+**Rows 21, 31 and 46.** The tier table's B column names #1269 for the
+three previews, while its section E says #1269 builds a route for
+"all but `corpus discover` (R7) and the previews of R3, which need no
+page of their own". E is the later, per-issue reading, and #1272's
+confirmation already shows what the write will change (for row 32 it
+watches every draft the row-31 dry run lists, 1272 A). **Chosen:
+`PREVIEW`**, naming rows 22, 32 and 47. If #1269 did build a route for
+any of them, check 2 reports the entry as stale and it is removed.
+
+## C. Routes with no row
+
+Each `WEBAPP_ONLY` entry has a kind, a reason, and for a write, the
+test that proves the write stays inside the project. The kinds:
+
+- **`SESSION`**: the agent's conversation and its scope. They run no
+  CLI command themselves; what the agent runs meets `decide`.
+- **`SUPPORT`**: reads and plumbing that no CLI verb has because a
+  terminal does not need them.
+- **`HAND_EDIT`**: a write a person makes by hand in a terminal, with
+  an editor or a file copy, for which no CLI verb exists.
+
+| Route | Kind | Reason, and the proof for a write |
+| --- | --- | --- |
+| `GET /api/status` | `SUPPORT` | the top bar's project name and version (`_app.py:16-17`) |
+| `GET /api/paper` | `SUPPORT` | the paper pane's passages from `paper_passages`, a core read with no CLI leaf (1337 C) |
+| `POST /api/agent/session`, `prompt`, `approval`, `interrupt`, `new` | `SESSION` | the conversation (1335 A, 1336) |
+| `POST /api/agent/scope` | `SESSION` | a person binds a draft; writes the scope file outside the project (1339; proof: #1339's scope tests) |
+| `POST /api/agent/rollback` | `SESSION` | restores the bind snapshot (1339 E; proof: its rollback tests) |
+| `GET /api/jobs/current`, `GET /api/jobs/{id}/events`, `POST /api/jobs/{id}/cancel` | `SUPPORT` | a job's bookkeeping and stream (1271 B) |
+| `POST /api/confirm` | `SUPPORT` | the confirmation text and fingerprint; writes nothing (1272 A) |
+| `GET /api/output` | `SUPPORT` | downloads an output a tier-2 route wrote (1270 D) |
+| `GET /api/draft/dossier/pick-targets`, `GET /api/draft/text` | `SUPPORT` | what a pick or the editor needs (1272 B, D) |
+| `POST /api/draft/dossier/pick` | `HAND_EDIT` | an `outline.md` edit (1272 B; proof: its confinement tests) |
+| `POST /api/draft/text` | `HAND_EDIT` | saving a draft, gated (1272 D; proof: its save tests) |
+| `POST /api/corpus/pdf`, `/api/corpus/bib`, `/api/corpus/bib/apply` | `HAND_EDIT` | copying a PDF or a `.bib` export into place (1272 E; proof: its upload tests) |
+
+**The proof is a name the census checks**: for a `HAND_EDIT` entry or
+a `SESSION` write, `proof` is a test node id, and the census asserts
+that the file and the function exist. It does not run them; their own
+modules do. This is what makes #1260's second criterion ("writes
+nothing a CLI command would refuse to write, and never outside the
+project") a list a reviewer can read at close (F).
+
+**Options considered** for these routes: no list, with a prefix rule
+(`/api/agent/`, `/api/jobs/`) exempting them. A prefix silently admits
+the next route under it. **Chosen: every route named**, with no
+pattern.
+
+## D. Each case proves its row
+
+A case could name a row its route does not select: a route that passes
+`write=True` would still compare equal to a CLI line with `--write`,
+and the census would credit the wrong row. Two checks close that.
+
+- **In-process routes.** `_parity_run.py` runs the route with
+  `webapp._executor.call` wrapped by a recorder (monkeypatched, so no
+  production code changes). Each recorded call is bound with
+  `inspect.signature(fn).bind(*args, **kwargs)` and its defaults; the
+  verb comes from `results.REGISTRY`'s builder. The case passes only
+  if some recorded call's `rows.matching(verb, arguments)` names the
+  case's row and no other mode row of that verb. A tier-4 route also
+  records its snapshot and its after-write `build_gate` (1272 A); those
+  are other verbs and do not count against it.
+- **Job routes.** They call no builder in-process (1271 A). The case
+  instead takes `_jobs.command_for(body)`'s argument list, drops the
+  interpreter prefix, checks it equals the case's `argv`, and parses it
+  with the leaf's parser into builder arguments, by the mapping
+  `test_invocation_matches_parser.py` uses, before `rows.matching`.
+  This check is static, so it runs on every CI leg even when the job
+  itself is `slow`.
+
+**Then the comparison**, on two fresh copies of the sample project
+(1337's seeded project): the route's status and JSON against
+`front.main([*argv, "--json"])` run in-process with stdout captured, as
+`test_json_census.py:40-44` already does; the payload compared whole,
+less `DIFFERENCES[case.differs]`; the two copies' `tree_state` changes
+compared file for file, PDFs by text (1270 S1). In-process is chosen
+over a subprocess because this directory may import `cli/` and the
+suite already runs 88 or more cases; the job cases are the exception,
+since the job is itself a subprocess.
+
+**`slow` cases.** A case that needs LuaLaTeX is `slow`, which CI's
+Linux leg deselects (`pyproject.toml`, markers). A row whose only case
+is `slow` loses its CI proof, so the census requires a non-`slow` case
+for every row except those pinned in `SLOW_ONLY`, expected to be 60
+(the redline) and 95 (`figure look --draft`), with 94 if fact T3 shows
+`figure look` needs LuaLaTeX. Those rows are proved by the local run
+DEVELOPER-AGENTS.md requires before a PR.
+
+## E. `docs/CLI.md`: where each command lives in the webapp
+
+**Options considered:** (a) a column in an existing table, but none
+lists every command (`docs/CLI.md:87-91` lists interpreters); (b) a
+note under each command's section, which is 68 notes, many sections
+covering several leaves (`draft dossier` has 17), and a test that must
+find each; (c) one new section with one table. **Chosen: (c)**, a
+section "🌐 Where each command lives in the webapp" after "Every
+command and flag"'s introduction, one line per row of `rows.py`:
+
+```markdown
+| Command | What it writes | In the webapp |
+| --- | --- | --- |
+| `draft render` | a regenerable output | `POST /api/draft/render` |
+| `draft dossier prune` | nothing | shown as the confirmation of `draft dossier prune --apply` |
+| `corpus discover` | nothing | not yet: the topic view is postponed (#1277) |
+| `init` | -- | CLI only: there is no project to serve until it has run |
+```
+
+- "What it writes" is the tier in words (nothing, a regenerable
+  output, the corpus as a job, authored content after a confirmation),
+  not its number: `docs/CLI.md` already uses "Tier" for interpreters.
+- Every cell comes from the data: the label (A), the tier, the cases'
+  routes, `NO_ROUTE`'s reason. `_parity_doc.py` renders the section;
+  the test compares it with the text between the section's heading
+  and the next `##`, and on a mismatch prints the rendered section to
+  paste. No generator script, so nothing under `scripts/` needs its
+  own tests.
+- The page's controls (Render, Redline, Pick) are not named: their
+  mapping to routes is owned by #1343's actions table and its vitest,
+  and copying it here would give the claim a second owner. One
+  sentence says so and links the webapp's own section.
+- The section opens with the counts the census pins, as numbers the
+  test checks: "88 of the 98 commands and modes have a route; 10 do
+  not, and each line says why."
+
+## F. What "parity done" means, and closing the epic
+
+**Parity is done** when all of these hold on `main`:
+
+1. The census passes on the Linux and Windows legs with `NO_ROUTE`
+   exactly 4 `CLI_ONLY`, 3 `POSTPONED` (#1277) and 3 `PREVIEW`, and no
+   other register: `UNCONVERTED` (S1) is deleted, and #1270's and
+   #1272's `NOT_YET` and `DEFERRED` with it.
+2. Every case passes on CI, and a local run with `slow` included
+   passes, recorded in the closing PR.
+3. Every `WEBAPP_ONLY` write names its proof (C).
+4. `docs/CLI.md`'s table equals its rendering.
+
+**For #1260**, the closing PR of this issue maps each epic criterion to
+evidence in its body, and does not close the epic itself:
+
+| #1260 criterion | Evidence |
+| --- | --- |
+| All sub-issues closed | the list, with #1277's state (Q1) |
+| The webapp writes nothing a CLI command would refuse, never outside the project | every routed write compares its `tree_state` with the CLI's (D); every other write is a `WEBAPP_ONLY` entry with a proof (C) |
+| Coverage stays at 100% | the CI runs |
+| No new gate; no citekey generated, guessed or rewritten | the census is a test; cases use the sample project's drafts and keys |
+
+The postponed rows are the one gap, and Q1 asks how the epic treats
+them. Whatever the answer, the census keeps them visible: a
+`POSTPONED` entry cannot be dropped without a route or a `CLI_ONLY`
+reason, and the pinned count shows any change.
+
+## Harness facts and other facts to measure
+
+**No harness fact.** The census runs no agent and changes no policy;
+the channels and `decide` are measured in `docs/HARNESS.md`, section
+"🛂 Approval channels and per-call checks", and in #1335's and
+\#1339's plans.
+
+Facts the slices measure before relying on them, recorded in the PR:
+
+| # | Fact | How |
+| --- | --- | --- |
+| T1 | the static census's time, with `leaves()` and `build_app` | timed in S1; above 5 s, the leaves and the app become one module-scoped fixture shared with `tests/cli/test_census.py`'s |
+| T2 | the parity suite's time on the Linux leg under `-n auto` | the CI run of S2 and S3; if it adds more than 3 minutes, the copy fixture becomes a cached template copied per case, measured again |
+| T3 | which of rows 94 and 95 need LuaLaTeX | run each with LuaLaTeX hidden from `PATH`; decides `SLOW_ONLY` |
+| T4 | whether `enrich --stages seed-topics` runs on the sample in under 10 s without the `enrich` extra | timed on the Linux leg; if not, row 86's run is `slow` and only its static check (D) runs on CI |
+| T5 | that the Windows leg's envelope `command` and `tree_state` paths agree between the two sides | S1's first cases on the Windows leg |
+
+## Slices
+
+One PR each, test-first per DEVELOPER-AGENTS.md, every local check
+run, and the docs each touches swept. All need #1272 closed.
+
+### S1. The census, its lists and its proof
+
+- **Scope and files:** `tests/feature-parity/_parity_cases.py`,
+  `_parity_run.py` (the recorder and the comparison),
+  `_parity_exclusions.py`, `_parity_census.py`,
+  `test_parity_census.py`, `test_parity_census_proof.py`. #1269's
+  existing parity tests rewritten as cases in `_parity_cases_read.py`.
+  A temporary register, `UNCONVERTED = {row: (method, path,
+  test file)}`, for every row whose parity still lives in
+  `tests/webapp/`; the census treats it as routed, checks its route
+  exists, and pins its size, which may only fall.
+- **Tests first** (`test_parity_census_proof.py`; each plants one fault
+  in a copy of the data and asserts the check's message):
+  - `monkeypatch.setitem(command_help.HELP, "frobnicate", ("x", {}))`:
+    `leaves()` returns `frobnicate` (`_census.py:49-50`), and check 1
+    names it. This is the issue's "adding a verb to `HELP` with no
+    route and no exclusion fails the test";
+  - a planted `Row(number=99, verb="draft frobnicate", tier=1, ...)`
+    with no case: check 2 names it with #1269, and with a case whose
+    route is not registered, check 4 does;
+  - a planted mode row (`when={"frobnicate": True}`) on a routed verb:
+    check 2 names it, labelled with its option;
+  - a `NO_ROUTE` entry for a routed row (stale); a `CLI_ONLY` entry
+    on a tier-1 row; a tier-X row missing from `NO_ROUTE`; a
+    `POSTPONED` entry without an issue; an empty reason;
+  - an `APIRoute` added to a built app with no case and no
+    `WEBAPP_ONLY` entry; a `WEBAPP_ONLY` key for a removed route; a
+    `proof` naming a missing test;
+  - D's recorder: a fake route that passes `write=True` to a builder
+    while its case names the base row fails; the honest one passes;
+  - the census itself on today's data, with `UNCONVERTED`.
+- **Done:** "Adding a verb to `HELP` with no route and no exclusion
+  fails the test (a test proves it)"; the census passes on `main` with
+  every exclusion carrying a reason (first half of that item, with
+  `UNCONVERTED` still open).
+
+### S2. Tiers 1 and 2 move in
+
+- **Scope and files:** `_parity_cases_read.py` gains the WA-1 parity
+  (#1338's block of `test_webapp_corpus.py`, #1342, #1343, #1339);
+  `_parity_cases_outputs.py` and `test_parity_outputs.py` take #1270's
+  per-route parity; `test_tier2_routes.py` and #1270's static
+  row-selection test are deleted, since checks 2 and D replace them;
+  rows 8 and 9 move from its `DEFERRED` to `NO_ROUTE`. `UNCONVERTED`
+  loses each moved row.
+- **Tests first:** each moved case passes under the recorder (D),
+  which the old tests did not check; the census's pinned
+  `UNCONVERTED` size falls to the tier-3 and tier-4 rows; T2 measured.
+- **Done:** tiers 1 and 2 proved by cases; the census's second check
+  holds for them with no register.
+
+### S3. Tiers 3 and 4 move in
+
+- **Scope and files:** `_parity_cases_jobs.py`, `test_parity_jobs.py`
+  (rows 1, 2, 3, 86, with D's static check and T4);
+  `_parity_cases_authored.py`, `test_parity_authored.py` (the 22
+  tier-4 routes through `/api/confirm`); `test_tier4_routes.py`
+  deleted. `UNCONVERTED` empties.
+- **Tests first:** the four job cases' static check on every leg; a
+  tier-4 case whose `expect` is stale fails as `409`, proving the
+  runner takes it from `/api/confirm`; `SLOW_ONLY` pinned after T3.
+- **Done:** every row proved by a case or excluded; "the census passes
+  on `main`, with every exclusion carrying a reason".
+
+### S4. The doc table, the pins, and the release (closes #1273)
+
+- **Scope and files:** `UNCONVERTED` and its check deleted;
+  `_parity_doc.py`; `docs/CLI.md`'s new section (E);
+  `docs/CODE-STANDARDS.md` item 6 ("once they exist" becomes present
+  tense, and the census is named); DEVELOPER-AGENTS.md's "Module
+  boundaries" gains two sentences: a new verb or mode needs a row in
+  `core/policy/rows.py`, then a route with a case or a `NO_ROUTE`
+  entry, and the census says which; `docs/ARCHITECTURE.md`'s test
+  layout line; CHANGELOG; the MINOR bump and the release.
+- **Tests first:** check 7 against a section with one cell changed
+  (fails, printing the rendering) and the real one (passes); every
+  pinned size of check 6 at its final value.
+- **Done:** "`docs/CLI.md` says where each verb lives in the webapp";
+  "Line and branch coverage stays at 100%" and the citekey and gate
+  item, checked one by one in the PR body, with F's table for #1260.
+  Closes #1273.
+
+## Versioning
+
+S1 to S3 are PATCH bumps, each from `main` when its PR opens: they add
+and move tests, which DEVELOPER-AGENTS.md counts as PATCH. S4 carries
+the issue's one MINOR and its release, as the owner decided for
+\#1270 to #1273 (2026-12-01). If the census finds a route that selects
+the wrong row, its fix is a PATCH in the slice that found it, with a
+CHANGELOG line, and the case is its test.
+
+## Risks, and what the plan rules out
+
+**Boundaries.**
+
+- Nothing under `chitragupta/` changes for the census itself. The core
+  never names a route (A, option (a)); the webapp carries no test
+  metadata (option (b)); the recorder is a monkeypatch in the test.
+- `tests/feature-parity/` imports `cli/`, `webapp/` and the core;
+  `tests/webapp/` keeps importing no `cli/` module
+  (`test_import_direction_scan.py:30-35`), which is why every test
+  that runs `front.main` beside a route moves here and the rest stays.
+- C1 and C2 hold for the new modules if the scan reaches `tests/`; the
+  per-tier case modules exist so that none passes 250 lines.
+- No new gate, no change to `decide`, the guard or a skill. Cases use
+  the sample project's drafts and keys
+  (`docs/examples/sample-project/papers/bibliography.bib`); no case
+  invents a citekey.
+
+**Ruled out:** a `route` field in `core/policy/rows.py`; a prefix rule
+exempting a group of routes; a hand-kept list in `plans/` as the
+expected map; reading the Markdown tier table at test time; argument
+parity as a census check (A); a generator script for the doc table.
+
+**Risks.**
+
+- **A case that compares equal for the wrong reason**, such as both
+  sides refusing. The runner requires a 2xx and exit 0 for a case;
+  refusal parity stays in the per-tier tests.
+- **A route registered conditionally** would let the census pass by
+  its absence; the presence assertion in A covers the agent, job and
+  upload routes.
+- **Suite time** (T2) and **the `slow` gap** (D, T3): bounded by the
+  shared fixture and `SLOW_ONLY`'s pin.
+- **The hyphenated directory**: a basename collision breaks
+  collection. The `_parity_` prefix and S1's `--collect-only` guard it.
+- **Drift between `rows.py` and the plans**: deliberate. The census
+  reads only `rows.py`; this plan's B table is what was expected on
+  2026-12-01, and S4 pins what is true.
+
+## Coverage
+
+Line and branch coverage stays at 100% for Python and for the
+frontend. #1273 adds no module under `chitragupta/`, `scripts/` or
+the other measured roots (`pyproject.toml:159`), so the census adds
+nothing to cover; a route fix found by a case is covered by that case.
+`tests/feature-parity/` is test code, outside the measured roots.
+Nothing in `frontend/` changes, so vitest's per-file bars are
+untouched. The moved parity tests keep covering the route branches
+they covered from `tests/webapp/`, which S2 and S3 confirm by the
+coverage report showing no line lost.
+
+## Questions for the owner
+
+### Q1. Can #1260 close while the topic view is postponed?
+
+Rows 6, 8 and 9 (`corpus discover`'s views, `--html` and `--app`) have
+no route because the owner postponed the topic view (#1260; tier table
+R7), and #1277 decides the standalone app's future. #1277 is one of
+\#1260's sub-issues, and "All sub-issues closed" is its first
+criterion.
+
+- **(a)** #1260 stays open until #1277 is decided and its rows are
+  routed or made `CLI_ONLY`.
+- **(b)** When #1273 closes, #1277 is taken out of #1260 and the epic
+  closes. The census keeps the three rows as `POSTPONED` naming #1277,
+  so the gap stays in `docs/CLI.md` and in a pinned count.
+- **(c)** Decide #1277 now: the standalone app stays and the topic view
+  is not built. The three rows become `CLI_ONLY`, with that reason.
+
+**Recommendation: (b).** The census makes the gap a checked fact
+rather than an open epic, and the decision the owner postponed stays
+postponed. Under (a) or (c) nothing in the slices changes but F's
+closing table.
+
+Nothing else here conflicts with `docs/APPROVAL-MODEL.md` or the tier
+table. One inconsistency inside the tier table is settled in B: its
+column B names #1269 for rows 21, 31 and 46, and its section E says
+they need no page; this plan follows E.
