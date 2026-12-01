@@ -181,7 +181,7 @@ class TestBuildFigureLookInADraft:
                 "tool_missing": False,
             },
         ]
-        assert (built["pdf"], built["notes"], built["look"]) == (
+        assert (built["pdf"], built["figure_look_lines"], built["look"]) == (
             None,
             [],
             look_entry(fake_look(flow)),
@@ -203,7 +203,7 @@ class TestBuildFigureLookInADraft:
         kinds = [event["kind"] for event in emitted]
         assert kinds == [_look_command.RENDERING, "notice", _look_command.RENDERED]
         assert emitted[2]["pdf"] == str(pdf)
-        assert built["notes"] == ["[figure-look] 1 wrote; 1 page PNGs"]
+        assert built["figure_look_lines"] == ["[figure-look] 1 wrote; 1 page PNGs"]
         assert built["page"] == {
             "png": str(shown.png),
             "number": 4,

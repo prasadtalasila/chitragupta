@@ -59,7 +59,7 @@ class FigureLookPayload(TypedDict):
     figure: str
     draft: str | None
     pdf: str | None
-    notes: list[str]  # the `[figure-look]` lines, as printed
+    figure_look_lines: list[str]  # the `[figure-look]` lines, as printed
     look: LookFiles | None
     page: PageEntry | None
     note: str | None
@@ -90,7 +90,7 @@ def _payload(figure: Path, draft: Path | None = None, **fields) -> FigureLookPay
         figure=str(figure),
         draft=None if draft is None else str(draft),
         pdf=fields.get("pdf"),
-        notes=fields.get("notes", []),
+        figure_look_lines=fields.get("figure_look_lines", []),
         look=fields.get("look"),
         page=fields.get("page"),
         note=fields.get("note"),
@@ -124,7 +124,7 @@ def _in_draft(figure: Path, draft: Path, output_dir: Path | None) -> FigureLookP
     for line in said:
         events.note(line)
     events.emit(RenderedEvent(kind=RENDERED, pdf=str(pdf)))
-    fields = {"pdf": str(pdf), "notes": said}
+    fields = {"pdf": str(pdf), "figure_look_lines": said}
     if any(item.figure.resolve() == figure.resolve() for item in refreshed.figures):
         return _mine(figure, draft, pdf, refreshed, **fields)
     return _payload(
