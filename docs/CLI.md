@@ -487,9 +487,9 @@ is `{}`, which allows any value; thirteen commands still have one, and
 `description` says it holds lines for a person is text, not data: its
 wording may change in any release.
 
-```console
-$ chitragupta corpus ledger --json > ledger.json
-$ python -c "import json, jsonschema; jsonschema.validate(json.load(open('ledger.json')), json.load(open('assets/schemas/corpus/ledger.schema.json')))"
+```bash
+chitragupta corpus ledger --json > ledger.json
+python -c "import json, jsonschema; jsonschema.validate(json.load(open('ledger.json')), json.load(open('assets/schemas/corpus/ledger.schema.json')))"
 ```
 
 #### ⚖ What counts as a breaking change
