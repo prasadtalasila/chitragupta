@@ -75,7 +75,15 @@ def cited(texts, renames) -> list[str]:
     return sorted(old for old in renames if any(citekey_pattern(old).search(t) for t in texts))
 
 
-def renamed_in(texts, renames, citekeys: set[str], sections: dict[str, list[str]]) -> dict:
+class RenamedEntry(TypedDict):
+    new: str
+    same_pdf: bool
+    sections: list[str]
+
+
+def renamed_in(
+    texts, renames, citekeys: set[str], sections: dict[str, list[str]]
+) -> dict[str, RenamedEntry]:
     """`dossier status`'s `renamed`: each cited old key whose chain ends
     at a key in `citekeys`, with its sections."""
     found = {}
@@ -83,7 +91,7 @@ def renamed_in(texts, renames, citekeys: set[str], sections: dict[str, list[str]
         resolved = final(renames, old)
         if resolved and resolved[0] in citekeys:
             new, same = resolved
-            found[old] = {"new": new, "same_pdf": same, "sections": sections.get(old, [])}
+            found[old] = RenamedEntry(new=new, same_pdf=same, sections=sections.get(old, []))
     return found
 
 

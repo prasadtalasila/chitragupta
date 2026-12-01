@@ -12,7 +12,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from chitragupta.core.draft.dossier._citekeys import (
     CITED_FILES,
@@ -35,10 +35,36 @@ from chitragupta.core.draft.dossier import (
     recorded_corpus,
 )
 from chitragupta.core.draft.dossier._renames import cited as mentioned_in
-from chitragupta.core.draft.dossier._renames import renamed_in
+from chitragupta.core.draft.dossier._renames import RenamedEntry, renamed_in
 from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_collection
 
 from chitragupta.core.draft.dossier._drift_corpus import Corpus
+
+
+class CandidateEntry(TypedDict):
+    citekey: str
+    title: str
+    queries: list[str]
+
+
+class ReconsiderEntry(CandidateEntry):
+    reason: str
+
+
+class DriftEntry(TypedDict):
+    name: str
+    dossier: str
+    draft: str | None
+    corpus_available: bool
+    recorded: list[int | str] | None
+    current: list[int | str] | None
+    drifted: bool
+    missing: dict[str, list[str]]
+    unresolved_collections: list[str]
+    renamed: dict[str, RenamedEntry]
+    candidates: list[CandidateEntry]
+    reconsider: list[ReconsiderEntry]
+    unconsidered: int
 
 
 @dataclass
@@ -75,7 +101,7 @@ class Drift:
     reconsider: list[Reconsider] = field(default_factory=list)
     unconsidered: int = 0
     unresolved_collections: list[str] = field(default_factory=list)
-    renamed: dict[str, dict] = field(default_factory=dict)
+    renamed: dict[str, RenamedEntry] = field(default_factory=dict)
 
     @property
     def drifted(self) -> bool:
@@ -85,7 +111,7 @@ class Drift:
     def clean(self) -> bool:
         return is_clean(vars(self))
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> DriftEntry:
         return {
             "name": self.name,
             "dossier": draft_relpath(self.dossier),

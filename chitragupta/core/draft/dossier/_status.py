@@ -7,7 +7,7 @@ Depends on `_drift` for the `--json` path, never the reverse.
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.draft.dossier._citekeys import cited_citekeys, declared_citekeys
@@ -24,10 +24,18 @@ from chitragupta.core.draft.dossier import (
     recorded_corpus,
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, staleness
-from chitragupta.core.draft.dossier._drift import drift, drift_all
+from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
 from chitragupta.core.draft.dossier._outline import OutlineDrift, declared_vs_actual
 from chitragupta.core.draft.dossier._retrieval import RevisionCost, retrieval_cost_by_revision
 from chitragupta.core.draft.dossier._sections import Section, sections
+from chitragupta.core.draft.dossier._status_entries import (
+    DriftStatusEntry,
+    FileEntry,
+    FingerprintEntry,
+    OutlineEntry,
+    QueryEntry,
+    RevisionEntry,
+)
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import UsageRefused
@@ -130,34 +138,21 @@ def _fill_corpus_drift(report: Status, dossier: Path) -> None:
         report.unconsidered = corpus_keys - cited_citekeys(dossier, known)
 
 
-class QueryEntry(TypedDict):
-    heading: str
-    query: str
-
-
-class OutlineEntry(TypedDict):
-    run: list[str]
-    empty: list[QueryEntry]
-    not_run: list[QueryEntry]
-    extended: list[str]
-    regrounded: list[str]
-
-
 class StatusEntry(TypedDict):
     dossier: str
     draft: str | None
     sections: int
-    files: list[dict[str, Any]]
+    files: list[FileEntry]
     versions: VersionsSummary | None
     retrieval_calls: int
     retrieval_chars: int
-    revisions: list[dict[str, Any]]
+    revisions: list[RevisionEntry]
     outline: OutlineEntry | None
-    recorded: list[Any] | None
-    current: list[Any] | None
+    recorded: list[int | str] | None
+    current: list[int | str] | None
     drifted: bool
     unconsidered: list[str]
-    fingerprint: dict[str, Any] | None
+    fingerprint: FingerprintEntry | None
 
 
 class DossierStatusPayload(Envelope, results.Noted):
@@ -169,7 +164,7 @@ class DossierStatusPayload(Envelope, results.Noted):
     requested: str | None
     ledger: str
     dossiers_dir: str
-    dossiers: list[Any]
+    dossiers: list[DriftEntry | DriftStatusEntry | StatusEntry]
 
 
 # `--json` prints `{"dossiers": [...]}` alone: the rest is the text's.
@@ -224,7 +219,9 @@ def dossier_status_verdict(payload: DossierStatusPayload) -> int:
     return 1 if payload["view"] == "no_dossier" else 0
 
 
-def _payload(view: str, draft: str | None, dossiers: list[Any]) -> DossierStatusPayload:
+def _payload(
+    view: str, draft: str | None, dossiers: list[DriftEntry | DriftStatusEntry | StatusEntry]
+) -> DossierStatusPayload:
     return DossierStatusPayload(
         view=view,
         requested=draft,
@@ -266,7 +263,7 @@ def _outline_entry(drift_: OutlineDrift | None) -> OutlineEntry | None:
     )
 
 
-def _fingerprint_entry(fingerprint: Staleness | None) -> dict[str, Any] | None:
+def _fingerprint_entry(fingerprint: Staleness | None) -> FingerprintEntry | None:
     if fingerprint is None:
         return None
     return asdict(fingerprint)

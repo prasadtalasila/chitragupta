@@ -17,7 +17,19 @@
     },
     "dossiers": {
       "type": "array",
-      "items": {}
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DriftEntry"
+          },
+          {
+            "$ref": "#/$defs/DriftStatusEntry"
+          },
+          {
+            "$ref": "#/$defs/StatusEntry"
+          }
+        ]
+      }
     },
     "notes": {
       "type": "array",
@@ -33,5 +45,735 @@
     "dossiers",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "CandidateEntry": {
+      "title": "CandidateEntry",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "queries"
+      ],
+      "additionalProperties": false
+    },
+    "DriftEntry": {
+      "title": "DriftEntry",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "dossier": {
+          "type": "string"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "corpus_available": {
+          "type": "boolean"
+        },
+        "recorded": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "drifted": {
+          "type": "boolean"
+        },
+        "missing": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "unresolved_collections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "renamed": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/RenamedEntry"
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateEntry"
+          }
+        },
+        "reconsider": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReconsiderEntry"
+          }
+        },
+        "unconsidered": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "dossier",
+        "draft",
+        "corpus_available",
+        "recorded",
+        "current",
+        "drifted",
+        "missing",
+        "unresolved_collections",
+        "renamed",
+        "candidates",
+        "reconsider",
+        "unconsidered"
+      ],
+      "additionalProperties": false
+    },
+    "DriftStatusEntry": {
+      "title": "DriftStatusEntry",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "dossier": {
+          "type": "string"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "corpus_available": {
+          "type": "boolean"
+        },
+        "recorded": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "drifted": {
+          "type": "boolean"
+        },
+        "missing": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "unresolved_collections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "renamed": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/RenamedEntry"
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateEntry"
+          }
+        },
+        "reconsider": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReconsiderEntry"
+          }
+        },
+        "unconsidered": {
+          "type": "integer"
+        },
+        "sections": {
+          "type": "integer"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileEntry"
+          }
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionsSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retrieval_calls": {
+          "type": "integer"
+        },
+        "retrieval_chars": {
+          "type": "integer"
+        },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RevisionEntry"
+          }
+        },
+        "outline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OutlineEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fingerprint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FingerprintEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "dossier",
+        "draft",
+        "corpus_available",
+        "recorded",
+        "current",
+        "drifted",
+        "missing",
+        "unresolved_collections",
+        "renamed",
+        "candidates",
+        "reconsider",
+        "unconsidered",
+        "sections",
+        "files",
+        "versions",
+        "retrieval_calls",
+        "retrieval_chars",
+        "revisions",
+        "outline",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "FileEntry": {
+      "title": "FileEntry",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "entries": {
+          "type": "integer"
+        },
+        "shape": {
+          "enum": [
+            "prose",
+            "blocks",
+            "rows"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "present",
+        "entries",
+        "shape"
+      ],
+      "additionalProperties": false
+    },
+    "FingerprintEntry": {
+      "title": "FingerprintEntry",
+      "type": "object",
+      "properties": {
+        "recorded_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_digest": {
+          "type": "string"
+        },
+        "missing_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "orphaned_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "new_headings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stale_section_rows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desynced_math": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "recorded_digest",
+        "current_digest",
+        "missing_evidence",
+        "orphaned_evidence",
+        "new_headings",
+        "stale_section_rows",
+        "desynced_math"
+      ],
+      "additionalProperties": false
+    },
+    "OutlineEntry": {
+      "title": "OutlineEntry",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "empty": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueryEntry"
+          }
+        },
+        "not_run": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueryEntry"
+          }
+        },
+        "extended": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regrounded": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "run",
+        "empty",
+        "not_run",
+        "extended",
+        "regrounded"
+      ],
+      "additionalProperties": false
+    },
+    "QueryEntry": {
+      "title": "QueryEntry",
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "heading",
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "ReconsiderEntry": {
+      "title": "ReconsiderEntry",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "queries",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "RenamedEntry": {
+      "title": "RenamedEntry",
+      "type": "object",
+      "properties": {
+        "new": {
+          "type": "string"
+        },
+        "same_pdf": {
+          "type": "boolean"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "new",
+        "same_pdf",
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "RevisionEntry": {
+      "title": "RevisionEntry",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "calls": {
+          "type": "integer"
+        },
+        "chars": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "calls",
+        "chars"
+      ],
+      "additionalProperties": false
+    },
+    "StatusEntry": {
+      "title": "StatusEntry",
+      "type": "object",
+      "properties": {
+        "dossier": {
+          "type": "string"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sections": {
+          "type": "integer"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileEntry"
+          }
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionsSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retrieval_calls": {
+          "type": "integer"
+        },
+        "retrieval_chars": {
+          "type": "integer"
+        },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RevisionEntry"
+          }
+        },
+        "outline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OutlineEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "drifted": {
+          "type": "boolean"
+        },
+        "unconsidered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fingerprint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FingerprintEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "dossier",
+        "draft",
+        "sections",
+        "files",
+        "versions",
+        "retrieval_calls",
+        "retrieval_chars",
+        "revisions",
+        "outline",
+        "recorded",
+        "current",
+        "drifted",
+        "unconsidered",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "VersionsSummary": {
+      "title": "VersionsSummary",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "taken_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unreadable": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "count",
+        "latest",
+        "taken_on",
+        "unreadable"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

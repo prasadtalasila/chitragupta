@@ -22,7 +22,7 @@ import json
 # only this module's subprocess.
 from subprocess import run as _run
 from pathlib import Path
-from typing import Any
+from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft import (
     citation_gate,
@@ -146,7 +146,32 @@ def propose_language(draft: Path) -> tuple[str, dict[str, int]] | None:
     return best, counts
 
 
-def check(draft: Path, override: str | None = None, propose: bool = True) -> dict:
+class StyleFinding(TypedDict):
+    rule: str
+    match: str
+    line: int
+    message: str
+    severity: str
+    count: int
+    # `style_acronym_drift` stamps none.
+    repair: NotRequired[Literal["edit", "review"]]
+
+
+class LanguageProposal(TypedDict):
+    language: str
+    findings_by_language: dict[str, int]
+
+
+class StyleReport(TypedDict):
+    draft: str
+    language: str | None
+    language_source: Literal["--language", "scope.md", "config.toml", "nothing"]
+    findings: list[StyleFinding]
+    proposed_language: LanguageProposal | None
+    vale_error: str | None
+
+
+def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
     """Everything one draft's report is built from, as data.
 
     `propose=False` skips `propose_language`'s two extra Vale runs, for a
@@ -178,7 +203,7 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> dic
 
 class StylePayload(Envelope, results.Noted):
     notice: str
-    drafts: list[dict[str, Any]]  # `check()`'s result per draft
+    drafts: list[StyleReport]
     warnings: list[str]
 
 

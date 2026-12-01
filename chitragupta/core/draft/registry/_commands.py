@@ -3,7 +3,7 @@
 
 import subprocess
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import events, results
 from chitragupta.core.draft.registry import _markdown, _pages, _symbols, _terms
@@ -41,10 +41,34 @@ class RegistryCheckPayload(Envelope, results.Noted):
     findings: list[list[str]]
 
 
+class ExcerptTerm(TypedDict):
+    term: str
+    unit: str
+    line: int
+    definition: str
+    markdown: str
+
+
+# Only a resolved row is excerpted, so `key` and `label` are always set.
+class ExcerptSymbol(TypedDict):
+    symbol: str
+    unit: str
+    kind: Literal["link", "see", "text"]
+    text: str
+    note: str
+    line: int
+    typeset: str | None
+    symbol_markdown: str
+    note_markdown: str
+    text_markdown: str
+    key: str
+    label: str
+
+
 class RegistryExcerptPayload(Envelope, results.Noted):
     book: str
-    terms: list[dict]
-    symbols: list[dict]
+    terms: list[ExcerptTerm]
+    symbols: list[ExcerptSymbol]
     anchors: list[str]
 
 

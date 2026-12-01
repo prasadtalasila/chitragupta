@@ -20,8 +20,7 @@
     "drafts": {
       "type": "array",
       "items": {
-        "type": "object",
-        "additionalProperties": {}
+        "$ref": "#/$defs/StyleReport"
       }
     },
     "warnings": {
@@ -46,5 +45,130 @@
     "warnings",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "LanguageProposal": {
+      "title": "LanguageProposal",
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "findings_by_language": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "language",
+        "findings_by_language"
+      ],
+      "additionalProperties": false
+    },
+    "StyleFinding": {
+      "title": "StyleFinding",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "repair": {
+          "enum": [
+            "edit",
+            "review"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "match",
+        "line",
+        "message",
+        "severity",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "StyleReport": {
+      "title": "StyleReport",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "language_source": {
+          "enum": [
+            "--language",
+            "scope.md",
+            "config.toml",
+            "nothing"
+          ],
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StyleFinding"
+          }
+        },
+        "proposed_language": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LanguageProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vale_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "language",
+        "language_source",
+        "findings",
+        "proposed_language",
+        "vale_error"
+      ],
+      "additionalProperties": false
+    }
+  }
 }
