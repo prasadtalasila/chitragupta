@@ -8,7 +8,7 @@ is built, since building it can still refuse.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from chitragupta.core import events, results
 from chitragupta.core.config_path import OutsideContentDir
@@ -61,7 +61,7 @@ class FigureLookPayload(Envelope, results.Noted):
     figure: str
     draft: str | None
     pdf: str | None
-    figure_look_lines: list[str]  # the `[figure-look]` lines, as printed
+    figure_look_lines: list[Annotated[str, results.PRE_RENDERED]]  # the `[figure-look]` lines
     look: LookFiles | None
     page: PageEntry | None
     note: str | None

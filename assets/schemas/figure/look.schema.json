@@ -40,7 +40,8 @@
     "figure_look_lines": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "description": "Lines for a person, not data: the wording may change in any release."
       }
     },
     "look": {
