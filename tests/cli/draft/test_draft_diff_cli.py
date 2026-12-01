@@ -9,6 +9,7 @@ from chitragupta.core.draft import dossier, render_output
 from chitragupta.core.draft.dossier import _draft_fingerprint, _versions
 from chitragupta.cli.draft import diff as _cli
 from chitragupta.core.draft.draft_diff import _redline
+from tests.document_schemas import assert_matches_schema
 from tests.conftest import (
     DIFF_NEW,
     DIFF_OLD,
@@ -41,6 +42,7 @@ def test_diff_against_latest_writes_report(isolated_config, ledger_con, capsys):
     report = (diff_review_dir() / "survey.diff.md").read_text(encoding="utf-8")
     assert out.startswith(report)
     data = json.loads((diff_review_dir() / "survey.diff.json").read_text(encoding="utf-8"))
+    assert_matches_schema(data, filed=True)
     assert data["has_changes"] is True
     assert data["citekeys_added"] == [{"key": "sample_dt_sync_2023", "section": "Synchronisation"}]
     assert not (diff_review_dir() / "survey.diff.pdf").exists()

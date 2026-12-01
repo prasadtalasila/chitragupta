@@ -17,6 +17,8 @@ from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
 from tests import content_guard
 
+pytest_plugins = ["tests.document_schemas"]
+
 
 # A dependency's sys.path entry can shadow stdlib for every later spawn child;
 # test_runlock spawns directly, so sanitise once here.
@@ -392,7 +394,10 @@ def with_appended(document: str, indent: int = 2, **fields) -> str:
 
 
 def filed_then(document: str, **fields) -> str:
+    from tests.document_schemas import assert_matches_schema
+
     data = json.loads(document)
+    assert_matches_schema(data, filed=True)
     notes = data.pop("notes")
     return json.dumps({**data, **fields, "notes": notes}, indent=2) + "\n"
 

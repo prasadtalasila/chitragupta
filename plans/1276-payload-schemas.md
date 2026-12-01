@@ -1296,3 +1296,143 @@ For T2 and T5:
   property, not only at the root; `same_pdf` is on each
   `dossiers[].renamed` value, not on the entry as A6 assumed.
 - **T2's census edits** meet a file without `NOT_YET_TYPED`.
+
+### T2, every document validated (7.6.5)
+
+Landed in eight commits: `jsonschema` in the `dev` extra, the fixture
+with its own tests, the filed-report checks, the `docs/CLI.md`
+paragraph, the bump, a review fix, this outcome and a fix to two of its
+counts. No file under
+`chitragupta/` or `assets/schemas/` changes, so no printed or filed
+byte does.
+
+Differences from the plan:
+
+- **The fixture watches `json.dumps`, not `_run`'s printer.** C1
+  assumed #1275's F5 left `cli/_run.py` the only writer of a document.
+  It did not: `tests/cli/test_one_printing_path.py`'s
+  `WRITES_LEFT_TO_MOVE` still lists 14 modules, and six of them print a
+  `--json` document themselves (`corpus discover`, the dossier group's
+  runner, `draft diff`, `draft figures`, the review aids' `_emit.py`,
+  `review verbatim`). So the autouse fixture wraps `json.dumps` for the
+  test: a mapping with a `verb` that a `chitragupta.cli.*` module dumps
+  is a document, and anything `_run.write_line` dumps is a JSON Lines
+  line, validated against the `verb` of the stream's `start` line. A
+  refusal document (`refusal` and no `kind`) goes to
+  `refusal.schema.json`; a refusal line, which has `kind`, to its
+  verb's line schema. Core code that files a report, and tests that
+  build JSON themselves, are not watched.
+- **A plugin, not `tests/cli/conftest.py`.** Thirteen test modules
+  outside `tests/cli/` print `--json` documents (the core review,
+  draft and discover tests among them), so the fixture lives in
+  `tests/document_schemas.py`, which the root `tests/conftest.py` loads
+  with `pytest_plugins`; it applies to the whole suite.
+- **A mismatch fails the test after it ran.** The fixture records each
+  mismatch and a `pytest_runtest_call` wrapper raises once the test
+  body has returned, so the command under test still runs and exits as
+  it would; the failure lists every mismatch as `<verb>: at <JSON
+  path>: <message> (rule '<keyword>' at <schema path>)`. Raising inside
+  `json.dumps` would have been caught by the commands that catch broad
+  exceptions (`run_lines` turns any exception into an `error` line).
+- **What is not seen:** documents printed by a CLI run in a subprocess
+  (`run_python`, the slow end-to-end tests), since the fixture lives in
+  the test process. The census already requires an in-process `--json`
+  test for every leaf (F3), and every one of the 65 verbs was validated
+  in-process in the run below.
+
+**The filed-document choice.** A filed aid report is validated against
+its verb's printed schema less `written` and `accepted_now`, the keys
+an aid adds to its document only after filing (T1's note (a)). The
+filed form is derived in memory by the helper (`filed_form`): the two
+keys leave `properties` and `required` of the root object and of each
+`anyOf` member, so a filed report that carried `written` would fail
+(objects are closed), and one that lacked it passes. No schema file is
+added and the generator is unchanged. `draft diff`'s `.diff.json` is
+its printed document, so its filed form is its schema as is. The 14
+sites: `conftest.filed_then`, which the 12 tests that compare an aid's
+printed document with its filed report already call (one per aid,
+two for `review verbatim scan`), now checks the filed report first;
+and the two `draft diff` tests that read `survey.diff.json`, one after
+a text-mode run, so a report no `--json` run printed is checked too.
+The 28 committed 6.166.1 sample reports are not validated (T0's note).
+
+**Hidden keys (T1's note (b)).** With every object closed and every
+key required, a key `cli/` prints that the generator dropped fails as
+unexpected, and a key the generator kept that `cli/` hides fails as
+missing. Every verb's printed documents passed, so for each of the 65
+verbs `NOT_YET_PRINTED` and what `cli/` hides agree.
+
+Documents validated in one full run (slow tests included, `-n auto`),
+counted by a scratch plugin, not committed, that wraps `mismatch`:
+
+| Verb | Documents | Lines | Filed |
+| --- | --- | --- | --- |
+| `corpus discover` | 29 | | |
+| `corpus ledger` | 13 | | |
+| `corpus sync` | | 187 | |
+| `corpus topics` | 10 | | |
+| `doctor` | 2 | | |
+| `draft diff` | 8 | | 2 |
+| `draft dossier` (17 verbs) | 40 | | |
+| `draft evidence`, `figures`, `gate`, `references`, `render` | 23 | | |
+| `draft registry` (4 verbs) | 7 | | |
+| `draft retrieve` (2 verbs) | 11 | | |
+| `draft spec` (6 verbs) | 10 | | |
+| `draft style` | 4 | | |
+| `draft tldr` (2 verbs) | 5 | | |
+| `draft unit` (3 verbs) | 10 | | |
+| `enrich` | | 148 | |
+| `figure` (4 verbs) | 10 | | |
+| `review agenda` | 20 | | 1 |
+| `review digest` | 7 | | 1 |
+| the other eight aids and `review verbatim scan` | 62 | | 12 |
+| `review verbatim locate`, `overlap`, `recheck` | 4 | | |
+| refusal documents | 550 | | |
+| `x run`, a planted verb with no schema | 1 | | |
+| **All** | **826** | **335** | **16** |
+
+Every one of `results.REGISTRY`'s 65 verbs printed at least one
+document. The lines cover every `kind` of both streams: `start` (57
+and 53), each event, `result`, `refusal`, `interrupted` and `error`.
+The figures include the 13 new tests' own checks, among them 5
+deliberate mismatches and 2 of the 16 filed checks; every other
+document, line and filed report matched. **Real-document failures:
+none.**
+
+Proof, base `aaaf6eb59` (T1, 7.6.3) against the head:
+
+- **Suite**: base 12,804 passed and 9 skipped, head 12,817 and 9, slow
+  tests included, 100% line and branch on both; `-m "not slow"` with
+  `coveragerc-windows.toml` 12,399 and 12,412, 100%. Test IDs 12,813
+  to 12,826: none removed, 13 added, all in
+  `tests/test_document_schemas.py`.
+- **Wall time** (pytest's own figure, `-n auto` on 96 cores, three
+  runs each, alternated): base 98.4, 102.5 and 101.0 s; head 98.9,
+  103.4 and 100.8 s (101.4 s at the final head). The overhead is
+  within the noise: each schema is compiled once per worker
+  (`functools.cache`), and a `json.dumps` call that is not a CLI
+  document costs one `isinstance`.
+- **No output change**: the diff touches `tests/`, `docs/CLI.md`,
+  `pyproject.toml`, `uv.lock` and this plan only.
+- **Lint**: `bash scripts/check_local.sh` rc 0; `uv lock --check`
+  clean.
+- **Review**: OCR in delegate mode over `wa-1276-t1..wa-1276-t2` (six
+  reviewable files); the two findings, a full-line comment in the
+  plugin against the tests' comment rule and a `KeyError` on a frame
+  without `__name__`, are fixed.
+
+For T5 and T6:
+
+- `tests/document_schemas.py`'s `assert_matches_schema(document)` is
+  the C1 helper #1269's route tests can call on a route's body; it
+  picks the schema by `verb` or `refusal` as the fixture does. A body
+  with no `verb` (`/api/status`) needs a schema name passed to
+  `mismatch` instead.
+- T5's skill-field check reads the same files; `schema_path(verb)`
+  gives a verb's file.
+- `tests/cli/_typed.py` (T4) is still there: T4's
+  `test_discover_payload_types.py` uses it for a key-coverage check
+  the schema validation does not do. Removing it was left to a later
+  PR, since T2's scope names no test file outside the fixture's.
+- When T3 types a region, the fixture checks the typed region against
+  every document the suite prints, with no new test.
