@@ -6,7 +6,6 @@ import tarfile
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
-from typing import TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core import review
