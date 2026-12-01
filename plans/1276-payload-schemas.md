@@ -1299,9 +1299,10 @@ For T2 and T5:
 
 ### T2, every document validated (7.6.5)
 
-Landed in seven commits: `jsonschema` in the `dev` extra, the fixture
+Landed in eight commits: `jsonschema` in the `dev` extra, the fixture
 with its own tests, the filed-report checks, the `docs/CLI.md`
-paragraph, the bump, a review fix, and this outcome. No file under
+paragraph, the bump, a review fix, this outcome and a fix to two of its
+counts. No file under
 `chitragupta/` or `assets/schemas/` changes, so no printed or filed
 byte does.
 
@@ -1372,7 +1373,7 @@ counted by a scratch plugin, not committed, that wraps `mismatch`:
 | `corpus topics` | 10 | | |
 | `doctor` | 2 | | |
 | `draft diff` | 8 | | 2 |
-| `draft dossier` (16 verbs) | 37 | | |
+| `draft dossier` (17 verbs) | 40 | | |
 | `draft evidence`, `figures`, `gate`, `references`, `render` | 23 | | |
 | `draft registry` (4 verbs) | 7 | | |
 | `draft retrieve` (2 verbs) | 11 | | |
@@ -1384,9 +1385,10 @@ counted by a scratch plugin, not committed, that wraps `mismatch`:
 | `figure` (4 verbs) | 10 | | |
 | `review agenda` | 20 | | 1 |
 | `review digest` | 7 | | 1 |
-| the other 9 aids | 62 | | 11 |
+| the other eight aids and `review verbatim scan` | 62 | | 12 |
 | `review verbatim locate`, `overlap`, `recheck` | 4 | | |
 | refusal documents | 550 | | |
+| `x run`, a planted verb with no schema | 1 | | |
 | **All** | **826** | **335** | **16** |
 
 Every one of `results.REGISTRY`'s 65 verbs printed at least one
