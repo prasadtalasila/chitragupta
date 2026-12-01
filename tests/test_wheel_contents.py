@@ -13,7 +13,10 @@ STUBS = {
     "frontend/src/main.ts": "export {};",
     "frontend/node_modules/vue/index.js": "export {};",
     "chitragupta/__init__.py": "",
+    "docs/index.md": "# Docs",
 }
+
+BUILD = ["build", "--sdist", "--wheel"]
 
 COPIED = ["pyproject.toml", ".gitignore", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"]
 
@@ -67,7 +70,7 @@ def built(tmp_path_factory):
     if uv is None:
         pytest.fail("`uv` is not on PATH; this test needs it to run `uv build`")
     result = subprocess.run(
-        [uv, "build", "--out-dir", str(dist), str(source)],
+        [uv, *BUILD, "--out-dir", str(dist), str(source)],
         capture_output=True,
         encoding="utf-8",
         errors="replace",
@@ -112,3 +115,13 @@ def test_the_metadata_declares_the_licence_as_an_spdx_expression(built):
     assert "License-Expression: MIT" in lines
     assert [line for line in lines if line.startswith(("License:", "Classifier: License ::"))] == []
     assert {f"License-File: {f}" for f in LICENCE_FILES} - set(lines) == set()
+
+
+def test_the_docs_are_in_the_wheel_and_not_the_sdist(built):
+    assert "docs/index.md" in built["wheel"]
+    assert not [n for n in built["sdist"] if n.startswith("docs/")]
+
+
+def test_the_release_builds_the_way_this_test_does():
+    workflow = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert f"run: uv {' '.join(BUILD)}\n" in workflow
