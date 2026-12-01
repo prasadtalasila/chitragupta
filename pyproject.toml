@@ -3,11 +3,7 @@
 # poetry-core is the build backend only (docs/PACKAGING.md).
 [project]
 name = "chitragupta-cli"
-<<<<<<< HEAD
-version = "7.5.0"
-=======
-version = "7.4.9"
->>>>>>> 8f2410383 (Set the version to 7.4.9)
+version = "7.5.1"
 description = "Bib-sync, citation-gate, and genre-writing pipeline for a research corpus."
 authors = [{ name = "Prasad Talasila" }]
 license = "MIT"
