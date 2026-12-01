@@ -20,6 +20,8 @@ ARGV = {
     "corpus ledger": [],
     "corpus topics": [],
     "corpus discover": ["a phrase"],
+    "draft retrieve search": ["q"],
+    "draft retrieve evidence": ["q", "--citekey", "k"],
     "draft references": [DRAFT],
     "draft dossier status": [DRAFT],
     "draft dossier apply-renames": [DRAFT],

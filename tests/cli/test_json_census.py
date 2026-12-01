@@ -27,8 +27,6 @@ WITHOUT_JSON = frozenset(
         "draft dossier list",
         "draft dossier export",
         "draft dossier restore",
-        "draft retrieve search",
-        "draft retrieve evidence",
         "draft evidence",
         "draft render",
         "draft spec init",

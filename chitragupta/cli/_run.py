@@ -112,6 +112,10 @@ def with_dispatched(table: Mapping[type, Style], as_json: bool) -> dict[type, St
     return {_left_to_dispatcher(): DISPATCHED_STYLE, **table} if as_json else dict(table)
 
 
+def print_document(payload: Mapping[str, Any], **options: Any) -> None:
+    print(json.dumps(payload, indent=2, **options))
+
+
 def printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
     if not hidden:
         return payload
@@ -153,7 +157,7 @@ def run(
     if not as_json:
         sys.stdout.write(render_text(payload))
     elif shown_by is None:
-        print(json.dumps(printed(payload, not_yet_printed), indent=2, **(json_options or {})))
+        print_document(printed(payload, not_yet_printed), **(json_options or {}))
     return exit_code(verb, payload)
 
 
