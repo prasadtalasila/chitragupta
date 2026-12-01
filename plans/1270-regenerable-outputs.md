@@ -16,7 +16,8 @@ and [plans/1343-steps-rail-subway.md](1343-steps-rail-subway.md) (the
 screens, the actions table and its `ready` flag). None is redefined.
 
 **Written for** whoever implements #1270, one PR at a time, and for
-the owner, who answers the one question at the end.
+the owner, whose answer of 2026-12-01 to the one question is recorded
+at the end.
 
 **Assumed:**
 
@@ -29,13 +30,12 @@ the owner, who answers the one question at the end.
 - \#1275 is merged (all eight slices; P7 gave the seven regenerable
   writers `--json`), and #1276 generates a schema, a TypeScript type and
   a validator for every registered verb's payload.
-- Where an open question of an earlier plan matters, this plan takes
-  its recommendation:
+- The questions of earlier plans that matter here are decided (owner,
+  2026-12-01):
   - **#1335 Q1 (b):** under `read`, `decide` turns *allow* into *ask*
-    for a write-selecting option, so a flag-selected tier-2 row
-    (`--write`, `--baseline`, `--out`) raises a card instead of meeting
-    the guard's refusal. Under (a) those rows are refused, not asked;
-    section G's expected verdicts change for them and nothing else does.
+    for a write-selecting option (#1335 E, rule 7), so a flag-selected
+    tier-2 row (`--write`, `--baseline`, `--out`) raises a card instead
+    of meeting the guard's refusal.
   - **#1339 Q1 (c):** `decide` denies anything naming `content/.webapp/`,
     and the bearer token leaves the project tree, so the agent cannot
     read the token these routes need.
@@ -398,9 +398,10 @@ request only; the route validates it (#1269).
 **After a write** the steps store refreshes (#1343 F). The result
 `Sheet` lists each path the payload names (`output`, `written`,
 `redline`, `archive`, `path`, `pdf`) with Download, and Open for a PDF;
-a refusal or a `409` shows `refusal.message`. While a call runs its
-button is `aria-busy`, and a second click waits on the first (#1343
-H's single-flight).
+a refusal or a `409` shows `refusal.message`. Look with a draft whose
+render was refused shows `render_refused`, the CLI's message (Q1). While
+a call runs its button is `aria-busy`, and a second click waits on the
+first (#1343 H's single-flight).
 
 ## F. A render in progress, and the stream
 
@@ -450,11 +451,11 @@ A row added to tier 2 without a sample line fails the test. Rows 8 and
 
 **And the routes themselves are out of the agent's reach.** The same
 file asserts that `curl` or `wget` to `127.0.0.1` is *deny* (network,
-\#1335 E rule 2), that a read of `content/.webapp/open.html` is *deny*
-(#1339 Q1 (c)), and that a `python -c` line opening a URL asks with the
-exact line, so the person sees it. With the token outside the project
-tree, a request the agent built would also fail the middleware's token
-check.
+\#1335 E rule 2), that a read in `content/.webapp/` or in the private
+runtime directory that now holds `open.html` is *deny* (#1339 Q1 (c)),
+and that a `python -c` line opening a URL asks with the exact line, so
+the person sees it. With the token outside the project tree, a request
+the agent built would also fail the middleware's token check.
 
 **End to end** (S6, `tests/webapp/agent/test_tier2_agent.py`, the fake
 Claude Code on a copy of the sample project): under `read`, `draft
@@ -562,11 +563,14 @@ and S6 also need #1343's actions table.
 - **Scope and files:** `figure_outputs.py` (94, 95),
   `book_outputs.py` (51, 52, 53), `draft_outputs.py` (30),
   `corpus_outputs.py` (7); `core/draft/dossier/_archive.py`'s
-  `default_archive_name`; Q1's field if the owner agrees.
-- **Tests first:** `figure look` with and without `--draft` on a
-  figure `figure new` makes first in the copy (the sample has none), a
-  figure outside the project; `registry build` and
-  back matter on `twin-basics`, a `--glossary` under
+  `default_archive_name`; `render_refused` in `FigureLookPayload`
+  (Q1).
+- **Tests first:** `figure look` with and without `--draft` on a figure
+  `figure new` makes first in the copy (the sample has none), a figure
+  outside the project; with `--draft` on a draft whose render is
+  refused, `pdf` is `null` and `render_refused` holds the message the
+  text mode prints, and `null` when the render succeeds; `registry
+  build` and back matter on `twin-basics`, a `--glossary` under
   `content/drafts/` refused (403) and none of the three given (`422`);
   `registry index` against the faked `upmendex` the core tests use;
   `export` writing the CLI's name at the root from a server whose
@@ -608,10 +612,11 @@ and S6 also need #1343's actions table.
 
 ## Versioning
 
-S1 to S5 are PATCH bumps, each from `main` when its PR opens. S6
-carries the issue's one MINOR and its release. The routes are additive;
-S1's `NotFound` turns two tracebacks into refusal lines at the same exit
-code, and S4's rename is internal. The CHANGELOG names each.
+S1 to S5 are PATCH bumps, each from `main` when its PR opens. S6 carries
+the issue's one MINOR and its release. The routes are additive, as is
+S4's `render_refused` field; S1's `NotFound` turns two tracebacks into
+refusal lines at the same exit code, and S4's rename is internal. The
+CHANGELOG names each.
 
 ## Risks, and what the plan rules out
 
@@ -671,21 +676,23 @@ counts toward neither bar.
 
 ## Questions for the owner
 
+Answered by the owner on 2026-12-01; E and S4 apply the answer.
+
 ### Q1. A refused draft render inside `figure look`
 
-`figure look --draft` re-renders the draft. When that render is
-refused, the payload's `pdf` is `null` and the reason goes to stderr
+`figure look --draft` re-renders the draft. When that render was
+refused, the payload's `pdf` was `null` and the reason went to stderr
 only (1275 plan, P7, "For the owner: add the message to the payload").
-In the webapp nothing reads stderr, so Look with a draft shows no PDF
+In the webapp nothing reads stderr, so Look with a draft showed no PDF
 and no reason.
 
 - **(a)** Add `render_refused: str | None` to `FigureLookPayload`, the
   message the CLI prints; additive, and the text mode is unchanged.
 - **(b)** Leave the payload; the page says only that no PDF was made.
 
-**Recommendation: (a)**, since the person otherwise cannot tell a
-LuaLaTeX error from a missing draft. S4 builds (a) unless told
-otherwise; under (b) it drops the field and its test.
+**Decided (owner, 2026-12-01): (a).** The refused render's message is
+added to `figure look`'s payload as `render_refused`, additively; the
+text mode is unchanged. S4 builds it.
 
 Nothing else here conflicts with `docs/APPROVAL-MODEL.md` or the tier
 table: every route is a tier-2 row the table assigns to #1270, called

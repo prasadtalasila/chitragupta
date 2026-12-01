@@ -18,17 +18,19 @@ rule of theirs changes, it is named.
 
 **Written for** whoever implements #1342, one PR at a time; for whoever
 plans #1343, which reuses the screen table and the pane-width code; and
-for the owner, who answers the two questions at the end.
+for the owner, whose answers of 2026-12-01 to the two questions are
+recorded at the end.
 
 **Assumed:** #1335 to #1339 are merged as their plans describe, and
 \#1276 generates a schema, a type and a validator for every payload
-named here. Where an open question of those plans matters, this plan
-takes its recommendation: **#1336 Q1 (a)**, so `Alt+←` and the
-explorer's keys join the written Safari check; **#1338 Q1 (a)**, so
-quick-find is reached by `Ctrl+K` alone, never `/`; **#1339 Q1 (c)**
-and **Q2 (a)**, so a genre card binds a path that does not exist yet,
-`new: true`, with no rollback. #1335's questions and #1336's Q2 do not
-reach these screens.
+named here. The questions of those plans that matter here are decided
+(owner, 2026-12-01): **#1336 Q1 (a)**, so `Alt+←` and the explorer's
+keys join the Safari check made by hand on a Mac and recorded in the
+PR; **#1338 Q1 (a)**, so quick-find is reached by `Ctrl+K` alone, and
+there is no `/` shortcut; **#1339 Q1 (c)** and **Q2 (a)**, so a genre
+card binds a path that does not exist yet, `new: true`, with no
+rollback. #1335's questions and #1336's Q2 do not reach these
+screens.
 
 **Not covered here:** the draft-steps rail and the book subway, and
 their 56px minimums (#1343); what Continue opens once #1343 exists;
@@ -68,6 +70,12 @@ Recorded in the issues and not reopened here.
    disabled state, never a copy of logic (#1342).
 8. **Every WA-1 PR is a PATCH**; the MINOR goes on the PR that closes
    \#1261 (#1261, owner 2026-12-01).
+9. **The health strip becomes a status bar on every screen** (owner,
+   2026-12-01, #1271 Q1): a slim bar along the bottom of every screen,
+   above the tabs on phones, showing the last sync, drifted dossiers,
+   Health, Sync (disabled until #1271) and a running job's progress.
+   There is no top-bar job chip. This plan builds the bar with Sync
+   disabled; #1271 lights Sync up and adds the job's progress.
 
 ## A. Screens, routes and the narrow tabs
 
@@ -163,8 +171,10 @@ library only, like `ledger_view.py`):
 only, and E1 lists "no PDF" rows. (b) Filtering the full list in the
 page: #1338 rules out filtering, sorting or counting ledger rows there.
 (c) Options on `corpus ledger`, which keep the parity rule (a route
-equals a CLI command). **Chosen: (c)**; it extends a public command, so
-Q1 asks the owner to confirm the shape.
+equals a CLI command). **Chosen: (c)**, which the owner confirmed (Q1).
+The options are on `corpus ledger`, not on `corpus discover`, the topic
+explorer, which needs `enrich` and whose webapp views are postponed to
+\#1277.
 
 **The dossier list** (`dossier/__init__.py:273-288`), given `draft` by
 \#1339 S2, gains `genre` (the `- genre:` line of `scope.md`) and
@@ -210,7 +220,8 @@ status` passes `as_json=True`, as `--json` does
 (`_dossier_reads.py:79`).
 `tldr show` and `figures` are tier-table rows 57 and 58, whose consumer
 column already names #1261; `dossier status` is row 13, which reads the
-retrieval index read-only. Q2 asks who builds row 13's route. None
+retrieval index read-only. This plan builds row 13's route (Q2,
+decided). None
 rebuilds a cache, and #1337's `tree_state` proves it for every input.
 
 **Two things have no command.** No tier-1 command lists filed review
@@ -226,14 +237,15 @@ drafts cite a paper, so the detail pane's "Cited in" is one too (F).
 | `landing/GenreCards.vue`, `NewDraftDialog.vue` | the cards; the dialog a card opens |
 | `landing/genres.json`, `genres.ts` | display: id, label, hint, suffix, skill |
 | `landing/ContinueList.vue`, `DraftRow.vue`, `DossierRow.vue` | the three tabs |
-| `landing/HealthStrip.vue`, `HealthSheet.vue` | the footer; the sheet Health opens |
+| `shell/StatusBar.vue`, `shell/HealthSheet.vue` | the status bar every screen shows (decision 9); the sheet Health opens |
 | `landing/slug.ts`, `age.ts` | pure: a file name from a topic; "2d ago" |
-| `stores/landing.ts` | dossier list, drift report, ledger summary, each with its state |
+| `stores/landing.ts` | the dossier list, with its state |
+| `stores/status.ts` | the drift report and the ledger summary the status bar shows, each with its state |
 
 **Layout** by the main pane's container width, as drawn: from 720px,
 genres and Continue side by side; narrower, Continue above the genres;
 below 900px of shell, Continue alone, a "+ New" button opening a
-`Sheet` of the cards, and a one-line health summary above the tabs.
+`Sheet` of the cards, and the status bar above the tabs.
 
 **Paper search.** `Enter` routes to `/#/corpus?q=<text>`. It offers no
 suggestions: the top-bar box has them (G), and two lists on one screen
@@ -288,12 +300,18 @@ renamed, unresolved collections, candidates); "Drift unavailable" when
 **Reviews tab.** Its trigger works; its panel says "Not yet available in
 the webapp." and no count is shown.
 
-**The health strip**: `total` papers, `counts.parsed` parsed, "last
-sync" with `age.ts` of `last_synced` ("never" when `null`), "N dossiers
-drifted" above zero; **Sync**, `aria-disabled` with the tooltip "Not yet
-available in the webapp"; **Health**, opening a `Sheet` with the
-summary's counts per status (#1338's `corpus/labels.ts`), its failures,
-and the drift rows with their findings open.
+**The status bar** (decision 9) replaces the landing's health strip.
+`AppShell` renders it once, a slim bar along the bottom of every
+screen, above the tabs below 900px, so it is the landing's
+corpus-health footer and is there on every other screen too. It shows
+"last sync" with `age.ts` of `last_synced` ("never" when `null`), "N
+dossiers drifted" above zero; **Health**, opening a `Sheet` with the
+summary's totals and counts per status (#1338's `corpus/labels.ts`),
+its failures, and the drift rows with their findings open; and
+**Sync**, `aria-disabled` with the tooltip "Not yet available in the
+webapp". It leaves a place at its end for a running job's progress,
+which #1271 fills. `stores/status.ts` loads the summary and the drift
+report once per page load and again when a screen asks.
 
 **States.** Each of the three requests has loading, error, empty and
 offline in its own region; a no-ledger summary shows its `message`
@@ -573,20 +591,23 @@ S3 onward need #1339 S4.
 
 ### S4. The landing
 
-- **Files:** D's components, `stores/landing.ts`, `api/landing.ts`;
+- **Files:** D's components, `stores/landing.ts`, `stores/status.ts`,
+  `AppShell` (the status bar), `api/landing.ts`;
   `tests/webapp/test_genre_cards.py` for `genres.json`.
-- **Tests first (vitest):** `slug.ts` on spaces, accents, symbols and
-  an empty topic; `age.ts` per unit and `null`; each tab's rows and
-  four states; the Reviews panel; Book and Sync `aria-disabled` with
-  the exact tooltip; every state rendered with no `#` and a digit,
-  "issue", "PR" or "pull request" in text, labels or tooltips; the
-  dialog posting once, its `422` and `409` text, the prompt filled and
-  not sent; Continue binding after its confirmation; the drift count
-  from `clean` and `corpus_available` alone.
+- **Tests first (vitest):** `slug.ts` on spaces, accents, symbols and an
+  empty topic; `age.ts` per unit and `null`; each tab's rows and four
+  states; the Reviews panel; Book and Sync `aria-disabled` with the
+  exact tooltip; the status bar's four states and its items; every state
+  rendered with no `#` and a digit, "issue", "PR" or "pull request" in
+  text, labels or tooltips; the dialog posting once, its `422` and `409`
+  text, the prompt filled and not sent; Continue binding after its
+  confirmation; the drift count from `clean` and `corpus_available`
+  alone.
 - **Tests first (smoke):** the three layouts at 1440, 1024 and 375px;
   Survey's card binds `content/drafts/<slug>.md` (the selector shows it,
-  the prompt holds the text); the strip equal to the payloads; Health
-  opens; `axe` in both themes.
+  the prompt holds the text); the status bar equal to the payloads on
+  each of the four screens, along the bottom and above the tabs at
+  375px; Health opens; `axe` in both themes.
 - **Done:** "Landing shows paper search, genre cards, the Continue list
   with three tabs and the corpus-health footer".
 
@@ -689,6 +710,9 @@ neither bar.
 
 ## Questions for the owner
 
+Both were answered by the owner on 2026-12-01; B, C and S2 apply the
+answers.
+
 ### Q1. Field search as options of `corpus ledger`
 
 The explorer and quick-find need search by citekey, author or title
@@ -701,17 +725,19 @@ over every ledger row, a server-side sort and an author view (B), and
 - **(b)** A new read command, `corpus find`: a new row and entry.
 - **(c)** A webapp-only route, breaking the parity rule.
 
-**Recommendation: (a).** These are `corpus ledger`'s rows with a
-filter, as `--status` and `--collection` are, and the agent gains the
-same search in the terminal. This plan builds (a); (b) moves the
-options and adds a row.
+**Decided (owner, 2026-12-01): (a).** Field search is options on
+`corpus ledger` (`--find`, `--in`, `--author`, `--sort`, with `--desc`,
+`--grouped` and `--limit`). It is not under `corpus discover`, the
+topic explorer, which needs `enrich` and whose webapp views are
+postponed to #1277. Tier-table row 4 and its allowlist entry cover the
+options unchanged.
 
 ### Q2. Who builds the `dossier status` route
 
 \#1342 says the Continue list reads "#1269's tier-1 commands" and shows
 a disabled state for "anything #1269 has not built yet". #1269 follows
 \#1261 in the epic's order (#1260, "Order"), so none of its routes
-exists yet, and the Dossiers tab and the strip's drift count need
+exists yet, and the Dossiers tab and the status bar's drift count need
 `dossier status --all` (row 13).
 
 - **(a)** Build `GET /api/draft/dossier/status` here, in #1338's
@@ -721,9 +747,8 @@ exists yet, and the Dossiers tab and the strip's drift count need
 - **(b)** Show the Dossiers tab and the drift count disabled until
   \#1269.
 
-**Recommendation: (a)**: one route on an existing builder, and (b)
-ships a health strip without its health. This plan builds (a); under
-(b), S2 drops one route and D gains two disabled states.
+**Decided (owner, 2026-12-01): (a).** #1342 builds the `dossier
+status` route (S2); #1269 adopts it.
 
 Nothing here conflicts with `docs/APPROVAL-MODEL.md` or the tier table:
 every route is a tier-1 read, the only write is #1339's binding started

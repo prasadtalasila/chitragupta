@@ -16,15 +16,17 @@ as the one place for highlights). None of them is redefined here.
 
 **Written for** whoever implements #1338, one PR at a time; for
 whoever plans #1342, which reuses the routes, the search box and the
-list; and for the owner, who answers the one question at the end.
+list; and for the owner, whose answer of 2026-12-01 to the one
+question is recorded at the end.
 
 **Assumed:** #1335, #1336 and #1337 are merged as their plans describe;
 \#1276 is merged and generates a schema, a TypeScript type and a
 standalone Ajv validator for every #1275 payload, `LedgerPayload` and
-`RetrieveSearchPayload` among them. Where this plan touches an open
-question of those plans it takes the recommendation: #1336 **Q1 (a)**,
-so the search shortcuts join the written Safari check; #1335's Q1 to
-Q3 and #1336's Q2 do not reach the Corpus pane or the search.
+`RetrieveSearchPayload` among them. The questions of those plans are
+decided (owner, 2026-12-01): #1336 **Q1 (a)**, so the search shortcuts
+join the Safari check made by hand on a Mac and recorded in the PR;
+\#1335's Q1 to Q3 and #1336's Q2 do not reach the Corpus pane or the
+search.
 
 **Not covered here:** the explorer, its All / Citekey / Author / Title
 switch, R1 and the landing page's paper search (#1342). #1342's E3
@@ -299,8 +301,8 @@ stays open where it was: "restores the list" is about the list.
 
 ## E. `Ctrl+K` and `/`
 
-\#1261's S1 says the search opens with "Ctrl K or `/`", and #1338
-repeats it; S2, the shortcut table and #1261's checklist say there is
+\#1261's S1 said the search opens with "Ctrl K or `/`", and #1338
+repeated it; S2, the shortcut table and #1261's checklist say there is
 no single-character shortcut.
 
 - **(a)** Bind `Ctrl+K` (`Cmd+K` on macOS) only.
@@ -314,8 +316,8 @@ no single-character shortcut.
 the checklist tests for the absence of single-character shortcuts; the
 `/` in S1 is a phrase in a sentence that no table or checklist item
 repeats. The search box shows the hint "Ctrl K" ("⌘ K" on macOS) and
-carries `aria-keyshortcuts`. The issue texts still say `/`, so Q1 asks
-the owner to confirm and strike it.
+carries `aria-keyshortcuts`. The owner confirmed it and struck "or
+`/`" from #1261 and #1338 (Q1).
 
 **Binding.** `keys/shortcuts.ts` gains the rows #1336 showed as "Not
 yet available in the webapp": `Ctrl+K` (focus the search box; on
@@ -357,10 +359,13 @@ estimate from `estimate.ts`.
 - **Opening** is `Enter`, a click or a tap, never a move of the active
   row: each open fetches up to 3 MB on the single executor (#1337 F),
   and arrowing through ten rows must not queue ten papers. It routes to
-  `/#/paper/<key>` with #1336's `pane` query kept. On wide, focus stays
-  in the list; on medium the drawer closes and focus goes to the
-  reader; on narrow the Paper tab becomes active and focus goes to the
-  reader.
+  `/#/paper/<key>` with #1336's `pane` query kept. When #1342 moves this
+  screen to `/#/workspace` and points `/#/paper/<key>` at its R1 screen,
+  the link becomes `/#/workspace/<key>` (1342 A), and #1343 replaces it
+  with an `openPaper` prop when the workspace retires (1343 plan, "The
+  workspace retires"). On wide, focus stays in the list; on medium the
+  drawer closes and focus goes to the reader; on narrow the Paper tab
+  becomes active and focus goes to the reader.
 - The open paper's row has `aria-current="true"`.
 
 **A row**, container-queried on the pane's width:
@@ -677,7 +682,7 @@ counts toward neither bar.
 
 ### Q1. Strike `/` from the search's shortcut
 
-\#1261's S1 and #1338's body say the search opens with "Ctrl K or `/`";
+\#1261's S1 and #1338's body said the search opens with "Ctrl K or `/`";
 S2, the shortcut table and #1261's checklist forbid any
 single-character shortcut (E).
 
@@ -686,10 +691,11 @@ single-character shortcut (E).
 - **(b)** Also `/` outside text boxes, with an off switch for WCAG
   2.1.4, and the checklist item reworded.
 
-**Recommendation: (a).** It is what S2 and the checklist already test,
-and `Ctrl+K` reaches the box from every context, text boxes included,
-which `/` never could. This plan builds (a); (b) would add one table
-row, a typing guard, a setting and their tests to S4.
+**Decided (owner, 2026-12-01): (a).** `Ctrl+K` (`Cmd+K` on macOS)
+only; there is no `/` shortcut, and "or `/`" is struck from #1261 and
+\#1338. It is what S2 and the checklist already test, and `Ctrl+K`
+reaches the box from every context, text boxes included. This plan
+builds it (E, S4).
 
 Nothing else here needs the owner, and nothing conflicts with
 `docs/APPROVAL-MODEL.md` or the tier table: both routes are tier-1 reads

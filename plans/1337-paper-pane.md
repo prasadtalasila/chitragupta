@@ -19,10 +19,10 @@ section D.
 is merged, so a `TypedDict` named as a root gets a generated schema
 under `assets/schemas/webapp/`, a TypeScript type and a standalone Ajv
 validator under `frontend/src/api/generated/`, as #1335's `AgentEvent`
-does. Where this plan touches an open question of those plans it takes
-the recommendation: #1336 **Q1 (a)**, so the passage shortcuts join the
-written Safari check; #1335's Q1 to Q3 and #1336's Q2 do not reach the
-Paper pane.
+does. The questions of those plans are decided (owner, 2026-12-01):
+\#1336 **Q1 (a)**, so the passage shortcuts join the Safari check made
+by hand on a Mac and recorded in the PR; #1335's Q1 to Q3 and #1336's
+Q2 do not reach the Paper pane.
 
 **Not covered here:** the Corpus pane, the top-bar search and its
 highlights in the Paper pane (#1338; section D leaves it one place to
@@ -219,7 +219,12 @@ async def call(request: Request, fn, /, *args, **kwargs):
 The ledger connection opens and closes inside `paper_passages`, so it
 lives on the core thread, which is what `sqlite3`'s default
 `check_same_thread` requires. #1269 adds its parity and staleness tests
-to the same executor and does not build a second one.
+to the same executor and does not build a second one. The executor
+holds no state of its own and assumes nothing about the core's
+process-level state: #1269's census of it (1269 read-views plan,
+point 3) makes `acronyms._NOTED` per call and has `call` refuse when
+`config.toml` changed after start. This plan's route relies on
+neither.
 
 **Refusals as bodies.** `refusal_document` (`results.py:74`) needs the
 envelope a builder adds, and this builder has none. `_app.py` gains one

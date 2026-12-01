@@ -19,12 +19,13 @@ breadcrumb, the `printed` projection, `GET /api/draft/dossier/status`).
 None is redefined; where a rule of theirs changes, it is named.
 
 **Written for** whoever implements #1343, one PR at a time, and for the
-owner, who answers the two questions at the end.
+owner, whose answers of 2026-12-01 to the two questions are recorded at
+the end.
 
 **Assumed:** #1335 to #1339 and #1342 are merged as their plans
 describe, and #1276 generates a schema, a type and a validator for
-every payload named here. Where an open question of those plans
-matters, this plan takes its recommendation:
+every payload named here. The questions of those plans that matter
+here are decided (owner, 2026-12-01):
 
 - **#1342 Q1 (a)** and **Q2 (a)**: read views are options of existing
   tier-1 commands, and a WA-1 sub-issue builds the tier-1 route it
@@ -32,8 +33,9 @@ matters, this plan takes its recommendation:
   routes forward on the same terms (D).
 - **#1339 Q1 (c)** and **Q2 (a)**: opening an unwritten chapter binds a
   path that does not exist yet, `new: true`, with no rollback.
-- **#1336 Q1 (a)** and **#1338 Q1 (a)**: the new keys join the written
-  Safari check; `Ctrl+K` alone reaches search.
+- **#1336 Q1 (a)** and **#1338 Q1 (a)**: the new keys join the Safari
+  check made by hand on a Mac and recorded in the PR; `Ctrl+K` alone
+  reaches search, and there is no `/` shortcut.
 
 **Not covered here:** the write routes behind the disabled buttons
 (#1270, #1272); what Pick writes (#1272); starting a book (`spec
@@ -97,7 +99,7 @@ retrieval cost, the outline's queries and the fingerprint, not steps.
   that "evidence.md holds 12 blocks" means "scored", which is the
   domain judgement #1274 forbids, and the terminal would have no
   equivalent.
-- **(b)** A new command, `draft steps <draft>`: a new tier-1 row (98),
+- **(b)** A new command, `draft steps <draft>`: a new tier-1 row,
   a 42nd read-allowlist entry and a 71st draft-session row. It changes
   the approved table's counts (B1) and the allowlist #1335 ships.
 - **(c)** A read option on `draft dossier status`, `--steps`, whose
@@ -108,7 +110,7 @@ retrieval cost, the outline's queries and the fingerprint, not steps.
 
 **Chosen: (c).** It is #1342 Q1 (a)'s shape again: a view of a command
 the agent can already run, so the agent and the terminal see the same
-checklist. Q1 asks the owner to confirm, since (b) is the cleaner name.
+checklist. The owner confirmed it (Q1): no tier-table row is added.
 
 **The table lives in the core.** `core/draft/dossier/_steps.py` (new,
 standard library plus existing `core/draft/` modules) holds one tuple
@@ -245,7 +247,7 @@ payload holding the two documents whole, `spec` (as `spec status
 | `signoff_1` | `done`, `pending`, `changed` | `spec.state`; `changed` names `spec.chapters.moved` |
 | `chapters` | `done`, `current`, `pending` | `units.accepted` of `len(units.units)`, as "1 / 5" |
 | `assemble` | `blocked`, `ready`, `assembled`, `stale` | `blocked` until signed and every unit accepted; then `book.tex` in the book's rendered mirror (`_paths.py:17` on the book directory): absent `ready`; older than an acceptance record or a unit draft `stale`; else `assembled` |
-| `signoff_2` | `unrecorded` | no command records it (`docs/book/ASSEMBLE.md`, step 8); `detail` says so (Q2) |
+| `signoff_2` | `unrecorded` | no command records it (`docs/book/ASSEMBLE.md`, step 8); the subway shows it as "not recorded", and `detail` says so (Q2) |
 
 `current` is the first stop not `done` or `assembled`, else
 `signoff_2`. `--pipeline` has its own text renderer, so the terminal
@@ -260,7 +262,7 @@ problems`. The positional becomes optional; neither or both is a
 
 **Tier table.** `--pipeline` and `--all` print and write nothing, and
 share row 44's entry; the row's bracketed list gains them. No tier,
-entry or count changes (Q1 covers this with `--steps`).
+entry or count changes, and no row is added (Q1, decided).
 
 ## D. The routes
 
@@ -294,7 +296,9 @@ as #1342 Q2 (a) has it adopt `dossier status`.
 
 ## E. Screens, routes and binding
 
-Two rows join #1342's `shell/screens.ts`:
+Two rows join #1342's `shell/screens.ts`. Both screens show #1342's
+status bar along the bottom, which `AppShell` renders on every screen
+(1342 D):
 
 | Route | Screen | ≥1200px | 900–1199px | <900px tabs | Storage |
 | --- | --- | --- | --- | --- | --- |
@@ -411,11 +415,11 @@ SVG: no new keyboard model, which is why D3 was rejected.
 
 **The stop panel.** Spec: title, the breakdown, `detail` on problems.
 Sign-off 1: the state and the moved chapters. Chapters: the list with
-each unit's state and fingerprint. Assemble: `detail`. Sign-off 2: its
-`detail`. **A chapter** shows its title, the gate and agenda chips and
-the six stage chips of its unit draft from the steps route (one per
-unit, the first selected), and **Open chapter ▸**, which opens
-`ConfirmBind` for `UnitRow.draft`.
+each unit's state and fingerprint. Assemble: `detail`. Sign-off 2: "Not
+recorded" and its `detail`. **A chapter** shows its title, the gate and
+agenda chips and the six stage chips of its unit draft from the steps
+route (one per unit, the first selected), and **Open chapter ▸**, which
+opens `ConfirmBind` for `UnitRow.draft`.
 
 **At 900–1199px** the icon form stays inline: stop dots, then a dot per
 chapter, each a button named in full ("Chapter 2, Model types,
@@ -644,7 +648,8 @@ the route; an SVG subway; a single-character shortcut.
   mtimes; the task's `evidence` names the two times.
 - **Gate cost on every refresh** (Y1); over budget, the gate leaves
   `--steps` for its own route.
-- **Sign-off 2 never reads as done** (Q2).
+- **Sign-off 2 never reads as done**: it shows as "not recorded" (Q2,
+  decided).
 
 ## Coverage
 
@@ -661,6 +666,9 @@ bar.
 
 ## Questions for the owner
 
+Both were answered by the owner on 2026-12-01; A, C and the stop panel
+apply the answers.
+
 ### Q1. The steps and the subway as options of existing reads
 
 The rail and the subway need a payload that knows each genre's steps,
@@ -673,10 +681,11 @@ each stop and which is current (A, C).
   tier-1 rows, two read-allowlist entries (43) and two draft-session
   rows, and #1335's allowlist test updated.
 
-**Recommendation: (a)**, as #1342 Q1 recommends for `corpus ledger`:
-each view prints and writes nothing, and the agent gains it in the
-terminal under the entry it already has. This plan builds (a); under
-(b), S1 and S2 move the views to the new commands.
+**Decided (owner, 2026-12-01): (a).** The steps and book-pipeline
+views are options on existing read commands (`dossier status --steps`,
+`spec status --pipeline`, with `--all`), and no tier-table row is added
+for them. Each view prints and writes nothing, and the agent gains it
+in the terminal under the entry it already has.
 
 ### Q2. Sign-off 2 has no record
 
@@ -689,8 +698,8 @@ last stop can never be done.
 - **(b)** Add a record, a tier-4 `draft spec sign --final`, with a card
   and a later button: a new row, outside WA-1.
 
-**Recommendation: (a)** for #1343; (b) is a book-track decision for its
-own issue. This plan builds (a).
+**Decided (owner, 2026-12-01): (a).** The book's second sign-off shows
+as "not recorded"; nothing records it in #1343.
 
 Nothing here conflicts with `docs/APPROVAL-MODEL.md` or the tier table:
 every route is a tier-1 read, the only write is #1339's binding started

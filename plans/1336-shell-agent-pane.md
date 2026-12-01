@@ -10,25 +10,26 @@ tab key, its one stream per tab and its event shape are used here as
 written there, and none is redefined.
 
 **Written for** whoever implements #1336, one PR at a time, and for the
-owner, who answers the two questions at the end.
+owner, whose answers of 2026-12-01 to the two questions are recorded at
+the end.
 
 **Assumed:** #1335 is merged with the routes of its section G and the
 events of its section H; #1276 generates the TypeScript type of
-`AgentEvent` into `frontend/src/api/generated/`. Where this plan depends
-on #1335's open questions it takes that plan's recommendations: **Q2
-(a)**, one stream per tab, carried by `POST /api/agent/session`, with
-`POST /api/agent/prompt` answering `202`; and Q1 and Q3 change which
-calls ask, which the page does not need to know. If Q2 is answered (b),
-section C changes and nothing else does.
+`AgentEvent` into `frontend/src/api/generated/`. #1335's questions are
+decided (owner, 2026-12-01): **Q2 (a)**, one stream per tab, carried by
+`POST /api/agent/session`, with `POST /api/agent/prompt` answering
+`202`; Q1 and Q3 change which calls ask, which the page does not need
+to know. #1335's event shape carries the `prompt` kind this plan's Q2
+asked for.
 
 **Not covered here:** the Paper pane (#1337); the Corpus pane, the
 top-bar search and its `Ctrl+K`, `F3` and `Esc`-clears behaviour
 (#1338); wiring the draft selector and the *for this draft* answer
 (#1339); the landing page, the explorer and pane widths on screens
 other than this one (#1342); the draft-steps rail and the book subway
-(#1343). #1261's decision S1 says search opens with "Ctrl K or `/`"
-while S2 forbids single-character shortcuts; this plan binds no `/`,
-and #1338's plan settles it.
+(#1343). Search opens with `Ctrl+K` (`Cmd+K` on macOS) only, and no
+`/` shortcut exists (owner, 2026-12-01, #1338 Q1); this plan binds no
+`/`.
 
 ## Intent
 
@@ -176,6 +177,7 @@ no DOM. Each store is tested with a real `createPinia()`; no
 | `kind` | Effect |
 | --- | --- |
 | `session` | replaces `session`; a new `session_id` (after New conversation) clears `items` and `pending` |
+| `prompt` | adds the user item for `turn` with `text`, unless the page already holds it |
 | `text` | appends `delta` to the open text item for that `agent`, or opens one |
 | `command` | adds a collapsed command item keyed by `call` |
 | `result` | attaches `output`, `ok`, `truncated` to the command item with that `call` |
@@ -224,8 +226,8 @@ afresh.
 **After a reload** the page has only what the replay sends: the current
 turn and the pending cards. Earlier turns are not shown; the agent
 still has them in its context, and the pane says so above the first
-item. The replay carries no `prompt` kind, so the current turn's prompt
-is missing too (Q2).
+item. The replay starts with the turn's `prompt` event (#1335 H, Q2),
+so the current turn shows with the question it answers.
 
 ## D. The shell layout
 
@@ -288,6 +290,12 @@ available in the webapp." On medium, a Corpus button at the start of
 the Paper pane's header opens the drawer; on narrow, the bottom tabs
 are Corpus, Paper and Agent, and the active one is the route's `pane`
 query (`/#/?pane=agent`), so a pane is linkable (decision 15).
+
+**Where this screen lives.** This plan builds it at `/#/`. #1342 then
+moves it, with its `?pane=` query, to `/#/workspace`, puts the landing
+at `/#/` and gives each screen its own tabs below 900px (1342 A); #1343
+retires `/#/workspace` with a redirect (1343 plan, "The workspace
+retires").
 
 ## E. The top bar
 
@@ -657,11 +665,11 @@ generator; S3 onward needs #1335 merged.
   test.
 - **Tests first:** the parser on split chunks, multi-line `data`,
   comments, CRLF and a final unterminated block; the reducer for each
-  kind and for a replayed `seq`; the store's attach, retry schedule,
-  `401` stop, `superseded`, `404` re-attach, `409`; Jump to latest
-  appearing only when scrolled up; the four states; the smoke test's
-  streamed reply, Stop, New conversation and session id, and a reply
-  that keeps streaming across the four widths (R2 in Chrome).
+  kind, `prompt` included, and for a replayed `seq`; the store's attach,
+  retry schedule, `401` stop, `superseded`, `404` re-attach, `409`; Jump
+  to latest appearing only when scrolled up; the four states; the smoke
+  test's streamed reply, Stop, New conversation and session id, and a
+  reply that keeps streaming across the four widths (R2 in Chrome).
 - **Done:** "A prompt sent from the page streams its reply in place;
   Stop interrupts; New conversation starts fresh; the session id is
   shown"; the stream half of the layout item; "Loading, error, empty
@@ -754,8 +762,8 @@ default button; a single-character shortcut; a bundled `axe-core`.
 - **Approval fatigue.** A blue For this draft button invites a reflex
   click. The card never focuses an answer, shows the exact subject in
   full, and #1339 decides that button's emphasis.
-- **Losing the turn's start on reload** (C, Q2): the pane says the
-  agent still has its context.
+- **Losing earlier turns on reload** (C): the pane says the agent
+  still has its context; the current turn keeps its prompt (Q2).
 - **Reka's internals** (the Splitter's keyboard, `forceMount`) can
   change between versions. The versions are pinned, and R3 and R4 are
   tests, not assumptions.
@@ -779,6 +787,8 @@ not counted toward either bar; it carries the browser facts.
 
 ## Questions for the owner
 
+Both were answered by the owner on 2026-12-01.
+
 ### Q1. How Safari is checked
 
 \#1261 asks for the pane shortcuts to be verified in Chrome, Firefox and
@@ -794,15 +804,15 @@ macOS, and its automation (`safaridriver`) needs a Mac runner.
 - **(c)** Playwright's WebKit build in CI. It is not Safari, and the
   shortcut handling under test is the browser shell's.
 
-**Recommendation: (a).** The facts are few and change rarely, and (c)
-would test the wrong program. It needs someone with a Mac; if the
-owner has none, say so and the PR records Safari as unchecked.
+**Decided (owner, 2026-12-01): (a).** Safari is checked by hand on a
+Mac, following the written check, and the result and the Safari version
+are recorded in the PR.
 
 ### Q2. A reloaded page loses the current turn's prompt
 
-\#1335's replay re-sends the current turn's events and every pending
-approval, but no event carries the person's prompt, so after a reload
-the reply shows without the question it answers.
+\#1335's replay re-sent the current turn's events and every pending
+approval, but no event carried the person's prompt, so after a reload
+the reply showed without the question it answers.
 
 - **(a)** Accept it: the pane says the agent keeps its context, and
   the person still sees every pending card.
@@ -810,6 +820,7 @@ the reply shows without the question it answers.
   event shape, sent when the prompt route accepts a prompt and kept in
   the replay. It is additive and changes no other kind.
 
-**Recommendation: (b)**, made in #1335's S5 if that PR is still open,
-or in this plan's S3 otherwise. It is a few lines on the server, and
-the reducer already has the user item it needs.
+**Decided (owner, 2026-12-01): (b).** The `prompt` kind is added to
+\#1335's event shape (its H, built and tested in its S5), additively,
+and a reload replays the current turn's prompt. This plan's reducer
+maps it to the user item (B, S3).

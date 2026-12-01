@@ -20,7 +20,7 @@ that build read routes early:
 [1343](1343-steps-rail-subway.md). None is redefined.
 
 **Written for** whoever implements #1273, one PR at a time, and for
-the owner, who answers the one question at the end.
+the owner, whose answer to the one question is recorded at the end.
 
 **Assumed:**
 
@@ -36,13 +36,14 @@ the owner, who answers the one question at the end.
   parity tests in `tests/feature-parity/`. If #1269 named them
   differently, the census reads whatever it registered; only the
   expected list in B changes.
-- Where an open question of an earlier plan matters, this plan takes
-  its recommendation:
-  - **#1272 Q2 (b):** the upload routes exist. Under (a) three
-    webapp-only entries in C disappear and nothing else changes.
+- The questions of earlier plans are decided (owner, 2026-12-01):
+  - **#1272 Q2:** no uploads at all, so there are no upload routes,
+    and C lists none.
   - **#1342 Q2 (a):** #1342 built row 13's route.
-  - **#1270 Q1, #1271 Q1, #1272 Q1:** none changes a route or a row,
-    so the census is the same under every answer.
+  - **#1269 read-views Q1 (a):** rows 21, 31 and 46 get no route, as
+    B has them (`PREVIEW`).
+  - **#1270 Q1, #1271 Q1, #1272 Q1:** none changes a route or a row;
+    #1271's status bar and #1272's editor are page changes only.
 
 **Not covered here:** parity of every option a row accepts (A explains
 why the unit is the row); the agent's side, which `decide`'s per-tier
@@ -205,7 +206,7 @@ problems; `test_parity_census.py` asserts each list is empty.
 
 **The app the census reads** is built by the fixture
 `test_route_census` uses (`tests/webapp/test_webapp_app.py:83`), and
-the test first asserts that the agent, job and upload routes are
+the test first asserts that the agent and job routes are
 present, so a route registered only under some condition cannot make
 the census pass by being absent.
 
@@ -341,7 +342,6 @@ test that proves the write stays inside the project. The kinds:
 | `GET /api/draft/dossier/pick-targets`, `GET /api/draft/text` | `SUPPORT` | what a pick or the editor needs (1272 B, D) |
 | `POST /api/draft/dossier/pick` | `HAND_EDIT` | an `outline.md` edit (1272 B; proof: its confinement tests) |
 | `POST /api/draft/text` | `HAND_EDIT` | saving a draft, gated (1272 D; proof: its save tests) |
-| `POST /api/corpus/pdf`, `/api/corpus/bib`, `/api/corpus/bib/apply` | `HAND_EDIT` | copying a PDF or a `.bib` export into place (1272 E; proof: its upload tests) |
 
 **The proof is a name the census checks**: for a `HAND_EDIT` entry or
 a `SESSION` write, `proof` is a test node id, and the census asserts
@@ -602,8 +602,8 @@ parity as a census check (A); a generator script for the doc table.
   sides refusing. The runner requires a 2xx and exit 0 for a case;
   refusal parity stays in the per-tier tests.
 - **A route registered conditionally** would let the census pass by
-  its absence; the presence assertion in A covers the agent, job and
-  upload routes.
+  its absence; the presence assertion in A covers the agent and job
+  routes.
 - **Suite time** (T2) and **the `slow` gap** (D, T3): bounded by the
   shared fixture and `SLOW_ONLY`'s pin.
 - **The hyphenated directory**: a basename collision breaks
@@ -649,6 +649,7 @@ taken out of #1260 and the epic closes. The census keeps rows 6, 8 and
 postponed stays postponed.
 
 Nothing else here conflicts with `docs/APPROVAL-MODEL.md` or the tier
-table. One inconsistency inside the tier table is settled in B: its
-column B names #1269 for rows 21, 31 and 46, and its section E says
-they need no page; this plan follows E.
+table. The one inconsistency inside the tier table, its main table
+naming #1269 for rows 21, 31 and 46 while its section E says they need
+no page, is fixed there: the main table now says "no page" (owner,
+2026-12-01, #1269 read-views Q1).
