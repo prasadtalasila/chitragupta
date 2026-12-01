@@ -42,6 +42,7 @@ RENDERS = {  # pylint: disable=invalid-name
 }
 
 REFUSALS = {UsageRefused: DEFAULT_STYLE}
+_JSON_HELP = "Print the result as JSON instead of as text."
 
 
 def _bounded_int(minimum: int, name: str) -> Callable[[str], int]:
@@ -116,6 +117,7 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
         default=8,
         help="Minimum run length in words (default: 8)",
     )
+    p_overlap.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     _add_scan(sub)
 
@@ -135,6 +137,7 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
     p_locate = sub.add_parser("locate", help="which page a phrase is on")
     p_locate.add_argument("citekey", help="The source to search")
     p_locate.add_argument("phrases", nargs="+", help="Phrases to locate")
+    p_locate.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     # The entry point's `verbatim` subparser is a different parser object,
     # so run() needs this one to print help when no mode was given.
@@ -193,20 +196,19 @@ def run(args: argparse.Namespace) -> int:
         return 0
     if args.mode == "locate":
         return _show(
-            lambda: build_verbatim_locate(args.citekey, args.phrases), render_locate, False
+            lambda: build_verbatim_locate(args.citekey, args.phrases), render_locate, args.json
         )
     if args.mode == "scan":
         return _scan(args)
-    as_json = args.mode == "recheck" and args.json
+    if args.mode == "overlap":
+        build = partial(build_verbatim_overlap, Path(args.draft), args.citekey, args.n)
+    else:
+        build = partial(build_verbatim_recheck, Path(args.draft), args.baseline)
     # Only the draft check is a refusal here, as in `_emit.run`.
     try:
-        draft = review.reviewable(Path(args.draft))
+        review.reviewable(Path(args.draft))
     except Refusal as exc:
-        if as_json:
-            results.refused(exc, build_verbatim_recheck, Path(args.draft), args.baseline)
-        return print_refusal(exc, {}, as_json=as_json)
-    if args.mode == "overlap":
-        return _show(
-            lambda: build_verbatim_overlap(draft, args.citekey, args.n), render_overlap, False
-        )
-    return _show(lambda: build_verbatim_recheck(draft, args.baseline), render_recheck, as_json)
+        if args.json:
+            results.refused(exc, build.func, *build.args)
+        return print_refusal(exc, {}, as_json=args.json)
+    return _show(build, RENDERS[args.mode], args.json)

@@ -101,6 +101,7 @@ MODES = {
         build=lambda a: build_unit_contract(a.book, a.unit, sources=a.source),
         lines=contract_lines,
         refusals=_REFUSALS,
+        sort_keys=True,
     ),
     "accept": Mode(
         build=lambda a: build_unit_accept(a.book, a.unit, sources=a.source),
@@ -109,7 +110,10 @@ MODES = {
         progress={CHECKED: _gated},
     ),
     "status": Mode(
-        build=lambda a: build_unit_status(a.book), lines=status_lines, refusals=_REFUSALS
+        build=lambda a: build_unit_status(a.book),
+        lines=status_lines,
+        refusals=_REFUSALS,
+        sort_keys=True,
     ),
 }
 

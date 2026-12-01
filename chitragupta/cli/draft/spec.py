@@ -26,6 +26,7 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Conflict, NotFound
 
 _BOOK_HELP = "The book's directory under content/drafts/ (it need not exist yet)"
+_JSON_HELP = "Machine-readable, for a skill to read"
 
 BUILDS = {  # pylint: disable=invalid-name
     "init": build_spec_init,
@@ -74,6 +75,7 @@ MODES = {
         build=lambda a: build_spec_align(a.book),
         lines=lines.align_lines,
         refusals=_PROBLEMS,
+        sort_keys=True,
     ),
     "seed": Mode(
         build=lambda a: build_spec_seed(a.book, genre=a.genre, dry_run=a.dry_run),
@@ -101,6 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_show = sub.add_parser("show", help="The outline as a tree, or one unit's slice")
     p_show.add_argument("book", help=_BOOK_HELP)
     p_show.add_argument("--unit", help="Print this unit's slice instead of the whole tree")
+    p_show.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_sign = sub.add_parser("sign", help="Record that a human approved this outline")
     p_sign.add_argument("book", help=_BOOK_HELP)
@@ -108,14 +111,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_status = sub.add_parser("status", help="What the outline holds, and whether it is signed off")
     p_status.add_argument("book", help=_BOOK_HELP)
+    p_status.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_align = sub.add_parser(
         "align", help="Whether each authored chapter still matches the outline"
     )
     p_align.add_argument("book", help=_BOOK_HELP)
-    p_align.add_argument(
-        "--json", action="store_true", help="Machine-readable, for a skill to read"
-    )
+    p_align.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_seed = sub.add_parser(
         "seed", help="Write each chapter's declared sections into its dossier outline"

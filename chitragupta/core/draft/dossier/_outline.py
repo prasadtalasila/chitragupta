@@ -13,8 +13,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft.dossier import OUTLINE_MD, _resolve_dossier, draft_relpath
 from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_evidence
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
 # Level 2 or deeper, per `OutlineSection`'s contract: matching `#` gave a
@@ -249,13 +252,19 @@ class OutlineProblemEntry(TypedDict):
     problem: str
 
 
-class DossierOutlinePayload(TypedDict):
+class DossierOutlinePayload(Envelope, results.Noted):
     outline: str
     check: bool
     sections: list[OutlineSectionEntry]
     problems: list[OutlineProblemEntry]
 
 
+OUTLINE = Invocation(
+    "draft dossier outline", Positional("draft", kind="path"), Flag("check", "--check")
+)
+
+
+@results.command(OUTLINE)
 def build_dossier_outline(draft: str, *, check: bool = False) -> DossierOutlinePayload:
     target = _resolve_dossier(Path(draft))
     path = target / OUTLINE_MD
