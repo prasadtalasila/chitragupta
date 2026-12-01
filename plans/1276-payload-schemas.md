@@ -978,3 +978,75 @@ For T1:
 - The field comparison is `scratchpad/t0/smoke/cmp_t0.py` over
   `sample_t0.py` (J's run unchanged); T1 to T6 can reuse it with the
   `view` allowance removed, so it must report no difference at all.
+
+### T4, type discover (7.6.2)
+
+Branch `wa-1276-t4`, run before T1 and T2 (in parallel with T0), version
+7.6.2.
+
+- **Site count as measured: 18**, as A2 says. They are the 17 fields A2
+  lists, plus `DiscoverPaper.topics`, which A2's list gives only once as
+  `topics[]` although `DiscoverList.topics` and `DiscoverPaper.topics` are
+  both `list[dict]`. `DiscoverClusters.overlap` and `.semantic` were
+  declared `list` but the builder puts a dict there
+  (`{"mcl-<n>": [label, ...]}`). Their declaration was wrong, not just
+  imprecise. They are now `dict[str, list[str]]`. No output changed.
+- **19 new `TypedDict`s in `core/corpus/discover/_payload.py`** (226
+  lines): `TopicSummary`, `ScoredTopic`, `TopicMember`, `OverlapLink`,
+  `SemanticLink`, `LinkedTopics`, `FamilyBrokerage`, `Brokerage`,
+  `SearchHit`, `TopicGroup`, `RingTopic` (`via` is `NotRequired`, ring 1
+  only), `HopRing`, `ClusterPair`, `PathHop`, `SharedPair`, `BridgePaper`,
+  `OverlapEdge`, `SemanticEdge`, `MutualEdges`. No `$defs` name repeats
+  inside the discover union. Builders are unchanged; their return
+  annotations stay `dict` (A2 counts payload sites only).
+- **Literal choices:** `TopicSummary.provenance` is `Literal["seed",
+  "emergent"]`, the only values `topic_converge` writes. Values derived
+  from `--family` (`RingTopic.via`, `PathHop.family`) stay `str`, because
+  the core does not validate `family` (only argparse's `choices` does),
+  and `DiscoverPath.family` and `DiscoverHops.families` were already
+  `str`. `SearchHit.title` is `str | None`, as in `draft retrieve`'s
+  payload, since the ledger's `title` column is nullable.
+- **No pre-rendered field in discover** (A4 lists none). The `entry`
+  fields are IEEE entries and count as text that is the object, like
+  `retrieve`'s `text`. So T4 does not define `PRE_RENDERED`; T3 does.
+- **Untouched and still untyped:** `DiscoverShown.payload: dict` in
+  `_views.py`. It is the `discover_shown` event, not a payload, and A2
+  does not count it. Typing it as `DiscoverPayload` would need an import
+  cycle broken.
+- **What T1 should absorb:** `tests/cli/_typed.py` holds a stdlib walker
+  (`untyped_regions`) and a document checker (`mismatches`, plus
+  `keys_seen`/`keys_declared`). `tests/cli/corpus/test_discover_payload_types.py`
+  uses them:
+  - discover's union has no untyped region (a local stand-in for C2's
+    strict mode, so discover needs no `NOT_YET_TYPED` entry);
+  - each of the 11 views' documents from the existing fixtures
+    (`a_view`), plus 9 optional shapes, conforms, both as built and as
+    printed;
+  - every declared key, recursively, appears in some document.
+
+  T1's census can replace the first test. T2's `jsonschema` fixture can
+  replace the second and third, or keep the key-coverage check, which a
+  schema validator does not do. T1 or T2, whichever lands second, can
+  delete `_typed.py`. `NOT_YET_TYPED` was not created here; when T1
+  lands, it should be created without `corpus discover`.
+- **Proof.**
+  - **Full suite:** base 12676 passed, 9 skipped; head 12729 passed, 9
+    skipped (+53, all in the new module; 0 IDs removed); 100.00% line
+    and branch.
+  - **`-m "not slow"` with `coveragerc-windows.toml`:** base 12271, head
+    12324 passed, 100.00%.
+  - **`corpus discover` smoke:** S5's run on a fresh copy of
+    `docs/examples/sample-project`, 97 commands plus 8 extra, by both
+    launch forms, from the checkout and from the built wheel. Stdout,
+    stderr and exit codes are byte-identical between base and head after
+    normalising the version and the scratch run directory's name (291 + 24
+    files per root and form, 0 differ). Written files: 44, 0 head-only
+    differences (`retrieval_index.json` differs between two base runs
+    too).
+  - **Real `--json` documents:** all 88 printed success documents (every
+    view) conform to `DiscoverPayload`.
+  - **Parser dump and help output:** the parser dump (149 records) is
+    identical, and so are 1558 help and usage invocations, from the
+    checkout and from the wheel (stdout, stderr and exit code). Both were
+    compared after normalising the version and the root path.
+  - **Lint:** `check_local.sh` rc 0, and `uv lock --check` passed.
