@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/check-evidence",
+  "title": "DossierCheckEvidencePayload",
+  "type": "object",
+  "description": "`score` is whether to show each finding's score: behind `--score` so a drafting run is not handed a number to reword against (R3).",
+  "properties": {
+    "verb": {
+      "const": "draft dossier check-evidence",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "score": {
+      "type": "boolean"
+    },
+    "duplicates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DuplicateEntry"
+      }
+    },
+    "repeated": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RepeatedEntry"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FindingEntry"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "score",
+    "duplicates",
+    "repeated",
+    "findings",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "DuplicateEntry": {
+      "title": "DuplicateEntry",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "citekey",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "FindingEntry": {
+      "title": "FindingEntry",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "of": {
+          "type": "integer"
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "citekey",
+        "index",
+        "of",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "RepeatedEntry": {
+      "title": "RepeatedEntry",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "citekey",
+        "field",
+        "count"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

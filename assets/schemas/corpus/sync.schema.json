@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:corpus/sync",
+  "title": "SyncLine",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/StartLine"
+    },
+    {
+      "$ref": "#/$defs/Notice"
+    },
+    {
+      "$ref": "#/$defs/BibReading"
+    },
+    {
+      "$ref": "#/$defs/BibFound"
+    },
+    {
+      "$ref": "#/$defs/DocParsing"
+    },
+    {
+      "$ref": "#/$defs/DocParsed"
+    },
+    {
+      "$ref": "#/$defs/DocListed"
+    },
+    {
+      "$ref": "#/$defs/ParseProgress"
+    },
+    {
+      "$ref": "#/$defs/Interrupted"
+    },
+    {
+      "$ref": "#/$defs/ResultLine"
+    },
+    {
+      "$ref": "#/$defs/RefusalLine"
+    },
+    {
+      "$ref": "#/$defs/ErrorLine"
+    }
+  ],
+  "$defs": {
+    "BibFound": {
+      "title": "BibFound",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "bib_found",
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "BibReading": {
+      "title": "BibReading",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "bib_reading",
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "DocListed": {
+      "title": "DocListed",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "no_pdf",
+            "stale",
+            "pruned"
+          ],
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "citekey",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "DocParsed": {
+      "title": "DocParsed",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "parsed",
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "citekey"
+      ],
+      "additionalProperties": false
+    },
+    "DocParsing": {
+      "title": "DocParsing",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "parsing",
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "workers": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "count",
+        "workers"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorLine": {
+      "title": "ErrorLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "error",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "Interrupted": {
+      "title": "Interrupted",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "interrupted",
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerFailures": {
+      "title": "LedgerFailures",
+      "type": "object",
+      "properties": {
+        "deterministic": {
+          "type": "integer"
+        },
+        "transient": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "deterministic",
+        "transient"
+      ],
+      "additionalProperties": false
+    },
+    "Notice": {
+      "title": "Notice",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "notice",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "report",
+            "note"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "channel",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "ParseProgress": {
+      "title": "ParseProgress",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "progress",
+          "type": "string"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "parsed",
+            "failed",
+            "backend_unavailable"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "done",
+        "total",
+        "citekey",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "RefusalBody": {
+      "title": "RefusalBody",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "refused",
+            "not_found",
+            "outside_project",
+            "usage",
+            "conflict",
+            "tool_missing",
+            "writer_busy",
+            "command_removed",
+            "no_ledger",
+            "stale_ledger",
+            "unreadable_ledger"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "message",
+        "exit_code"
+      ],
+      "additionalProperties": false
+    },
+    "RefusalLine": {
+      "title": "RefusalLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "refusal",
+          "type": "string"
+        },
+        "verb": {
+          "const": "corpus sync",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "refusal": {
+          "$ref": "#/$defs/RefusalBody"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version",
+        "refusal",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "ResultLine": {
+      "title": "ResultLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "result",
+          "type": "string"
+        },
+        "verb": {
+          "const": "corpus sync",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "bib_file": {
+          "type": "string"
+        },
+        "found": {
+          "type": "integer"
+        },
+        "parsed": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "integer"
+        },
+        "skipped": {
+          "type": "integer"
+        },
+        "no_pdf": {
+          "type": "integer"
+        },
+        "backend_unavailable": {
+          "type": "integer"
+        },
+        "total_pages": {
+          "type": "integer"
+        },
+        "parse_elapsed": {
+          "type": "number"
+        },
+        "workers": {
+          "type": "integer"
+        },
+        "parser": {
+          "type": "string"
+        },
+        "document_timeout": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "low_quality": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timed_out": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "no_pdf_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "bib_problems": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "failures": {
+          "$ref": "#/$defs/LedgerFailures"
+        },
+        "stale_count": {
+          "type": "integer"
+        },
+        "stale_label": {
+          "type": "string"
+        },
+        "remove_stale": {
+          "type": "boolean"
+        },
+        "suspicious": {
+          "type": "boolean"
+        },
+        "ledger": {
+          "type": "string"
+        },
+        "parsed_dir": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version",
+        "bib_file",
+        "found",
+        "parsed",
+        "failed",
+        "skipped",
+        "no_pdf",
+        "backend_unavailable",
+        "total_pages",
+        "parse_elapsed",
+        "workers",
+        "parser",
+        "document_timeout",
+        "low_quality",
+        "timed_out",
+        "no_pdf_reasons",
+        "bib_problems",
+        "failures",
+        "stale_count",
+        "stale_label",
+        "remove_stale",
+        "suspicious",
+        "ledger",
+        "parsed_dir",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "StartLine": {
+      "title": "StartLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "start",
+          "type": "string"
+        },
+        "verb": {
+          "const": "corpus sync",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

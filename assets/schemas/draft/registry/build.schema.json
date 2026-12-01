@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/registry/build",
+  "title": "RegistryBuildPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft registry build",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "written": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "accepted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "index": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/IndexTerms"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PageEntry"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "written",
+    "accepted",
+    "skipped",
+    "index",
+    "pages",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "IndexTerms": {
+      "title": "IndexTerms",
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "target",
+        "name",
+        "problems"
+      ],
+      "additionalProperties": false
+    },
+    "PageEntry": {
+      "title": "PageEntry",
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "written": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "target",
+        "what",
+        "written"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

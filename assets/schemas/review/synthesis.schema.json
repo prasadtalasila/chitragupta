@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/synthesis",
+  "title": "SynthesisPayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review synthesis",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "genre": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit": {
+      "type": "string"
+    },
+    "unit_source": {
+      "type": "string"
+    },
+    "units_total": {
+      "type": "integer"
+    },
+    "uncited": {
+      "type": "integer"
+    },
+    "single_source": {
+      "type": "integer"
+    },
+    "multi_source": {
+      "type": "integer"
+    },
+    "declared": {
+      "type": "integer"
+    },
+    "undeclared": {
+      "type": "integer"
+    },
+    "single_source_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SynthesisFinding"
+      }
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "genre",
+    "unit",
+    "unit_source",
+    "units_total",
+    "uncited",
+    "single_source",
+    "multi_source",
+    "declared",
+    "undeclared",
+    "single_source_pct",
+    "findings",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SynthesisFinding": {
+      "title": "SynthesisFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "declared": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "longest_run": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "line",
+        "unit",
+        "citekeys",
+        "declared",
+        "longest_run"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

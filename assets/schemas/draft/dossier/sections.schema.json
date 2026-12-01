@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/sections",
+  "title": "DossierSectionsPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier sections",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "citekeys": {
+      "type": "boolean"
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SectionEntry"
+      }
+    },
+    "table": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "written": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unattributed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "citekeys",
+    "sections",
+    "table",
+    "written",
+    "unattributed",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SectionEntry": {
+      "title": "SectionEntry",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "lines": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title",
+        "level",
+        "start",
+        "end",
+        "lines"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

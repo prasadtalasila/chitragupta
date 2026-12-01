@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:figure/new",
+  "title": "FigureNewPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "figure new",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "layout": {
+      "type": "string"
+    },
+    "figure": {
+      "type": "string"
+    },
+    "twin": {
+      "type": "string"
+    },
+    "twin_written": {
+      "type": "boolean"
+    },
+    "sync": {
+      "$ref": "#/$defs/SyncOutcome"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "layout",
+    "figure",
+    "twin",
+    "twin_written",
+    "sync",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SyncOutcome": {
+      "title": "SyncOutcome",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "action",
+        "detail"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

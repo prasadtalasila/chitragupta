@@ -1,3 +1,5 @@
+import typing
+
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
@@ -5,6 +7,7 @@ from starlette.routing import Mount
 
 from chitragupta.core import config
 from chitragupta.webapp._app import build_app, status_payload
+from chitragupta.webapp._status import StatusPayload
 
 PORT = 8123
 TOKEN = "t" * 43
@@ -27,6 +30,16 @@ def test_status_with_token(client):
     assert response.json() == status_payload()
     assert set(response.json()) == {"project", "version"}
     assert response.json()["project"] == config.PROJECT_ROOT.name
+
+
+def test_status_is_typed_by_the_payload_its_schema_is_generated_from():
+    assert typing.get_type_hints(status_payload)["return"] is StatusPayload
+    assert set(status_payload()) == set(StatusPayload.__annotations__)
+
+
+def test_status_has_no_response_model(app):
+    (route,) = [r for r in app.app.routes if isinstance(r, APIRoute) and r.path == "/api/status"]
+    assert route.response_model is None
 
 
 def test_status_without_token(client):

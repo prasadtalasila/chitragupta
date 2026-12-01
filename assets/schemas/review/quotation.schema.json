@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/quotation",
+  "title": "QuotationPayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review quotation",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "universe": {
+      "type": "string"
+    },
+    "quotes_total": {
+      "type": "integer"
+    },
+    "found": {
+      "type": "integer"
+    },
+    "absent": {
+      "type": "integer"
+    },
+    "unverifiable": {
+      "type": "integer"
+    },
+    "quotes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/QuotationQuote"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/QuotationFinding"
+      }
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "universe",
+    "quotes_total",
+    "found",
+    "absent",
+    "unverifiable",
+    "quotes",
+    "findings",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "QuotationFinding": {
+      "title": "QuotationFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "near_miss_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "near_miss_score": {
+          "type": "number"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "of": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "citekey",
+        "quote",
+        "near_miss_page",
+        "near_miss_score",
+        "index",
+        "of"
+      ],
+      "additionalProperties": false
+    },
+    "QuotationQuote": {
+      "title": "QuotationQuote",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "tier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "index": {
+          "type": "integer"
+        },
+        "of": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "citekey",
+        "verdict",
+        "tier",
+        "pages",
+        "reason",
+        "index",
+        "of"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

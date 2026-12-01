@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/spec/show",
+  "title": "SpecShowPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft spec show",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "view": {
+      "enum": [
+        "tree",
+        "unit"
+      ],
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "author": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TreeEntry"
+      }
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ShownUnit"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "signed_off": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "view",
+    "title",
+    "author",
+    "units",
+    "unit",
+    "signed_off",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ShownUnit": {
+      "title": "ShownUnit",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "ancestor_titles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "brief": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "ancestor_titles",
+        "brief"
+      ],
+      "additionalProperties": false
+    },
+    "TreeEntry": {
+      "title": "TreeEntry",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "depth"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

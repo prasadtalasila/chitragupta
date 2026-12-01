@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/spec/seed",
+  "title": "SpecSeedPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft spec seed",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "chapters": {
+      "type": "array",
+      "items": {}
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "dry_run",
+    "chapters",
+    "notes"
+  ],
+  "additionalProperties": false
+}

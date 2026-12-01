@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/unit/contract",
+  "title": "UnitContractPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft unit contract",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "ancestors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ancestor_titles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "brief": {
+      "type": "string"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "registries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "draft": {
+      "type": "string"
+    },
+    "signed_off": {
+      "type": "boolean"
+    },
+    "input_digest": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "unit",
+    "kind",
+    "title",
+    "ancestors",
+    "ancestor_titles",
+    "brief",
+    "sources",
+    "registries",
+    "draft",
+    "signed_off",
+    "input_digest",
+    "notes"
+  ],
+  "additionalProperties": false
+}

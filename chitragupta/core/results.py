@@ -4,6 +4,7 @@ the payload with the envelope and the notes (#1275). Standard library only."""
 import functools
 import inspect
 from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager
 from typing import Any, Literal, TypedDict
 
 from chitragupta.core import envelope, events
@@ -23,6 +24,17 @@ ON_EVENT = "on_event"
 
 class Noted(TypedDict):
     notes: list[str]
+
+
+# A JSON Lines stream's line for an exception no refusal names (#1275 E1).
+class ErrorLine(TypedDict):
+    kind: Literal["error"]
+    message: str
+
+
+# `Annotated[str, PRE_RENDERED]` marks a field whose text is for a person;
+# scripts/gen_schemas.py writes this as the field's description (#1276 Q7).
+PRE_RENDERED = "Lines for a person, not data: the wording may change in any release."
 
 
 # Every `Refusal.REASON`; tests/core/test_refusals.py pins the two together.
@@ -57,6 +69,9 @@ REGISTRY: dict[str, list[Callable[..., Any]]] = {}
 # One per verb, shared by its builders, so the parser check (#1275 F4) has
 # one declaration to compare each leaf with.
 INVOCATIONS: dict[str, Invocation] = {}
+
+# A JSON Lines verb's event union, which its schema describes (#1276 B1).
+EVENTS: dict[str, Any] = {}
 
 
 def noted(payload: Mapping[str, object], notes: list[str]) -> dict:
@@ -101,6 +116,10 @@ def refused(exc: Refusal, built: Callable[..., Any], *args: Any, **kwargs: Any) 
     return exc
 
 
+def _collecting_sink(notes: list[str]) -> AbstractContextManager[None]:
+    return events.sink(_collect(notes, events.current()))
+
+
 def _collecting(
     notes: list[str], public: inspect.Signature, args: tuple, kwargs: dict
 ) -> tuple[tuple, dict]:
@@ -112,15 +131,20 @@ def _collecting(
     return bound.args, bound.kwargs
 
 
-def command(invocation: Invocation) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+def command(
+    invocation: Invocation, *, events: Any = None
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Registers a builder under `invocation`'s verb and returns it wrapped:
     its payload gains the envelope (placed by the builder when it takes
     `envelope`), `command` built by `invocation` from the bound arguments,
     and ends with `notes`, each note the caller's sink also receives. A
-    refusal raised inside leaves carrying the envelope and the notes."""
+    refusal raised inside leaves carrying the envelope and the notes.
+    `events` is the union a JSON Lines verb prints a line for."""
     verb = invocation.verb
     if INVOCATIONS.setdefault(verb, invocation) is not invocation:
         raise ValueError(f"{verb!r} already has another invocation.")
+    if events is not None:
+        EVENTS[verb] = events
 
     def decorate(build: Callable[..., Any]) -> Callable[..., Any]:
         signature = inspect.signature(build)
@@ -135,7 +159,7 @@ def command(invocation: Invocation) -> Callable[[Callable[..., Any]], Callable[.
             notes: list[str] = []
             values = {"envelope": env, "notes": notes}
             args, kwargs = _collecting(notes, public, args, kwargs)
-            with events.sink(_collect(notes, events.current())):
+            with _collecting_sink(notes):
                 try:
                     payload = build(*args, **kwargs, **{name: values[name] for name in supplied})
                 except Refusal as exc:

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/list",
+  "title": "DossierListPayload",
+  "type": "object",
+  "description": "`dossiers_dir` as the empty message prints it; `relpath` as the count does.",
+  "properties": {
+    "verb": {
+      "const": "draft dossier list",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "dossiers_dir": {
+      "type": "string"
+    },
+    "relpath": {
+      "type": "string"
+    },
+    "dossiers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DossierEntry"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "dossiers_dir",
+    "relpath",
+    "dossiers",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "DossierEntry": {
+      "title": "DossierEntry",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "draft_missing": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "draft_missing"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,1228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:corpus/discover",
+  "title": "DiscoverPayload",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/DiscoverList"
+    },
+    {
+      "$ref": "#/$defs/DiscoverTopic"
+    },
+    {
+      "$ref": "#/$defs/DiscoverSearch"
+    },
+    {
+      "$ref": "#/$defs/DiscoverPaper"
+    },
+    {
+      "$ref": "#/$defs/DiscoverWhy"
+    },
+    {
+      "$ref": "#/$defs/DiscoverGroups"
+    },
+    {
+      "$ref": "#/$defs/DiscoverHops"
+    },
+    {
+      "$ref": "#/$defs/DiscoverClusters"
+    },
+    {
+      "$ref": "#/$defs/DiscoverPath"
+    },
+    {
+      "$ref": "#/$defs/DiscoverCompare"
+    },
+    {
+      "$ref": "#/$defs/DiscoverWritten"
+    }
+  ],
+  "$defs": {
+    "BridgePaper": {
+      "title": "BridgePaper",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "entry": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "topics",
+        "entry"
+      ],
+      "additionalProperties": false
+    },
+    "Brokerage": {
+      "title": "Brokerage",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "$ref": "#/$defs/FamilyBrokerage"
+        },
+        "semantic": {
+          "$ref": "#/$defs/FamilyBrokerage"
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "ClusterPair": {
+      "title": "ClusterPair",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "shared": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverClusters": {
+      "title": "DiscoverClusters",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "clusters",
+          "type": "string"
+        },
+        "inflation": {
+          "type": "number"
+        },
+        "overlap": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "semantic": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "semantic_only": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ClusterPair"
+          }
+        },
+        "overlap_only": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ClusterPair"
+          }
+        },
+        "dropped": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "inflation",
+        "overlap",
+        "semantic",
+        "semantic_only",
+        "overlap_only",
+        "dropped",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverCompare": {
+      "title": "DiscoverCompare",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "compare",
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SharedPair"
+          }
+        },
+        "intersection": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "union": {
+          "type": "integer"
+        },
+        "bridges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BridgePaper"
+          }
+        },
+        "edges": {
+          "$ref": "#/$defs/MutualEdges"
+        },
+        "resolved_via": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "topics",
+        "pairs",
+        "intersection",
+        "union",
+        "bridges",
+        "edges",
+        "resolved_via",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverGroups": {
+      "title": "DiscoverGroups",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "groups",
+          "type": "string"
+        },
+        "target": {
+          "type": "integer"
+        },
+        "reached": {
+          "type": "integer"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TopicGroup"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "target",
+        "reached",
+        "threshold",
+        "groups",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverHops": {
+      "title": "DiscoverHops",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "hops",
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "max_hops": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "const": "all",
+              "type": "string"
+            }
+          ]
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HopRing"
+          }
+        },
+        "unreached": {
+          "type": "integer"
+        },
+        "resolved_via": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "topic",
+        "max_hops",
+        "families",
+        "rings",
+        "unreached",
+        "resolved_via",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverList": {
+      "title": "DiscoverList",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "list",
+          "type": "string"
+        },
+        "n_docs": {
+          "type": "integer"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TopicSummary"
+          }
+        },
+        "uncovered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "n_docs",
+        "topics",
+        "uncovered",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverPaper": {
+      "title": "DiscoverPaper",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "paper",
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "entry": {
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScoredTopic"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "citekey",
+        "entry",
+        "topics",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverPath": {
+      "title": "DiscoverPath",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "path",
+          "type": "string"
+        },
+        "labels": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathHop"
+          }
+        },
+        "family": {
+          "type": "string"
+        },
+        "resolved_via": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "labels",
+        "hops",
+        "family",
+        "resolved_via",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverSearch": {
+      "title": "DiscoverSearch",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "search",
+          "type": "string"
+        },
+        "resolved_via": {
+          "const": "search",
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SearchHit"
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "resolved_via",
+        "query",
+        "results",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverTopic": {
+      "title": "DiscoverTopic",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "topic",
+          "type": "string"
+        },
+        "topic": {
+          "$ref": "#/$defs/TopicSummary"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TopicMember"
+          }
+        },
+        "linked": {
+          "$ref": "#/$defs/LinkedTopics"
+        },
+        "brokerage": {
+          "$ref": "#/$defs/Brokerage"
+        },
+        "resolved_via": {
+          "type": "string"
+        },
+        "neighbourhood": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScoredTopic"
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "topic",
+        "members",
+        "linked",
+        "resolved_via",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverWhy": {
+      "title": "DiscoverWhy",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "why",
+          "type": "string"
+        },
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "p": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sizes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "docs": {
+          "type": "integer"
+        },
+        "drawn": {
+          "type": "boolean"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "resolved_via": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "a",
+        "b",
+        "shared",
+        "p",
+        "sizes",
+        "docs",
+        "drawn",
+        "threshold",
+        "verdict",
+        "resolved_via",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverWritten": {
+      "title": "DiscoverWritten",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "written",
+          "type": "string"
+        },
+        "written": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "written",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "FamilyBrokerage": {
+      "title": "FamilyBrokerage",
+      "type": "object",
+      "properties": {
+        "degree": {
+          "type": "integer"
+        },
+        "ego_density": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_size": {
+          "type": "number"
+        },
+        "constraint": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "degree",
+        "ego_density",
+        "effective_size",
+        "constraint"
+      ],
+      "additionalProperties": false
+    },
+    "HopRing": {
+      "title": "HopRing",
+      "type": "object",
+      "properties": {
+        "hop": {
+          "type": "integer"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RingTopic"
+          }
+        }
+      },
+      "required": [
+        "hop",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    "LinkedTopics": {
+      "title": "LinkedTopics",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OverlapLink"
+          }
+        },
+        "semantic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SemanticLink"
+          }
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "MutualEdges": {
+      "title": "MutualEdges",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OverlapEdge"
+          }
+        },
+        "semantic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SemanticEdge"
+          }
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "OverlapEdge": {
+      "title": "OverlapEdge",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "jaccard": {
+          "type": "number"
+        },
+        "overlap_coeff": {
+          "type": "number"
+        },
+        "p_value": {
+          "type": "number"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "jaccard",
+        "overlap_coeff",
+        "p_value",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "OverlapLink": {
+      "title": "OverlapLink",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "jaccard": {
+          "type": "number"
+        },
+        "overlap_coeff": {
+          "type": "number"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "jaccard",
+        "overlap_coeff",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "PathHop": {
+      "title": "PathHop",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string"
+        },
+        "strength": {
+          "type": "number"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "family",
+        "strength",
+        "index",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "RingTopic": {
+      "title": "RingTopic",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "ScoredTopic": {
+      "title": "ScoredTopic",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "SearchHit": {
+      "title": "SearchHit",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score": {
+          "type": "number"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScoredTopic"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "score",
+        "snippet",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    "SemanticEdge": {
+      "title": "SemanticEdge",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "number"
+        },
+        "bridge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "similarity",
+        "bridge"
+      ],
+      "additionalProperties": false
+    },
+    "SemanticLink": {
+      "title": "SemanticLink",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "number"
+        },
+        "bridge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "similarity",
+        "bridge"
+      ],
+      "additionalProperties": false
+    },
+    "SharedPair": {
+      "title": "SharedPair",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "TopicGroup": {
+      "title": "TopicGroup",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "members"
+      ],
+      "additionalProperties": false
+    },
+    "TopicMember": {
+      "title": "TopicMember",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "entry": {
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "score",
+        "entry",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    "TopicSummary": {
+      "title": "TopicSummary",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "seed",
+            "emergent"
+          ],
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "provenance",
+        "size",
+        "terms"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/verbatim/scan",
+  "title": "VerbatimScanPayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review verbatim scan",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "min_run": {
+      "type": "integer"
+    },
+    "gap": {
+      "type": "integer"
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "suppressed": {
+      "type": "integer"
+    },
+    "tiers_not_run": {
+      "type": "array",
+      "items": {}
+    },
+    "corpus_key": {
+      "type": "string"
+    },
+    "findings": {
+      "type": "array",
+      "items": {}
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "min_run",
+    "gap",
+    "limit",
+    "suppressed",
+    "tiers_not_run",
+    "corpus_key",
+    "findings",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false
+}

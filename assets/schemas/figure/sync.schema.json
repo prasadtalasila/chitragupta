@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:figure/sync",
+  "title": "FigureSyncPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "figure sync",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "check": {
+      "type": "boolean"
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SyncOutcome"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "check",
+    "outcomes",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SyncOutcome": {
+      "title": "SyncOutcome",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "action",
+        "detail"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

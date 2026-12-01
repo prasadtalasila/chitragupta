@@ -1,0 +1,422 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:enrich",
+  "title": "EnrichLine",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/StartLine"
+    },
+    {
+      "$ref": "#/$defs/Notice"
+    },
+    {
+      "$ref": "#/$defs/StageStarted"
+    },
+    {
+      "$ref": "#/$defs/StageResult"
+    },
+    {
+      "$ref": "#/$defs/StageProgress"
+    },
+    {
+      "$ref": "#/$defs/EmbedReached"
+    },
+    {
+      "$ref": "#/$defs/EmbedDone"
+    },
+    {
+      "$ref": "#/$defs/Interrupted"
+    },
+    {
+      "$ref": "#/$defs/ResultLine"
+    },
+    {
+      "$ref": "#/$defs/RefusalLine"
+    },
+    {
+      "$ref": "#/$defs/ErrorLine"
+    }
+  ],
+  "$defs": {
+    "EmbedDone": {
+      "title": "EmbedDone",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "embed_done",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "embedded",
+            "unchanged",
+            "no_text"
+          ],
+          "type": "string"
+        },
+        "chunks": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "outcome",
+        "chunks"
+      ],
+      "additionalProperties": false
+    },
+    "EmbedReached": {
+      "title": "EmbedReached",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "embed_reached",
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "position",
+        "total",
+        "citekey"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorLine": {
+      "title": "ErrorLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "error",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "Interrupted": {
+      "title": "Interrupted",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "interrupted",
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "Notice": {
+      "title": "Notice",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "notice",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "report",
+            "note"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "channel",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "RefusalBody": {
+      "title": "RefusalBody",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "refused",
+            "not_found",
+            "outside_project",
+            "usage",
+            "conflict",
+            "tool_missing",
+            "writer_busy",
+            "command_removed",
+            "no_ledger",
+            "stale_ledger",
+            "unreadable_ledger"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "message",
+        "exit_code"
+      ],
+      "additionalProperties": false
+    },
+    "RefusalLine": {
+      "title": "RefusalLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "refusal",
+          "type": "string"
+        },
+        "verb": {
+          "const": "enrich",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "refusal": {
+          "$ref": "#/$defs/RefusalBody"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version",
+        "refusal",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "ResultLine": {
+      "title": "ResultLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "result",
+          "type": "string"
+        },
+        "verb": {
+          "const": "enrich",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "for_draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bib_file": {
+          "type": "string"
+        },
+        "corpus": {
+          "type": "integer"
+        },
+        "enriched": {
+          "type": "integer"
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StageOutcome"
+          }
+        },
+        "errored": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version",
+        "target",
+        "for_draft",
+        "bib_file",
+        "corpus",
+        "enriched",
+        "stages",
+        "errored",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "StageOutcome": {
+      "title": "StageOutcome",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "detail": {}
+      },
+      "required": [
+        "name",
+        "status",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "StageProgress": {
+      "title": "StageProgress",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "progress",
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "item": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "stage",
+        "done",
+        "total",
+        "item"
+      ],
+      "additionalProperties": false
+    },
+    "StageResult": {
+      "title": "StageResult",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "stage_result",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "detail": {}
+      },
+      "required": [
+        "kind",
+        "name",
+        "status",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "StageStarted": {
+      "title": "StageStarted",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "stage",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "StartLine": {
+      "title": "StartLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "start",
+          "type": "string"
+        },
+        "verb": {
+          "const": "enrich",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

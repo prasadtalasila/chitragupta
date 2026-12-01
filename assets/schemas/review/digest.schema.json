@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/digest",
+  "title": "DigestDocument",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/DigestPayload"
+    },
+    {
+      "$ref": "#/$defs/DigestRecheckPayload"
+    }
+  ],
+  "$defs": {
+    "DigestPayload": {
+      "title": "DigestPayload",
+      "type": "object",
+      "properties": {
+        "notice": {
+          "type": "string"
+        },
+        "aid": {
+          "type": "string"
+        },
+        "verb": {
+          "const": "review digest",
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "report",
+          "type": "string"
+        },
+        "unsupported_fraction": {
+          "type": "number"
+        },
+        "copied_fraction": {
+          "type": "number"
+        },
+        "own_fraction": {
+          "type": "number"
+        },
+        "unverifiable_fraction": {
+          "type": "number"
+        },
+        "words_total": {
+          "type": "integer"
+        },
+        "words_flagged": {
+          "type": "integer"
+        },
+        "words_copied": {
+          "type": "integer"
+        },
+        "words_own": {
+          "type": "integer"
+        },
+        "words_unverifiable": {
+          "type": "integer"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {}
+        },
+        "spans": {
+          "type": "array",
+          "items": {}
+        },
+        "unverifiable": {
+          "type": "array",
+          "items": {}
+        },
+        "written": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "notice",
+        "aid",
+        "verb",
+        "draft",
+        "command",
+        "version",
+        "view",
+        "unsupported_fraction",
+        "copied_fraction",
+        "own_fraction",
+        "unverifiable_fraction",
+        "words_total",
+        "words_flagged",
+        "words_copied",
+        "words_own",
+        "words_unverifiable",
+        "counts",
+        "items",
+        "spans",
+        "unverifiable",
+        "written",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DigestRecheckPayload": {
+      "title": "DigestRecheckPayload",
+      "type": "object",
+      "properties": {
+        "notice": {
+          "type": "string"
+        },
+        "aid": {
+          "type": "string"
+        },
+        "verb": {
+          "const": "review digest",
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "recheck",
+          "type": "string"
+        },
+        "baseline": {
+          "type": "string"
+        },
+        "resolved": {
+          "type": "array",
+          "items": {}
+        },
+        "persisting": {
+          "type": "array",
+          "items": {}
+        },
+        "new": {
+          "type": "array",
+          "items": {}
+        },
+        "counts_before": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "counts_after": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "unsupported_before": {
+          "type": "number"
+        },
+        "unsupported_after": {
+          "type": "number"
+        },
+        "copied_before": {
+          "type": "number"
+        },
+        "copied_after": {
+          "type": "number"
+        },
+        "fell": {
+          "type": "boolean"
+        },
+        "written": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "notice",
+        "aid",
+        "verb",
+        "draft",
+        "command",
+        "version",
+        "view",
+        "baseline",
+        "resolved",
+        "persisting",
+        "new",
+        "counts_before",
+        "counts_after",
+        "unsupported_before",
+        "unsupported_after",
+        "copied_before",
+        "copied_after",
+        "fell",
+        "written",
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/agenda",
+  "title": "AgendaDocument",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/AgendaPayload"
+    },
+    {
+      "$ref": "#/$defs/AgendaRecheckPayload"
+    }
+  ],
+  "$defs": {
+    "AgendaPayload": {
+      "title": "AgendaPayload",
+      "type": "object",
+      "properties": {
+        "notice": {
+          "type": "string"
+        },
+        "aid": {
+          "type": "string"
+        },
+        "verb": {
+          "const": "review agenda",
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "report",
+          "type": "string"
+        },
+        "sources": {},
+        "pass_bound": {
+          "type": "integer"
+        },
+        "objective_class_count": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "items": {}
+        },
+        "stale_spans": {
+          "type": "array",
+          "items": {}
+        },
+        "accepted": {
+          "type": "array",
+          "items": {}
+        },
+        "written": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "accepted_now": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "notice",
+        "aid",
+        "verb",
+        "draft",
+        "command",
+        "version",
+        "view",
+        "sources",
+        "pass_bound",
+        "objective_class_count",
+        "items",
+        "stale_spans",
+        "accepted",
+        "written",
+        "accepted_now",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "AgendaRecheckPayload": {
+      "title": "AgendaRecheckPayload",
+      "type": "object",
+      "properties": {
+        "notice": {
+          "type": "string"
+        },
+        "aid": {
+          "type": "string"
+        },
+        "verb": {
+          "const": "review agenda",
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "recheck",
+          "type": "string"
+        },
+        "baseline": {
+          "type": "string"
+        },
+        "objective_before": {
+          "type": "integer"
+        },
+        "objective_after": {
+          "type": "integer"
+        },
+        "objective_delta": {
+          "type": "integer"
+        },
+        "objective_new": {
+          "type": "integer"
+        },
+        "resolved": {
+          "type": "array",
+          "items": {}
+        },
+        "persisting": {
+          "type": "array",
+          "items": {}
+        },
+        "new": {
+          "type": "array",
+          "items": {}
+        },
+        "accepted": {
+          "type": "array",
+          "items": {}
+        },
+        "not_refreshed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refresh_errors": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "written": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "notice",
+        "aid",
+        "verb",
+        "draft",
+        "command",
+        "version",
+        "view",
+        "baseline",
+        "objective_before",
+        "objective_after",
+        "objective_delta",
+        "objective_new",
+        "resolved",
+        "persisting",
+        "new",
+        "accepted",
+        "not_refreshed",
+        "refresh_errors",
+        "written",
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

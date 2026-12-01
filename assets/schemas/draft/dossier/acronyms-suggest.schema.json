@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/acronyms-suggest",
+  "title": "DossierAcronymsSuggestPayload",
+  "type": "object",
+  "description": "`refused`: why `--apply` wrote nothing (no `[style].acronyms`); it still exits 0, since only a person at a terminal reads this.",
+  "properties": {
+    "verb": {
+      "const": "draft dossier acronyms-suggest",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "apply": {
+      "type": "boolean"
+    },
+    "path": {
+      "type": "string"
+    },
+    "acronyms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "refused": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "apply",
+    "path",
+    "acronyms",
+    "refused",
+    "notes"
+  ],
+  "additionalProperties": false
+}

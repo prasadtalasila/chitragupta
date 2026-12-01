@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/spec/init",
+  "title": "SpecInitPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft spec init",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "book": {
+      "type": "string"
+    },
+    "scaffolded": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "path",
+    "book",
+    "scaffolded",
+    "notes"
+  ],
+  "additionalProperties": false
+}

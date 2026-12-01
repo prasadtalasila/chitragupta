@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/outline",
+  "title": "DossierOutlinePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier outline",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "outline": {
+      "type": "string"
+    },
+    "check": {
+      "type": "boolean"
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OutlineSectionEntry"
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OutlineProblemEntry"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "outline",
+    "check",
+    "sections",
+    "problems",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "OutlineProblemEntry": {
+      "title": "OutlineProblemEntry",
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "heading",
+        "problem"
+      ],
+      "additionalProperties": false
+    },
+    "OutlineSectionEntry": {
+      "title": "OutlineSectionEntry",
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "brief": {
+          "type": "string"
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "heading",
+        "brief",
+        "claims",
+        "queries"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

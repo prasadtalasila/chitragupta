@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/figure",
+  "title": "FigurePayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review figure",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "findings": {
+      "type": "array",
+      "items": {}
+    },
+    "figures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FigureEntry"
+      }
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "findings",
+    "figures",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "FigureEntry": {
+      "title": "FigureEntry",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "empty_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "empty_fraction_note": {
+          "type": "string"
+        },
+        "geometry_checked": {
+          "type": "boolean"
+        },
+        "names_declared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names_unmeasured": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "edges",
+        "empty_fraction",
+        "empty_fraction_note",
+        "geometry_checked",
+        "names_declared",
+        "names_unmeasured"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

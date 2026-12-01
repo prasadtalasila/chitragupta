@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/apply-renames",
+  "title": "DossierApplyRenamesPayload",
+  "type": "object",
+  "description": "`draft` is the argument as given, which the quote re-check line names.",
+  "properties": {
+    "verb": {
+      "const": "draft dossier apply-renames",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "applied": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RenameEntry"
+      }
+    },
+    "refused": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "applied",
+    "refused",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RenameEntry": {
+      "title": "RenameEntry",
+      "type": "object",
+      "properties": {
+        "old": {
+          "type": "string"
+        },
+        "new": {
+          "type": "string"
+        },
+        "same_pdf": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "old",
+        "new",
+        "same_pdf",
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

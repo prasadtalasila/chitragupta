@@ -10,6 +10,7 @@ LEDGER = Invocation("corpus ledger", Positional("citekey"), Option("view", "--vi
 AGENDA = Invocation("review agenda", Positional("draft"))
 RECHECK = Invocation("review verbatim recheck", Positional("draft"))
 LOOK = Invocation("figure look")
+SYNC = Invocation("corpus sync")
 
 
 @pytest.fixture
@@ -17,6 +18,7 @@ def registry(monkeypatch):
     fresh = {}
     monkeypatch.setattr(results, "REGISTRY", fresh)
     monkeypatch.setattr(results, "INVOCATIONS", {})
+    monkeypatch.setattr(results, "EVENTS", {})
     return fresh
 
 
@@ -80,6 +82,17 @@ class TestAWrappedBuilder:
         assert registry == {"corpus ledger": [build_ledger, build_ledger_rows]}
         assert results.INVOCATIONS == {"corpus ledger": LEDGER}
         assert build_ledger.__wrapped__.__name__ == "build_ledger"
+
+    def test_an_event_union_is_registered_under_its_verb_only_when_given(self, registry):
+        @results.command(SYNC, events=events.Notice | events.Interrupted)
+        def build_sync():
+            return {}
+
+        @results.command(LEDGER)
+        def build_ledger(citekey):
+            return {}
+
+        assert results.EVENTS == {"corpus sync": events.Notice | events.Interrupted}
 
     def test_a_verb_given_a_second_invocation_is_refused(self, registry):
         @results.command(LEDGER)

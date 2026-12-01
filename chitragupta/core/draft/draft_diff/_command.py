@@ -39,6 +39,8 @@ from chitragupta.core.refusals import Refusal
 
 REPORT = "diff_report"
 REDLINE = "diff_redline"
+# `--json` prints the report as filed, before the redline exists.
+NOT_YET_PRINTED = ("redline",)
 
 _STILL_CITABLE = "still citable"
 

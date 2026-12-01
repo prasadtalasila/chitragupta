@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/union",
+  "title": "UnionPayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review union",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "units_checked": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnionUnitChecked"
+      }
+    },
+    "units_unchecked": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnionUnitUnchecked"
+      }
+    },
+    "units_omitted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "includes_outside_units": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "includes_unresolved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "citekeys_outside_units": {
+      "type": "integer"
+    },
+    "appeared_determinable": {
+      "type": "boolean"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnionFinding"
+      }
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "units_checked",
+    "units_unchecked",
+    "units_omitted",
+    "includes_outside_units",
+    "includes_unresolved",
+    "citekeys_outside_units",
+    "appeared_determinable",
+    "findings",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "UnionFinding": {
+      "title": "UnionFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "citekey",
+        "status",
+        "units"
+      ],
+      "additionalProperties": false
+    },
+    "UnionUnitChecked": {
+      "title": "UnionUnitChecked",
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "included": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "unit",
+        "included"
+      ],
+      "additionalProperties": false
+    },
+    "UnionUnitUnchecked": {
+      "title": "UnionUnitUnchecked",
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "included": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "unit",
+        "state",
+        "included"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

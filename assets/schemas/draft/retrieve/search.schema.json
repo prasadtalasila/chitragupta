@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/retrieve/search",
+  "title": "RetrieveSearchPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft retrieve search",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "query": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "collection": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "y_prev_truncated": {
+      "type": "boolean"
+    },
+    "missing_parsed": {
+      "type": "integer"
+    },
+    "without_sidecar": {
+      "type": "integer"
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SearchHit"
+      }
+    },
+    "chars": {
+      "type": "integer"
+    },
+    "logged": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "log_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "query",
+    "unit",
+    "collection",
+    "y_prev_truncated",
+    "missing_parsed",
+    "without_sidecar",
+    "results",
+    "chars",
+    "logged",
+    "log_error",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SearchHit": {
+      "title": "SearchHit",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score": {
+          "type": "number"
+        },
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "passage_index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "score",
+        "text",
+        "page",
+        "passage_index"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

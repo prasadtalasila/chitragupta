@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/export",
+  "title": "DossierExportPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier export",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "archive": {
+      "type": "string"
+    },
+    "count": {
+      "type": "integer"
+    },
+    "size": {
+      "type": "integer"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "archive",
+    "count",
+    "size",
+    "notes"
+  ],
+  "additionalProperties": false
+}

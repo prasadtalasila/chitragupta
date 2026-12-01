@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:corpus/ledger",
+  "title": "LedgerPayload",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/LedgerSummary"
+    },
+    {
+      "$ref": "#/$defs/LedgerItem"
+    },
+    {
+      "$ref": "#/$defs/LedgerItems"
+    },
+    {
+      "$ref": "#/$defs/LedgerCollections"
+    },
+    {
+      "$ref": "#/$defs/LedgerAbsent"
+    }
+  ],
+  "$defs": {
+    "LedgerAbsent": {
+      "title": "LedgerAbsent",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus ledger",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "no_ledger",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "message",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerCollections": {
+      "title": "LedgerCollections",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus ledger",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "collections",
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "lines",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerFailures": {
+      "title": "LedgerFailures",
+      "type": "object",
+      "properties": {
+        "deterministic": {
+          "type": "integer"
+        },
+        "transient": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "deterministic",
+        "transient"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerItem": {
+      "title": "LedgerItem",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus ledger",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "item",
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "row": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LedgerRow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "citekey",
+        "row",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerItems": {
+      "title": "LedgerItems",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus ledger",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "items",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LedgerRow"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "status",
+        "collection",
+        "rows",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerRow": {
+      "title": "LedgerRow",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "failure_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "item_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "year": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pdf_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parsed_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parse_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_synced": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "citekey",
+        "status",
+        "failure_kind",
+        "item_type",
+        "year",
+        "doi",
+        "pdf_path",
+        "parsed_path",
+        "parse_error",
+        "last_synced"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerSummary": {
+      "title": "LedgerSummary",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus ledger",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "summary",
+          "type": "string"
+        },
+        "ledger": {
+          "type": "string"
+        },
+        "bib_file": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "failures": {
+          "$ref": "#/$defs/LedgerFailures"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "ledger",
+        "bib_file",
+        "total",
+        "counts",
+        "failures",
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

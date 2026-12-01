@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/verbatim/overlap",
+  "title": "VerbatimOverlapPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "review verbatim overlap",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "citekey": {
+      "type": "string"
+    },
+    "n": {
+      "type": "integer"
+    },
+    "source_found": {
+      "type": "boolean"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OverlapRun"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "citekey",
+    "n",
+    "source_found",
+    "runs",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "OverlapRun": {
+      "title": "OverlapRun",
+      "type": "object",
+      "properties": {
+        "words": {
+          "type": "integer"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "fragment": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "words",
+        "page",
+        "fragment",
+        "context"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
