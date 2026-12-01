@@ -3,6 +3,7 @@ severity, and the published finding shape both `scan` and `recheck` read.
 """
 
 from pathlib import Path
+from typing import Literal, TypedDict, get_args
 
 from chitragupta.core.draft import citation_gate, style_exceptions
 from chitragupta.core import overlap_index
@@ -101,7 +102,8 @@ def scan_findings(
 LONG_RUN_WORDS = 15
 
 # Most-damning first; quoted-and-cited is likeliest a legitimate quotation.
-BUCKET_ORDER = ("long", "short", "quoted")
+Severity = Literal["long", "short", "quoted"]
+BUCKET_ORDER = get_args(Severity)
 
 
 def _bucket(finding: dict) -> str:
@@ -160,7 +162,38 @@ _PAYLOAD_FIELDS = (
 )
 
 
-def published(finding: dict) -> dict:
+class VerbatimFinding(TypedDict):
+    id: str
+    citekey: str
+    page: int
+    end_page: int
+    tier: Literal["exact", "skip-gram", "embedding"]
+    span_words: int
+    matched_words: int
+    start: int
+    line: int
+    paragraph: int
+    end_paragraph: int
+    char_start: int
+    char_end: int
+    draft_text: str
+    fragment: str
+    context: str
+    cites_source: bool
+    quoted: bool
+    score: float | None
+    source_text: str | None
+    names: bool
+    severity: Severity
+
+
+class TierNotRun(TypedDict):
+    tier: Literal["embedding"]
+    reason: str
+    partial: bool
+
+
+def published(finding: dict) -> VerbatimFinding:
     """One of `scan_findings`' working dicts as the payload publishes it:
     `_PAYLOAD_FIELDS` in order, plus `severity`. One definition, since
     `recheck` compares fresh findings against a `scan` baseline.

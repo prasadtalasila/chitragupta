@@ -31,6 +31,13 @@ from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.review.agenda._payload import (
+    AcceptedRecord,
+    AgendaItem,
+    AgendaSources,
+    BaselineItem,
+    StaleSpan,
+)
 from chitragupta.core.review.agenda import (
     _accept,
     _dedup,
@@ -102,12 +109,12 @@ def collect_agenda(
 
 class AgendaReport(review.AidEnvelope):
     view: Literal["report"]
-    sources: dict
+    sources: AgendaSources
     pass_bound: int
     objective_class_count: int
-    items: list[dict]
-    stale_spans: list[dict]
-    accepted: list[dict]
+    items: list[AgendaItem]
+    stale_spans: list[StaleSpan]
+    accepted: list[AcceptedRecord]
 
 
 class AgendaPayload(AgendaReport, results.Noted):
@@ -122,10 +129,10 @@ class AgendaRecheckReport(review.AidEnvelope):
     objective_after: int
     objective_delta: int
     objective_new: int
-    resolved: list[dict]
-    persisting: list[dict]
-    new: list[dict]
-    accepted: list[dict]
+    resolved: list[BaselineItem]
+    persisting: list[AgendaItem]
+    new: list[AgendaItem]
+    accepted: list[BaselineItem]
     not_refreshed: list[str]
     refresh_errors: dict[str, str]
 

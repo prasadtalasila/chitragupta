@@ -3,7 +3,7 @@
 
 from collections import Counter
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from chitragupta.core import events, results
 from chitragupta.core.draft.spec import (
@@ -32,7 +32,7 @@ SIGNED = "spec_signed"
 class SpecInitPayload(Envelope, results.Noted):
     path: str
     book: str
-    scaffolded: list[str]
+    scaffolded: list[Annotated[str, results.PRE_RENDERED]]
 
 
 class ShownUnit(TypedDict):
@@ -62,7 +62,7 @@ class SpecSignPayload(Envelope, results.Noted):
     breakdown: dict[str, int]
     digest: str
     path: str
-    stamped: str | None
+    stamped: Annotated[str, results.PRE_RENDERED] | None
 
 
 class MovedChapters(TypedDict):

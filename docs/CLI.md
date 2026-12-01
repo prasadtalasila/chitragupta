@@ -481,9 +481,9 @@ schema does not declare fails it. `title` names the root type, and
 `$id` is `urn:chitragupta:schema:` and the path without its suffix,
 `urn:chitragupta:schema:corpus/ledger`, and carries no version: a
 document's `version` says which release printed it, and that release's
-wheel holds the schemas it matches. A field the core has not typed yet
-is `{}`, which allows any value; thirteen commands still have one, and
-`tests/cli/test_schema_census.py` lists them. A field whose
+wheel holds the schemas it matches. Every field is typed: no schema
+has a `{}` that allows any value, and `tests/cli/test_schema_census.py`
+fails if a command's document gains one. A field whose
 `description` says it holds lines for a person is text, not data: its
 wording may change in any release.
 

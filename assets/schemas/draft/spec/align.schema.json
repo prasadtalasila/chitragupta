@@ -16,7 +16,19 @@
     },
     "chapters": {
       "type": "array",
-      "items": {}
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ChapterSkipped"
+          },
+          {
+            "$ref": "#/$defs/ChapterUnwritten"
+          },
+          {
+            "$ref": "#/$defs/ChapterAligned"
+          }
+        ]
+      }
     },
     "findings": {
       "type": "integer"
@@ -44,5 +56,131 @@
     "title",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "ChapterAligned": {
+      "title": "ChapterAligned",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "section_described": {
+          "const": true,
+          "type": "boolean"
+        },
+        "written": {
+          "const": true,
+          "type": "boolean"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "integer"
+        },
+        "not_authored": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_declared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "renamed": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "out_of_order": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "section_described",
+        "written",
+        "draft",
+        "findings",
+        "not_authored",
+        "not_declared",
+        "renamed",
+        "out_of_order"
+      ],
+      "additionalProperties": false
+    },
+    "ChapterSkipped": {
+      "title": "ChapterSkipped",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "section_described": {
+          "const": false,
+          "type": "boolean"
+        },
+        "findings": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "section_described",
+        "findings"
+      ],
+      "additionalProperties": false
+    },
+    "ChapterUnwritten": {
+      "title": "ChapterUnwritten",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "section_described": {
+          "const": true,
+          "type": "boolean"
+        },
+        "written": {
+          "const": false,
+          "type": "boolean"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "section_described",
+        "written",
+        "draft",
+        "findings"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

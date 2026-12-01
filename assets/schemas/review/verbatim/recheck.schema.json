@@ -53,15 +53,21 @@
     },
     "resolved": {
       "type": "array",
-      "items": {}
+      "items": {
+        "$ref": "#/$defs/BaselineFinding"
+      }
     },
     "persisting": {
       "type": "array",
-      "items": {}
+      "items": {
+        "$ref": "#/$defs/VerbatimFinding"
+      }
     },
     "new": {
       "type": "array",
-      "items": {}
+      "items": {
+        "$ref": "#/$defs/VerbatimFinding"
+      }
     },
     "warnings": {
       "type": "array",
@@ -96,5 +102,235 @@
     "warnings",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "BaselineFinding": {
+      "title": "BaselineFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "end_page": {
+          "type": "integer"
+        },
+        "tier": {
+          "enum": [
+            "exact",
+            "skip-gram",
+            "embedding"
+          ],
+          "type": "string"
+        },
+        "span_words": {
+          "type": "integer"
+        },
+        "matched_words": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "paragraph": {
+          "type": "integer"
+        },
+        "end_paragraph": {
+          "type": "integer"
+        },
+        "char_start": {
+          "type": "integer"
+        },
+        "char_end": {
+          "type": "integer"
+        },
+        "draft_text": {
+          "type": "string"
+        },
+        "fragment": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        },
+        "cites_source": {
+          "type": "boolean"
+        },
+        "quoted": {
+          "type": "boolean"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "names": {
+          "type": "boolean"
+        },
+        "severity": {
+          "enum": [
+            "long",
+            "short",
+            "quoted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "citekey",
+        "page",
+        "end_page",
+        "tier",
+        "span_words",
+        "line",
+        "severity"
+      ],
+      "additionalProperties": false
+    },
+    "VerbatimFinding": {
+      "title": "VerbatimFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "end_page": {
+          "type": "integer"
+        },
+        "tier": {
+          "enum": [
+            "exact",
+            "skip-gram",
+            "embedding"
+          ],
+          "type": "string"
+        },
+        "span_words": {
+          "type": "integer"
+        },
+        "matched_words": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "paragraph": {
+          "type": "integer"
+        },
+        "end_paragraph": {
+          "type": "integer"
+        },
+        "char_start": {
+          "type": "integer"
+        },
+        "char_end": {
+          "type": "integer"
+        },
+        "draft_text": {
+          "type": "string"
+        },
+        "fragment": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        },
+        "cites_source": {
+          "type": "boolean"
+        },
+        "quoted": {
+          "type": "boolean"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "names": {
+          "type": "boolean"
+        },
+        "severity": {
+          "enum": [
+            "long",
+            "short",
+            "quoted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "citekey",
+        "page",
+        "end_page",
+        "tier",
+        "span_words",
+        "matched_words",
+        "start",
+        "line",
+        "paragraph",
+        "end_paragraph",
+        "char_start",
+        "char_end",
+        "draft_text",
+        "fragment",
+        "context",
+        "cites_source",
+        "quoted",
+        "score",
+        "source_text",
+        "names",
+        "severity"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

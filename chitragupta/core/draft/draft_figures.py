@@ -13,7 +13,7 @@ import stays absent.
 """
 
 import json
-from typing import Any
+from typing import NotRequired, TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
@@ -62,7 +62,17 @@ def _image_path(name: str, citekey: str) -> str:
     return str(path)
 
 
-def figures(citekey: str) -> "tuple[list | None, str | None]":
+class FigureRecord(TypedDict):
+    page: int | None
+    caption: str | None
+    cite: str
+    image: str | None
+    # An index the docling stage wrote before #657 has no `bbox`.
+    bbox: NotRequired[list[float] | None]
+    image_path: str | None
+
+
+def figures(citekey: str) -> "tuple[list[FigureRecord] | None, str | None]":
     """`(records, None)` for a citekey whose figure index exists, or
     `(None, reason)` for one whose does not.
 
@@ -90,7 +100,7 @@ def figures(citekey: str) -> "tuple[list | None, str | None]":
 
 class FiguresPayload(Envelope, results.Noted):
     citekey: str
-    figures: list[dict[str, Any]] | None  # None: no figure index yet
+    figures: list[FigureRecord] | None  # None: no figure index yet
     reason: str | None
 
 

@@ -19,11 +19,15 @@
     },
     "terms": {
       "type": "array",
-      "items": {}
+      "items": {
+        "$ref": "#/$defs/ExcerptTerm"
+      }
     },
     "symbols": {
       "type": "array",
-      "items": {}
+      "items": {
+        "$ref": "#/$defs/ExcerptSymbol"
+      }
     },
     "anchors": {
       "type": "array",
@@ -48,5 +52,105 @@
     "anchors",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "ExcerptSymbol": {
+      "title": "ExcerptSymbol",
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "link",
+            "see",
+            "text"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "typeset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbol_markdown": {
+          "type": "string"
+        },
+        "note_markdown": {
+          "type": "string"
+        },
+        "text_markdown": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "unit",
+        "kind",
+        "text",
+        "note",
+        "line",
+        "typeset",
+        "symbol_markdown",
+        "note_markdown",
+        "text_markdown",
+        "key",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "ExcerptTerm": {
+      "title": "ExcerptTerm",
+      "type": "object",
+      "properties": {
+        "term": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "markdown": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "unit",
+        "line",
+        "definition",
+        "markdown"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

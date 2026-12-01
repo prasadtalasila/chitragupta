@@ -545,7 +545,7 @@ wheels = [
 
 [[package]]
 name = "chitragupta-cli"
-version = "7.6.3"
+version = "7.6.4"
 source = { editable = "." }
 dependencies = [
     { name = "bibtexparser" },
@@ -554,6 +554,7 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "httpx" },
+    { name = "jsonschema" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
@@ -597,6 +598,7 @@ requires-dist = [
     { name = "docling", marker = "extra == 'enrich'", specifier = ">=2.125,<3.0" },
     { name = "fastapi", marker = "extra == 'webapp'", specifier = ">=0.165,<0.166" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28,<0.29" },
+    { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.26,<5.0" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.7,<10.0" },
     { name = "mkdocs-same-dir", marker = "extra == 'docs'", specifier = "==0.1.5" },
     { name = "networkx", marker = "extra == 'enrich'", specifier = ">=3.6,<4.0" },

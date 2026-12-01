@@ -7,6 +7,7 @@ own leaves as `RenderRefused`, carrying the line skills react to.
 import re
 import subprocess
 from pathlib import Path
+from typing import Annotated
 
 from chitragupta.core import config, events, reference_entries, results
 from chitragupta.core.config_path import require_files
@@ -38,7 +39,7 @@ REFUSED = (MissingBinary, ConversionError, OutsideContentDir, NoLedger, RenderRe
 class RenderPayload(Envelope, results.Noted):
     output: str
     format: str
-    looks: list[str]  # the `[figure-look]` notes of a pdf render, as printed
+    looks: list[Annotated[str, results.PRE_RENDERED]]  # a pdf render's `[figure-look]` notes
 
 
 def _figure_repair_hint(input_arg: str) -> str:

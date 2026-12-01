@@ -29,7 +29,8 @@
     "stamped": {
       "anyOf": [
         {
-          "type": "string"
+          "type": "string",
+          "description": "Lines for a person, not data: the wording may change in any release."
         },
         {
           "type": "null"

@@ -38,6 +38,31 @@
     }
   ],
   "$defs": {
+    "ConvergeDetail": {
+      "title": "ConvergeDetail",
+      "type": "object",
+      "properties": {
+        "n_docs": {
+          "type": "integer"
+        },
+        "seed_named": {
+          "type": "integer"
+        },
+        "emergent": {
+          "type": "integer"
+        },
+        "uncovered": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "n_docs",
+        "seed_named",
+        "emergent",
+        "uncovered"
+      ],
+      "additionalProperties": false
+    },
     "EmbedDone": {
       "title": "EmbedDone",
       "type": "object",
@@ -124,6 +149,31 @@
       "required": [
         "kind",
         "detail"
+      ],
+      "additionalProperties": false
+    },
+    "KeywordsDetail": {
+      "title": "KeywordsDetail",
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "integer"
+        },
+        "with_declaration": {
+          "type": "integer"
+        },
+        "phrases": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "documents",
+        "with_declaration",
+        "phrases",
+        "path"
       ],
       "additionalProperties": false
     },
@@ -300,6 +350,30 @@
       ],
       "additionalProperties": false
     },
+    "SeedTopicsDetail": {
+      "title": "SeedTopicsDetail",
+      "type": "object",
+      "properties": {
+        "n_docs": {
+          "type": "integer"
+        },
+        "matched": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "unmatched": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "n_docs",
+        "matched",
+        "unmatched"
+      ],
+      "additionalProperties": false
+    },
     "StageOutcome": {
       "title": "StageOutcome",
       "type": "object",
@@ -308,9 +382,51 @@
           "type": "string"
         },
         "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "skipped",
+            "error"
+          ],
           "type": "string"
         },
-        "detail": {}
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            {
+              "$ref": "#/$defs/StageSkipped"
+            },
+            {
+              "$ref": "#/$defs/TopicModelDetail"
+            },
+            {
+              "$ref": "#/$defs/KeywordsDetail"
+            },
+            {
+              "$ref": "#/$defs/SeedTopicsDetail"
+            },
+            {
+              "$ref": "#/$defs/ConvergeDetail"
+            },
+            {
+              "$ref": "#/$defs/TopicGraphDetail"
+            }
+          ]
+        }
       },
       "required": [
         "name",
@@ -361,15 +477,70 @@
           "type": "string"
         },
         "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "skipped",
+            "error"
+          ],
           "type": "string"
         },
-        "detail": {}
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            {
+              "$ref": "#/$defs/StageSkipped"
+            },
+            {
+              "$ref": "#/$defs/TopicModelDetail"
+            },
+            {
+              "$ref": "#/$defs/KeywordsDetail"
+            },
+            {
+              "$ref": "#/$defs/SeedTopicsDetail"
+            },
+            {
+              "$ref": "#/$defs/ConvergeDetail"
+            },
+            {
+              "$ref": "#/$defs/TopicGraphDetail"
+            }
+          ]
+        }
       },
       "required": [
         "kind",
         "name",
         "status",
         "detail"
+      ],
+      "additionalProperties": false
+    },
+    "StageSkipped": {
+      "title": "StageSkipped",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -415,6 +586,47 @@
         "verb",
         "command",
         "version"
+      ],
+      "additionalProperties": false
+    },
+    "TopicGraphDetail": {
+      "title": "TopicGraphDetail",
+      "type": "object",
+      "properties": {
+        "n_topics": {
+          "type": "integer"
+        },
+        "overlap_edges": {
+          "type": "integer"
+        },
+        "semantic_edges": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "n_topics",
+        "overlap_edges",
+        "semantic_edges"
+      ],
+      "additionalProperties": false
+    },
+    "TopicModelDetail": {
+      "title": "TopicModelDetail",
+      "type": "object",
+      "properties": {
+        "n_docs": {
+          "type": "integer"
+        },
+        "assignments": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "n_docs",
+        "assignments"
       ],
       "additionalProperties": false
     }

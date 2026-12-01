@@ -6,7 +6,7 @@ library only, so the command keeps its bare-python3 rung.
 """
 
 import sqlite3
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from chitragupta.core import collection_filter, config, ledger_tables, results
 from chitragupta.core.corpus import bib_collections, ledger
@@ -71,7 +71,7 @@ class LedgerItems(Envelope, results.Noted):
 
 class LedgerCollections(Envelope, results.Noted):
     view: Literal["collections"]
-    lines: list[str]
+    lines: list[Annotated[str, results.PRE_RENDERED]]
 
 
 class LedgerAbsent(Envelope, results.Noted):

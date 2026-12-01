@@ -15,6 +15,7 @@ whether a misalignment withholds acceptance is `unit accept`'s question.
 import difflib
 import re
 from pathlib import Path
+from typing import Literal, TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.draft.dossier._sections import sections as _draft_sections
@@ -128,11 +129,43 @@ def _compare(declared: list[str], authored: list[str]) -> dict:
     }
 
 
+class ChapterSkipped(TypedDict):
+    id: str
+    title: str
+    section_described: Literal[False]
+    findings: int
+
+
+class ChapterUnwritten(TypedDict):
+    id: str
+    title: str
+    section_described: Literal[True]
+    written: Literal[False]
+    draft: str
+    findings: int
+
+
+class ChapterAligned(TypedDict):
+    id: str
+    title: str
+    section_described: Literal[True]
+    written: Literal[True]
+    draft: str
+    findings: int
+    not_authored: list[str]
+    not_declared: list[str]
+    renamed: list[list[str]]
+    out_of_order: bool
+
+
+ChapterAlignment = ChapterSkipped | ChapterUnwritten | ChapterAligned
+
+
 def _clean(chapter: dict, **extra) -> dict:
     return {"id": chapter["id"], "title": chapter["title"], **extra}
 
 
-def align_chapter(book: Path, chapter: dict, declared: list[dict]) -> dict:
+def align_chapter(book: Path, chapter: dict, declared: list[dict]) -> ChapterAlignment:
     if not section_described(chapter, declared):
         return _clean(chapter, section_described=False, findings=0)
     draft = chapter_draft(book, chapter["id"])
@@ -168,7 +201,7 @@ def align(book: Path, parsed: dict) -> dict:
 
 
 class SpecAlignPayload(Envelope, results.Noted):
-    chapters: list[dict]
+    chapters: list[ChapterAlignment]
     findings: int
     spec: str
     title: str

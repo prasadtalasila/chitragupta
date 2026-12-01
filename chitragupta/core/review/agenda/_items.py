@@ -4,10 +4,12 @@ The aid-reading extractors are `_items_findings.py`.
 """
 
 from dataclasses import dataclass, field
+from typing import get_args
 
 from chitragupta.core.draft.dossier._drift import Drift
 from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review.agenda._identity import item_id
+from chitragupta.core.review.agenda._payload import AgendaClass
 from chitragupta.core.review.agenda._sources import RecordedSource
 
 # The item-class table's own order (docs/AUTO-IMPROVEMENT.md).
@@ -17,16 +19,7 @@ from chitragupta.core.review.agenda._sources import RecordedSource
 # triage every cycle. Coverage and `dossier status` still report them.
 # `recorded-but-uncited` stays: it is an inconsistency between dossier and
 # draft, not a paper someone declined.
-CLASSES = (
-    "missing-citekey",
-    "recorded-but-uncited",
-    "verbatim-run",
-    "prose",
-    "unsupported-claim",
-    "claim-support",
-    "uncited-claim",
-    "misquoted",
-)
+CLASSES = get_args(AgendaClass)
 
 
 @dataclass

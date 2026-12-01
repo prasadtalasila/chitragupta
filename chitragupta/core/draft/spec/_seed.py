@@ -10,6 +10,7 @@ names must not look decided.
 """
 
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
@@ -49,22 +50,28 @@ def _append(path: Path, titles: list[str]) -> None:
     path.write_text(text + body, encoding="utf-8")
 
 
-def seed_chapter(chapter: dict, declared: list[dict], draft: Path, genre: str, write: bool) -> dict:
+class SeededChapter(TypedDict):
+    id: str
+    title: str
+    added: list[str]
+    created: bool
+
+
+def seed_chapter(
+    chapter: dict, declared: list[dict], draft: Path, genre: str, write: bool
+) -> SeededChapter:
     path = dossier_dir(draft) / OUTLINE_MD
     missing = _missing(declared, path)
-    report = {
-        "id": chapter["id"],
-        "title": chapter["title"],
-        "added": missing,
-        "created": not path.is_file(),
-    }
+    report = SeededChapter(
+        id=chapter["id"], title=chapter["title"], added=missing, created=not path.is_file()
+    )
     if write and missing:
         _init_dossier(draft, genre, outline=True)
         _append(path, missing)
     return report
 
 
-def seed(book: Path, parsed: dict, genre: str, write: bool = True) -> list[dict]:
+def seed(book: Path, parsed: dict, genre: str, write: bool = True) -> list[SeededChapter]:
     """Seed every chapter the outline describes at section level.
 
     Chapter-granularity chapters are skipped, as `spec align` skips them.
@@ -85,7 +92,7 @@ def seed(book: Path, parsed: dict, genre: str, write: bool = True) -> list[dict]
 
 class SpecSeedPayload(Envelope, results.Noted):
     dry_run: bool
-    chapters: list[dict]
+    chapters: list[SeededChapter]
 
 
 SEED = Invocation(

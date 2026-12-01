@@ -23,6 +23,8 @@ author's edit can read as progress; `--baseline`, the R4 cycle's mode,
 re-runs the aids and is unaffected.
 """
 
+from chitragupta.core.review.agenda._payload import StaleSpan
+
 # The one sentence a refused item carries, stated as the check that ran.
 REFUSAL = "the draft text this finding was derived from is no longer present"
 
@@ -38,7 +40,7 @@ def partition(draft_text: str, items: list) -> tuple[list, list]:
     return live, refused
 
 
-def stale_dicts(refused: list) -> list[dict]:
+def stale_dicts(refused: list) -> list[StaleSpan]:
     """The refusals as the payload publishes them, narrower than
     `_render._item_dict` so they never read as worklist entries: `section`
     so a person can locate it, no `detail` since there is no repair.

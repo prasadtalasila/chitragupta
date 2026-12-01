@@ -48,6 +48,14 @@ class Shadow(TypedDict):
     other: str
 
 
+class Untidy(envelope.Envelope, results.Noted):
+    rows: list[dict]
+
+
+def build_untidy() -> Untidy:
+    raise NotImplementedError
+
+
 Shadow.__name__ = "Row"
 
 
@@ -243,9 +251,10 @@ class TestDocument:
     def test_the_same_key_is_kept_by_a_verb_that_does_not_declare_it_hidden(self, loaded):
         assert "draft" in gen_schemas.document("draft dossier snapshot")["properties"]
 
-    def test_strict_mode_refuses_an_untyped_verb(self, loaded):
+    def test_strict_mode_refuses_an_untyped_verb(self, loaded, monkeypatch):
+        monkeypatch.setitem(results.REGISTRY, "untidy", [build_untidy])
         with pytest.raises(Untyped):
-            gen_schemas.document("draft style", strict=True)
+            gen_schemas.document("untidy", strict=True)
 
 
 class TestRender:

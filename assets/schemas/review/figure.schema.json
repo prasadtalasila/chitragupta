@@ -25,7 +25,28 @@
     },
     "findings": {
       "type": "array",
-      "items": {}
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DoesNotCompile"
+          },
+          {
+            "$ref": "#/$defs/NodeTextOverload"
+          },
+          {
+            "$ref": "#/$defs/NodeOverlap"
+          },
+          {
+            "$ref": "#/$defs/StrandedArrowhead"
+          },
+          {
+            "$ref": "#/$defs/LoadsLibraryByHand"
+          },
+          {
+            "$ref": "#/$defs/WholeFigureFinding"
+          }
+        ]
+      }
     },
     "figures": {
       "type": "array",
@@ -60,6 +81,28 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "DoesNotCompile": {
+      "title": "DoesNotCompile",
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "does-not-compile",
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "figure",
+        "kind",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
     "FigureEntry": {
       "title": "FigureEntry",
       "type": "object",
@@ -113,6 +156,122 @@
         "geometry_checked",
         "names_declared",
         "names_unmeasured"
+      ],
+      "additionalProperties": false
+    },
+    "LoadsLibraryByHand": {
+      "title": "LoadsLibraryByHand",
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "loads-library-by-hand",
+          "type": "string"
+        },
+        "internal": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "figure",
+        "kind",
+        "internal"
+      ],
+      "additionalProperties": false
+    },
+    "NodeOverlap": {
+      "title": "NodeOverlap",
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "node-overlap",
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "figure",
+        "kind",
+        "nodes"
+      ],
+      "additionalProperties": false
+    },
+    "NodeTextOverload": {
+      "title": "NodeTextOverload",
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "node-text-overload",
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        },
+        "words": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "figure",
+        "kind",
+        "node",
+        "words"
+      ],
+      "additionalProperties": false
+    },
+    "StrandedArrowhead": {
+      "title": "StrandedArrowhead",
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "stranded-arrowhead",
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "figure",
+        "kind",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "WholeFigureFinding": {
+      "title": "WholeFigureFinding",
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "content-protrusion",
+            "nothing-measurable"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "figure",
+        "kind"
       ],
       "additionalProperties": false
     }

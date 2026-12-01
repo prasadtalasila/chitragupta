@@ -19,7 +19,9 @@
     },
     "chapters": {
       "type": "array",
-      "items": {}
+      "items": {
+        "$ref": "#/$defs/SeededChapter"
+      }
     },
     "notes": {
       "type": "array",
@@ -36,5 +38,35 @@
     "chapters",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "SeededChapter": {
+      "title": "SeededChapter",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "added",
+        "created"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

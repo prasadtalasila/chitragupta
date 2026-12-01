@@ -14,6 +14,7 @@ from pathlib import Path
 from chitragupta.core.draft import dossier
 from chitragupta.core import review
 from chitragupta.core.review._digest_match import CLASSES, Checked, Finding
+from chitragupta.core.review._digest_model import DigestItem
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
 AID = "digest"
@@ -49,7 +50,7 @@ def _summary(finding: Finding) -> str:
     return f"{quoted} -- not verified as copied"
 
 
-def items(checked: Checked, draft_text: str) -> list[dict]:
+def items(checked: Checked, draft_text: str) -> list[DigestItem]:
     """One worklist row per finding, worst class first, then by line."""
     sections = dossier.sections(draft_text)
     rows = []

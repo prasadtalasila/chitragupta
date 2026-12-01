@@ -55,6 +55,7 @@ from chitragupta.core.review.figure_layout._drawn import Drawn, DrawnLine, Drawn
 from chitragupta.core.review.figure_layout._result import FigureResult
 from chitragupta.core.review.figure_layout._report import (
     EMPTINESS_LABEL,
+    FigureFinding,
     extras,
     figure_lines,
     payload,
@@ -167,7 +168,7 @@ class FigureEntry(TypedDict):
 
 
 class FigureReport(review.AidEnvelope):
-    findings: list[dict]
+    findings: list[FigureFinding]
     figures: list[FigureEntry]
 
 
