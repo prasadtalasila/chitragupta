@@ -22,21 +22,14 @@ WITHOUT_JSON = frozenset(
         "draft dossier stamp",
         "draft dossier prune",
         "draft dossier set-language",
-        "draft dossier export",
         "draft dossier restore",
-        "draft evidence",
-        "draft render",
         "draft spec init",
         "draft spec sign",
         "draft spec seed",
         "draft unit accept",
-        "draft registry build",
-        "draft registry index",
         "draft tldr write",
         "enrich",
-        "figure sync",
         "figure new",
-        "figure look",
     }
 )
 

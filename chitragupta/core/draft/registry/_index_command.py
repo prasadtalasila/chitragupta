@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import events
+from chitragupta.core import events, results
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.registry import (
     RegistryProblems,
@@ -18,6 +18,8 @@ from chitragupta.core.draft.registry import (
 from chitragupta.core.draft.registry import build, registry_dir
 from chitragupta.core.draft.render_output._errors import ConversionError
 from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 
 # `index.toml`'s warnings leave before the report is written.
 WARNINGS = "registry_index_warnings"
@@ -29,7 +31,7 @@ class IndexTerms(TypedDict):
     problems: list[str]
 
 
-class RegistryIndexPayload(TypedDict):
+class RegistryIndexPayload(Envelope, results.Noted):
     entries: int
     findings: int
     report: str
@@ -51,6 +53,12 @@ def write_index(book, built: dict, target: Path) -> IndexTerms:
     return IndexTerms(target=str(target), name=target.name, problems=problems)
 
 
+INDEX = Invocation(
+    "draft registry index", Positional("book", kind="path"), Option("idx", "--idx", kind="path")
+)
+
+
+@results.command(INDEX)
 def build_registry_index(book: str, idx: str) -> RegistryIndexPayload:
     """The book's index from its typeset `.idx` (#1168): `book.ind`, or a
     refusal that writes neither it nor the report. Front and back matter

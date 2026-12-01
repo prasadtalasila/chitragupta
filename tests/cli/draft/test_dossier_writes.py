@@ -1,4 +1,6 @@
 import json
+import shlex
+import tarfile
 
 import pytest
 
@@ -8,6 +10,8 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _versions
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
 from tests.conftest import prune_fixture, seed_renames
 
@@ -243,3 +247,27 @@ def test_every_subcommand_runs_through_one_table():
     assert set(_dossier_run.BUILDS) == set(_dossier_run.RENDERS) == commands
     assert dossier_cli.BUILDS is _dossier_run.BUILDS
     assert set(_dossier_reads.BUILDS).isdisjoint(_dossier_writes.BUILDS)
+
+
+class TestExportJson:
+    def test_the_text_is_rendered_from_the_printed_document(self, draft, tmp_path, capsys):
+        dossier.init(draft, "survey")
+        out = tmp_path / "b.tar.gz"
+        argv = [draft.parent.name, "--out", str(out), "--with-rendered"]
+        document = assert_same_dict("draft dossier export", argv, capsys)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.draft", "dossier", "export", *argv, "--json"]
+        )
+        assert (document["archive"], document["notes"]) == (str(out), [])
+        with tarfile.open(out) as archive:
+            assert len(archive.getnames()) == document["count"]
+
+    def test_a_refusal_is_one_document_and_its_line_on_stderr(self, draft, tmp_path, capsys):
+        argv = ["export", "nothing", "--out", str(tmp_path / "b.tar.gz")]
+        assert dossier_cli.main(argv) == 1
+        text = capsys.readouterr()
+        assert dossier_cli.main([*argv, "--json"]) == 1
+        captured = capsys.readouterr()
+        refusal_in(captured.out, "draft dossier export", "refused", 1)
+        assert captured.err == text.err == "[error] Nothing to export matching nothing.\n"
+        assert not (tmp_path / "b.tar.gz").exists()

@@ -8,9 +8,11 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 
 # The only top-level directories `restore` unpacks: a whitelist, so a
@@ -188,7 +190,7 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
     return plan
 
 
-class DossierExportPayload(TypedDict):
+class DossierExportPayload(Envelope, results.Noted):
     archive: str
     count: int
     size: int
@@ -199,6 +201,15 @@ def _default_out(names: list[str]) -> Path:
     return Path(f"drafts-{label}-{date.today().isoformat()}.tar.gz")
 
 
+EXPORT = Invocation(
+    "draft dossier export",
+    Positional("names"),
+    Option("out", "--out", kind="path"),
+    Flag("with_rendered", "--with-rendered"),
+)
+
+
+@results.command(EXPORT)
 def build_dossier_export(
     names: list[str], *, out: "str | None" = None, with_rendered: bool = False
 ) -> DossierExportPayload:

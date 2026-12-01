@@ -1,8 +1,8 @@
-"""`python -m chitragupta figure sync [PATH ...] [--check]` (#1013),
+"""`python -m chitragupta figure sync [PATH ...] [--check] [--json]` (#1013),
 `python -m chitragupta figure check <figure.tex> [--page article|book]
 [--width PT] [--layout NAME] [--json]` (#1053, #1057, #1140) and `python -m chitragupta figure new
 <figures-dir> <name> --layout ID` and `python -m chitragupta figure look
-<figure.tex> [--draft DRAFT] [--output-dir DIR]` (#1052, #1123).
+<figure.tex> [--draft DRAFT] [--output-dir DIR] [--json]` (#1052, #1123).
 
 Exit codes: 2 always means nothing useful was done (usage error, missing
 tool, broken install, or for `look` a figure outside `content/drafts/` with

@@ -65,7 +65,8 @@ def test_each_option_is_the_kind_and_has_the_literal_default_its_parser_gives(ve
     pairs = zip(results.INVOCATIONS[verb].arguments, _actions(verb), strict=True)
     for argument, action in pairs:
         if isinstance(argument, Flag):
-            assert isinstance(action, argparse._StoreTrueAction), argument.flag
+            stored = argparse._StoreFalseAction if argument.negated else argparse._StoreTrueAction
+            assert isinstance(action, stored), argument.flag
         elif isinstance(argument, Option):
             assert isinstance(action, argparse._AppendAction) == (argument.kind == "append")
             assert (action.nargs not in (None, "?")) == (argument.kind == "words"), argument.flag

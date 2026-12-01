@@ -21,15 +21,16 @@ Usage:
 
 import subprocess
 from pathlib import Path
-from typing import TypedDict
 
 from chitragupta.core import _private_use, reference_entries
-from chitragupta.core import config, events
+from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core.draft.dossier import citekeys_by_section, dossier_dir
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._evidence_check import quotes
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, Refusal
 
 # Where a cited key that `sections.md` files nowhere is collected: named,
@@ -173,11 +174,20 @@ class PandocFailed(Refusal):
     """Pandoc could not convert the sidecar; its Markdown is already on disk."""
 
 
-class EvidencePayload(TypedDict):
+class EvidencePayload(Envelope, results.Noted):
     input: str  # as given
     path: str | None  # the sidecar written; None when nothing is quoted
 
 
+EVIDENCE = Invocation(
+    "draft evidence",
+    Positional("draft", kind="path"),
+    Option("output_format", "--format", default="md"),
+    Option("output_dir", "--output-dir", kind="path"),
+)
+
+
+@results.command(EVIDENCE)
 def build_evidence(
     draft: str, output_format: str = "md", output_dir: str | None = None
 ) -> EvidencePayload:

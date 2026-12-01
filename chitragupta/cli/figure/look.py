@@ -1,7 +1,9 @@
 """`figure look`: its parser and text."""
 
 import argparse
+import sys
 from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +45,7 @@ def add_parser(verbs) -> None:
         help="write the look here instead of content/rendered/<mirrored path>; with --draft, "
         "the render too. Required for a figure outside content/drafts/. Confined to content/",
     )
+    figure_look.add_argument("--json", action="store_true", help="print the result as JSON")
 
 
 def _rendering(event: Mapping[str, Any]) -> None:
@@ -52,15 +55,17 @@ def _rendering(event: Mapping[str, Any]) -> None:
     _render_parser().parse_args([event["draft"], "--format", "pdf", *elsewhere])
 
 
-def _render_refused(event: Mapping[str, Any]) -> None:
+def _render_refused(event: Mapping[str, Any], as_json: bool = False) -> None:
     from chitragupta.cli._run import print_refusal
 
     refused = (ToolMissing if event["tool_missing"] else Refusal)(event["message"])
-    print_refusal(refused, RENDER_REFUSALS)
+    # Under `--json` stdout is the document's alone: render's line goes to stderr.
+    table = {cls: (prefix, "stderr") for cls, (prefix, _) in RENDER_REFUSALS.items()}
+    print_refusal(refused, table if as_json else RENDER_REFUSALS)
 
 
-def _rendered(event: Mapping[str, Any]) -> None:
-    print(f"wrote    {event['pdf']}")
+def _rendered(event: Mapping[str, Any], as_json: bool = False) -> None:
+    print(f"wrote    {event['pdf']}", file=sys.stderr if as_json else sys.stdout)
 
 
 def _tail(payload: FigureLookPayload) -> str:
@@ -87,7 +92,12 @@ def run(args: argparse.Namespace) -> int:
         "figure look",
         lambda: build_figure_look(args.figure, draft=args.draft, output_dir=args.output_dir),
         _tail,
+        as_json=args.json,
         refusals=dict.fromkeys(CATCH, style),
         catch=CATCH,
-        progress={RENDERING: _rendering, RENDER_REFUSED: _render_refused, RENDERED: _rendered},
+        progress={
+            RENDERING: _rendering,
+            RENDER_REFUSED: partial(_render_refused, as_json=args.json),
+            RENDERED: partial(_rendered, as_json=args.json),
+        },
     )

@@ -1,10 +1,11 @@
 import inspect
+import shlex
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core import page, reference_entries
+from chitragupta.core import envelope, page, reference_entries
 from chitragupta.core.draft import render as core_render
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render import RenderRefused, build_render, render_draft
@@ -26,7 +27,16 @@ class TestBuildRender:
     def test_a_markdown_render_returns_what_it_wrote(self, plain_draft, isolated_config):
         payload = build_render(str(plain_draft), "md")
         expected = isolated_config.RENDERED_DIR / "plain.md"
-        assert payload == {"output": str(expected), "format": "md", "looks": []}
+        assert payload == {
+            "verb": "draft render",
+            "command": shlex.join(["python", "-m", "chitragupta.draft", "render", str(plain_draft)])
+            + " --format md --json",
+            "version": envelope.version(),
+            "output": str(expected),
+            "format": "md",
+            "looks": [],
+            "notes": [],
+        }
         assert expected.is_file()
 
     def test_a_drafts_problems_leave_as_notes(self, isolated_config, emitted):

@@ -213,6 +213,7 @@ def _add_export_parser(sub) -> None:
         help="Include content/rendered/, and the .tex/.pdf renders "
         "of content/review/'s reports (large: PDFs)",
     )
+    p_export.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_restore_parser(sub) -> None:

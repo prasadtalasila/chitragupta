@@ -25,8 +25,14 @@ class Mode:
     sort_keys: bool = False
 
 
-def _writer(lines: LineSource) -> Callable[[Any], None]:
-    return lambda event: _dossier_lines.write(lines(event))
+def _on_stderr(lines: LineSource) -> LineSource:
+    return lambda event: (_dossier_lines.err(text) for _, text in lines(event))
+
+
+def _writer(lines: LineSource, as_json: bool) -> Callable[[Any], None]:
+    # Under `--json` stdout is the document's alone, so every line goes to stderr.
+    shown = _on_stderr(lines) if as_json else lines
+    return lambda event: _dossier_lines.write(shown(event))
 
 
 def run(verb: str, mode: Mode, args: argparse.Namespace) -> int:
@@ -40,5 +46,8 @@ def run(verb: str, mode: Mode, args: argparse.Namespace) -> int:
         refusals=mode.refusals,
         json_options={"sort_keys": mode.sort_keys},
         catch=tuple(mode.refusals),
-        progress={kind: _writer(lines) for kind, lines in mode.progress.items()},
+        progress={
+            kind: _writer(lines, getattr(args, "json", False))
+            for kind, lines in mode.progress.items()
+        },
     )

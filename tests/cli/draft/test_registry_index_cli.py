@@ -1,5 +1,6 @@
 import dataclasses
 import json
+import shlex
 
 import pytest
 
@@ -7,6 +8,8 @@ from chitragupta.cli.draft import registry as registry_cli
 from chitragupta.core.draft import registry, spec
 from chitragupta.core.draft.registry._index_terms import term_id
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
 
 from tests.conftest import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
@@ -172,3 +175,60 @@ def test_index_prints_the_warnings_then_the_rendered_payload(typeset, tmp_path, 
     assert text.endswith(registry_cli.RENDERS["index"](payload))
     assert payload["report"] == str(registry.registry_dir(book) / "index.md")
     assert_renders_from_its_payload(registry_cli.RENDERS["index"], payload, tmp_path, monkeypatch)
+
+
+def _twins(argv, capsys):
+    text_code = registry_cli.main(argv)
+    text = capsys.readouterr()
+    json_code = registry_cli.main([*argv, "--json"])
+    return text_code, text, json_code, capsys.readouterr()
+
+
+def test_build_json_is_the_document_alone_with_its_lines_on_stderr(book, tmp_path, capsys):
+    accept(book, "ch-model", "", glossary="- **Model** -- a description.")
+    target = tmp_path / "t.json"
+    capsys.readouterr()
+    document = assert_same_dict("draft registry build", [str(book), "--index", str(target)], capsys)
+    assert document["command"] == shlex.join(
+        ["python", "-m", "chitragupta.draft", "registry", "build", str(book)]
+        + ["--index", str(target), "--json"]
+    )
+    assert document["index"] == {"target": str(target), "name": "t.json", "problems": []}
+    text_code, text, json_code, captured = _twins(
+        ["build", str(book), "--index", str(target)], capsys
+    )
+    assert json_code == text_code == 0
+    assert (json.loads(captured.out)["written"], captured.err) == (document["written"], text.out)
+
+
+def test_build_json_with_refused_index_problems_keeps_their_order_on_stderr(book, tmp_path, capsys):
+    accept(book, "ch-model", "", glossary="- **Model** -- a description.")
+    (spec.spec_dir(book) / "index.toml").write_text('[variants]\nghost = ["x"]\n', encoding="utf-8")
+    argv = ["build", str(book), "--index", str(tmp_path / "t.json")]
+    capsys.readouterr()
+    text_code, text, json_code, captured = _twins(argv, capsys)
+    assert json_code == text_code == 1
+    assert json.loads(captured.out)["index"]["problems"]
+    assert "no t.json written" in captured.err
+    assert captured.err == text.out + text.err
+
+
+def test_index_json_is_rendered_from_its_document_and_keeps_its_warnings(typeset, capsys):
+    book, idx = typeset
+    (spec.spec_dir(book) / "index.toml").write_text("[variant]\n", encoding="utf-8")
+    capsys.readouterr()
+    document = assert_same_dict("draft registry index", [str(book), "--idx", str(idx)], capsys)
+    assert document["warnings"] == ["`index.toml` has no table `[variant]`."]
+    assert document["report"] == str(registry.registry_dir(book) / "index.md")
+    text_code, text, json_code, captured = _twins(["index", str(book), "--idx", str(idx)], capsys)
+    assert json_code == text_code == 0
+    assert captured.err == text.err == "  [index] warning: `index.toml` has no table `[variant]`.\n"
+
+
+def test_index_json_refuses_a_stale_build_as_one_document(typeset, capsys):
+    book, idx = typeset
+    (idx.parent / "ch-model.index.json").unlink()
+    text_code, text, json_code, captured = _twins(["index", str(book), "--idx", str(idx)], capsys)
+    assert json_code == text_code == 1
+    refusal_in(captured.out, "draft registry index", "conflict", 1)
+    assert (text.out, captured.err) == ("", text.err)

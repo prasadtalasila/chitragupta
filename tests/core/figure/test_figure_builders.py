@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config, page
+from chitragupta.core import config, envelope, page
 from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.draft.render import RenderRefused
 from chitragupta.core.draft.render_output._errors import MissingBinary
@@ -19,11 +19,16 @@ class TestBuildFigureSync:
         (figures / "b.tex").write_text(ONE_PICTURE, encoding="utf-8")
         built = _commands.build_figure_sync([figures], check=True)
         assert built == {
+            "verb": "figure sync",
+            "command": shlex.join(["python", "-m", "chitragupta.figure", "sync", str(figures)])
+            + " --check --json",
+            "version": envelope.version(),
             "check": True,
             "outcomes": [
                 {"path": str(figures / "a.tex"), "action": "current", "detail": ""},
                 {"path": str(figures / "b.tex"), "action": "missing", "detail": ""},
             ],
+            "notes": [],
         }
 
     @pytest.mark.parametrize(
@@ -203,7 +208,9 @@ class TestBuildFigureLookInADraft:
         kinds = [event["kind"] for event in emitted]
         assert kinds == [_look_command.RENDERING, "notice", _look_command.RENDERED]
         assert emitted[2]["pdf"] == str(pdf)
-        assert built["figure_look_lines"] == ["[figure-look] 1 wrote; 1 page PNGs"]
+        assert (
+            built["figure_look_lines"] == built["notes"] == ["[figure-look] 1 wrote; 1 page PNGs"]
+        )
         assert built["page"] == {
             "png": str(shown.png),
             "number": 4,

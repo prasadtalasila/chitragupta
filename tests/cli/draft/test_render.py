@@ -1,3 +1,5 @@
+import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,8 @@ from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.figure import _look_draft
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
 from tests.conftest import content_draft, refusing
 
@@ -122,3 +126,52 @@ class TestRefusals:
                 },
             )
         ]
+
+
+class TestJson:
+    def test_the_text_is_rendered_from_the_printed_document(self, plain_draft, capsys):
+        document = assert_same_dict("draft render", [str(plain_draft), "--format", "md"], capsys)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.draft", "render", str(plain_draft)]
+            + ["--format", "md", "--json"]
+        )
+        assert (document["format"], document["looks"], document["notes"]) == ("md", [], [])
+
+    def test_the_looks_are_notes_on_stderr_and_in_the_document(self, plain_draft, looked, capsys):
+        document = assert_same_dict("draft render", [str(plain_draft)], capsys)
+        assert document["looks"] == document["notes"] == ["[figure-look] 1 wrote; 1 page PNGs"]
+        assert render.main([str(plain_draft), "--json"]) == 0
+        assert capsys.readouterr().err == "[figure-look] 1 wrote; 1 page PNGs\n"
+
+    def test_every_option_is_in_the_command_in_parser_order(self, monkeypatch, capsys):
+        monkeypatch.setattr(render_output, "render", lambda *a, **k: Path("o.tex"))
+        argv = ["--no-collapse-citations", "--index-terms", "t.json", "--fragment", "d.md"]
+        argv += ["--margin", "2cm", "--csl", "x.csl", "--format", "tex", "--output-dir", "out"]
+        assert render.main([*argv, "--json"]) == 0
+        command = shlex.split(json.loads(capsys.readouterr().out)["command"])
+        assert command[3:] == [
+            *("render", "d.md", "--format", "tex", "--margin", "2cm", "--csl", "x.csl"),
+            *("--output-dir", "out", "--fragment", "--index-terms", "t.json"),
+            *("--no-collapse-citations", "--json"),
+        ]
+
+    @pytest.mark.parametrize(
+        "refusal, reason",
+        [(MissingBinary("lualatex not found."), "tool_missing"), (RenderRefused("no"), "refused")],
+        ids=["missing-binary", "error"],
+    )
+    def test_a_refusal_leaves_stdout_for_stderr_after_the_notes(
+        self, plain_draft, monkeypatch, capsys, refusal, reason
+    ):
+        def note_then_refuse(*_args, **_kwargs):
+            events.note("[pandoc] a warning")
+            raise refusal
+
+        monkeypatch.setattr(render_output, "render", note_then_refuse)
+        assert render.main([str(plain_draft)]) == 1
+        text = capsys.readouterr()
+        assert render.main([str(plain_draft), "--json"]) == 1
+        captured = capsys.readouterr()
+        document = refusal_in(captured.out, "draft render", reason, 1)
+        assert document["notes"] == ["[pandoc] a warning"]
+        assert captured.err == text.err + text.out

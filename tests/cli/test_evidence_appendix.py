@@ -1,3 +1,5 @@
+import json
+import shlex
 import subprocess
 
 import pytest
@@ -6,6 +8,8 @@ from chitragupta.cli.draft import evidence
 from chitragupta.core.corpus import ledger
 
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._refusal import refusal_in
+from tests.cli._same_dict import assert_same_dict
 from tests.conftest import content_draft
 from tests.core.test_evidence_appendix import seed, write_dossier
 
@@ -168,3 +172,70 @@ class TestRefusalStyles:
         assert captured.out == ""
         assert captured.err.startswith("[error] citekey(s) cited")
         assert captured.err.endswith(": ghost_x_2024\n")
+
+
+def _quoted(isolated_config, quote="the span"):
+    con = ledger.connect()
+    seed(con, "doe_a_2024")
+    con.close()
+    draft = content_draft(isolated_config, "drafts/topic/survey.md")
+    draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
+    write_dossier(draft, f"## `doe_a_2024`\n\nquote: {quote}\n")
+    return draft
+
+
+class TestJson:
+    def test_the_text_is_rendered_from_the_printed_document(self, isolated_config, capsys):
+        draft = _quoted(isolated_config)
+        lesson = content_draft(isolated_config, "drafts/topic/tutorial.md")
+        lesson.write_text("A lesson with no citations.\n", encoding="utf-8")
+        written = assert_same_dict("draft evidence", [str(draft)], capsys)
+        nothing = assert_same_dict("draft evidence", [str(lesson), "--format", "pdf"], capsys)
+        sidecar = isolated_config.RENDERED_DIR / "topic" / "survey.evidence.md"
+        assert (written["path"], nothing["path"]) == (str(sidecar), None)
+        assert written["command"] == shlex.join(
+            ["python", "-m", "chitragupta.draft", "evidence", str(draft), "--json"]
+        )
+        assert nothing["command"].endswith(" --format pdf --json")
+
+    def test_a_note_is_on_stderr_and_in_the_document(self, isolated_config, capsys):
+        draft = _quoted(isolated_config, "the \uf02d span")
+        assert evidence.main([str(draft)]) == 0
+        text = capsys.readouterr()
+        assert evidence.main([str(draft), "--json"]) == 0
+        captured = capsys.readouterr()
+        assert (
+            captured.err
+            == text.err
+            == "".join(f"{note}\n" for note in json.loads(captured.out)["notes"])
+        )
+        assert "shown as [U+F02D]" in captured.err
+
+    def test_a_refusal_is_one_document_and_its_line_on_stderr(
+        self, isolated_config, ledger_con, capsys
+    ):
+        draft = content_draft(isolated_config, "drafts/topic/survey.md")
+        draft.write_text("Body [@ghost_x_2024].\n", encoding="utf-8")
+        write_dossier(draft, "## `ghost_x_2024`\n\nquote: the span\n")
+        assert evidence.main([str(draft)]) == 1
+        text = capsys.readouterr()
+        assert evidence.main([str(draft), "--json"]) == 1
+        captured = capsys.readouterr()
+        refusal_in(captured.out, "draft evidence", "not_found", 1)
+        assert captured.err == text.err
+
+    def test_a_missing_pandoc_is_a_tool_missing_document(
+        self, isolated_config, monkeypatch, capsys
+    ):
+        from chitragupta.core.draft.render_output._errors import MissingBinary
+
+        draft = _quoted(isolated_config)
+
+        def missing(*_args, **_kwargs):
+            raise MissingBinary("pandoc not found")
+
+        monkeypatch.setattr("chitragupta.core.draft.render_output.render", missing)
+        assert evidence.main([str(draft), "--format", "pdf", "--json"]) == 1
+        captured = capsys.readouterr()
+        refusal_in(captured.out, "draft evidence", "tool_missing", 1)
+        assert captured.err == "[missing-binary] pandoc not found\n"

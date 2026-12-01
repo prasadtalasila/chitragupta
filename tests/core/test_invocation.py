@@ -2,6 +2,7 @@ import shlex
 from pathlib import Path
 
 from chitragupta.core import overlap_index
+from chitragupta.core.draft.render import RENDER
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.review import citation_coverage
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
@@ -97,6 +98,18 @@ def test_an_unset_positional_an_empty_list_and_false_are_left_out():
     )
 
 
+def test_a_negated_flag_is_written_only_when_its_argument_is_false():
+    commands = [
+        RENDER.command({"input_path": "d.md", "collapse_citations": value})
+        for value in (None, True, False)
+    ]
+    assert commands == [
+        "python -m chitragupta.draft render d.md --json",
+        "python -m chitragupta.draft render d.md --json",
+        "python -m chitragupta.draft render d.md --no-collapse-citations --json",
+    ]
+
+
 def test_a_config_default_is_written_even_when_it_equals_the_declared_one():
     scan = Invocation(
         "review verbatim scan",
@@ -181,13 +194,6 @@ PRUNE = Invocation(
     Option("citekeys", "--citekey", kind="append"),
     Flag("apply", "--apply"),
 )
-RENDER = Invocation(
-    "draft render",
-    Positional("input", kind="path"),
-    Option("output_format", "--format", default="pdf"),
-    Option("documentclass", "--documentclass", default="article"),
-    Flag("fragment", "--fragment"),
-)
 
 
 SURVEY = str(Path("content/drafts/dt/survey.md"))
@@ -245,7 +251,7 @@ class TestTheFiveShapesOfC2:
         )
 
     def test_a_flag_typed_first_lands_in_parser_order(self):
-        arguments = {"input": SHORT, "fragment": True, "output_format": "tex"}
+        arguments = {"input_path": SHORT, "fragment": True, "output_format": "tex"}
         assert RENDER.command({**arguments, "documentclass": "article"}) == joined(
             "chitragupta.draft", "render", SHORT, "--format", "tex", "--fragment"
         )

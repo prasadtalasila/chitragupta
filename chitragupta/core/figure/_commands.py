@@ -14,7 +14,7 @@ from chitragupta.core.figure._sync import Outcome, run
 from chitragupta.core.page import PAGES, page_for
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import _require_tikz
-from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject, Refusal, ToolMissing
 
 DOCTOR = "`chitragupta doctor` checks the install."
@@ -60,7 +60,7 @@ class SyncOutcome(TypedDict):
     detail: str
 
 
-class FigureSyncPayload(TypedDict):
+class FigureSyncPayload(Envelope, results.Noted):
     check: bool
     outcomes: list[SyncOutcome]
 
@@ -69,6 +69,10 @@ def outcome_entry(outcome: Outcome) -> SyncOutcome:
     return SyncOutcome(path=str(outcome.path), action=outcome.action, detail=outcome.detail)
 
 
+SYNC = Invocation("figure sync", Positional("paths", kind="path"), Flag("check", "--check"))
+
+
+@results.command(SYNC)
 def build_figure_sync(paths: list[Path], *, check: bool = False) -> FigureSyncPayload:
     """Raises `BrokenInstall` when the house block cannot be read."""
     outcomes = run(paths, _house(), check=check)

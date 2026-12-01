@@ -38,6 +38,8 @@ class Option:
 class Flag:
     name: str
     flag: str
+    # A `store_false` flag: written when the argument is False, not when true.
+    negated: bool = False
 
 
 Argument = Positional | Option | Flag
@@ -80,7 +82,8 @@ def _words(argument: Argument, value: object) -> list[str]:
     if isinstance(argument, Positional):
         return _positional(argument, value)
     if isinstance(argument, Flag):
-        return [argument.flag] if value else []
+        given = value is False if argument.negated else bool(value)
+        return [argument.flag] if given else []
     return _option(argument, value)
 
 

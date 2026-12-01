@@ -25,6 +25,7 @@ def add_parser(verbs) -> None:
     sync.add_argument(
         "--check", action="store_true", help="write nothing; exit 1 if any file is not current"
     )
+    sync.add_argument("--json", action="store_true", help="print the result as JSON")
 
 
 def report(outcomes: list[SyncOutcome]) -> str:
@@ -53,6 +54,7 @@ def run(args: argparse.Namespace) -> int:
         "figure sync",
         lambda: build_figure_sync(args.paths, check=args.check),
         render_text,
+        as_json=args.json,
         refusals={BrokenInstall: ("figure sync: ", "stderr")},
         catch=(BrokenInstall,),
     )

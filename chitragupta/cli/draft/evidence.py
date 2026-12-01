@@ -37,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write the sidecar here instead of content/rendered/<mirrored path>. "
         "Confined to content/ like every other path this writes",
     )
+    parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
 
@@ -48,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         "draft evidence",
         lambda: build_evidence(args.input, args.output_format, args.output_dir),
         render_text,
+        as_json=args.json,
         refusals=REFUSALS,
         catch=CATCH,
     )

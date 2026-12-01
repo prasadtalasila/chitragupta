@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from chitragupta.core import events
+from chitragupta.core import events, results
 from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.figure._commands import (
     DOCTOR,
@@ -31,6 +31,8 @@ from chitragupta.core.figure._look_draft import (
 from chitragupta.core.draft.render import REFUSED, render_draft
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import _require_tikz
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import ToolMissing
 
 RENDERING = "figure_look_rendering"
@@ -55,7 +57,7 @@ class RenderedEvent(TypedDict):
     pdf: str
 
 
-class FigureLookPayload(TypedDict):
+class FigureLookPayload(Envelope, results.Noted):
     figure: str
     draft: str | None
     pdf: str | None
@@ -136,6 +138,15 @@ def _in_draft(figure: Path, draft: Path, output_dir: Path | None) -> FigureLookP
     )
 
 
+LOOK = Invocation(
+    "figure look",
+    Positional("figure", kind="path"),
+    Option("draft", "--draft", kind="path"),
+    Option("output_dir", "--output-dir", kind="path"),
+)
+
+
+@results.command(LOOK)
 def build_figure_look(
     figure: Path, *, draft: Path | None = None, output_dir: Path | None = None
 ) -> FigureLookPayload:
