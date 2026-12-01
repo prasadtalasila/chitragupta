@@ -1,11 +1,13 @@
 # WA-3: the tier table, every command and mode by what it writes (#1269)
 
-Status: **Q1 to Q4 answered by the owner on 2026-12-01** (D); two
-follow-ups remain (F). Written 2026-11-30 on
-`wa-1269-tiers` at `origin/main` 935025477 (7.4.4). It is #1269's first
-task, settled while the PL epic runs (#1260, "Order"), and it is the
-table #1261's two allowlists read: the read-only one (#1335) and the
-draft session's (#1339).
+Status: **approved by the owner on 2026-12-01; the canonical tier table
+for #1269.** Q1 to Q4 and both follow-ups are answered (D, F). Section G
+records how the table fits the approval model the owner decided later
+the same day ([docs/APPROVAL-MODEL.md](../docs/APPROVAL-MODEL.md)); where
+G and an earlier section differ, G holds. Written 2026-11-30 at
+`origin/main` 935025477 (7.4.4). It is #1269's first task, and it is
+the data the agent policy reads: the read scope's list (#1335) and the
+draft scope's (#1339).
 
 **Written for** the owner, who approves the table and answers Q1 to Q4,
 and for whoever builds #1335, #1339 and #1269 to #1273 from it.
@@ -731,3 +733,53 @@ bound to its draft, with no approval card.
 - **B3's two additions** (the three always-filing aids under `read`,
   and `figure sync --check` under `figure sync`'s entry). **Decided
   (owner, 2026-12-01):** keep both; the read allowlist has 41 entries.
+
+## G. Fitted to the approval model (owner, 2026-12-01)
+
+Later on 2026-12-01 the owner decided the approval model that
+[docs/APPROVAL-MODEL.md](../docs/APPROVAL-MODEL.md) describes, and that
+this table should be its data. The two fit as follows. Where an earlier
+section of this plan says otherwise, this section holds.
+
+- **G1. Three layers, one policy.** Q1's scope file and core guard stay
+  exactly as decided, and the hook reads the scope file (F2). On top of
+  them, one pure function in `chitragupta/core/`, `decide(command line,
+  scope) → allow | deny | ask`, matches each command line against B3
+  (under `read`) or B4 (under `draft:<path>`). The webapp answers
+  **every** harness approval request with `decide`, and a terminal hook
+  calls the same function. `decide` never parses flags; the guard
+  handles them.
+- **G2. *Ask* is a card, not a refusal.** A command outside the
+  scope's list, or missing from this table, is no longer refused. In the
+  webapp it raises a card that blocks the Agent pane, waits with no
+  timeout, and counts a crash, an error or a closed tab as *deny*. In a
+  terminal it raises the harness's own prompt. A card answered *once*
+  for a command outside the scope adds a one-shot entry for exactly that
+  command to the scope file, which the guard uses up (#1335's plan
+  settles the format).
+- **G3. The draft session is the draft scope of one agent session.**
+  The scope file changes to `draft:<path>` when a person answers a card
+  with *for this draft* or chooses a draft in the top bar. B4's rows are
+  unchanged.
+- **G4. "Human-only" now means "never without a person".** The rows this
+  plan keeps human-only (R5's book track, `agenda --accept`,
+  `set-language`, `acronyms-suggest --apply`, `restore`, `export`) ask
+  through a card every time, and no grant covers them. Tier 3 and the
+  excluded rows stay refused whatever is answered, as do writes to
+  `.bib`, `papers/`, the ledger, the `outline.md` generator, the scope
+  file, and the agent configuration directories.
+- **G5. Sign-offs** (`draft spec sign`, `draft unit accept`) are recorded
+  by a person's own click in the page (#1272's route, with its
+  confirmation), **or** by the agent after a card in the Agent pane,
+  whose text states what is recorded. No grant covers a sign-off. This
+  replaces decision 8's "sign-offs only from a human action" and the
+  sign-off lines of R5 and B4. In the OpenCode terminal the plugin
+  refuses sign-offs instead, because its prompt cannot show the
+  card's text.
+- **G6. Harness facts measured since Q1.** `docs/HARNESS.md`'s section
+  "Approval channels and per-call checks" records them. Two change
+  Q1's harness side:
+  - a Codex hook's *ask* and *allow* are ignored, so in the webapp the
+    server's answers to Codex's approval requests carry `decide`;
+  - OpenCode's "Allow always" grants `chitragupta *`, so the server
+    answers `once` and never `always`.
