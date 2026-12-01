@@ -2359,3 +2359,131 @@ Lessons for P9:
   both can run at once), `cmp_cap.py` (P5's, with this version
   pair), `c1_p8.py`, and `smoke/sample_p8.py` with `runall.sh` and
   `cmp_p8.py` (`text`, `twins`).
+
+### P9, JSON Lines and close (7.6.0)
+
+Landed in six commits: the `progress` events, the decorator's notes
+collector and `envelope_of`, the JSON Lines stream with its tests, the
+docs, the bump to 7.6.0 (#1275's one MINOR), and this outcome. `corpus
+sync --json` and `enrich --json` print JSON Lines through
+`cli/_run.run_lines`: a `start` line (`kind`, `verb`, `command`,
+`version`) before the lock is taken, each event as `{"kind": ...,
+**event}` in one write and a flush, then one terminal line, `result`
+(the one-document payload with `kind` first), `refusal` (D1's document
+with `kind` first), `interrupted` or `error`. `build_sync` and
+`build_enrich` are decorated with `results.command` and an
+`Invocation` each, so both payloads carry the envelope and `notes`.
+Text mode goes through `_run.run` and prints what it printed before.
+F1's `WITHOUT_JSON` and `NOT_ENVELOPED` are removed: every leaf but
+`init`, `install` and `webapp` takes `--json` and has a builder.
+
+Differences from the plan, each the smallest change that worked:
+
+- **The decorator wraps `on_event`.** Sync and enrich install their
+  caller's sink themselves, below the decorator's, so a note sent there
+  never reached the decorator's collector. `results.command` now wraps
+  a builder's `on_event` argument in the same collector, so `notes`
+  holds those notes too, and the sink still receives every event.
+- **`results.envelope_of`** gives the envelope a builder will carry
+  before it runs; the `start` line uses it, and `refused` is built on
+  it.
+- **`progress` events.** Sync's is emitted in `sync_pool._progress`
+  beside the `[k/N]` log record (moved out of `_drain_pool`, which the
+  event would have taken to 26 statements); text mode renders nothing
+  for it. Enrich's docling counter was a `say()` report: it is now a
+  `progress` event (`stage`, `done`, `total`, `item`) plus `say()`'s
+  file record through `log_only`, and `cli/enrich.py` prints the same
+  line from it. `embed`'s counter was already typed (`embed_reached`,
+  `embed_done`) and is unchanged. Sync's `outcome` is `parsed`,
+  `failed` or `backend_unavailable`.
+- **A `KeyboardInterrupt` under `--json` exits 130** wherever it lands,
+  as E4 says. In text mode a Ctrl+C during a serial parse or the embed
+  stage still ends in the traceback (signal exit and 1, as before), so
+  those two cases' exit codes depend on the mode; the pools' guard
+  exits 130 in both.
+- **Only the refusals a command printed before are a `refusal` line**
+  (`REFUSALS`: sync's two, enrich's three). Any other exception,
+  `Refusal` or not, writes an `error` line (`Type: message`) and then
+  leaves as in text mode, traceback and exit code alike.
+- **The refusal's sentence goes to stderr** under `--json`, with its
+  prefix, as D2 says; enrich printed it on stdout in text mode.
+- **Tests.** F9 is `tests/cli/corpus/test_sync_json_lines.py` and
+  `tests/cli/test_enrich_json_lines.py`; their SIGINT tests start a
+  child and read its lines, so they are exempt from the `run_python`
+  scan (it waits for the child), skip on Windows and reuse fixture
+  citekeys. F3 for the two is `assert_same_lines` in
+  `tests/cli/_same_dict.py`: the text run's stdout equals the `--json`
+  run's events rendered by the verb's `render_event` plus
+  `render_text` of its `result` line. F6 runs both verbs, checking the
+  `start` and the `refusal` or `error` line.
+
+The checklist of #1275, checked on this branch:
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Every command but `init`, `install`, `webapp` takes `--json`, from a `build_<verb>()` in `core/` | met | `test_json_census.py`: `test_every_leaf_but_the_excluded_takes_json` and `..._has_registered_builders`, both against an empty set |
+| A test per command shows text and `--json` come from one dict | partly met | F3 covers every such leaf but `NOT_ONE_DICT`'s four (`review figure`, `draft tldr show`, `draft dossier status`, `draft diff`), whose text reads fields or a view their document does not print; listed since P1 to P6 |
+| Every payload carries the envelope and one-document payloads `notes`; `dossier versions` an object; aids keep `notice`, `aid`, `draft`; no timestamp | met | `test_every_registered_payload_declares_the_envelope_and_no_refusal`; P2's `dossier_versions`; P1's aid tests; `test_envelope.py`'s no-clock test (a payload field that records a time, as `snapshot`'s `taken_at`, is the command's data, not the envelope's) |
+| A test checks each `verb` names a leaf | met | `test_every_registered_verb_is_a_leaf`; the schema half is #1276's |
+| `sync --json` and `enrich --json` print JSON Lines | met | F9, and the sample-project twins below |
+| Exit codes unchanged but `dossier status --json`; `command` pins edited | met, with E4's interrupt | No exit-code assertion edited in P9 (nor, per their outcomes, in P1 to P8 but Q10's). Under `--json` an interrupt exits 130 (E4), where text mode's serial-parse and embed interrupts end in a traceback |
+| A test walks `HELP` and every parser's modes and fails on a missing `--json` | met | `test_every_leaf_but_the_excluded_takes_json` over `_census.leaves()` |
+| `docs/CLI.md` documents the envelope and the two shapes | met | "Structured output (`--json`)" and its new "JSON Lines" subsection |
+| Line and branch coverage 100% | met | below |
+| No citekey generated, guessed or rewritten; no new gate | met | no code path builds a citekey; the tests reuse fixture keys (`smith_example_2024`, `doe_broken_2023`, `a2024`, `b2025`) |
+
+Proof, on abfb4d35c and dd250bbad (the code head; 2c15504d5, the
+final head, differs by `ruff format` alone: one wrapped line, two
+blank lines and a joined signature): 12,591 test IDs before and
+12,627 after; two removed, F1's two census tests renamed without "and
+the listed", and 38 new (13 and 10 in the two F9 files, 6 F4's and 2
+F6's parametrised by the two verbs, 1 F1, 3 for the decorator, 1 for
+sync's progress events). 12,582 passed and 9 skipped before, 12,618
+and 9 after, 100% line and branch on both; for `-m "not slow"` with
+`coveragerc-windows.toml`, 12,177 and 12,213, 100%. The touched tests
+pass on the final head; `check_local.sh` rc 0 and `uv lock --check`
+on it. The parser dump (149 paths): 144 identical, 5 differing only by
+the `--json` action (`corpus sync` and `enrich` by both forms, and
+`enrich --stages docling`'s module form). S3's sync smoke and S4's
+enrich smoke, rerun from `p9/smoke3` and `p9/smoke4` on base twice and
+on head, by both forms from a checkout and an installed wheel (46
+commands each, 184 per side per smoke): text mode identical in stdout,
+stderr, exit code, log lines, project tree, ledger rows and Chroma
+records, with the noise two base runs show, but for the tracebacks'
+frames (sync: no bib file and an unreadable ledger, 4 per run; enrich:
+the embed interrupt, 2 per run), which pass through `_run.run` and the
+decorator; enrich's docling interrupt in the checkout module-form run
+landed after two documents at head and four at base, the timing noise
+its base runs show too. A P9 script (`p9/smoke9/sample9.py`, checked
+by `check9.py`), 32 twins by each form from the checkout, each `--json`
+run started from a copy of the project its text run started from:
+every line parses, opens with `kind`, starts with `start` and ends with
+the one terminal line, every event kind is in its verb's union, and
+sync's `progress` lines all precede its `parsed` lines. 20 `result`
+twins (8 sync, 12 enrich: a clean, a no-op, a `--reparse` and a
+four-worker sync, a rename, a prune, every enrich stage on CPU, an
+unknown stage, `--target docker`, a draft scope and the whole run)
+render the text run's stdout from their events and `result`, with its
+exit code, its stderr less the notes and the same files, log lines,
+ledger rows and Chroma records, but the docling pool's completion
+order; 7 `refusal` lines (`writer_busy` 2, `refused` 2, `no_ledger`,
+`conflict`, `unreadable_ledger`) with the text run's exit code and
+sentence (on stderr); 4 `interrupted` lines at exit 130 (a four-worker
+sync pool and a docling pool, where text mode exits 130 too; a serial
+sync and the embed stage, where it ends in a traceback); and one
+`error` line, sync on an unreadable ledger, exit 1 as in text mode.
+Not run: the S12 CLI harness and C5, the suite trace.
+
+For #1276:
+
+- Each verb's event union is on its builder's module (`SyncEvent`,
+  `EnrichEvent`); `ParseProgress` is in `core/corpus/sync_pool.py`
+  and `StageProgress` in `core/corpus/enrich/_docling_pool.py`. The
+  `start`, `interrupted` and `error` lines are built in
+  `cli/_run.py` and have no `TypedDict` yet; a schema for the stream
+  needs one for each, or an inline definition.
+- Sync's and enrich's `result` lines are their payload types plus
+  `kind`; neither payload declares `kind` (F1 checks).
+- The 7.5.4 missing-draft fix changes `cli/_run.py` too: a trial
+  cherry-pick of this branch's code onto it applied cleanly, and the
+  cli and corpus tests and `test_results.py` passed there (3,927).
