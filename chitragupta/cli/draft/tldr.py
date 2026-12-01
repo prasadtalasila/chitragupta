@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_write = sub.add_parser("write", help="Record a summary for one citekey, read from stdin")
     p_write.add_argument("citekey")
+    p_write.add_argument("--json", action="store_true", help="Machine-readable output")
 
     p_show = sub.add_parser("show", help="Print the recorded summary, if any, and its staleness")
     p_show.add_argument("citekey")
@@ -49,7 +50,8 @@ def main(argv: list[str] | None = None) -> int:
         RENDERS[args.command],
         as_json=getattr(args, "json", False),
         refusals=REFUSALS,
-        json_options={"sort_keys": True},
+        # `show` printed sorted keys before #1275 and keeps them.
+        json_options={"sort_keys": args.command == "show"},
         catch=(TldrError,),
         not_yet_printed=NOT_YET_PRINTED,
     )

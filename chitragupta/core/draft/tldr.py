@@ -23,7 +23,6 @@ Usage:
 import hashlib
 import json
 from pathlib import Path
-from typing import TypedDict
 
 from chitragupta.core.draft import _abstract
 from chitragupta.core import config, results
@@ -145,7 +144,7 @@ def resolve(con, citekey: str) -> dict:
     return {"citekey": citekey, "summary": found, "source": "abstract", "stale": False}
 
 
-class TldrWritePayload(TypedDict):
+class TldrWritePayload(Envelope, results.Noted):
     path: str
 
 
@@ -163,6 +162,11 @@ class TldrShowPayload(Envelope, results.Noted, total=False):
 NOT_YET_PRINTED = ("requested",)
 
 
+# The summary arrives on stdin and is no argument (#1275 C3).
+WRITE = Invocation("draft tldr write", Positional("citekey"))
+
+
+@results.command(WRITE)
 def build_tldr_write(citekey: str, summary: str) -> TldrWritePayload:
     """`summary` is read by the caller: a builder never reads stdin."""
     with ledger.reading() as con:

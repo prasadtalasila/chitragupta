@@ -142,6 +142,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_accept.add_argument("book", help=_BOOK_HELP)
     p_accept.add_argument("unit", help="The section's `{#id}` from the outline")
     p_accept.add_argument("--source", action="append", default=[], help=_SOURCE_HELP)
+    p_accept.add_argument(
+        "--json", action="store_true", help="Machine-readable, for a skill to read"
+    )
 
     p_status = sub.add_parser("status", help="Where every unit in the book stands")
     p_status.add_argument("book", help=_BOOK_HELP)

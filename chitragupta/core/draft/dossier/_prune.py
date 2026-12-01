@@ -11,8 +11,8 @@ does not read it, an invariant by construction.
 """
 
 from pathlib import Path
-from typing import TypedDict
 
+from chitragupta.core import results
 from chitragupta.core.draft.dossier import EVIDENCE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import (
     citekeys_by_section,
@@ -20,6 +20,8 @@ from chitragupta.core.draft.dossier._citekeys import (
     evidence_block_spans,
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 
 REMOVED = "removed"
@@ -92,20 +94,29 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
     return report
 
 
-class DossierPrunePayload(TypedDict):
+class DossierPrunePayload(Envelope, results.Noted):
     draft: str
     apply: bool
     results: dict[str, str]
 
 
+PRUNE = Invocation(
+    "draft dossier prune",
+    Positional("draft", kind="path"),
+    Option("citekeys", "--citekey", kind="append"),
+    Flag("apply", "--apply"),
+)
+
+
+@results.command(PRUNE)
 def build_dossier_prune(
     draft: str, citekeys: "list[str] | None" = None, *, apply: bool = False
 ) -> DossierPrunePayload:
     path = Path(draft)
     if not path.is_file():
         raise NotFound(f"No such draft: {draft}")
-    results = prune_evidence(path, set(citekeys) if citekeys else None, apply)
-    return DossierPrunePayload(draft=draft_relpath(path), apply=apply, results=results)
+    outcomes = prune_evidence(path, set(citekeys) if citekeys else None, apply)
+    return DossierPrunePayload(draft=draft_relpath(path), apply=apply, results=outcomes)
 
 
 def dossier_prune_verdict(payload: DossierPrunePayload) -> int:

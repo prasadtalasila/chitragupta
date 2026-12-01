@@ -30,6 +30,7 @@ def _add_init_parser(sub) -> None:
         help="Also create outline.md, for a human to declare per-section "
         "brief/claim/queries before drafting (#455)",
     )
+    p_init.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_status_parser(sub) -> None:
@@ -52,6 +53,7 @@ def _add_mark_revision_parser(sub) -> None:
     p_mark_revision.add_argument(
         "--label", default="", help="Short name for this revision (the date is already recorded)"
     )
+    p_mark_revision.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_apply_renames_parser(sub) -> None:
@@ -74,6 +76,7 @@ def _add_snapshot_parser(sub) -> None:
         required=True,
         help="The milestone's name, as the author gave it (not all digits)",
     )
+    p_snapshot.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_versions_parser(sub) -> None:
@@ -91,6 +94,7 @@ def _add_stamp_parser(sub) -> None:
         "tell a later hand edit from an unchanged draft",
     )
     p_stamp.add_argument("draft", help=_DRAFT_PATH_HELP)
+    p_stamp.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_sections_parser(sub) -> None:
@@ -132,6 +136,7 @@ def _add_prune_parser(sub) -> None:
         "block may be a candidate that was never cited rather than a "
         "citation you deleted, and only you can tell which",
     )
+    p_prune.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_outline_parser(sub) -> None:
@@ -166,6 +171,7 @@ def _add_set_language_parser(sub) -> None:
     )
     p_set_language.add_argument("draft", help=_DRAFT_PATH_HELP)
     p_set_language.add_argument("language", help="a BCP-47 tag: en-GB, en-US, en-IN")
+    p_set_language.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_acronyms_suggest_parser(sub) -> None:
@@ -222,6 +228,7 @@ def _add_restore_parser(sub) -> None:
     p_restore.add_argument(
         "--force", action="store_true", help="Actually write, overwriting what is already there"
     )
+    p_restore.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def build_parser() -> argparse.ArgumentParser:

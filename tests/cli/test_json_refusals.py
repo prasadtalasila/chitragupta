@@ -1,4 +1,5 @@
 import inspect
+import io
 import json
 import sqlite3
 import sys
@@ -36,6 +37,13 @@ ARGV = {
     "draft dossier export": [],
     "draft evidence": [DRAFT],
     "draft render": [DRAFT],
+    "draft dossier init": [DRAFT, "--genre", "survey"],
+    "draft dossier mark-revision": [DRAFT],
+    "draft dossier snapshot": [DRAFT, "--label", "l"],
+    "draft dossier stamp": [DRAFT],
+    "draft dossier prune": [DRAFT],
+    "draft dossier set-language": [DRAFT, "en-GB"],
+    "draft dossier restore": ["a.tar.gz"],
     "draft style": [DRAFT],
     "draft spec align": [BOOK],
     "draft spec show": [BOOK],
@@ -46,10 +54,16 @@ ARGV = {
     "draft registry excerpt": [BOOK, "u"],
     "draft registry build": [BOOK],
     "draft registry index": [BOOK, "--idx", "b.idx"],
+    "draft spec init": [BOOK],
+    "draft spec sign": [BOOK],
+    "draft spec seed": [BOOK, "--genre", "survey"],
+    "draft unit accept": [BOOK, "u"],
     "draft tldr show": ["k"],
     "draft figures": ["k"],
+    "draft tldr write": ["k"],
     "draft diff": [DRAFT],
     "figure check": ["drafts/t/figures/f.tex"],
+    "figure new": ["drafts/t/figures", "f", "--layout", "pipeline"],
     "doctor": [],
     "figure sync": [],
     "figure look": ["drafts/t/figures/f.tex"],
@@ -126,6 +140,7 @@ def _run(argv, capsys):
 @pytest.fixture
 def project(isolated_config, monkeypatch):
     monkeypatch.chdir(isolated_config.CONTENT_DIR.parent)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
     for name in (DRAFT, f"{BOOK}/book.md"):
         content_draft(isolated_config, name).write_text("Text.\n", encoding="utf-8")
     return isolated_config

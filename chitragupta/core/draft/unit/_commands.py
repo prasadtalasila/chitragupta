@@ -42,7 +42,7 @@ class UnitContractPayload(Envelope, results.Noted):
     input_digest: str
 
 
-class UnitAcceptPayload(TypedDict):
+class UnitAcceptPayload(Envelope, results.Noted):
     unit: str
     input_digest: str
     path: str
@@ -63,6 +63,13 @@ class UnitStatusPayload(Envelope, results.Noted):
 
 CONTRACT = Invocation(
     "draft unit contract",
+    Positional("book", kind="path"),
+    Positional("unit"),
+    Option("sources", "--source", kind="append"),
+)
+
+ACCEPT = Invocation(
+    "draft unit accept",
     Positional("book", kind="path"),
     Positional("unit"),
     Option("sources", "--source", kind="append"),
@@ -138,6 +145,7 @@ def _refuse_unknown_sources(built: dict, known: "set[str]", unparsed: "dict[str,
     )
 
 
+@results.command(ACCEPT)
 def build_unit_accept(book: str, unit: str, *, sources: list[str]) -> UnitAcceptPayload:
     built = contract(book, unit, sources)
     draft = Path(built["draft"])

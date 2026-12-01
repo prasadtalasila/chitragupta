@@ -85,7 +85,7 @@ def figure_sync_verdict(payload: FigureSyncPayload) -> int:
     return 1 if payload["check"] and stale else 0
 
 
-class FigureNewPayload(TypedDict):
+class FigureNewPayload(Envelope, results.Noted):
     layout: str
     figure: str
     twin: str
@@ -93,6 +93,15 @@ class FigureNewPayload(TypedDict):
     sync: SyncOutcome
 
 
+NEW = Invocation(
+    "figure new",
+    Positional("figures_dir", kind="path"),
+    Positional("name"),
+    Option("layout", "--layout"),
+)
+
+
+@results.command(NEW)
 def build_figure_new(figures_dir: Path, name: str, layout: str) -> FigureNewPayload:
     """Raises `_new.Refused` and `BrokenInstall`; writes nothing on either."""
     house = _house()

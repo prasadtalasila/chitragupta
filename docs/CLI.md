@@ -847,6 +847,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--outline` | `init` | Also create `outline.md`. Opt-in |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
+| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore` | Print what the command wrote as JSON; it writes the same files either way |
 | `--label TEXT` | `mark-revision` | Optional name for this revision; unlabelled markers are numbered (`revision 1`, ...) |
 | `--label TEXT` | `snapshot` | Required: the milestone's name. Not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--citekeys` | `sections` | Print the derived `sections.md` table. A citekey cited above the first heading is reported on stderr |
@@ -906,6 +907,20 @@ lists). `versions` and `fingerprint` are `null` with no draft, and
 `outline` with no `outline.md`. A key both reports hold keeps the drift's
 value, so `unconsidered` is a count here and a list of citekeys in the
 text.
+
+The writes print, between the envelope and `notes`: `init` `dossier`,
+`created`, `fingerprinted` and `ledger`; `mark-revision` `path` (the
+`retrieval.md` it appended to) and `label`; `snapshot` `draft`,
+`snapshot`, `number` and `label`; `stamp` `draft` and `digest`; `prune`
+`draft`, `apply` and `results` (each citekey's outcome);
+`set-language` `language` and `scope`; `restore` `archive`,
+`content_dir`, `performed`, `new` and `overwrite`. Each writes the same
+files, byte for byte, with or without `--json`. `stamp` and `prune`
+print a missing draft or dossier on stdout in text mode; under `--json`
+that sentence goes to stderr, as every refusal's does, and, as for
+`sections`, `outline` and `brief`, nothing else does. A
+`mark-revision` warning that no snapshot was taken is a note: on
+stderr in both modes, and in `notes`.
 
 A bundle carries `drafts/`, `dossiers/`, and the `.md` and `.json`
 files under `review/` (`--with-rendered` adds `rendered/`), paths
@@ -1180,6 +1195,16 @@ and [the index](book/BOOK-INDEX.md).
 person's decision and refuses no write
 ([the book design notes](book/DESIGN-NOTES.md#-what-statuss-exit-code-is-and-is-not)).
 
+`init`, `sign` and `seed` take `--json` too, and print what they wrote
+in the order the text reads it: `init` `path` (the outline), `book` and
+`scaffolded` (a line per template it wrote); `sign` `breakdown`, in
+outline order, `digest`, `path` (`signoff.md`) and `stamped` (the line
+naming the year it wrote into `copyright.tex`, or `null`); `seed`
+`dry_run` and `chapters`, each with `id`, `title`, `added` and
+`created`. The line `init` and `sign` print as the outline or sign-off
+is written goes to stderr under `--json`; the files are the same, byte
+for byte.
+
 ### 🧱 `chitragupta draft unit`
 
 One section's generation contract, and the record of its acceptance
@@ -1189,7 +1214,7 @@ writes only `content/specs/<book>/units/<id>.json`.
 ```bash
 chitragupta draft unit contract content/drafts/<book> <unit-id> [--source CITEKEY]...
 chitragupta draft unit contract content/drafts/<book> <unit-id> --json
-chitragupta draft unit accept   content/drafts/<book> <unit-id> [--source CITEKEY]...
+chitragupta draft unit accept   content/drafts/<book> <unit-id> [--source CITEKEY]... [--json]
 chitragupta draft unit status   content/drafts/<book>
 ```
 
@@ -1202,6 +1227,10 @@ chitragupta draft unit status   content/drafts/<book>
 `--source` is repeatable and part of the input digest, which covers the
 inputs only, never the unit's prose. `accept` **invokes the citation
 gate, it does not replace it**: nothing here is a second gate.
+`accept --json` prints `unit`, `input_digest`, `path` (the acceptance
+record) and `gate`, the gate's report on the unit (`path`, `ok`,
+`citations`, `unknown`, `outside`); the gate's lines, which text mode
+prints first, go to stderr, and the record is the same, byte for byte.
 
 ### 📇 `chitragupta draft registry`
 
@@ -1257,7 +1286,7 @@ chitragupta draft tldr show smith2024 --json
 
 | Command | Does | Exit |
 | --- | --- | --- |
-| `write <citekey>` | store stdin as `<citekey>`'s summary | 1 if the citekey isn't in the ledger, has no parsed text yet, or stdin is empty |
+| `write <citekey> [--json]` | store stdin as `<citekey>`'s summary | 1 if the citekey isn't in the ledger, has no parsed text yet, or stdin is empty |
 | `show <citekey> [--json]` | print the best available summary, its `source`, and whether it's stale | **always 0**; nothing recorded is not an error |
 
 | `source` | Meaning |
@@ -1266,6 +1295,10 @@ chitragupta draft tldr show smith2024 --json
 | `abstract` | nobody did, so the authors' own abstract stands in; never stale |
 | `none` | nobody did, and this paper has no abstract ("abstract not available") |
 | `unknown` | nobody did, and there is no passage sidecar, so nothing can tell; a re-parse with `[parser].backend = "docling"` fixes it |
+
+`write --json` reads its summary from stdin too, and prints `path`, the
+file it wrote, which is the same either way. Its `command` has no
+summary in it: stdin is not an argument.
 
 ### 🖼 `chitragupta draft figures`
 
@@ -1910,6 +1943,11 @@ figure sync: 1 current
 | --- | --- |
 | **0** | the figure was written |
 | **2** | a refusal (a name with a path in it, a directory not named `figures`, an unknown layout, a file already there), or an installed scaffold or house block that cannot be read (`chitragupta doctor`). Nothing is written |
+
+`--json` prints `layout`, `figure`, `twin`, `twin_written` and `sync`
+(the `figure sync` outcome for the copy: `path`, `action`, `detail`)
+between the envelope and `notes`, and writes the same two files; a
+refusal is a document with exit code 2.
 
 ### 👁 `chitragupta figure look`
 

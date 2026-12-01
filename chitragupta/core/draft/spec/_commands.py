@@ -29,7 +29,7 @@ WRITTEN = "spec_written"
 SIGNED = "spec_signed"
 
 
-class SpecInitPayload(TypedDict):
+class SpecInitPayload(Envelope, results.Noted):
     path: str
     book: str
     scaffolded: list[str]
@@ -58,7 +58,7 @@ class SpecShowPayload(Envelope, results.Noted):
     signed_off: bool | None
 
 
-class SpecSignPayload(TypedDict):
+class SpecSignPayload(Envelope, results.Noted):
     breakdown: dict[str, int]
     digest: str
     path: str
@@ -79,6 +79,15 @@ class SpecStatusPayload(Envelope, results.Noted):
     chapters: MovedChapters | None
 
 
+INIT = Invocation(
+    "draft spec init",
+    Positional("book", kind="path"),
+    Option("title", "--title"),
+    Option("author", "--author"),
+)
+
+
+@results.command(INIT)
 def build_spec_init(
     book: str, *, title: str | None = None, author: str | None = None
 ) -> SpecInitPayload:
@@ -171,6 +180,12 @@ def breakdown(parsed: dict) -> dict[str, int]:
     return {kind: counts[kind] for kind in kinds}
 
 
+SIGN = Invocation(
+    "draft spec sign", Positional("book", kind="path"), Option("by", "--by", default="")
+)
+
+
+@results.command(SIGN)
 def build_spec_sign(book: str, *, by: str = "") -> SpecSignPayload:
     text, parsed = read_parsed(book)
     path = signoff_path(book)
