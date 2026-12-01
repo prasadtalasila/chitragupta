@@ -1,0 +1,891 @@
+# WA-1.7: the OpenCode adapter for the webapp's agent session (#1341)
+
+Status: **design; written 2026-12-01, not yet approved**
+
+Written on branch `1335-harness-approval-facts` (`83c5ef725`, whose
+code matches `origin/main` at `0a9139079`, 7.5.2). It is the seventh of
+thirteen plans written in sequence. It builds on
+[plans/1335-agent-session.md](1335-agent-session.md) (the adapter
+interface, `ApprovalRequest`, the event shape, the approval flow, the
+sessions and routes, the harness choice),
+[plans/1339-draft-scope.md](1339-draft-scope.md) (the binding, the
+gate after every edit, the `always` scan) and
+[plans/1340-codex-adapter.md](1340-codex-adapter.md) (a webapp-owned
+harness home, `decide_all`, `ApprovalRequest.actions`, the `session`
+event's `resume`, the tripwire, the parity test). None is redefined;
+where this plan adds to one of their types or rules, it names it.
+
+**Written for** whoever implements #1341, one PR at a time, and for the
+owner, who answers the one question at the end.
+
+**Assumed:** #1335, #1339 and #1340 are merged as their plans describe,
+and #1336 is merged with its fake-agent smoke test. Where an open
+question of those plans matters, this plan takes its recommendation:
+
+- **#1335 Q3 (b):** reads under the project's skill directories are
+  allowed like reads inside `content/`. OpenCode reads its skills from
+  `.opencode/skills/`, and also `.claude/skills/` and `.agents/skills/`
+  (HARNESS.md, "Harness facts learned"), so S2 adds `.opencode/skills/`
+  to that rule's directories.
+- **#1340 Q1 (b):** a plain shell read inside the read roots is
+  `ReadFile`, so *allow*. OpenCode has `read`, `glob` and `grep` tools,
+  so it needs this less than Codex, but its `bash` reads benefit.
+- **#1335 Q1 (b)** and **Q2 (a)**; **#1339 Q1 (c)** and **Q2 (a)**.
+  None changes this plan except as noted.
+
+**Not covered here:** the terminal's OpenCode plugin and deny patterns
+(#1332); the project's gate plugin, which is unchanged
+(`.opencode/plugins/chitragupta-gate.js`); a chitragupta-only tool
+(APPROVAL-MODEL.md, "Later").
+
+## Intent
+
+`chitragupta webapp --agent opencode`, or a project set up only for
+OpenCode, runs one `opencode serve` per browser tab behind #1335's
+adapter interface. The page cannot tell it from Claude Code or Codex:
+the same events, the same cards, the same draft binding. Every tool
+call reaches the server as a `permission.asked` event, the server
+answers it with `decide` (`once` or `reject`, never `always`), a
+webapp-owned plugin refuses every call `decide` denies even if the
+channel is skipped, and the agent's shell carries
+`CHITRAGUPTA_WRITE_SCOPE_FILE`, so the core's guard holds inside every
+chitragupta command.
+
+## Decisions this plan builds on
+
+Recorded in the issues and not reopened here.
+
+1. **Measure first:** one real `opencode serve` session (sessions,
+   prompts, the event stream, resume), recorded in `docs/HARNESS.md`
+   before code relies on it (#1341; HARNESS.md's rule).
+2. **The channel:** `"permission": "ask"`, so every tool call is a
+   `permission.asked` event, answered at `POST /permission/{id}/reply`
+   (#1341; #1261's harness table; HARNESS.md, "Each harness's approval
+   channel").
+3. **Answers:** `once` or `reject`, **never `always`**, because
+   OpenCode's `always` grants `chitragupta *` and overrides a configured
+   deny (#1341; #1339 decision 5; APPROVAL-MODEL.md, "In the webapp").
+4. **A `tool.execute.before` plugin** also enforces the always-denied
+   list, and fails closed (#1341).
+5. **One adapter interface and one event shape** (#1335 F, H; #1261);
+   refusals reach the conversation as events.
+6. **`--agent opencode`** starts this adapter; whether
+   `launcher_configs.py` also detects an OpenCode project is this plan's
+   call (#1341; K).
+7. **Every WA-1 PR is a PATCH**; the MINOR goes on the PR that closes
+   \#1261 (#1261, owner 2026-12-01).
+
+## What was seen while writing this plan
+
+To ground the choices below, OpenCode 1.19.6's `opencode serve` was run
+on 2026-12-01 in a scratch directory with no model, and its OpenAPI
+document read at `GET /doc`. None of this is in HARNESS.md yet; S1
+measures each point again, with transcripts (OC1 to OC10):
+
+- **Basic auth.** With `OPENCODE_SERVER_PASSWORD` set, every route,
+  `/doc` included, answers `401` without the password or with a wrong
+  one. Without it the server prints "server is unsecured".
+- **The password reaches the shell.** `POST /session/{id}/shell`
+  printed `OPENCODE_SERVER_PASSWORD=<the password>` from `env`. A
+  plugin's `shell.env` hook in the config directory set it to the empty
+  string, and set another variable, for that shell.
+- **XDG directories move everything.** `GET /path` named
+  `$XDG_CONFIG_HOME/opencode` and `$XDG_STATE_HOME/opencode`; sessions
+  went to `$XDG_DATA_HOME/opencode/opencode.db`.
+- **`OPENCODE_CONFIG_CONTENT` merges; it does not replace.** With it
+  holding `{"permission": {"*": "ask"}, "mcp": {}}`, the project's
+  `bash: {"*": "allow"}` and its MCP server both survived in
+  `GET /config`.
+- **The first start installs twice.** OpenCode wrote a `package.json`
+  for `@opencode-ai/plugin` into its config directory and into the
+  project's `.opencode/`, and installed both. `/global/health` answered
+  in about 4 s; the first call that loads the project (`GET /config`)
+  waited about 76 s for the project's install.
+- **`--port 0`** printed `opencode server listening on
+  http://127.0.0.1:4096`.
+- **The schema:** `permission.asked` carries `id`, `sessionID`,
+  `permission`, `patterns`, `metadata`, `always` and an optional
+  `tool: {messageID, callID}`; the reply takes `reply` (`once`,
+  `always`, `reject`) and an optional `message`. A session's
+  `permission` is a ruleset of `{permission, pattern, action}`, set by
+  `POST /session` or `PATCH /session/{id}`. The tool ids were
+  `invalid`, `question`, `bash`, `read`, `glob`, `grep`, `edit`,
+  `write`, `task`, `webfetch`, `todowrite`, `websearch`, `skill` and
+  `apply_patch`.
+
+## A. Module layout
+
+| Path | Holds |
+| --- | --- |
+| `chitragupta/webapp/agent/opencode.py` | the `opencode serve` process, the session, the `Adapter` methods |
+| `webapp/agent/_opencode_messages.py` | events to `AgentEvent`s and `ApprovalRequest`s; pure |
+| `webapp/agent/_opencode_actions.py` | a tool's arguments to `Action`s; pure; imports only `core/policy/` |
+| `webapp/agent/_opencode_hook.py` | the script the plugin runs: actions, `decide_all`, a deny verdict |
+| `webapp/agent/opencode_plugin.js` | the webapp's OpenCode plugin (G), copied into the home |
+| `webapp/agent/opencode_home.py` | the webapp's OpenCode home: its path, its generated config, the auth link |
+| `webapp/agent/_auth_link.py` | the auth link and its copy-back, moved out of #1340's `codex_home.py` |
+| `webapp/agent/_local_http.py` | a standard-library client for `127.0.0.1`: JSON requests and an SSE reader |
+| `webapp/agent/harness.py` | (changed) `opencode` becomes available; its version check |
+| `core/policy/decide.py` | (changed) `Layout.opencode_home`, the password's name, Q1 |
+| `core/launcher_configs.py` | (changed) `OPENCODE_PLUGIN`, and `harnesses()` lists `opencode` |
+| `tests/webapp/agent/fake_opencode.py` | an HTTP stand-in for `opencode serve`, run with `sys.executable` |
+
+`webapp/agent/` imports the core and never `cli/`, as #1335 A says.
+
+**No new dependency.** `httpx` is only in the `dev` extra
+(`pyproject.toml:61-62`); the `webapp` extra holds FastAPI and uvicorn
+only (`pyproject.toml:51-54`). Options were adding `httpx` to the
+`webapp` extra, a hand-written HTTP/1.1 client on `asyncio` streams, or
+`http.client` in threads. **Chosen: `http.client`**, which already
+decodes chunked bodies: each request runs in `asyncio.to_thread`, and
+the event stream is one thread per server that reads lines and hands
+each event to the loop with `call_soon_threadsafe`. Closing the
+connection ends the thread. It talks to `127.0.0.1` only.
+
+## B. The OpenCode home
+
+**The problem.** `opencode serve` reads the person's global config
+(`~/.config/opencode/opencode.json[c]`), which can hold `permission`
+allow rules, MCP servers, plugins, `share: "auto"` (the conversation
+uploaded to a share link) and instructions; and their data directory,
+which holds `auth.json` and every session. A config file cannot be
+switched off by `OPENCODE_CONFIG_CONTENT`, which merges (seen above).
+
+**Options.**
+
+- (a) **The person's directories**, with an inline config on top.
+  Rejected: a merge cannot remove an MCP server or a plugin, and an
+  allow rule's interaction with `"*": "ask"` depends on rule order.
+- (b) **Temporary XDG directories** per server. Clean, but each start
+  pays the plugin install, and the shown session id resumes nothing in
+  the terminal (#1261).
+- (c) **A persistent home owned by the webapp**, outside every
+  project, built from an allowlist of the person's keys.
+
+**Chosen: (c),** as #1340 B chose for Codex. The home is
+`<data>/opencode/chitragupta-webapp/`, where `<data>` is the person's
+`$XDG_DATA_HOME`, or `~/.local/share`, which OpenCode uses when it is
+unset. It holds `config/`, `data/` and `state/`, made `0700` and kept
+after the server stops. The opencode process gets
+`XDG_CONFIG_HOME=<home>/config`, `XDG_DATA_HOME=<home>/data` and
+`XDG_STATE_HOME=<home>/state`; the cache stays the person's, since it
+holds downloaded model lists and packages, not policy.
+
+**One home for every project,** unlike #1340's one per project. Codex
+needs per-project trust tables; this config is the same for every
+project, so one home pays the config directory's install once per
+OpenCode release, and OpenCode's database already keys sessions by
+project. Two servers starting at once rewrite the config only when its
+bytes differ, through a temp sibling and `os.replace` (as
+`webapp/_launch.py:37` writes).
+
+`Layout.opencode_home` joins rule 1 of `decide`, as #1340 B added
+`Layout.codex_home`: any read, write or line naming it is *deny*, since
+it holds the auth link and the policy config.
+
+**`config/opencode/opencode.json`**, rewritten at every server start
+when it differs:
+
+1. **Copied from the person's global config**, nothing else: `model`,
+   `small_model`, `provider`, `enabled_providers`,
+   `disabled_providers`. The person's file may be JSONC;
+   `opencode_home.py` strips comments and trailing commas outside
+   strings, and a file it cannot read gives no copied keys and a notice
+   on stderr. `{env:...}` and `{file:...}` references are copied as
+   they are, for OpenCode to resolve.
+2. **Fixed keys:** `"permission": {"*": "ask", "webfetch": "deny",
+   "websearch": "deny", "question": "deny"}`, `"share": "disabled"`,
+   `"autoshare": false`, `"autoupdate": false`, `"snapshot": false`
+   (no second git tree of the project, `papers/` included, in the
+   home), `"formatter": false` (a formatter writes files outside any
+   request), `"lsp": false`, `"mcp": {}`, `"instructions": []`.
+3. **The plugin** `config/opencode/plugins/chitragupta-webapp.js`,
+   copied from the package at each start when it differs. A plugin in
+   the config directory loads with no `plugin` key (seen above).
+
+The project's own config still loads: `.opencode/opencode.json` (its
+skill deny list, `doctor.py:166-189`), its `plugins/` (the gate) and
+its skills. The agent cannot write there (rule 4). What it adds is
+handled by C's ruleset and G's plugin, and checked at start (D).
+
+**`data/opencode/auth.json`** is a symbolic link to the person's, with
+\#1340 B's copy-back fallback if OpenCode replaces the link (OC9). That
+code moves from `codex_home.py` into `_auth_link.py`, used by both
+homes; #1340's tests move with it. A provider key in the environment
+(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) needs no file.
+
+## C. The server process and its password
+
+**The process**, one per tab (#1335 decision 9), from
+`asyncio.create_subprocess_exec` in the project root:
+
+```text
+opencode serve --port 0 --hostname 127.0.0.1
+```
+
+Its environment is the server's, plus the three XDG variables (B),
+`OPENCODE_SERVER_PASSWORD=<32 bytes from secrets.token_urlsafe>`,
+`OPENCODE_DISABLE_AUTOUPDATE=1` and
+`CHITRAGUPTA_WRITE_SCOPE_FILE=<the session's scope file>`. Never
+`--mdns`, which binds every address, and never `--cors`.
+
+**The port** is read from the first stdout line matching `listening on
+http://127.0.0.1:<port>`, within 30 s, else an `error` event
+(`fatal: true`) with stderr's tail. OpenCode tries 4096 first; OC10
+measures what a second server gets. Later output goes to the server's
+log.
+
+**The password.** Without it any local program could reply to a
+permission request, `PATCH /config`, or run a command through
+`POST /session/{id}/shell`, which asks nothing (seen above). With it,
+only the adapter, which sends it as HTTP basic auth (user `opencode`),
+can. It is new for each process and never written to disk; the
+server's own config has no password key (the schema's `ServerConfig`).
+
+**It must not reach the agent.** The plugin's `shell.env` hook sets
+`OPENCODE_SERVER_PASSWORD` to the empty string in every shell (G);
+OC4 measures this for the `bash` tool, not only the shell route.
+`decide`'s rule 1 also denies a line naming `OPENCODE_SERVER_PASSWORD`,
+as it does the scope variable. The process environment itself stays
+readable by the same user (`/proc/<pid>/environ`); Risks records it.
+
+**The session's ruleset**, sent with `POST /session` and again with
+`PATCH /session/{id}` on resume, in this order:
+
+1. `{"permission": "*", "pattern": "*", "action": "ask"}`;
+2. every `deny` rule of the merged config, copied from `GET /config`
+   (the project's skill denies among them), so no configured deny is
+   lost;
+3. `deny` for `webfetch`, `websearch` and `question`, and for every
+   tool id from `GET /experimental/tool/ids` outside G's known set (an
+   MCP tool or a project's custom tool), so the model is not offered
+   them (a deny removes the tool, HARNESS.md).
+
+Rule 1 is there to turn every configured `allow` (the project's or the
+person's) into *ask*. That holds only if a session rule placed later
+wins over the config; OC3 measures it. **If it does not**, the adapter
+refuses to start when the merged config holds any `allow`, naming the
+file that holds it.
+
+## D. The session's life
+
+**Start** (`start(resume)`):
+
+1. Write the home (B) and the plugin's settings (G), start the process,
+   read the port (C).
+2. Open `GET /event` before anything else, so no event is missed.
+3. **Readiness:** `GET /config`, with a 300 s timeout. It loads the
+   project, so it waits for the first start's installs (below).
+4. **Checked, not trusted:** in `GET /config`, `share` is `disabled`,
+   `autoupdate` and `snapshot` are false, and `permission["*"]` is
+   `ask`; the plugin wrote its ready file (G); `GET
+   /api/permission/saved` is empty, and any saved grant is deleted with
+   `DELETE /api/permission/saved/{id}`, noted on stderr (the home is
+   the webapp's; OC6 measures whether OpenCode ever saves one). A
+   mismatch is an `error` event with `fatal: true`, and no prompt is
+   sent.
+5. With no `resume`: `POST /session {title: "chitragupta webapp",
+   permission: <C's ruleset>}`. With `resume`: `GET /session/{id}`; if
+   found, `PATCH /session/{id} {permission: <C's ruleset>}`, so a
+   resumed session runs under today's rules; if not, a new session and
+   a non-fatal `error`, "Could not resume `<id>`; this is a new
+   conversation".
+6. `session_id` is the session's `id`, and the echoed `permission` must
+   equal what was sent.
+
+**The first start.** Seen above and in HARNESS.md: OpenCode installs
+`@opencode-ai/plugin` into the home's config directory and into the
+project's `.opencode/`, about 76 to 130 s, before it loads the project.
+Options: block `chitragupta webapp` before it binds (a silent two
+minutes in a terminal, paid even when the person never prompts); start
+lazily on the first prompt (the prompt waits with no word); or start at
+attach and say so. **Chosen: at attach, and say so.** The `session`
+event's `state` gains `starting` (additive), sent while steps 1 to 6
+run, with a new optional field `note`: "Starting OpenCode. The first
+start in a project installs its plugin's dependencies, which can take a
+few minutes." The prompt route answers `409` while `starting`, and the
+page disables Send (S5). After 300 s the start fails with the remedy:
+"Run `opencode` once in this project in a terminal, with network
+access, then try again." OpenCode writes only its own `package.json`,
+`.gitignore` and `node_modules/` into `.opencode/`, as it does in the
+terminal.
+
+**A prompt** (`send(text)`) is `POST /session/{id}/prompt_async
+{parts: [{type: "text", text}]}`. No `system`, `tools` or `agent` key:
+the person's words go to the model as typed.
+
+**Interrupt** (`interrupt()`), as #1340 D:
+
+1. every pending request is answered `reject`, with a `refusal` event
+   (`by: "interrupt"`);
+2. then `POST /session/{id}/abort`;
+3. the session's next `session.idle` becomes `turn_end`
+   (`interrupted`). OC5 measures the events between, and what a running
+   child session gets.
+
+**Stop** (`stop()`): close the event stream, then terminate the
+process, wait 3 s, kill. There is no stdin to close; a request pending
+when the server dies is not run (HARNESS.md).
+
+**Recovery** is #1335 F's: an unexpected exit, or the event stream
+ending while the process lives, ends the turn with an `error` event and
+denies what was pending. The next prompt starts a new `opencode serve`
+on the same home and scope file, and resumes the saved session id by
+D's step 5. OC6 measures that context survives `kill -9`.
+
+**New conversation** (#1335 G) stops the process and drops the session
+id; the old session stays in the home's database for the terminal.
+
+## E. The scope variable reaches the shell
+
+**Options.** (a) The process environment only; the `bash` tool's shell
+inherits it (seen above, through the shell route). (b) The plugin's
+`shell.env` hook only. (c) Both.
+
+**Chosen: (c),** as #1340 E. One process serves one tab, so its
+environment names the right file. The plugin captures the variable's
+value when it loads and sets it again in every `shell.env`, which holds
+if a later OpenCode release narrows what a shell inherits. OC4 measures
+each alone, for the `bash` tool and a child session's `bash`.
+
+**The XDG variables** would also reach the shell, and make `git`, `uv`
+or any program the agent runs read the webapp's home instead of the
+person's. `shell.env` restores each to the value the server had, or to
+the empty string where it was unset, which the XDG specification reads
+as unset. OC4 checks `git config --global` and Python's
+`platformdirs` with each.
+
+The guard's one-shot entry (#1335 D) matches `sys.orig_argv[1:]`.
+OpenCode passes the `bash` tool's `command` to a shell, so a *once*
+answer admits exactly the line the card showed; OC4 checks it with
+\#1335's stub `chitragupta`.
+
+## F. Approval requests
+
+### From `permission.asked` to actions
+
+Every `permission.asked` whose `sessionID` is the session or one of its
+children (J) becomes one `ApprovalRequest` (#1340's `actions` tuple).
+The request's `tool.callID` names the tool part that
+`message.part.updated` already announced with its `input`; the adapter
+keeps the latest input per call id. **Fails closed:** a request with no
+`tool`, or for a call id not seen, is answered `reject` with an `error`
+event, unless its `permission` is in the "Not from a tool" table below.
+OC1 measures that the part comes first.
+
+`_opencode_actions.actions(tool, input, root)` builds the actions from
+the tool's input; the plugin's hook (G) calls the same function, so the
+server and the plugin decide on the same actions:
+
+| Tool | Actions |
+| --- | --- |
+| `bash` | `Command(command)`; with `workdir` other than the root, `Command("cd <quoted workdir> && <command>")`, which asks, as #1340 F does |
+| `read` | `ReadFile(filePath)` |
+| `glob`, `grep` | `ReadFile(path)`, the root when `path` is absent |
+| `write`, `edit` | `WriteFile(filePath)` |
+| `apply_patch` | one `WriteFile` per path in `patchText`'s headers: `Add File`, `Update File`, `Move to` and `Delete File`, relative to the root (HARNESS.md); no header: `UnreadablePatch`, answered `reject` |
+| `task`, `skill`, `todowrite` | `Tool("Task")`, `Tool("Skill")`, `Tool("TodoWrite")`, the names `decide` allows (#1335 E, rule 4) |
+| `webfetch`, `websearch` | `Network(tool)`: *deny* |
+| any other | `Tool(name)`: asks, though C and G mean none should reach here |
+
+For `edit`, `write` and `apply_patch`, every path in the request's
+`patterns` that the input did not name is added as a `WriteFile`: a
+union can only refuse or ask more. The `apply_patch` header reader
+includes deletes, unlike the gate's `.claude/hooks/patch_paths.py:39`,
+which wants only written files; a test runs both on the same envelopes
+and checks they agree on the written paths.
+
+**Not from a tool:**
+
+| `permission` | Answer |
+| --- | --- |
+| `external_directory` | if OC2 shows the tool's own request always follows: `once`, with no event, since that request is decided; otherwise `ReadFile(<pattern>)`, which asks |
+| `doom_loop` | `Tool("doom_loop")`: asks, and the card shows the repeated call |
+
+### Answers
+
+`decide_all` (#1340 F) gives the verdict; #1335 G's flow answers it.
+
+| Verdict | Reply |
+| --- | --- |
+| *allow*, a held grant, *once*, *for this conversation*, *for this draft* | `{"reply": "once"}` |
+| *deny*, *deny* answered, a closed tab, a crash, an interrupt | `{"reply": "reject", "message": <decide's message, or "Refused by the person">}` |
+
+A `reject` with a message reaches the model (HARNESS.md), as Claude
+Code's `deny` does, so the model learns why. *For this conversation*
+stores the grant in the session (#1335 G) and answers `once` each time;
+OpenCode itself is never asked to remember anything.
+
+**Never `always`.** The reply is built from one function whose
+argument is `Literal["once", "reject"]`. The `always` field of the
+request is never read; the conversion names only the keys it uses.
+\#1339's `test_no_always.py` already fails on the string `"always"` in
+`chitragupta/webapp/agent/`'s Python; S3 extends it to
+`opencode_plugin.js` (a text search for the quoted word). The fake
+server (S4) records every reply body, and a test asserts each is `once`
+or `reject`. The adapter uses `POST /permission/{id}/reply` only, never
+the older `POST /session/{id}/permissions/{id}`.
+
+### Other requests
+
+| Event | Answer |
+| --- | --- |
+| `question.asked` | `POST /question/{id}/reject`, and a `refusal` event (`by: "policy"`): "The webapp cannot answer the agent's questions; reply in the conversation" |
+| a `permission.asked` for another session | ignored: one process serves one tab, so OC7 should never see one |
+
+**Never called:** `PATCH /config`, `PATCH /global/config`,
+`POST /session/{id}/shell`, `POST /session/{id}/command`, the `revert`
+routes, `share`, `/tui/*` and `/mcp`. A test lists the paths the
+adapter's code names and compares them with the ones it uses.
+
+## G. The webapp's plugin
+
+**What it enforces.** "The always-denied list" is every verdict
+`decide` answers *deny*: no grant and no answer turns it into *allow*
+(APPROVAL-MODEL.md, "The always-denied list"; #1335 E's rules 1 to 4).
+The plugin refuses those calls even when the channel is skipped: a
+grant OpenCode saved, a configured `allow` that beat `"*": "ask"`, or
+a tool that never asks.
+
+**How it learns the list. Options:**
+
+- (a) **A generated JSON file** of programs, verbs, shims and paths,
+  matched in JavaScript. Two matchers would have to agree on `shlex`
+  splitting, "any spelling", path resolution and the scope's paths,
+  which is the per-harness parser 1269 turned down ("A per-harness hook
+  that parses each command").
+- (b) **A Python call** per tool call, running `decide_all` itself.
+- (c) **Asking the webapp server over HTTP.** The plugin would need the
+  bearer token, which then sits in the opencode process.
+
+**Chosen: (b).** One policy, in `core/`, as the existing gate plugin
+already does: its logic is the Python hooks', and the plugin only
+spawns them (`.opencode/chitragupta/gate.js:1-7`, `:58`). The cost
+is a Python start and `core/policy/` per call: about 18 ms for Python
+with `import chitragupta` (HARNESS.md, "A hook's cost per call"), and
+`core/policy/` imports no layer (#1335's lightness test). OC9 measures
+it per call.
+
+**The plugin** (`opencode_plugin.js`, standard Node modules only):
+
+- **At load,** it reads `CHITRAGUPTA_WRITE_SCOPE_FILE` from its own
+  process and `opencode-plugin.json` beside that file in #1335's scope
+  directory: the Python path (`sys.executable`), the hook's path, the
+  known tools, and the XDG values to restore. It then writes
+  `opencode-plugin.ready` there. A missing variable or settings file
+  makes every call throw, so the home's plugin blocks everything when
+  some other OpenCode run loads it.
+- **`tool.execute.before`:** a tool outside the known set (`bash`,
+  `read`, `glob`, `grep`, `edit`, `write`, `apply_patch`, `task`,
+  `skill`, `todowrite`, and `invalid`, OpenCode's reply to a malformed
+  call) throws. Otherwise it runs `<python> -P <hook>` with `{tool,
+  args}` on stdin, a 10 s timeout and an environment without the
+  password; any spawn error, non-zero exit, timeout or unreadable
+  answer throws (fail closed); `{"deny": true, "message"}` throws the
+  message. Throwing blocks the call and the model receives the message
+  (HARNESS.md; `gate.js:85-87`).
+- **`shell.env`:** sets `CHITRAGUPTA_WRITE_SCOPE_FILE` (E), empties
+  `OPENCODE_SERVER_PASSWORD` (C), restores the XDG variables (E).
+
+**The hook** (`_opencode_hook.py`) imports `json`, `sys`, `threading`,
+`chitragupta.core.policy` and `_opencode_actions`, and nothing that
+imports a layer, `core/config.py` or FastAPI; `webapp/agent/__init__.py`
+imports nothing, as #1335 A has it, and a lightness test checks the
+hook's `sys.modules`. It builds the actions, reads the scope with
+`scope.load()`, reads the `Layout` from `layout.json` in the scope
+directory (written by the server from `core/config.py`, since
+`core/policy/` may not import it), and prints `{"deny": <verdict is
+deny>, "message"}`. *Ask* and *allow* pass: the channel asks. Any
+exception, and a 5 s internal deadline (a timer calling `os._exit(2)`,
+as `_ask_hook.py`), exit 2. `-P` keeps the project directory off
+`sys.path`, so a planted `chitragupta/` there is never imported.
+
+Both settings files are `0600`, written at session start; they hold
+paths, not secrets, and rule 1 denies any call naming their directory.
+
+**Ruled out for the plugin:** asking the person (a plugin can hold a
+call 200 s, HARNESS.md, but the card is the channel's job); the
+`permission.ask` hook (it never fired, HARNESS.md); refusing sign-offs,
+which is the terminal plugin's rule (APPROVAL-MODEL.md, "In the
+terminal"), not the webapp's, where a sign-off asks with its card.
+
+## H. Events
+
+`_opencode_messages.py` turns the `GET /event` stream into #1335 H's
+events. Every event's `agent` is `null` for the session the adapter
+created, and the child session's id for a subagent's (J).
+
+| OpenCode | Event |
+| --- | --- |
+| `POST /session` or the resume (D) | `session` (`session_id`, `harness: "opencode"`, `resumed`, `resume`) |
+| `session.status` `busy` | `session` (`state: "running"`) |
+| `message.part.delta`, `field: "text"`, on a `text` part of an assistant message | `text` (`delta`) |
+| `message.part.updated`, a `text` part with `time.end`, no delta seen for its id | `text` with the whole `text` |
+| `message.part.updated`, a `tool` part, first seen `running` | `command` (`call`: `callID`, `tool`, `subject`: the line, or the paths relative to the root) |
+| the same part, `completed` | `result` (`ok: true`, `output`, at most 16 KiB) |
+| the same part, `error`, not a request the server rejected | `result` (`ok: false`, `output`: the error, which carries the gate plugin's refusal) |
+| the same part, `error`, after the server's `reject` | nothing: the server's `refusal` already says it |
+| a request the server answered | `approval`, `answered` and `refusal` as #1335 G sends them |
+| `session.error`, `MessageAbortedError` | nothing; the turn ends `interrupted` |
+| `session.error`, any other | `error` (`message`, `fatal: false`); the turn ends `error` |
+| `session.idle` for the adapter's session | `turn_end` (`done`, or `interrupted` or `error` as above), then `session` (`state: "idle"`) |
+| process exit while running, or the stream ending | `error` (`fatal: true`), as #1335 F |
+
+**Kept to track state, not sent:** `message.updated` (which messages
+are the user's, so the prompt's own text is not echoed as a reply),
+`session.created` (children, J), `permission.replied` (the adapter's
+own answers).
+
+**Dropped:** `reasoning` parts and their deltas, `synthetic` text
+parts, `session.status` `retry`, `session.diff`, `file.edited`,
+`todo.updated`, `lsp.*`, `installation.*`, `server.*`, `pty.*`,
+`session.next.*` (the experimental event system), and any type not
+named here. Reasoning is not shown for Claude Code or Codex either.
+
+**A tripwire,** as #1340 G: a tool part whose `tool` is outside G's
+known set, or a `running` part with no `permission.asked` before its
+completion for a tool that should ask, makes the adapter abort the turn
+with an `error` event: "A tool ran without asking: `<tool>`. The turn
+was stopped." The plugin should have blocked it; this catches a plugin
+that did not load.
+
+## I. The gate after an edit
+
+\#1339 F gates the bound draft at boundaries and on a 2-second poll,
+whatever the harness; this adapter adds no rule:
+
+- a `write`, `edit` or `apply_patch` `result` is the boundary that
+  names the call;
+- the hash is of the file on disk, never of the input's text;
+- a rejected request writes nothing, so gives no gate;
+- a write through a once-approved shell line is caught by the poll.
+
+**The model's side** is the project's gate plugin, which runs on
+`tool.execute.after` for `write`, `edit` and `apply_patch` (HARNESS.md,
+"What each harness enforces"; `.opencode/plugins/chitragupta-gate.js`)
+beside the webapp's, and turns a failing draft into the tool's error.
+OC9 checks that both plugins load. Unlike Codex's hook, it needs no
+trust step.
+
+**Binding from an edit.** An edit's card under `read`, for one draft,
+offers *for this draft* through `decide_all`'s `bind` (#1340 F); an
+`apply_patch` over two drafts offers none.
+
+## J. Subagents
+
+OpenCode's `task` tool runs a child session; its requests arrive on the
+same event stream with the child's session id (HARNESS.md). The adapter
+learns children from `session.created` with a `parentID` in its tree
+and from that id. A child's tool calls run in the same process, so its
+shell gets the same variable and the same `shell.env`; the plugin sees
+its calls. Its requests reach `decide_all` under the session's one
+scope; no decision keys on the session id (#1339 H). `turn_end` follows
+only the adapter's own session's `session.idle`.
+
+**OC7 settles** that every child call asks under the config's
+`"*": "ask"` and whatever ruleset OpenCode gives a child. **If one does
+not,** the plugin still refuses its denied calls, the tripwire stops
+the turn, and the session ruleset gains `{"permission": "task",
+"pattern": "*", "action": "deny"}`, so no child is started; the skills
+then run inline, as they must on a harness without subagents.
+
+## K. Choosing OpenCode, and the page
+
+**Detection.** `launcher_configs.harnesses(root)` (#1335 I) lists
+`opencode` when `.opencode/plugins/chitragupta-gate.js` exists, which
+`chitragupta init --agent opencode` writes (`core/init.py:47`). Options:
+not detecting (the issue's other branch; a project set up only for
+OpenCode would then need `--agent` every time), detecting `.opencode/`
+(a person's own OpenCode directory is not a chitragupta setup), or the
+plugin file. **Chosen: the plugin file,** which is what the gate
+already treats as OpenCode's launcher (`gate_liveness.py:25`, `:61`)
+and what `doctor` asks for (`doctor.py:149`, `:158`). The constant
+moves into `launcher_configs.py` as `OPENCODE_PLUGIN`, and both import
+it. It does not join `CONFIGS` (`launcher_configs.py:14`), which lists
+`{"hooks": ...}` documents that `hook_launchers.faults` reads.
+
+**The harness choice.** `harness.py` stops refusing `opencode`. Before
+the server binds:
+
+- `shutil.which("opencode")` finds it, else exit 2 naming
+  `npm install -g opencode-ai`;
+- `opencode --version` reports 1.19.6 or later, else exit 2: "the
+  webapp needs OpenCode 1.19.6 or later (found `<v>`)". Later releases
+  run, and unknown events or requests meet F's and H's fallbacks.
+
+**The resume command** (#1340 J's `resume`):
+`XDG_DATA_HOME=<home>/data opencode --session <id>`, run in the project
+root (`$env:XDG_DATA_HOME=...;` on Windows). It reads the session from
+the webapp's database and uses the person's own config: the terminal's
+policy is #1332's.
+
+**The page.** `agent/AgentPane.vue`'s loading state (#1336 F) shows
+the `session` event's `note` while `state` is `starting`, and
+`agent/PromptBox.vue` disables Send then. Nothing else changes; the
+page never reads `harness`, except in the header's tooltip.
+
+## Harness facts to measure first
+
+Already measured, and not repeated (HARNESS.md, "Approval channels and
+per-call checks", OpenCode 1.19.6): `permission.asked` and its three
+replies; `"*": "ask"` asking for every tool measured; waiting 200 s;
+the server killed while a request is pending; two prompts sharing
+context; a `reject`'s message reaching the model; "Allow always"
+granting `chitragupta *` and overriding a deny; a per-session ruleset,
+a deny removing the tool; a throwing `tool.execute.before` blocking,
+and `permission.ask` never firing; a child session's requests carrying
+its id; the first start's install, about 130 s.
+
+Measured in S1 against OpenCode 1.19.6 with the scripted stand-in model
+(an OpenAI-compatible local server named as a `provider` in the home's
+config, streaming fixed replies and tool calls), driven over HTTP:
+
+| # | Fact | How |
+| --- | --- | --- |
+| OC1 | text deltas precede the part's end; the prompt's own parts are a user message; `session.status` and `session.idle` bound a turn; a tool part is `running`, with its input, before its `permission.asked`, which carries `tool.callID` | a slow-streamed reply, then `bash`, `read`, `edit` |
+| OC2 | each tool's `permission`, `patterns` and `metadata`, `apply_patch` over add, update, move and delete included; `external_directory` and whether the tool's own request follows; `doom_loop`; `bash` with `workdir` | one call of each |
+| OC3 | a session rule placed last beats a config `allow` (the project's `bash: allow`), and a copied deny keeps a skill hidden; a deny hides a custom tool and an MCP tool | a project config with each, then the stand-in's tool list and a call |
+| OC4 | the variable reaches the `bash` tool's child from the process environment and from `shell.env`, each alone; the password is empty there; the XDG values are the person's, for `git` and `platformdirs`; `sys.orig_argv[1:]` equals the line's words | #1335's stub `chitragupta`, logging `sys.orig_argv` and its environment |
+| OC5 | `POST /session/{id}/abort` mid-stream, mid-approval and with a child running: the events, what a pending request gets, that the next prompt works | abort in each place |
+| OC6 | `kill -9`, a new process on the same home, a prompt to the saved id: the earlier turn is in the model's input, the patched ruleset holds; whether `once` or the TUI's "Allow always" leaves a saved permission | the stand-in checks its request; `GET /api/permission/saved` |
+| OC7 | a `task` child: `session.created` with `parentID`; each of its calls asks; its shell has the variable | the stand-in calls `task`, whose child runs `bash` |
+| OC8 | the first start with a new home and a new project: when `/global/health` and `GET /config` answer; a second start; a first start offline | timed starts; network off |
+| OC9 | both plugins load; the webapp plugin's throw reaches the model; the hook's cost per call; `auth.json` written through its link | twenty `bash` calls with and without the plugin; `opencode auth login` under the home |
+| OC10 | `--port 0` while 4096 is taken; the stdout line's form | two servers |
+
+Results go into HARNESS.md's section as a subsection, "OpenCode serve
+session"; the raw event streams go into
+`tests/fixtures/harness_payloads/opencode_serve/`, with the project
+path replaced by `/project` and the home by `/home/user`, dated and
+versioned in that directory's `README.md`. **If OC4 fails** for the
+process environment, `shell.env` carries the variable alone, and the
+reverse. **If it fails for both, or `shell.env` cannot empty the
+password,** the work stops and the owner is told, since the guard
+would not act or the agent could answer its own requests.
+
+## Slices
+
+One PR each, test-first per DEVELOPER-AGENTS.md, with every local check
+run and the docs each touches swept.
+
+### S1. Measure the OpenCode session
+
+- **Scope and files:** OC1 to OC10 in `docs/HARNESS.md`; the
+  transcripts and their README; this plan, corrected where a
+  measurement disagrees.
+- **Tests first:** `tests/test_harness_fixtures.py` (#1335 S1) gains
+  the OpenCode streams: each is a list of events whose types and fields
+  are the ones S4's tests rely on.
+- **Done:** "A measured OpenCode session is recorded in
+  `docs/HARNESS.md` before the adapter lands".
+
+### S2. The core: the home and the password in rule 1, detection, Q1
+
+- **Scope and files:** `core/policy/decide.py` (`Layout.opencode_home`,
+  the password's name in rule 1, `.opencode/skills/` among #1335 Q3's
+  read roots, Q1 (b) if chosen); `core/launcher_configs.py`
+  (`OPENCODE_PLUGIN`, `harnesses()`), `core/draft/gate_liveness.py`
+  and `core/doctor.py` importing it; APPROVAL-MODEL.md, "The
+  always-denied list" (Q1) and the OpenCode row of "In the webapp" (the
+  plugin, the password).
+- **Tests first** (`tests/core/policy/test_decide.py`, the
+  `launcher_configs` tests): a read, write or line naming the home
+  denies; `echo $OPENCODE_SERVER_PASSWORD` and `env -u
+  OPENCODE_SERVER_PASSWORD ...` deny; a read under `.opencode/skills/`
+  allows; Q1's rows if (b); `harnesses()` lists `opencode` with the
+  plugin and not with a bare `.opencode/`; `doctor` and the liveness
+  check behave as before.
+- **Done:** the `decide` half of "A request `decide` denies is
+  rejected".
+
+### S3. The second line: actions, the hook and the plugin
+
+- **Scope and files:** G: `_opencode_actions.py`, `_opencode_hook.py`,
+  `opencode_plugin.js`; `tests/webapp/agent/test_no_always.py` extended
+  to the plugin; CI's `node --test` step gains the plugin's test, with
+  `--test-coverage-include` for it at 100% lines, as
+  `assets/webapp/*.js` has (`.github/workflows/ci.yml:211-220`).
+- **Tests first:**
+  - `_opencode_actions`: F's table, row by row; `workdir`; every
+    `apply_patch` header kind, an unreadable envelope, and agreement
+    with `patch_paths.written_paths` on the written paths;
+  - the hook, run in a subprocess on a copy of the sample project:
+    every always-denied spelling denies under `read` and
+    `draft:<path>`; a sign-off and an out-of-scope write pass (they
+    ask); a write under `papers/` and to the home deny; a forced
+    exception and the deadline exit 2; the lightness check;
+  - `tests/opencode/webapp_plugin.test.mjs` with an injected spawn, as
+    `gate.test.mjs` does: unknown tool, deny, pass, spawn error,
+    non-zero exit, timeout, bad JSON, missing variable, missing
+    settings; `shell.env`'s three changes;
+  - `tests/test_opencode_webapp_plugin.py` (skipped without `node`, as
+    `tests/test_opencode_plugin.py:12-13`): the real plugin and the
+    real hook together refuse `chitragupta corpus sync` and pass
+    `python -m chitragupta.draft gate <draft>`.
+- **Done:** the plugin half of "A request `decide` denies is rejected";
+  "the server never replies `always`" for the plugin's file.
+
+### S4. The adapter, its home, and the harness choice
+
+- **Scope and files:** A to F, H, J and K's choice: `opencode.py`,
+  `_opencode_messages.py`, `opencode_home.py`, `_auth_link.py` (moved
+  from `codex_home.py`), `_local_http.py`, `harness.py`, `session.py`
+  (the `starting` state and the prompt route's `409`), `events.py`
+  (`state: "starting"`, `note`).
+- **Tests first:**
+  - every recorded stream converts to the expected events and requests
+    (`test_opencode_messages.py`): user parts skipped, deltas and their
+    absence, each tool state, a rejected call's error, each
+    `session.error`, a child's events, unknown types;
+  - `fake_opencode.py` speaks the recorded protocol with basic auth,
+    its scenario chosen by the prompt's text: two prompts sharing a
+    session, deltas in order, interrupt with a pending request, resume
+    after the fake exits, an `apply_patch` over two files, a request
+    with no `tool`, `question.asked`, an unknown tool part (the
+    tripwire), a config with `share: "auto"` (refused), a saved
+    permission (deleted), a slow readiness (`starting`, then idle), a
+    wrong password (`401`);
+  - every reply the fake records is `once` or `reject`;
+  - `opencode_home.py`: the allowlist keeps the model keys and drops
+    `permission`, `mcp`, `plugin`, `share` and `instructions`; JSONC
+    with comments and trailing commas; an unreadable file; the fixed
+    keys; the home is `0700`; the bytes are rewritten only when they
+    differ; `_auth_link.py`'s cases, moved with their tests;
+  - `_local_http.py` against a local `ThreadingHTTPServer`: JSON,
+    chunked SSE, basic auth, the thread ending on close;
+  - the harness choice: `opencode` missing, too old, and current;
+    detection with and without the plugin.
+- **Done:** "Two prompts in one tab share context through one
+  long-running OpenCode server; replies stream; interrupt works; a
+  crashed session resumes", against the fake.
+
+### S5. One event shape, the page, and the docs (closes #1341)
+
+- **Scope and files:** #1340's parity test gains the fake OpenCode;
+  \#1276's schema (`starting`, `note`);
+  `frontend/src/panes/AgentPane.vue` and `agent/PromptBox.vue`; the
+  smoke test's OpenCode scenario; `docs/SECURITY.md`, "Local webapp"
+  (the home, the password, the plugin); HARNESS.md's status line;
+  `cli/webapp.py` and `cli/command_help.py` help text naming
+  `opencode`.
+- **Tests first:**
+  - **the parity test** (`tests/webapp/agent/test_one_shape.py`): the
+    same five scenarios through the routes with `fake_claude.py`,
+    `fake_codex.py` and `fake_opencode.py`; the three streams are equal
+    once ids, `harness` and `resume` are masked, and the `starting`
+    event the OpenCode stream opens with is dropped;
+  - through `httpx.AsyncClient` with the fake OpenCode on a copy of the
+    sample project: a rejected request writes nothing under `content/`
+    or `papers/` (the tree compared byte for byte); an asking request
+    waits with the clock run ahead and shows its card; both reach the
+    stream as `approval` and `refusal`; a bound draft's edit gives one
+    `gate` event; a closed tab rejects what is pending;
+  - vitest: the loading state shows `note`; Send is disabled while
+    `starting`;
+  - the smoke test runs one scenario with `--agent opencode` and a
+    `PATH` whose `opencode` runs the fake: a card answered *once*, then
+    a result.
+- **Done:** "A request `decide` denies is rejected, one it asks about
+  shows the card and waits, the server never replies `always`, and both
+  appear in the conversation; nothing under `content/` or `papers/` is
+  written without an allow"; "The page behaves the same as with Claude
+  Code and Codex (one event shape), shown by a test"; the rest of
+  \#1341's checklist, item by item in the PR body.
+
+## Versioning
+
+Every slice is a PATCH, S5 included, bumped from `main` when its PR
+opens. The single MINOR, the release and the unhiding of `chitragupta
+webapp` go on the PR that closes #1261. The `session` event's
+`starting` state and `note` field are additive.
+
+## Risks, and what the plan rules out
+
+**Boundaries.**
+
+- `core/policy/` still imports the standard library and
+  `core/refusals.py` only; the new rule 1 entries are data, and the
+  lightness test (#1335 S2) still finds no layer, ledger or `config`.
+- `core/launcher_configs.py` stays in the core and imports nothing new;
+  `gate_liveness.py` and `doctor.py` import a constant from it, which
+  is a core-to-core import (`tests/test_import_direction_scan.py`).
+- `webapp/agent/` imports the core, never `cli/`; the hook imports
+  `core/policy/` and `_opencode_actions` only.
+- No OpenCode knowledge enters `core/`: tool names, patch headers,
+  events and replies stay in the adapter (APPROVAL-MODEL.md, "Later",
+  rule 2).
+- C1 and C2 hold for every new module (`docs/CODE-STANDARDS.md`).
+- No new gate. No citekey is read or written; fixtures use the sample
+  project's keys, and `<citekey>` where a missing one is needed.
+
+**Ruled out:** the person's own OpenCode directories; the reply
+`always`, and the older permission route; the shell, command, config,
+revert, share, TUI and MCP routes; `--mdns` and `--cors`; a server
+without a password; a plugin that matches commands in JavaScript; the
+`permission.ask` hook; text injected into the conversation (`system`,
+or a prompt the person did not send); a new runtime dependency.
+
+**Risks.**
+
+- **The server's API is wide and not a stable contract.** The version
+  floor, the start-up checks, the refusing answers and the tripwire
+  each turn a change into a refusal or a stopped turn, never a silent
+  allow.
+- **The password is in the process environment.** A program running as
+  the same user can read `/proc/<pid>/environ`. `decide` asks about any
+  such read (outside `content/`), with the exact line on the card, and
+  denies a line naming the variable; this is the same residual case as
+  the bearer token a once-approved script could find (#1339 Q1).
+- **The first start needs the network** to install the plugin
+  dependencies. Offline, it fails after 300 s with the remedy; OC8
+  measures how.
+- **A slower call.** Each tool call pays the hook's Python start; OC9
+  measures it. A drafting turn of fifty calls pays it fifty times.
+- **The plugin is a second line, not the first.** A plugin that fails
+  to load is caught at start (the ready file) and by the tripwire, and
+  `decide` still answers every request the channel carries.
+- **Rule order** (OC3) decides whether a configured `allow` can skip
+  the channel; C's fallback refuses to start rather than run with one.
+- **Windows** is not measured: the XDG variables, the auth link and
+  `shell.env` there are untested. A link that cannot be made falls back
+  to the copy; the version check and the start-up checks still apply.
+- **The webapp's home grows** with every session, like the person's own
+  OpenCode data; SECURITY.md names the path.
+
+## Coverage
+
+Python stays at 100% line and branch: `tests/core/policy/` carries the
+rule 1 entries and Q1; the `launcher_configs` tests the detection;
+`tests/webapp/agent/` the actions, the hook, the conversion (from the
+transcripts), the process and its fallbacks (with `fake_opencode.py`),
+the home and its auth fallback, the local HTTP client, the harness
+choice, the routes with OpenCode and the parity test, on every CI leg
+(the mode checks skip on Windows). The plugin is held at 100% lines by
+`node --test` coverage in CI. vitest stays at 100% line, branch,
+function and statement per file; `AgentPane.vue`'s and `PromptBox.vue`'s
+`starting` branches carry the change. The smoke test counts toward
+neither bar.
+
+## Questions for the owner
+
+### Q1. OpenCode's project config at the root is writable
+
+APPROVAL-MODEL.md's always-denied list covers writes under `.claude/`,
+`.codex/`, `.agents/` and `.opencode/`, "because an edit there would
+make an attack persist". OpenCode also loads `opencode.json` and
+`opencode.jsonc` from the project root. Under #1335's rule 4 a write
+there asks, so a card answered *once* could add an `allow` rule, a
+plugin or an MCP server that the next start (after a crash, or the
+next conversation) loads. D's checks catch a changed `permission`,
+`share` or `snapshot`, but not a plugin or a custom tool.
+
+- **(a)** Keep it: the write asks, and the card shows the path.
+- **(b)** Add the root's `opencode.json` and `opencode.jsonc` to rule
+  4's denied writes, and to the always-denied list in
+  APPROVAL-MODEL.md, as agent configuration.
+
+**Recommendation: (b).** They are the same kind of file as
+`.opencode/opencode.json`, the model's stated reason covers them, and a
+person edits them in their own editor, not through the agent. S2 builds
+(b) unless the answer is (a); both the hook and the server then deny
+the write.
