@@ -3,7 +3,7 @@ severity, and the published finding shape both `scan` and `recheck` read.
 """
 
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, get_args
 
 from chitragupta.core.draft import citation_gate, style_exceptions
 from chitragupta.core import overlap_index
@@ -102,7 +102,8 @@ def scan_findings(
 LONG_RUN_WORDS = 15
 
 # Most-damning first; quoted-and-cited is likeliest a legitimate quotation.
-BUCKET_ORDER = ("long", "short", "quoted")
+Severity = Literal["long", "short", "quoted"]
+BUCKET_ORDER = get_args(Severity)
 
 
 def _bucket(finding: dict) -> str:
@@ -183,7 +184,7 @@ class VerbatimFinding(TypedDict):
     score: float | None
     source_text: str | None
     names: bool
-    severity: Literal["long", "short", "quoted"]
+    severity: Severity
 
 
 class TierNotRun(TypedDict):
