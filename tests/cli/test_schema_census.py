@@ -11,7 +11,6 @@ from tests.cli.test_json_census import EXCLUDED, JSON_LINES
 
 NOT_YET_TYPED = frozenset(
     {
-        "corpus discover",
         "draft dossier status",
         "draft figures",
         "draft registry excerpt",

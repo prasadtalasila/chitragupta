@@ -38,6 +38,68 @@
     }
   ],
   "$defs": {
+    "BridgePaper": {
+      "title": "BridgePaper",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "entry": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "topics",
+        "entry"
+      ],
+      "additionalProperties": false
+    },
+    "Brokerage": {
+      "title": "Brokerage",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "$ref": "#/$defs/FamilyBrokerage"
+        },
+        "semantic": {
+          "$ref": "#/$defs/FamilyBrokerage"
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "ClusterPair": {
+      "title": "ClusterPair",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "shared": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
     "DiscoverClusters": {
       "title": "DiscoverClusters",
       "type": "object",
@@ -59,15 +121,35 @@
         "inflation": {
           "type": "number"
         },
-        "overlap": {},
-        "semantic": {},
+        "overlap": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "semantic": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
         "semantic_only": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/ClusterPair"
+          }
         },
         "overlap_only": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/ClusterPair"
+          }
         },
         "dropped": {
           "type": "integer"
@@ -120,7 +202,9 @@
         },
         "pairs": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/SharedPair"
+          }
         },
         "intersection": {
           "type": "array",
@@ -133,9 +217,13 @@
         },
         "bridges": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/BridgePaper"
+          }
         },
-        "edges": {},
+        "edges": {
+          "$ref": "#/$defs/MutualEdges"
+        },
         "resolved_via": {
           "type": "object",
           "additionalProperties": {
@@ -194,7 +282,9 @@
         },
         "groups": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/TopicGroup"
+          }
         },
         "notes": {
           "type": "array",
@@ -256,7 +346,9 @@
         },
         "rings": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/HopRing"
+          }
         },
         "unreached": {
           "type": "integer"
@@ -309,7 +401,9 @@
         },
         "topics": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/TopicSummary"
+          }
         },
         "uncovered": {
           "type": "array",
@@ -362,7 +456,9 @@
         },
         "topics": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/ScoredTopic"
+          }
         },
         "notes": {
           "type": "array",
@@ -416,7 +512,9 @@
         },
         "hops": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/PathHop"
+          }
         },
         "family": {
           "type": "string"
@@ -474,7 +572,9 @@
         },
         "results": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/SearchHit"
+          }
         },
         "note": {
           "type": "string"
@@ -516,19 +616,29 @@
           "const": "topic",
           "type": "string"
         },
-        "topic": {},
+        "topic": {
+          "$ref": "#/$defs/TopicSummary"
+        },
         "members": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/TopicMember"
+          }
         },
-        "linked": {},
-        "brokerage": {},
+        "linked": {
+          "$ref": "#/$defs/LinkedTopics"
+        },
+        "brokerage": {
+          "$ref": "#/$defs/Brokerage"
+        },
         "resolved_via": {
           "type": "string"
         },
         "neighbourhood": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/ScoredTopic"
+          }
         },
         "note": {
           "type": "string"
@@ -678,6 +788,439 @@
         "view",
         "written",
         "notes"
+      ],
+      "additionalProperties": false
+    },
+    "FamilyBrokerage": {
+      "title": "FamilyBrokerage",
+      "type": "object",
+      "properties": {
+        "degree": {
+          "type": "integer"
+        },
+        "ego_density": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_size": {
+          "type": "number"
+        },
+        "constraint": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "degree",
+        "ego_density",
+        "effective_size",
+        "constraint"
+      ],
+      "additionalProperties": false
+    },
+    "HopRing": {
+      "title": "HopRing",
+      "type": "object",
+      "properties": {
+        "hop": {
+          "type": "integer"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RingTopic"
+          }
+        }
+      },
+      "required": [
+        "hop",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    "LinkedTopics": {
+      "title": "LinkedTopics",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OverlapLink"
+          }
+        },
+        "semantic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SemanticLink"
+          }
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "MutualEdges": {
+      "title": "MutualEdges",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OverlapEdge"
+          }
+        },
+        "semantic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SemanticEdge"
+          }
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "OverlapEdge": {
+      "title": "OverlapEdge",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "jaccard": {
+          "type": "number"
+        },
+        "overlap_coeff": {
+          "type": "number"
+        },
+        "p_value": {
+          "type": "number"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "jaccard",
+        "overlap_coeff",
+        "p_value",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "OverlapLink": {
+      "title": "OverlapLink",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "jaccard": {
+          "type": "number"
+        },
+        "overlap_coeff": {
+          "type": "number"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "jaccard",
+        "overlap_coeff",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "PathHop": {
+      "title": "PathHop",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string"
+        },
+        "strength": {
+          "type": "number"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "family",
+        "strength",
+        "index",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "RingTopic": {
+      "title": "RingTopic",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "ScoredTopic": {
+      "title": "ScoredTopic",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "SearchHit": {
+      "title": "SearchHit",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score": {
+          "type": "number"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScoredTopic"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "score",
+        "snippet",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    "SemanticEdge": {
+      "title": "SemanticEdge",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "number"
+        },
+        "bridge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "similarity",
+        "bridge"
+      ],
+      "additionalProperties": false
+    },
+    "SemanticLink": {
+      "title": "SemanticLink",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "number"
+        },
+        "bridge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "similarity",
+        "bridge"
+      ],
+      "additionalProperties": false
+    },
+    "SharedPair": {
+      "title": "SharedPair",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "TopicGroup": {
+      "title": "TopicGroup",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "members"
+      ],
+      "additionalProperties": false
+    },
+    "TopicMember": {
+      "title": "TopicMember",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "entry": {
+          "type": "string"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "score",
+        "entry",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    "TopicSummary": {
+      "title": "TopicSummary",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "seed",
+            "emergent"
+          ],
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "provenance",
+        "size",
+        "terms"
       ],
       "additionalProperties": false
     }
