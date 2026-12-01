@@ -278,6 +278,11 @@ findings, and ends with `notes`. The two shapes of it:
   `accepted_now` on the agenda's worklist (see
   [the agenda](#-chitragupta-review-agenda)).
 
+`review agenda` and `review digest` open their findings with `view`:
+`report`, or `recheck` for a `--baseline` comparison. Their filed
+`.json` is always a `report`; one filed before 7.6.1 has no `view`, and
+still reads as a `--baseline`.
+
 `notes` in a filed `.json` holds the notes written before it was
 filed, and the printed `notes` every note of the run. No document
 carries a timestamp, so two runs over unchanged inputs print the same
@@ -1493,7 +1498,8 @@ chitragupta review agenda content/drafts/survey.md
 raises a new id and the item returns by itself. Defect classes cannot
 be accepted, `misquoted` included;
 [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md) has why. Under `--baseline
---json`, stdout carries the comparison payload, not the worklist.
+--json`, stdout carries the comparison payload (`view`: `recheck`), not
+the worklist (`view`: `report`).
 `--baseline` needs a ledger: with none it exits 1 having changed
 nothing; a bad baseline exits 2. The `.md` and `.json` are filed on
 every run (there is no `--write`).
@@ -1835,13 +1841,14 @@ chitragupta review digest content/drafts/<topic>/notes.md \
     --baseline content/review/<topic>/notes.digest.json
 ```
 
-**`--json`**: the shared envelope plus the three fractions
-(`unsupported_fraction`, `copied_fraction`, `unverifiable_fraction`),
-word counts, a `counts` object per class, an `items` list, a `spans`
-list per copied span and an `unverifiable` list. Under `--baseline` the
-printed payload carries `resolved`, `persisting`, `new`, the before and
-after counts and fractions, and `fell`; the filed `.json` is always the
-bare report.
+**`--json`**: the shared envelope plus `view` (`report`), the three
+fractions (`unsupported_fraction`, `copied_fraction`,
+`unverifiable_fraction`), word counts, a `counts` object per class, an
+`items` list, a `spans` list per copied span and an `unverifiable`
+list. Under `--baseline` the printed payload carries `view`
+(`recheck`), `baseline`, `resolved`, `persisting`, `new`, the before
+and after counts and fractions, and `fell`; the filed `.json` is always
+the bare report.
 
 ### 📋 `chitragupta review verbatim`
 

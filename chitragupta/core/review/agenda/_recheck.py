@@ -97,6 +97,7 @@ def recheck_payload(
     payload = review.envelope(Path(draft), "agenda", command)
     payload.update(
         {
+            "view": "recheck",
             "baseline": str(baseline_path),
             "objective_before": before,
             "objective_after": after,

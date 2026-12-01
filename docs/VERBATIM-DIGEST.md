@@ -241,6 +241,11 @@ unsupported fraction did not rise**. The fraction is checked as well as
 the counts because deleting a flagged sentence together with half the
 copied text resolves an item and makes the digest worse.
 
+The filed report opens its own keys with `view`, `report`, and the
+comparison `--json` prints opens its with `view`, `recheck`, so a
+reader tells the two apart by that one field. A report filed before
+7.6.1 has no `view`, and still serves as a baseline.
+
 The skill keeps a repair only under those conditions plus a passing
 gate, logs every attempt in the dossier's `revisions.md`, and stops
 when the user says so, when no item is left, or after three passes

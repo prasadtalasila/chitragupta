@@ -58,6 +58,7 @@ def compare(payload: dict, baseline: dict) -> dict:
 
 def recheck_payload(draft: Path, baseline: str | Path, comparison: dict, *, command: str) -> dict:
     data = review.envelope(draft, "digest", command)
+    data["view"] = "recheck"
     data["baseline"] = str(baseline)
     data.update(comparison)
     return data

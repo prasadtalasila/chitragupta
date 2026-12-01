@@ -1,5 +1,6 @@
 import json
 import shlex
+from pathlib import Path
 
 import pytest
 
@@ -207,6 +208,10 @@ class TestTextAndJsonAreOneDict:
         draft = a_digest(DIGEST)
         document = assert_same_dict("review digest", [str(draft), "--formats", "md"], capsys)
         assert document["verb"] == "review digest"
+        assert list(document)[5:8] == ["version", "view", "unsupported_fraction"]
+        assert document["view"] == "report"
+        filed = json.loads(Path(document["written"]["json"]).read_text(encoding="utf-8"))
+        assert filed["view"] == "report"
 
     def test_the_comparison(self, capsys):
         a_source(KEY, (4, SOURCE))
@@ -215,4 +220,8 @@ class TestTextAndJsonAreOneDict:
         argv = [str(draft), "--baseline", baseline, "--formats", "md"]
         document = assert_same_dict("review digest", argv, capsys, key="recheck")
         assert document["verb"] == "review digest"
+        assert list(document)[5:8] == ["version", "view", "baseline"]
+        assert document["view"] == "recheck"
+        filed = json.loads(Path(document["written"]["json"]).read_text(encoding="utf-8"))
+        assert filed["view"] == "report"
         assert document["baseline"] == baseline

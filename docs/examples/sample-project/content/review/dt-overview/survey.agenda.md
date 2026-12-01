@@ -3,8 +3,8 @@
 > **Review aid, not a gate.** This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/survey.md`
-- Command: `python -m chitragupta.review agenda content/drafts/dt-overview/survey.md`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --json`
+- chitragupta 7.6.1
 
 ## How to read this
 
@@ -32,6 +32,7 @@ person to decide.
 ## Summary
 
 - 11 verbatim-run
+- 1 prose
 - 8 unsupported-claim
 - 8 uncited-claim
 
@@ -111,6 +112,10 @@ person to decide.
 
     > integrated a new asset in a median of six days
 
+
+### prose
+
+- `c04889846e34` [surfaced] (1. Introduction): proselint.Very: 'very' (1x)
 
 ### unsupported-claim
 

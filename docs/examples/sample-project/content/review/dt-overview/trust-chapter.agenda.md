@@ -3,8 +3,8 @@
 > **Review aid, not a gate.** This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/trust-chapter.tex`
-- Command: `python -m chitragupta.review agenda content/drafts/dt-overview/trust-chapter.tex`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review agenda content/drafts/dt-overview/trust-chapter.tex --json`
+- chitragupta 7.6.1
 
 ## How to read this
 

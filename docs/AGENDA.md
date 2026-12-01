@@ -57,7 +57,7 @@ with repeated item lines dropped. Its `Command:` uses the module form of
 
 - Draft: `content/drafts/dt-overview/survey.md`
 - Command: `python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --json`
-- chitragupta 6.166.1
+- chitragupta 7.6.1
 
 ## How to read this
 
@@ -85,6 +85,7 @@ person to decide.
 ## Summary
 
 - 11 verbatim-run
+- 1 prose
 - 8 unsupported-claim
 - 8 uncited-claim
 
@@ -108,6 +109,10 @@ person to decide.
 
     > **source** -- **showed** supervisors agreeing with the twin’*s choice* in over ninety-five percent
 
+
+### prose
+
+- `c04889846e34` [surfaced] (1. Introduction): proselint.Very: 'very' (1x)
 
 ### unsupported-claim
 
@@ -244,6 +249,7 @@ them), plus:
 
 | Key | What it holds |
 | --- | --- |
+| `view` | first after the envelope: `report`. A `--baseline` comparison prints `recheck` instead, so a reader tells the two documents apart by it. A report filed before 7.6.1 has none, and still reads as a baseline |
 | `sources` | per aid: `available` and `stale`; the prose check adds `partial`; dossier drift adds `corpus_available`; the acceptance record adds `count` |
 | `items` | per entry: `id`, `class`, `section`, `citekey`, `line`, `unattended`, `summary`, and a class-specific `detail` object |
 | `objective_class_count` | how many `unattended` items there are; a repair loop watches it fall |

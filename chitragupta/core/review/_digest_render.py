@@ -80,6 +80,7 @@ def payload(draft: Path, command: str, checked: Checked, rows: list[dict]) -> di
     data = review.envelope(draft, AID, command)
     data.update(
         {
+            "view": "report",
             "unsupported_fraction": checked.unsupported_fraction,
             "copied_fraction": checked.copied_fraction,
             "own_fraction": checked.own_fraction,
