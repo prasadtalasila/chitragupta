@@ -3,7 +3,7 @@
 # poetry-core is the build backend only (docs/PACKAGING.md).
 [project]
 name = "chitragupta-cli"
-version = "7.4.9"
+version = "7.5.0"
 description = "Bib-sync, citation-gate, and genre-writing pipeline for a research corpus."
 authors = [{ name = "Prasad Talasila" }]
 license = "MIT"
@@ -125,7 +125,7 @@ include = [
     { path = ".opencode/skills/textbook-chapter-writer-opencode", format = ["sdist", "wheel"] },
     { path = ".opencode/skills/thesis-chapter-writer-opencode", format = ["sdist", "wheel"] },
     { path = ".opencode/skills/tutorial-writer-opencode", format = ["sdist", "wheel"] },
-    { path = "docs", format = ["sdist", "wheel"] },
+    { path = "docs", format = ["wheel"] },
     { path = "AGENTS.md", format = ["sdist", "wheel"] },
     { path = "CLAUDE.md", format = ["sdist", "wheel"] },
     { path = "SOUL.md", format = ["sdist", "wheel"] },
