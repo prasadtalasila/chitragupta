@@ -35,6 +35,7 @@ from chitragupta.core.review.agenda._payload import (
     AcceptedRecord,
     AgendaItem,
     AgendaSources,
+    BaselineItem,
     StaleSpan,
 )
 from chitragupta.core.review.agenda import (
@@ -128,10 +129,10 @@ class AgendaRecheckReport(review.AidEnvelope):
     objective_after: int
     objective_delta: int
     objective_new: int
-    resolved: list[AgendaItem]
+    resolved: list[BaselineItem]
     persisting: list[AgendaItem]
     new: list[AgendaItem]
-    accepted: list[AgendaItem]
+    accepted: list[BaselineItem]
     not_refreshed: list[str]
     refresh_errors: dict[str, str]
 

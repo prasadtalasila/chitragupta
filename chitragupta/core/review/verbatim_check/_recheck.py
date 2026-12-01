@@ -10,12 +10,15 @@ from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review.verbatim_check._baseline import load_baseline
+from chitragupta.core.review._baseline_form import baseline_form
+from chitragupta.core.review.verbatim_check._baseline import _BASELINE_FIELDS, load_baseline
 from chitragupta.core.review.verbatim_check._scan import (
     VerbatimFinding,
     published,
     scan_findings,
 )
+
+BaselineFinding = baseline_form(VerbatimFinding, "BaselineFinding", _BASELINE_FIELDS)
 
 
 class VerbatimRecheckPayload(review.AidEnvelope, results.Noted):
@@ -26,7 +29,7 @@ class VerbatimRecheckPayload(review.AidEnvelope, results.Noted):
     objective_before: int
     objective_after: int
     objective_delta: int
-    resolved: list[VerbatimFinding]
+    resolved: list[BaselineFinding]
     persisting: list[VerbatimFinding]
     new: list[VerbatimFinding]
     warnings: list[str]

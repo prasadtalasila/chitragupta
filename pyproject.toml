@@ -60,6 +60,7 @@ dev = [
     "pyyaml>=6.0,<7.0",
     # Not httpx2: plain httpx is already locked and adds no new package name.
     "httpx>=0.28,<0.29",
+    "jsonschema>=4.26,<5.0",
 ]
 docs = [
     "mkdocs-material>=9.7,<10.0",

@@ -30,7 +30,12 @@ from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review._digest_model import DigestItem, SpanEntry, UnverifiableEntry
+from chitragupta.core.review._digest_model import (
+    BaselineDigestItem,
+    DigestItem,
+    SpanEntry,
+    UnverifiableEntry,
+)
 from chitragupta.core.review import (
     _digest_match,
     _digest_recheck,
@@ -66,7 +71,7 @@ class DigestPayload(DigestReport, results.Noted):
 class DigestRecheckReport(review.AidEnvelope):
     view: Literal["recheck"]
     baseline: str
-    resolved: list[DigestItem]
+    resolved: list[BaselineDigestItem]
     persisting: list[DigestItem]
     new: list[DigestItem]
     counts_before: dict[str, int]

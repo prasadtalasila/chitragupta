@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from chitragupta.cli.review import agenda as agenda_cli
 from chitragupta.cli.review._registry import AIDS
@@ -13,6 +14,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 from chitragupta.core.review import _aids, agenda
 from chitragupta.core.review.agenda import _accept, _recheck, _refresh, _render, _sources
+from scripts import gen_schemas
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import agenda_item_dict as _item_dict
@@ -209,6 +211,48 @@ class TestBaselineCli:
         assert "accepted_now" not in payload
         assert "json" in out.err  # the written-files summary is still on stderr
         assert all(len(stub.calls) == 1 for stub in aid_stubs.values() if stub.calls)
+
+    def test_a_baseline_filed_before_759_validates_and_an_item_without_id_does_not(
+        self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        old = [
+            {
+                "id": "prose-old",
+                "class": "prose",
+                "section": "Survey",
+                "citekey": None,
+                "line": 3,
+                "unattended": True,
+                "summary": "a finding",
+                "detail": {"message": "a message", "severity": "warning", "count": 1},
+            },
+            {
+                "id": "candidate-old",
+                "class": "candidate",
+                "section": None,
+                "citekey": None,
+                "line": None,
+                "unattended": False,
+                "summary": "a retired class",
+                "detail": {"queries": ["digital twin"]},
+            },
+        ]
+        baseline = self._baseline_file(tmp_path, old)
+        assert agenda_cli.main([str(draft), "--baseline", str(baseline), "--json"]) == 0
+        payload = json.loads(capsys.readouterr().out)
+        schema = json.loads(
+            gen_schemas.ROOT.joinpath("review", "agenda.schema.json").read_text(encoding="utf-8")
+        )
+        check = Draft202012Validator(schema)
+        assert payload["resolved"] == old
+        assert check.is_valid(payload)
+        current = {**_item_dict("now"), "page": None, "end_page": None}
+        current |= {"paragraph": None, "end_paragraph": None}
+        current["detail"] = {"message": "a message", "severity": "warning", "count": 1}
+        assert check.is_valid({**payload, "persisting": [current]})
+        del current["id"]
+        assert not check.is_valid({**payload, "resolved": [current]})
 
     def test_json_reports_a_swap_as_one_new_objective_item(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs

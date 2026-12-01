@@ -1,7 +1,9 @@
 """What an agenda document's items, sources and records hold, as
 `_render.agenda_payload` builds them."""
 
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict, get_args
+
+from chitragupta.core.review._baseline_form import baseline_form, baseline_union
 
 # `_items.CLASSES` is read off this, in its order.
 AgendaClass = Literal[
@@ -94,6 +96,28 @@ AgendaItem = TypedDict(
         "unattended": bool,
         "summary": str,
         "detail": AgendaDetail,
+    },
+)
+
+# Classes #759 took off the agenda; a baseline filed before it holds them.
+RetiredClass = Literal["uncited-source", "candidate"]
+
+
+class CandidateDetail(TypedDict, total=False):
+    queries: list[str]
+
+
+class UncitedSourceDetail(TypedDict, total=False):
+    coverage_id: str | None
+
+
+BaselineItem = baseline_form(
+    AgendaItem,
+    "BaselineItem",
+    ("id", "class"),
+    {
+        "class": Literal[get_args(AgendaClass) + get_args(RetiredClass)],
+        "detail": baseline_union(AgendaDetail) | CandidateDetail | UncitedSourceDetail,
     },
 )
 

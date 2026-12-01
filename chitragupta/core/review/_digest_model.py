@@ -7,6 +7,8 @@ from the matcher so this says what a result is and that decides it.
 from dataclasses import dataclass, field
 from typing import Literal, TypedDict, get_args
 
+from chitragupta.core.review._baseline_form import baseline_form, baseline_union
+
 # Worst first: the report's order, and a repair pass's.
 DigestClass = Literal[
     "unsupported-text", "copy-mismatch", "dangling-reference", "repeated-text", "unquoted-text"
@@ -40,6 +42,8 @@ class RepeatedDetail(UnquotedDetail):
     first_line: int
 
 
+DigestDetail = UnsupportedDetail | MismatchDetail | DanglingDetail | RepeatedDetail | UnquotedDetail
+
 DigestItem = TypedDict(
     "DigestItem",
     {
@@ -50,12 +54,12 @@ DigestItem = TypedDict(
         "citekeys": list[str],
         "line": int,
         "summary": str,
-        "detail": UnsupportedDetail
-        | MismatchDetail
-        | DanglingDetail
-        | RepeatedDetail
-        | UnquotedDetail,
+        "detail": DigestDetail,
     },
+)
+
+BaselineDigestItem = baseline_form(
+    DigestItem, "BaselineDigestItem", ("id", "class"), {"detail": baseline_union(DigestDetail)}
 )
 
 

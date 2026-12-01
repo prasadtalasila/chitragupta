@@ -11,6 +11,171 @@
     }
   ],
   "$defs": {
+    "BaselineDanglingDetail": {
+      "title": "BaselineDanglingDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "cross-reference",
+            "reference-marker",
+            "opener"
+          ],
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "BaselineDigestItem": {
+      "title": "BaselineDigestItem",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "unsupported-text",
+            "copy-mismatch",
+            "dangling-reference",
+            "repeated-text",
+            "unquoted-text"
+          ],
+          "type": "string"
+        },
+        "disposition": {
+          "const": "surfaced",
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "line": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BaselineUnsupportedDetail"
+            },
+            {
+              "$ref": "#/$defs/BaselineMismatchDetail"
+            },
+            {
+              "$ref": "#/$defs/BaselineDanglingDetail"
+            },
+            {
+              "$ref": "#/$defs/BaselineRepeatedDetail"
+            },
+            {
+              "$ref": "#/$defs/BaselineUnquotedDetail"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "class"
+      ],
+      "additionalProperties": false
+    },
+    "BaselineMismatchDetail": {
+      "title": "BaselineMismatchDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "share": {
+          "type": "number"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "BaselineRepeatedDetail": {
+      "title": "BaselineRepeatedDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "first_line": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "BaselineUnquotedDetail": {
+      "title": "BaselineUnquotedDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "BaselineUnsupportedDetail": {
+      "title": "BaselineUnsupportedDetail",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "support_score": {
+          "type": "number"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "DanglingDetail": {
       "title": "DanglingDetail",
       "type": "object",
@@ -262,7 +427,7 @@
         "resolved": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/DigestItem"
+            "$ref": "#/$defs/BaselineDigestItem"
           }
         },
         "persisting": {
