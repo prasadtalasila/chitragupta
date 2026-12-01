@@ -23,7 +23,8 @@ DISPATCHING = ("draft", "review")
 DISPATCHED_STYLE: Style = ("[error] ", "stderr")
 DISPATCHED_EXIT = 1
 # `config_path.require_files`'s refusal: bad usage, so one bare stderr line
-# per path whatever the verb prints its other refusals as.
+# per path whatever the verb prints its other refusals as. Exactly
+# `NotFound`: a subclass with exit code 2 is a refusal of its own.
 BAD_PATH_EXIT = 2
 
 
@@ -76,7 +77,7 @@ def notices(
 
 
 def refusal_style(exc: Refusal, table: Mapping[type, Style]) -> Style:
-    if type(exc) is NotFound and exc.exit_code == BAD_PATH_EXIT:
+    if type(exc) is NotFound and exc.exit_code == BAD_PATH_EXIT:  # pylint: disable=unidiomatic-typecheck
         return DEFAULT_STYLE
     return next((table[cls] for cls in type(exc).__mro__ if cls in table), DEFAULT_STYLE)
 
