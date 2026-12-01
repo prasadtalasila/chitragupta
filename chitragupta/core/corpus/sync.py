@@ -130,7 +130,7 @@ INVOCATION = Invocation(
 )
 
 
-@results.command(INVOCATION)
+@results.command(INVOCATION, events=SyncEvent)
 def build_sync(
     *,
     remove_stale: bool = False,

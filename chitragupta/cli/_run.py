@@ -193,7 +193,9 @@ def write_event(event: events.Event) -> None:
 
 
 def _error_line(exc: Exception) -> None:
-    write_line({"kind": "error", "message": f"{type(exc).__name__}: {exc}"})
+    from chitragupta.core.results import ErrorLine
+
+    write_line(ErrorLine(kind="error", message=f"{type(exc).__name__}: {exc}"))
 
 
 def run_lines(

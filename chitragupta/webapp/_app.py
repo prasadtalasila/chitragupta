@@ -11,15 +11,17 @@ from fastapi.staticfiles import StaticFiles
 from chitragupta.core import config
 from chitragupta.core.version import installed_version
 from chitragupta.webapp._middleware import GuardMiddleware
+from chitragupta.webapp._status import StatusPayload
 
 
-def status_payload() -> dict[str, str]:
-    return {"project": config.PROJECT_ROOT.name, "version": installed_version()}
+def status_payload() -> StatusPayload:
+    return StatusPayload(project=config.PROJECT_ROOT.name, version=installed_version())
 
 
 def build_app(*, port: int, token: str, static_dir) -> GuardMiddleware:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, debug=False)
     # Not include_router: FastAPI wraps it in one route the census cannot inspect.
-    app.add_api_route("/api/status", status_payload, methods=["GET"])
+    # No response model: FastAPI's would strip an undeclared key, not fail (#1276 Q10).
+    app.add_api_route("/api/status", status_payload, methods=["GET"], response_model=None)
     app.mount("/", StaticFiles(directory=static_dir, html=True))
     return GuardMiddleware(app, port=port, token=token)

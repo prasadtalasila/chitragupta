@@ -77,7 +77,7 @@ INVOCATION = Invocation(
 )
 
 
-@results.command(INVOCATION)
+@results.command(INVOCATION, events=EnrichEvent)
 def build_enrich(
     *,
     stages: str | None = None,
