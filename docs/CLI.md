@@ -492,6 +492,17 @@ chitragupta corpus ledger --json > ledger.json
 python -c "import json, jsonschema; jsonschema.validate(json.load(open('ledger.json')), json.load(open('assets/schemas/corpus/ledger.schema.json')))"
 ```
 
+The test suite holds the schemas to the documents. Every document a
+command prints under `--json` during the tests, refusals included, and
+every line of a `corpus sync` or `enrich` stream is validated against
+its file, and one that does not match fails the test that printed it,
+naming the verb, the JSON path and the rule it broke
+(`tests/document_schemas.py`). A review aid's filed `.json` is checked
+against its verb's file less `written` and `accepted_now`, the keys the
+aid adds only after filing. Nothing validates at run time: the command
+prints what the core built, and the tests are what prove that matches
+the schema.
+
 #### ⚖ What counts as a breaking change
 
 A schema changes when a document's shape does, and the version bump
