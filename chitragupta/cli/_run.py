@@ -17,9 +17,11 @@ from chitragupta.core.verdicts import exit_code
 
 Style = tuple[str, str]
 DEFAULT_STYLE: Style = ("", "stderr")
-# The layers whose dispatcher prints a `NoLedger` a verb lets through, and how.
+# The layers whose dispatcher prints a `NoLedger` a verb lets through, how,
+# and the code it exits with, whatever the raise site passed.
 DISPATCHING = ("draft", "review")
 DISPATCHED_STYLE: Style = ("[error] ", "stderr")
+DISPATCHED_EXIT = 1
 
 
 def stream(name: str) -> TextIO:
@@ -100,6 +102,7 @@ def dispatched(exc: BaseException, as_json: bool, layer: str) -> bool:
 
 
 def print_dispatched(exc: Refusal) -> int:
+    exc.exit_code = DISPATCHED_EXIT
     return print_refusal(exc, {Refusal: DISPATCHED_STYLE}, as_json=True)
 
 

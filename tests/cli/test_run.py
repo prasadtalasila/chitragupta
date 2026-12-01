@@ -214,14 +214,15 @@ def test_run_under_json_prints_a_caught_refusal_as_its_document(capsys, envelope
 
 
 def test_run_under_json_prints_a_missing_ledger_only_where_a_dispatcher_would(capsys):
-    exc = NoLedger("No ledger here.")
+    exc = NoLedger("No ledger here.", exit_code=3)
     exc.envelope = {"verb": "draft x", "command": "c", "version": "v"}
 
     def build():
         raise exc
 
     assert _run.run("draft x", build, _render, as_json=True, catch=(UsageRefused,)) == 1
-    assert json.loads(capsys.readouterr().out)["refusal"]["reason"] == "no_ledger"
+    refusal = json.loads(capsys.readouterr().out)["refusal"]
+    assert (refusal["reason"], refusal["exit_code"]) == ("no_ledger", 1)
     for verb, as_json in (("draft x", False), ("figure x", True)):
         with pytest.raises(NoLedger):
             _run.run(verb, build, _render, as_json=as_json, catch=(UsageRefused,))
