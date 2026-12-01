@@ -14,6 +14,7 @@ from typing import Literal, TypedDict
 from chitragupta.core import config, events, results, runlock
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import corpus
+from chitragupta.core.corpus.enrich._stage_details import StageDetail
 from chitragupta.core.corpus.enrich._docling_pool import StageProgress
 from chitragupta.core.corpus.enrich._scope import resolve_scope, scope_corpus
 from chitragupta.core.corpus.enrich.embed_index import EmbedDone, EmbedReached
@@ -46,8 +47,8 @@ class StageStarted(TypedDict):
 
 class StageOutcome(TypedDict):
     name: str
-    status: str
-    detail: object
+    status: Literal["ok", "partial", "skipped", "error"]
+    detail: StageDetail
 
 
 class StageResult(StageOutcome):
@@ -158,7 +159,7 @@ def _run_stage(name: str, docs: list, options: SimpleNamespace) -> StageOutcome:
     return outcome
 
 
-def _jsonable(detail: object) -> object:
+def _jsonable(detail: object) -> StageDetail:
     # What `json.dumps(detail, default=str)` prints, as JSON values, so the
     # rendered text is the same before and after a round trip.
     return detail if isinstance(detail, str) else json.loads(json.dumps(detail, default=str))
