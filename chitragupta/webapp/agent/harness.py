@@ -1,9 +1,11 @@
 """Which harness `chitragupta webapp` runs, and whether it is installed.
 Both checks run before the server binds."""
 
+import os
 import re
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +20,7 @@ INSTALL = {"codex": "npm install -g @openai/codex"}
 # The release whose app-server the adapter was measured against.
 FLOORS = {"codex": (0, 173, 0)}
 VERSION_TIMEOUT = 30
+WINDOWS = sys.platform == "win32"
 
 NONE = "this project is set up for no agent; choose one with {flags}"
 SEVERAL = "this project is set up for more than one agent ({names}); choose one with {flags}"
@@ -28,6 +31,11 @@ MISSING = (
     "Install it{install}, or add its directory to PATH"
 )
 TOO_OLD = "the webapp needs {title} {floor} or later (found {found})"
+SHIM_ONLY = (
+    "the webapp runs {title} only as `{program}.exe` on PATH, and found only npm's "
+    "`{shim}`, which runs through cmd.exe and is not used; put the directory holding "
+    "{title}'s `{program}.exe` on PATH, or use --agent claude"
+)
 
 Ask = Callable[[Sequence[str]], str | None]
 
@@ -79,12 +87,23 @@ def _missing(name: str, title: str) -> ToolMissing:
     return ToolMissing(message, exit_code=2)
 
 
+def _shim_only(name: str, title: str) -> ToolMissing | None:
+    if not WINDOWS:
+        return None
+    for directory in os.environ.get("PATH", os.defpath).split(os.pathsep):
+        shim = os.path.join(directory, PROGRAMS[name] + ".cmd")
+        if os.path.isabs(directory) and os.path.isfile(shim):
+            message = SHIM_ONLY.format(title=title, program=PROGRAMS[name], shim=shim)
+            return ToolMissing(message, exit_code=2)
+    return None
+
+
 # PATH's absolute entries only, and on Windows an `.exe`: a `.cmd` shim
 # runs through cmd.exe, which re-parses its arguments.
 def _floored(name: str, title: str, floor: tuple[int, ...]) -> str:
     program = programs.resolve_program(PROGRAMS[name])
     if program is None:
-        raise _missing(name, title)
+        raise _shim_only(name, title) or _missing(name, title)
     try:
         printed = subprocess.run(
             [program, "--version"],

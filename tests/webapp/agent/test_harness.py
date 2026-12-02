@@ -159,6 +159,35 @@ def test_codex_missing_from_path_names_its_install_command(project, installed):
     assert "npm install -g @openai/codex" in message
 
 
+@pytest.mark.parametrize("windows", [True, False])
+def test_codex_only_as_npms_cmd_shim_on_windows_is_refused_by_name(
+    project, installed, monkeypatch, windows
+):
+    (installed / "codex.cmd").write_text("", encoding="utf-8")
+    monkeypatch.setattr(harness, "WINDOWS", windows)
+    with pytest.raises(ToolMissing) as refused:
+        harness.resolve(project, "codex")
+    message = str(refused.value)
+    assert refused.value.exit_code == 2
+    if windows:
+        assert str(installed / "codex.cmd") in message
+        assert "codex.exe" in message and "--agent claude" in message
+    else:
+        assert message.startswith("Codex is not installed")
+
+
+def test_a_shim_only_in_a_relative_path_entry_on_windows_is_not_named(
+    project, installed, tmp_path, monkeypatch
+):
+    (tmp_path / "here").mkdir()
+    (tmp_path / "here" / "codex.cmd").write_text("", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PATH", os.pathsep.join(["here", str(installed)]))
+    monkeypatch.setattr(harness, "WINDOWS", True)
+    with pytest.raises(ToolMissing, match="^Codex is not installed"):
+        harness.resolve(project, "codex")
+
+
 def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch):
     empty = tmp_path / "empty"
     empty.mkdir()
@@ -173,7 +202,8 @@ def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch
 
 def test_no_user_facing_text_names_an_issue():
     texts = [*harness.TITLES.values(), harness.NONE, harness.SEVERAL, harness.UNCHOSEN]
-    texts += [harness.UNAVAILABLE, harness.MISSING, harness.TOO_OLD, *harness.INSTALL.values()]
+    texts += [harness.UNAVAILABLE, harness.MISSING, harness.TOO_OLD, harness.SHIM_ONLY]
+    texts += [*harness.INSTALL.values()]
     assert not [text for text in texts if "#" in text]
 
 
