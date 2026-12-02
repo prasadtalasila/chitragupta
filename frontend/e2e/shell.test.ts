@@ -126,21 +126,31 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     await page.waitForFunction(() => Math.abs(document.getElementById("agent")!.getBoundingClientRect().width - 380) < 2);
   });
 
-  it("drags a handle with the cursor set by attribute, not by an inline style", async () => {
+  it("hovers and drags a handle with Reka's cursor style admitted by this page load's nonce", async () => {
     const box = await page.$eval('[aria-label="Resize Agent pane"]', (handle) => {
       const rect = handle.getBoundingClientRect();
       return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    });
+    await page.evaluate(() => {
+      const counted = window as unknown as { refused: number };
+      counted.refused = 0;
+      document.addEventListener("securitypolicyviolation", () => (counted.refused += 1));
     });
     const before = await widthOf(page, "#agent");
     await page.mouse.move(box.x, box.y);
     await page.mouse.down();
     await page.mouse.move(box.x - 60, box.y, { steps: 5 });
-    expect(await page.evaluate(() => document.documentElement.dataset.resizeCursor)).toBe("ew-resize");
+    const dragging = await page.evaluate(() => {
+      const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content;
+      const styles = [...document.querySelectorAll("style")];
+      return { cursor: getComputedStyle(document.body).cursor, labelled: styles.length > 0 && styles.every((style) => style.nonce === nonce) };
+    });
+    expect(dragging).toEqual({ cursor: "ew-resize", labelled: true });
     await page.mouse.up();
     await page.mouse.move(box.x - 300, box.y + 200);
     expect(await widthOf(page, "#agent")).toBeGreaterThan(before + 40);
-    expect(await page.evaluate(() => document.documentElement.dataset.resizeCursor)).toBeUndefined();
-    expect(await page.$$eval("style", (styles) => styles.length)).toBe(0);
+    expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).toBe("auto");
+    expect(await page.evaluate(() => (window as unknown as { refused: number }).refused)).toBe(0);
   });
 
   it("has landmarks, a skip link first in the tab order, and a visible focus ring", async () => {

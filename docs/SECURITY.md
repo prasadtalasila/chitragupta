@@ -347,17 +347,30 @@ printed for them:
   the app sends, refusals included, carries `Content-Security-Policy: default-src
   'self'; script-src 'self'; style-src 'self'; connect-src 'self';
   img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action
-  'none'; frame-ancestors 'none'`, plus `nosniff` and `no-referrer`; a
-  route cannot weaken them. No response carries a CORS header. The built
-  `index.html` loads one external module script and one stylesheet, with
-  no inline script or style. Vue's templates set text, never markup:
+  'none'; frame-ancestors 'none'` (the page's own adds a style nonce,
+  below), plus `nosniff` and `no-referrer`; a route cannot weaken them.
+  No response carries a CORS header. The built `index.html` loads one
+  external module script and one stylesheet, with no inline script or
+  style. Vue's templates set text, never markup:
   ESLint refuses `v-html` (`vue/no-v-html`) and a static `style`
   attribute, which Vue can turn into the inline style this policy
-  blocks. The resizable panes' library, Reka UI, sets its drag cursor
-  by appending a `<style>` element, which this policy refuses; the
-  build points that one import at `src/lib/splitterCursor.ts`, which
-  sets a data attribute that the stylesheet styles instead, and fails
-  if Reka stops making the import (`frontend/build/reka-cursor.ts`).
+  blocks.
+- **One style nonce per page load, never `'unsafe-inline'`.** The page
+  (`/` and `/index.html`) is served by a route, not as a static file:
+  the middleware picks `secrets.token_urlsafe(16)` for each load, the
+  page's policy reads `style-src 'self' 'nonce-<n>'`, the route writes
+  the same value into its `<meta name="csp-nonce">`, and the page is
+  never cached. The resizable panes' library, Reka UI, sets its drag
+  cursor by appending a `<style>` element; the page passes the nonce to
+  Reka's `ConfigProvider`, which labels that element with it. A
+  `<style>` without this load's nonce, such as one an agent's reply or a
+  parsed passage carried into the page, is still refused, and the
+  end-to-end test plants one, with no nonce and with the previous
+  load's, to prove it. Static files carry the policy above, with no
+  nonce. No path with a segment that starts with `.` is served, so the
+  build's `.vite/manifest.json` (read only by the build's size check)
+  is not, and `scripts/release.py` leaves it out of the release zip,
+  the wheel and the sdist.
   `api/client.ts` checks every body it fetches against its
   schema before a view reads it, and refuses one that does not match,
   and `api/agent.ts` does the same for every event on the agent's

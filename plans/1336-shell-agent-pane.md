@@ -686,14 +686,24 @@ generator; S3 onward needs #1335 merged.
   dependency" and its 375px item.
 - **Built on 2026-12-02 (no bump).** Where it differs from A to E, H, J
   and L, and what S3 to S6 rely on:
-  - **The CSP held, with one build-time redirect.** Reka's Splitter sets
+  - **Reka's drag cursor needs a style nonce.** Reka's Splitter sets
     its drag cursor by appending a `<style>` element on every hover of a
     handle, which `style-src 'self'` refuses (the e2e test caught it).
-    `build/reka-cursor.ts`, a Vite plugin, points that one import of
-    `reka-ui/dist/utils/registry.js` at `src/lib/splitterCursor.ts`,
-    which writes `data-resize-cursor` on `<html>`; `base.css` styles it.
-    The build fails if Reka stops making the import. SECURITY.md says
-    so. No directive changed.
+    S2 first redirected that import at build time to a module that set
+    a data attribute. **Replaced in S4 (owner, 2026-12-02)** by
+    \#1272's planned per-page style nonce, built here: the middleware
+    picks `secrets.token_urlsafe(16)` for each load of `/` or
+    `/index.html` and sends `style-src 'self' 'nonce-<n>'`; a page route
+    (the census's only non-`/api/` routes besides the static mount)
+    fills `<meta name="csp-nonce" content="__CSP_NONCE__">` with it and
+    is `no-store`; `App.vue` reads it (`lib/nonce.ts`) and wraps the app
+    in Reka's `ConfigProvider` with that `nonce`, which Reka's
+    `useNonce` puts on the cursor's `<style>`. Static files keep the
+    plain policy. The Vite plugin, `splitterCursor.ts`, its CSS and
+    their tests are gone. The e2e test hovers and drags a handle with
+    no `securitypolicyviolation` and the cursor `ew-resize`, and plants
+    a `<style>` with no nonce and one with the previous load's, each
+    refused. Never `'unsafe-inline'`.
   - **Pane widths in Reka's own px unit.** Reka 2.12 has `sizeUnit:
     "px"`: the side panes are px panels, Reka keeps them fixed when the
     group resizes, and the Paper (a % panel) takes the difference, which

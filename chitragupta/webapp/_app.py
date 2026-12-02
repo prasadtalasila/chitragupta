@@ -1,23 +1,40 @@
 """Routes never authenticate: GuardMiddleware wraps the whole app.
 
-Never add `Depends(...)` auth, and keep every route under /api/
-(tests/webapp/test_webapp_app.py::test_route_census). The generated docs are
-off because they would sit outside /api/ and so outside the token.
+Never add `Depends(...)` auth, and keep every route under /api/ except the
+page's, which carries no data (tests/webapp/test_webapp_app.py::test_route_census).
+The generated docs are off because they would sit outside /api/ and so outside
+the token.
 """
 
-from fastapi import FastAPI
+from collections.abc import Callable
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from chitragupta.core import config
 from chitragupta.core.version import installed_version
-from chitragupta.webapp._middleware import GuardMiddleware
+from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import routes
 from chitragupta.webapp.agent.sessions import Sessions
 
 
+NONCE_SLOT = "__CSP_NONCE__"
+
+
 def status_payload() -> StatusPayload:
     return StatusPayload(project=config.PROJECT_ROOT.name, version=installed_version())
+
+
+def _page(index: Path) -> Callable[[Request], HTMLResponse]:
+    # Read per request: `npm run dev` rebuilds it, with new asset names, while the server runs.
+    def page(request: Request) -> HTMLResponse:
+        html = index.read_text(encoding="utf-8")
+        return HTMLResponse(html.replace(NONCE_SLOT, request.scope[NONCE]))
+
+    return page
 
 
 def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> GuardMiddleware:
@@ -26,5 +43,8 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     # No response model: FastAPI's would strip an undeclared key, not fail (#1276 Q10).
     app.add_api_route("/api/status", status_payload, methods=["GET"], response_model=None)
     routes.add(app, sessions)
+    page = _page(Path(static_dir) / "index.html")
+    for path in PAGES:
+        app.add_route(path, page, methods=["GET"])
     app.mount("/", StaticFiles(directory=static_dir, html=True))
     return GuardMiddleware(app, port=port, token=token)

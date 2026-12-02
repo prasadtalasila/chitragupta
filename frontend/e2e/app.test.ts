@@ -44,6 +44,32 @@ describe("the built webapp, served by chitragupta webapp, in headless Chrome", (
     expect(text).toContain("Name: tailwindcss");
   });
 
+  it("refuses a <style> that does not carry this page load's nonce", async () => {
+    const planted = await app.browser.newPage();
+    await planted.goto(new URL("/", app.url).href);
+    const earlier = await planted.$eval('meta[name="csp-nonce"]', (meta) => (meta as HTMLMetaElement).content);
+    await planted.reload();
+    const refused: string[] = [];
+    for (const nonce of ["", earlier]) {
+      refused.push(
+        await planted.evaluate(
+          (label) =>
+            new Promise<string>((done) => {
+              document.addEventListener("securitypolicyviolation", (event) => done(event.violatedDirective), { once: true });
+              const style = document.createElement("style");
+              if (label) style.nonce = label;
+              style.textContent = "body { background-color: rgb(255, 0, 0) !important; }";
+              document.head.append(style);
+            }),
+          nonce,
+        ),
+      );
+    }
+    expect(refused).toEqual(["style-src-elem", "style-src-elem"]);
+    expect(await planted.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgb(255, 0, 0)");
+    await planted.close();
+  });
+
   it("finds a seeded critical violation with axe-core", async () => {
     const seeded = await (app.browser).newPage();
     await seeded.setContent('<!doctype html><html lang="en"><title>t</title><main><button></button></main>');

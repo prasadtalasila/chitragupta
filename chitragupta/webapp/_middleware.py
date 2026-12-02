@@ -4,19 +4,30 @@ Not BaseHTTPMiddleware, which mishandles streamed responses.
 """
 
 import logging
+import secrets
 from collections.abc import Awaitable, Callable
 
 from chitragupta.webapp._guards import Refusal, header_map, is_api, run_checks
 
 log = logging.getLogger(__name__)
 
-CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-    "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
-    "frame-ancestors 'none'"
-)
-SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
-    (b"content-security-policy", CSP.encode("latin-1")),
+# The page's paths: each load gets a fresh style nonce, in the policy and in the
+# page's <meta name="csp-nonce">. Never 'unsafe-inline'.
+PAGES = ("/", "/index.html")
+NONCE = "chitragupta.csp_nonce"
+
+
+def policy(nonce: str | None = None) -> str:
+    style = f"style-src 'self' 'nonce-{nonce}'" if nonce else "style-src 'self'"
+    return (
+        f"default-src 'self'; script-src 'self'; {style}; connect-src 'self'; "
+        "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+        "frame-ancestors 'none'"
+    )
+
+
+CSP = policy()
+OTHER_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"no-referrer"),
 )
@@ -24,9 +35,11 @@ NO_STORE = (b"cache-control", b"no-store")
 POLICY_VIOLATION = 1008
 
 
-def _headers_for(path: str, existing: list) -> list:
+def _headers_for(path: str, existing: list, nonce: str | None = None) -> list:
     # Ours replace any the app set, so a route cannot weaken them.
-    ours = list(SECURITY_HEADERS) + ([NO_STORE] if is_api(path) else [])
+    ours = [(b"content-security-policy", policy(nonce).encode("latin-1")), *OTHER_HEADERS]
+    if is_api(path) or nonce:
+        ours.append(NO_STORE)
     names = {name for name, _ in ours}
     return [h for h in existing if h[0].lower() not in names] + ours
 
@@ -49,7 +62,10 @@ class GuardMiddleware:
         if refusal:
             await self._refuse(scope["path"], refusal, send)
             return
-        await self.app(scope, receive, self._wrap(scope["path"], send))
+        nonce = secrets.token_urlsafe(16) if scope["path"] in PAGES else None
+        if nonce:
+            scope = {**scope, NONCE: nonce}
+        await self.app(scope, receive, self._wrap(scope["path"], send, nonce))
 
     @staticmethod
     async def _refuse(path: str, refusal: Refusal, send) -> None:
@@ -59,10 +75,11 @@ class GuardMiddleware:
         await send({"type": "http.response.body", "body": b""})
 
     @staticmethod
-    def _wrap(path: str, send) -> Callable[[dict], Awaitable[None]]:
+    def _wrap(path: str, send, nonce: str | None) -> Callable[[dict], Awaitable[None]]:
         async def guarded_send(message) -> None:
             if message["type"] == "http.response.start":
-                message = {**message, "headers": _headers_for(path, list(message["headers"]))}
+                headers = _headers_for(path, list(message["headers"]), nonce)
+                message = {**message, "headers": headers}
             await send(message)
 
         return guarded_send

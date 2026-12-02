@@ -6,7 +6,6 @@ import vue from "@vitejs/plugin-vue";
 import license from "rollup-plugin-license";
 import { defineConfig } from "vitest/config";
 
-import { rekaCursor } from "./build/reka-cursor";
 
 const ALLOWED = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"];
 
@@ -38,7 +37,6 @@ export default defineConfig({
   // Relative, so the built page works wherever the server mounts it.
   base: "./",
   plugins: [
-    rekaCursor(),
     vue(),
     tailwindcss(),
     license({
