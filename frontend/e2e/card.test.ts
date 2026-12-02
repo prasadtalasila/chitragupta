@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, launch, seriousViolations, shortcut, textOf } from "./harness";
+import { type App, atWidth, launch, sendSteps as send, seriousViolations, shortcut, textOf } from "./harness";
 
 const PANE = '[data-pane="agent"]';
 const BOX = "#agent-prompt";
@@ -10,20 +10,6 @@ const SIGN = 'python -m chitragupta.draft spec sign content/drafts/x --by "A Per
 
 function bash(command: string, run?: number): object {
   return { tool: "Bash", input: { command }, ...(run ? { run } : {}) };
-}
-
-async function send(page: Page, steps: object[]): Promise<void> {
-  await page.waitForFunction((box) => !(document.querySelector(box) as HTMLTextAreaElement).closest("[inert]"), {}, BOX);
-  await page.focus(BOX);
-  await page.$eval(BOX, (box, value) => {
-    const area = box as HTMLTextAreaElement;
-    area.value = value;
-    area.dispatchEvent(new Event("input"));
-  }, JSON.stringify(steps));
-  await page.keyboard.down("Control");
-  await page.keyboard.press("Enter");
-  await page.keyboard.up("Control");
-  await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value === "", {}, BOX);
 }
 
 function active(page: Page): Promise<string> {

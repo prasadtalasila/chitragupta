@@ -48,12 +48,14 @@ function quoted(word: string): string {
   return `'${word.replaceAll("'", "'\\''")}'`;
 }
 
-// A stand-in `claude` first on PATH: the fake Claude Code the Python tests use, which replies to a
+export type Agent = "claude" | "codex";
+
+// A stand-in `claude` or `codex` first on PATH: the fake the Python tests use, which replies to a
 // prompt that is a JSON list of steps (text in timed chunks, tool calls) and echoes any other text.
-function standInAgent(bin: string, python: string): void {
+function standInAgent(bin: string, python: string, agent: Agent): void {
   mkdirSync(bin);
-  const fake = join(ROOT, "tests", "webapp", "agent", "fake_claude.py");
-  writeFileSync(join(bin, "claude"), `#!/bin/sh\nexec ${quoted(python)} ${quoted(fake)} "$@"\n`, { mode: 0o755 });
+  const fake = join(ROOT, "tests", "webapp", "agent", `fake_${agent}.py`);
+  writeFileSync(join(bin, agent), `#!/bin/sh\nexec ${quoted(python)} ${quoted(fake)} "$@"\n`, { mode: 0o755 });
 }
 
 // A stand-in `pdftotext` first on PATH, so a paper on the ladder's last rung reads the same on every host:
@@ -73,23 +75,38 @@ function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly strin
   if (seeded.status !== 0) throw new Error(`seeding the papers failed (${seeded.status ?? seeded.signal})`);
 }
 
-export function startServer(project: string, papers?: readonly string[]): { server: ChildProcess; url: Promise<string> } {
+// `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
+// one per rung of the passage ladder; none are seeded without it.
+export interface ServerOptions {
+  agent?: Agent;
+  papers?: readonly string[];
+}
+
+export function startServer(
+  project: string,
+  { agent = "claude", papers }: ServerOptions = {},
+): { server: ChildProcess; url: Promise<string> } {
   copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
-  const bin = join(dirname(project), "bin");
+  const scratch = dirname(project);
+  const bin = join(scratch, "bin");
+  // The webapp builds its Codex home under CODEX_HOME: never the person's own ~/.codex.
+  const codexHome = join(scratch, "codex-home");
+  mkdirSync(codexHome, { mode: 0o700 });
   const named = process.env.CHITRAGUPTA_PYTHON ?? "python3";
   const python = named.includes(sep) ? resolve(FRONTEND, named) : named;
-  standInAgent(bin, python);
+  standInAgent(bin, python, agent);
   const env = {
     ...process.env,
     PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
     PYTHONPATH: ROOT,
     CHITRAGUPTA_PROJECT: project,
+    CODEX_HOME: codexHome,
   };
   if (papers) {
     standInPdftotext(bin);
     seedPapers(python, env, papers);
   }
-  const argv = ["-m", "chitragupta", "webapp", "--no-browser", "--agent", "claude"];
+  const argv = ["-m", "chitragupta", "webapp", "--no-browser", "--agent", agent];
   const server = spawn(python, argv, { cwd: project, env, stdio: ["ignore", "pipe", "inherit"] });
   const url = new Promise<string>((found, fail) => {
     let seen = "";
@@ -144,6 +161,21 @@ export async function textOf(page: Page, selector: string, expected: string): Pr
     expected,
   );
   return page.$eval(selector, (element) => element.textContent ?? "");
+}
+
+// A prompt that is a JSON list of steps, sent with Ctrl+Enter once no card blocks the prompt box.
+export async function sendSteps(page: Page, steps: object[]): Promise<void> {
+  const box = "#agent-prompt";
+  await page.waitForFunction((where) => !(document.querySelector(where) as HTMLTextAreaElement).closest("[inert]"), {}, box);
+  await page.focus(box);
+  await page.$eval(box, (area, value) => {
+    (area as HTMLTextAreaElement).value = value;
+    area.dispatchEvent(new Event("input"));
+  }, JSON.stringify(steps));
+  await page.keyboard.down("Control");
+  await page.keyboard.press("Enter");
+  await page.keyboard.up("Control");
+  await page.waitForFunction((where) => (document.querySelector(where) as HTMLTextAreaElement).value === "", {}, box);
 }
 
 export async function atWidth(page: Page, width: number, tier: string): Promise<void> {
@@ -213,15 +245,14 @@ export interface App {
   close(): Promise<void>;
 }
 
-// `papers`: the sample keys to seed, one per rung of the passage ladder; none are seeded without it.
-export async function launch(papers?: readonly string[]): Promise<App> {
+export async function launch(options: ServerOptions = {}): Promise<App> {
   demand(BUILT_INDEX, "npm run build");
   const executable = browserPath();
   demand(executable, FIREFOX ? "npm run e2e:firefox:browser" : "npm run e2e:browser");
   const scratch = mkdtempSync(join(tmpdir(), "webapp-e2e-"));
   const project = join(scratch, "a-project");
   mkdirSync(project);
-  const started = startServer(project, papers);
+  const started = startServer(project, options);
   const url = await started.url;
   const browser = await puppeteer.launch(
     FIREFOX ? { browser: "firefox", executablePath: executable } : { executablePath: executable, args: ["--no-sandbox"] },

@@ -328,6 +328,9 @@ def answer(message, thread):
 
 
 def main():
+    if sys.argv[1:] == ["--version"]:
+        print("codex-cli 0.173.0")
+        return 0
     note(
         "processes.jsonl",
         {
