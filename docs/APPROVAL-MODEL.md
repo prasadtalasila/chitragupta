@@ -148,8 +148,33 @@ OpenCode's) are *deny*. Any other read asks.
 | Harness | What counts as a read |
 | --- | --- |
 | Claude Code | the `Read` and `NotebookRead` tools. `Glob` and `Grep` always ask, for one call only: a pattern can reach past the root it names, and `Grep` reads hidden files |
-| Codex | it has no read tool: a plain read command line (`cat`, `sed -n`, `head`, `tail`, `rg`, `grep` or `ls`, with no pipe or redirect) whose paths all fall inside the roots |
+| Codex | it has no read tool: a plain read command line whose paths all fall inside the roots (below) |
 | OpenCode | the `read`, `glob` and `grep` tools |
+
+**A plain read line** is one plain command (no pipe, redirect,
+substitution or assignment) whose program and options are in this
+table, with the options first, each its own word, and at least one
+path after them:
+
+| Program | Options |
+| --- | --- |
+| `cat` | none |
+| `head`, `tail` | `-n <number>` |
+| `ls` | `-l`, `-a`, `-1` |
+| `sed` | `-n`, then one script `<n>p` or `<n>,<m>p` |
+| `grep`, `rg` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`, `-e <pattern>`, `-C`, `-A`, `-B` and `-m` with a number, `--glob <glob>`; the pattern first unless `-e` gives it |
+
+Every word is spelled so that a POSIX shell, zsh and PowerShell read it
+alike: bare, from letters, digits, `.`, `_`, `/` and `-`, or wholly in
+single or double quotes holding printable ASCII with no quote,
+backslash, backtick or `$`. A path holds no glob character, comma,
+tilde or non-ASCII letter, quoted or not; an absolute Windows path
+never counts. A `grep` or `rg` whose path holds `content/.webapp/`, the
+scope directory or the Codex home is not a read either: an ignore file,
+a `--glob` or the person's ripgrep configuration can take a search into
+a hidden directory. Anything else (`rg --pre`, `sed -i`, `ls -R`, `wc`,
+an option after a path, a combined `-in`, no path) is another program's
+line and asks.
 
 The same plain read line run through Claude Code's `Bash` or
 OpenCode's `bash` is a read too, since `decide` sees only the line.
@@ -224,6 +249,12 @@ write to a path. These ask for one call only, *once* or *deny*:
 - a line that is not one plain command;
 - a sign-off, and a mode that asks every time.
 
+A request that makes several calls, such as a Codex patch over several
+files, gets one answer from `decide_all`: any *deny* denies, every
+*allow* allows, and otherwise its card lists each path with its
+verdict, and offers *for this conversation* only when every asking call
+has a grant.
+
 Every grant ends with the conversation. A new conversation starts at
 `read`.
 
@@ -261,7 +292,7 @@ How each harness is made to send every call to the webapp:
 | | Every call reaches the webapp through | The webapp answers |
 | --- | --- | --- |
 | Claude Code | `--permission-prompt-tool stdio`, plus a `PreToolUse` hook that answers *ask* for every call, so that auto-allowed reads and saved allow rules are covered too | `can_use_tool`: `allow` or `deny` |
-| Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch | `accept` or `decline` |
+| Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch, and a Codex home of the webapp's own with web search, image viewing and MCP servers off, since their calls never ask | `accept` or `decline` |
 | OpenCode | `opencode serve` with `"permission": "ask"` | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
 
 ### In the terminal

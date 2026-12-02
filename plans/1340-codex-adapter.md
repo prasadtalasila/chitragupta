@@ -700,6 +700,58 @@ run and the docs each touches swept.
   pipe, a redirect, an unknown option, no path or a path outside.
 - **Done:** the `decide` half of "A request `decide` denies is
   declined, one it asks about shows the card".
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it).**
+  Where it differs from B and F, and what S3 and S4 rely on:
+  - **`decide_all` is in `core/policy/several.py`,** not `decide.py`,
+    which would pass C2's 250 lines. `decide_all(actions, scope,
+    layout)` raises `ValueError` for no action (the session's "an
+    exception answers *deny*"), and returns `decide`'s own `Decision`
+    for one.
+  - **The grant set is `Decision.grants`.** `grant` keeps one key, so
+    `decide`'s answers are unchanged; a joined ask has `grant` `None`
+    and `grants` the tuple of every asking action's grant (repeats
+    dropped), or `()` when one has none. `Decision.answers` and
+    `cards.answers(grants)` read it. **S3:** the session must test a
+    held grant as "every key of `grants` held, and `grants` not empty",
+    and store every key on *for this conversation*, instead of
+    `decision.grant`.
+  - **No `bind` yet.** `Decision` has no `bind` field until #1339
+    adds it, so `decide_all` joins none and the invariant test waits
+    for it. #1339 adds the join F describes (shared `bind`, else
+    `None`) in `several.py`.
+  - **The card** is `cards.several(why, [(subject, verdict), ...])`:
+    the first asking reason's text, a blank line, and one
+    `` - `<subject>`: allowed|asks `` line per action. A file's subject
+    is its path relative to the root where inside it, else the
+    resolved path; a line's is the line.
+  - **`Layout.codex_home`** is optional (`None` keeps the Claude Code
+    session unchanged); S3 sets it in `sessions.py`. A file in it, by
+    any route (`..`, a link, another case), and a line naming its path
+    or its 16-hex name, deny as `scope_file`. B's "a write to it is
+    already denied by rule 4" did not hold: rule 4's `.codex/` is the
+    project's, and the home is under the person's.
+  - **Shell reads** (`lines.read_line`, then `decide._shell_read`,
+    after the plain test and before rule 5): the allowlist is F's,
+    with each option its own word and every option before the first
+    operand (a BSD `getopt` or `POSIXLY_CORRECT` stops there, GNU
+    permutes), and `-n`, `-C`, `-A`, `-B` and `-m` taking a number.
+    Two differentials found while building it close more than F said:
+    - **Spelling.** Every word is bare (`[A-Za-z0-9._/-]`) or wholly
+      quoted with printable ASCII and no quote, backslash, backtick or
+      `$`; a path also holds no glob, comma or tilde. PowerShell would
+      read a bare comma as an array (`foo,../../x` becomes a second
+      path), and expands globs and `~` even in quotes for `cat`; shlex
+      and the shell disagree on backslashes. So `sed -n 1,200p` asks (`sed -n '1,200p'`
+      allows), and a Windows absolute path never reads.
+    - **Searches.** `rg -g '**' x content` searched
+      `content/.webapp/` (measured, ripgrep 14.1.1), as did any `rg`
+      after a `!.webapp` line in an ignore file. So a `grep` or `rg`
+      whose path holds the webapp's runtime directory, the scope
+      directory or the Codex home is not a read, and asks: `rg x
+      content` asks, `rg x content/drafts` allows.
+    A path that resolves into the webapp's files denies; one outside
+    the roots falls through to rule 5 (`other_program`, grant: the
+    line), as before.
 
 ### S3. The adapter, its home, and the harness choice
 
