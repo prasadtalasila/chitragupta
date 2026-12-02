@@ -110,8 +110,8 @@ Recorded in the issue and the tier table, and not reopened here.
     PATCH (owner, 2026-12-01).
 11. **The editor is CodeMirror 6** (owner, 2026-12-01, Q1): Markdown
     and LaTeX modes, the browser's own spell checker, `draft style`'s
-    findings inline, loaded only when the editor opens, and a plain
-    textarea if the CSP measurement fails (D).
+    findings inline, loaded only when the editor opens, and a
+    per-page style nonce if the CSP measurement fails (D).
 
 ## A. Routes, one per row, and how each is confirmed
 
@@ -477,9 +477,19 @@ SECURITY.md requires, rather than raising the global cap.
 - **The CSP comes first.** CodeMirror injects its styles at run time;
   E1 measures how today's `style-src 'self'` treats them, through
   constructed stylesheets and through the `<style>` element that
-  `EditorView.cspNonce` labels. If they are refused, the plain
-  monospaced `<textarea>` ships instead, with no CSP change; only
-  `DraftEditor.vue` differs.
+  `EditorView.cspNonce` labels. **If they are refused** (decided,
+  owner, 2026-12-02), the CSP gains a nonce, never `'unsafe-inline'`:
+  - the middleware picks `secrets.token_urlsafe(16)` per page request
+    and sends `style-src 'self' 'nonce-<n>'`;
+  - `index.html` is served through a route that fills
+    `<meta name="csp-nonce" content="__CSP_NONCE__">` per request,
+    instead of as a static file;
+  - `DraftEditor.vue` reads the meta and passes
+    `EditorView.cspNonce.of(nonce)`.
+
+  A style without this page load's nonce, such as one a parsed passage
+  carried into the page, stays refused; a test plants one and asserts a
+  `securitypolicyviolation`. The textarea is not shipped.
 
 Monaco was rejected: no browser spell check, not supported on mobile,
 about 2 to 4 MB plus web workers, and more CSP change. A rich-text
@@ -571,7 +581,7 @@ on it, and recorded in the PR and `frontend/e2e/README.md`:
 | # | Fact | How |
 | --- | --- | --- |
 | P1 | the longest quotable passage on the sample and the owner's corpus, so a pick line's length is known | a script over `paper_passages` for every ledger key; recorded only |
-| E1 | CodeMirror 6's runtime styles (constructed stylesheets, and the `<style>` element `EditorView.cspNonce` labels) raise no `securitypolicyviolation` under today's `style-src 'self'` | measured first, before the editor is built: the smoke test opens the editor in chrome-headless-shell and Firefox with a CSP violation listener; a failure means the plain textarea, never a CSP change |
+| E1 | CodeMirror 6's runtime styles (constructed stylesheets, and the `<style>` element `EditorView.cspNonce` labels) raise no `securitypolicyviolation` under today's `style-src 'self'` | measured first, before the editor is built: the smoke test opens the editor in chrome-headless-shell and Firefox with a CSP violation listener; a failure means the per-page style nonce (decided, owner, 2026-12-02), never `'unsafe-inline'` |
 | E2 | the editor chunk's gzipped size (CodeMirror, both modes and the lint extension), loaded on demand outside #1336's 150 KB initial budget | the budget check's per-chunk print |
 | E3 | the largest draft in the owner's project, as JSON, against the 1 MiB cap | one run; recorded |
 | E4 | the browser's spell checker marks a misspelt word in the editor, in Chrome, Firefox and (by hand) Safari | the smoke test types a misspelt word and checks `spellcheck` on the content element; the mark itself is checked by eye and recorded |
@@ -679,8 +689,8 @@ approves this plan (the issue's first checklist item).
   `frontend/src/editor/` (`DraftEditor.vue`, its lint source from
   `draft style` and the gate), with `@codemirror/lang-markdown`,
   `@codemirror/legacy-modes` and `@codemirror/lint` as dependencies;
-  Edit and References `ready`. E1 runs first; on failure the textarea
-  ships.
+  Edit and References `ready`. E1 runs first; on failure the per-page
+  nonce is added in this slice, with its tests.
 - **Tests first:** a save gated, its result returned, a failing gate's
   save kept on disk; a stale `expect` `409`, then Keep mine; a running
   bound turn `409`; one snapshot for a run of saves, a second after an
@@ -751,7 +761,7 @@ empty-section problem names `picks:`. The CHANGELOG names each.
 the browser sends; regenerating or rewriting `outline.md`; any route,
 grant or scope that records a sign-off without a person; a bulk
 accept; a save that adds or rewrites a citekey to pass the gate; a
-global body-cap rise; a CSP change for the editor; Monaco; a WYSIWYG
+global body-cap rise; `'unsafe-inline'` in any CSP directive; Monaco; a WYSIWYG
 editor; any upload route, of a PDF or a `.bib`.
 
 **Risks.**
@@ -797,8 +807,8 @@ reports problems by line.
 - **(b) CodeMirror 6**, with its Markdown and LaTeX (`stex`) modes,
   loaded on first open. Line numbers, search, and a jump to the gate's
   line. It styles itself through constructed stylesheets, which E1
-  must show the CSP allows; if E1 fails, (a) ships instead, with no
-  CSP change.
+  must show the CSP allows; if E1 fails, a per-page style nonce is
+  added (decided, owner, 2026-12-02), never `'unsafe-inline'`.
 - **(c) Monaco.** Needs web workers and inline styles, so a CSP change,
   and is several times (b)'s size.
 - **(d) A rich-text editor** (TipTap, Milkdown). It re-serialises
@@ -811,10 +821,11 @@ reports problems by line.
 checker (`spellcheck` on the content element). `draft style` (Vale)
 findings shown inline via `@codemirror/lint`. Loaded only when the
 editor opens. The CSP's handling of its runtime styles
-(`EditorView.cspNonce`) is measured first (E1), with a plain textarea
-as the fallback. Monaco was rejected: no browser spell check, not
-supported on mobile, about 2 to 4 MB plus web workers, and more CSP
-change. D and S6 build it.
+(`EditorView.cspNonce`) is measured first (E1). If the CSP refuses
+them, a per-page style nonce is added (decided, owner, 2026-12-02,
+over a plain textarea), never `'unsafe-inline'`. Monaco was rejected:
+no browser spell check, not supported on mobile, about 2 to 4 MB plus
+web workers, and more CSP change. D and S6 build it.
 
 ### Q2. How an upload is bounded, and where it lands
 
