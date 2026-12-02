@@ -32,3 +32,7 @@ and record the date, harness version and capture method here.
 webapp agent session (#1335): what was sent, what came back, and how
 they were recorded are in its own
 [README.md](claude_stream/README.md).
+
+**`codex_app_server/`** holds Codex's `codex app-server` JSON-RPC
+transcripts for the webapp's Codex adapter (#1340), recorded the same
+way; its own [README.md](codex_app_server/README.md) says how.
