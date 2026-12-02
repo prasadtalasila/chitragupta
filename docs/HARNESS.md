@@ -401,8 +401,11 @@ is relied on.
     turn that uses one stops, with an error saying which. Commands run
     from `exec` still ask (CX9).
   - **Codex's default-on extras are off** in the webapp's home, each
-    checked at start, and a mismatch is fatal (below, "The webapp
-    session's Codex app-server").
+    checked at start (below, "The webapp session's Codex app-server").
+    A wrong value is fatal. A `[features]` key Codex does not report,
+    one a newer release dropped or renamed, is a non-fatal warning on
+    the page and in the server log, and the session runs on (owner,
+    2026-12-02).
   - **Codex's own skills stay unreadable.** They live in the webapp's
     home under the person's Codex home, which the agent may not read by
     any route. The project's `.agents/skills/` are unaffected.
@@ -694,8 +697,10 @@ What a driver has to handle, found while measuring:
   `daemon_auto_start`, `daemon_updates` and `sleep_tool` as stable and
   on. The webapp's home sets each to `false` under `[features]`;
   `config/read` reports each as set (`extras_off.jsonl`), a thread
-  starts, and the adapter checks every one at start, so a release that
-  drops or renames a key stops the session before any prompt.
+  starts, and the adapter checks every one at start. A wrong value
+  stops the session before any prompt; a key a release drops or
+  renames, so that `config/read` no longer reports it, is a warning on
+  the page and in the server log.
 - **A throwaway `CODEX_HOME` under `/tmp` is not enough to keep a run
   out of `~/.codex`** (S4). 0.173.0 will not make its helper links
   ("PATH aliases") under a temporary directory; with `HOME` left as the

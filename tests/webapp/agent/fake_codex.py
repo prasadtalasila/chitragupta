@@ -62,7 +62,14 @@ def merged(table, overrides):
 def config():
     path = Path(os.environ.get("CODEX_HOME", ".")) / "config.toml"
     table = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    return merged({"approval_policy": None, **table}, SETUP.get("config", {}))
+    table = merged({"approval_policy": None, **table}, SETUP.get("config", {}))
+    for dotted in SETUP.get("drop", []):
+        *parents, last = dotted.split(".")
+        here = table
+        for key in parents:
+            here = here[key]
+        del here[last]
+    return table
 
 
 def hooks(cwd):

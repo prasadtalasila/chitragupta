@@ -105,6 +105,8 @@ class CodexAdapter:
         await self._write({"jsonrpc": "2.0", "method": "initialized"})
         config = await self._call("config/read", {"cwd": str(self._cwd)})
         checks.check(checks.mismatches(config.get("config") or {}))
+        if warned := checks.warn_unreported(config.get("config") or {}):
+            self._queue.put_nowait(_error(warned))
         if checks.gate_untrusted(await self._call("hooks/list", {"cwds": [str(self._cwd)]})):
             self._queue.put_nowait(_error(checks.GATE_UNTRUSTED))
         scope = {f"shell_environment_policy.set.{VARIABLE}": str(self._scope_file)}

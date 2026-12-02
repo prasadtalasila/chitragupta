@@ -481,8 +481,11 @@ author's own machine, with a secret it printed for them:
   image generation, browser and computer use, plugins, a model's review
   of approvals, MCP sign-ins, a background daemon, `sleep`, goals and
   the newer subagent tools). After start, `config/read` and the thread's
-  own answer are checked against every fixed key, and a mismatch stops
-  the session before any prompt. `auth.json` is a symbolic link to the
+  own answer are checked against every fixed key. A wrong value, or a
+  missing key outside `[features]`, stops the session before any prompt.
+  A `[features]` key Codex does not report at all, which a newer Codex
+  may have dropped or renamed, is a warning on the page and in the
+  server log, and the session runs on. `auth.json` is a symbolic link to the
   person's, so a login refreshes both; where no link can be made it is a
   copy, copied back only when the person's did not change meanwhile.
   The sandbox is `danger-full-access`: Codex's bubblewrap sandbox fails

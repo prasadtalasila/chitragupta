@@ -58,3 +58,31 @@ def test_every_command_asked_under_the_webapps_config():
 
 def test_codex_reports_every_fixed_key_as_the_home_writes_it():
     assert checks.mismatches(_config("extras_off.jsonl")) == []
+
+
+def test_a_feature_not_reported_is_unreported_and_not_a_mismatch():
+    config = _config("extras_off.jsonl")
+    del config["features"]["goals"]
+    assert checks.unreported(config) == ["features.goals"]
+    assert checks.mismatches(config) == []
+
+
+def test_no_features_table_leaves_every_feature_unreported():
+    config = _config("extras_off.jsonl")
+    del config["features"]
+    assert len(checks.unreported(config)) == len(checks.codex_home.FIXED["features"])
+    assert checks.mismatches(config) == []
+
+
+def test_a_features_value_that_is_not_a_table_is_a_mismatch():
+    config = _config("extras_off.jsonl")
+    config["features"] = "off"
+    assert checks.unreported(config) == []
+    assert "features.goals is null, not false" in checks.mismatches(config)
+
+
+def test_a_missing_key_outside_features_is_a_mismatch_not_unreported():
+    config = _config("extras_off.jsonl")
+    del config["web_search"]
+    assert checks.unreported(config) == []
+    assert checks.mismatches(config) == ['web_search is null, not "disabled"']

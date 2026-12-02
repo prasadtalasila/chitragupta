@@ -346,6 +346,10 @@ def test_a_subagents_tool_that_never_asks_stops_its_turn_too(tmp_path, root, sta
         ({"config": {"approvals_reviewer": "auto_review"}}, "approvals_reviewer"),
         ({"thread": {"approvalPolicy": "never"}}, "approvalPolicy"),
         ({"thread": {"sandbox": {"type": "readOnly"}}}, "sandbox"),
+        ({"drop": ["sandbox_mode"]}, "sandbox_mode"),
+        ({"drop": ["approvals_reviewer"]}, "approvals_reviewer"),
+        ({"drop": ["shell_environment_policy.inherit"]}, "shell_environment_policy.inherit"),
+        ({"drop": ["features.apps"], "config": {"features.goals": True}}, "features.goals"),
     ],
 )
 def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
@@ -367,6 +371,33 @@ def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
     assert first["fatal"] is True and named in first["message"]
     assert second == first
     assert _sent(state, "turn/start") == []
+
+
+def test_a_feature_codex_does_not_report_warns_and_the_session_starts(
+    tmp_path, root, state, monkeypatch, caplog
+):
+    _setup(monkeypatch, drop=["features.sleep_tool", "features.goals"])
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send(_steps({"text": "still here"}))
+        items = await _until(stream, _turn_end)
+        await adapter.stop()
+        return items
+
+    with caplog.at_level("WARNING", logger=checks.log.name):
+        items = _run(body)
+    warned = items[0]
+    assert warned["kind"] == "error" and warned["fatal"] is False
+    assert "features.goals" in warned["message"] and "features.sleep_tool" in warned["message"]
+    assert [i for i in items if i["kind"] == "error"] == [warned]
+    assert items[-1]["stop"] == "done"
+    assert len(_sent(state, "turn/start")) == 1
+    assert [r.getMessage() for r in caplog.records if r.name == checks.log.name] == [
+        warned["message"]
+    ]
 
 
 def test_an_untrusted_gate_hook_is_reported(tmp_path, root, state, monkeypatch):
