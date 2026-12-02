@@ -732,6 +732,53 @@ lifespan; S3 and S4 need #1336.
   prompt, by mouse and by `Ctrl+Enter`"; the vitest, coverage and
   citekey items, checked one by one in the PR body. The PR closes
   \#1337.
+- **Built on 2026-12-02**, on the issue branch. Where it differs from D
+  to H:
+  - **Ask agent is in two places**, as D draws it: the header's, which
+    acts on the selected passage and is `shell/UnavailableButton.vue`
+    with "Select a passage first" until one is, and the selected
+    passage's, before Pick. Neither shows until the paper is ready.
+  - **The block** (`paper/ask.ts`) ends with a blank line, so the
+    person types the question below the quote; `quote` adds only the
+    newlines the box lacks for one blank line before it, so it edits
+    nothing already there. For a passage on the `pages` rung the place
+    is "whole page, not quotable", from the payload's `source`.
+  - **`Ctrl+Enter` on a passage** is `paper/keys.ts`'s `passageKey`,
+    tried before `agentKey` in the shell's one listener: inside an
+    element with `data-passage` it dispatches an `ask-passage` event
+    there, and the feed that owns the passage selects it and asks. The
+    shell never reads a payload. `keys/shortcuts.ts` changed only in the
+    row's description, which now names both targets.
+  - **The focus move is shared, not copied.** The shell's `showPane`
+    moved into `composables/useShowPane.ts`, which `useAskAgent` calls
+    with `agent`; then the prompt box's caret goes to its end.
+  - **The live region is outside the panes**, in `AppShell` beside the
+    waiting notice, fed by the shell store's `said`, not in the reader:
+    on a narrow screen the Paper pane is a hidden tab the moment the
+    Agent tab opens, and a hidden region is not announced. It is
+    emptied before each ask, so asking twice is said twice.
+  - **A selection past the end is no selection**: a paper loaded again
+    may hold fewer passages, so the header's Ask agent waits for a new
+    one (found in the OCR review).
+  - **P2, measured** with `seed_reader_project.py --long`: one sample
+    key as 20,300 Docling passages, 3.1 million characters, which the
+    route answers as 4,197,954 bytes in about 250 ms, and the first
+    passage is painted about 440 ms after the route is opened, in
+    Chrome and Firefox. The e2e check holds it under 5,000,000 bytes,
+    2 s and 4 s; no lazy `words` was needed.
+  - **P6:** initial JS 103,785 bytes gzipped, up 276 from S3; the
+    reader's chunk is 15.5 KB.
+  - **P3's bound loosened** (owner, 2026-12-02): the e2e check accepts
+    65 to 85 characters per line, since a CI runner's default
+    sans-serif may differ from this host's; `--reader-measure` stays
+    `62ch`, 76 characters here.
+  - **Help links to documents** (owner, 2026-12-02, widened the same
+    day): every link to a Markdown file of the repository opens a Help
+    page built for it. Built and tested on the local branch
+    `wa-1337-help-docs`, not on the issue branch: the 66 extra pages
+    (plans, `bench/RESULTS.md`, examples) take the Help folder to
+    8,248,036 bytes in 237 files, over its 7,000,000-byte cap, so the
+    build fails until the owner decides the cap or the scope.
 
 ## Versioning
 
