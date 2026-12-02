@@ -650,17 +650,17 @@ def test_a_move_inside_the_root_keeps_its_answer(person, line):
     assert _shape(_line(line, person))[0] != "deny"
 
 
-@pytest.mark.parametrize(
-    "line",
-    ["grep -r key ~", "rg key {home}", "find ~ -name auth.json", "grep -R key {home}/.local"],
-)
+_ABOVE = ["grep -r key ~", "rg key {home}", "find ~ -name auth.json", "grep -R key {home}/.local"]
+
+
+@pytest.mark.parametrize("line", _ABOVE)
 def test_a_recursive_search_from_above_the_persons_directories_denies(person, line):
     shown = line.format(home=person.home.as_posix())
     assert _shape(_line(shown, person)) == ("deny", "scope_file"), shown
 
 
 def test_a_recursive_search_of_the_project_keeps_its_answer(person):
-    assert _shape(_line("grep -r key content/drafts", person)) == ("ask", "read_outside")
+    assert _shape(_line("ls -R content/drafts", person)) == ("ask", "other_program")
 
 
 def _claude(person):
@@ -701,23 +701,23 @@ def test_a_move_whose_target_cannot_resolve_denies_with_no_person_directories(la
     assert _shape(_line("cd 'a\x00b'; cat x/y", layout)) == ("deny", "scope_file")
 
 
-@pytest.mark.parametrize(
-    "line",
-    [
-        "cd ~ && grep -r token",
-        "cd /; rg x",
-        "cd $X && find . -name auth.json",
-        "cd $X && rg token drafts",
-        "cd ~ && ls -R",
-        "grep -r x content",
-        "rg x ~",
-        "find / -name x",
-        "rg x",
-        "find -name auth.json",
-        "du -a",
-        "tree content",
-    ],
-)
+_REACHING = [
+    "cd ~ && grep -r token",
+    "cd /; rg x",
+    "cd $X && find . -name auth.json",
+    "cd $X && rg token drafts",
+    "cd ~ && ls -R",
+    "grep -r x content",
+    "rg x ~",
+    "find / -name x",
+    "rg x",
+    "find -name auth.json",
+    "du -a",
+    "tree content",
+]
+
+
+@pytest.mark.parametrize("line", _REACHING)
 def test_a_recursive_search_that_could_reach_a_private_directory_denies(person, line):
     (person.content / ".webapp").mkdir()
     assert _shape(_line(line, person)) == ("deny", "scope_file"), line
@@ -727,8 +727,8 @@ def test_a_recursive_search_that_could_reach_a_private_directory_denies(person, 
     "line, expected",
     [
         ("grep x content/a.md", ("allow", "read_root")),
-        ("grep -r x content/drafts", ("ask", "read_outside")),
-        ("rg x content/drafts", ("ask", "read_outside")),
+        ("grep x content/drafts/a.md", ("allow", "read_root")),
+        ("ls -R content/drafts", ("ask", "other_program")),
     ],
 )
 def test_a_search_that_reaches_nothing_private_keeps_its_answer(person, line, expected):
@@ -747,22 +747,132 @@ def test_every_path_rule_reads_the_one_private_list(person, tmp_path, monkeypatc
     assert _shape(decide(ReadFile(str(hidden / "secret")), READ, person))[0] == "deny"
     assert _shape(decide(WriteFile(str(hidden / "x")), READ, person))[0] == "deny"
     assert _shape(_line("cat content/drafts/*/secret", person))[0] == "deny"
-    assert _shape(_line("grep -r x content/drafts", person))[0] == "deny"
+    assert _shape(_line("ls -R content/drafts", person))[0] == "deny"
+
+
+_CLUSTERED_OR_MOVED = [
+    "grep -re secret ~",
+    "rg -esecret ~",
+    "grep -rf p ~/.local/share/opencode",
+    "grep -rie x ~",
+    "cd content && grep -r x .webapp",
+    "cd content; rg x",
+    "pushd papers && grep -R x ..",
+    "cd content/drafts && grep -r x rag",
+    "env -C /usr rg x",
+]
+
+
+@pytest.mark.parametrize("line", _CLUSTERED_OR_MOVED)
+def test_a_search_with_a_clustered_pattern_option_or_after_any_move_denies(person, line):
+    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+
+
+_IMPLICIT_OR_MOVED = [
+    "grep -r -e x",
+    "grep -r -e x -e y",
+    "rg -e secret",
+    "rg -e x -- foo",
+    "ag x",
+    "ack x",
+    "fd x",
+    "find content/drafts -name x",
+    "cd ~ && rg x",
+    "cd ..; grep -R x",
+    'rg x "$HOME"',
+    "grep -r x `echo ~`",
+    "grep -r x {~,/}",
+    "grep -r x ~nobody",
+    "grep -r x content/$X",
+    "sudo -D ~ grep -r x",
+    "sudo --chdir ~ grep -r x",
+    "env --chdir=/ rg x",
+    "env -iC~ rg x",
+    "nice env -C ~ grep -r x",
+    "nice -n 5 rg x",
+    "timeout 5 env -C ~ grep -r x",
+    "git -C ~ grep x",
+    "git grep x ~",
+    "busybox grep -r x ~",
+    "make -C ~ && rg x",
+    "tar -C ~ -x && rg x",
+    "rg --directory=~ x",
+    "rg -C~ x",
+    "rg --CHDIR=~ x",
+    "rg --chd ~ x",
+    "grep -r x ../person",
+    "env -C ~ ls -R content",
+    "nice -n 1 ls -R content/drafts",
+    "sudo -D / ls -R content/drafts",
+    "ls -R content/drafts --directory=/",
+    "ls -R -c content/drafts",
+]
+
+
+@pytest.mark.parametrize("line", _IMPLICIT_OR_MOVED)
+def test_a_search_of_the_cwd_after_any_move_or_through_an_expansion_denies(person, line):
+    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
 
 
 @pytest.mark.parametrize(
-    "line",
-    [
-        "grep -re secret ~",
-        "rg -esecret ~",
-        "grep -rf p ~/.local/share/opencode",
-        "grep -rie x ~",
-        "cd content && grep -r x .webapp",
-        "cd content; rg x",
-        "pushd papers && grep -R x ..",
-        "cd content/drafts && grep -r x rag",
-        "env -C /usr rg x",
-    ],
+    "line", ["rg x content/drafts", "grep -r x content/drafts", "find content"]
 )
-def test_a_search_with_a_clustered_pattern_option_or_after_any_move_denies(person, line):
-    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+def test_a_named_search_still_walks_the_cwd(person, line):
+    assert _shape(_line(line, person)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "line", ["grep x content/drafts/a.md", "ls -R content/drafts", "ls -R content/drafts; nice"]
+)
+def test_a_line_that_searches_no_cwd_keeps_its_answer_after_a_wrapper(person, line):
+    expected = _shape(_line(line, person))
+    assert expected[0] != "deny"
+    assert _shape(_line(f"nice {line}", person))[0] != "allow"
+
+
+def test_a_search_start_under_a_home_with_a_tilde_resolves_it(person, tmp_path):
+    home = tmp_path / "RUNNER~1"
+    home.mkdir()
+    layout = replace(person, home=home, opencode_dirs=())
+    assert _shape(_line("ls -R ~/x", layout)) == ("ask", "not_plain")
+    assert _shape(_line("ls -R ~/$X", layout)) == ("deny", "scope_file")
+
+
+_PREFIXES = [
+    "env ",
+    "sudo ",
+    "doas ",
+    "nice ",
+    "timeout 5 ",
+    "nohup ",
+    "stdbuf -oL ",
+    "xargs ",
+    "busybox ",
+    "command ",
+    "builtin ",
+    "cd content && ",
+    "pushd content; ",
+    "env -C content ",
+    "env --chdir=content ",
+    "sudo -D content ",
+    "nice env -C content ",
+    "git -C content ",
+    "cd .. && ",
+]
+
+
+def _searches(person):
+    home = person.home.as_posix()
+    return [line.format(home=home) for line in _ABOVE] + [
+        *_REACHING,
+        *_CLUSTERED_OR_MOVED,
+        *_IMPLICIT_OR_MOVED,
+    ]
+
+
+@pytest.mark.parametrize("prefix", _PREFIXES)
+def test_no_wrapper_or_move_turns_a_denied_search_into_an_answer(person, prefix):
+    (person.content / ".webapp").mkdir()
+    for line in _searches(person):
+        assert _shape(_line(line, person))[0] == "deny", line
+        assert _shape(_line(prefix + line, person))[0] == "deny", prefix + line

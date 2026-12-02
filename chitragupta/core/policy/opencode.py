@@ -74,9 +74,14 @@ _FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"}
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-C|--directory)(?:[\s=]|$)")
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
-# Their first operand may be the pattern, and with one alone they search the cwd.
 _PATTERNED = _GREPS | {"rg", "rgrep", "ag", "ack", "fd", "fdfind"}
 _WALKERS = frozenset({"find", "tree", "du"})
+_WRAPPERS = frozenset(
+    {"env", "sudo", "doas", "nice", "timeout", "nohup", "stdbuf", "xargs", "busybox"}
+    | {"command", "builtin"}
+)
+_MOVE_SHORT = re.compile(r"-[cd].*", re.IGNORECASE)
+_DURATION = re.compile(r"[0-9.]+[smhd]?")
 
 
 def _private_names(layout) -> set[str]:
@@ -121,16 +126,27 @@ def _recursive(program: str, args: list[str]) -> bool:
         return lines.searches((program, *args))
     if program == "ls":
         return any(re.fullmatch(r"-[A-Za-z]*R[A-Za-z]*|--recursive", a) for a in args)
+    if program == "git":
+        return any((_PATTERNED | _WALKERS).intersection(lines.names(a)) for a in args)
     return program in _PATTERNED or program in _WALKERS
 
 
-# Every word that is not an option may be where it searches: a pattern
-# option can be clustered or attached (`-re x`, `-ex`), so none is dropped.
+# Every word that is not an option may be where it searches, and whatever
+# the options, the cwd may be searched too: which word is the pattern, and
+# whether any word is a path, depends on options the rule does not parse.
 def _starts(program: str, args: list[str]) -> list[str]:
     words = [a for a in args if not a.startswith("-")]
-    bare_find = program == "find" and (not args or args[0].startswith(("-", "(", "!")))
-    implicit = not words or bare_find or (program in _PATTERNED and len(words) < 2)
-    return [*words, "."] if implicit else words
+    return words if words and program == "ls" else [*words, "."]
+
+
+def _search_start_reaches(start: str, layout, hidden) -> bool:
+    if homes.unexpanded(start, layout.home):
+        return True
+    try:
+        resolved = (layout.root / homes.expanded(start, layout.home)).resolve()
+    except (OSError, ValueError):
+        return True
+    return search_reaches(resolved, hidden)
 
 
 def _searches_reach(line: str, layout) -> bool:
@@ -138,29 +154,50 @@ def _searches_reach(line: str, layout) -> bool:
     for program, args in lines.programs(line):
         if not _recursive(program, args):
             continue
-        for start in _starts(program, args):
-            try:
-                resolved = (layout.root / homes.expanded(start, layout.home)).resolve()
-            except (OSError, ValueError):
-                return True
-            if search_reaches(resolved, hidden):
-                return True
+        if any(_search_start_reaches(s, layout, hidden) for s in _starts(program, args)):
+            return True
     return False
 
 
+def _move_option(word: str) -> bool:
+    folded = word.casefold()
+    long = any(lines.abbreviates(folded, option) for option in ("--chdir", "--directory"))
+    return long or bool(_MOVE_SHORT.fullmatch(word))
+
+
+# Any option to a program that runs another may change its directory.
+def _wrapper_option(words: list[str]) -> bool:
+    wrapped = False
+    for word in words:
+        if _WRAPPERS.intersection(lines.names(word)):
+            wrapped = True
+        elif wrapped and word.startswith("-"):
+            return True
+        elif not (lines.ASSIGNMENT.match(word) or _DURATION.fullmatch(word)):
+            return False
+    return False
+
+
+# A subshell is a move `_moved_away` already reads.
 def _changes_directory(line: str) -> bool:
-    if lines.plain(line) is None and _SUBSHELL.search(line) or _DIRECTORY_FLAG.search(line):
+    if any(p in ("cd", "pushd", "popd", "exec") for p, _ in lines.programs(line)):
         return True
-    return any(p in ("cd", "pushd", "popd", "exec") for p, _ in lines.programs(line))
+    for text in lines.spellings(line):
+        commands = [part.split() for part in lines.SEPARATOR.split(text)]
+        if any(_move_option(word) for words in commands for word in words):
+            return True
+        if any(_wrapper_option(words) for words in commands):
+            return True
+    return False
 
 
 # A search starts where the line moved to, which the rule does not track.
 def _moves_or_searches(line: str, layout) -> bool:
-    if _moves(line) and _moved_away(line, layout.root):
-        if _names_relative(line, _private_names(layout)):
-            return True
+    moved = _moves(line) and _moved_away(line, layout.root)
+    if moved and _names_relative(line, _private_names(layout)):
+        return True
     if any(_recursive(program, args) for program, args in lines.programs(line)):
-        if _changes_directory(line):
+        if moved or _changes_directory(line):
             return True
     return _searches_reach(line, layout)
 

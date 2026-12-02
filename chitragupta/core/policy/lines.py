@@ -15,14 +15,14 @@ _IN_DOUBLE = frozenset("$`")
 
 # Loose reading for the deny rules: any shell separator ends a command,
 # and quotes are dropped so `chitra''gupta` reads as the shell runs it.
-_SEPARATOR = re.compile(r"\|\||&&|\$\(|[;&|()`\r\n]")
+SEPARATOR = re.compile(r"\|\||&&|\$\(|[;&|()`\r\n]")
 _QUOTES = str.maketrans("", "", "'\"")
 
 _PREFIXES = frozenset(
     {"env", "sudo", "doas", "nohup", "time", "exec", "command", "builtin", "nice", "timeout"}
-    | {"xargs", "eval", "stdbuf"}
+    | {"xargs", "eval", "stdbuf", "busybox"}
 )
-_VALUED = frozenset({"-u", "-C", "-n", "-g", "-s", "-k", "-S", "-I"})
+_VALUED = frozenset({"-u", "-C", "-D", "-n", "-g", "-s", "-k", "-S", "-I", "--chdir"})
 _SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
 _SHELL_COMMAND = re.compile(r"-\w*c\w*")
 _MODULE = re.compile(r"-\w*m(chitragupta\S*)?")
@@ -85,7 +85,7 @@ def _unescaped(word: str) -> str:
 
 
 def _commands(line: str) -> list[list[str]]:
-    parts = (part.translate(_QUOTES).split() for part in _SEPARATOR.split(line))
+    parts = (part.translate(_QUOTES).split() for part in SEPARATOR.split(line))
     return [words for words in parts if words]
 
 
@@ -252,15 +252,9 @@ def _recursive(word: str) -> bool:
     return word.startswith("-") and bool(set(word[1:]) & set("rRd"))
 
 
-# A recursive search can follow a link, or be widened by the person's
-# ripgrep config, into the webapp's files: it never reads as a read.
 def searches(words: tuple[str, ...]) -> bool:
-    """Whether a plain line's command is `rg`, `rgrep`, or a `grep` that may
-    recurse."""
-    program = set(names(words[0]))
-    if program & {"rg", "rgrep"}:
-        return True
-    return bool(program & _GREPS) and any(_recursive(word) for word in words[1:])
+    """Whether a command is a `grep` that may recurse."""
+    return bool(set(names(words[0])) & _GREPS) and any(_recursive(w) for w in words[1:])
 
 
 def read_line(line: str) -> tuple[str, tuple[str, ...]] | None:

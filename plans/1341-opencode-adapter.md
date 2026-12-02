@@ -1125,6 +1125,39 @@ run and the docs each touches swept.
     word or none, or `find` names none), and a recursive search on a
     line that changes directory in any way denies; the cwd is not
     tracked.
+  - **A patterned search could still search the cwd unchecked.** The
+    root was added only when a pattern-first search named one word or
+    none, but `grep -r -e x -e y` and `rg -e x -- foo` search `.` with
+    two words, and which word is the pattern depends on options the
+    rule does not parse. Every patterned search and walker (and `git
+    grep`, or `git` naming any search program, for an alias) now
+    counts the cwd among its starts, so each one is refused, as
+    `content/.webapp/` is beneath the root; `ls -R` naming a path is
+    the one recursive search that can still ask. A consequence for the
+    owner: `rg x content/drafts` and `grep -r x content/drafts`, which
+    asked, now deny under every harness. The unreachable
+    `lines.searches` ask in `decide` and the `rg` branch of
+    `lines.searches` went with it.
+  - **A fail-closed branch was dropped.** S4's last fix replaced "a
+    recursive search on a line that `_moves` and `_moved_away`" with
+    `_changes_directory`, which does not read a `..`; both apply again.
+    A start that still holds a `$`, backtick, brace or `~` once a
+    leading home is replaced (`homes.unexpanded`: `~nobody`, `{~,/}`,
+    `content/$X`) now reaches everything; a `~` inside the resolved
+    home (`RUNNER~1`) does not count.
+  - **Directory changes the move test missed:** `--chdir`, sudo's
+    `-D`, a clustered `env -iC`, `-C<dir>` and `--directory=` attached,
+    `--chd` abbreviated, and a wrapper before `env -C`. On a line with
+    a recursive search, any `-C`, `-D`, `--chdir` or `--directory`
+    (attached or separate, any case, abbreviated) and any option to
+    `env`, `sudo`, `doas`, `nice`, `timeout`, `nohup`, `stdbuf`,
+    `xargs`, `busybox`, `command` or `builtin` is a move. This
+    over-denies, by design: `ls -R -c content/drafts` and `sh -c '...'`
+    with a search read as moves. `lines` now skips `busybox` as a
+    prefix and reads `-D` and `--chdir` as valued, so `busybox grep -r
+    x ~` and `sudo -D ~ grep -r x` show their program. A property test
+    prefixes every denied search in the tables with each wrapper and
+    move form and checks it still denies.
 
 ### S5. One event shape, the page, and the docs (closes #1341)
 

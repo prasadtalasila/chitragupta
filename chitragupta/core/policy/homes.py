@@ -19,6 +19,7 @@ _HOME_PREFIX = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=[/\\]|$)")
 _WORDS = re.compile(r"[\s;&|()<>`]+")
 _GLOB = frozenset("*?[{")
 _BRACES = re.compile(r"\{[^}]*\}")
+_EXPANSION = re.compile(r"[$`{~]")
 _SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
 
 
@@ -63,6 +64,13 @@ def expanded(path: str, home: Path | None) -> str:
     if home is None:
         return path
     return _HOME_PREFIX.sub(lambda _: str(home), path, count=1)
+
+
+def unexpanded(path: str, home: Path | None) -> bool:
+    """Whether `path` still holds an expansion the shell would make, a `$`,
+    backtick, brace or `~`, once a leading home is replaced."""
+    rest = _HOME_PREFIX.sub("", path, count=1) if home is not None else path
+    return bool(_EXPANSION.search(rest))
 
 
 # Folded and resolved: `..`, a link and another case reach the same files.

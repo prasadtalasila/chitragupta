@@ -300,17 +300,24 @@ These are refused whatever is clicked or granted:
   private or person directory (`opencode`, `.codex`, `.webapp`,
   `chitragupta-webapp`);
 - a recursive search (`grep -r`, `rg`, `find`, `fd`, `ag`, `ack`,
-  `tree`, `du`, `ls -R`) whose start, or the project root when it names
-  none, is at, above or inside a private directory (the webapp's homes
-  and scope directory, `content/.webapp/`, the person's Codex home and
-  OpenCode directories), or whose tree reaches one through a link or
-  holds more than 10,000 entries; so a recursive search of `content/`
-  or of the root is refused, and one of `content/drafts` asks. Every
-  word that is not an option counts as a start, the pattern included,
-  and a recursive search on a line that changes directory in any way
-  (`cd`, `pushd`, `popd`, `exec`, a subshell, `-C`) is refused. Every
-  path rule reads its private directories from one list
-  (`core/policy/private.py`);
+  `tree`, `du`, `git grep`, `ls -R`) one of whose starts is at, above
+  or inside a private directory (the webapp's homes and scope
+  directory, `content/.webapp/`, the person's Codex home and OpenCode
+  directories), still holds a `$`, backtick, brace or `~` once a
+  leading home is replaced, or whose tree reaches one through a link
+  or holds more than 10,000 entries. Every word that is not an option
+  counts as a start, the pattern included, and so does the working
+  directory for every search but `ls -R` naming a path: which word is
+  the pattern, and whether one is a path, depends on options the rule
+  does not parse (`grep -r -e x` searches `.`). As `content/.webapp/`
+  is under the root, every such search is refused, and `ls -R
+  content/drafts` asks. A recursive search on a line that changes
+  directory in any way (`cd`, `pushd`, `popd`, `exec`, a subshell, any
+  `..`, any `-C`, `-D`, `--chdir` or `--directory`, attached or
+  separate and in any case, or any option to `env`, `sudo`, `doas`,
+  `nice`, `timeout`, `nohup`, `stdbuf`, `xargs`, `busybox`, `command`
+  or `builtin`) is refused. Every path rule reads its private
+  directories from one list (`core/policy/private.py`);
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as

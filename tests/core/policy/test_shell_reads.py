@@ -192,7 +192,7 @@ def test_a_read_line_the_rule_cannot_read_asks_as_another_program(layout, line):
         "cat $HOME/x",
         "cat $'content/a.md'",
         "grep x content/a.md && ls",
-        "RIPGREP_CONFIG_PATH=content/a.md rg x content/drafts",
+        "RIPGREP_CONFIG_PATH=content/a.md grep x content/drafts",
         "LC_ALL=C cat content/a.md",
     ],
 )
@@ -252,7 +252,8 @@ def test_a_read_line_through_a_link_into_the_webapps_files_denies(layout, target
         assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
 
 
-SEARCHES = [
+SEARCHES = ["grep -n x content/drafts", "grep -e x content/a.md content"]
+RECURSIVE = [
     "rg x content/drafts",
     "rg -n -e x content/drafts/rag/survey.md",
     "rg --follow x content/drafts",
@@ -261,18 +262,22 @@ SEARCHES = [
     "grep -rn x content/drafts",
     "grep -nR x content/drafts",
     "rgrep x content/a.md",
-    "grep -n x content/drafts",
-    "grep -e x content/a.md content",
 ]
 
 
 @pytest.mark.parametrize("scope", SCOPES)
 @pytest.mark.parametrize("line", SEARCHES)
-def test_a_search_of_a_directory_or_any_rg_asks_for_one_call_only(layout, scope, line):
+def test_a_search_of_a_directory_asks_for_one_call_only(layout, scope, line):
     decision = _line(line, layout, scope)
     assert _shape(decision) == ("ask", "read_outside")
     assert decision.grant is None
     assert decision.answers == ("once", "deny")
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("line", RECURSIVE)
+def test_any_rg_or_recursive_grep_may_search_the_cwd_and_denies(layout, scope, line):
+    assert _shape(_line(line, layout, scope)) == ("deny", "scope_file")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")

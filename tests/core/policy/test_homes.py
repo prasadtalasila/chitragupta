@@ -163,6 +163,7 @@ def _named_lines(layout):
         "cat ~/.{codex,x}/auth.json",
         "ls ~/.*",
         "grep -r key ~/**/auth.json",
+        "cat ~/**/auth.json",
         f"cat {home.parent.as_posix()}/*/.codex/auth.json",
         "cd ~ && cat .codex/auth.json && echo ~/.codex",
     ]

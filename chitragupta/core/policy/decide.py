@@ -198,8 +198,6 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
-    if lines.searches(words):
-        return _ask("read_outside")
     read = _shell_read(line, layout)
     if read is not None:
         return read
