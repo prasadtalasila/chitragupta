@@ -48,7 +48,24 @@ def run(line, times):
     words[0] = sys.executable if words[0] == "python" else words[0]
     found = []
     for _ in range(times):
-        done = subprocess.run(words, capture_output=True, text=True, check=False)
+        try:
+            done = subprocess.run(
+                words,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
+        except subprocess.TimeoutExpired as expired:
+            found.append(
+                {
+                    "code": -1,
+                    "stdout": str(expired.stdout),
+                    "stderr": f"timed out: {expired.stderr}",
+                }
+            )
+            continue
         found.append({"code": done.returncode, "stdout": done.stdout, "stderr": done.stderr})
     return json.dumps(found)
 
