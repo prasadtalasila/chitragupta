@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta.core.policy import cards, lines, rows
-from chitragupta.core.policy.scope import Scope
+from chitragupta.core.policy.scope import VARIABLE, Scope
 
-SCOPE_VARIABLE = "CHITRAGUPTA_WRITE_SCOPE_FILE"
+SCOPE_VARIABLE = VARIABLE
 
 NETWORK = frozenset({"curl", "wget", "ssh", "scp", "rsync", "nc"})
 GIT_NETWORK = frozenset(

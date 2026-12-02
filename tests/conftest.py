@@ -1934,3 +1934,21 @@ def without_twin(tmp_path, monkeypatch):
     (directory / "zoned-spine.tex").write_bytes((TIKZ_SCAFFOLDS / "zoned-spine.tex").read_bytes())
     monkeypatch.setattr(_new, "SCAFFOLD_DIR", directory)
     return directory
+
+
+@pytest.fixture
+def scope_file(tmp_path, monkeypatch):
+    from chitragupta.core.policy import scope
+
+    path = tmp_path / "scope-0123456789abcdef"
+    monkeypatch.setenv(scope.VARIABLE, str(path))
+    return path
+
+
+@pytest.fixture(scope="module")
+def registry():
+    from chitragupta.core import results
+    from tests.cli._census import leaves
+
+    leaves()
+    return results.REGISTRY

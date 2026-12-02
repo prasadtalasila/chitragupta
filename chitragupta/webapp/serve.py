@@ -6,6 +6,8 @@ import signal
 import sys
 
 from chitragupta.core import config, webapp_build
+from chitragupta.core.policy import guard
+from chitragupta.core.refusals import WriteScopeRefused
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.webapp import _launch
 from chitragupta.core.progname import prog_for_command
@@ -19,12 +21,16 @@ def missing_extra() -> list[str]:
     return [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
 
 
-def _refuse(message: str) -> int:
+def _refuse(message: str, code: int = EXIT_REFUSED) -> int:
     print(f"{prog_for_command('webapp')}: {message}", file=sys.stderr)
-    return EXIT_REFUSED
+    return code
 
 
 def serve(*, port: int, open_browser: bool) -> int:
+    try:
+        guard.refuse_always("webapp")
+    except WriteScopeRefused as exc:
+        return _refuse(str(exc), exc.exit_code)
     if config.discover_project_root() is None:
         return _refuse("not inside a chitragupta project (no config.toml); run 'chitragupta init'")
     missing = missing_extra()

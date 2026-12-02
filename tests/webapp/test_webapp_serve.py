@@ -4,6 +4,7 @@ import socket
 import pytest
 
 from chitragupta.core import config, webapp_build
+from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import _launch, _server, serve
 
@@ -145,3 +146,12 @@ def test_keyboard_interrupt_is_a_clean_stop(served):
     served["during"] = interrupt
     assert serve.serve(port=0, open_browser=False) == 0
     assert not (_launch.runtime_dir() / "server.json").exists()
+
+
+def test_under_a_write_scope_it_refuses_before_it_binds(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "scope-0123456789abcdef"
+    path.write_text("read\n", encoding="utf-8")
+    monkeypatch.setenv(scope.VARIABLE, str(path))
+    monkeypatch.setattr(serve, "_run", pytest.fail)
+    assert serve.serve(port=0, open_browser=False) == 1
+    assert "`webapp`" in capsys.readouterr().err

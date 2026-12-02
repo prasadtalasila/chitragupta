@@ -29,6 +29,7 @@ from chitragupta.core.draft import passages
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.policy import guard
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review._digest_model import (
     BaselineDigestItem,
@@ -114,6 +115,8 @@ def _file(
     command = env["command"]
     body = _digest_render.render_markdown(draft, command, checked, rows)
     payload = review.placed(env, _digest_render.payload(draft, command, checked, rows))
+    if not guard.files():
+        return payload, {}
     return payload, review.file_report(draft, AID, payload, body, formats, notes)
 
 

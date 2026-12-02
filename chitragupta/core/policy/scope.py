@@ -1,12 +1,99 @@
-"""What the agent may currently change: `read`, or one draft."""
+"""What the agent may currently change: `read`, or one draft, and the
+one-shot entries a person approved. The webapp server owns the file."""
 
-from dataclasses import dataclass
+import json
+import os
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+
+VARIABLE = "CHITRAGUPTA_WRITE_SCOPE_FILE"
+
+_ONCE = re.compile(r"once ([0-9a-f]{16}) (\[.*\])")
+
+
+@dataclass(frozen=True)
+class Once:
+    nonce: str
+    # The approved command's words from `-m` on, as `sys.orig_argv[1:]`.
+    words: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class Scope:
     # POSIX, relative to the project root, under `content/drafts/`.
     draft: str | None = None
+    unrestricted: bool = False
+    once: tuple[Once, ...] = field(default=(), compare=False)
+    # The scope file, beside which a used one-shot entry leaves its marker.
+    file: str | None = field(default=None, compare=False)
 
 
 READ = Scope()
+UNRESTRICTED = Scope(unrestricted=True)
+
+_OVERRIDE: ContextVar[Scope | None] = ContextVar("chitragupta_write_scope", default=None)
+
+
+def _draft(line: str) -> str | None:
+    if not line.startswith("draft:"):
+        return None
+    path = line.removeprefix("draft:")
+    parts = path.split("/")
+    if "\\" in path or parts[:2] != ["content", "drafts"] or len(parts) < 3:
+        return None
+    return None if {"", ".", ".."} & set(parts) else path
+
+
+def _once(line: str) -> Once | None:
+    matched = _ONCE.fullmatch(line)
+    if matched is None:
+        return None
+    try:
+        words = json.loads(matched.group(2))
+    except ValueError:
+        return None
+    if not words or not all(isinstance(word, str) for word in words):
+        return None
+    return Once(matched.group(1), tuple(words))
+
+
+# Anything but the format is unparseable, which is `read` with no entry:
+# a bad file can only refuse more.
+def parse(text: str, file: str | None = None) -> Scope:
+    lines = text.removesuffix("\n").split("\n")
+    draft = _draft(lines[0])
+    if lines[0] != "read" and draft is None:
+        return READ
+    entries = [_once(line) for line in lines[1:]]
+    if None in entries:
+        return READ
+    return Scope(draft=draft, once=tuple(entries), file=file)  # type: ignore[arg-type]
+
+
+def load() -> Scope:
+    """The current scope, read afresh on every call: an override, else
+    `UNRESTRICTED` with the variable unset, else the file it names."""
+    overridden = _OVERRIDE.get()
+    if overridden is not None:
+        return overridden
+    path = os.environ.get(VARIABLE)
+    if path is None:
+        return UNRESTRICTED
+    try:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    except (OSError, UnicodeDecodeError):
+        return READ
+    return parse(text, path)
+
+
+@contextmanager
+def override(scope: Scope) -> Iterator[None]:
+    token = _OVERRIDE.set(scope)
+    try:
+        yield
+    finally:
+        _OVERRIDE.reset(token)

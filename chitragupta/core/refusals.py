@@ -65,3 +65,8 @@ class CommandRemoved(Refusal):
     REASON = "command_removed"
     exit_code = 64
     http_status = 410
+
+
+class WriteScopeRefused(Refusal):
+    REASON = "write_scope"
+    http_status = 403
