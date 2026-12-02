@@ -412,8 +412,9 @@ and its TUI). As in the section below, a scripted stand-in model
 issued fixed tool calls, so each harness ran its own permission
 machinery. A stub `chitragupta` that only logged its arguments stood in
 for the sign-off and sync commands. The facts the webapp's Claude Code
-session relies on were measured on 2026-12-02 with the same 2.1.323
-("The webapp session's Claude Code process" below).
+session and its draft scope rely on were measured on 2026-12-02 with
+the same 2.1.323 ("The webapp session's Claude Code process" and "The
+draft scope's facts" below).
 
 ### Each harness's approval channel
 
@@ -558,6 +559,23 @@ What a driver has to handle, found while measuring:
 - **The `initialize` response** reports `hook_on_failure_supported` and
   `other_hook_ask_outranks_host`, both `true`, and the process's `pid`.
 
+### The draft scope's facts
+
+Facts D1 to D3 of
+[the #1339 plan](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1339-draft-scope.md),
+measured on 2026-12-02 with Claude Code 2.1.323, started as above but
+with no `--settings` hook, in a copy of
+`docs/examples/sample-project` scaffolded by `chitragupta init`, with
+its ledger synced, so the project's real gate hook ran. The stand-in
+model fixed the calls and the driver allowed each one. The transcripts
+are in `tests/fixtures/harness_payloads/claude_stream/`.
+
+| # | Fact | Result |
+| --- | --- | --- |
+| D1 | Whether stream-json carries a subagent's `tool_result` (with `parent_tool_use_id`), and when | **yes, after the parent's `result`**. The `Agent` call returns "Async agent launched" at once and the parent's turn ends. The subagent's `assistant` and `user` messages follow, each with `agent_id` and `parent_tool_use_id` naming the `Agent` call, and the `Edit`'s `tool_result` carries the subagent's `tool_use_id`. Its `can_use_tool` request carries `agent_id`, and the project's gate hook ran on its `Edit`. Then `task_notification`, and a turn started on its own |
+| D2 | Whether `Write` and `Edit` refuse a file changed on disk since the last `Read`, and what the model receives | **`Write` refuses; `Edit` does not.** Changed between turns, a `Write` got an error result, "File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.", with no `can_use_tool` request. Changed while its request waited, the allowed `Write` got "File content has changed since it was last read. ...": nothing written either way. An `Edit` applied to the bytes on disk, keeping the change, and its result adds "the file had been modified on disk since you last read it — the edit applied cleanly, but the file contains other changes not in your context" |
+| D3 | What the stream shows when the project's gate hook blocks | **Nothing, under the command above**: the `Edit`'s `tool_result` reads "has been updated successfully", and the edit stays on disk. The block reaches only the model, as a `system` message beginning "PostToolUse:Edit hook blocking error from command:". **With `--include-hook-events`**, each `PostToolUse` hook gives `system` `hook_started` and `hook_response`; the gate's `hook_response` holds its block in `output` and `stdout`, with `exit_code` 0, `outcome` `success`, and no `tool_use_id` |
+
 ### Not measured
 
 - Codex's sandbox: bubblewrap could not create a namespace in the
@@ -566,6 +584,8 @@ What a driver has to handle, found while measuring:
 - A real model: the stand-in fixes the calls, so how a model behaves
   after a refusal is untested.
 - Whether Claude Code's hooks see a command the person types after `!`.
+- A stale whole-file write by a shell line rather than `Write` (D2
+  measured the file tools only), and hook events for a subagent's call.
 - In one run OpenCode's `GET /permission` did not answer within 30
   seconds; the cause is unknown.
 
