@@ -38,7 +38,8 @@ def test_the_settings_name_this_python_the_hook_and_the_packages_directory():
     }
 
 
-def test_the_hook_ships_beside_this_module():
+def test_the_plugin_and_the_hook_ship_beside_this_module():
+    assert pf.PLUGIN.is_file()
     assert pf.HOOK.is_file()
 
 

@@ -144,7 +144,7 @@ need "Install markdownlint-cli2" markdownlint-cli2@0.23.2
 run "markdownlint" markdownlint-cli2 "*.md" "docs/**/*.md" ".claude/**/*.md" ".agents/**/*.md" ".opencode/**/*.md" "plans/**/*.md" "!docs/examples/sample-project" "!docs/examples/*/content" "!.claude/worktrees"
 run "Install webapp dev dependencies (acorn)" npm ci --ignore-scripts
 run "Test the webapp modules" node --test --experimental-test-coverage --test-coverage-include="assets/webapp/*.js" --test-coverage-lines=100 tests/topic_app/*.test.js
-run "Test the OpenCode plugin helpers" node --test tests/opencode/*.test.mjs
+run "Test the OpenCode plugins" node --test --experimental-test-coverage --test-coverage-include="chitragupta/webapp/agent/opencode_plugin.js" --test-coverage-lines=100 tests/opencode/*.test.mjs
 need "Install Vale" vale
 run "Vale config parses and the exemptions hold" bash scripts/check_style_exemptions.sh
 run "Install frontend dependencies" npm --prefix frontend ci --ignore-scripts

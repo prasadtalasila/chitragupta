@@ -216,8 +216,12 @@ jobs:
           --test-coverage-lines=100
           tests/topic_app/*.test.js
 
-      - name: Test the OpenCode plugin helpers
-        run: node --test tests/opencode/*.test.mjs
+      - name: Test the OpenCode plugins
+        run: >-
+          node --test --experimental-test-coverage
+          --test-coverage-include="chitragupta/webapp/agent/opencode_plugin.js"
+          --test-coverage-lines=100
+          tests/opencode/*.test.mjs
 
       - name: Install Vale
         run: bash scripts/install_full_pipeline.sh vale
