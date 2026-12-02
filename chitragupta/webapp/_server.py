@@ -20,6 +20,9 @@ if TYPE_CHECKING:
 LOOPBACK = "127.0.0.1"
 # How long every `on_stopping` callback together may take before uvicorn's own shutdown.
 STOPPING_BOUND = 20.0
+# Then how long uvicorn waits on open connections before cancelling them;
+# unset, one stream nothing ended keeps the server up for good.
+CONNECTIONS_BOUND = 5.0
 
 log = logging.getLogger(__name__)
 
@@ -55,9 +58,11 @@ async def _one(callback: OnStopping) -> None:
 
 
 async def run_stopping(callbacks: Iterable[OnStopping], bound: float = STOPPING_BOUND) -> None:
-    try:
-        await asyncio.wait_for(asyncio.gather(*(_one(c) for c in callbacks)), bound)
-    except TimeoutError:
+    # Not wait_for: it waits out the cancellation, which a callback may never finish.
+    running = asyncio.ensure_future(asyncio.gather(*(_one(c) for c in callbacks)))
+    done, _ = await asyncio.wait({running}, timeout=bound)
+    if not done:
+        running.cancel()
         log.error("the on_stopping callbacks did not finish within %s s", bound)
 
 
@@ -73,7 +78,7 @@ def _server_class() -> type:
             self.on_stopping: list[OnStopping] = list(on_stopping)
 
         async def shutdown(self, sockets=None) -> None:
-            await run_stopping(self.on_stopping)
+            await run_stopping(self.on_stopping, STOPPING_BOUND)
             await super().shutdown(sockets)
 
     return Server
@@ -93,6 +98,7 @@ def make_server(app, on_stopping: Iterable[OnStopping] = ()) -> "uvicorn.Server"
         access_log=False,
         log_level="warning",
         lifespan="on",
+        timeout_graceful_shutdown=CONNECTIONS_BOUND,
     )
     return _server_class()(config, on_stopping)
 

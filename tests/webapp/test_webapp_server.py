@@ -350,6 +350,60 @@ def test_stopping_callbacks_run_together_and_a_failure_or_overrun_stops_none(cap
     assert "did not finish within 0.2 s" in caplog.text
 
 
+def test_a_callback_that_refuses_to_be_cancelled_does_not_stretch_the_bound():
+    async def stubborn():
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            await asyncio.sleep(10)
+
+    async def body():
+        started = time.monotonic()
+        await _server.run_stopping([stubborn], bound=0.2)
+        return time.monotonic() - started
+
+    assert asyncio.run(body()) < 5
+
+
+async def _endless(scope, receive, send):
+    if scope["type"] == "lifespan":
+        while (await receive())["type"] != "lifespan.shutdown":
+            await send({"type": "lifespan.startup.complete"})
+        await send({"type": "lifespan.shutdown.complete"})
+        return
+    await send({"type": "http.response.start", "status": 200, "headers": []})
+    while True:
+        await send({"type": "http.response.body", "body": b": keepalive\n\n", "more_body": True})
+        await asyncio.sleep(0.05)
+
+
+def test_the_server_stops_within_its_bounds_when_nothing_ends_an_open_stream(monkeypatch):
+    monkeypatch.setattr(_server, "STOPPING_BOUND", 0.2)
+    monkeypatch.setattr(_server, "CONNECTIONS_BOUND", 0.2)
+
+    async def never():
+        await asyncio.Event().wait()
+
+    sock = _server.bind_socket(0)
+    server = _server.make_server(_endless, [never])
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        while not server.started and time.monotonic() < deadline:
+            time.sleep(0.02)
+        with socket.create_connection(sock.getsockname(), timeout=5) as conn:
+            conn.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            assert conn.recv(4096).startswith(b"HTTP/1.1 200")
+            server.should_exit = True
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+    finally:
+        server.force_exit = True
+        thread.join(timeout=10)
+        sock.close()
+
+
 def test_the_server_runs_its_stopping_callbacks_before_uvicorns_shutdown(
     app_dir, sessions, monkeypatch
 ):
