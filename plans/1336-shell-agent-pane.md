@@ -1057,6 +1057,43 @@ generator; S3 onward needs #1335 merged.
   Safari"; "The shortcuts work from every context, text boxes
   included"; #1274's remaining items, checked one by one in the PR
   body. The PR closes #1336 and #1274.
+- **Built on 2026-12-02 (no bump; the issue's one PR bumps).** Where it
+  differs from L and the facts table, and what the PR relies on:
+  - **The whole suite runs in Firefox**, not a chosen subset: the
+    harness reads `E2E_BROWSER`, launches Firefox 161.0.1 (pinned in
+    `e2e/firefox-version`, fetched by `npm run e2e:firefox:browser`)
+    through `puppeteer-core` over WebDriver BiDi, and `npm run
+    e2e:firefox` runs the five files. CI's `e2e` job runs it after the
+    Chrome run, each browser cached in its own directory under
+    `.cache/puppeteer/`. `FIREFOX_PATH` overrides the pin.
+  - **The shortcut checks passed in Firefox on the first run**, so no
+    browser-specific code was added to the page: `Ctrl+Shift+1/2/3`
+    and `Esc` from a text box, `Ctrl+Enter`, `Ctrl+.`, `↑`, `F1` and
+    `Ctrl+/` from the prompt box, the card's focus and `Tab`, and `Esc`
+    during a slow reply (R1, R2). The first run failed elsewhere, on
+    three things: Firefox asks for `/favicon.ico` and got `404`, so
+    `index.html` names a `data:` icon, which `img-src` already admits
+    (desktop Chrome asks too); Firefox names the session stream's
+    deliberate abort `NS_BINDING_ABORTED`, which the harness now
+    accepts beside Chrome's `net::ERR_ABORTED`; and Puppeteer emulates
+    `prefers-reduced-motion` over CDP only, so that one check is
+    skipped in Firefox and stays Chrome's.
+  - **Two cards at once, end to end** (owner, 2026-12-02): the fake's
+    `together` step asks for every call in it before it waits, takes
+    the answers in any order, and an interrupt withdraws all of them
+    (two adapter tests). `card.test.ts` shows "1 of 2", answers Once
+    and then Deny, and sees one result run and one refused.
+  - **`frontend/e2e/README.md`** holds the five files, how to run each
+    browser, R1 to R7 per browser, and the Safari steps (Q1).
+    DEVELOPER-AGENTS.md's e2e paragraph names the Firefox run and the
+    Safari check.
+  - **`Ctrl+/` on layouts where `/` needs `Shift`** (German, French)
+    matches nothing, as S5 found. Recorded in the README, not fixed:
+    the plan binds `key: "/"`, and the list still opens from the Help
+    sheet's "Keyboard shortcuts" button. A fix is the owner's call.
+  - **Safari is not yet checked**: Q1's hand check on a Mac is the
+    owner's, with the result and version in the PR.
+  - **R7, measured:** 103,086 bytes, unchanged from S5.
 
 ## Versioning
 
