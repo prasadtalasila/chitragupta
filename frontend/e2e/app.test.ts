@@ -21,6 +21,11 @@ const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
 const BUILT_INDEX = join(ROOT, "assets", "webapp", "app", "index.html");
 const CARD = "[data-slot=card]";
+const AXE = join(FRONTEND, "node_modules", "axe-core", "axe.min.js");
+
+interface AxeResult {
+  violations: { id: string; impact?: string | null }[];
+}
 
 function chromePath(): string {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -95,6 +100,17 @@ async function cardText(page: Page, expected: string): Promise<string> {
   return page.$eval(CARD, (card) => card.textContent ?? "");
 }
 
+// Through page.evaluate, never addScriptTag, which script-src 'self' would refuse.
+async function seriousViolations(page: Page): Promise<string[]> {
+  await page.evaluate(readFileSync(AXE, "utf8"));
+  const result = await page.evaluate(
+    () => (window as unknown as { axe: { run(): Promise<AxeResult> } }).axe.run(),
+  );
+  return result.violations
+    .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
+    .map((violation) => `${violation.id} (${violation.impact})`);
+}
+
 async function stop(server: ChildProcess | undefined): Promise<void> {
   if (!server || server.exitCode !== null) return;
   const exited = once(server, "exit");
@@ -164,6 +180,18 @@ describe("the built webapp, served by chitragupta webapp, in headless Chrome", (
     const text = await response.text();
     expect(text).toContain("Name: @vue/runtime-core");
     expect(text).toContain("Name: tailwindcss");
+  });
+
+  it("finds a seeded critical violation with axe-core", async () => {
+    const seeded = await (browser as Browser).newPage();
+    await seeded.setContent('<!doctype html><html lang="en"><title>t</title><main><button></button></main>');
+    expect(await seriousViolations(seeded)).toContain("button-name (critical)");
+    await seeded.close();
+  });
+
+  it("has no serious or critical axe-core violation", async () => {
+    await cardText(page, "Project:");
+    expect(await seriousViolations(page)).toEqual([]);
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

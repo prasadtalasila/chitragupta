@@ -154,6 +154,10 @@ runs, is named here:
 - `argparse` 3.0.4 and 2.0.1, <https://github.com/nodeca/argparse>,
   PSF-2.0 (2.0.1 names it by its older identifier, Python-2.0).
   `json-schema-to-typescript` pulls both in through `js-yaml`.
+- `axe-core` 4.14.1, <https://github.com/dequelabs/axe-core>, MPL-2.0.
+  The end-to-end test reads it from `node_modules/` and runs it in the
+  browser to check accessibility. It is never imported by the page, and
+  the build's licence check would refuse it if it were bundled.
 
 ## Fetched at install time, not shipped
 

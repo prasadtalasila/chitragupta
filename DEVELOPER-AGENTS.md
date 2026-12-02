@@ -692,7 +692,10 @@ Before saying so, run, in this repo:
   gitignored `.cache/`), then
   `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`.
   `CHROME_PATH` overrides the pinned browser, and a missing build or
-  browser fails the run rather than skipping it.
+  browser fails the run rather than skipping it. The test runs
+  `axe-core` on the page through `page.evaluate`, and fails on any
+  serious or critical violation; it first proves the check finds a
+  seeded one.
 
   `frontend/src/api/generated/` is built, never committed, and
   gitignored: `node scripts/gen-api.mjs`, from `frontend/`, writes one
