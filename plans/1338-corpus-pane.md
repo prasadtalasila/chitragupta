@@ -583,6 +583,7 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
     answers 200 with `row: null`; 400 is 2; 409 is 1; 503 is exit 3 on
     the ledger route and exit 1 on the search, because only
     `build_ledger` sets `EXIT_UNREADABLE`. Both are the CLI's own codes.
+    **Changed in S3** (owner, 2026-12-02): 503 is exit 3 on both.
   - **A stale ledger** is the `no_ledger` view on the ledger route (200)
     and `stale_ledger` (409) on the search, as in the CLI.
   - **The parity project** is the test's `tmp_path` with the
@@ -616,6 +617,7 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
     the route answers as a 500 and the CLI as a traceback; `build_ledger`
     wraps the same error as `unreadable_ledger`. The 503 tests use a
     ledger that is not a database at all, which both builders refuse.
+    **Fixed in S3** (owner, 2026-12-02).
 
 ### S3. The Corpus pane, its filters and its list
 
@@ -644,6 +646,91 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   scroll at 375px.
 - **Done:** "The Corpus pane lists and filters the ledger; the list is
   virtualised"; the Corpus half of the states item.
+- **Built on 2026-12-02**, on the issue branch (no version bump).
+  Where it differs from C, F and G, and what S4 and S5 rely on:
+  - **Two owner decisions came first** (2026-12-02), each its own
+    commit. `ledger.unreadable_refused()`, a context manager that is
+    also a decorator, turns any `sqlite3.Error` inside it into
+    `UnreadableLedger` and gives every such refusal exit 3
+    (`EXIT_UNREADABLE`). `build_retrieve_search` is wrapped in it, so a
+    damaged page past the header is the refusal (route 503, no
+    traceback), and `draft retrieve search` exits 3 on an unreadable
+    ledger, as `corpus ledger` does; `build_ledger` uses the same
+    wrapper instead of its own `except`. `docs/CLI.md` says so.
+    `draft retrieve evidence` still exits 1: the decision named search,
+    and `retrieve.py` sits at the C2 ceiling (one dead line went to make
+    room for the decorator).
+  - **`lib/roving.ts` and `api/problems.ts`.** `paper/roving.ts` moved to
+    `lib/`, and `paper/problems.ts` became `loadProblem(error, noun)`,
+    whose words name a "paper" or a "list"; the Paper pane passes
+    "paper", so its words are unchanged.
+  - **The store** (`stores/corpus.ts`) asks for the summary, then
+    `?list=true` with the filters, and drops an answer a later request
+    overtook (one counter for every request). `view` is one of loading,
+    ready, no_ledger, empty_ledger, empty_list, error, offline;
+    `isStale` is the "loaded earlier" notice. `count` is
+    `countLine(rows, total)`; `statuses` the summary's nonzero counts,
+    in the server's order. The active row and `scrollTop` reset on a
+    filter change. **No snapshot yet**: S4 adds it.
+  - **The collections load after the list**, not on first open of the
+    combobox: the disabled state with the core's line must be known
+    before a person reaches the control. A failed load leaves them
+    unknown, and opening the combobox asks again. They are not asked for
+    when the list failed.
+  - **The status filter is a native `<select>`** labelled "Status", its
+    options "All (5)", then "Parsed (4)" and the rest. A sixth Reka
+    control was not needed for five fixed choices; S4's disabled state
+    with a tooltip needs a wrapper around it.
+  - **The collection combobox** is shadcn-vue's new-york-v4 copy, seven
+    of its files; `ComboboxInput` drops the registry's command-palette
+    wrapper (a search icon and a bottom border), and `bg-popover`
+    became `bg-background`, since no `--popover` token exists. "All
+    collections" is the item `all collections`, which no slug path can
+    be (it holds a space). With none recorded the control is
+    `UnavailableButton` with the core's first line as its tooltip.
+  - **The list and the combobox load once there is a list to show**
+    (`defineAsyncComponent`), as the reader does: with both in the
+    initial JS it was 145,735 bytes gzipped (the combobox 21 KB,
+    `@tanstack/vue-virtual` 10 KB). Now 113,185 (C7), up 9.4 KB from
+    #1337, mostly the ledger's generated validator. `searchCorpus` is in
+    `api/corpus.ts` but tree-shaken until S4 imports it; its validator
+    is 3.3 KB gzipped, so S4 has about 37 KB of headroom.
+  - **The row's container** is the list's scroller (`@container` on it),
+    not the pane, so the estimate and the query read the same width;
+    `WIDE` is 320px in both. The words of a row are separated by real
+    spaces between its spans, since a listbox option's name is its
+    text; the title comes first in the DOM and moves after the key at
+    320px and wider.
+  - **Active and open rows.** The active row has `aria-selected="true"`
+    and an outline while the listbox has keyboard focus; the open
+    paper's row has `aria-current="true"` and the left border the
+    selected passage uses (not `bg-accent`, which failed contrast in
+    #1337). `rangeExtractor` keeps both rendered.
+  - **Opening** pushes `/paper/<key>` with the route's query, `pane=paper`
+    on narrow; on medium and narrow, after a frame, it closes the drawer
+    and focuses the Paper pane. On wide, focus stays in the list.
+  - **The no-ledger and error words keep the core's line breaks**
+    (`whitespace-pre-line` on the status region).
+  - **The seed** (`seed_reader_project.py`) calls
+    `_papers.write_collections()`. `sample_std_interop_2021` was already
+    `parse_failed`. The stand-in `pdftotext` makes
+    `sample_ml_anomaly_2023` parsed, so the e2e project has four parsed
+    papers, not three.
+  - **The e2e harness** returns `project`, so a test can damage or
+    remove the ledger. `e2e/corpus.test.ts` holds the loading state with
+    a second page whose `fetch` is wrapped before the app loads, since
+    the store loads once on mount.
+  - **The 5,000-row vitest test repeats the five sample rows**, never a
+    made-up key; jsdom's `offsetHeight` is stubbed there, since a
+    measured height of 0 renders every row.
+  - **C1 is not measured**: the owner's 638-row corpus is not on this
+    host, and the sample project holds five papers. **C6 holds** in
+    Chrome and Firefox.
+  - **For S4:** `useCorpusStore().rows` holds the ledger rows by
+    citekey order, for `fromHit(hit, row)`'s year; `CorpusList` takes
+    `rows: DisplayRow[]`, so the pane passes hits while searching; the
+    `Ctrl+K` row is still pending; `api/corpus.ts`'s `searchCorpus` is
+    tested. The status `<select>` needs its `aria-disabled` and tooltip.
 
 ### S4. The search box and the Corpus filter
 

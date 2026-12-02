@@ -10,6 +10,7 @@ headless browser through `harness.ts`:
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
+| `corpus.test.ts` | the Corpus pane on the sample project's papers: the five rows, the status and collection filters and the count, the empty list and Clear filters, opening a paper with `Enter` or a click at 1440, 1024 and 375px, the loading, unreadable, no-ledger and offline states, `axe-core` on the list in both themes and at 375px |
 | `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
 | `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's menu (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the menu sheet at 375px |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
@@ -31,6 +32,9 @@ rung of the passage ladder, and a stand-in `pdftotext` on the server's
 `PATH` prints 800 short pages for the paper on the last rung, so the
 test reads the same on every host and has a long list to scroll.
 `sample_dt_sync_2023` is left out, so asking for it is the error state.
+`corpus.test.ts` seeds all five, and the seed files three of them in
+two collections, `twins` and `twins.operations`, for the collection
+filter.
 A test that asks for an error status on purpose adds it to
 `app.expected`, and the harness does not report it.
 
@@ -97,6 +101,15 @@ The draft scope's page (S4 of `plans/1339-draft-scope.md`), measured on
 | S1 | the initial JS | 108,530 bytes gzipped, the draft selector and its menu loaded once the top bar is drawn (10.5 KB and the menu's 10.0 KB popper); 126,032 with them in the initial JS |
 | S2 | `axe-core` with the selector's menu open | no serious violation with the menu non-modal; a modal menu hides the page with `aria-hidden` while its buttons stay focusable (`aria-hidden-focus`) |
 | S3 | `axe-core` with the rollback dialog open | no serious violation (`draft`) |
+
+The Corpus pane's facts (C1 and C6 of `plans/1338-corpus-pane.md`;
+C7 for S3):
+
+| # | Fact | Chrome | Firefox |
+| --- | --- | --- | --- |
+| C1 | the ledger list's route time and bytes at 638 rows | not measured: the owner's corpus is not on this host, and the sample project holds five papers | |
+| C6 | `axe-core` on the listbox with `aria-activedescendant`, in both themes | holds (`corpus`) | holds (`corpus`) |
+| C7 | the initial JS after S3 | 113,185 bytes gzipped; the list and the collection combobox load once there is a list to show | |
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
