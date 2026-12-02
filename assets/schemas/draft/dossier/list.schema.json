@@ -54,11 +54,22 @@
         },
         "draft_missing": {
           "type": "boolean"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "name",
-        "draft_missing"
+        "draft_missing",
+        "draft"
       ],
       "additionalProperties": false
     }

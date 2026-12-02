@@ -253,6 +253,7 @@ class TestJson:
         ]
         assert document["command"] == _command("list")
         assert [entry["draft_missing"] for entry in document["dossiers"]] == [False]
+        assert [entry["draft"] for entry in document["dossiers"]] == [dossier.draft_relpath(filled)]
 
     @pytest.mark.parametrize(
         "argv, reason",
