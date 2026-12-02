@@ -284,7 +284,7 @@ ignored-classes=optparse.Values,thread._local,_thread._local
 # genuine typo'd import inside chitragupta/core/corpus/enrich/ pass unnoticed only if the
 # typo'd name happened to exist. Naming the modules keeps import-error
 # live for everything else, including a misspelling of one of these.
-# fastapi and uvicorn are the `webapp` extra's (#1262), for the same reason.
+# fastapi, pydantic and uvicorn are the `webapp` extra's (#1262), for the same reason.
 ignored-modules=bertopic,
                 chromadb,
                 docling,
@@ -293,6 +293,7 @@ ignored-modules=bertopic,
                 hdbscan,
                 networkx,
                 numpy,
+                pydantic,
                 pypdfium2,
                 scipy,
                 sentence_transformers,
