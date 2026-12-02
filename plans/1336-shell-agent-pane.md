@@ -1022,14 +1022,18 @@ generator; S3 onward needs #1335 merged.
     exempts links in a sentence); the article's styles are unlayered
     rules in `base.css`, since Tailwind never sees the fragments, and
     images sit on white in both themes.
-  - **R6, measured:** 5,985,276 bytes in 169 files: 94 fragments
+  - **R6, measured:** 5,985,303 bytes in 169 files: 94 fragments
     (about 2.0 MB), the PNGs they show (3.1 MB) and the diagram SVGs
     (0.86 MB). The cap is 7,000,000 bytes.
-  - **R7, measured:** 103,084 bytes, up 0.8 KB from S4: the docs
+  - **R7, measured:** 103,086 bytes, up 0.8 KB from S4: the docs
     button and its icon, `useHelp`, the two keys' wiring and the new
     rows. The Help sheet (1.6 KB) and the shortcut list (0.75 KB) load
     on first open, so "unchanged" held for both components, not for the
     button that opens them.
+  - **A page that answers late is dropped**: `HelpArticle` keeps only
+    the fragment of the slug the route names when it arrives, so a slow
+    page never replaces the one followed after it (found in the OCR
+    review).
   - **The e2e test is a fifth file**, `e2e/help.test.ts`: the docs
     button, a page's diagram loaded under the policy, an in-sheet link,
     a wide table at 375px in the dark theme with `axe`, `F1` and `Esc`
