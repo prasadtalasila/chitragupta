@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import render_output
+from chitragupta.core.draft import dossier, render_output
 from chitragupta.core.draft.dossier import _versions
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.draft_diff import _redline
@@ -20,6 +20,7 @@ from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
 from tests.core.draft.test_render import failing
 from tests.conftest import (
+    DIFF_NEW,
     DIFF_OLD,
     diff_draft,
     diff_review_dir,
@@ -63,6 +64,16 @@ class TestBuildDiff:
         path = snapshotted_draft(ledger_con, label="sent to supervisor")
         payload = build_diff(str(path), against="sent to supervisor")
         assert payload["old"]["label"] == "sent to supervisor"
+
+    def test_against_a_snapshot_holding_its_dossier(self, isolated_config, ledger_con):
+        seed_diff_keys(ledger_con)
+        path = diff_draft()
+        dossier.init(path, "survey")
+        _versions.take(path, trigger="manual", label="bind", with_dossier=True)
+        path.write_text(DIFF_NEW, encoding="utf-8")
+        payload = build_diff(str(path), against="bind")
+        assert payload["old"]["label"] == "bind"
+        assert payload["has_changes"] is True
 
     def test_it_prints_nothing(self, isolated_config, ledger_con, redlined, capsys):
         build_diff(str(snapshotted_draft(ledger_con)), output_format="pdf")

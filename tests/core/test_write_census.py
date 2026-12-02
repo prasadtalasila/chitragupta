@@ -35,7 +35,7 @@ WRITE_MODES = frozenset("wax+")
 SYNC = (1, 2, 3)
 REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
 RENDERS = (38, 39, 60, *REPORTS)
-CATEGORIES = frozenset({"cache", "gate-seen", "temp", "lock", "guard", "read"})
+CATEGORIES = frozenset({"cache", "gate-seen", "temp", "lock", "guard", "read", "person"})
 
 REGISTER = {
     "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95),
@@ -81,6 +81,7 @@ REGISTER = {
     "draft/dossier/_retrieval.py::log_retrieval": (34, 36),
     "draft/dossier/_retrieval.py::mark_revision": (14,),
     "draft/dossier/_sections.py::_sections_citekeys": (20,),
+    "draft/dossier/_versions.py::_copy_dossier": "person",
     "draft/dossier/_versions.py::_write": (16,),
     "draft/dossier/_versions.py::take": (16,),
     "draft/draft_diff/_command.py::_write_report": (59, 60),
