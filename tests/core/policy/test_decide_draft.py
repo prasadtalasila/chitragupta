@@ -153,6 +153,7 @@ def test_a_file_write_to_the_bound_drafts_paths_allows(layout, relative):
     "relative",
     [
         "content/dossiers/rag/survey/outline.md",
+        "content/dossiers/rag/survey/scope.md",
         "content/dossiers/rag/survey/versions/v1/survey.md",
         "content/rendered/rag/survey.pdf",
         "content/review/rag/survey.agenda.md",

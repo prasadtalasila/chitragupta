@@ -140,3 +140,51 @@ def test_every_write_row_is_refused_by_its_cli_without_a_traceback(
     assert f"`{row.verb}" in out.getvalue() + err.getvalue()
     assert "write_scope" in out.getvalue() or not as_json
     assert _snapshot(tmp_path) == before
+
+
+BOUND_DRAFT = Path("content", "drafts", "dt-overview", "survey.md")
+
+UNBOUND = [
+    ["chitragupta.draft", "retrieve", "search", "twin", "--lo", str(DRAFT)],
+    [
+        "chitragupta.draft",
+        "retrieve",
+        "evidence",
+        "twin",
+        "--citekey",
+        "<citekey>",
+        f"--log={DRAFT}",
+    ],
+    ["chitragupta.draft", "render", str(BOUND_DRAFT), "--output-d", "content/elsewhere"],
+    ["chitragupta.review", "coverage", str(DRAFT), "--query", "twin", "--wri"],
+]
+
+
+@pytest.mark.parametrize("args", UNBOUND, ids=lambda args: args[-2])
+def test_under_a_draft_scope_an_abbreviated_flag_off_its_paths_is_refused(
+    project, read_scope, args
+):
+    read_scope.write_text(f"draft:{BOUND_DRAFT.as_posix()}\n", encoding="utf-8")
+    before = _snapshot(project)
+    done = _run(project, args, read_scope)
+    assert done.returncode == 1, done.stderr
+    assert f"may write only `{BOUND_DRAFT.as_posix()}`" in done.stderr + done.stdout
+    assert "Traceback" not in done.stderr
+    assert _snapshot(project) == before
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["chitragupta.draft", "retrieve", "search", "twin", "--lo", str(BOUND_DRAFT)],
+        ["chitragupta.review", "coverage", str(BOUND_DRAFT), "--query", "twin", "--wri"],
+    ],
+    ids=["--lo", "--wri"],
+)
+def test_under_a_draft_scope_an_abbreviated_flag_on_its_paths_passes_the_guard(
+    project, read_scope, args
+):
+    read_scope.write_text(f"draft:{BOUND_DRAFT.as_posix()}\n", encoding="utf-8")
+    done = _run(project, args, read_scope)
+    assert "may write only" not in done.stderr + done.stdout
+    assert "No ledger" in done.stderr + done.stdout

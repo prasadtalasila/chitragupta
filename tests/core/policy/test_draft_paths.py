@@ -77,7 +77,7 @@ def paths(tmp_path):
         "content/drafts/rag/survey.md",
         "content/dossiers/rag/survey/steering.md",
         "content/dossiers/rag/survey/sections.md",
-        "content/dossiers/rag/survey/notes/extra.md",
+        "content/dossiers/rag/survey/math.md",
         "content/drafts/rag/figures/flow.tex",
         "content/drafts/rag/figures/flow.txt",
     ],
@@ -91,6 +91,9 @@ def test_a_file_tool_may_write_the_draft_its_dossier_and_its_figures(paths, tmp_
     [
         "content/dossiers/rag/survey/outline.md",
         "content/dossiers/rag/survey/OUTLINE.md",
+        "content/dossiers/rag/survey/scope.md",
+        "content/dossiers/rag/survey/Steering.md",
+        "content/dossiers/rag/survey/notes/steering.md",
         "content/dossiers/rag/survey/versions/v1/survey.md",
         "content/dossiers/rag/survey/Versions/v1/survey.md",
         "content/dossiers/rag/survey",
@@ -127,3 +130,22 @@ def test_a_path_outside_the_root_names_no_draft(tmp_path):
 def test_a_path_under_content_drafts_is_no_draft_when_the_drafts_live_elsewhere(tmp_path):
     roots = Roots(tmp_path, tmp_path / "text", tmp_path / "d", tmp_path / "r", tmp_path / "v")
     assert draft_paths.draft_named(roots, _real(tmp_path / "content/drafts/a.md")) is None
+
+
+def _dossier_names():
+    from chitragupta.core.draft import dossier
+    from chitragupta.core.draft.dossier import _versions
+    from chitragupta.core.draft.render_output import _math
+
+    named = {value for name, value in vars(dossier).items() if name.endswith("_MD")}
+    return named | set(dossier.FILES) | {_versions.VERSIONS_DIR, _math.MAPPING_FILENAME}
+
+
+def test_every_dossier_file_the_core_names_is_decided_once():
+    decided = [
+        draft_paths.FILE_TOOL_DOSSIER,
+        draft_paths.ASKING_DOSSIER,
+        draft_paths.COMMAND_DOSSIER,
+    ]
+    assert set().union(*decided) == _dossier_names()
+    assert sum(len(names) for names in decided) == len(_dossier_names())
