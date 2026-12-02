@@ -132,10 +132,10 @@ class OpenCodeAdapter:
             self._queue.put_nowait(_error(NOT_RESUMED.format(id=resume)))
         self._reader.session_id = opened
 
-    async def _call(self, method: str, path: str, body: object = None, *, timeout=60.0):
+    async def _call(self, method: str, path: str, body: object = None) -> object:
         if self._client is None:
             raise checks.Refused("OpenCode is not running.")
-        return await self._client.call(method, path, body, timeout)
+        return await self._client.call(method, path, body)
 
     async def send(self, text: str) -> None:
         if self._starting is not None:

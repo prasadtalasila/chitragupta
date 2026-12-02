@@ -29,7 +29,9 @@ class Client:
         token = base64.b64encode(f"{USER}:{password}".encode()).decode("ascii")
         self._auth = {"Authorization": f"Basic {token}"}
 
-    def connect(self, method: str, path: str, body: object, timeout: float):
+    def connect(
+        self, method: str, path: str, body: object, timeout: float
+    ) -> tuple[http.client.HTTPConnection, http.client.HTTPResponse]:
         headers = {**self._auth, "Accept": "application/json, text/event-stream"}
         data = None
         if body is not None:

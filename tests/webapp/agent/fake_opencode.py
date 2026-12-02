@@ -399,6 +399,9 @@ def deleted(saved):
 
 
 def main():
+    if sys.argv[1:2] == ["--version"]:
+        print("1.19.6")
+        return
     note(
         "processes.jsonl",
         {

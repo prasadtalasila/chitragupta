@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.conftest import drafts_project, jsonl_lines
 
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
@@ -27,9 +28,7 @@ def state(tmp_path, monkeypatch):
 
 @pytest.fixture
 def root(tmp_path):
-    found = tmp_path / "project"
-    (found / "content" / "drafts").mkdir(parents=True)
-    return found
+    return drafts_project(tmp_path)
 
 
 def _setup(monkeypatch, **setup):
@@ -48,11 +47,7 @@ def _adapter(tmp_path, root, program=None):
     )
 
 
-def _lines(state, name):
-    path = state / name
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+_lines = jsonl_lines
 
 
 def _sent(state, method):

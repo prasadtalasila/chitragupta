@@ -1003,6 +1003,93 @@ run and the docs each touches swept.
 - **Done:** "Two prompts in one tab share context through one
   long-running OpenCode server; replies stream; interrupt works; a
   crashed session resumes", against the fake.
+- **Decided (owner, 2026-12-02), built in S4:** OpenCode's `glob` and
+  `grep` map to a directory read, and a search rooted at, above or
+  inside a private location is refused, the same as the shell glob
+  rule; the glob rule's over-denial and the hook importing an installed
+  chitragupta first are accepted as built.
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it).**
+  Where it differs from A to K, and what S5 relies on:
+  - **Modules.** Beside A's: `_opencode_items.py` (the reader's
+    directives `Reply`, `Held`, `RejectQuestion`, `Tripped`, and the
+    event builders), `_opencode_checks.py` (C's ruleset, D's config
+    check, the echo check), `_opencode_server.py` (the process, its
+    password and port, D's start-up checks) and `_refused.py` (the
+    session's refusals, re-exported by `session.py`, which the
+    `starting` state pushed past 250 lines). The per-call verdicts reuse
+    `_codex_calls.Calls`. `_auth_link.py` is moved out of
+    `codex_home.py`; its tests stayed in `test_codex_home.py`, which
+    still reaches it, and `test_opencode_home.py` covers the OpenCode
+    use.
+  - **`GET /event` waits for the project too.** A smoke run of the
+    real 1.19.6 binary (throwaway `HOME` and XDG directories, a stand-in
+    model, a dummy key) found it answers only once the project has
+    loaded, so it opens with the 300 s readiness limit and fails with
+    the same remedy. The run then streamed a reply and asked, ran and
+    returned a `bash` call; the real plugin wrote its ready file.
+  - **The start is in the background.** `start()` returns at once with
+    the adapter's `note` set; the session reports `starting` with it
+    and the prompt route answers `409` (`Starting`, a kind of `Busy`).
+    When ready, or failed, the adapter yields a `{"kind": "session"}`
+    item and the session sends a fresh, whole `session` event. A
+    failed start is a fatal `error`, repeated by every later prompt,
+    until New conversation (as Codex). The `note` field and the
+    `starting` state are in the regenerated agent-event schema already;
+    the page (S5) has to show them.
+  - **H's shape follows Codex, not the table, for parity.** No
+    `session` event on `session.status busy` or after `turn_end`; an
+    unexpected exit or the stream ending is a non-fatal `error` ("The
+    next prompt resumes the conversation"), after the `Withdrawn`
+    items and before `turn_end` (`error`), not `fatal: true`. A refusal
+    the adapter makes itself (`Refused`, Q4, a held request, a question)
+    is a `refusal` event with reason `refused`, `interrupted` or
+    `unsupported`; an `invalid` tool call is a failed `result`.
+  - **Held requests:** 5 s (OC1's largest gap was 1 ms). An interrupt
+    sends its `Withdrawn` items before its `reject` replies, since a
+    reply can end the turn before it returns, and aborts when a turn was
+    running at the interrupt.
+  - **The tripwire** is #1340's per-(session, call id) verdict: a call
+    that completes without the webapp's `once`, a tool outside the
+    known set past `pending` (a pending part can still turn
+    `invalid`), and any part with an empty call id trip, with an
+    `error` and an interrupt. A call the webapp rejected says nothing
+    more when it fails, even after the idle.
+  - **The server's environment** drops every inherited `OPENCODE_*`
+    variable, so the person's `OPENCODE_CONFIG` or inline config cannot
+    reach it. The home is prepared once by `serve` and again at each
+    process start.
+  - **The searches (owner's decision above)** are refused before
+    `decide`, in `_opencode_actions.actions(..., layout=)`, which the
+    hook passes too: `opencode.search_reaches` refuses a root at,
+    above or inside a private location, one inside a `.codex`
+    directory, or one whose tree, walked with hidden names and links,
+    reaches one or holds over 10,000 entries. Since `content/.webapp/`
+    is private, a search of the project root or of `content/` is
+    refused; `content/drafts` passes.
+  - **S5:** the fake (`tests/webapp/agent/fake_opencode.py`) takes JSON
+    steps as the prompt (`text`, `whole`, `recall`, `tool` with
+    `order`, `external`, `as`, `patterns`, `no_tool` and
+    `exit_while_asking`, `unasked`, `unknown`, `question`, `error`,
+    `raw`, `end_stream`, `exit`, `wait`), `FAKE_OPENCODE_SETUP` for the
+    server's (`config`, `saved`, `slow`, `slow_events`, `no_ready`,
+    `silent`, `exit_at_start`, `tool_ids`, `mcp`, `patch_wrong`,
+    `post_echo_extra`), records to `FAKE_OPENCODE_STATE`, and answers
+    `--version` with 1.19.6 for the smoke test. `harness.resolve` also
+    needs `rg` on `PATH`. The help text still names no `opencode`.
+- **Security review findings, fixed in S4** (each test-first):
+  - **The search gate read only a glob's literal prefix,** so `..`, an
+    absolute path, `~` or `$` after a wildcard or inside braces passed
+    (`*/../../.codex/**`). `opencode.pattern_reaches` applies the shell
+    glob rule in every position to `glob`'s `pattern` and `grep`'s
+    `include` (not `grep`'s `pattern`, a regular expression over
+    contents), then expands what passes under the resolved root.
+  - **The person's own OpenCode directories were reachable with a
+    card.** `Layout.opencode_dirs` (`$XDG_DATA_HOME/opencode` and
+    `$XDG_CONFIG_HOME/opencode`) is set for every harness and denied
+    whole, as `codex_dirs` is, and `opencode.names_person_dirs` fails
+    closed on any `opencode` path segment or glob of one, any spelling
+    of the two XDG variables, and a line that changes directory or
+    globs while naming a directory above them.
 
 ### S5. One event shape, the page, and the docs (closes #1341)
 

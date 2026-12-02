@@ -305,6 +305,21 @@ These are refused whatever is clicked or granted:
   it), whichever project's webapp home it holds: matched by resolved,
   case-folded path through `..`, a link, `~`, `$HOME` and the expanded
   home directory, and a glob that could match inside it;
+- the same for the person's OpenCode data and config directories
+  (`$XDG_DATA_HOME/opencode`, `$XDG_CONFIG_HOME/opencode`, by default
+  `~/.local/share/opencode` and `~/.config/opencode`), whatever the
+  harness, and also any line with a path segment that is, or could
+  glob to, `opencode`, any line naming `XDG_DATA_HOME` or
+  `XDG_CONFIG_HOME`, and any line that changes directory or globs while
+  naming a directory above them;
+- an OpenCode `glob` or `grep` call whose search root is at, above or
+  inside a private location (the webapp's homes, the scope directory,
+  `content/.webapp/`, the person's Codex home and OpenCode directories,
+  any `.codex` directory), so `~`, `/`, the project root and `content/`
+  among them, or whose tree, walked with hidden names and links, reaches
+  one (or holds more than 10,000 entries); and a `glob` pattern, or a
+  `grep` `include`, with braces, `$`, `~`, a backslash, a drive or
+  absolute start, or a `..` segment, or whose expansion reaches one;
 - writes to `.bib`, `papers/`, the ledger, the scope file, `.claude/`,
   `.codex/`, `.agents/`, `.opencode/`, the root's `AGENTS.md` and
   `CLAUDE.md` (resolved and case-folded, so through a link too; reads of
