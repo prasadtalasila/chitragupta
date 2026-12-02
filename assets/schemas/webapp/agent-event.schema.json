@@ -132,6 +132,8 @@
             "other_program",
             "unlisted",
             "outside_scope",
+            "first_write",
+            "other_draft",
             "write_flag",
             "every_time",
             "sign_off",

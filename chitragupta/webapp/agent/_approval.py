@@ -40,9 +40,9 @@ def approval(request: ApprovalRequest, decision: Decision, card: str, draft, tex
         "tool": request.tool,
         "subject": subject(request),
         "reason": decision.reason,
-        "why": cards.WHY[decision.reason],
+        "why": cards.why(decision.reason, decision.bind, draft),
         "card": card,
-        "answers": list(decision.answers),
+        "answers": [answer for answer in decision.answers if answer != "draft"],
         "draft": draft,
         "last_lines": [line for line in text.splitlines() if line.strip()][-LAST_LINES:],
     }

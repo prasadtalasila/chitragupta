@@ -33,6 +33,11 @@ def layout(root: Path, scope_dir: Path) -> Layout:
         bib=config.BIB_FILE_PATH,
         ledger=config.LEDGER_PATH,
         scope_dir=scope_dir,
+        drafts=config.DRAFTS_DIR,
+        dossiers=config.DOSSIERS_DIR,
+        rendered=config.RENDERED_DIR,
+        review=config.REVIEW_DIR,
+        runtime=config.CONTENT_DIR / ".webapp",
     )
 
 

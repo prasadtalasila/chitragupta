@@ -7,7 +7,6 @@ import pytest
 from chitragupta.core.policy import rows
 from chitragupta.core.policy.decide import (
     Command,
-    Layout,
     Network,
     ReadFile,
     Tool,
@@ -17,28 +16,10 @@ from chitragupta.core.policy.decide import (
 from chitragupta.core.policy.scope import READ, Scope
 
 DRAFT = Path("content", "drafts", "rag", "survey.md")
+NOTES = Path("content", "notes.md")
 SCOPES = [READ, Scope(DRAFT.as_posix())]
 PY = "python -m chitragupta"
 ONE_CALL = {"not_plain", "every_time", "sign_off", "read_outside", "unknown_tool"}
-
-
-@pytest.fixture
-def layout(tmp_path):
-    root = tmp_path / "project"
-    content = root / "content"
-    (content / "drafts" / "rag" / "figures").mkdir(parents=True)
-    papers = root / "papers"
-    papers.mkdir()
-    scope_dir = tmp_path / "chitragupta-webapp-k3j9x2"
-    scope_dir.mkdir()
-    return Layout(
-        root=root,
-        content=content,
-        papers=papers,
-        bib=papers / "bibliography.bib",
-        ledger=content / "ledger.sqlite",
-        scope_dir=scope_dir,
-    )
 
 
 def _line(line, layout, scope=READ):
@@ -282,8 +263,8 @@ def test_under_read_a_write_flag_on_an_allowed_entry_asks_with_its_option_as_gra
 
 
 def test_a_write_flag_also_narrows_an_ask_of_its_base_row(layout):
-    base = _line(f"{PY}.draft dossier prune content/drafts/rag/survey.md", layout)
-    flagged = _line(f"{PY}.draft dossier prune content/drafts/rag/survey.md --apply", layout)
+    base = _line(f"{PY}.draft dossier prune notes/survey.md", layout)
+    flagged = _line(f"{PY}.draft dossier prune notes/survey.md --apply", layout)
     entry = ("python", "-m", "chitragupta.draft", "dossier", "prune")
     assert (_shape(base), base.grant) == (("ask", "outside_scope"), ("command", *entry))
     assert (_shape(flagged), flagged.grant) == (
@@ -354,7 +335,6 @@ def test_a_figure_row_allows_under_its_draft_scope_inside_the_drafts_figures(lay
 @pytest.mark.parametrize(
     "number, line",
     [
-        (39, f"{PY}.draft render content/drafts/other/survey.md"),
         (39, f"{PY}.draft render --format pdf content/drafts/rag/survey.md"),
         (39, f"{PY}.draft render"),
         (93, f"{PY}.figure new content/drafts/other/figures flow --layout pipeline"),
@@ -367,8 +347,8 @@ def test_a_draft_row_asks_outside_its_bound_draft(layout, number, line):
     assert decision.grant == ("command", *rows.ROWS[number - 1].entry.split())
 
 
-def test_a_draft_row_asks_under_read_with_its_entry_as_grant(layout):
-    decision = _line(f"{PY}.draft render {DRAFT.as_posix()}", layout)
+def test_a_draft_row_naming_no_draft_asks_under_read_with_its_entry_as_grant(layout):
+    decision = _line(f"{PY}.draft render notes/survey.md", layout)
     assert _shape(decision) == ("ask", "outside_scope")
     assert decision.grant == ("command", "python", "-m", "chitragupta.draft", "render")
 
@@ -468,9 +448,9 @@ def test_a_write_to_the_corpus_or_the_agent_configuration_denies(layout, path, s
 
 @pytest.mark.parametrize("scope", SCOPES)
 def test_any_other_write_asks_with_its_path_as_grant(layout, scope):
-    decision = decide(WriteFile(str(DRAFT)), scope, layout)
+    decision = decide(WriteFile(str(NOTES)), scope, layout)
     assert _shape(decision) == ("ask", "outside_scope")
-    assert decision.grant == ("write", str((layout.root / DRAFT).resolve()))
+    assert decision.grant == ("write", str((layout.root / NOTES).resolve()))
 
 
 @pytest.mark.parametrize("name", ["Agent", "TodoWrite", "Skill"])
@@ -492,7 +472,7 @@ def test_any_other_tool_asks_for_one_call_only(layout, name, scope):
     [
         Command("ls content"),
         Command(f"{PY}.draft render x.md"),
-        WriteFile(str(DRAFT)),
+        WriteFile(str(NOTES)),
     ],
 )
 def test_an_ask_with_a_grant_also_offers_the_conversation(layout, action):

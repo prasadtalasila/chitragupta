@@ -58,6 +58,11 @@ def make_agent(tmp_path, root, app_dir, monkeypatch, *, program=None):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scopes.path,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime=root / "content" / ".webapp",
     )
     clock = Clock()
     sessions = Sessions(spawn, scopes, layout, sleep=clock.sleep)

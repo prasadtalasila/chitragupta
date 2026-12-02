@@ -18,6 +18,8 @@ Reason = Literal[
     "other_program",
     "unlisted",
     "outside_scope",
+    "first_write",
+    "other_draft",
     "write_flag",
     "every_time",
     "sign_off",
@@ -25,7 +27,7 @@ Reason = Literal[
     "unknown_tool",
 ]
 
-Answer = Literal["once", "conversation", "deny"]
+Answer = Literal["once", "draft", "conversation", "deny"]
 
 ALLOWED = frozenset({"listed", "read_root", "known_tool"})
 
@@ -35,6 +37,11 @@ WHY: dict[str, str] = {
     "other_program": "It runs a program other than `python -m chitragupta.<layer>`.",
     "unlisted": "This command is on neither list the agent may run without asking.",
     "outside_scope": "It writes outside what this conversation may change.",
+    "first_write": "First write to `{bind}`. *For this draft* lets the agent write it, its "
+    "dossier and its figures without asking, until you choose No draft or start a new "
+    "conversation.",
+    "other_draft": "Outside the bound draft, `{draft}`. *For this draft* moves the "
+    "conversation to `{bind}`, and `{draft}` becomes read only.",
     "write_flag": "An option on this command selects a write this conversation may not make.",
     "every_time": "Only a person decides this: it asks every time, and no answer covers "
     "the next one.",
@@ -54,9 +61,17 @@ MESSAGES: dict[str, str] = {
 }
 
 
+def why(reason: str, bind: str | None = None, draft: str | None = None) -> str:
+    """A card's text: `bind` is the draft *for this draft* would bind, and
+    `draft` the one the scope binds now."""
+    return WHY[reason].format(bind=bind, draft=draft)
+
+
 # With no grant, *for this conversation* would have nothing to store.
-def answers(grant: tuple[str, ...] | None) -> tuple[Answer, ...]:
-    return ("once", "deny") if grant is None else ("once", "conversation", "deny")
+def answers(grant: tuple[str, ...] | None, bind: str | None = None) -> tuple[Answer, ...]:
+    drafted: tuple[Answer, ...] = ("draft",) if bind else ()
+    granted: tuple[Answer, ...] = ("conversation",) if grant is not None else ()
+    return ("once", *drafted, *granted, "deny")
 
 
 @dataclass(frozen=True)

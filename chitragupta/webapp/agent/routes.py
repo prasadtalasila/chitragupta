@@ -10,7 +10,6 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from chitragupta.core.policy.cards import Answer
 from chitragupta.webapp.agent import events
 from chitragupta.webapp.agent.replies import ApprovalAnswered, PromptAccepted
 from chitragupta.webapp.agent.session import Busy, CardMoved, NoRequest, NotOffered, Subscriber
@@ -38,7 +37,7 @@ class PromptBody(_Body):
 
 class ApprovalBody(_Body):
     request: Annotated[str, Field(min_length=1, max_length=256)]
-    answer: Answer
+    answer: events.Answer
 
 
 TabBody = _Body
