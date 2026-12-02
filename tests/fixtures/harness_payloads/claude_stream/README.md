@@ -1,9 +1,13 @@
 # Claude Code stream-json transcripts
 
 Recorded on 2026-12-02 with Claude Code 2.1.323, for the webapp agent
-session ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)).
+session ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335))
+and its draft scope
+([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339)).
 They are the evidence for facts M1 to M8 in
-[plans/1335-agent-session.md](../../../../plans/1335-agent-session.md),
+[plans/1335-agent-session.md](../../../../plans/1335-agent-session.md)
+and D1 to D3 in
+[plans/1339-draft-scope.md](../../../../plans/1339-draft-scope.md),
 whose results are in `docs/HARNESS.md`, "Approval channels and per-call
 checks". S4's adapter tests convert them, and S4's fake Claude Code
 speaks the protocol they record.
@@ -38,6 +42,14 @@ does. A stub `chitragupta` package in the project root logged
 `sys.orig_argv` and `CHITRAGUPTA_WRITE_SCOPE_FILE` when run with
 `python -m chitragupta.draft`.
 
+The D1 to D3 runs used no `--settings` file and no stub. Their project
+was a copy of `docs/examples/sample-project` scaffolded by `chitragupta
+init`, with its ledger synced, so the project's real hooks ran: the
+citation gate among them, with `chitragupta` importable. One D3 run
+added `--include-hook-events`. The driver allowed every
+`can_use_tool` request, and in D2 it appended a line to a draft between
+turns, or while a request waited, as a rollback would rewrite it.
+
 ## The format
 
 One JSON object per line, in the order the driver saw them:
@@ -52,7 +64,9 @@ One JSON object per line, in the order the driver saw them:
 **Edited after recording:** the project path reads `/project`, the home
 directory `/home/user`, the run's scope directory `/scope` and the
 measuring scratch directory `/scratch`, including inside the
-base64 scripts; in the `initialize` response, `commands` keeps only each
+base64 scripts; the random token the D3 runs cited as a key absent
+from the ledger reads `<citekey>`; in the
+`initialize` response, `commands` keeps only each
 name, and `models` and each agent's `model` are dropped.
 
 ## The transcripts
@@ -72,7 +86,11 @@ name, and `models` and each agent's `model` are dropped.
 | `hook_exit2_raise.jsonl` | M6 | The ask hook raising: a read, `ls`, `touch` and `Write`, each blocked |
 | `hook_exit2_deadline.jsonl` | M6 | The ask hook reaching its 5-second deadline: the same four calls, each blocked |
 | `command_line_and_env.jsonl` | M7, M8 | A line with its own `CHITRAGUPTA_WRITE_SCOPE_FILE=` prefix, an `export`, a quoted line, and a subagent's line, each answered 3 s late |
+| `subagent_edit.jsonl` | D1 | An `Agent` call whose subagent reads a draft and `Edit`s it; the subagent's results arrive after the parent's `result`, then a turn starts on its own |
+| `stale_write.jsonl` | D2 | Two drafts read, then rewritten on disk between turns: a whole-file `Write` to one is refused, an `Edit` to the other applies; then the same with the rewrite while each request waits |
+| `gate_hook_blocks.jsonl` | D3 | An `Edit` adding a citekey absent from the ledger: the gate hook blocks, and the stream shows only a successful tool result |
+| `gate_hook_blocks_hook_events.jsonl` | D3 | The same with `--include-hook-events`: a `hook_response` carries the gate's block |
 
 Re-record them when Claude Code's stream-json protocol may have changed,
-following the plan's M1 to M8, and update the date, the version and
+following the plans' M1 to M8 and D1 to D3, and update the date, the version and
 `docs/HARNESS.md`.

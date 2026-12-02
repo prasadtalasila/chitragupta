@@ -46,6 +46,14 @@ REQUIRED = {
     "hook_exit2_raise.jsonl": TURN | {"recv user:tool_result", "note"},
     "hook_exit2_deadline.jsonl": TURN | {"recv user:tool_result", "note"},
     "command_line_and_env.jsonl": TURN | APPROVAL | SUBAGENT | {"note"},
+    "subagent_edit.jsonl": TURN
+    | SUBAGENT
+    | {"recv system:task_started", "recv system:task_notification", "note", "exit"},
+    "stale_write.jsonl": TURN | APPROVAL | {"note"},
+    "gate_hook_blocks.jsonl": TURN | APPROVAL | {"note"},
+    "gate_hook_blocks_hook_events.jsonl": TURN
+    | APPROVAL
+    | {"recv system:hook_started", "recv system:hook_response", "note"},
 }
 
 
@@ -128,3 +136,74 @@ def test_resume_keeps_the_session_id():
     killed = {r["msg"].get("session_id") for r in records("resume_killed.jsonl")}
     resumed = {r["msg"].get("session_id") for r in records("resume_resumed.jsonl")}
     assert (killed & resumed) - {None, ""}
+
+
+def tool_names(name):
+    return {
+        block["id"]: block["name"]
+        for r in records(name)
+        if r["dir"] == "recv" and r["msg"]["type"] == "assistant"
+        for block in r["msg"]["message"]["content"]
+        if block["type"] == "tool_use"
+    }
+
+
+def tool_results(name):
+    return [
+        (index, r["msg"], block)
+        for index, r in enumerate(records(name))
+        if r["dir"] == "recv" and r["msg"]["type"] == "user"
+        for block in block_contents(r["msg"]["message"]["content"])
+        if block["type"] == "tool_result"
+    ]
+
+
+def block_contents(content):
+    return content if isinstance(content, list) else []
+
+
+def test_a_subagents_edit_result_arrives_after_the_parents_result():
+    found = records("subagent_edit.jsonl")
+    names = tool_names("subagent_edit.jsonl")
+    first_result = next(i for i, r in enumerate(found) if r["msg"]["type"] == "result")
+    edits = [
+        (index, msg)
+        for index, msg, block in tool_results("subagent_edit.jsonl")
+        if names[block["tool_use_id"]] == "Edit"
+    ]
+    assert len(edits) == 1
+    index, msg = edits[0]
+    assert index > first_result
+    assert msg["agent_id"]
+    assert names[msg["parent_tool_use_id"]] == "Agent"
+
+
+def test_a_stale_write_is_refused_and_a_stale_edit_is_not():
+    names = tool_names("stale_write.jsonl")
+    outcomes = {
+        (names[block["tool_use_id"]], bool(block.get("is_error")))
+        for _, _, block in tool_results("stale_write.jsonl")
+    }
+    assert outcomes == {("Read", False), ("Write", True), ("Edit", False)}
+
+
+def test_the_gate_hooks_block_is_absent_from_the_default_stream():
+    hooks = {
+        r["msg"].get("hook_event")
+        for r in records("gate_hook_blocks.jsonl")
+        if r["msg"]["type"] == "system"
+    }
+    assert "SessionStart" in hooks
+    assert "PostToolUse" not in hooks
+
+
+def test_hook_events_carry_the_gate_hooks_block():
+    outputs = [
+        json.loads(r["msg"]["output"])
+        for r in records("gate_hook_blocks_hook_events.jsonl")
+        if r["msg"].get("subtype") == "hook_response"
+        and r["msg"]["hook_event"] == "PostToolUse"
+        and r["msg"]["output"]
+    ]
+    assert [o["decision"] for o in outputs] == ["block"]
+    assert "@<citekey> not found in ledger" in outputs[0]["reason"]
