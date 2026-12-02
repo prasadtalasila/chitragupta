@@ -1,0 +1,85 @@
+import { vi } from "vitest";
+
+import type { Binding } from "@/api/generated/webapp/agent-event";
+import DraftSelector from "@/shell/DraftSelector.vue";
+import { useAgentStore } from "@/stores/agent";
+
+import { SESSION, settle } from "./agent-dom";
+import { mountWithApp } from "./helpers";
+
+export const PASSING = "content/drafts/twin-basics/ch-staleness.md";
+export const FAILING = "content/drafts/dt-overview/survey.md";
+export const NEW = "content/drafts/fresh/notes.md";
+
+const LIST = {
+  verb: "draft dossier list",
+  command: "python -m chitragupta.draft dossier list --json",
+  version: "7.7.9",
+  dossiers_dir: "content/dossiers",
+  relpath: "content/dossiers",
+  dossiers: [
+    { name: "ch-staleness", draft_missing: false, draft: PASSING },
+    { name: "survey", draft_missing: false, draft: FAILING },
+    { name: "gone", draft_missing: true, draft: null },
+  ],
+  notes: [],
+};
+
+type Answer = { status: number; body?: unknown };
+
+export function served(planned: Record<string, Answer[]> = {}) {
+  const fetcher = vi.fn(async (path: string) => {
+    const answer = planned[path]?.shift() ?? { status: 200, body: path === "/api/draft/dossier/list" ? LIST : { scope: "read" } };
+    return { ok: answer.status < 300, status: answer.status, json: () => Promise.resolve(answer.body ?? null) };
+  });
+  vi.stubGlobal("fetch", fetcher);
+  return fetcher;
+}
+
+export function posted(fetcher: ReturnType<typeof vi.fn>, path: string): unknown[] {
+  return fetcher.mock.calls.filter(([at]) => at === path).map(([, init]) => JSON.parse(init.body));
+}
+
+export function binding(draft: string, fields: Partial<Binding> = {}): Binding {
+  return { draft, new: false, snapshot: "webapp-bind-20261202-101500-ab12", gate: "unchecked", ...fields };
+}
+
+export function trigger(): HTMLButtonElement {
+  return document.querySelector("button") as HTMLButtonElement;
+}
+
+export function menuItems(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"]')];
+}
+
+export function item(name: string): HTMLElement {
+  return menuItems().find((found) => found.textContent?.trim() === name) as HTMLElement;
+}
+
+export function buttonNamed(name: string): HTMLButtonElement {
+  return [...document.querySelectorAll("button")].find((found) => found.textContent?.trim() === name) as HTMLButtonElement;
+}
+
+export function mountSelector() {
+  return mountWithApp(DraftSelector);
+}
+
+export async function selector(bound: Binding | null = null, state: Record<string, unknown> = {}) {
+  await mountSelector();
+  const agent = useAgentStore();
+  agent.$patch({ session: { ...SESSION, scope: bound ? `draft:${bound.draft}` : "read", binding: bound }, ...state });
+  await settle();
+  return agent;
+}
+
+export async function openMenu() {
+  trigger().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await settle();
+}
+
+export async function openDialog() {
+  await openMenu();
+  item("Roll back…").click();
+  await settle();
+  await settle();
+}

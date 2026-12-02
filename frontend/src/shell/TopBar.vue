@@ -3,7 +3,6 @@ import { CircleQuestionMark, Menu } from "lucide-vue-next";
 import { defineAsyncComponent, ref } from "vue";
 
 import { useHelp } from "@/composables/useHelp";
-import { useAgentStore } from "@/stores/agent";
 import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -17,7 +16,6 @@ import ThemeToggle from "./ThemeToggle.vue";
 const MenuSheet = defineAsyncComponent(() => import("./MenuSheet.vue"));
 
 const connection = useConnectionStore();
-const agent = useAgentStore();
 const layout = useLayoutStore();
 const shell = useShellStore();
 const menuLoaded = ref(false);
@@ -35,7 +33,7 @@ function openMenu(): void {
     <span class="min-w-0 truncate text-sm">{{ connection.project }}</span>
     <span v-if="layout.tier !== 'narrow'" class="text-muted-foreground text-xs">{{ connection.version }}</span>
     <div class="ms-auto flex items-center gap-2">
-      <DraftSelector v-if="layout.tier !== 'narrow'" :scope="agent.session?.scope" />
+      <DraftSelector v-if="layout.tier !== 'narrow'" />
       <ConnectionIndicator />
       <ThemeToggle v-if="layout.tier !== 'narrow'" />
       <IconButton label="Help" @click="help.show()">
