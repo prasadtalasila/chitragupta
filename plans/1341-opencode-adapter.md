@@ -1090,6 +1090,20 @@ run and the docs each touches swept.
     closed on any `opencode` path segment or glob of one, any spelling
     of the two XDG variables, and a line that changes directory or
     globs while naming a directory above them.
+  - **A line that moved where the rule could not follow** (a bare `cd`,
+    `cd -`, `cd $X`, `pushd ~`, `popd`, `exec`, a subshell, `-C`, any
+    `..`) could then name the person's directories in parts. It now
+    denies when such a line names any relative path with a separator,
+    or the last part of a private or person directory; a recursive
+    search from at or above the person's directories goes through
+    `search_reaches` and denies.
+  - **The glob expansion check ran only under OpenCode,** so under
+    Claude Code or Codex a glob reaching the scope directory,
+    `content/.webapp/`, `~/.codex` or the person's OpenCode directories
+    only asked. `decide` now runs it under every harness; the owner's
+    accepted over-denial of the glob rule widens with it (a quoted
+    `grep` pattern holding `*` and a `$` or a parenthesis, `ls ~/*.txt`
+    and `ls /*` now deny), recorded in APPROVAL-MODEL.md.
 
 ### S5. One event shape, the page, and the docs (closes #1341)
 

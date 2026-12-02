@@ -281,15 +281,27 @@ These are refused whatever is clicked or granted:
   through quotes and escapes), wherever the line runs from. Another
   application's folder beside it, such as `~/.local/state/<other>`,
   stays an ordinary read;
-- while the webapp runs OpenCode, any line with a glob (`*`, `?`, `[`,
+- under every harness, any line with a glob (`*`, `?`, `[`,
   `{`) unless every glob word is relative, with no `..`, `$`, `~`,
   backslash, brace or drive letter, the line changes no directory
   (`cd`, `pushd`, `popd`, `-C`, `--directory`, a subshell, `exec`) and
   names no variable, and each glob, expanded from the root when the
   call is decided with every match resolved through its links, reaches
   nothing in the webapp's homes, its scope directory, its runtime
-  folders or any `.codex` directory (at most 10,000 matches). A glob
-  that passes keeps its usual rule;
+  folders, the person's Codex home and OpenCode directories or any `.codex`
+  directory (at most 10,000 matches). A glob that passes keeps its
+  usual rule. This over-denies (a quoted `grep` pattern with `*` and a
+  `$` is a glob to it), and fails closed;
+- any line that changes directory where the rule cannot follow (`cd`
+  or `pushd` with no target, `-`, a variable, a glob, `~` or a path
+  outside the project root; `popd`; `exec`; a subshell; `-C` or
+  `--directory` for `env`, `git`, `make` or `tar`; any `..`) and names a
+  relative path with a separator, or a word that is the last part of a
+  private or person directory (`opencode`, `.codex`, `.webapp`,
+  `chitragupta-webapp`);
+- a recursive search (`grep -r`, `rg`, `find`, `fd`, `ag`, `ack`,
+  `tree`, `du`) from at or above the person's Codex home or OpenCode
+  directories, or whose tree reaches one through a link;
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as

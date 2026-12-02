@@ -71,10 +71,80 @@ def names_person_dirs(line: str, layout) -> bool:
     return any(_above(word, layout) for word in words if not _GLOB & set(word))
 
 
+_FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"})
+_SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
+_DIRECTORY_FLAG = re.compile(r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-C|--directory)(?:[\s=]|$)")
+_RECURSIVE = frozenset({"rg", "rgrep", "find", "fd", "fdfind", "ag", "ack", "tree", "du"})
+
+
+def _private_names(layout) -> set[str]:
+    dirs = [layout.scope_dir, layout.codex_home, layout.opencode_home, layout.content / ".webapp"]
+    dirs += [*layout.codex_dirs, *layout.opencode_dirs]
+    return _FIXED_NAMES | {d.name.casefold() for d in dirs if d is not None}
+
+
+def _inside(word: str, root: Path) -> bool:
+    if word in ("", "-") or _GLOB & set(word) or word.startswith("~"):
+        return False
+    try:
+        return (root / word).resolve().is_relative_to(root.resolve())
+    except (OSError, ValueError):
+        return False
+
+
+# Where the line moves to, when no program or word says, is not known.
+def _moved_away(line: str, root: Path) -> bool:
+    if lines.plain(line) is None and _SUBSHELL.search(line):
+        return True
+    if _DIRECTORY_FLAG.search(line) or any(".." in re.split(r"[/\\]", t) for t in line.split()):
+        return True
+    for program, args in lines.programs(line):
+        if program in ("popd", "exec"):
+            return True
+        targets = [a for a in args if a == "-" or not a.startswith("-")]
+        if program in ("cd", "pushd") and not (targets and _inside(targets[0], root)):
+            return True
+    return False
+
+
+def _names_relative(line: str, names: set[str]) -> bool:
+    for text in lines.spellings(line):
+        for word in filter(None, _PATH_WORDS.split(text.casefold())):
+            absolute = re.match(r"^(?:[/\\~$]|[a-z]:)", word)
+            if word in names or (re.search(r"[/\\]", word) and not absolute):
+                return True
+    return False
+
+
+def _searches_above(line: str, layout) -> bool:
+    person = (*layout.codex_dirs, *layout.opencode_dirs)
+    for program, args in lines.programs(line):
+        grep = program in ("grep", "egrep", "fgrep") and lines.searches((program, *args))
+        if not (grep or program in _RECURSIVE):
+            continue
+        for arg in (a for a in args if not a.startswith("-") and not _GLOB & set(a)):
+            try:
+                start = (layout.root / homes.expanded(arg, layout.home)).resolve()
+            except (OSError, ValueError):
+                return True
+            if search_reaches(start, person):
+                return True
+    return False
+
+
+def _moves_or_searches(line: str, layout) -> bool:
+    if _moves(line) and _moved_away(line, layout.root):
+        if _names_relative(line, _private_names(layout)):
+            return True
+    return _searches_above(line, layout)
+
+
 def names_secrets(line: str, layout) -> bool:
     """Whether the line names the server's password, or could reach a Codex
     home of the person's or their OpenCode directories."""
     if names_password(line) or names_person_dirs(line, layout):
+        return True
+    if _moves_or_searches(line, layout):
         return True
     dirs = (*layout.codex_dirs, *layout.opencode_dirs)
     return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)

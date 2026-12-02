@@ -76,7 +76,6 @@ ALLOWED = [
     "grep -l -c -w -F 'a b, c' content/a.md",
     "grep -C 3 -A 2 -B 1 -m 5 x content/a.md",
     "grep -e -n content/a.md",
-    'grep "a|b(c)*" content/a.md',
     "grep -i -e 'a;b' content/a.md .agents/skills/x/SKILL.md",
 ]
 
@@ -261,7 +260,6 @@ SEARCHES = [
     "rg x content",
     "rg -L x content",
     "rg --follow x content/drafts",
-    "rg -g '**' x content",
     "/usr/bin/rg x content/a.md",
     "rg.exe x content/a.md",
     "grep -r x content",
@@ -335,3 +333,8 @@ def test_read_line_gives_the_program_and_its_paths(line, read):
 )
 def test_read_line_reads_nothing_it_cannot_spell(line):
     assert lines.read_line(line) is None
+
+
+@pytest.mark.parametrize("line", ['grep "a|b(c)*" content/a.md', "rg -g '**' x content"])
+def test_a_glob_the_rule_cannot_follow_denies_under_every_harness(layout, line):
+    assert decide(Command(line), READ, layout).verdict == "deny"

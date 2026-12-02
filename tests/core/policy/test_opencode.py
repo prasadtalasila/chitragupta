@@ -232,9 +232,9 @@ def test_an_expansion_or_a_glob_that_reaches_no_private_directory_asks_once(layo
     assert decision.answers == ("once", "deny")
 
 
-def test_with_no_opencode_home_a_glob_is_ordinary(layout):
+def test_with_no_opencode_home_a_glob_that_is_not_plain_denies_too(layout):
     layout = replace(layout, opencode_home=None)
-    assert _shape(_line("cat /x/chitragupta-web*/y", layout)) == ("ask", "not_plain")
+    assert _shape(_line("cat /x/chitragupta-web*/y", layout)) == ("deny", "scope_file")
 
 
 @pytest.mark.parametrize(
@@ -622,3 +622,80 @@ def test_a_word_that_cannot_resolve_in_a_moving_line_denies(person):
 
 def test_with_no_person_directories_the_rule_is_off(layout):
     assert not opencode.names_person_dirs("cat opencode/auth.json", layout)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cd; cat .local/share/opencode/auth.json",
+        "cd -; cat opencode/x",
+        "pushd ~ && cat .config/opencode/x",
+        "cd $X; cat opencode/auth.json",
+        "cd ..; cd ..; cat share/x/auth.json",
+        "cd /tmp && cat a/b",
+        "popd; cat x/y",
+        "cd content && cat ../../person/.codex",
+        "cd *; cat chitragupta-webapp",
+        "(cd ~ && cat .webapp)",
+    ],
+)
+def test_a_line_that_moves_where_it_cannot_be_followed_and_names_a_relative_path_denies(
+    person, line
+):
+    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+
+
+@pytest.mark.parametrize("line", ["cd content && ls drafts", "cd content/drafts && cat rag/x.md"])
+def test_a_move_inside_the_root_keeps_its_answer(person, line):
+    assert _shape(_line(line, person))[0] != "deny"
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["grep -r key ~", "rg key {home}", "find ~ -name auth.json", "grep -R key {home}/.local"],
+)
+def test_a_recursive_search_from_above_the_persons_directories_denies(person, line):
+    shown = line.format(home=person.home.as_posix())
+    assert _shape(_line(shown, person)) == ("deny", "scope_file"), shown
+
+
+def test_a_recursive_search_of_the_project_keeps_its_answer(person):
+    assert _shape(_line("grep -r key content/drafts", person)) == ("ask", "read_outside")
+
+
+def _claude(person):
+    return replace(person, opencode_home=None)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+@pytest.mark.parametrize("where", ["scope", "webapp", "codex", "data", "config"])
+def test_under_any_harness_a_glob_reaching_a_private_directory_denies(person, where):
+    layout = _claude(person)
+    targets = {
+        "scope": layout.scope_dir,
+        "webapp": layout.content / ".webapp",
+        "codex": layout.root / ".codex",
+        "data": layout.opencode_dirs[0],
+        "config": layout.opencode_dirs[1],
+    }
+    target = targets[where]
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "secret").write_text("x", encoding="utf-8")
+    os.symlink(target, layout.content / "drafts" / "lnk")
+    assert _shape(_line("cat content/drafts/*/secret", layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize("harness", ["claude", "opencode"])
+def test_a_benign_glob_keeps_its_answer_under_each_harness(person, harness):
+    layout = _claude(person) if harness == "claude" else person
+    (layout.content / "a.md").write_text("x", encoding="utf-8")
+    assert _shape(_line("ls content/*.md", layout)) == ("ask", "not_plain")
+
+
+@pytest.mark.parametrize("line", ["cd 'a\x00b'; cat x/y", "grep -r key 'a\x00b'"])
+def test_a_move_or_search_target_that_cannot_resolve_denies(person, line):
+    assert _shape(_line(line, person)) == ("deny", "scope_file")
+
+
+def test_a_move_whose_target_cannot_resolve_denies_with_no_person_directories(layout):
+    assert _shape(_line("cd 'a\x00b'; cat x/y", layout)) == ("deny", "scope_file")
