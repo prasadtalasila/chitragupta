@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from chitragupta.core.policy.decide import WriteFile
-from chitragupta.webapp.agent import draft_binding
+from chitragupta.webapp.agent import draft_binding, scope_files
 from chitragupta.webapp.agent.adapter import Withdrawn
 from chitragupta.webapp.agent.draft_binding import Binder, DraftHeld, Locks
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
@@ -43,8 +43,11 @@ def test_the_lock_keeps_a_draft_to_one_owner_until_released():
     locks, first, second = Locks(), object(), object()
     locks.take(DRAFT, first)
     locks.take(DRAFT, first)
+    locks.take("content/drafts/b.md", first)
     with pytest.raises(DraftHeld):
         locks.take(DRAFT, second)
+    locks.release(first, keep=DRAFT)
+    locks.take("content/drafts/b.md", second)
     locks.release(first)
     locks.take(DRAFT, second)
 
@@ -134,3 +137,25 @@ def test_a_card_withdrawn_while_its_draft_binds_is_not_answered_again(made):
     found = asyncio.run(body())
     assert found.pending == {}
     assert [answer for answer in adapter.answers if answer[0] == "r1"] == []
+
+
+def test_a_failed_rebind_of_the_bound_draft_keeps_its_lock(made, monkeypatch):
+    scopes, layout = made
+    locks = Locks()
+
+    def refuse(_path, _text):
+        raise PermissionError("no")
+
+    async def body():
+        binder = Binder(scopes.new_file(), layout, locks, watch=Watch)
+        binder._snapshots[DRAFT] = (None, None)
+        await binder.bind(DRAFT)
+        monkeypatch.setattr(scope_files, "_write_private", refuse)
+        with pytest.raises(PermissionError):
+            await binder.bind(DRAFT)
+        return binder.state()
+
+    state = asyncio.run(body())
+    assert state["draft"] == DRAFT
+    with pytest.raises(DraftHeld):
+        locks.take(DRAFT, object())
