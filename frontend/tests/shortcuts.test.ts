@@ -41,17 +41,20 @@ describe("SHORTCUTS", () => {
       "stop",
       "recall",
     ]);
-    expect(SHORTCUTS.filter((row) => row.pending).map((row) => row.keys)).toEqual([
-      "Ctrl+K",
-      "↑ ↓ Home End Enter",
-      "F3 / Shift+F3",
-    ]);
+    expect(SHORTCUTS.filter((row) => row.pending).map((row) => row.keys)).toEqual(["Ctrl+K", "F3 / Shift+F3"]);
     for (const row of SHORTCUTS) {
       expect(row.keys).toBeTruthy();
       expect(row.description).toBeTruthy();
       expect(row.key === undefined || row.key.length > 1 || row.ctrl || row.primary).toBe(true);
       expect(row.pending && row.action).toBeFalsy();
     }
+  });
+
+  it("lists the passage list's keys as available, described for the Paper pane", () => {
+    expect(SHORTCUTS.find((row) => row.keys === "↑ ↓ Home End Enter")).toEqual({
+      keys: "↑ ↓ Home End Enter",
+      description: "Move between the Paper pane's passages, and select the focused one",
+    });
   });
 });
 
