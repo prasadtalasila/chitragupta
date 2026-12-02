@@ -141,14 +141,11 @@ and `os.replace`, as `webapp/_launch.py:37` does):
    `check_for_update_on_startup = false`,
    `features.multi_agent_v2 = false` (Q2), `features.remote_plugin =
    false` (Q6), and the keys that turn off the goal tools (`get_goal`,
-   `create_goal`, `update_goal`) and `tool_search` (Q3). S3 finds
-   those keys on 0.173.0 and checks them through `config/read` and the
-   stand-in's tool list; `config/read` lists a `goals` table and a
-   `features.tool_suggest`, and the one measured switch for
-   `tool_search` is `features.multi_agent = false`, which removes the
-   subagent tools with it (HARNESS.md). If no narrower key removes
-   `tool_search`, B writes `features.multi_agent = false` and I's
-   fallback applies. **No
+   `create_goal`, `update_goal`) (Q3). S3 finds those keys on 0.173.0
+   and checks them through `config/read` and the stand-in's tool list;
+   `config/read` lists a `goals` table. `tool_search` stays on, since
+   it is the only way to `spawn_agent` and the deep-research skill
+   dispatches subagents (Q3). **No
    `approval_policy`:** Codex 0.173.0 refuses to start with
    `approval_policy = "untrusted"` in `config.toml` ("no longer
    supported"), and accepts it on `thread/start` and `thread/resume`,
@@ -174,8 +171,8 @@ provider's `env_key`) needs no file, and reaches the process unchanged.
 **Checked, not trusted.** After `initialize`, the adapter sends
 `config/read {cwd: <root>}` and compares `approvals_reviewer`,
 `sandbox_mode`, `web_search`, `features.view_image`,
-`features.multi_agent_v2`, `features.remote_plugin` and S3's goal and
-`tool_search` keys with the fixed keys, and `approval_policy`, which
+`features.multi_agent_v2`, `features.remote_plugin` and S3's goal
+keys with the fixed keys, and `approval_policy`, which
 must be null (CX6); the `thread/start` response's `approvalPolicy`,
 `sandbox` and `approvalsReviewer` are compared too, and carry the
 `untrusted` check.
@@ -495,8 +492,10 @@ Code either, so the page sees one shape.
 `dynamicToolCall` items run without an approval request. B's config
 turns each off: under it the stand-in model was offered no web search,
 image viewing or MCP tool, and `tool_search` found none (CX6). The goal
-tools and `tool_search`, which also ask nothing, are off too (Q3), so
-an item from either, like any item type G does not name, trips it. If
+tools, which also ask nothing, are off too (Q3), so an item from them,
+like any item type G does not name, trips it. `tool_search` stays on
+and reveals only the subagent tools; the tripwire test fails if it
+offers anything else. If
 one still starts, the adapter sends `turn/interrupt`, and the stream
 gets an `error` event: "A tool ran without asking: `<type>`. The turn
 was stopped." Every call reaching `decide` is the issue's promise, and
@@ -559,9 +558,8 @@ would be allowed by `decide` (#1335 E, rule 4). The parent's turn can
 end before the subagent's calls. With `features.multi_agent_v2`, off by
 default, the parent's item is `subAgentActivity` instead, which B's
 pin keeps away (Q2). `spawn_agent` is reached only through
-`tool_search`, which Q3 turns off: unless S3 finds a key that removes
-`tool_search` and keeps `spawn_agent` offered, Codex subagents are off
-in the webapp and the "Otherwise" case below applies.
+`tool_search`, which stays on (Q3), so Codex subagents stay on in the
+webapp.
 
 **Settled by CX7:**
 
@@ -660,9 +658,8 @@ the work goes on. Applied to the sections above:
   absolute paths and the null `grantRoot` hold.
 - **CX7:** the first case of I holds, so subagents stay on.
   `spawn_agent` runs without a request, behind `tool_search`; G shows
-  it as `Agent`, the owner's one subagent name. Q3's answer turns
-  `tool_search` off, which hides `spawn_agent` too unless S3 finds a
-  narrower key (I).
+  it as `Agent`, the owner's one subagent name. `tool_search` stays
+  on for it (Q3).
 - **CX4, CX5, CX8:** D and F record what Codex does; nothing changes,
   except that a turn killed mid-way survives a resume, unlike on
   Claude Code.
@@ -727,7 +724,7 @@ run and the docs each touches swept.
   - `codex_home.py`: the allowlist keeps the model keys and drops
     `rules`, MCP servers, `approvals_reviewer` and a profile's policy
     keys; the fixed keys include `multi_agent_v2`, `remote_plugin`,
-    and the goal and `tool_search` keys; the carried `hooks.state` and
+    and the goal keys; the carried `hooks.state` and
     `projects` tables are only this root's; the home is `0700`; the
     link, and the copy-back fallback's three cases;
   - the harness choice: `codex` missing, too old, and current.
@@ -901,13 +898,16 @@ so the items they give are unknown. Should B turn the goal tools off,
 and should the tripwire treat an unknown item type from them as it
 treats `webSearch`?
 
-**Decided (owner, 2026-12-02): turn off the goal tools and
-`tool_search`, and add a tripwire test.** B writes the keys that remove
-`get_goal`, `create_goal`, `update_goal` and `tool_search`; S3 finds
-them on 0.173.0 and `config/read` checks them. S3's tripwire test (G)
-fails if a tool outside the known set, one that never asks, is offered.
-Since `spawn_agent` is reached through `tool_search`, this turns Codex
-subagents off unless a narrower key exists (I).
+**Decided (owner, 2026-12-02): turn off the goal tools, keep
+`tool_search` on, and add a tripwire test.** B writes the keys that
+remove `get_goal`, `create_goal` and `update_goal`; S3 finds them on
+0.173.0 and `config/read` checks them. `spawn_agent` is reached only
+through `tool_search`, and the one measured switch for it
+(`features.multi_agent = false`) also removes the subagent tools, so
+`tool_search` stays on: the deep-research skill dispatches subagents.
+S3's tripwire test (G) fails if a tool outside the known set, one that
+never asks, is offered, or if `tool_search` reveals anything beyond the
+subagent tools.
 
 ### Q4. The version floor
 
