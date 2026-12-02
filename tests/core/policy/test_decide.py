@@ -62,6 +62,10 @@ DENIED_SPELLINGS = [
     "sh -c 'chitragupta enrich'",
     "chitra''gupta corpus sync",
     "CHITRAGUPTA_X=1 chitragupta corpus sync",
+    f"{PY}.draft dossier skeleton content/drafts/rag/survey.md",
+    "chitragupta draft dossier skeleton content/drafts/rag/survey.md",
+    "cg draft --json dossier skeleton x.md",
+    f"{PY}.draft dossier SKELETON x.md",
 ]
 
 
