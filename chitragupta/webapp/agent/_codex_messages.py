@@ -1,7 +1,6 @@
 """Codex's app-server messages, read into the agent's items, and an approval
 request into the `Action`s `decide_all` judges. Pure: no I/O, no process."""
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,6 +25,18 @@ REFUSING: dict[str, dict] = {
 }
 UNSUPPORTED = -32601
 STOPS = {"completed": "done", "interrupted": "interrupted"}
+NOTIFIED = {
+    "turn/started": "_turn_started",
+    "turn/completed": "_turn_completed",
+    "item/started": "_item_started",
+    "item/completed": "_item_completed",
+    "item/agentMessage/delta": "_text_delta",
+    "item/commandExecution/outputDelta": "_command_output",
+    "item/fileChange/outputDelta": "_patch_output",
+    "item/fileChange/patchUpdated": "_patch_updated",
+    "item/autoApprovalReview/started": "_auto_review",
+    "error": "_error",
+}
 
 
 @dataclass(frozen=True)
@@ -104,8 +115,8 @@ class Reader:
     def notification(self, message: Mapping) -> list[Item | Reply | Tripped]:
         params = message.get("params") or {}
         method = as_text(message.get("method"))
-        handler = getattr(self, "_" + re.sub(r"\W", "_", method), None)
-        return handler(params) if handler else []
+        handler = NOTIFIED.get(method)
+        return getattr(self, handler)(params) if handler else []
 
     def lost(self, stop: str) -> list[Item]:
         """What a process that ended leaves: its requests withdrawn, and a
@@ -133,7 +144,7 @@ class Reader:
         stop = STOPS.get(as_text((params.get("turn") or {}).get("status")), "error")
         return [_event("turn_end", None, stop=stop, session_id=self.thread_id)]
 
-    def _item_agentMessage_delta(self, params: Mapping) -> list:
+    def _text_delta(self, params: Mapping) -> list:
         self.streamed.add(as_text(params.get("itemId")))
         return [_event("text", self._agent(params), delta=as_text(params.get("delta")))]
 
@@ -170,13 +181,13 @@ class Reader:
             [] if self.calls.may_output(_key(params, call)) else self._unasked(kind, call, params)
         )
 
-    def _item_commandExecution_outputDelta(self, params: Mapping) -> list:
+    def _command_output(self, params: Mapping) -> list:
         return self._output("commandExecution", params)
 
-    def _item_fileChange_outputDelta(self, params: Mapping) -> list:
+    def _patch_output(self, params: Mapping) -> list:
         return self._output("fileChange", params)
 
-    def _item_autoApprovalReview_started(self, params: Mapping) -> list:
+    def _auto_review(self, params: Mapping) -> list:
         review = (
             params.get("reviewId") or params.get("itemId") or (params.get("item") or {}).get("id")
         )
@@ -223,7 +234,7 @@ class Reader:
         output, cut = _clipped(as_text(item.get("aggregatedOutput")) if not changes else shown)
         return [_event("result", agent, call=call, ok=ok, output=output, truncated=cut)]
 
-    def _item_fileChange_patchUpdated(self, params: Mapping) -> list:
+    def _patch_updated(self, params: Mapping) -> list:
         item = as_text(params.get("itemId"))
         if item not in self.changes:
             return []

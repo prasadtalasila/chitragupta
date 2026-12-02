@@ -45,7 +45,7 @@ def mismatches(config: Mapping, thread: Mapping | None = None) -> list[str]:
     wanted = _flat(codex_home.FIXED) | {"approval_policy": None}
     found = [(key, _dug(config, key), value) for key, value in wanted.items()]
     if thread is not None:
-        found += [(key, thread.get(key), THREAD[key]) for key in THREAD if key != "sandbox"]
+        found += [(key, thread.get(key), want) for key, want in THREAD.items() if key != "sandbox"]
         found += [("sandbox", _dug(thread, "sandbox.type"), SANDBOX)]
     return [
         f"{key} is {json.dumps(got)}, not {json.dumps(want)}"

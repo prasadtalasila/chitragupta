@@ -105,7 +105,7 @@ def names_codex_dirs(line: str, root: Path, home: Path | None, dirs: Sequence[Pa
     """Whether a word of the line names, or could glob, a path in the Codex home."""
     for text in lines.spellings(line):
         for word in filter(None, _WORDS.split(text)):
-            if any(_word_reaches(w, root, home, dirs) for w in {word, word.split("=", 1)[-1]}):
+            if any(_word_reaches(w, root, home, dirs) for w in (word, word.split("=", 1)[-1])):
                 return True
     return False
 
