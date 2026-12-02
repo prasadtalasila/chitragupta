@@ -116,7 +116,11 @@ class OpenCodeAdapter:
         self._server.tasks.append(asyncio.create_task(self._watch(self._server)))
         server = self._server
         self._events = Events(self._client, self._inbox.put_nowait, lambda: self._ended(server))
-        await asyncio.to_thread(self._events.open)
+        # `GET /event` answers only once the project has loaded, as `GET /config` does.
+        try:
+            await asyncio.to_thread(self._events.open, self.ready_timeout)
+        except TimeoutError:
+            raise checks.Refused(server_.SLOW.format(seconds=self.ready_timeout)) from None
 
     async def _ready(self) -> None:
         self._rules = await server_.ready(self._client, self._scope_file, self.ready_timeout)

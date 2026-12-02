@@ -277,6 +277,7 @@ class Handler(BaseHTTPRequestHandler):
         self.route("delete")
 
     def get_event(self, _parts, _body):
+        time.sleep(SETUP.get("slow_events", 0))
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Transfer-Encoding", "chunked")

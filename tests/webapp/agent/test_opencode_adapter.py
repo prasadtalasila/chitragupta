@@ -415,6 +415,22 @@ def test_a_slow_project_is_starting_until_ready_and_one_past_the_limit_is_refuse
     assert items[0]["message"].startswith(server_.SLOW.format(seconds=0.2))
 
 
+def test_an_event_stream_that_does_not_open_in_time_is_refused(tmp_path, root, state, monkeypatch):
+    _setup(monkeypatch, slow_events=2)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        adapter.ready_timeout = 0.3
+        stream = adapter.messages()
+        items = await _started(adapter, stream)
+        await adapter.stop()
+        return items
+
+    items = _run(body)
+    assert items[0]["fatal"]
+    assert items[0]["message"].startswith(server_.SLOW.format(seconds=0.3))
+
+
 def test_a_server_that_never_names_its_port_is_refused(tmp_path, root, state, monkeypatch):
     _setup(monkeypatch, silent=True)
     monkeypatch.setattr(server_, "PORT_TIMEOUT", 0.5)
