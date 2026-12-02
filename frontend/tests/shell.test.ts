@@ -73,7 +73,7 @@ describe("AppShell", () => {
       expect(section.tagName).toBe("SECTION");
       expect(document.getElementById(section.getAttribute("aria-labelledby") as string)?.textContent).toBe(title);
     }
-    expect(pane("corpus").textContent).toContain("Not yet available in the webapp.");
+    expect(pane("corpus").querySelector('[role="status"]')).not.toBeNull();
     expect(pane("paper").textContent).toContain("No paper is open.");
   });
 
