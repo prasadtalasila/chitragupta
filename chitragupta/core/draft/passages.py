@@ -29,7 +29,7 @@ in one place. Stdlib only, runs with bare `python`.
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from chitragupta.core import config
 from chitragupta.core import ledger_paths, programs
@@ -52,6 +52,7 @@ __all__ = [
     "Passage",
     "PASSAGE_LABELS",
     "SidecarUnreadable",
+    "Source",
     "clear_sidecar",
     "corpus_passages",
     "distinctive",
@@ -64,6 +65,9 @@ __all__ = [
 ]
 
 
+Source = Literal["docling", "pages"]
+
+
 @dataclass
 class Passage:
     """A candidate span of source text. `text` is None when the source
@@ -74,10 +78,17 @@ class Passage:
     words: set[str]
     text: str | None = None
     label: str | None = None
+    # For display only: tests/core/draft/test_page_text_readers.py fails
+    # when a module other than this one and the reader's builder reads it.
+    page_text: str | None = None
 
     @property
     def quotable(self) -> bool:
         return self.text is not None
+
+    @property
+    def source(self) -> Source:
+        return "docling" if self.text is not None else "pages"
 
 
 def _page_number(raw) -> int | None:
@@ -147,7 +158,7 @@ def _from_pages(raw: str) -> list[Passage]:
     dropped but keeps its number, so pages match what a reader turns to.
     """
     return [
-        Passage(page=i, words=distinctive(page))
+        Passage(page=i, words=distinctive(page), page_text=page.strip("\r\n"))
         for i, page in enumerate(raw.split("\f"), 1)
         if page.strip()
     ]

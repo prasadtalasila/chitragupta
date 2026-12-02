@@ -509,6 +509,26 @@ lifespan; S3 and S4 need #1336.
   that reads `page_text`.
 - **Done:** the core half of "shows a parsed paper's passages from the
   passage ladder".
+- **Built on 2026-12-02**, on the issue branch (no version bump: the
+  issue lands as one PR). Where it differs from A and B, and what S2 to
+  S4 rely on:
+  - **`page_text` is the page with its leading and trailing line
+    breaks removed** (`strip("\r\n")`), so a page does not open on a
+    blank line; spaces are kept, since `-layout` indents with them.
+  - **`passages.Source`** is the `Literal["docling", "pages"]` that
+    `Passage.source` returns and `PaperPayload.source` reuses.
+  - **The census counts a read, not a write.** `passages.py` sets the
+    field only as a keyword, which is not an attribute read, so
+    `test_page_text_readers.py` asserts that the readers are a subset
+    of the two allowed modules and that the builder is among them. A
+    string constant `"page_text"` counts as a read, so a `getattr`
+    cannot slip past.
+  - **The usage refusal's words** are `'<key>' is not a usable
+    citekey: <citekey_problem's reason>`; the not-found one is `<key>
+    is not in the corpus`. S3's error state shows them as they are.
+  - **The schema** is `assets/schemas/webapp/paper.schema.json`
+    (`gen_schemas.PAPER`), title `PaperPayload` with `PaperPassage` in
+    its `$defs`. The builder's tests check every payload against it.
 
 ### S2. The route, the executor and the no-write test
 

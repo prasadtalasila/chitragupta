@@ -19,6 +19,7 @@ from typing import Any
 
 import chitragupta.core
 from chitragupta.core import envelope, events, results, review
+from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent.events import AgentEvent
 from chitragupta.webapp.agent.replies import ApprovalAnswered, PromptAccepted
@@ -32,6 +33,7 @@ STATUS = "api/status"
 AGENT_EVENT = "webapp/agent-event"
 AGENT_PROMPT = "api/agent-prompt"
 AGENT_APPROVAL = "api/agent-approval"
+PAPER = "webapp/paper"
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -233,6 +235,7 @@ def render() -> dict[str, str]:
     found[AGENT_EVENT] = union(AGENT_EVENT, "AgentEvent", AgentEvent)
     found[AGENT_PROMPT] = plain(AGENT_PROMPT, PromptAccepted)
     found[AGENT_APPROVAL] = plain(AGENT_APPROVAL, ApprovalAnswered)
+    found[PAPER] = plain(PAPER, PaperPayload)
     return {
         path + SUFFIX: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
         for path, schema in sorted(found.items())
