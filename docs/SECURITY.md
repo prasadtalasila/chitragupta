@@ -314,10 +314,10 @@ itself.
 `chitragupta webapp` (#1262, from the optional `webapp` extra) serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
 runs the project's coding agent, one Claude Code process or one
-`codex app-server` per browser tab (WA-1, #1261). Anyone who can send it an authenticated request could prompt
-that agent, so the server is built to be reachable only from the
-author's own browser, on the author's own machine, with a secret it
-printed for them:
+`codex app-server` per browser tab (WA-1, #1261). Anyone who can send
+it an authenticated request could prompt that agent, so the server is
+built to be reachable only from the author's own browser, on the
+author's own machine, with a secret it printed for them:
 
 - **Loopback only, with no override.** `chitragupta/webapp/_server.py`
   binds the constant `127.0.0.1` itself and refuses to serve if the
