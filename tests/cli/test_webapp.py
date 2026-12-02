@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from chitragupta.cli import webapp
+from chitragupta.cli import command_help, webapp
 from chitragupta.core import config, webapp_build
 from tests.conftest import run_python
 
@@ -99,6 +99,13 @@ def test_the_agent_flag_takes_only_a_known_harness(capsys):
         webapp.build_parser().parse_args(["--agent", "gpt"])
     assert stopped.value.code == 2
     assert "claude" in capsys.readouterr().err
+
+
+def test_the_help_names_the_two_harnesses_the_webapp_runs():
+    flag = next(a for a in webapp.build_parser()._actions if "--agent" in a.option_strings)
+    for text in (flag.help, command_help.HELP["webapp"][0]):
+        assert "Claude Code" in text and "Codex" in text
+        assert "#" not in text
 
 
 def test_the_cli_offers_the_three_harnesses():
