@@ -33,6 +33,9 @@ VERSIONS_DIR = "versions"
 
 SNAPSHOT_JSON = "snapshot.json"
 
+# A bind snapshot's copy of the dossier; `draft diff` never opens it.
+DOSSIER_COPY = "dossier"
+
 MARK_REVISION = "mark-revision"
 MANUAL = "manual"
 TRIGGERS = (MARK_REVISION, MANUAL)
@@ -148,7 +151,19 @@ def _as_read_text(raw: bytes) -> str:
     return raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
-def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path) -> None:
+def _copy_dossier(draft: Path, staging: Path) -> None:
+    """The dossier's top-level regular files: never `versions/`, and never a
+    symlink, which a rollback would write back as the file it points at."""
+    target = staging / DOSSIER_COPY
+    target.mkdir()
+    for child in sorted(dossier_dir(draft).iterdir()):
+        if child.is_file() and not child.is_symlink():
+            shutil.copyfile(child, target / child.name)
+
+
+def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier: bool) -> None:
+    if with_dossier:
+        _copy_dossier(draft, staging)
     (staging / snap.draft_name).write_bytes(raw)
     for name in figure_names(_as_read_text(raw), draft.suffix):
         for form in _FIGURE_FORMS:
@@ -163,13 +178,19 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path) -> None:
 
 
 def take(
-    draft: Path, *, trigger: str, label: str = "", revision_label: str = ""
+    draft: Path,
+    *,
+    trigger: str,
+    label: str = "",
+    revision_label: str = "",
+    with_dossier: bool = False,
 ) -> Snapshot | None:
     """Snapshot `draft` as its next numbered version.
 
     `trigger="mark-revision"` is automatic, unlabelled, and skipped
     (None) when unchanged since the latest. `trigger="manual"` is a named
-    milestone, always taken.
+    milestone, always taken. `with_dossier` also keeps the dossier's
+    files under `DOSSIER_COPY`, for the webapp's rollback.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.
@@ -204,7 +225,7 @@ def take(
     root.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".tmp-", dir=root))
     try:
-        _write(draft, raw, snap, staging)
+        _write(draft, raw, snap, staging, with_dossier)
         staging.rename(snap.path)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
