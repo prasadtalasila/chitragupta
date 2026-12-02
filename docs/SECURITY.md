@@ -571,9 +571,11 @@ who cannot read your files. They do not stop:
   remain decisive").
 - **Browser extensions** with access to all sites, which can read the
   page and its `sessionStorage`.
-- **Prompt injection** from parsed PDF text, once WA-1 adds the agent: a
-  read-only command allowlist enforced by the server limits what it can
-  do, but cannot stop the agent saying something misleading about a paper.
+- **Prompt injection** from parsed PDF text, once WA-1 adds the agent:
+  every tool call is checked before it runs, and anything outside the
+  read tier asks a person
+  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). That cannot stop the agent
+  saying something misleading about a paper.
 - **Native Windows specifics.** File modes are no-ops there, so the launch
   file relies on the user-profile ACLs, and Ctrl-C is the only way to stop
   the server.

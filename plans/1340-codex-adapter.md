@@ -1,0 +1,767 @@
+# WA-1.6: the Codex adapter for the webapp's agent session (#1340)
+
+Status: **design; written 2026-12-01, not yet approved**
+
+Written on branch `1335-harness-approval-facts` (`e8029791c`, whose
+code matches `origin/main` at `0a9139079`, 7.5.2). It is the sixth of
+thirteen plans written in sequence. It builds on
+[plans/1335-agent-session.md](1335-agent-session.md) (the adapter
+interface, `ApprovalRequest`, the event shape, the approval flow, the
+sessions and routes, the harness choice) and
+[plans/1339-draft-scope.md](1339-draft-scope.md) (the binding, the
+gate after every edit, the path confinement, the `always` scan). None
+is redefined; where this plan adds to one of their types or rules, it
+names it.
+
+**Written for** whoever implements #1340, one PR at a time, and for the
+owner, whose answer of 2026-12-01 to the one question is recorded at
+the end.
+
+**Assumed:** #1335 and #1339 are merged as their plans describe, and
+\#1336 is merged with its fake-agent smoke test. The questions of those
+plans that matter here are decided (owner, 2026-12-01):
+
+- **#1335 Q3 (b):** one read rule in `decide` for every harness; reads
+  inside `content/`, the skill directories and `AGENTS.md` are allowed
+  (#1335 E, rule 4). Codex reads its skills from `.agents/skills/`
+  (HARNESS.md, "Harness facts learned"), so this plan's shell reads
+  cover those directories too.
+- **#1335 Q1 (b)** and **Q2 (a)**; **#1339 Q1 (c)** (the runtime
+  directory is denied, and `open.html` leaves the project) and **Q2
+  (a)**. None changes this plan except as noted.
+
+**Not covered here:** the OpenCode adapter (#1341); the terminal's
+Codex hooks and command rules (#1332); Codex's own sandbox as a second
+line (C explains why it is off); a chitragupta-only tool
+(APPROVAL-MODEL.md, "Later").
+
+## Intent
+
+`chitragupta webapp --agent codex`, or a project set up only for
+Codex, runs one long-running `codex app-server` per browser tab behind
+\#1335's adapter interface. The page cannot tell it from Claude Code:
+the same events, the same cards, the same draft binding. Every command
+and patch reaches the server as an approval request, the server
+answers it with `decide`, and the agent's shell carries
+`CHITRAGUPTA_WRITE_SCOPE_FILE`, so the core's scope guard holds inside
+every chitragupta command the agent runs.
+
+## Decisions this plan builds on
+
+Recorded in the issues and not reopened here.
+
+1. **Measure first:** one real `codex app-server` session, recorded in
+   `docs/HARNESS.md` before code relies on it (#1340; HARNESS.md's
+   rule).
+2. **The channel:** the thread runs with `approvalPolicy: "untrusted"`,
+   so every command and patch asks; the server answers `accept`,
+   `decline`, or shows a card that waits (#1340; #1261's harness
+   table; HARNESS.md, "Each harness's approval channel").
+3. **No hook carries policy:** a Codex hook's *ask* and *allow* are
+   ignored (HARNESS.md, "The per-call hook or plugin"), so the server's
+   answers carry it (#1340).
+4. **One adapter interface and one event shape** (#1335 F, H; #1261).
+5. **Answers:** Codex `accept`, never an `always`-style answer (#1339
+   decision 5).
+6. **`--agent codex` and detection of `.codex/`** start this adapter
+   (#1340; `core/launcher_configs.py:14`).
+7. **Every WA-1 PR is a PATCH**; the MINOR goes on the PR that closes
+   \#1261 (#1261, owner 2026-12-01).
+
+## A. Module layout
+
+| Path | Holds |
+| --- | --- |
+| `chitragupta/webapp/agent/codex.py` | the `codex app-server` process, JSON-RPC framing, the `Adapter` methods |
+| `webapp/agent/_codex_messages.py` | notifications to events, requests to `Action`s; pure |
+| `webapp/agent/codex_home.py` | the webapp's Codex home: its path, its generated `config.toml`, the auth link |
+| `webapp/agent/harness.py` | (changed) `codex` becomes available; its version check |
+| `core/policy/decide.py` | (changed) `decide_all`, and `Layout.codex_home` in rule 1 |
+| `tests/webapp/agent/fake_codex.py` | a JSON-RPC stand-in for `codex app-server`, run with `sys.executable` |
+
+`webapp/agent/` imports the core and never `cli/`, as #1335 A says.
+`codex_home.py` reads the person's Codex `config.toml` with `tomllib`
+(standard library since 3.11; the package needs 3.12,
+`pyproject.toml:13`).
+
+## B. The Codex home
+
+**The problem.** `codex app-server` reads `$CODEX_HOME` (default
+`~/.codex`): `config.toml`, `auth.json`, `rules/*.rules`, user
+`hooks.json`, MCP servers, and `sessions/`, where a thread's rollout
+lives for `thread/resume`. A person's own home can carry command
+rules saved by "always allow" answers in the TUI, MCP servers (whose
+tools skip the command and patch approvals), `approvals_reviewer =
+"auto_review"` (approvals answered by a model), web search, and a
+profile with other policy keys.
+
+**Options.**
+
+- (a) **The person's home**, with every policy key overridden per
+  thread. Auth, the model and terminal resume work unchanged, but rules
+  and MCP servers cannot be switched off by an override, so a rule
+  saved in the TUI could run a command the server never sees.
+- (b) **A temporary home** in #1335's private scope directory. Clean,
+  but gone when the server stops, so the shown session id resumes
+  nothing in the terminal (#1261: "The session id is shown, so the same
+  conversation can be resumed in the terminal").
+- (c) **A persistent home owned by the webapp**, one per project,
+  outside the project tree, built from an allowlist of the person's
+  keys.
+
+**Chosen: (c).** It removes what (a) cannot override, and keeps (b)'s
+lost resume. The path is `<person's home>/chitragupta-webapp/<16 hex>`,
+where the person's home is `$CODEX_HOME` or `~/.codex`, and the hex is
+the start of the SHA-256 of the resolved project root. It is made
+`0700` and kept after the server stops. Being under a `.codex/`
+directory, a write to it is already denied by #1335's rule 4; this plan
+also adds `Layout.codex_home` to rule 1, so any read, write or line
+naming it is *deny*, as for the scope directory: it holds the auth link
+and the policy config.
+
+**`config.toml`**, rewritten whole at every server start (temp sibling
+and `os.replace`, as `webapp/_launch.py:37` does):
+
+1. **Copied from the person's config**, top level and the active
+   profile flattened: `model`, `model_provider`, `model_providers`,
+   `model_reasoning_effort`, `model_reasoning_summary`,
+   `model_verbosity`, `model_context_window`, `service_tier`,
+   `forced_login_method` and `cli_auth_credentials_store`. Nothing else.
+2. **The person's trust decisions for this project only:** the
+   `[projects."<root>"]` table, and each `[hooks.state."<key>"]` table
+   whose key starts with `<root>/.codex/hooks.json:`. Each carries its
+   `trusted_hash`, so a changed hook stays untrusted (HARNESS.md,
+   "Harness facts learned"). The server never trusts a hook itself.
+3. **Fixed keys:** `approval_policy = "untrusted"`,
+   `approvals_reviewer = "user"`, `sandbox_mode = "danger-full-access"`
+   (C), `web_search = "disabled"`, `tools.view_image = false`,
+   `shell_environment_policy.inherit = "all"`,
+   `check_for_update_on_startup = false`, and `features.multi_agent` as
+   CX7 decides.
+
+No `rules/`, `hooks.json`, `AGENTS.md`, skills or MCP servers are
+written to the home. The project's own `AGENTS.md` and `.agents/skills/`
+still load from the project (HARNESS.md, "Harness facts learned").
+
+**`auth.json`** is a symbolic link to the person's, so a login or a
+token refresh by either side is seen by both. CX6 measures whether
+Codex writes through the link. **If it replaces the link,** the server
+copies the file in at start, and at stop copies it back only when the
+webapp's copy changed and the person's did not change since the copy
+in (compared by SHA-256); otherwise it keeps the person's and warns on
+stderr. An API key in the environment (`OPENAI_API_KEY`, or a
+provider's `env_key`) needs no file, and reaches the process unchanged.
+
+**Checked, not trusted.** After `initialize`, the adapter sends
+`config/read {cwd: <root>}` and compares `approval_policy`,
+`approvals_reviewer`, `sandbox_mode`, `web_search` and `tools` with the
+fixed keys; the `thread/start` response's `approvalPolicy`, `sandbox`
+and `approvalsReviewer` are compared too. A mismatch is an `error`
+event with `fatal: true`, and no prompt is sent. A project-level
+`.codex/config.toml`, which the agent cannot write (rule 4), is the
+case this catches.
+
+**Gate-hook trust is reported.** The adapter sends `hooks/list` once
+and, when the project's `postToolUse` gate hook is listed but not
+trusted, sends a non-fatal `error` event: "Codex will not run this
+project's gate hook until you trust it in Codex; the webapp still gates
+the bound draft." #1339 F's server-side gate runs either way.
+
+## C. Sandbox mode
+
+**Options.** `read-only` (an approved chitragupta write fails, so the
+draft scope cannot work); `workspace-write` with network off;
+`danger-full-access`.
+
+**Chosen: `danger-full-access`.**
+
+- **Measured:** under `workspace-write`, bubblewrap could not create a
+  namespace in a container, and every accepted command failed
+  (HARNESS.md, "Not measured"; in that day's raw transcripts each
+  such command ended `status: "failed"` with bwrap's message). The
+  same happens on hosts that restrict user namespaces, so the webapp
+  would be unusable there.
+- **Parity:** the Claude Code adapter has no sandbox (#1335 F). The
+  policy is `decide` and the guard on every harness; a second line on
+  one harness only would make SECURITY.md's promise differ by harness
+  and by host.
+- **Fewer cards:** a sandboxed command that fails asks again to run
+  outside the sandbox, a second approval for one command.
+- **The scope directory is writable either way:** `workspace-write`
+  includes `/tmp`, where #1335 C makes the scope directory.
+
+What the sandbox would add, kernel-level network denial, is recorded
+under Risks. Turning it on later is one fixed key and a start-up probe.
+
+## D. The thread's life
+
+**The process**, from `asyncio.create_subprocess_exec` in the project
+root, with `limit=16 MiB` on its stdout reader (a JSON-RPC line carries
+a whole command output, beyond asyncio's 64 KiB default):
+
+```text
+codex app-server
+```
+
+Its environment is the server's, plus `CODEX_HOME=<the webapp's home>`
+and `CHITRAGUPTA_WRITE_SCOPE_FILE=<the session's scope file>`. Messages
+are newline-delimited JSON-RPC (measured). The server's requests carry
+their own ids, from 0; the adapter's carry a separate counter, and a
+message with `method` and `id` is always a request to answer.
+
+**Start** (`start(resume)`):
+
+1. `initialize {clientInfo: {name: "chitragupta-webapp", version}}`,
+   then the `initialized` notification. No experimental capability is
+   declared, so `humanCommand` approvals and attestation requests are
+   not offered.
+2. `config/read` and `hooks/list` (B).
+3. With no `resume`: `thread/start {cwd: <root>, approvalPolicy:
+   "untrusted", approvalsReviewer: "user", sandbox:
+   "danger-full-access", ephemeral: false, config: <E's key>}`. With
+   `resume`: `thread/resume {threadId: <id>, ...the same keys}`, so a
+   resumed thread runs under the same policy whatever it was saved with.
+4. `session_id` is the thread's `id` (in the 2026-12-01 transcripts
+   `thread/started` gave `sessionId` equal to it; CX2 records it).
+
+**A prompt** (`send(text)`) is `turn/start {threadId, input: [{type:
+"text", text, text_elements: []}]}`. The response's `turn.id` is kept
+as the current turn.
+
+**Interrupt** (`interrupt()`):
+
+1. Every pending approval of the turn is answered `decline` first, with
+   a `refusal` event (`by: "interrupt"`), so no call waits on an answer
+   that a stopped turn would never use.
+2. Then `turn/interrupt {threadId, turnId}`.
+3. The `turn/completed` that follows, with `status: "interrupted"`,
+   becomes `turn_end` (`interrupted`).
+
+Declining first makes the outcome the same whatever Codex does to a
+pending request on interrupt, which CX4 measures. Never `cancel`, which
+also interrupts and would end the turn on the model's side before the
+page asked.
+
+**Stop** (`stop()`) is #1335's: close stdin (measured: the process
+exits, and a pending call does not run), wait 3 s, terminate, kill.
+
+**Recovery** is #1335 F's: an unexpected exit ends the turn with an
+`error` event and denies what was pending; the next prompt starts a
+new `codex app-server` with the same home and scope file, and
+`thread/resume` with the saved id. CX5 measures that context survives
+`kill -9`.
+
+**New conversation** (#1335 G) stops the process and drops the thread
+id; the old thread stays in the home's `sessions/` for the terminal.
+
+## E. The scope file reaches the shell
+
+**Options.** (a) The process environment only, which Codex's default
+`shell_environment_policy` inherits (it drops names matching `KEY`,
+`SECRET` or `TOKEN`). (b) The thread's `config` only:
+`shell_environment_policy.set.CHITRAGUPTA_WRITE_SCOPE_FILE`. (c) Both.
+
+**Chosen: (c).** One process serves one tab, so the process
+environment already names the right file, and the fixed `inherit =
+"all"` (B) keeps it. The thread's `set` is the second line: it holds
+even if a later Codex release narrows what is inherited. The key goes
+into `config` as a dotted path, as `-c` takes it, so it does not
+replace the whole table; CX3 measures that form, and that the variable
+reaches a command run through Codex's login shell (`/bin/zsh -lc`
+in the 2026-12-01 transcripts) and a subagent's shell (CX7).
+
+The guard's one-shot entry (#1335 D) matches `sys.orig_argv[1:]`, the
+words the shell ran. For Codex those are the words of the unwrapped
+line (F), so a *once* answer admits exactly what the card showed. CX3
+checks it with #1335's stub `chitragupta`.
+
+## F. Approval requests
+
+### Commands
+
+`item/commandExecution/requestApproval` carries `command` as one
+string. The 2026-12-01 transcripts, not yet in HARNESS.md (CX2
+records them), show it wrapped in the person's login shell:
+`/bin/zsh -lc 'cat content/drafts/x.md'`. The adapter unwraps it:
+
+- `shlex.split(command)` gives exactly three words, the first a path
+  whose basename is `bash`, `zsh` or `sh`, the second `-lc` or `-c`:
+  the line is the third word.
+- On Windows, `powershell.exe` or `pwsh` with `-Command` and one
+  argument is unwrapped the same way. Codex on Windows is not measured
+  (Risks).
+- Anything else is passed whole, which `decide` then asks about as
+  `not_plain` or `other_program`: an unknown wrapper can only ask more.
+
+**The working directory.** When the request's `cwd` is not the project
+root, the action is `Command("cd <quoted cwd> && <line>")`, which is
+not plain, so it asks and the card shows the directory. `decide`
+resolves paths from the root (#1335 E), and this keeps a line run
+elsewhere from matching a rule it would not match where it runs.
+
+**Other request fields:**
+
+| Field | Action |
+| --- | --- |
+| `kind: "command"` | `Command(line)` |
+| `kind: "writeStdin"` | `Tool("write_stdin")`, which asks; the card shows the input |
+| `kind: "humanCommand"` | not offered (D); if it comes, `Command(line)` |
+| `networkApprovalContext` set | `Network("shell")`, which denies |
+| `commandActions` | ignored for policy: Codex calls it "best-effort parsed ... for friendly display" |
+
+### Patches
+
+`item/fileChange/requestApproval` carries only `itemId`, `reason` and
+`grantRoot`. The paths are in the `fileChange` item that
+`item/started` announced just before it (the same transcripts;
+CX2), each change an
+absolute `path`, a `kind` (`add`, `delete`, `update` with
+`move_path`) and its `diff`. The adapter keeps the latest `changes` per
+item id, from `item/started` and `item/fileChange/patchUpdated`, and
+builds one `WriteFile` per path (`update` with `move_path`: both
+paths; `delete`: the path).
+
+Fails closed:
+
+- an approval for an item it has not seen, or with no changes, is
+  declined, with an `error` event;
+- a `patchUpdated` that changes a pending item's paths declines that
+  request; the model can try again, and a new request is decided anew;
+- `grantRoot` set (a request to widen the sandbox for the session) is
+  declined: the server grants calls, never roots. Under
+  `danger-full-access` it should not occur (CX2 checks).
+
+The gate hook reads a patch's paths from the envelope's headers
+(`.claude/hooks/patch_paths.py:39`). The adapter uses Codex's item
+instead, which is what Codex will apply, with absolute paths.
+
+### Reads through the shell
+
+Codex has no file-read tool: it reads with `cat`, `sed -n`, `rg` and
+`ls` in the shell, which reaches `decide` as `Command(line)` (Q1). So
+`decide` gains one rule, in `core/policy/lines.py` and `decide.py`,
+before #1335's rule 5: **a plain read line is `ReadFile` for each of
+its paths**, so the read rule (#1335 E, rule 4) answers it, and it is
+*allow* when every path falls inside the read roots.
+
+- **The programs:** `cat`, `sed -n`, `head`, `tail`, `rg`, `grep` and
+  `ls`, and no other.
+- **Their options**, an allowlist: `head` and `tail` with `-n`; `ls`
+  with `-l`, `-a`, `-1`; `sed` with `-n` and one script matching
+  `^\d+(,\d+)?p$`; `grep` and `rg` with `-n`, `-i`, `-l`, `-c`, `-w`,
+  `-F`, `-e`, `-C`, `-A`, `-B`, `-m` and `--glob`.
+- **No pipe, redirect** or other operator: rule 5's plain-line test
+  comes first.
+- **Falls through to rule 5 and asks:** any other program or option
+  (`rg --pre`, `sed -i`, `find -exec`), a missing path argument (a
+  search of the whole root), or a path outside the roots. A path in
+  `content/.webapp/`, the scope directory or a harness home is *deny*,
+  by rule 1.
+
+The rule is in the core, so the same line through Claude Code's `Bash`
+or OpenCode's `bash` is a read too (APPROVAL-MODEL.md, "The read
+rule"). It can only turn an *ask* into an *allow* for a read the model
+already allows.
+
+### One request, several actions
+
+A patch can touch several files, and #1335's `ApprovalRequest` carries
+one `Action`. It gains `actions: tuple[Action, ...]`, with `action`
+kept as `actions[0]`, so the Claude Code adapter is unchanged.
+`decide_all(actions, scope, layout)` joins in the core, since grants
+and card text belong there (APPROVAL-MODEL.md, "Later", rule 3):
+
+- any *deny*: that decision, the first in order;
+- every *allow*: *allow*;
+- otherwise *ask*, with the first asking action's reason, and a card
+  listing every path and its verdict;
+- `grant`: the tuple of the asking actions' grants when each has one,
+  else `None`; a *for this conversation* answer stores them all;
+- `bind`: the shared `bind` when every asking action has the same one,
+  else `None`. #1339's invariant (`bind` set only where `decide` under
+  `Scope.draft(bind)` answers *allow*) holds for the whole set, and a
+  test checks it.
+
+A single action gives exactly `decide`'s answer, also tested.
+
+### Answers
+
+| Verdict | Codex response |
+| --- | --- |
+| *allow*, or a held grant | `{"decision": "accept"}` |
+| *deny*, *deny* answered, a closed tab, a crash | `{"decision": "decline"}` |
+
+Codex's decline carries no message to the model, unlike Claude Code's
+`deny` (#1335 F). The model sees the call declined, CX8 records exactly
+what, and the `refusal` event carries `decide`'s message to the page.
+The server does not use `turn/steer` to tell the model why: that would
+put words before the model that the person did not send (#1339 F's
+rule). A chitragupta command that runs and is refused by the guard
+still prints its `WriteScopeRefused` message into the output the model
+reads.
+
+**Never sent:** `acceptForSession`, `acceptWithExecpolicyAmendment`,
+`applyNetworkPolicyAmendment` and `cancel`. #1339's
+`test_no_always.py` gains these four strings: its `ast` walk of
+`chitragupta/webapp/agent/` fails on any of them.
+
+### Other server requests
+
+Each is answered at once with its refusing form, and sends a `refusal`
+event (`by: "policy"`) naming it:
+
+| Request | Answer |
+| --- | --- |
+| `item/permissions/requestApproval` | `{"permissions": {}, "scope": "turn"}`: nothing granted |
+| `mcpServer/elicitation/request` | `{"action": "decline"}` |
+| `item/tool/requestUserInput` | `{"answers": {}}` |
+| `applyPatchApproval`, `execCommandApproval` (the v1 forms) | `{"decision": "denied"}` |
+| `item/tool/call`, `account/chatgptAuthTokens/refresh`, `attestation/generate`, any other | JSON-RPC error `-32601`, "not supported by the chitragupta webapp" |
+
+## G. Events
+
+`_codex_messages.py` turns Codex's notifications into #1335 H's
+events. Every event's `agent` is `null` for the thread the session
+started, and the other thread's id for a subagent's (I).
+
+| Codex | Event |
+| --- | --- |
+| `thread/start` or `thread/resume` response | `session` (`session_id`: the thread id, `harness: "codex"`, `resumed`) |
+| `turn/started` | `session` (`state: "running"`) |
+| `item/agentMessage/delta` | `text` (`delta`) |
+| `item/completed`, `agentMessage`, no delta seen for its id | `text` with the whole `text` |
+| `item/started`, `commandExecution` | `command` (`call`: item id, `tool: "shell"`, `subject`: the unwrapped line) |
+| `item/started`, `fileChange` | `command` (`tool: "apply_patch"`, `subject`: the paths, relative to the root where inside it) |
+| `item/started`, `collabAgentToolCall` | `command` (`tool`: its `tool`, `subject`: the prompt's first line) |
+| `item/completed`, those three, not `declined` | `result` (`ok`: `completed`, and exit code 0 for a command; `output`: `aggregatedOutput` or the changed paths, at most 16 KiB) |
+| `item/completed`, `declined` | nothing: the server's `refusal` already says it |
+| a request the server answered | `approval`, `answered` and `refusal` as #1335 G sends them |
+| `turn/completed` | `turn_end` (`stop`: `completed` → `done`, `interrupted` → `interrupted`, `failed` → `error`), then `session` (`state: "idle"`) |
+| `error`, `willRetry: false` | `error` (`message`, `fatal: false`) |
+| process exit while running | `error` (`fatal: true`), as #1335 F |
+
+**Dropped:** reasoning, plan and output deltas, `turn/diff/updated`,
+token and rate-limit updates, `thread/status/changed`, hook
+notifications, warnings (written to the server's log), and every
+`error` with `willRetry: true`. Reasoning is not shown for Claude Code
+either, so the page sees one shape.
+
+**A tripwire.** `webSearch`, `imageView`, `mcpToolCall` and
+`dynamicToolCall` items run without an approval request. B's config
+turns each off, and CX6 measures that the stand-in model is not offered
+them. If one still starts, the adapter sends `turn/interrupt`, and the
+stream gets an `error` event: "A tool ran without asking: `<type>`. The
+turn was stopped." Every call reaching `decide` is the issue's promise,
+and this keeps a later Codex release from breaking it quietly.
+
+## H. `apply_patch` and the gate after an edit
+
+\#1339 F gates the bound draft at boundaries (each `result`, each
+approval request, each `turn_end`) and on a 2-second poll, when the
+draft's SHA-256 differs from the last gated one. Nothing about it is
+per harness, and this adapter adds no rule:
+
+- a patch's `result` event, from the `fileChange` item's
+  `item/completed`, is the boundary that names the call; one patch
+  touching the draft and a figure gives one boundary, and the watch
+  hashes once;
+- the hash is of the bytes on disk after the patch, never of the
+  `diff` the item carries, as the hook gates the file and not the
+  patch (`.claude/hooks/patch_paths.py:15-17`);
+- a patch the server declined writes nothing (CX8), so it gives no
+  gate;
+- a write through a once-approved shell line is caught by the poll, as
+  on Claude Code.
+
+**The model's side** is the project's `postToolUse` gate hook on
+`apply_patch` (`.codex/hooks.json`), which runs only when the person
+trusted it (B carries that trust) and only when the model offers
+`apply_patch` (HARNESS.md, "Which calls never reach the channel").
+When it does not run, B's notice says so and the `gate` event still
+shows the failure on the page.
+
+**Binding from a patch.** A patch's card under `read`, for the one
+draft it writes, offers *for this draft* through `decide_all`'s `bind`
+(F). A patch that writes two drafts offers no `bind`, since no single
+binding would admit it.
+
+## I. Subagents
+
+Codex 0.172.0 lists `spawnAgent` and its kin among `collabAgentToolCall`
+tools, and a spawned agent runs on its own thread. HARNESS.md lists
+Codex subagents as not measured; #1339 H leaves them to this plan.
+
+**Settled by CX7:**
+
+- **If** a subagent's approval requests arrive on the same connection,
+  each with the subagent thread's id, and its shell carries the scope
+  variable, `features.multi_agent` stays on. Its requests reach
+  `decide` under the session's one scope, its events carry its thread
+  id in `agent`, and #1336's card shows the subagent label.
+- **Otherwise** B writes `features.multi_agent = false`, and the
+  tripwire (G) stops a turn whose `collabAgentToolCall` starts anyway.
+  The skills that use subagents fall back to running inline, as they
+  already must on harnesses without subagents.
+
+Either way no decision keys on the agent id (#1339 H).
+
+## J. Choosing Codex, and the page
+
+**The harness choice** (#1335 I). `harness.py` stops refusing `codex`.
+Before the server binds:
+
+- `shutil.which("codex")` finds it, else exit 2 naming the install
+  command `npm install -g @openai/codex`;
+- `codex --version` reports 0.172.0 or later, else exit 2: "the webapp
+  needs Codex 0.172.0 or later (found `<v>`)". Older releases are not
+  measured; later ones run, and their unknown messages meet the
+  fallbacks in F and G.
+
+`launcher_configs.harnesses(root)` (#1335 I) already lists `codex` when
+`.codex/hooks.json` exists (`core/launcher_configs.py:14`), which
+`chitragupta init --agent codex` writes (`core/init.py:47`).
+
+**The resume command.** A Codex thread resumes only from the webapp's
+home, so the id alone no longer resumes it in the terminal. The
+`session` event gains `resume`, the command line that does, built by
+the adapter: `claude --resume <id>` for Claude Code, `CODEX_HOME=<home>
+codex resume <id>` for Codex (`$env:CODEX_HOME=...;` on Windows).
+`agent/AgentHeader.vue` (#1336 F) keeps the eight-character id and its
+tooltip, and its copy button becomes "Copy resume command", copying
+`resume`. The field is additive and generated through #1276.
+
+Nothing else on the page changes: it never reads `harness`, except to
+show it in the header's tooltip.
+
+## Harness facts to measure first
+
+Already measured, and not repeated (HARNESS.md, "Approval channels and
+per-call checks", Codex 0.172.0): the two approval requests and their
+four answers; `untrusted` asking for every command, `ls` and `cat`
+included, and for every `apply_patch`; waiting 200 s; stdin closed
+while pending; two prompts sharing context; a hook's *ask* and *allow*
+ignored; hook trust through `[hooks.state] trusted_hash`; bubblewrap
+failing in a container.
+
+Measured in S1 against Codex 0.172.0 with the scripted stand-in model
+(a local Responses-API server, named in the home's `model_providers`,
+that streams fixed replies and tool calls), driven over stdio:
+
+| # | Fact | How |
+| --- | --- | --- |
+| CX1 | `item/agentMessage/delta` streams before `item/completed`; the process idles between turns | a slow-streamed reply, then a second prompt |
+| CX2 | `command`'s wrapper form; `item/started` precedes each request; a `fileChange` item's paths are absolute; when `patchUpdated` comes; `grantRoot` is null under `danger-full-access` | `exec_command` and `apply_patch` calls (add, update, move, delete), with and without a `workdir` |
+| CX3 | the variable reaches the shell's child through the login shell, from the process environment and from the dotted `config` key each alone; `sys.orig_argv[1:]` equals the unwrapped line's words | #1335's stub `chitragupta` logging `sys.orig_argv` and its environment |
+| CX4 | `turn/interrupt` mid-stream and mid-approval: the `turn/completed` status, what a pending request gets, and that the next prompt works | interrupt in both places |
+| CX5 | `kill -9`, a new process on the same home, `thread/resume`: the earlier turn is in the model's input, and the policy keys hold | the stand-in checks its request; a command still asks |
+| CX6 | B's config takes effect (`config/read`); web search, image viewing and MCP tools are not offered; a carried `hooks.state` runs the project's gate hook; `auth.json` is written through its link | the stand-in logs the tool list; a rule and an MCP server in the person's home have no effect; `codex login --with-api-key` under the webapp's home |
+| CX7 | with `multi_agent` on, a spawned agent's requests: which connection, which `threadId`, the variable in its shell | the stand-in calls `spawn_agent`, whose child runs a command |
+| CX8 | what the model receives for a declined command and patch; a declined patch writes nothing | the stand-in logs its `function_call_output` |
+
+Results go into HARNESS.md's section as a subsection, "Codex
+app-server session"; the raw transcripts go into
+`tests/fixtures/harness_payloads/codex_app_server/`, with the project
+path replaced by `/project` and the home by `/home/user`, dated and
+versioned in that directory's `README.md` as its existing Codex
+fixtures are. **If CX3 fails** for the process environment, the
+variable is set only through `config`, and the reverse. **If it fails
+for both**, the work stops and the owner is told, since the guard would
+not act.
+
+## Slices
+
+One PR each, test-first per DEVELOPER-AGENTS.md, with every local check
+run and the docs each touches swept.
+
+### S1. Measure the Codex session
+
+- **Scope and files:** CX1 to CX8 in `docs/HARNESS.md`; the transcripts
+  and the README; this plan.
+- **Tests first:** `tests/test_harness_fixtures.py` (#1335 S1) gains the
+  Codex transcripts: each line is one JSON-RPC message, and each holds
+  the methods and item types S3's tests rely on.
+- **Done:** "A measured Codex session is recorded in `docs/HARNESS.md`
+  before the adapter lands".
+
+### S2. The core: `decide_all`, the Codex home in rule 1, shell reads
+
+- **Scope and files:** `core/policy/decide.py` (`decide_all`,
+  `Layout.codex_home`), `cards.py` (the several-path card);
+  `core/policy/lines.py` and `decide.py` for F's shell reads;
+  APPROVAL-MODEL.md, "The read rule" (its Codex row) and the Codex row
+  of "In the webapp" (web search, image viewing and MCP off).
+- **Tests first** (`tests/core/policy/test_decide_all.py`): one action
+  equals `decide`; any deny wins, first in order; all allow; the grant
+  tuple and its `None`; `bind` shared, differing and absent, with the
+  invariant checked for every case; a line or file naming the Codex
+  home denies; F's shell reads, as a table of lines and verdicts: each
+  program and option allowed inside the roots, and asked for with a
+  pipe, a redirect, an unknown option, no path or a path outside.
+- **Done:** the `decide` half of "A request `decide` denies is
+  declined, one it asks about shows the card".
+
+### S3. The adapter, its home, and the harness choice
+
+- **Scope and files:** A to G and J's choice: `webapp/agent/codex.py`,
+  `_codex_messages.py`, `codex_home.py`, `adapter.py`
+  (`ApprovalRequest.actions`), `harness.py`, `session.py` (calls
+  `decide_all`); `test_no_always.py`'s strings.
+- **Tests first:**
+  - every recorded transcript converts to the expected events and
+    actions (`tests/webapp/agent/test_codex_messages.py`): the wrapper
+    forms, `cwd` elsewhere, each request kind and field in F, each item
+    and notification in G, deltas and their absence;
+  - `fake_codex.py` speaks the recorded protocol, its scenario chosen
+    by the prompt's text, so no CI leg needs Codex: two prompts sharing
+    a thread, deltas in order, interrupt with a pending request,
+    `thread/resume` after the fake exits, a patch over two files, a
+    `patchUpdated` while pending, an unknown request, a web-search
+    item (the tripwire), a mismatched `config/read`;
+  - `codex_home.py`: the allowlist keeps the model keys and drops
+    `rules`, MCP servers, `approvals_reviewer` and a profile's policy
+    keys; the carried `hooks.state` and `projects` tables are only this
+    root's; the home is `0700`; the link, and the copy-back fallback's
+    three cases;
+  - the harness choice: `codex` missing, too old, and current.
+- **Done:** "Two prompts in one tab share context through one
+  long-running `codex app-server`; replies stream; interrupt works; a
+  crashed session resumes", against the fake.
+
+### S4. One event shape, the page, and the docs (closes #1340)
+
+- **Scope and files:** the `session` event's `resume`
+  (`webapp/agent/events.py`, both adapters), #1276's schema;
+  `frontend/src/agent/AgentHeader.vue`; the smoke test's Codex
+  scenario; `docs/SECURITY.md`, "Local webapp" (the Codex home, its
+  auth link, the sandbox off); HARNESS.md's status line; `cli/webapp.py`
+  and `cli/command_help.py` help text naming `codex`.
+- **Tests first:**
+  - **the parity test** (`tests/webapp/agent/test_one_shape.py`): the
+    same five scenarios (a streamed reply, a call that asks and is
+    answered *once*, an always-denied line, a sign-off card, a
+    *for this draft* bind from a write) run through the routes with
+    `fake_claude.py` and then `fake_codex.py`; the two event streams
+    are equal once ids, `harness` and `resume` are masked;
+  - through `httpx.AsyncClient` with the fake Codex on a copy of the
+    sample project: a declined request writes nothing under `content/`
+    or `papers/` (the tree compared byte for byte); an asking request
+    waits with the clock run ahead and shows its card; both reach the
+    stream as `approval` and `refusal`; a bound draft's patch gives one
+    `gate` event; a closed tab declines what is pending;
+  - vitest: the header copies `resume`, and falls back to the id when
+    it is absent;
+  - the smoke test runs one scenario with `--agent codex` and a `PATH`
+    whose `codex` runs the fake: a card answered *once*, then a result.
+- **Done:** "A request `decide` denies is declined, one it asks about
+  shows the card and waits, and both appear in the conversation;
+  nothing under `content/` or `papers/` is written without an allow";
+  "The page behaves the same as with Claude Code (one event shape),
+  shown by a test"; the rest of #1340's checklist.
+
+## Versioning
+
+Every slice is a PATCH, S4 included, bumped from `main` when its PR
+opens. The single MINOR, the release and the unhiding of `chitragupta
+webapp` go on the PR that closes #1261. The `session` event's `resume`
+and `ApprovalRequest.actions` are additive.
+
+## Risks, and what the plan rules out
+
+**Boundaries.**
+
+- `core/policy/` still imports the standard library and
+  `core/refusals.py` only; `decide_all` is pure, and the lightness test
+  (#1335 S2) still finds no layer, ledger or `config`.
+- `webapp/agent/` imports the core, never `cli/`; `cli/webapp.py` still
+  imports `chitragupta.webapp` only inside `main`.
+- No Codex knowledge enters `core/`: unwrapping a shell, reading a
+  `fileChange` item and the answers stay in the adapter
+  (APPROVAL-MODEL.md, "Later", rule 2).
+- C1 and C2 hold for every new module (`docs/CODE-STANDARDS.md`).
+- No new gate. No citekey is read or written; fixtures use the sample
+  project's keys, and `<citekey>` where a missing one is needed.
+
+**Ruled out:** the person's own Codex home; any `accept`-for-the-session
+or rule-amending answer; `cancel`; trusting a hook on the person's
+behalf; `turn/steer` or injected text; `approvals_reviewer` other than
+`user`; reading `commandActions` as policy; Codex's sandbox in this
+issue.
+
+**Risks.**
+
+- **The app-server protocol is not a stable public API.** The version
+  floor, the `config/read` check, the refusing answers to unknown
+  requests and the tripwire each turn a change into a refusal or a
+  stopped turn, never a silent allow.
+- **No kernel-level network denial.** A program `decide`'s network
+  list misses still asks, with the exact line on the card (#1335's
+  risk), as on Claude Code.
+- **A login shell's profile** runs before every command (`-lc`). It is
+  the person's own file; a profile that clears the variable fails the
+  guard toward `read`, never wider, and the thread's `set` (E) is the
+  second line.
+- **The auth link.** A Codex release that replaces the file instead of
+  writing through it is covered by B's copy-back, which never
+  overwrites a file the person changed meanwhile.
+- **The webapp's home grows** with every conversation's rollout. It is
+  the person's, like `~/.codex/sessions/`; SECURITY.md names the path.
+- **Windows** is not measured: PowerShell's wrapper and the auth link
+  (a symbolic link may need developer mode) are untested. A wrapper the
+  adapter does not know asks; a link that cannot be made falls back to
+  B's copy.
+- **A decline tells the model less** than Claude Code's deny. A model
+  that retries a declined call raises another card or another refusal,
+  each shown; approval fatigue is the model's residual risk.
+
+## Coverage
+
+Python stays at 100% line and branch: `tests/core/policy/` carries
+`decide_all` and the Codex home rule; `tests/webapp/agent/` the
+conversion (from the transcripts), the process and its fallbacks (with
+`fake_codex.py`), the home and its auth fallback, the harness choice,
+the routes with Codex, and the parity test, on every CI leg (the mode
+checks skip on Windows). vitest stays at 100% line, branch, function
+and statement per file; `AgentHeader.vue`'s two copy branches carry the
+change. The smoke test counts toward neither bar.
+
+## Questions for the owner
+
+Answered by the owner on 2026-12-01; F, "Reads through the shell",
+applies the answer.
+
+### Q1. Codex reads through the shell, and every such read asks
+
+Claude Code reads with `Read`, `Glob` and `Grep`, which `decide` allows
+inside `content/` (#1335 E, rule 4). Codex has no file-read tool: it
+runs `cat`, `sed -n`, `rg` and `ls` in the shell, which is
+`Command(line)`, not `ReadFile`, so rule 5 would ask about each one with
+a grant on the exact line, which never repeats. A drafting skill reads
+dozens of files a turn, so a Codex session would raise a card for nearly
+every step, and the page would not behave "the same as with Claude
+Code".
+
+- **(a)** Keep it: every shell read asks.
+- **(b)** Add one rule to `decide`, before rule 5: a plain line whose
+  program and options are in a fixed table, with every path argument
+  resolving inside the read roots (`content/`, and the skill
+  directories under #1335 Q3 (b)), is `ReadFile` for each path, so
+  *allow*. The table is an allowlist: `cat`; `head` and `tail` with
+  `-n`; `wc`; `ls` with `-l`, `-a`, `-1`; `nl`; `sed` with `-n` and one
+  script matching `^\d+(,\d+)?p$`; `grep` and `rg` with `-n`, `-i`,
+  `-l`, `-c`, `-w`, `-F`, `-e`, `-C`, `-A`, `-B`, `-m` and `--glob`. Any
+  other option (`rg --pre`, `sed -i`, `find -exec`), a missing path
+  argument (a search of the whole root) or a path outside the roots
+  falls through to rule 5 and asks.
+- **(c)** Trust Codex's `commandActions`, which marks reads: rejected
+  in F, being "best-effort ... for friendly display".
+
+**Decided (owner, 2026-12-01): (b), as one read rule in `decide` for
+all three harnesses.** Reads are allowed inside `content/`, the skill
+directories (`.claude/skills/`, `.agents/skills/`, `.opencode/skills/`)
+and `AGENTS.md`; reads of `content/.webapp/`, the scope file and the
+harness homes are refused. For Codex, a plain read command line
+(`cat`, `sed -n`, `head`, `tail`, `rg`, `grep`, `ls`, with no pipes or
+redirects) whose paths all fall inside those roots counts as a read;
+`wc` and `nl` are not among them. Claude Code's `Read` and OpenCode's
+`read`, `glob` and `grep` go through the same rule. APPROVAL-MODEL.md
+documents the per-harness table. S2 builds it.

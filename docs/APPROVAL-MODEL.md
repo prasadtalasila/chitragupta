@@ -1,0 +1,350 @@
+# 🛂 The approval model: what a coding agent may do in a chitragupta project
+
+Status: **design, decided 2026-12-01; not yet implemented.** It is
+built by the webapp agent session
+([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
+its draft grant
+([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
+and the terminal adapters
+([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332)).
+The tier table it reads is [plans/1269-tier-table.md][tiers], the canonical
+table for
+[issue 1269](https://github.com/prasadtalasila/chitragupta/issues/1269).
+
+**Written for** anyone building or changing the webapp's agent session,
+a harness adapter, the scope guard, or the policy in
+`chitragupta/core/`. **Assumed:** [HARNESS.md](HARNESS.md) for how each
+harness is driven, including its section "Approval channels and per-call
+checks", which holds the measured facts this page relies on.
+**Not covered here:** the citation gate, which checks what a draft
+*says*. This page is about what the agent may *do*.
+
+## ❗ The threat
+
+The drafting skills read parsed PDF passages (`draft retrieve`, picks in
+`outline.md`). That text is untrusted. A passage can tell the agent to
+run a command, send data out, edit files, or record a sign-off. A person
+picking a passage for its claim may never read all of it. The agent
+cannot tell an instruction it was given from one it read.
+
+## 🧭 The model in one paragraph
+
+**Three layers, one policy.** A **scope file** the server owns says
+what the agent may currently change: `read`, or `draft:<path>`. Before a
+tool call runs, one function in `chitragupta/core/`,
+`decide(action, scope) → allow | deny | ask`, matches the call against
+the tier table's list for that scope. Inside every chitragupta command,
+a **scope guard** refuses any write the scope does not cover, so a flag
+that selects a write mode cannot slip past the list. *Ask* reaches a
+person as a card in the webapp's Agent pane, or as the harness's own
+prompt in a terminal. One agent session survives every change of scope,
+because the scope is a file that is re-read on every call, not a
+setting fixed when the agent starts.
+
+## 🧱 The parts
+
+### The scope file
+
+- The agent's environment holds only a path,
+  `CHITRAGUPTA_WRITE_SCOPE_FILE`. The file it names is owned and
+  rewritten by the webapp server. It holds `read`, or `draft:<path>` for
+  the one draft the agent may write.
+- It lives outside every path the agent may write (not under
+  `content/`), in a private per-user runtime directory the server makes
+  in the operating system's temporary directory (`0700`, each file
+  `0600`). The webapp's launch file, `open.html`, which holds the bearer
+  token, lives there too, so the token is never in the project tree. A
+  missing, unreadable or unparseable file means `read`, never
+  "anything".
+- **Only a person changes it**: by answering a card with *for this
+  draft*, or by choosing a draft in the top bar's draft selector. The
+  server rewrites the file, and the same agent session carries on.
+- With the variable unset, nothing changes. The CLI a person runs
+  behaves exactly as it does today.
+
+### The scope guard, inside the core
+
+About 22 guard sites in the core re-read the scope file on every
+command:
+
+- **Under `read`**, every write mode in the tier table refuses with a
+  typed refusal before it writes. The three always-filing aids
+  (`review provenance`, `review agenda`, `review digest`) print their
+  payload and file nothing.
+- **Under `draft:<path>`**, the draft scope's rows may write, and only
+  to the bound draft's paths (its draft, dossier, sections, references
+  and `figures/`). Everything else refuses.
+
+The guard is what makes one list entry per command safe. argparse
+accepts any unambiguous abbreviation of a flag: `--basel` ran
+`review agenda --baseline`, and `--wri` ran `--write` (measured). So no
+list entry can tell a read from a write that a flag selects. The guard
+can, because it runs after argparse.
+
+### `decide`, and the tier table
+
+`decide` takes the command line the harness is about to run, plus the
+current scope. It answers:
+
+- **allow**, when the line starts with an entry in the scope's list,
+  one entry per command and mode, in the form `python -m
+  chitragupta.<layer> <verb> [<mode>]`:
+  - under `read`, the plan's 41 read entries, plus reads under the read
+    rule (below);
+  - under `draft:<path>`, those plus the draft scope's write rows for
+    the bound draft (below).
+- **deny**, for the always-denied list (below), whatever the scope.
+- **ask**, for everything else:
+  - any other chitragupta command or mode, including one missing from
+    the table;
+  - an allowed entry whose line carries one of the entry's write flags
+    (below);
+  - any line that is not a single plain chitragupta command (a pipe,
+    `&&`, `$(...)`, a redirect, an environment assignment such as
+    `CHITRAGUPTA_WRITE_SCOPE_FILE=... python -m ...`, or another
+    program), except a plain read line under the read rule;
+  - any file write outside the scope.
+
+**Write flags turn *allow* into *ask*.** When a line matches an entry
+the scope allows, and a word in it selects a write mode whose row the
+scope does not list (the option itself, any abbreviation of it from
+`--` and one letter up, or either with `=`), `decide` answers *ask*
+instead of *allow*. That is how `review agenda --accept`, `draft
+dossier acronyms-suggest --apply` and `review union --write` reach a
+card although each shares its entry with an allowed mode; under
+`read`, every flag-selected write asks the same way. The rule only
+ever asks more: it never turns anything into *allow*. The guard stays
+the last line, after argparse, and refuses any write the scope and the
+one-shot entries do not cover.
+
+The tier table (`plans/1269-tier-table.md`) puts 98 rows (69 commands
+and 29 flag-selected modes) in five classes: 41 read, 27 regenerable
+output, 4 pipeline writers, 22 authored content, 4 excluded. A write
+whose only effect is a rebuildable cache (`retrieval_index.json`,
+`retrieval_passage_index.json`, `content/overlap/`) counts as a read.
+A rewrite of a generated region of an authored file (`draft
+references`, `figure sync`) counts as authored content.
+
+### The read rule
+
+One rule, in `decide`, for every harness. A read is *allow* when every
+path it names resolves inside:
+
+- `content/`;
+- the project's skill directories: `.claude/skills/`, `.agents/skills/`
+  and `.opencode/skills/`;
+- `AGENTS.md` at the project root.
+
+Inside those roots, reads of `content/.webapp/`, of the scope file and
+its directory, and of the webapp's own harness homes (Codex's and
+OpenCode's) are *deny*. Any other read asks.
+
+| Harness | What counts as a read |
+| --- | --- |
+| Claude Code | the `Read`, `Glob`, `Grep` and `NotebookRead` tools |
+| Codex | it has no read tool: a plain read command line (`cat`, `sed -n`, `head`, `tail`, `rg`, `grep` or `ls`, with no pipe or redirect) whose paths all fall inside the roots |
+| OpenCode | the `read`, `glob` and `grep` tools |
+
+The same plain read line run through Claude Code's `Bash` or
+OpenCode's `bash` is a read too, since `decide` sees only the line.
+
+### The draft scope's rows
+
+Under `draft:<path>` the agent may also, for the bound draft only:
+
+- the write rows #1339 names: `draft dossier init` (with or without
+  `--outline`), `mark-revision`, `snapshot`, `stamp`, `sections
+  --citekeys --write`, `draft retrieve search --log` and
+  `evidence --log`, `draft render`, and `figure new`;
+- the regenerable rows the drafting skills run: `draft evidence`, both
+  `draft diff` modes, the seven aids' `--write`, the three
+  always-filing aids, `agenda --baseline` and `digest --baseline`, and
+  `figure look`;
+- `draft dossier prune --apply` and `apply-renames`;
+- `draft references` and `figure sync`, bound to the draft.
+
+The rest stays outside the draft scope:
+
+- `agenda --accept`, `set-language`, `acronyms-suggest --apply`,
+  `restore` and `export`;
+- the whole book track (`draft spec init` and `seed`, `draft registry
+  build` and `index`, `review union --write`).
+
+Each of these asks, every time. The three that share an entry with
+an allowed mode (`--accept`, `--apply`, `union --write`) ask through
+`decide`'s write-flag rule above.
+
+The first change to a draft scope takes a `dossier snapshot`, and
+`draft gate` runs after every edit to the draft. So a bad session can
+be rolled back, and a fabricated citekey fails where it can be seen.
+
+### The always-denied list
+
+These are refused whatever is clicked or granted:
+
+- `corpus sync`, `enrich`;
+- the excluded commands: `init`, `install`, `webapp`;
+- the `outline.md` generator, `draft dossier skeleton` (tier-table
+  row 98);
+- network access from the agent's shell;
+- any read, write or command line naming `content/.webapp/`, the scope
+  file's directory or the webapp's harness homes;
+- writes to `.bib`, `papers/`, the ledger, the scope file, `.claude/`,
+  `.codex/`, `.agents/`, `.opencode/`, and the root's `opencode.json`
+  and `opencode.jsonc`. These last hold the hooks, plugins, skills and
+  agent configuration, and an edit there would make an attack persist.
+
+A person runs these themselves, in a terminal or through a webapp
+button.
+
+### Answers to a card
+
+- **once**: this one call. A call outside the current scope also needs
+  the guard to let its write through, so the server adds a one-shot
+  entry for exactly that command to the scope file. The guard uses the
+  entry up, and the server removes it when the call ends. #1335's plan
+  settles the format.
+- **for this draft**: the server rewrites the scope file to
+  `draft:<path>`.
+- **for this conversation**: this kind of call, until the conversation
+  ends, held by the server.
+
+Every grant ends with the conversation. A new conversation starts at
+`read`.
+
+### Sign-offs
+
+`draft spec sign` and `draft unit accept` record that a *person*
+approved an outline or accepted a chapter. There are two ways to record
+one:
+
+- **Your own click**, on the sign-off button in the book and draft
+  screens. #1272 builds that route with its confirmation. Until it
+  exists, the button is shown disabled.
+- **The agent, after a card in the Agent pane.** The card always asks,
+  with its own text: "This records that YOU approved outline `<slug>` at
+  digest `<d>`, signed as `<name>`. Approve only if you have read it."
+  No grant covers a sign-off, and the card's *once* is the only answer
+  that runs it.
+
+## 🖥 How *ask* reaches the person
+
+### In the webapp
+
+The webapp drives the harness, and answers every approval request itself
+by calling `decide`:
+
+- *allow* and *deny* are answered at once.
+- *ask* shows a **card that blocks the Agent pane**. The turn waits with
+  **no timeout**. A crash, an error or a closed tab counts as *deny*.
+- The card shows the exact command or path, the draft it touches, why it
+  asks ("first write to this draft", "outside the draft", "sign-off"),
+  and the agent's last few lines.
+
+How each harness is made to send every call to the webapp:
+
+| | Every call reaches the webapp through | The webapp answers |
+| --- | --- | --- |
+| Claude Code | `--permission-prompt-tool stdio`, plus a `PreToolUse` hook that answers *ask* for every call, so that auto-allowed reads and saved allow rules are covered too | `can_use_tool`: `allow` or `deny` |
+| Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch | `accept` or `decline` |
+| OpenCode | `opencode serve` with `"permission": "ask"` | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
+
+### In the terminal
+
+No server rewrites a scope file in the terminal, so the terminal's scope
+is fixed: the draft scope's rows for any draft under `content/drafts/`.
+Whether the guard also acts there, through a fixed scope file each
+harness names in the agent's environment, is measured in #1332's plan.
+Until it is, the terminal relies on `decide` and the static rules. Each
+harness's hook or plugin calls `decide` with that grant, and *ask*
+becomes the harness's own prompt:
+
+| | *deny* | *ask* | Sign-offs |
+| --- | --- | --- | --- |
+| Claude Code | `PreToolUse` hook; it blocks in bypass mode too | the hook's *ask*: the prompt shows the reason, with Yes or No | ask, with the sign-off text |
+| Codex | a trusted `preToolUse` hook; it blocks with approvals off too | command rules generated from `core/` with `decision = "prompt"` and the reason as `justification` (a hook's *ask* is ignored) | ask, with the sign-off text |
+| OpenCode | the `tool.execute.before` plugin, by throwing | `"ask"` permission patterns | **refused** by the plugin, with "Sign-offs are yours to run: `<command>`". The prompt cannot show the sign-off text, and one "Allow always" would open every `chitragupta` command |
+
+**Generated static deny rules are a second line in the terminal**, made
+from the same `core/` data: a `permissions.deny` block for Claude Code,
+`forbidden` rules for Codex, and `deny` patterns for OpenCode. They are
+there because a terminal hook can fail open (next section).
+
+## 🔒 Failing closed
+
+- **An approval that never comes is a refusal.** No harness's approval
+  channel runs a call on its own (measured, 200 seconds).
+- **The adapters refuse on their own errors.** A Claude Code or Codex
+  hook that crashes or times out lets through any call the harness
+  would have allowed anyway (measured). So each hook catches every
+  exception, keeps an internal deadline shorter than its configured
+  timeout, and answers *deny* on either. Claude Code's hook answers by
+  exiting 2, which blocks the call, a read it would auto-allow included
+  (measured). An OpenCode plugin that throws blocks the call.
+- **The guard refuses on a bad scope file.** Missing, unreadable or
+  unparseable means `read`.
+- **The policy module stays light.** A hook pays its imports on every
+  call: about 47 ms with `chitragupta.core.config`, and about four
+  times that for a whole layer. The policy module imports neither a
+  layer nor the ledger.
+
+## ⚠ What a malicious passage can still do
+
+| It can | Because |
+| --- | --- |
+| Make the agent *ask* for something harmful | Asking is free; the person must read the card |
+| Get a tired "yes" | Approval fatigue. Grants are narrow, and the always-denied list holds whatever is clicked |
+| Write misleading prose into the bound draft | Only a person reading the draft catches it; the gate catches only a fabricated citekey |
+| Read anything in the read tier | Reads are allowed by design |
+
+It cannot:
+
+- run `corpus sync` or `enrich`, or reach the network from the agent's
+  shell;
+- edit `.bib`, `papers/`, the scope file, or the hooks, skills and
+  agent configuration;
+- read the webapp's bearer token, which is outside the project tree;
+- write outside the bound draft without a card;
+- record a sign-off without a person answering one.
+
+## 🔭 Later: a chitragupta-only tool
+
+The next step, with
+[issue 901](https://github.com/prasadtalasila/chitragupta/issues/901)'s
+MCP server, is an agent with no shell and no file tools, only
+chitragupta's own: `run(verb, args)`, `write_draft(path, text)`. Its
+arguments arrive structured, so nothing has to be parsed. Three rules
+keep that move to one new adapter, with `core/` unchanged:
+
+1. `decide` and the guard work on chitragupta's own command and scope,
+   not on a harness's payload.
+2. Turning a harness's payload into a command line stays in the
+   adapters.
+3. Grants and card text belong to `core/`.
+
+## 🚫 Designs turned down
+
+- **A fixed allowlist set when the agent starts** (`--allowedTools`). It
+  cannot follow a session that reads, then initialises a dossier, then
+  drafts, then reviews. Each widening would mean a restart.
+- **A fixed scope variable in the agent's environment.** For the same
+  reason: a mode change would need a new agent session. The variable
+  holds a file's path instead.
+- **A separate draft session.** A second conversation loses the first's
+  context. It is replaced by the draft scope, which the same
+  conversation switches into.
+- **Deny rules on write flags.** They are defeated by argparse's
+  abbreviations and by the `=` form, and they cannot express
+  `figure sync --check`.
+- **Separate verbs for every write mode.** That would mean about 25
+  CLI changes, a MAJOR release, and ten skills rewritten.
+- **Static permission rules alone, generated per harness.** Bypass mode
+  ignores them, and OpenCode's "Allow always" overrides them. They stay
+  only as the terminal's second line.
+- **Blocking sign-offs outright.** They are allowed through a card, or a
+  person's own click instead (owner, 2026-12-01).
+- **Building the chitragupta-only tool now.** It would hold up the
+  webapp, require every skill to be rewritten and re-benched, and still
+  need each harness's own tools denied through the same path.
+
+[tiers]: https://github.com/prasadtalasila/chitragupta/blob/main/plans/1269-tier-table.md

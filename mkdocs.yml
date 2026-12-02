@@ -230,3 +230,4 @@ nav:
       - Changing this repo: DEVELOPER-AGENTS.md
       - Hooks: docs/HOOKS.md
       - Harnesses: docs/HARNESS.md
+      - Approval model: docs/APPROVAL-MODEL.md

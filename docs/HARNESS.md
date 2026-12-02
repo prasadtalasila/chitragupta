@@ -394,6 +394,181 @@ is relied on.
 - **OpenCode is built alongside Codex**, not after it, since it needs
   no MCP server and reuses the same hook scripts.
 
+## 🛂 Approval channels and per-call checks
+
+Status: **measured, not yet relied on by code.** These are the facts
+that the webapp agent session
+([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
+its draft grant
+([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
+and the terminal policy
+([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332))
+are designed on. The design they serve is
+[APPROVAL-MODEL.md](APPROVAL-MODEL.md).
+
+Measured on 2026-12-01 with Claude Code 2.1.323, Codex 0.172.0
+(`codex app-server` and its TUI) and OpenCode 1.19.6 (`opencode serve`
+and its TUI). As in the section below, a scripted stand-in model
+issued fixed tool calls, so each harness ran its own permission
+machinery. A stub `chitragupta` that only logged its arguments stood in
+for the sign-off and sync commands. The facts the webapp's Claude Code
+session relies on were measured on 2026-12-02 with the same 2.1.323
+("The webapp session's Claude Code process" below).
+
+### Each harness's approval channel
+
+The program driving the harness receives an approval request before the
+call runs, and answers it:
+
+| | Claude Code | Codex | OpenCode |
+| --- | --- | --- | --- |
+| Request | `can_use_tool` control request on stdout, with `--permission-prompt-tool stdio` under `--input-format stream-json` | `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (JSON-RPC) | `permission.asked` event on `GET /event` |
+| Answer | `control_response` on stdin: `allow` with `updatedInput`, or `deny` with a message | `accept`, `acceptForSession`, `decline`, `cancel` | `POST /permission/{id}/reply` with `once`, `always` or `reject` |
+| Answered after 200 s | waited; ran at +200 s | waited; ran at +200 s | waited; ran at +200 s |
+| Refused | not run; the message reaches the model | not run | not run; the message reaches the model |
+| Driver gone while pending | stdin closed: "stream closed before response received", not run | stdin closed: the process exits, not run | server killed after about 150 s pending: not run |
+| Subagent's calls | same channel, with an `agent_id` | not measured | same event stream, with the child session's id |
+
+- **No channel approves on its own.** None has a timeout that runs the
+  call, so an answer that never comes is a refusal.
+- **Two prompts in one process share context**, and each call asks
+  separately, on all three.
+- **Claude Code's subagent tool (`Agent`) runs asynchronously.** The parent's
+  `result` arrives before the subagent's request, so a driver that
+  closes stdin at `result` aborts the subagent's call.
+- **OpenCode's `POST /session` takes a permission ruleset** for that
+  session. A `deny` rule removes the tool from the list the model sees.
+  An `allow` pattern (`date *`) let matching commands through while
+  others still asked.
+
+### Which calls never reach the channel
+
+- **Claude Code** runs reads inside the project (`Read`, `ls`,
+  `cat content/...`) without a request. Project allow rules are ignored
+  in an untrusted workspace, with a note on stderr. In a trusted one
+  they **let the call through without a request**.
+- **Codex** with `approvalPolicy: "untrusted"` asks for every
+  `exec_command`, `ls` and `cat` included, and for every `apply_patch`.
+  The model metadata decides whether `apply_patch` is offered at all
+  (`gpt-5.5` offers it; an unknown model does not).
+- **OpenCode with no `permission` block** runs reads, `bash` and
+  `write` without asking; only a path outside the project asks. With
+  `"permission": "ask"` or `{"*": "ask"}`, every tool measured asks:
+  `glob`, `grep`, `webfetch`, `todowrite`, `read`, `bash`, `edit`.
+
+### The per-call hook or plugin
+
+| | Claude Code `PreToolUse` | Codex `preToolUse` | OpenCode `tool.execute.before` |
+| --- | --- | --- | --- |
+| Sees calls that skip the channel, and subagents' calls | yes | `exec_command`, reported as `Bash`, and `apply_patch` | yes |
+| Runs before trust | yes | **no**: user and project hooks stay `untrusted` until `config.toml` holds `[hooks.state."<key>"]` with `trusted_hash = "<hash>"` (both from `hooks/list`) | yes |
+| `deny` | blocks, and beats a trusted allow rule | blocks both tools | throwing blocks |
+| `deny` in bypass mode | still blocks (`--dangerously-skip-permissions`) | still blocks (`never`, `danger-full-access`) | runs whatever the permission config says |
+| `ask` | goes to the channel; beats an allow rule in `settings.json` and `settings.local.json`; still asks in bypass mode | **ignored**: the call ran under `never` | not available |
+| `allow` | skips the channel | **ignored**: the call still asked | not available |
+| Crash or timeout | **fails open** for a call that would not have asked; otherwise falls back to the channel | **fails open** under `never`; still asks under `untrusted` | **fails closed**: an exception blocks the call |
+| Can wait for a person | no: the hook timeout | no: the hook timeout | yes: an awaited promise held the call 200 s, then it ran |
+
+OpenCode's `permission.ask` plugin hook never fired. The first start
+with a plugin in `.opencode/plugins/` took about 130 seconds while npm
+installed its dependencies into `.opencode/node_modules/`.
+
+**Codex command rules** (`prefix_rule(pattern=[...], decision="prompt",
+justification="...")` in `$CODEX_HOME/rules/default.rules`) ask under
+`on-request`, with the justification as the reason. Under `never` they
+refuse the command instead: "approval required by policy, but
+AskForApproval is set to Never".
+
+**A hook's cost per call.** Started 25 times on this host (median):
+
+- Python alone: 18 ms.
+- With `import chitragupta`: 18 ms.
+- With `import chitragupta.core.config`: 31 ms.
+- With `import chitragupta.draft`: 134 ms.
+
+In Claude Code, a hook importing `chitragupta.core.config` raised 20
+`Bash` calls from about 0.9 s to about 1.9 s: about 47 ms a call.
+
+### What the terminal prompt shows
+
+| | Prompt | The hook's or rule's reason | An "always" option |
+| --- | --- | --- | --- |
+| Claude Code, hook `ask` | "Hook PreToolUse:Bash requires confirmation for this command:", then "Do you want to proceed?" | shown in full | none: Yes or No |
+| Codex TUI, `prompt` rule | "Would you like to run the following command?" | shown, as "Reason: ... requires approval: <justification>" | none: Yes or No |
+| OpenCode TUI, `ask` pattern | "Permission required", the command | no reason field | **Allow always** |
+
+**OpenCode's "Allow always" is wider than the command it is offered
+on.** On `chitragupta draft spec sign ...` it offers, and records,
+`chitragupta *` "until OpenCode is restarted". After it, a later
+`chitragupta corpus sync` ran without asking. The same held over
+`serve` with the reply `always`. The grant **overrides a configured
+`"chitragupta corpus sync*": "deny"`**, which on its own refuses the
+command. A plugin that throws on `corpus sync` still blocked it after
+the grant.
+
+### The webapp session's Claude Code process
+
+Facts M1 to M8 of
+[the #1335 plan](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1335-agent-session.md),
+measured on 2026-12-02 with Claude Code 2.1.323, started as the plan's
+section F starts it: `claude -p --input-format stream-json
+--output-format stream-json --verbose --include-partial-messages
+--permission-prompt-tool stdio --permission-mode default`. The stand-in
+model streamed fixed replies and tool calls, a stub `chitragupta`
+logged `sys.orig_argv` and its environment, and a prototype of the
+plan's `_ask_hook.py` ran from `--settings`. All eight hold. The raw
+transcripts, and how they were produced, are in
+`tests/fixtures/harness_payloads/claude_stream/`.
+
+| # | Fact | Result |
+| --- | --- | --- |
+| M1 | Text deltas stream before the assistant message; the process idles between turns and exits on stdin EOF | **holds**: five `stream_event` text deltas 0.6 s apart, then the `assistant` message, then `result`; alive after 4 s idle; exit 0 about 60 ms after EOF |
+| M2 | `system`/`init` carries the session id, and it holds across turns | **holds**: the same id on every turn's `init` and every later message but a control response. **`init` arrives only after the first prompt**: none in 5 s after `initialize`, whose response carries no session id |
+| M3 | `interrupt` ends the turn; the next prompt works | **holds**: `result` with subtype `error_during_execution`, `is_error: true` and `terminal_reason` `aborted_streaming` (mid-stream) or `aborted_tools` (mid-approval). A pending `can_use_tool` gets a **`control_cancel_request`** naming its `request_id`, its tool result reads "The user doesn't want to proceed", and a late *allow* to it is ignored: nothing ran |
+| M4 | `--resume <id>` keeps context after `kill -9` | **holds**, same session id, for every turn that ended. **A turn killed mid-way is lost**: killed with its approval pending, that prompt was not in the resumed request, and its call never ran |
+| M5 | A `--settings` hook runs beside the project's own, still asks when a project hook answers *allow*, and matcher `*` covers every tool | **holds**, trusted or not: both `PreToolUse` hooks ran on every call, the project's `PostToolUse` gate fired on `Write` and `Edit` (its reason reached the model, checked in the trusted run), and every call asked, `Read` and `ls` included. A project *deny* beat the *ask*. The subagent's call reached both hooks with its `agent_id` |
+| M6 | A hook exiting 2 blocks the call, a read included | **holds**: raising, and the 5-second internal deadline, each blocked `Read`, `ls`, `touch` and `Write`, with a project hook answering *allow*. No `can_use_tool` was sent; the tool result reads "PreToolUse:Read hook error: [the hook's command]: No stderr output" |
+| M7 | `input.command` is the line verbatim, nothing runs before the answer, and an `export` does not reach the next call | **holds**, an environment prefix and quoting included, in both the request and the hook's input; each stub ran after its answer; after `export CHITRAGUPTA_WRITE_SCOPE_FILE=...` the next call saw the session's value. A line's own `CHITRAGUPTA_WRITE_SCOPE_FILE=<other>` prefix reaches its child |
+| M8 | The variable reaches a Bash child and a subagent's; `sys.orig_argv[1:]` equals the line's words from `-m` | **holds** for both, `shlex`-split words with `'a b'` and `--note="x y"` included |
+
+What a driver has to handle, found while measuring:
+
+- **A turn can start without a prompt.** When a background subagent
+  finishes, Claude Code starts a turn on its own: `system`/`init`, an
+  `assistant` message and a second `result`, with nothing written to
+  stdin.
+- **A subagent's messages arrive on the same stdout**, its `assistant`
+  and `user` messages carrying `parent_tool_use_id` and `agent_id`,
+  with `system` messages `task_started`, `task_progress`,
+  `task_updated`, `task_notification` and `background_tasks_changed`
+  around them.
+- **`interrupt` is answered** with a `control_response` whose
+  `still_queued` lists prompts not yet run, before the `result`.
+- **A `can_use_tool` request** carries `tool_use_id`, `display_name`,
+  `description`, and, when a hook asked, `decision_reason` with its
+  hook's reason and `decision_reason_hook_source` (`settings`). Without
+  a hook it can carry `permission_suggestions` and `blocked_path`.
+- **The tool names a model sees are not `init`'s list.** The model
+  calls the subagent tool `Agent`, which `init` lists as `Task`; the
+  approval model uses `Agent` alone. The
+  stand-in was offered no `Glob`, `Grep` or `TodoWrite` tool: a call to
+  `Glob` or `Grep` failed with "No such tool available" before any hook
+  ran, as did a `Skill` call naming a skill that does not exist. Which
+  tools are offered may depend on the model.
+- **The `initialize` response** reports `hook_on_failure_supported` and
+  `other_hook_ask_outranks_host`, both `true`, and the process's `pid`.
+
+### Not measured
+
+- Codex's sandbox: bubblewrap could not create a namespace in the
+  measuring container, so every Codex run used `danger-full-access`.
+- Codex subagents.
+- A real model: the stand-in fixes the calls, so how a model behaves
+  after a refusal is untested.
+- Whether Claude Code's hooks see a command the person types after `!`.
+- In one run OpenCode's `GET /permission` did not answer within 30
+  seconds; the cause is unknown.
+
 ## 🔬 Measured, and what is still not
 
 Measured with Codex 0.159.0 and OpenCode 1.18.33 in a project scaffolded
