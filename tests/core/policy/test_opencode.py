@@ -542,3 +542,83 @@ def test_a_search_over_a_directory_whose_name_is_a_glob_walks_that_directory(lay
     (layout.content / "drafts" / "a").mkdir()
     (layout.content / "drafts" / "a" / ".codex").mkdir()
     assert not _search(layout, odd)
+
+
+@pytest.fixture
+def person(layout, tmp_path):
+    home = tmp_path / "person"
+    data, config = home / ".local" / "share" / "opencode", home / ".config" / "opencode"
+    for directory in (data, config):
+        directory.mkdir(parents=True)
+    (data / "auth.json").write_text("{}", encoding="utf-8")
+    return replace(layout, home=home, opencode_dirs=(data, config))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat ~/.local/share/opencode/auth.json",
+        "cat $HOME/.config/opencode/opencode.json",
+        "cat ${{HOME}}/.local/share/opencode/auth.json",
+        'cat "$XDG_DATA_HOME/opencode/auth.json"',
+        "cat ${{XDG_CONFIG_HOME}}/opencode/opencode.json",
+        "cat '~/.local/share/opencode/auth.json'",
+        "cat \\~/.local/share/opencode/auth.json",
+        "cat ~/.LOCAL/SHARE/OPENCODE/AUTH.JSON",
+        "cat {data}/auth.json",
+        "cat {upper}/AUTH.JSON",
+        "cd ~/.local/share && cat opencode/auth.json",
+        "cd ~/.local/share/opencode && cat auth.json",
+        "cd ~/.local/share && cat */auth.json",
+        "cat ~/.local/share/open*/auth.json",
+        "cat ~/.local/share/*/auth.json",
+        "cat ~/.config/op?ncode/opencode.json",
+        "env -C ~/.local/share cat opencode/auth.json",
+    ],
+)
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_line_naming_the_persons_opencode_directories_denies(person, line, scope):
+    data = person.opencode_dirs[0]
+    shown = line.format(data=data.as_posix(), upper=data.as_posix().upper())
+    assert _shape(_line(shown, person, scope)) == ("deny", "scope_file"), shown
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("cat content/notes.md", ("allow", "read_root")),
+        ("ls .opencode/skills", ("allow", "read_root")),
+        ("opencode --version", ("ask", "other_program")),
+        ("ls content/*.md", ("ask", "not_plain")),
+    ],
+)
+def test_a_line_that_names_no_person_directory_keeps_its_answer(person, line, expected):
+    assert _shape(_line(line, person)) == expected
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+def test_a_file_tool_in_the_persons_opencode_directories_denies(person, action):
+    for path in (
+        person.opencode_dirs[0] / "auth.json",
+        person.opencode_dirs[1] / "opencode.json",
+        Path(str(person.opencode_dirs[0] / "auth.json").upper()),
+        "~/.local/share/opencode/auth.json",
+    ):
+        assert _shape(decide(action(str(path)), READ, person)) == ("deny", "scope_file"), path
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_link_under_content_into_the_persons_opencode_data_denies(person):
+    _plant(person, "theirs", person.opencode_dirs[0])
+    read = ReadFile(str(person.content / "drafts" / "theirs" / "auth.json"))
+    assert _shape(decide(read, READ, person)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/drafts/theirs/auth.json", person)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/drafts/*/auth.json", person)) == ("deny", "scope_file")
+
+
+def test_a_word_that_cannot_resolve_in_a_moving_line_denies(person):
+    assert _shape(_line("cd 'a\x00b' && ls", person)) == ("deny", "scope_file")
+
+
+def test_with_no_person_directories_the_rule_is_off(layout):
+    assert not opencode.names_person_dirs("cat opencode/auth.json", layout)

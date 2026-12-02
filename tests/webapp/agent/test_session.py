@@ -521,3 +521,12 @@ def test_while_the_adapter_starts_the_session_says_so_and_refuses_a_prompt(made)
     assert found.buffer == []
     assert found.turn == 0
     assert issubclass(session_module.Starting, session_module.Busy)
+
+
+def test_the_layout_denies_the_persons_opencode_directories_for_every_harness(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes")
+    assert found.opencode_dirs == (tmp_path / "data" / "opencode", tmp_path / "config" / "opencode")

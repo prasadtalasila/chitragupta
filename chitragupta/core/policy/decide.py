@@ -97,10 +97,11 @@ def _private(layout: Layout) -> list[Path]:
     return [layout.scope_dir, layout.runtime_dir, *(home for home in harness if home is not None)]
 
 
-# Denied whole, whichever project's: the person's Codex homes and the
-# per-user folder holding every project's webapp runtime folder.
+# Denied whole, whichever project's: the person's Codex homes, their
+# OpenCode data and config, and the per-user folder holding every
+# project's webapp runtime folder.
 def _homes(layout: Layout) -> tuple[Path, ...]:
-    return (*layout.codex_dirs, layout.runtime_dir.parent)
+    return (*layout.codex_dirs, *layout.opencode_dirs, layout.runtime_dir.parent)
 
 
 def owned(layout: Layout) -> list[Path]:
@@ -163,7 +164,7 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
         return True
     if homes.names_codex_segment(line) or state_home.named(line):
         return True
-    if opencode.names_password(line):
+    if opencode.names_secrets(line, layout):
         return True
     if layout.opencode_home and opencode.glob_reaches(line, layout.root, owned(layout)):
         return True

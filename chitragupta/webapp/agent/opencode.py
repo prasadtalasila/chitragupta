@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _opencode_checks as checks
 from chitragupta.webapp.agent import _opencode_items as it
 from chitragupta.webapp.agent import _opencode_plugin_files as plugin_files

@@ -3,13 +3,14 @@ which answers the server's permission requests, the lines that could print
 it with the rest of the environment, and the project's root config files,
 which the next `opencode serve` loads."""
 
+import fnmatch
 import glob
 import os
 import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import homes, lines
 
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
@@ -21,6 +22,62 @@ _ENVIRONMENT_TEXT = re.compile(
     r"environb?(?![a-z0-9])|process\.env\b|%env\b|\benv:|\bgetenv\b|getenvironmentvariable"
     r"|(?:^|[\s'\"=:])/proc/"
 )
+
+
+_XDG_VARIABLES = ("xdg_data_home", "xdg_config_home")
+_PATH_WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
+
+
+def _opencode_segment(word: str) -> bool:
+    parts = [part for part in re.split(r"[/\\]+", word) if part]
+    if len(parts) < 2 and not re.search(r"[/\\]", word):
+        return False
+    for part in parts:
+        if part == "opencode":
+            return True
+        if _GLOB & set(part) and any(map(str.isalpha, part)):
+            if fnmatch.fnmatchcase("opencode", re.sub(r"\{[^}]*\}", "*", part)):
+                return True
+    return False
+
+
+def _above(word: str, layout) -> bool:
+    path = Path(layout.root, homes.expanded(word, layout.home))
+    try:
+        resolved = Path(str(path.resolve()).casefold())
+    except (OSError, ValueError):
+        return True
+    return any(
+        Path(str(d.resolve()).casefold()).is_relative_to(resolved) for d in layout.opencode_dirs
+    )
+
+
+# Fails closed, as the `.codex` segment rule does: a path segment that is, or
+# could glob to, `opencode`, an XDG variable, or a line that moves or globs
+# from a directory above the person's OpenCode directories.
+def names_person_dirs(line: str, layout) -> bool:
+    """Whether the line could reach the person's OpenCode data or config."""
+    if not layout.opencode_dirs:
+        return False
+    for text in lines.spellings(line):
+        folded = text.casefold()
+        if any(name in folded for name in _XDG_VARIABLES):
+            return True
+        if any(_opencode_segment(word) for word in _PATH_WORDS.split(folded)):
+            return True
+    if not (_moves(line) or any(_GLOB & set(t) for t in lines.spellings(line))):
+        return False
+    words = {w for text in lines.spellings(line) for w in _PATH_WORDS.split(text) if w}
+    return any(_above(word, layout) for word in words if not _GLOB & set(word))
+
+
+def names_secrets(line: str, layout) -> bool:
+    """Whether the line names the server's password, or could reach a Codex
+    home of the person's or their OpenCode directories."""
+    if names_password(line) or names_person_dirs(line, layout):
+        return True
+    dirs = (*layout.codex_dirs, *layout.opencode_dirs)
+    return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)
 
 
 def names_password(line: str) -> bool:

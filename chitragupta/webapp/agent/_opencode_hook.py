@@ -33,6 +33,7 @@ _PATHS = (
     "runtime_dir",
 )
 _OPTIONAL = ("codex_home", "home", "opencode_home")
+_DIRS = ("codex_dirs", "opencode_dirs")
 
 
 def layout_document(layout: Layout) -> dict:
@@ -41,15 +42,16 @@ def layout_document(layout: Layout) -> dict:
     for name in _OPTIONAL:
         value = getattr(layout, name)
         document[name] = None if value is None else str(value)
-    document["codex_dirs"] = [str(path) for path in layout.codex_dirs]
+    for name in _DIRS:
+        document[name] = [str(path) for path in getattr(layout, name)]
     return document
 
 
 def read_layout(document: dict) -> Layout:
     paths = {name: Path(document[name]) for name in _PATHS}
     optional = {n: None if document[n] is None else Path(document[n]) for n in _OPTIONAL}
-    dirs = tuple(Path(path) for path in document["codex_dirs"])
-    return Layout(**paths, **optional, codex_dirs=dirs)
+    dirs = {name: tuple(Path(path) for path in document[name]) for name in _DIRS}
+    return Layout(**paths, **optional, **dirs)
 
 
 def answer(call: dict, scope_file: str) -> dict:

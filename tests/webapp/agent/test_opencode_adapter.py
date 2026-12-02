@@ -5,11 +5,17 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy.decide import Command, Layout, WriteFile
+from chitragupta.core.policy.actions import Command, Layout, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
-from chitragupta.webapp.agent import _local_http, _opencode_items, _opencode_plugin_files
+from chitragupta.webapp.agent import (
+    _local_http,
+    _opencode_items,
+    _opencode_plugin_files,
+    _resume,
+    opencode,
+    opencode_home,
+)
 from chitragupta.webapp.agent import _opencode_server as server_
-from chitragupta.webapp.agent import _resume, opencode, opencode_home
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
 FAKE = Path(__file__).with_name("fake_opencode.py")
@@ -47,6 +53,11 @@ def _adapter(tmp_path, root, program=None):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scope_dir,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         opencode_home=opencode_home.home_path(),
     )
     found = opencode.OpenCodeAdapter(

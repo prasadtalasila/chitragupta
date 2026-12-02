@@ -12,6 +12,7 @@ from typing import Any
 
 from chitragupta.core import config, webapp_runtime
 from chitragupta.core.policy.actions import Layout
+from chitragupta.webapp.agent import opencode_home as opencode_home_module
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
 from chitragupta.webapp.agent.draft_watch import DraftWatch
 from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
@@ -56,6 +57,7 @@ def layout(
         home=home,
         codex_dirs=tuple(dict.fromkeys(dirs)),
         opencode_home=opencode_home,
+        opencode_dirs=(opencode_home_module.person_data(), opencode_home_module.person_config()),
     )
 
 

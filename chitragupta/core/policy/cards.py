@@ -56,8 +56,8 @@ WHY: dict[str, str] = {
 
 MESSAGES: dict[str, str] = {
     "scope_file": "Refused: the webapp's own files, its scope variable, `CODEX_HOME`, "
-    "the person's Codex home and the OpenCode server's password are not the agent's to "
-    "read, name or change.",
+    "the person's Codex home, the person's OpenCode data and config, and the OpenCode "
+    "server's password are not the agent's to read, name or change.",
     "network": "Refused: the agent has no network access.",
     "always_denied": "Refused: the agent never runs this command. The person runs it "
     "themselves, in a terminal or from the webapp.",
