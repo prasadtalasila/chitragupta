@@ -49,15 +49,11 @@ EXEMPT = {
         "which specifically needs run_python's always-appended PYTHONPATH "
         "absent to simulate that state."
     ),
-    "webapp/test_webapp_server.py::test_sigterm_stops_cleanly_and_removes_the_runtime_files": (
-        "Needs a long-running `chitragupta webapp` child to signal mid-run; "
-        "run_python waits for the child to exit. It puts this checkout on the "
-        "child's PYTHONPATH itself, as run_python would."
-    ),
-    "webapp/test_webapp_server.py::test_sigint_ends_the_agent_streams_and_denies_the_card_through_on_stopping": (
-        "Needs a long-running `chitragupta webapp` child to signal while one of "
-        "its agent streams is open; run_python waits for the child to exit. It "
-        "puts this checkout on the child's PYTHONPATH itself, as run_python would."
+    "webapp/test_webapp_server.py::_start_webapp": (
+        "Starts a long-running `chitragupta webapp` child, in its own process "
+        "group, for a test to signal mid-run; run_python waits for the child to "
+        "exit. It puts this checkout on the child's PYTHONPATH itself, as "
+        "run_python would."
     ),
     "cli/corpus/test_sync_json_lines.py::test_sigint_during_the_pool_ends_the_stream_with_interrupted_and_130": (
         "Reads a running `corpus sync --json` child's lines until its pool "

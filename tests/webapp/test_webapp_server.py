@@ -1,7 +1,9 @@
 import asyncio
+import contextlib
 import http.client
 import json
 import os
+import select
 import shutil
 import signal
 import socket
@@ -105,42 +107,68 @@ def test_address_reuse_only_where_it_cannot_steal_a_port(monkeypatch, platform, 
         sock.close()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM cannot be sent to a child on Windows")
-def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
-    shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
+DEADLINE = 60
+
+
+def _shell_claude(tmp_path):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (bin_dir / "claude").write_text("#!/bin/sh\n", encoding="utf-8")
     (bin_dir / "claude").chmod(0o755)
+    return bin_dir
+
+
+def _start_webapp(tmp_path, app_dir, bin_dir, prelude="", **env_extra):
+    shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
     env = {
         **os.environ,
+        **env_extra,
         "PYTHONPATH": str(REPO_ROOT),
         "CHITRAGUPTA_PROJECT": str(tmp_path),
         "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"],
     }
     code = (
-        "import sys\nfrom pathlib import Path\nfrom chitragupta.core import webapp_build\n"
+        f"{prelude}import sys\nfrom pathlib import Path\n"
+        "from chitragupta.core import webapp_build\n"
         f"webapp_build.APP_DIR = Path({str(app_dir)!r})\n"
         "from chitragupta.__main__ import main\n"
         "sys.exit(main(['webapp', '--no-browser', '--agent', 'claude']))\n"
     )
-    child = subprocess.Popen(
+    return subprocess.Popen(
         [sys.executable, "-c", code],
         cwd=tmp_path,
         env=env,
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        start_new_session=True,
     )
+
+
+def _first_line(child):
+    ready, _, _ = select.select([child.stdout], [], [], DEADLINE)
+    assert ready, "the webapp printed nothing"
+    return child.stdout.readline()
+
+
+def _stop_group(child):
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(child.pid, signal.SIGKILL)
+    child.communicate(timeout=DEADLINE)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM cannot be sent to a child on Windows")
+def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
+    child = _start_webapp(tmp_path, app_dir, _shell_claude(tmp_path))
     try:
-        assert "#token=" in child.stdout.readline()
+        assert "#token=" in _first_line(child)
         runtime = tmp_path / "content" / ".webapp"
         assert (runtime / "server.json").exists()
         child.send_signal(signal.SIGTERM)
         assert child.wait(timeout=20) == 0
     finally:
-        child.kill()
-        child.communicate()
+        _stop_group(child)
     assert not (runtime / "server.json").exists()
     assert not (runtime / "open.html").exists()
 
@@ -391,38 +419,18 @@ async def _sigint_with_a_card_pending(child, url):
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGINT cannot be sent to a child on Windows")
 def test_sigint_ends_the_agent_streams_and_denies_the_card_through_on_stopping(tmp_path, app_dir):
-    shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
     state = tmp_path / "state"
     state.mkdir()
-    env = {
-        **os.environ,
-        "PYTHONPATH": str(REPO_ROOT),
-        "CHITRAGUPTA_PROJECT": str(tmp_path),
-        "FAKE_CLAUDE_STATE": str(state),
-        "PATH": str(_stand_in_claude(tmp_path)) + os.pathsep + os.environ["PATH"],
-    }
-    code = (
-        "import sys\nfrom pathlib import Path\nfrom chitragupta.core import webapp_build\n"
-        f"webapp_build.APP_DIR = Path({str(app_dir)!r})\n"
-        "from chitragupta.__main__ import main\n"
-        "sys.exit(main(['webapp', '--no-browser', '--agent', 'claude']))\n"
-    )
-    child = subprocess.Popen(
-        [sys.executable, "-c", code],
-        cwd=tmp_path,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
+    bin_dir = _stand_in_claude(tmp_path)
+    child = _start_webapp(tmp_path, app_dir, bin_dir, FAKE_CLAUDE_STATE=str(state))
     try:
-        url = child.stdout.readline()
-        seen, closed, rest, started = asyncio.run(_sigint_with_a_card_pending(child, url.strip()))
+        url = _first_line(child).strip()
+        pending = _sigint_with_a_card_pending(child, url)
+        seen, closed, rest, started = asyncio.run(asyncio.wait_for(pending, DEADLINE))
         assert child.wait(timeout=_server.STOPPING_BOUND + 10) == 0
         elapsed = time.monotonic() - started
     finally:
-        child.kill()
-        child.communicate()
+        _stop_group(child)
     assert closed["why"] == "server_stopping"
     assert rest == []
     kinds = [event["kind"] for event in seen]
