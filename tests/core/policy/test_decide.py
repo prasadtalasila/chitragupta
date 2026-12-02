@@ -553,3 +553,33 @@ def test_another_chitragupta_module_never_allows(layout, line):
 @pytest.mark.parametrize("line", ["c\\url x", "\\curl x", "w\\get x", "C:\\Tools\\curl.exe x"])
 def test_an_escaped_network_program_denies(layout, line):
     assert _shape(_line(line, layout)) == ("deny", "network")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "..\\tools\\curl.exe x",
+        "tools\\wget x",
+        ".\\curl x",
+        "bin\\ssh h",
+        "tools\\env c\\url x",
+        "bin\\sudo ..\\bin\\curl x",
+        "\\\\server\\share\\rsync a b",
+    ],
+)
+def test_a_relative_windows_path_to_a_network_program_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "network")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "x\\chitragupta sync",
+        "..\\venv\\Scripts\\chitragupta.exe corpus sync",
+        ".\\cg enrich",
+        "bin\\env x\\chitragupta webapp",
+        "chitragupta corpus s\\ync",
+    ],
+)
+def test_a_relative_windows_path_to_chitragupta_with_a_denied_verb_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "always_denied")

@@ -30,7 +30,6 @@ _INVOKERS = frozenset({"chitragupta", "cg"})
 # Module parts that hold no verb: `-m chitragupta.cli.__main__ corpus sync`
 # is `corpus sync`.
 _PASS_THROUGH = frozenset({"__main__", "main", "cli", "core"})
-_DRIVE = re.compile(r"[A-Za-z]:\\")
 _ESCAPE = re.compile(r"\\(.?)")
 _STRIPPED = str.maketrans("", "", "'\"\\")
 
@@ -81,36 +80,45 @@ def spellings(line: str) -> list[str]:
     return found
 
 
-# A shell escape is dropped, except in a Windows path such as `C:\Tools`.
 def _unescaped(word: str) -> str:
-    return word if _DRIVE.match(word) else _ESCAPE.sub(r"\1", word)
+    return _ESCAPE.sub(r"\1", word)
 
 
 def _commands(line: str) -> list[list[str]]:
     parts = (part.translate(_QUOTES).split() for part in _SEPARATOR.split(line))
-    return [[_unescaped(word) for word in words] for words in parts if words]
+    return [words for words in parts if words]
 
 
-def name(word: str) -> str:
-    separators = r"[\\/]" if _DRIVE.match(word) else "/"
-    return re.split(separators, word)[-1].lower().removesuffix(".exe")
+# For the deny rules only: a backslash is read both as a shell escape and
+# as a Windows path separator, so `..\tools\curl` and `c\url` both name curl.
+def names(word: str) -> tuple[str, ...]:
+    found: list[str] = []
+    for path in (_unescaped(word), word.replace("\\", "/")):
+        program = path.rsplit("/", 1)[-1].lower().removesuffix(".exe")
+        if program not in found:
+            found.append(program)
+    return tuple(found)
 
 
 def _skip_options(words: list[str], at: int) -> int:
-    while at < len(words) and (words[at].startswith("-") or ASSIGNMENT.match(words[at])):
+    while at < len(words) and (words[at].startswith("-") or _assignment(words[at])):
         at += 2 if words[at] in _VALUED else 1
     return at
+
+
+def _assignment(word: str) -> bool:
+    return bool(ASSIGNMENT.match(_unescaped(word)))
 
 
 def _head(words: list[str]) -> list[str]:
     at = 0
     while at < len(words):
-        program = name(words[at])
-        if ASSIGNMENT.match(words[at]):
+        program = set(names(words[at]))
+        if _assignment(words[at]):
             at += 1
-        elif program in _PREFIXES:
-            at = _skip_options(words, at + 1) + (program == "timeout")
-        elif program in _SHELLS and any(map(_SHELL_COMMAND.fullmatch, words[at + 1 :])):
+        elif program & _PREFIXES:
+            at = _skip_options(words, at + 1) + ("timeout" in program)
+        elif program & _SHELLS and any(map(_SHELL_COMMAND.fullmatch, words[at + 1 :])):
             flag = next(i for i, w in enumerate(words) if i > at and _SHELL_COMMAND.fullmatch(w))
             words, at = words[flag + 1 :], 0
         else:
@@ -123,8 +131,8 @@ def programs(line: str) -> list[tuple[str, list[str]]]:
     found = []
     for words in _commands(line):
         head = _head(words)
-        if head:
-            found.append((name(head[0]), head[1:]))
+        args = [_unescaped(word) for word in head[1:]]
+        found += [(program, args) for program in names(head[0])] if head else []
     return found
 
 
@@ -133,11 +141,12 @@ def invocations(line: str) -> list[list[str]]:
     parts after `chitragupta` first: `-m chitragupta.corpus sync` gives
     `corpus sync`."""
     found = []
-    for words in _commands(line):
+    for raw in _commands(line):
+        words = [_unescaped(word) for word in raw]
         at = 0
         while at < len(words):
             matched = _MODULE.fullmatch(words[at])
-            if name(words[at]) in _INVOKERS:
+            if _INVOKERS.intersection(names(raw[at])):
                 found.append(words[at + 1 :])
             elif matched:
                 module = matched.group(1) or "".join(words[at + 1 : at + 2])
