@@ -125,8 +125,16 @@ def _within(path: Path, base: Path) -> bool:
     return path.is_relative_to(base.resolve())
 
 
+# Case-folded, for the deny checks only: a case-insensitive file system
+# must not let `.WEBAPP` past, and folding an allow check would widen it.
+def _within_folded(path: Path, base: Path) -> bool:
+    return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
+
+
 def _webapp_owned(path: Path, layout: Layout) -> bool:
-    return _within(path, layout.scope_dir) or _within(path, layout.content / ".webapp")
+    return _within_folded(path, layout.scope_dir) or _within_folded(
+        path, layout.content / ".webapp"
+    )
 
 
 def _read(path: Path, layout: Layout) -> Decision:
@@ -142,9 +150,12 @@ def _protected(path: Path, layout: Layout) -> bool:
     ledger = layout.ledger.resolve()
     return (
         path.suffix.lower() == ".bib"
-        or _within(path, layout.papers)
-        or (path.parent == ledger.parent and path.name.lower().startswith(ledger.name.lower()))
-        or any(_within(path, layout.root / home) for home in AGENT_HOMES)
+        or _within_folded(path, layout.papers)
+        or (
+            str(path.parent).casefold() == str(ledger.parent).casefold()
+            and path.name.casefold().startswith(ledger.name.casefold())
+        )
+        or any(_within_folded(path, layout.root / home) for home in AGENT_HOMES)
     )
 
 
@@ -164,7 +175,8 @@ def _tool(name: str) -> Decision:
 
 def _names_variable(line: str) -> bool:
     variable = SCOPE_VARIABLE.casefold()
-    if variable not in line.casefold():
+    named = max(text.casefold().count(variable) for text in lines.spellings(line))
+    if not named:
         return False
     try:
         words = shlex.split(line)
@@ -172,16 +184,18 @@ def _names_variable(line: str) -> bool:
         return True
     leading = takewhile(lines.ASSIGNMENT.match, words)
     assigned = sum(word.casefold().startswith(variable + "=") for word in leading)
-    return line.casefold().count(variable) > assigned
+    return named > assigned
 
 
 def _names_webapp_files(line: str, layout: Layout) -> bool:
-    folded = line.casefold()
     directory = layout.scope_dir
     forms = {str(directory), directory.as_posix(), str(directory.resolve()), directory.name}
-    if any(form.casefold() in folded for form in forms):
-        return True
-    return bool(_WEBAPP_DIRECTORY.search(line)) or _names_variable(line)
+    for text in lines.spellings(line):
+        if any(form.casefold() in text.casefold() for form in forms):
+            return True
+        if _WEBAPP_DIRECTORY.search(text.casefold()):
+            return True
+    return _names_variable(line)
 
 
 def _git_subcommand(args: list[str]) -> str | None:

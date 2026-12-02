@@ -27,6 +27,12 @@ _SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
 _SHELL_COMMAND = re.compile(r"-\w*c\w*")
 _MODULE = re.compile(r"-\w*m(chitragupta\S*)?")
 _INVOKERS = frozenset({"chitragupta", "cg"})
+# Module parts that hold no verb: `-m chitragupta.cli.__main__ corpus sync`
+# is `corpus sync`.
+_PASS_THROUGH = frozenset({"__main__", "main", "cli", "core"})
+_DRIVE = re.compile(r"[A-Za-z]:\\")
+_ESCAPE = re.compile(r"\\(.?)")
+_STRIPPED = str.maketrans("", "", "'\"\\")
 
 _LONGEST = max(len(words) for words in rows.ENTRIES)
 
@@ -65,13 +71,29 @@ def plain(line: str) -> tuple[str, ...] | None:
     return tuple(words)
 
 
+def spellings(line: str) -> list[str]:
+    """The line, and as the shell would read its quotes and escapes."""
+    found = [line, line.translate(_STRIPPED)]
+    try:
+        found.append(" ".join(shlex.split(line)))
+    except ValueError:
+        pass
+    return found
+
+
+# A shell escape is dropped, except in a Windows path such as `C:\Tools`.
+def _unescaped(word: str) -> str:
+    return word if _DRIVE.match(word) else _ESCAPE.sub(r"\1", word)
+
+
 def _commands(line: str) -> list[list[str]]:
     parts = (part.translate(_QUOTES).split() for part in _SEPARATOR.split(line))
-    return [words for words in parts if words]
+    return [[_unescaped(word) for word in words] for words in parts if words]
 
 
 def name(word: str) -> str:
-    return re.split(r"[\\/]", word)[-1].lower().removesuffix(".exe")
+    separators = r"[\\/]" if _DRIVE.match(word) else "/"
+    return re.split(separators, word)[-1].lower().removesuffix(".exe")
 
 
 def _skip_options(words: list[str], at: int) -> int:
@@ -122,7 +144,8 @@ def invocations(line: str) -> list[list[str]]:
                 at += 0 if matched.group(1) else 1
                 parts = module.lower().split(".")
                 if parts[0] == "chitragupta":
-                    found.append(parts[1:] + words[at + 1 :])
+                    verbs = [part for part in parts[1:] if part not in _PASS_THROUGH]
+                    found.append(verbs + words[at + 1 :])
             at += 1
     return found
 

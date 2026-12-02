@@ -488,3 +488,68 @@ def test_an_ask_carries_a_card_and_no_message_and_an_allow_neither(layout):
     allowed = decide(Tool("Agent"), READ, layout)
     assert asked.card and asked.message is None
     assert allowed.card is None and allowed.message is None and allowed.grant is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat content/.web'app'/server.json",
+        "cat content/.web\\app/server.json",
+        'cat content/".webapp"/server.json',
+        'export CHITRAGUPTA_WRITE_SCOPE_FI""LE=x',
+        "echo CHITRA\\GUPTA_WRITE_SCOPE_FILE",
+        "env -u 'CHITRAGUPTA_WRITE_SCOPE_FILE' ls",
+        "cat chitragupta-webapp-k3j'9'x2/scope",
+        "cat chitragupta-webapp-k3j\\9x2/scope",
+    ],
+)
+def test_quotes_and_escapes_the_shell_removes_do_not_hide_the_webapps_files(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+def test_a_differently_cased_webapp_path_denies(layout, action):
+    for path in (
+        Path("content", ".WEBAPP", "server.json"),
+        Path(str(layout.scope_dir).upper(), "scope-0123456789abcdef"),
+    ):
+        assert _shape(decide(action(str(path)), READ, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [Path("PAPERS", "a.pdf"), Path(".CLAUDE", "settings.json"), Path("content", "LEDGER.sqlite")],
+)
+def test_a_differently_cased_protected_write_denies(layout, path):
+    assert _shape(decide(WriteFile(str(path)), READ, layout)) == ("deny", "protected")
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="a case-sensitive file system")
+def test_a_differently_cased_content_is_not_a_read_root(layout):
+    assert decide(ReadFile(str(Path("CONTENT", "x.md"))), READ, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.__main__ corpus sync",
+        f"{PY}.cli.corpus sync",
+        f"{PY}.cli.__main__ enrich",
+        f"{PY}.cli.main webapp",
+        f"{PY}.core.init x",
+        "chitragupta corpus s\\ync",
+        "ch\\itragupta enrich",
+    ],
+)
+def test_other_module_and_escaped_spellings_of_a_denied_command_deny(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "always_denied")
+
+
+@pytest.mark.parametrize("line", [f"{PY}.__main__ draft gate a.md", f"{PY}.cli.draft gate a.md"])
+def test_another_chitragupta_module_never_allows(layout, line):
+    assert _shape(_line(line, layout)) == ("ask", "unlisted")
+
+
+@pytest.mark.parametrize("line", ["c\\url x", "\\curl x", "w\\get x", "C:\\Tools\\curl.exe x"])
+def test_an_escaped_network_program_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "network")
