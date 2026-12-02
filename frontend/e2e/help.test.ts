@@ -80,7 +80,7 @@ describe("the webapp's Help sheet and shortcut list", () => {
     await page.evaluate(() => localStorage.setItem("chitragupta.theme", "dark"));
     await page.reload();
     await atWidth(page, 375, "narrow");
-    await page.waitForSelector(ARTICLE);
+    await page.waitForFunction((where) => document.activeElement === document.querySelector(where), {}, ARTICLE);
     await page.locator(`${SHEET} button::-p-text(Contents)`).click();
     await openPage(page, "Commands");
     expect(await page.$(`${ARTICLE} .help-table`)).not.toBeNull();
