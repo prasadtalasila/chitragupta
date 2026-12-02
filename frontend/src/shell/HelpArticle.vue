@@ -25,12 +25,16 @@ async function load(): Promise<void> {
   html.value = "";
   problem.value = "";
   if (props.title === undefined) return;
-  try {
-    html.value = await getAssetText(`help/${props.slug}.html`);
-  } catch (error) {
-    problem.value = `This help page could not be loaded (${(error as Error).message}).`;
-    return;
-  }
+  const slug = props.slug;
+  const loaded = await getAssetText(`help/${slug}.html`).then(
+    (text) => ({ text, problem: "" }),
+    (error: Error) => ({ text: "", problem: `This help page could not be loaded (${error.message}).` }),
+  );
+  // A page asked for later may have answered first.
+  if (slug !== props.slug) return;
+  html.value = loaded.text;
+  problem.value = loaded.problem;
+  if (loaded.problem) return;
   await nextTick();
   reveal();
 }

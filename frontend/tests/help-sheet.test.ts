@@ -140,6 +140,17 @@ describe("HelpSheet", () => {
     expect(click(sheet().querySelector("article p") as HTMLElement).defaultPrevented).toBe(false);
   });
 
+  it("shows the page asked for last when an earlier one answers after it", async () => {
+    let answer: (page: string) => void = () => {};
+    vi.mocked(client.getAssetText).mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    const { router } = await openAt("readme");
+    await router.replace({ query: { help: "book-outline" } });
+    await settle();
+    answer(PAGES["help/readme.html"] as string);
+    await settle();
+    expect(sheet().querySelector("article h1")?.textContent).toBe("Outline");
+  });
+
   it("says when a page's fragment is missing, and goes back to the contents", async () => {
     vi.spyOn(client, "getAsset").mockResolvedValue([...CONTENTS, { title: "Lost", slug: "lost" }]);
     const { router } = await openAt("lost");
