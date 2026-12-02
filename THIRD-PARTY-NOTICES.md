@@ -135,6 +135,26 @@ code ships.
   upstream's `LICENSE` verbatim, including its note on Stanford OVAL's
   STORM.
 
+## Development-only npm tools
+
+These are `frontend/` devDependencies. They run on a developer's machine
+and in CI, and none of their code reaches the built page, the wheel, the
+sdist or the release zip. `npm ci` fetches each with its own licence.
+The build's licence check sees only what it bundles, so a tool whose
+licence is outside that check's list, or that generates code the page
+runs, is named here:
+
+- `json-schema-to-typescript` 16.0.0,
+  <https://github.com/bcherny/json-schema-to-typescript>, MIT. It writes
+  the TypeScript types in `frontend/src/api/generated/` from
+  `assets/schemas/`.
+- `ajv` 8.20.0, <https://github.com/ajv-validator/ajv>, MIT. It writes
+  the standalone validators beside those types. The generated code
+  imports nothing from Ajv, so no Ajv module is bundled.
+- `argparse` 3.0.4 and 2.0.1, <https://github.com/nodeca/argparse>,
+  PSF-2.0 (2.0.1 names it by its older identifier, Python-2.0).
+  `json-schema-to-typescript` pulls both in through `js-yaml`.
+
 ## Fetched at install time, not shipped
 
 `scripts/install_full_pipeline.sh` downloads these onto the user's

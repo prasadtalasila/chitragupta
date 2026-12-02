@@ -499,9 +499,11 @@ its file, and one that does not match fails the test that printed it,
 naming the verb, the JSON path and the rule it broke
 (`tests/document_schemas.py`). A review aid's filed `.json` is checked
 against its verb's file less `written` and `accepted_now`, the keys the
-aid adds only after filing. Nothing validates at run time: the command
-prints what the core built, and the tests are what prove that matches
-the schema.
+aid adds only after filing. The CLI validates nothing at run time: the
+command prints what the core built, and the tests are what prove that
+matches the schema. The webapp's page is the one reader that checks
+at run time: it validates every body it fetches with validators
+generated from these files, built from the same release as the server.
 
 #### ⚖ What counts as a breaking change
 

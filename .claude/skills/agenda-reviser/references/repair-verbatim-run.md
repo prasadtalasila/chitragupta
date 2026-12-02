@@ -6,8 +6,8 @@ root.
 
 **Repair a `verbatim-run` item at severity `short`.** Look up
 `detail.verbatim_id` in `content/review/<topic>/<stem>.verbatim.json`'s
-`findings`, matched on `id`. It gives `draft_text`, `min_run`, the
-`citekey` and the page range. `draft_text` is the exact passage,
+`findings`, matched on `id`. It gives `draft_text`, the `citekey` and
+the page range. `draft_text` is the exact passage,
 including casing, punctuation and any mid-run citation marker -- it is
 the exact text your edit replaces. If it does not match, the draft
 almost certainly has CRLF line endings and the run spans a line break:
@@ -19,8 +19,8 @@ search.
 
 - Preserve the claim. This is a rewording, not a retraction.
 - Preserve the citation.
-- Leave no run of `min_run` consecutive source words (the looked-up
-  finding's own field).
+- Leave no run of `min_run` consecutive source words (a top-level key
+  of the same `.verbatim.json`, not of the finding).
 - Prefer the smaller diff.
 
 **Not done at the edit.** The repair is done only once the recheck

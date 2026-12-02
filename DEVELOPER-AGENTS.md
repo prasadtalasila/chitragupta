@@ -693,6 +693,19 @@ Before saying so, run, in this repo:
   `CHROME_PATH` overrides the pinned browser, and a missing build or
   browser fails the run rather than skipping it.
 
+  `frontend/src/api/generated/` is built, never committed, and
+  gitignored: `node scripts/gen-api.mjs`, from `frontend/`, writes one
+  TypeScript types module and one Ajv standalone validator per file
+  under `assets/schemas/`, and deletes what it wrote before. The
+  `dev`, `build`, `typecheck`, `lint` and `test` scripts run it first,
+  so CI, `check_local.sh` and `scripts/release.py` regenerate with no
+  step of their own. Run it by hand once in a fresh checkout before an
+  editor's TypeScript server or a bare `npx vue-tsc` can resolve the
+  imports, and again after `assets/schemas/` changes. It reads
+  `assets/schemas/` only, never `chitragupta/`. Never edit a generated
+  module: change the core's type, run `python -m scripts.gen_schemas`,
+  then the generator.
+
 - `uv lock --check` (uv.lock still matches pyproject.toml).
 - At least one real end-to-end smoke test that exercises the actual
   change against real dependencies, not only its mocked unit tests:

@@ -1,13 +1,19 @@
+import type { StatusPayload } from "@/api/generated/api/status";
+import validateStatus from "@/api/generated/api/status.validate.js";
+import validateRefusal from "@/api/generated/refusal.validate.js";
+
 export const STORAGE_KEY = "chitragupta.token";
 
-export interface Status {
-  project: string;
-  version: string;
-}
+export type Validator<T> = ((doc: unknown) => doc is T) & {
+  errors?: readonly { instancePath: string }[] | null;
+};
 
 export class Refusal extends Error {
-  constructor(readonly code: string) {
-    super(`refused: ${code}`);
+  constructor(
+    readonly code: string,
+    readonly detail = "",
+  ) {
+    super(detail ? `refused: ${code}: ${detail}` : `refused: ${code}`);
   }
 }
 
@@ -54,8 +60,18 @@ export function adoptToken(win: Window): void {
   token = takeToken(win);
 }
 
-// The only fetch in the app.
-export async function getJson<T>(path: string): Promise<T> {
+async function refusalOf(response: Response): Promise<Refusal> {
+  const body: unknown = await response.json().catch(() => null);
+  if (validateRefusal(body)) return new Refusal(body.refusal.reason, body.refusal.message);
+  return new Refusal(String(response.status));
+}
+
+function firstErrorPath(validate: Validator<unknown>): string {
+  return validate.errors?.[0]?.instancePath || "/";
+}
+
+// The only fetch in the app; nothing reaches a caller unvalidated.
+export async function getPayload<T>(path: string, validate: Validator<T>): Promise<T> {
   if (!token) throw new Refusal("no token");
   let response: Response;
   try {
@@ -66,10 +82,12 @@ export async function getJson<T>(path: string): Promise<T> {
   } catch {
     throw new Refusal("no answer");
   }
-  if (!response.ok) throw new Refusal(String(response.status));
-  return (await response.json()) as T;
+  if (!response.ok) throw await refusalOf(response);
+  const body: unknown = await response.json().catch(() => undefined);
+  if (!validate(body)) throw new Refusal("shape", firstErrorPath(validate));
+  return body;
 }
 
-export function getStatus(): Promise<Status> {
-  return getJson<Status>("/api/status");
+export function getStatus(): Promise<StatusPayload> {
+  return getPayload("/api/status", validateStatus);
 }
