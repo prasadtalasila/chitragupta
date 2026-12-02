@@ -162,6 +162,8 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
         return True
     if opencode.names_password(line):
         return True
+    if opencode.names_home_glob(line, layout.root, layout.home, layout.opencode_home):
+        return True
     return homes.names_codex_dirs(line, layout.root, layout.home, _homes(layout))
 
 

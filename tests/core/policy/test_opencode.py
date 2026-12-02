@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.policy import opencode
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
@@ -113,14 +114,74 @@ def test_a_line_naming_the_opencode_home_in_any_spelling_denies(layout, scope):
         "cat {parent}/chitragupta-web?pp/data/opencode/auth.json",
         "cat {parent}/chitragupta-web[a]pp/data/opencode/auth.json",
         "cat {parent}/chitragupta-web{{a,b}}pp/data/opencode/auth.json",
-        "cat $'{parent}/chitragupta-web\\x61pp/data/opencode/auth.json'",
-        "cat {parent}/chitragupta-$(echo webapp)/data/opencode/auth.json",
+        "cat {parent}/*/data/opencode/auth.json",
+        "ls {parent}/*",
+        "cat {upper}/CHITRAGUPTA-*/DATA/opencode/auth.json",
+        "cat {parent}/../opencode/c*/data/opencode/auth.json",
+        "cat {grand}/*/c*/data/opencode/auth.json",
+        "cat {grand}/**/auth.json",
+        "cd {parent} && cat c*/data/opencode/auth.json",
+        "cd {parent} && cat */data/opencode/auth.json",
+        "cat $XDG_DATA_HOME/opencode/c*/data/opencode/auth.json",
+        "cat ${{XDG_DATA_HOME}}/*/chitragupta-w*/data/opencode/auth.json",
+        "cat $D/*/data/opencode/auth.json",
+        "cat '{parent}'/chitragupta-web*/state/x",
     ],
 )
-def test_a_glob_or_expansion_that_may_reach_the_opencode_home_asks_once(layout, line):
-    decision = _line(line.format(parent=layout.opencode_home.parent.as_posix()), layout)
-    assert _shape(decision) == ("ask", "not_plain")
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_glob_that_could_match_the_opencode_home_denies(layout, line, scope):
+    parent = layout.opencode_home.parent
+    shown = line.format(
+        parent=parent.as_posix(), upper=parent.as_posix().upper(), grand=parent.parent.as_posix()
+    )
+    assert _shape(_line(shown, layout, scope)) == ("deny", "scope_file"), shown
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_glob_through_a_link_to_the_opencode_homes_parent_denies(layout):
+    os.symlink(layout.opencode_home.parent, layout.root / "up")
+    assert _shape(_line("cat up/c*/data/opencode/auth.json", layout)) == ("deny", "scope_file")
+
+
+def test_a_glob_under_the_persons_home_that_could_match_the_opencode_home_denies(layout, tmp_path):
+    layout = replace(layout, home=tmp_path)
+    for line in ("cat ~/share/opencode/c*/data/x", "cat $HOME/share/*/chitragupta-*/data/x"):
+        assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat $'{parent}/chitragupta-web\\x61pp/data/opencode/auth.json'",
+        "cat {parent}/chitragupta-$(echo webapp)/data/opencode/auth.json",
+        "ls content/drafts/c*",
+        "ls *",
+        "cat content/*/*.md",
+        "cat */*.md",
+        "cat $D/*.md",
+        "cat {parent}/x*/data",
+        "ls {grand}/*",
+    ],
+)
+def test_an_expansion_or_a_glob_that_cannot_match_the_opencode_home_asks_once(layout, line):
+    parent = layout.opencode_home.parent
+    shown = line.format(parent=parent.as_posix(), grand=parent.parent.as_posix())
+    decision = _line(shown, layout)
+    assert _shape(decision) == ("ask", "not_plain"), shown
     assert decision.answers == ("once", "deny")
+
+
+def test_a_braced_home_variable_with_no_glob_after_it_is_not_a_glob(layout, tmp_path):
+    line = "cat ${HOME}/share/notes.md"
+    assert not opencode.names_home_glob(line, layout.root, tmp_path, layout.opencode_home)
+    assert opencode.names_home_glob(
+        "cat ${HOME}/share/opencode/c*/x", layout.root, tmp_path, layout.opencode_home
+    )
+
+
+def test_with_no_opencode_home_a_glob_is_ordinary(layout):
+    layout = replace(layout, opencode_home=None)
+    assert _shape(_line("cat /x/chitragupta-web*/y", layout)) == ("ask", "not_plain")
 
 
 @pytest.mark.parametrize(
