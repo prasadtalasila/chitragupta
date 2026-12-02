@@ -73,7 +73,7 @@ def answer(rpc: object, allow: bool) -> dict:
     return reply(rpc, {"decision": "accept" if allow else "decline"})
 
 
-def _clipped(text: str) -> tuple[str, bool]:
+def clipped(text: str) -> tuple[str, bool]:
     data = text.encode("utf-8", "surrogatepass")
     if len(data) <= OUTPUT_LIMIT:
         return text, False
@@ -236,7 +236,7 @@ class Reader:
             return [] if said is None else [_event("result", agent, **failed)]
         ok = status == "completed" and (kind != "commandExecution" or item.get("exitCode") == 0)
         paths = "\n".join(shown(p, self.root) for p in _paths(changes))
-        output, cut = _clipped(as_text(item.get("aggregatedOutput")) if not changes else paths)
+        output, cut = clipped(as_text(item.get("aggregatedOutput")) if not changes else paths)
         return [_event("result", agent, call=call, ok=ok, output=output, truncated=cut)]
 
     def _patch_updated(self, params: Mapping) -> list:

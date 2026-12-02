@@ -6,6 +6,7 @@ import pytest
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _opencode_actions as oa
 from chitragupta.webapp.agent import _opencode_items as oi
+from chitragupta.webapp.agent._codex_messages import OUTPUT_LIMIT
 from chitragupta.webapp.agent import _opencode_messages as om
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
@@ -374,7 +375,7 @@ def test_a_long_output_is_clipped():
     (request,) = reader.read(_asked("p1", "c1"))
     reader.take(request.request, True)
     (result,) = reader.read(_part("c1", "bash", "completed", {"command": "ls"}, output="é" * 20000))
-    assert result["truncated"] and len(result["output"].encode()) <= oi.OUTPUT_LIMIT
+    assert result["truncated"] and len(result["output"].encode()) <= OUTPUT_LIMIT
 
 
 def test_taking_a_request_twice_answers_once():

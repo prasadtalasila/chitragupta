@@ -9,7 +9,6 @@ from typing import Literal
 from chitragupta.webapp.agent import _opencode_actions as oa
 from chitragupta.webapp.agent._approval import shown
 
-OUTPUT_LIMIT = 16 * 1024
 ABORTED = "MessageAbortedError"
 BY_INTERRUPT = "Refused: the turn was interrupted before the person answered."
 NO_TOOL = "OpenCode asked about a call it did not name, so the webapp refused it."
@@ -54,13 +53,6 @@ def event(kind: str, agent: str | None, **fields: object) -> dict:
 
 def error(message: str, agent: str | None = None) -> dict:
     return event("error", agent, message=message, fatal=False)
-
-
-def clipped(text: str) -> tuple[str, bool]:
-    data = text.encode("utf-8", "surrogatepass")
-    if len(data) <= OUTPUT_LIMIT:
-        return text, False
-    return data[:OUTPUT_LIMIT].decode("utf-8", "ignore"), True
 
 
 def subject(tool: str, args: Mapping, root: Path) -> str:

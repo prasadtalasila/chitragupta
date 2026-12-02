@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 from chitragupta.core.policy.actions import Layout, Tool
 from chitragupta.webapp.agent import _opencode_actions as oa
+from chitragupta.webapp.agent._codex_calls import Calls, Key
+from chitragupta.webapp.agent._codex_messages import clipped
 from chitragupta.webapp.agent import _opencode_items as it
 from chitragupta.webapp.agent._codex_calls import Calls, Key
 from chitragupta.webapp.agent._opencode_checks import KNOWN_TOOLS
@@ -127,7 +129,7 @@ class Reader:
             return [it.Tripped(tool)] if self.calls.first_trip(key) else []
         ok = status == "completed" and asks
         said = state.get("output") if status == "completed" else state.get("error")
-        output, cut = it.clipped(it.as_text(said))
+        output, cut = clipped(it.as_text(said))
         agent = self._agent(key[0])
         return [it.event("result", agent, call=key[1], ok=ok, output=output, truncated=cut)]
 
