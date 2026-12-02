@@ -1,6 +1,7 @@
 """Claude Code's stream-json, read into the agent's items, and a tool call
 into the `Action` that `decide` judges. Pure: no I/O, no process."""
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -9,7 +10,10 @@ from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 OUTPUT_LIMIT = 16 * 1024
 
-READS = {"Read": "file_path", "Glob": "path", "Grep": "path", "NotebookRead": "notebook_path"}
+READS = {"Read": "file_path", "Glob": "path", "NotebookRead": "notebook_path"}
+# `decide` judges Glob by its root, so a pattern must not reach past it:
+# no absolute or drive path, no backslash, no `..`, no webapp-owned name.
+_ESCAPES = re.compile(r"^[/~]|^[A-Za-z]:|\\|\.\.|\.webapp|chitragupta-webapp-", re.IGNORECASE)
 WRITES = {
     "Write": "file_path",
     "Edit": "file_path",
@@ -40,6 +44,10 @@ def _text(value: object) -> str:
 def action(tool: str, tool_input: Mapping[str, object]) -> Action:
     if tool == "Bash":
         return Command(_text(tool_input.get("command")))
+    # Grep reads the contents of every file under its root, hidden ones
+    # included, so no root can be judged as one read: it always asks.
+    if tool == "Grep" or (tool == "Glob" and _ESCAPES.search(_text(tool_input.get("pattern")))):
+        return Tool(tool)
     if tool in READS:
         return ReadFile(_text(tool_input.get(READS[tool])))
     if tool in WRITES:
