@@ -6,7 +6,7 @@ only to ask more; the scope guard inside each command stays the last line."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import cards, draft_paths, homes, lines, rows, state_home
+from chitragupta.core.policy import cards, draft_paths, homes, lines, opencode, rows, state_home
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -93,8 +93,8 @@ def _within_folded(path: Path, base: Path) -> bool:
 
 
 def _private(layout: Layout) -> list[Path]:
-    codex = [] if layout.codex_home is None else [layout.codex_home]
-    return [layout.scope_dir, layout.runtime_dir, *codex]
+    harness = (layout.codex_home, layout.opencode_home)
+    return [layout.scope_dir, layout.runtime_dir, *(home for home in harness if home is not None)]
 
 
 # Denied whole, whichever project's: the person's Codex homes and the
@@ -128,6 +128,7 @@ def _protected(path: Path, layout: Layout) -> bool:
         )
         or any(_within_folded(path, layout.root / home) for home in AGENT_HOMES)
         or homes.root_instructions(path, layout.root)
+        or opencode.root_config(path, layout.root)
     )
 
 
@@ -158,6 +159,8 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
     if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
         return True
     if homes.names_codex_segment(line) or state_home.named(line):
+        return True
+    if opencode.names_password(line):
         return True
     return homes.names_codex_dirs(line, layout.root, layout.home, _homes(layout))
 

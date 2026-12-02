@@ -1,0 +1,281 @@
+import os
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
+from chitragupta.core.policy.decide import decide
+from chitragupta.core.policy.scope import READ, Scope
+from chitragupta.core.policy.several import decide_all
+
+DRAFT = Path("content", "drafts", "rag", "survey.md")
+SCOPES = [READ, Scope(DRAFT.as_posix())]
+PASSWORD = "OPENCODE_SERVER_PASSWORD"
+PY = "python -m chitragupta"
+
+
+@pytest.fixture
+def layout(tmp_path):
+    root = tmp_path / "project"
+    content = root / "content"
+    (content / "drafts" / "rag" / "figures").mkdir(parents=True)
+    (root / ".opencode" / "skills" / "x").mkdir(parents=True)
+    scope_dir = tmp_path / "chitragupta-webapp-k3j9x2"
+    scope_dir.mkdir()
+    opencode_home = tmp_path / "share" / "opencode" / "chitragupta-webapp"
+    (opencode_home / "data" / "opencode").mkdir(parents=True)
+    return Layout(
+        root=root,
+        content=content,
+        papers=root / "papers",
+        bib=root / "papers" / "bibliography.bib",
+        ledger=content / "ledger.sqlite",
+        scope_dir=scope_dir,
+        drafts=content / "drafts",
+        dossiers=content / "dossiers",
+        rendered=content / "rendered",
+        review=content / "review",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
+        opencode_home=opencode_home,
+    )
+
+
+def _shape(decision):
+    return decision.verdict, decision.reason
+
+
+def _line(line, layout, scope=READ):
+    return decide(Command(line), scope, layout)
+
+
+def _auth(layout):
+    return layout.opencode_home / "data" / "opencode" / "auth.json"
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_file_in_the_opencode_home_denies(layout, action, scope):
+    home = layout.opencode_home
+    for path in (
+        _auth(layout),
+        home,
+        home / "config" / "opencode" / "opencode.json",
+        Path(str(_auth(layout)).upper()),
+        layout.content / ".." / ".." / "share" / "opencode" / home.name / "state",
+    ):
+        assert _shape(decide(action(str(path)), scope, layout)) == ("deny", "scope_file"), path
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_file_or_line_reaching_the_opencode_home_through_a_link_denies(layout):
+    os.symlink(layout.opencode_home, layout.content / "drafts" / "up")
+    linked = Path("content", "drafts", "up", "data", "opencode", "auth.json")
+    for action in (ReadFile, WriteFile):
+        assert _shape(decide(action(str(linked)), READ, layout)) == ("deny", "scope_file")
+    for line in (f"cat {linked.as_posix()}", f"grep -e key {linked.as_posix()}"):
+        assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
+
+
+def _named_home(layout):
+    home = layout.opencode_home
+    parent = home.parent.as_posix()
+    return [
+        f"cat {_auth(layout)}",
+        f"cat {_auth(layout).as_posix()}",
+        f"cat '{_auth(layout).as_posix()}'",
+        f'cat "{home.as_posix()}/data/opencode/auth.json"',
+        f"cat {parent}/chitragupta-web'app'/data/opencode/auth.json",
+        f'cat {parent}/"chitragupta-webapp"/data/opencode/auth.json',
+        f"cat {parent}/chitragupta-web\\app/data/opencode/auth.json",
+        f"cat {parent}/CHITRAGUPTA-WEBAPP/data/opencode/auth.json",
+        "cat $XDG_DATA_HOME/opencode/chitragupta-webapp/data/opencode/auth.json",
+        "cat ~/.local/share/opencode/chitragupta-webapp/data/opencode/auth.json",
+        "cd ~/.local/share/opencode && cat chitragupta-webapp/data/opencode/auth.json",
+        f"ls {home.as_posix()}",
+        f"grep -r key {home.as_posix()}",
+        f"rg key {home.as_posix()}",
+        f"sh -c 'cat {home.as_posix()}/data/opencode/auth.json'",
+    ]
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_line_naming_the_opencode_home_in_any_spelling_denies(layout, scope):
+    for line in _named_home(layout):
+        assert _shape(_line(line, layout, scope)) == ("deny", "scope_file"), line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat {parent}/chitragupta-web*/data/opencode/auth.json",
+        "cat {parent}/chitragupta-web?pp/data/opencode/auth.json",
+        "cat {parent}/chitragupta-web[a]pp/data/opencode/auth.json",
+        "cat {parent}/chitragupta-web{{a,b}}pp/data/opencode/auth.json",
+        "cat $'{parent}/chitragupta-web\\x61pp/data/opencode/auth.json'",
+        "cat {parent}/chitragupta-$(echo webapp)/data/opencode/auth.json",
+    ],
+)
+def test_a_glob_or_expansion_that_may_reach_the_opencode_home_asks_once(layout, line):
+    decision = _line(line.format(parent=layout.opencode_home.parent.as_posix()), layout)
+    assert _shape(decision) == ("ask", "not_plain")
+    assert decision.answers == ("once", "deny")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "grep -r key {parent}",
+        "grep -R key {parent}",
+        "grep --recursive key {parent}",
+        "rg -uu key {parent}",
+        "rg -L key content",
+        "grep -R key content",
+    ],
+)
+def test_a_recursive_search_that_may_reach_the_opencode_home_asks_once(layout, line):
+    decision = _line(line.format(parent=layout.opencode_home.parent.as_posix()), layout)
+    assert _shape(decision) == ("ask", "read_outside")
+    assert decision.answers == ("once", "deny")
+
+
+def test_a_patch_touching_the_opencode_home_denies(layout):
+    actions = (WriteFile(str(DRAFT)), WriteFile(str(_auth(layout))))
+    assert _shape(decide_all(actions, READ, layout)) == ("deny", "scope_file")
+
+
+def test_with_no_opencode_home_its_name_is_ordinary(layout):
+    layout = replace(layout, opencode_home=None)
+    assert _shape(_line("ls chitragupta-webapp", layout)) == ("ask", "other_program")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"echo ${PASSWORD}",
+        f"echo ${{{PASSWORD}}}",
+        f'echo "${PASSWORD}"',
+        f"echo '${PASSWORD}'",
+        f"echo \\${PASSWORD}",
+        "echo $OPENCODE_SERVER_PASS''WORD",
+        'echo $OPENCODE_SERVER_"PASS"WORD',
+        "echo $OPENCODE_SERVER_PASS\\WORD",
+        f"printenv {PASSWORD}",
+        f"printenv {PASSWORD.lower()}",
+        f"env -u {PASSWORD} {PY}.draft gate a.md",
+        f"env -u '{PASSWORD}' ls",
+        f"unset {PASSWORD}",
+        f"export {PASSWORD}=x",
+        f"{PASSWORD}= ls",
+        f"{PASSWORD}=x {PY}.draft gate a.md",
+        f"cat /proc/self/environ | tr '\\0' '\\n' | grep {PASSWORD}",
+        f"python -c \"import os; print(os.environ['{PASSWORD}'])\"",
+        f"$env:{PASSWORD}",
+        f"echo %{PASSWORD}%",
+        f"bash -c 'echo ${PASSWORD}'",
+    ],
+)
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_line_naming_the_opencode_server_password_denies(layout, line, scope):
+    assert _shape(_line(line, layout, scope)) == ("deny", "scope_file")
+
+
+def test_a_line_naming_the_password_denies_with_no_opencode_home(layout):
+    layout = replace(layout, opencode_home=None)
+    assert _shape(_line(f"echo ${PASSWORD}", layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "env",
+        "printenv",
+        "set",
+        "export -p",
+        "declare -x",
+        "env -0",
+        "cat /proc/self/environ",
+        "env | grep -i pass",
+        "printenv | grep OPENCODE",
+        "compgen -v OPENCODE",
+        "printenv $'OPENCODE_SERVER_PASSWOR\\x44'",
+    ],
+)
+def test_a_line_that_may_print_the_password_without_naming_it_asks(layout, line):
+    assert _line(line, layout).verdict == "ask"
+
+
+def test_a_variable_name_expansion_denies(layout):
+    assert _line("echo ${!OPENCODE_*}", layout).verdict == "deny"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path("opencode.json"),
+        Path("opencode.jsonc"),
+        Path("OPENCODE.JSON"),
+        Path("OpenCode.JsonC"),
+        os.path.join(".", "opencode.json"),
+        Path("content", "..", "opencode.json"),
+    ],
+)
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_write_to_the_roots_opencode_config_denies(layout, path, scope):
+    for given in (path, layout.root / path):
+        decision = decide(WriteFile(str(given)), scope, layout)
+        assert _shape(decision) == ("deny", "protected"), given
+        assert decision.message and decision.answers == ()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_write_through_a_link_to_the_roots_opencode_config_denies(layout):
+    (layout.root / "opencode.json").write_text("{}", encoding="utf-8")
+    os.symlink(layout.root / "opencode.json", layout.content / "settings.json")
+    decision = decide(WriteFile(str(Path("content", "settings.json"))), READ, layout)
+    assert _shape(decision) == ("deny", "protected")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_write_to_the_file_the_roots_opencode_config_links_to_denies(layout):
+    target = layout.content / "drafts" / "config.jsonc"
+    target.write_text("{}", encoding="utf-8")
+    os.symlink(target, layout.root / "opencode.jsonc")
+    for path in (Path("opencode.jsonc"), target.relative_to(layout.root)):
+        decision = decide(WriteFile(str(path)), READ, layout)
+        assert _shape(decision) == ("deny", "protected"), path
+
+
+def test_a_patch_touching_the_roots_opencode_config_denies(layout):
+    actions = (WriteFile(str(DRAFT)), WriteFile("opencode.jsonc"))
+    assert _shape(decide_all(actions, Scope(DRAFT.as_posix()), layout)) == ("deny", "protected")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path("content", "opencode.json"),
+        Path("content", "drafts", "opencode.jsonc"),
+        Path("opencode.json.bak"),
+        Path("my-opencode.json"),
+    ],
+)
+def test_an_opencode_named_file_away_from_the_root_asks_as_any_write(layout, path):
+    assert _shape(decide(WriteFile(str(path)), READ, layout)) == ("ask", "outside_scope")
+
+
+def test_a_read_of_the_roots_opencode_config_asks_as_any_read_outside(layout):
+    decision = decide(ReadFile("opencode.json"), READ, layout)
+    assert _shape(decision) == ("ask", "read_outside")
+
+
+def test_a_read_under_the_opencode_skills_allows_by_tool_and_by_line(layout):
+    skill = Path(".opencode", "skills", "x", "SKILL.md")
+    assert _shape(decide(ReadFile(str(skill)), READ, layout)) == ("allow", "read_root")
+    assert _shape(_line(f"cat {skill.as_posix()}", layout)) == ("allow", "read_root")
+
+
+def test_the_refusals_name_the_password_and_the_config_files(layout):
+    assert "password" in _line(f"echo ${PASSWORD}", layout).message
+    assert "`opencode.json`" in decide(WriteFile("opencode.json"), READ, layout).message

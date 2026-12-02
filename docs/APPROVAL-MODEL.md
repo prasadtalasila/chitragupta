@@ -285,6 +285,9 @@ These are refused whatever is clicked or granted:
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
   for the scope variable;
+- any command line naming `OPENCODE_SERVER_PASSWORD`, in any quoting,
+  escape or case. A line that could print the environment without
+  naming it (`env`, `printenv`, `set`, a pipe or an expansion) asks;
 - any read, write or command line reaching the person's Codex home
   (`~/.codex`, and `$CODEX_HOME` where the server's environment sets
   it), whichever project's webapp home it holds: matched by resolved,
@@ -371,7 +374,7 @@ How each harness is made to send every call to the webapp:
 | --- | --- | --- |
 | Claude Code | `--permission-prompt-tool stdio`, plus a `PreToolUse` hook that answers *ask* for every call, so that auto-allowed reads and saved allow rules are covered too | `can_use_tool`: `allow` or `deny` |
 | Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch, and a Codex home of the webapp's own with web search, image viewing and MCP servers off, since their calls never ask | `accept` or `decline` |
-| OpenCode | `opencode serve` with `"permission": "ask"` | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
+| OpenCode | `opencode serve` with `"permission": "ask"`, behind a password of its own that every shell the agent runs sees empty, and a webapp plugin whose `tool.execute.before` refuses every call `decide` denies, even one that never asks | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
 
 ### In the terminal
 
