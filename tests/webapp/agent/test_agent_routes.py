@@ -481,7 +481,7 @@ def test_no_session_opens_while_the_server_stops(agent):
 def test_a_quiet_stream_sends_a_keepalive_comment(agent):
     async def body():
         subscriber = session_module.Subscriber()
-        stream = routes.stream(agent.sessions, TAB, subscriber, keepalive=0.01)
+        stream = routes.stream(subscriber, keepalive=0.01)
         first = await anext(stream)
         subscriber.put({"kind": "closed", "seq": 3, "agent": None, "why": "superseded"})
         second = await anext(stream)
@@ -492,3 +492,23 @@ def test_a_quiet_stream_sends_a_keepalive_comment(agent):
     assert first == routes.KEEPALIVE_COMMENT
     assert second.startswith(b"id: 3\nevent: closed\n")
     assert rest == []
+
+
+def test_a_stream_that_ends_before_its_first_event_still_reports_the_tab_closed():
+    closed = []
+
+    async def body():
+        subscriber = session_module.Subscriber()
+        response = routes.EventStream(routes.stream(subscriber), lambda: closed.append(True))
+
+        async def receive():
+            return {"type": "http.disconnect"}
+
+        async def send(_message):
+            pass
+
+        scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"}}
+        await response(scope, receive, send)
+
+    asyncio.run(body())
+    assert closed == [True]

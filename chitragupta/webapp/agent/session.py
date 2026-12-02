@@ -3,6 +3,7 @@ waits for the person with no timeout; an error, a crash, an interrupt and a
 closed tab each refuse. Nothing here allows a call `decide` did not."""
 
 import asyncio
+import contextlib
 import itertools
 import logging
 from collections.abc import Callable
@@ -60,7 +61,7 @@ class Session:
         self.adapter = spawn(scope_file)
         self._seq = itertools.count(1)
         self.turn, self.running, self.resumed, self.stopped = 0, False, False, False
-        self._closing = False
+        self._closing = self._broken = False
         self.buffer: list[dict] = []
         self.pending: dict[str, Pending] = {}
         self.grants: set[tuple[str, ...]] = set()
@@ -100,7 +101,7 @@ class Session:
         }
 
     async def prompt(self, text: str) -> int:
-        if self.running or self._closing:
+        if self.running or self._closing or self._broken:
             raise Busy
         self.turn += 1
         self.buffer, self._text, self.running = [], "", True
@@ -132,28 +133,36 @@ class Session:
         return "allow"
 
     async def renew(self) -> None:
+        if self._closing:
+            raise Busy
         await self._end()
         self.grants.clear()
         self.scope_file.reset()
         self.buffer, self._text, self.turn = [], "", 0
         self.adapter = self._spawn(self.scope_file)
-        self._closing = False
+        self._closing = self._broken = False
         await self.start()
         self._publish(self.session_event(), keep=False)
 
     async def close(self, why: str | None = None) -> None:
+        self._closing = True
+        await self._settle_all("closed", BY_CLOSED)
+        # Before the process stops: uvicorn waits on an open stream however long that takes.
+        if self.subscriber is not None and why is not None:
+            self.subscriber.put(self._numbered({"kind": "closed", "agent": None, "why": why}))
+            self.subscriber.end()
         # Once only, however many callers: a grace timer and the server's stop can overlap.
         if self._closed is None:
             self._closed = asyncio.create_task(self._shut())
         await asyncio.shield(self._closed)
-        if self.subscriber is not None and why is not None:
-            self.subscriber.put(self._numbered({"kind": "closed", "agent": None, "why": why}))
-            self.subscriber.end()
 
     async def _shut(self) -> None:
         await self._end()
         self.stopped = True
-        self.scope_file.delete()
+        # Windows refuses to delete a file another process holds open; the
+        # server removes the whole directory when it stops.
+        with contextlib.suppress(OSError):
+            self.scope_file.delete()
 
     async def _end(self) -> None:
         self._closing = True
@@ -185,8 +194,11 @@ class Session:
             log.exception("reading the agent failed")
             message = f"The webapp stopped reading the agent ({type(exc).__name__})."
             self._publish({"kind": "error", "agent": None, "message": message, "fatal": True})
+            # Nothing would answer its next call: refuse prompts until a new conversation.
+            self._broken = True
             await self._settle_all("closed", BY_CLOSED)
             self.running = False
+            await adapter.stop()
 
     async def _item(self, item: Item) -> None:
         if isinstance(item, ApprovalRequest):

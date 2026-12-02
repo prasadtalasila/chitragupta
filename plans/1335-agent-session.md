@@ -974,10 +974,15 @@ run and the docs each touches swept (the shipping cycle's step 4).
     `claude --resume`. Every refusal body is `{"detail": "..."}`.
   - **Errors refuse.** An exception while judging a call answers it
     *deny* (`refusal`, reason `error`, `by: policy`); one while reading
-    the adapter sends a fatal `error`, denies every pending card and
-    stops reading. A call arriving while a session closes is refused
-    (reason `closed`). A fatal `error` ends the turn for the prompt
-    route.
+    the adapter sends a fatal `error`, denies every pending card, stops
+    the process, and refuses prompts (`409`) until New conversation.
+    A call arriving while a session closes is refused (reason
+    `closed`). A fatal `error` ends the turn for the prompt route.
+  - **Closing a stream** is noticed by the response, not the event
+    generator, so a stream cancelled before its first event still starts
+    the grace timer. On close the `closed` event is sent and the stream
+    ended before the process is stopped, so uvicorn is never left
+    waiting on an agent stream.
   - **The shutdown bound** is `_server.STOPPING_BOUND`, 10 s for every
     `on_stopping` callback together; a callback that raises is logged
     and the rest still run. #1271's plan has its runner wait up to 15 s

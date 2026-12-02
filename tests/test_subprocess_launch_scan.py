@@ -54,6 +54,11 @@ EXEMPT = {
         "run_python waits for the child to exit. It puts this checkout on the "
         "child's PYTHONPATH itself, as run_python would."
     ),
+    "webapp/test_webapp_server.py::test_sigint_ends_the_agent_streams_and_denies_the_card_through_on_stopping": (
+        "Needs a long-running `chitragupta webapp` child to signal while one of "
+        "its agent streams is open; run_python waits for the child to exit. It "
+        "puts this checkout on the child's PYTHONPATH itself, as run_python would."
+    ),
     "cli/corpus/test_sync_json_lines.py::test_sigint_during_the_pool_ends_the_stream_with_interrupted_and_130": (
         "Reads a running `corpus sync --json` child's lines until its pool "
         "starts, then signals it; run_python waits for the child to exit. "

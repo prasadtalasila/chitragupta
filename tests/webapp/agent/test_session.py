@@ -127,7 +127,7 @@ def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
     assert any(request.agent for request in requests)
 
 
-def test_a_failing_reader_reports_and_refuses_what_is_pending(made):
+def test_a_failing_reader_reports_refuses_what_is_pending_and_waits_for_a_new_conversation(made):
     found, adapter = made
 
     async def body():
@@ -136,12 +136,23 @@ def test_a_failing_reader_reports_and_refuses_what_is_pending(made):
         await _drained(adapter)
         adapter.queue.put_nowait(RuntimeError("protocol"))
         await found._reading
+        failed, stops = list(found.buffer), adapter.stops
+        with pytest.raises(session_module.Busy):
+            await found.prompt("again")
+        found._closing = True
+        with pytest.raises(session_module.Busy):
+            await found.renew()
+        found._closing = False
+        await found.renew()
+        return failed, stops
 
-    asyncio.run(body())
-    assert [event["kind"] for event in found.buffer] == ["approval", "error", "answered", "refusal"]
-    assert found.buffer[1]["fatal"] is True
-    assert found.buffer[3]["by"] == "closed"
+    failed, stops = asyncio.run(body())
+    assert stops == 1
+    assert [event["kind"] for event in failed] == ["approval", "error", "answered", "refusal"]
+    assert failed[1]["fatal"] is True
+    assert failed[3]["by"] == "closed"
     assert adapter.answers == [("r1", False, session_module.BY_CLOSED)]
+    assert found._broken is False
 
 
 def test_a_one_shot_entry_that_cannot_be_written_refuses(made, monkeypatch):
@@ -302,3 +313,18 @@ def test_kill_all_kills_every_process_the_sessions_started(tmp_path):
 
     asyncio.run(body())
     assert len(killed) == 2
+
+
+def test_a_scope_file_that_cannot_be_deleted_does_not_stop_the_close(made, monkeypatch):
+    found, adapter = made
+
+    def refuse():
+        raise PermissionError("held open")
+
+    async def body():
+        await found.start()
+        monkeypatch.setattr(found.scope_file, "delete", refuse)
+        await found.close()
+
+    asyncio.run(body())
+    assert found.stopped and adapter.stops == 1

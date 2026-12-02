@@ -6,6 +6,7 @@ import signal
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from chitragupta.core import config, webapp_build
 from chitragupta.core.policy import guard
@@ -14,6 +15,10 @@ from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.webapp import _launch
 from chitragupta.webapp.agent import harness
 from chitragupta.core.progname import prog_for_command
+
+if TYPE_CHECKING:
+    from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
+    from chitragupta.webapp.agent.sessions import Sessions
 
 EXIT_REFUSED = 2
 REQUIRED_MODULES = ("fastapi", "uvicorn")
@@ -121,18 +126,18 @@ def _serve_agent(sock, port, token, app_dir, opener, sessions) -> None:
         sessions.kill_all()
 
 
-def _scope_directory():
+def _scope_directory() -> "ScopeDirectory":
     from chitragupta.webapp.agent import scope_files
 
     return scope_files.ScopeDirectory()
 
 
-def _agent_sessions(agent: Agent, scopes):
+def _agent_sessions(agent: Agent, scopes: "ScopeDirectory") -> "Sessions":
     from chitragupta.webapp.agent import claude, sessions
 
     settings = claude.write_settings(scopes.path)
 
-    def spawn(scope_file):
+    def spawn(scope_file: "ScopeFile") -> claude.ClaudeAdapter:
         return claude.ClaudeAdapter(
             agent.harness.program, cwd=agent.root, settings=settings, scope_file=scope_file.path
         )

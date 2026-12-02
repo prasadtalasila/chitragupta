@@ -3,7 +3,7 @@
 scope file, and an answer must name a request this tab's session holds."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Annotated
 
 from fastapi import FastAPI
@@ -58,29 +58,40 @@ REFUSALS = {
 }
 
 
-async def stream(
-    sessions: Sessions, tab: str, subscriber: Subscriber, keepalive: float = KEEPALIVE
-) -> AsyncIterator[bytes]:
-    try:
-        while True:
-            try:
-                event = await asyncio.wait_for(subscriber.get(), keepalive)
-            except TimeoutError:
-                # A write to a dead connection is what ends this stream.
-                yield KEEPALIVE_COMMENT
-                continue
-            if event is None:
-                return
-            yield events.encode(event)
-    finally:
-        sessions.detached(tab, subscriber)
+async def stream(subscriber: Subscriber, keepalive: float = KEEPALIVE) -> AsyncIterator[bytes]:
+    while True:
+        try:
+            event = await asyncio.wait_for(subscriber.get(), keepalive)
+        except TimeoutError:
+            # A write to a dead connection is what ends this stream.
+            yield KEEPALIVE_COMMENT
+            continue
+        if event is None:
+            return
+        yield events.encode(event)
+
+
+class EventStream(StreamingResponse):
+    media_type = "text/event-stream"
+
+    def __init__(self, content: AsyncIterator[bytes], closed: Callable[[], None]) -> None:
+        super().__init__(content)
+        self._closed = closed
+
+    async def __call__(self, scope, receive, send) -> None:
+        # Here, not in the generator: a stream cancelled before its first event
+        # never runs the generator's body, and the tab's grace timer must start.
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self._closed()
 
 
 def add(app: FastAPI, sessions: Sessions, keepalive: float = KEEPALIVE) -> None:
     async def open_session(body: SessionBody) -> Response:
         subscriber = await sessions.attach(body.tab, body.resume)
-        return StreamingResponse(
-            stream(sessions, body.tab, subscriber, keepalive), media_type="text/event-stream"
+        return EventStream(
+            stream(subscriber, keepalive), lambda: sessions.detached(body.tab, subscriber)
         )
 
     async def prompt(body: PromptBody) -> Response:
@@ -111,7 +122,7 @@ def add(app: FastAPI, sessions: Sessions, keepalive: float = KEEPALIVE) -> None:
         app.add_exception_handler(error, _handler(status, detail))
 
 
-def _handler(status: int, detail: str):
+def _handler(status: int, detail: str) -> Callable[..., Awaitable[JSONResponse]]:
     async def refuse(_request, _exc) -> JSONResponse:
         return _refused(status, detail)
 
