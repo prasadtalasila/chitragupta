@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from chitragupta.webapp.agent import _codex_checks as checks
+
 CODEX = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "codex_app_server"
 ASKING = {"exec_command", "apply_patch"}
 KNOWN = ASKING | {"write_stdin", "request_user_input", "tool_search"}
@@ -52,3 +54,7 @@ def test_every_command_asked_under_the_webapps_config():
     for name in ("known_safe.jsonl", "known_safe_code_mode.jsonl"):
         commands = _note(name, "commands")
         assert commands and all(asked for _, asked, _status in commands), name
+
+
+def test_codex_reports_every_fixed_key_as_the_home_writes_it():
+    assert checks.mismatches(_config("extras_off.jsonl")) == []

@@ -46,6 +46,27 @@ FIXED: dict[str, object] = {
         "multi_agent_v2": False,
         "remote_plugin": False,
         "goals": False,
+        # Default-on extras the webapp does not need (0.173.0's
+        # `codex features list`): tools, browsers, plugins, model review of
+        # approvals, MCP sign-ins, a background daemon and `sleep`.
+        "apps": False,
+        "image_generation": False,
+        "browser_use": False,
+        "browser_use_external": False,
+        "browser_use_full_cdp_access": False,
+        "browser_annotation_api": False,
+        "computer_use": False,
+        "in_app_browser": False,
+        "in_app_local_automation": False,
+        "plugins": False,
+        "plugin_sharing": False,
+        "skill_mcp_dependency_install": False,
+        "tool_suggest": False,
+        "guardian_approval": False,
+        "auth_elicitation": False,
+        "daemon_auto_start": False,
+        "daemon_updates": False,
+        "sleep_tool": False,
     },
 }
 AUTH = "auth.json"

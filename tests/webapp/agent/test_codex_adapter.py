@@ -335,6 +335,8 @@ def test_a_subagents_tool_that_never_asks_stops_its_turn_too(tmp_path, root, sta
     "setup, named",
     [
         ({"config": {"features.goals": True}}, "features.goals"),
+        ({"config": {"features.computer_use": True}}, "features.computer_use"),
+        ({"config": {"features.plugins": None}}, "features.plugins"),
         ({"config": {"approval_policy": "never"}}, "approval_policy"),
         ({"config": {"approvals_reviewer": "auto_review"}}, "approvals_reviewer"),
         ({"thread": {"approvalPolicy": "never"}}, "approvalPolicy"),

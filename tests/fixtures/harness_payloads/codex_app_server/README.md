@@ -85,6 +85,7 @@ machine's name and a zero `installationId`.
 | `known_safe.jsonl` | CX9 | Recorded in S3 under the home `codex_home.py` builds: fifteen commands Codex could count as safe (`cat`, `ls`, `grep`, `head`, `sed -n`, `git status`, `pwd`, `echo`, `rg`, `wc`, `nl`, `find`, a file outside the project, `$CODEX_HOME`), each declined; the note lists whether each asked |
 | `known_safe_code_mode.jsonl` | CX9 | The same with a model Codex drives through its code-mode `exec` tool, whose JavaScript calls `exec_command` five times |
 | `tools_offered.jsonl` | S3 tripwire | Under the same home: the tools offered and what two `tool_search` calls revealed, one for subagents and one for goals, web search, images, MCP, sleep and plugins |
+| `extras_off.jsonl` | S4 fixed keys | Under the home `codex_home.prepare` builds with every fixed key, the extras in `codex features list` that the webapp does not need included: `config/read` reports each as written, and a thread starts. No prompt is sent |
 
 The three S3 transcripts were recorded on 2026-12-02 with the same
 release and stand-in, the home built by `codex_home.prepare` (so with

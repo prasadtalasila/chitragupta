@@ -309,6 +309,15 @@ CX_REQUIRED = {
         "note",
     },
     "tools_offered.jsonl": CX_START | {"sent request:config/read", "note"},
+    "extras_off.jsonl": {
+        "sent request:initialize",
+        "recv response",
+        "sent initialized",
+        "sent request:config/read",
+        "sent request:thread/start",
+        "sent eof",
+        "exit",
+    },
     "decline.jsonl": CX_START
     | {
         "recv request:item/commandExecution/requestApproval",
