@@ -17,7 +17,7 @@ from tests.webapp.agent.agent_app import eventually
 
 STREAMS = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "claude_stream"
 PROJECT = Path("/project")
-LS = Command("ls content")
+LS = Command("ls papers")
 
 
 class Scripted:
@@ -242,7 +242,7 @@ def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(mad
 
 @pytest.mark.parametrize(
     "line",
-    ["ls content", "python -m json.tool x", "python -m", "python3 -m chitragupta.draft x"],
+    ["ls papers", "python -m json.tool x", "python -m", "python3 -m chitragupta.draft x"],
 )
 def test_only_a_plain_chitragupta_line_gets_a_one_shot_entry(line):
     assert _approval.once_words(_request("r", Command(line))) is None

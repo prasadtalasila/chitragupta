@@ -178,3 +178,80 @@ def entry(words: tuple[str, ...]) -> tuple[str, ...] | None:
         if words[:size] in rows.ENTRIES:
             return words[:size]
     return None
+
+
+# A shell read line is spelled so that a POSIX shell, PowerShell and shlex
+# agree on every word: bare words of these characters, or wholly quoted
+# ones holding no quote, backslash, backtick, dollar or non-ASCII. A path
+# word also holds no glob, comma or tilde, which PowerShell would expand.
+_BARE = r"[A-Za-z0-9._/-]+"
+_TEXT = r"[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]*"
+_WORD = re.compile(rf"{_BARE}|'{_TEXT}'|\"{_TEXT}\"")
+_SPELLED = re.compile(rf"[ \t]*(?:{_WORD.pattern})(?:[ \t]+(?:{_WORD.pattern}))*[ \t]*")
+_PATH = re.compile(r"[A-Za-z0-9._/ -]+")
+_NUMBER = re.compile(r"[0-9]+")
+_SED_SCRIPT = re.compile(r"[0-9]+(,[0-9]+)?p")
+_ANY = re.compile(r".*", re.DOTALL)
+
+_SEARCH = (
+    frozenset({"-n", "-i", "-l", "-c", "-w", "-F"}),
+    {"-e": _ANY, "-C": _NUMBER, "-A": _NUMBER, "-B": _NUMBER, "-m": _NUMBER, "--glob": _ANY},
+)
+# Per program: its flags, and its valued options with what a value must be.
+_READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
+    "cat": (frozenset(), {}),
+    "head": (frozenset(), {"-n": _NUMBER}),
+    "tail": (frozenset(), {"-n": _NUMBER}),
+    "ls": (frozenset({"-l", "-a", "-1"}), {}),
+    "sed": (frozenset({"-n"}), {}),
+    "grep": _SEARCH,
+    "rg": _SEARCH,
+}
+
+
+# The program's name is bare: only then do the shells agree it names one.
+def _spelled(line: str) -> list[str] | None:
+    words = _WORD.findall(line) if _SPELLED.fullmatch(line) else []
+    if not words or words[0][0] in "'\"":
+        return None
+    return [word[1:-1] if word[0] in "'\"" else word for word in words]
+
+
+# Options come first and alone, so a shell that stops at the first operand
+# (BSD getopt, POSIXLY_CORRECT) reads the same options as one that does not.
+def _options(program: str, words: list[str]) -> tuple[list[str], set[str]] | None:
+    flags, valued = _READERS[program]
+    seen: set[str] = set()
+    at = 0
+    while at < len(words) and words[at].startswith("-"):
+        option = words[at]
+        if option in valued and at + 1 < len(words) and valued[option].fullmatch(words[at + 1]):
+            at += 2
+        elif option in flags:
+            at += 1
+        else:
+            return None
+        seen.add(option)
+    return words[at:], seen
+
+
+def read_line(line: str) -> tuple[str, tuple[str, ...]] | None:
+    """A plain read line's program and the paths it reads, or None when the
+    line is not one: another program or option, or no path."""
+    words = _spelled(line)
+    if words is None or words[0] not in _READERS:
+        return None
+    parsed = _options(words[0], words[1:])
+    if parsed is None:
+        return None
+    operands, seen = parsed
+    if words[0] == "sed":
+        script = operands[:1]
+        if "-n" not in seen or not script or not _SED_SCRIPT.fullmatch(script[0]):
+            return None
+        operands = operands[1:]
+    elif words[0] in ("grep", "rg") and "-e" not in seen:
+        operands = operands[1:]
+    if not operands or not all(_PATH.fullmatch(word) and word[0] != "-" for word in operands):
+        return None
+    return words[0], tuple(operands)

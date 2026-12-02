@@ -532,7 +532,7 @@ async def _sigint_with_a_card_pending(child, url):
         async with client.stream("POST", "/api/agent/session", json={"tab": "t"}) as response:
             stream = Events(response)
             await stream.next()
-            step = {"tool": "Bash", "input": {"command": "ls content"}}
+            step = {"tool": "Bash", "input": {"command": "ls papers"}}
             await client.post("/api/agent/prompt", json={"tab": "t", "text": json.dumps([step])})
             await stream.kind("approval")
             started = time.monotonic()

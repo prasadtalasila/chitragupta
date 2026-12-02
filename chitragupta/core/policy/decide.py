@@ -254,6 +254,9 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
+    read = _shell_read(line, layout)
+    if read is not None:
+        return read
     if words[:2] != ("python", "-m") or not words[2:3] or not words[2].startswith("chitragupta."):
         return _ask("other_program", ("line", line))
     entry = lines.entry(words)
@@ -261,6 +264,30 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
+
+
+# A search descends, and an ignore file, a glob or the person's ripgrep
+# config can take it into a hidden directory: one holding the webapp's
+# files is never searched without a card.
+def _searches_owned(program: str, path: Path, layout: Layout) -> bool:
+    return program in ("grep", "rg") and any(
+        _within_folded(directory.resolve(), path) for directory in _owned(layout)
+    )
+
+
+def _shell_read(line: str, layout: Layout) -> Decision | None:
+    read = lines.read_line(line)
+    if read is None:
+        return None
+    resolved = [_resolved(layout, path) for path in read[1]]
+    decided = [_read(path, layout) for path in resolved]
+    denied = [decision for decision in decided if decision.verdict == "deny"]
+    if denied:
+        return denied[0]
+    searched = any(_searches_owned(read[0], path, layout) for path in resolved)
+    if searched or any(decision.verdict != "allow" for decision in decided):
+        return None
+    return _allow("read_root")
 
 
 def _bound(row: rows.Row, call: _Call, bound: str) -> bool:

@@ -201,7 +201,7 @@ def test_a_line_that_is_not_one_plain_command_asks_with_no_grant(layout, line):
 @pytest.mark.parametrize(
     "line",
     [
-        "ls content",
+        "ls papers",
         "python3 -m chitragupta.draft gate a.md",
         f"{PY} draft gate a.md",
         f"uv run {PY}.draft gate a.md",
@@ -490,7 +490,7 @@ def test_any_other_tool_asks_for_one_call_only(layout, name, scope):
 @pytest.mark.parametrize(
     "action",
     [
-        Command("ls content"),
+        Command("ls papers"),
         Command(f"{PY}.draft render x.md"),
         WriteFile(str(DRAFT)),
     ],
