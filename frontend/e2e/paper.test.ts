@@ -220,3 +220,39 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(await textOf(page, PANE, "cannot load")).toContain("The paper cannot load while the server is not answering.");
   });
 });
+
+// P2, measured first at 4.2 MB, 256 ms to answer and 434 ms to the first passage painted; the times
+// leave room for a slower CI runner.
+const LONG_BUDGET = { bytes: 5_000_000, route: 2_000, painted: 4_000 };
+
+describe("the Paper pane, on the longest paper measured", () => {
+  let app: App;
+
+  beforeAll(async () => {
+    app = await launch(["--long", OVERVIEW]);
+    await textOf(app.page, "header", "Connected");
+  });
+
+  afterAll(() => app?.close());
+
+  it("loads 20,300 passages in one answer and paints the first within the budget", async () => {
+    const page = app.page;
+    await page.evaluate(() => (window as unknown as { asked: number }).asked = performance.now());
+    await open(page, OVERVIEW);
+    await page.waitForSelector(`${PANE} article[data-passage]`, { timeout: 60_000 });
+    const cost = await page.evaluate(async () => {
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const route = performance.getEntriesByType("resource").find((entry) => entry.name.includes("/api/paper")) as PerformanceResourceTiming;
+      return {
+        painted: performance.now() - (window as unknown as { asked: number }).asked,
+        route: route.responseEnd - route.startTime,
+        bytes: route.decodedBodySize,
+      };
+    });
+    expect(cost.bytes).toBeLessThan(LONG_BUDGET.bytes);
+    expect(cost.route).toBeLessThan(LONG_BUDGET.route);
+    expect(cost.painted).toBeLessThan(LONG_BUDGET.painted);
+    expect(await textOf(page, PANE, "docling · 20300 passages")).toContain(OVERVIEW);
+    expect(app.problems).toEqual([]);
+  });
+});

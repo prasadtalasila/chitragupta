@@ -31,6 +31,8 @@ LONG = (
     " the loop, so that what the model concludes can change how the asset is run."
 )
 
+LONG_PASSAGES = 20_300
+
 SOURCES = {OVERVIEW: "docling", SYNC: "docling", FACTORY: "pages", ANOMALY: "pages", INTEROP: None}
 
 
@@ -51,6 +53,16 @@ def seed(monkeypatch, keys=KEYS):
 def write(keys=KEYS):
     for key in keys:
         _SEEDERS[key]()
+
+
+def write_long(key):
+    filler = LONG[:147]
+    records = [
+        {"text": f"{index + 1:05d} {filler}", "label": "text", "page": index // 40 + 1}
+        for index in range(LONG_PASSAGES)
+    ]
+    add_item(key, parsed_text="page one\fpage two", title=TITLES[key])
+    plant_sidecar(key, records)
 
 
 def _overview():

@@ -9,7 +9,7 @@ from tests.webapp import seed_reader_project
 import pytest
 
 from chitragupta.core.refusals import NotFound
-from tests.webapp._papers import KEYS, OVERVIEW, SOURCES, SYNC, TITLES, seed
+from tests.webapp._papers import KEYS, LONG_PASSAGES, OVERVIEW, SOURCES, SYNC, TITLES, seed
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,3 +50,14 @@ def test_it_seeds_the_project_it_is_run_in_as_the_end_to_end_test_runs_it(tmp_pa
     assert done.returncode == 0, done.stderr
     assert (project / "content" / "ledger.sqlite").is_file()
     assert (project / "papers" / "files" / "sample_ml_anomaly_2023.pdf").is_file()
+
+
+@pytest.mark.usefixtures("isolated_config")
+def test_it_writes_the_long_paper_for_the_cost_measure(monkeypatch):
+    seed(monkeypatch, keys=())
+    assert seed_reader_project.main(["--long", OVERVIEW]) == 0
+    payload = paper_passages(OVERVIEW)
+    size = sum(len(passage["text"]) for passage in payload["passages"])
+    assert (payload["source"], len(payload["passages"])) == ("docling", LONG_PASSAGES)
+    assert 3_000_000 <= size <= 3_200_000
+    assert payload["passages"][-1]["page"] == LONG_PASSAGES // 40 + 1

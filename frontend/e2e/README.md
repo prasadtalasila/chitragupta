@@ -10,7 +10,7 @@ headless browser through `harness.ts`:
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
-| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, the 80-character lines, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes |
+| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, the 80-character lines, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
 server's `PATH`. A prompt that is a JSON list of steps tells it what to
@@ -71,10 +71,11 @@ measured on the same builds:
 | # | Fact | Chrome | Firefox |
 | --- | --- | --- | --- |
 | P1 | `@tanstack/vue-virtual` sets each passage's position through Vue's `:style`, which raises no `securitypolicyviolation` | holds (`paper`) | holds (`paper`) |
+| P2 | the longest paper's cost: 20,300 passages, 3.1 million characters (`seed_reader_project.py --long`) | 4,197,954 bytes in one answer, 256 ms to answer, 434 ms to the first passage painted; budget 5,000,000 bytes, 2 s and 4 s | 4,197,954 bytes, 249 ms, 441 ms |
 | P3 | characters on the longest rendered line of a passage, at 1440px in both themes | 76 at `--reader-measure: 62ch`; 82 at `64ch` and 101 at `80ch` | 76 at `62ch` |
 | P4 | rendered passages never overlap after 1440 → 1024px and a handle drag | holds (`paper`) | holds (`paper`) |
 | P5 | the focused passage survives fifty screens of scrolling, and `↓` continues from it | holds (`paper`) | holds (`paper`) |
-| P6 | the initial JS | 103,509 bytes gzipped; the reader and its list load on first open (15.2 KB) | |
+| P6 | the initial JS | 103,785 bytes gzipped with Ask agent; the reader and its list load on first open (15.5 KB) | |
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
