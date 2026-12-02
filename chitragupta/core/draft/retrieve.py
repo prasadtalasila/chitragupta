@@ -87,13 +87,11 @@ def evidence(
     # The citekey is checked first, so an unknown key is reported even
     # when the query tokenizes to nothing.
     with ledger.reading() as con:
-        # Set and cleared around the read, as in ledger.all_items:
-        # _full_text addresses columns by name.
+        # _full_text addresses columns by name; the connection closes after this read.
         con.row_factory = sqlite3.Row
         row = con.execute(
             "SELECT title, parsed_path, status FROM items WHERE citekey = ?", (citekey,)
         ).fetchone()
-        con.row_factory = None
     if row is None:
         raise KeyError(f"{citekey} is not in the ledger")
     if row["status"] != PARSED:  # not citable, and no text to read (#1118)
@@ -213,6 +211,7 @@ EVIDENCE = Invocation(
 
 
 @results.command(SEARCH)
+@ledger.unreadable_refused()
 def build_retrieve_search(
     query: str,
     *,
@@ -224,9 +223,9 @@ def build_retrieve_search(
     log: str | None = None,
     origin: str | None = None,
 ) -> RetrieveSearchPayload:
-    """Raises `NoLedger`, `YPrevRefused`, and `UsageRefused` for a
-    collection that names none or several. Emits the notes, then the
-    shown payload as `RetrieveShown`, before `--log` writes."""
+    """Raises `NoLedger`, `UnreadableLedger` (a damaged page too), `YPrevRefused`,
+    and `UsageRefused` for a collection naming none or several. Emits the notes,
+    then the shown payload as `RetrieveShown`, before `--log` writes."""
     expanded, terms = _announced(query)
     if unit == PASSAGE and y_prev:
         raise YPrevRefused("--y-prev is document-unit only; drop --unit passage.")

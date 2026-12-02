@@ -6,6 +6,7 @@ from chitragupta.core.draft import dossier, retrieval_spelling, retrieve
 
 from tests.conftest import add_citable, reported
 from tests.core.draft.test_retrieval_passages import FILLER, paragraph, seeded
+from tests.ledger_faults import damage_past_the_header
 
 
 def shown(found):
@@ -131,6 +132,22 @@ class TestRefusals:
             retrieve.build_retrieve_search("modelling", collection="nonexistent")
         assert caught.value.exit_code == 2
         assert str(caught.value).startswith("no collection 'nonexistent'")
+
+    @pytest.mark.parametrize("unit", [retrieve.DOCUMENT, retrieve.PASSAGE])
+    def test_damage_past_the_header_is_the_unreadable_refusal(self, twin_patterns, unit):
+        damage_past_the_header(config.LEDGER_PATH)
+        with pytest.raises(ledger.UnreadableLedger) as caught:
+            retrieve.build_retrieve_search("digital twin", unit=unit)
+        assert caught.value.exit_code == 1
+        assert str(caught.value).startswith(
+            f"The ledger at {config.LEDGER_PATH} exists but could not be read: "
+        )
+
+    def test_a_file_that_is_no_database_is_the_unreadable_refusal(self, twin_patterns):
+        config.LEDGER_PATH.write_bytes(b"not a database, just bytes" * 40)
+        with pytest.raises(ledger.UnreadableLedger) as caught:
+            retrieve.build_retrieve_search("digital twin")
+        assert caught.value.exit_code == 1
 
     def test_an_unknown_citekey_keeps_the_keyerrors_quotes(self, twin_patterns, emitted):
         with pytest.raises(refusals.NotFound) as caught:

@@ -179,6 +179,16 @@ def reading() -> Iterator[sqlite3.Connection]:
         con.close()
 
 
+@contextmanager
+def unreadable_refused(exit_code: int | None = None) -> Iterator[None]:
+    """A SQLite error inside, such as a damaged page the first read missed
+    (#1066), as `UnreadableLedger`: the refusal's words, never a traceback."""
+    try:
+        yield
+    except sqlite3.Error as exc:
+        raise UnreadableLedger(config.LEDGER_PATH, exc, exit_code=exit_code) from exc
+
+
 def mark_parse_failed(
     con: sqlite3.Connection, citekey: str, error: str, *, transient: bool = False
 ) -> None:

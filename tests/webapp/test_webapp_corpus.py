@@ -12,6 +12,7 @@ from chitragupta.webapp import corpus
 from tests._ledger_items import parsed_file
 from tests.conftest import REPO_ROOT, run_python
 from tests.document_schemas import mismatch
+from tests.ledger_faults import damage_past_the_header
 from tests.webapp._papers import FACTORY, OVERVIEW, SAMPLE, SYNC, write, write_collections
 from tests.webapp._tree import freeze, tree_state
 from tests.webapp.conftest import AUTH
@@ -202,19 +203,30 @@ def test_a_stale_ledger_is_409_on_the_search_and_a_view_on_the_ledger(client):
     assert _get(client, LEDGER, {}).json()["view"] == "no_ledger"
 
 
-def test_an_unreadable_ledger_is_503_on_both_routes(client, project):
-    config.LEDGER_PATH.write_bytes(b"not a database, just bytes" * 40)
-    ledger_response = _get(client, LEDGER, {})
-    _same(ledger_response, _ledger_cli(project, []), "corpus/ledger", exit_code=3)
-    search_response = _get(client, SEARCH, {"q": "digital"})
-    _same(search_response, _search_cli(project, ["digital"]), "refusal", exit_code=1)
-    for response, exit_code in ((ledger_response, 3), (search_response, 1)):
+@pytest.mark.parametrize(
+    "damage",
+    [
+        lambda path: path.write_bytes(b"not a database, just bytes" * 40),
+        damage_past_the_header,
+    ],
+    ids=["no-database", "damaged-page"],
+)
+@pytest.mark.usefixtures("papers")
+def test_an_unreadable_ledger_is_503_on_both_routes(client, project, damage):
+    damage(config.LEDGER_PATH)
+    for path, argv, cli, exit_code in (
+        (LEDGER, {}, _ledger_cli(project, []), 3),
+        (SEARCH, {"q": "digital"}, _search_cli(project, ["digital"]), 1),
+    ):
+        response = _get(client, path, argv)
+        _same(response, cli, "refusal", exit_code=exit_code)
         status, refusal = _refusal(response)
         assert (status, refusal["reason"], refusal["exit_code"]) == (
             503,
             "unreadable_ledger",
             exit_code,
         )
+        assert refusal["message"].startswith(f"The ledger at {config.LEDGER_PATH} exists")
 
 
 @pytest.mark.parametrize(
