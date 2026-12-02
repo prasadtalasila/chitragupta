@@ -396,8 +396,9 @@ is relied on.
 
 ## 🛂 Approval channels and per-call checks
 
-Status: **measured, not yet relied on by code.** These are the facts
-that the webapp agent session
+Status: **measured; the webapp's Claude Code session relies on the
+Claude Code facts, and the other harnesses' are not yet relied on by
+code.** These are the facts that the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))

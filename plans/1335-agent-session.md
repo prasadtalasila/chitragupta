@@ -935,6 +935,57 @@ run and the docs each touches swept (the shipping cycle's step 4).
     hook's bound, through the `on_stopping` hook.
 - **Done:** the rest of #1335's checklist.
 - **Also:** `_server.py`'s `on_stopping` hook, which #1271 S1 reuses.
+- **Built on 2026-12-02 (7.7.9).** Where it differs from G and H, and
+  what #1336 and #1271 rely on:
+  - **Two more modules.** `_approval.py` holds one approval's data and
+    the `approval`, `answered` and `refusal` events it sends, and
+    `_signoff.py` a sign-off's card, so `session.py` stays under the
+    module limit. `replies.py` types the prompt and approval routes'
+    bodies; `assets/schemas/api/agent-prompt.schema.json` and
+    `agent-approval.schema.json` are generated from it (additive).
+  - **The stream.** `POST /api/agent/session` answers `200` with
+    `text/event-stream`, and every event of the tab on it. On each
+    attach the stream opens with a fresh `session` event, then replays
+    the buffer: the current turn from its `prompt` event (or, after a
+    turn that started with no prompt, everything since the last
+    `prompt`), then every pending `approval` not already in it.
+    **Replayed events keep their first `seq`,** so they repeat numbers
+    below the `session` event's; the page drops an event whose `seq` it
+    has seen. A `: keepalive` comment is sent after 15 s of quiet.
+  - **A settled card always gets `answered` (`deny`) before its
+    `refusal`**, whether the person, an interrupt, a crash, a closed tab,
+    a new conversation or the server stopping settled it, since #1336
+    removes a card only on `answered`. A policy *deny* of a call that
+    never asked sends `refusal` alone.
+  - **`Withdrawn` carries `by`**: `interrupt` for Claude Code's
+    `control_cancel_request`, `closed` for a request lost with its
+    process; the `refusal` event uses it. The adapter gained `kill()`,
+    a synchronous kill for `serve.py`'s `finally`.
+  - **Route answers.** `prompt`: `202 {"turn": n}`; `404` with no
+    session; `409` while a turn runs or the session is closing.
+    `approval`: `200 {"verdict"}`; `404` for a request this tab's
+    session is not waiting on (another tab's included); `422` for an
+    answer not offered; **`409` when a sign-off's digest moved**, with
+    a new `approval` event for the same request carrying the new card.
+    `interrupt` and `new`: `202` with no body, `404` with no session.
+    `session`: `503` while the server stops. A body is closed
+    (`extra="forbid"`); `tab` is 1 to 64 of `[A-Za-z0-9-]`; `resume`
+    must start with a letter or digit, since it becomes an argument of
+    `claude --resume`. Every refusal body is `{"detail": "..."}`.
+  - **Errors refuse.** An exception while judging a call answers it
+    *deny* (`refusal`, reason `error`, `by: policy`); one while reading
+    the adapter sends a fatal `error`, denies every pending card and
+    stops reading. A call arriving while a session closes is refused
+    (reason `closed`). A fatal `error` ends the turn for the prompt
+    route.
+  - **The shutdown bound** is `_server.STOPPING_BOUND`, 10 s for every
+    `on_stopping` callback together; a callback that raises is logged
+    and the rest still run. #1271's plan has its runner wait up to 15 s
+    for a job, which would need the bound raised.
+  - **`lifespan="on"`**, as G says; the app registers no lifespan
+    handler yet.
+  - **`chitragupta webapp`** still prints no agent line, and stays
+    hidden from `--help`.
 
 ## Versioning
 
