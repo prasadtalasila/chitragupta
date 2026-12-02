@@ -150,13 +150,13 @@ class CodexAdapter:
             yield item
 
     async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
-        rpc = self._reader.take(request.request)
+        rpc = self._reader.take(request.request, allow)
         if rpc is not None:
             await self._write(cx.answer(rpc, allow))
 
     async def interrupt(self) -> None:
         for key in list(self._reader.pending):
-            await self._write(cx.answer(self._reader.take(key), False))
+            await self._write(cx.answer(self._reader.take(key, False), False))
             self._queue.put_nowait(Withdrawn(key, "interrupt"))
         if self._reader.running and self._reader.turn_id:
             await self._stop_turn(self._reader.thread_id, self._reader.turn_id)
