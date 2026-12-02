@@ -44,7 +44,7 @@ def test_each_rung_answers_what_the_core_returns(client, citekey):
     assert body == builder.paper_passages(citekey)
     assert body["source"] == SOURCES[citekey]
     assert body["title"] == TITLES[citekey]
-    assert mismatch(body, "webapp/paper") is None
+    assert mismatch(body, "api/paper") is None
 
 
 @pytest.mark.usefixtures("papers")
@@ -63,6 +63,7 @@ def test_a_key_with_url_meaningful_characters_reaches_the_core_unchanged(client,
 
 
 def _refusal(response):
+    assert mismatch(response.json(), "api/refusal") is None
     return response.status_code, response.json()["refusal"]
 
 
@@ -120,6 +121,7 @@ def test_a_refusal_raised_with_an_envelope_is_its_whole_document(client, monkeyp
         "notes": ["a note"],
     }
     assert mismatch(response.json(), "refusal") is None
+    assert mismatch(response.json(), "api/refusal") is not None
 
 
 @pytest.mark.parametrize(

@@ -61,6 +61,11 @@ class RefusalBody(TypedDict):
     exit_code: int
 
 
+# A webapp route's refusal raised with no envelope: a read route has no verb to name.
+class RouteRefusal(TypedDict):
+    refusal: RefusalBody
+
+
 class RefusalDocument(envelope.Envelope):
     refusal: RefusalBody
     notes: list[str]

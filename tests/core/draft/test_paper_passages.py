@@ -59,7 +59,7 @@ class TestEachRung:
         }
         assert [p["label"] for p in payload["passages"]] == ["section_header", "table", None]
         assert payload["passages"][2]["page"] is None
-        assert mismatch(payload, "webapp/paper") is None
+        assert mismatch(payload, "api/paper") is None
 
     def test_the_parsed_pages_rung_is_the_ladder_mapped(self, isolated_config):
         add_item(FACTORY, parsed_text="first page\n\fsecond page\n")
@@ -71,7 +71,7 @@ class TestEachRung:
             {"page": 1, "label": None, "text": "first page", "quotable": False},
             {"page": 2, "label": None, "text": "second page", "quotable": False},
         ]
-        assert mismatch(payload, "webapp/paper") is None
+        assert mismatch(payload, "api/paper") is None
 
     @pytest.mark.usefixtures("programs_on_path")
     def test_the_pdftotext_rung_is_the_ladder_mapped(self, isolated_config, monkeypatch, tmp_path):
@@ -104,7 +104,7 @@ class TestEmptyAndUntitled:
         assert payload["passages"] == []
         assert payload["source"] is None
         assert payload["reason"] == "status is parse_failed -- no current parsed text"
-        assert mismatch(payload, "webapp/paper") is None
+        assert mismatch(payload, "api/paper") is None
 
     def test_a_missing_title_is_null(self, isolated_config):
         add_item(SYNC, parsed_text="page one\fpage two", title=None)

@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
-from chitragupta.core.results import RefusalBody, refusal_document
+from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
 from chitragupta.core.version import installed_version
 from chitragupta.webapp import _executor, paper
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
@@ -44,7 +44,7 @@ async def refused(_request: Request, exc: Refusal) -> JSONResponse:
     if exc.envelope is not None:
         return JSONResponse(refusal_document(exc), status_code=exc.http_status)
     body = RefusalBody(reason=exc.REASON, message=str(exc), exit_code=exc.exit_code)
-    return JSONResponse({"refusal": body}, status_code=exc.http_status)
+    return JSONResponse(RouteRefusal(refusal=body), status_code=exc.http_status)
 
 
 def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> GuardMiddleware:

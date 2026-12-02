@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:chitragupta:schema:webapp/paper",
+  "$id": "urn:chitragupta:schema:api/paper",
   "title": "PaperPayload",
   "type": "object",
   "properties": {

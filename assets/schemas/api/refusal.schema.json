@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/refusal",
+  "title": "RouteRefusal",
+  "type": "object",
+  "properties": {
+    "refusal": {
+      "$ref": "#/$defs/RefusalBody"
+    }
+  },
+  "required": [
+    "refusal"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RefusalBody": {
+      "title": "RefusalBody",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "refused",
+            "not_found",
+            "outside_project",
+            "usage",
+            "conflict",
+            "tool_missing",
+            "writer_busy",
+            "command_removed",
+            "no_ledger",
+            "stale_ledger",
+            "unreadable_ledger",
+            "write_scope"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "message",
+        "exit_code"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

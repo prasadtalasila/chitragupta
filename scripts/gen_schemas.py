@@ -33,7 +33,8 @@ STATUS = "api/status"
 AGENT_EVENT = "webapp/agent-event"
 AGENT_PROMPT = "api/agent-prompt"
 AGENT_APPROVAL = "api/agent-approval"
-PAPER = "webapp/paper"
+PAPER = "api/paper"
+ROUTE_REFUSAL = "api/refusal"
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -236,6 +237,7 @@ def render() -> dict[str, str]:
     found[AGENT_PROMPT] = plain(AGENT_PROMPT, PromptAccepted)
     found[AGENT_APPROVAL] = plain(AGENT_APPROVAL, ApprovalAnswered)
     found[PAPER] = plain(PAPER, PaperPayload)
+    found[ROUTE_REFUSAL] = plain(ROUTE_REFUSAL, results.RouteRefusal)
     return {
         path + SUFFIX: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
         for path, schema in sorted(found.items())

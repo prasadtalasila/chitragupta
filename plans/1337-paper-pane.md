@@ -529,6 +529,9 @@ lifespan; S3 and S4 need #1336.
   - **The schema** is `assets/schemas/webapp/paper.schema.json`
     (`gen_schemas.PAPER`), title `PaperPayload` with `PaperPassage` in
     its `$defs`. The builder's tests check every payload against it.
+    **Moved in S3** (owner, 2026-12-02) to
+    `assets/schemas/api/paper.schema.json`, beside the other route
+    bodies.
 
 ### S2. The route, the executor and the no-write test
 
@@ -575,7 +578,10 @@ lifespan; S3 and S4 need #1336.
   - **The bare refusal body has no schema.** `{"refusal": RefusalBody}`
     is not a root in `assets/schemas/`; the enveloped one is
     `refusal.schema.json`. S3 reads `refusal.message` from either (see
-    the open question in the S2 report).
+    the open question in the S2 report). **Answered in S3** (owner,
+    2026-12-02): `results.RouteRefusal` is the root
+    `api/refusal.schema.json`, `_app.refused` returns it, and the page
+    validates every error body against it.
   - **The sample project** is `tests/webapp/_papers.py`:
     `seed(root, monkeypatch, keys=KEYS)` writes section I's five rows,
     with `pdftotext` patched for rung 4. S3's
