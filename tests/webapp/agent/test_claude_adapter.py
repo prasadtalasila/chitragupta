@@ -172,6 +172,65 @@ def test_an_interrupt_withdraws_a_pending_approval(tmp_path, state):
     assert items[2]["stop"] == "interrupted"
 
 
+def _asked(count):
+    def done(items):
+        return sum(isinstance(item, ApprovalRequest) for item in items) == count
+
+    return done
+
+
+async def _requests(stream, count):
+    found = []
+    while not _asked(count)(found):
+        found.append(await asyncio.wait_for(anext(stream), WAIT))
+    return [item for item in found if isinstance(item, ApprovalRequest)]
+
+
+def test_two_approvals_wait_at_once_and_each_answer_reaches_its_own_call(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        together = [
+            {"tool": "Bash", "input": {"command": "ls one"}},
+            {"tool": "Bash", "input": {"command": "ls two"}},
+        ]
+        await adapter.send(_steps({"together": together}))
+        first, second = await _requests(stream, 2)
+        await adapter.answer(second, True)
+        await adapter.answer(first, False, "Refused by the person")
+        items = await _until(stream, _turn_end)
+        await adapter.stop()
+        return first, second, items
+
+    first, second, items = asyncio.run(body())
+    assert (first.action, second.action) == (Command("ls one"), Command("ls two"))
+    results = [item for item in items if isinstance(item, dict) and item["kind"] == "result"]
+    assert [(r["call"], r["ok"], r["output"]) for r in results] == [
+        (first.call, False, "Refused by the person"),
+        (second.call, True, 'ran {"command": "ls two"}'),
+    ]
+
+
+def test_an_interrupt_withdraws_both_approvals_waiting_at_once(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        tool = {"tool": "Bash", "input": {"command": "touch x"}}
+        await adapter.send(_steps({"together": [tool, tool]}))
+        requests = await _requests(stream, 2)
+        await adapter.interrupt()
+        items = await _until(stream, _turn_end)
+        await adapter.stop()
+        return requests, items
+
+    requests, items = asyncio.run(body())
+    assert items[:2] == [Withdrawn(request.request) for request in requests]
+    assert _kinds(items)[2:] == ["result", "result", "turn_end"]
+    assert items[-1]["stop"] == "interrupted"
+
+
 def test_resume_starts_the_same_conversation_in_a_new_process(tmp_path, state):
     async def first_run():
         adapter = _adapter(tmp_path)

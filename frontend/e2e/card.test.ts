@@ -136,6 +136,21 @@ describe("the approval card, asked by a stand-in Claude Code through the server"
     await idle(page);
   });
 
+  it("shows 1 of 2 while two requests wait at once, and answers each in turn", async () => {
+    await send(page, [{ together: [bash("ls", 1), bash("uname", 1)] }]);
+    await textOf(page, CARD, "1 of 2");
+    expect(await textOf(page, `${CARD} #approval-subject`, "ls")).toBe("ls");
+    await page.locator(`${CARD} button::-p-text(Once)`).click();
+    await textOf(page, `${CARD} #approval-subject`, "uname");
+    expect(await page.$eval(CARD, (card) => card.textContent)).not.toContain("of 2");
+    await answer(page, "Deny");
+    await textOf(page, PANE, "You denied this.");
+    await idle(page);
+    const results = await page.$$eval(`${PANE} [data-item="command"]`, (items) => items.slice(-2).map((item) => item.textContent ?? ""));
+    expect(results[0]).toContain('"code": 0');
+    expect(results[1]).not.toContain('"code": 0');
+  });
+
   it("leaves focus in another pane and announces the card, which Ctrl+Shift+3 then reaches", async () => {
     await send(page, [{ text: "Thinking it over first.", chunks: 6, delay: 0.25 }, bash("ls")]);
     await shortcut(page, "2");
