@@ -9,9 +9,11 @@ the pair and opens only what exists, saying what is missing.
 
 import functools
 import logging
+import sys
 from typing import Any
 
 from chitragupta.core import config
+from chitragupta.core import install
 from chitragupta.core import overlap_chroma
 
 logger = logging.getLogger("chitragupta.enrich.embed_index")
@@ -32,12 +34,22 @@ def _handles(chroma_dir: str, model_id: str) -> tuple[Any, Any]:
 def open_for_search() -> "tuple[Any, Any] | None":
     """`(collection, model)` for the configured index and model, or
     `None`, with a warning naming what is missing, when the index
-    directory or this model's collection does not exist."""
+    directory or this model's collection does not exist.
+
+    An interpreter without the enrich stack raises instead: skills reach
+    this through `python -c`, where `logging_setup`'s NullHandler hides
+    a warning and an empty result reads as "nothing found"."""
     if not config.CHROMA_DIR.is_dir():
         logger.warning(
             "no embedding index at %s -- run the enrich `embed` stage first", config.CHROMA_DIR
         )
         return None
+    if overlap_chroma.optional_stack() is None:
+        raise ImportError(
+            f"the embedding index at {config.CHROMA_DIR} needs the enrich stack "
+            f"(chromadb, sentence-transformers), which {sys.executable} cannot import. "
+            f"Run the search with .venv-full/bin/python, or {install.enrich_remedy()}"
+        )
     client, model = _handles(str(config.CHROMA_DIR), config.EMBEDDING_MODEL)
     collection = overlap_chroma.existing_collection(client)
     if collection is None:

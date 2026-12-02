@@ -616,7 +616,9 @@ Corpus: 42 doc(s) from papers/bibliography.bib
 
 `survey-writer`, `deep-research` and `draft-reviser` name it as the
 alternative to BM25, and `deep-research`'s subagents check that
-`content/chroma/` exists before reaching for it. The other four genre
+`content/chroma/` exists before reaching for it, and run it with
+`.venv-full/bin/python`, since a bare `python` usually cannot import the
+enrich stack. The other four genre
 skills use BM25 only.
 
 ## 🗂 Topic model -- a different question

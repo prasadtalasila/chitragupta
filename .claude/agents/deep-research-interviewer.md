@@ -40,10 +40,11 @@ synced corpus, simulating one editorial angle on the topic.
    later `dossier status` tell this report which newly synced papers it has
    never seen. Appending is concurrency-safe, so every interviewer logs.
    or, if `content/chroma/` exists (the embedding stack has been built for
-   this corpus):
+   this corpus), with `.venv-full/bin/python`, the interpreter that has
+   that stack; a bare `python` usually cannot import it:
 
    ```bash
-   python -c "from chitragupta.core.corpus.enrich import embed_index; [print(r) for r in embed_index.search('<query>', k=15)]"
+   .venv-full/bin/python -c "from chitragupta.core.corpus.enrich import embed_index; [print(r) for r in embed_index.search('<query>', k=15)]"
    ```
 
    Where a 500-character snippet is not enough to decide on a source you

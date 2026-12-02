@@ -415,7 +415,7 @@ either imports or raises `ModuleNotFoundError`.
 | --- | --- | --- |
 | 1 | bare `python`, stdlib only | `chitragupta.draft` (all thirteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover`, `chitragupta.review` (all eleven aids; `support` and `verbatim`'s tier 3 also need the `enrich` group to score, and say so when it is missing) |
 | 2 | a venv with `bibtexparser` | `python -m chitragupta.corpus sync` |
-| 3 | a venv with the `enrich` group | `python -m chitragupta.enrich` |
+| 3 | a venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
 Tier 1 is a design constraint: the citation gate must run everywhere,
 including as a hook on a machine that has never installed this

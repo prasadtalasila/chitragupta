@@ -346,7 +346,7 @@ embed_overfetch_multiplier = 4
 Or for one run:
 
 ```bash
-RERANK=true python -c "from chitragupta.core.corpus.enrich import embed_index; print(embed_index.search('digital twin composability'))"
+RERANK=true .venv-full/bin/python -c "from chitragupta.core.corpus.enrich import embed_index; print(embed_index.search('digital twin composability'))"
 ```
 
 Two keys, because `rerank_model = ""` cannot safely mean "off": a string

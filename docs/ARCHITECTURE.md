@@ -379,7 +379,7 @@ lists what it does and does not protect.
 | --- | --- | --- |
 | 1 | bare `python`, stdlib only | `chitragupta.draft` (all thirteen commands), `chitragupta.corpus ledger`, `chitragupta.review` (all eleven aids) |
 | 2 | venv + `bibtexparser` | `chitragupta.corpus sync` |
-| 3 | venv + the `enrich` group | `python -m chitragupta.enrich` |
+| 3 | venv + the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
 The gate chain is deliberately in tier 1, so the pipeline's one safety
 guarantee cannot be blocked by a broken or missing virtual environment
