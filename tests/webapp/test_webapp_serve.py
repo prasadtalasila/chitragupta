@@ -7,6 +7,9 @@ from chitragupta.core import config, webapp_build
 from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import _launch, _server, serve
+from chitragupta.webapp.agent import harness
+
+CLAUDE = harness.Harness("claude", "Claude Code", ("claude",))
 
 
 def test_outside_a_project_refuses(monkeypatch, capsys):
@@ -54,9 +57,14 @@ def served(isolated_config, monkeypatch, app_dir):
         if hook:
             hook()
 
+    def chosen(root, requested=None, ask=None):
+        calls["harness"] = (root, requested, ask)
+        return CLAUDE
+
     monkeypatch.setattr(_server, "serve", fake_serve)
     monkeypatch.setattr(_launch, "open_browser", lambda page: calls["opened"].append(page))
     monkeypatch.setattr(webapp_build, "APP_DIR", app_dir)
+    monkeypatch.setattr(harness, "resolve", chosen)
     return calls
 
 
@@ -69,6 +77,51 @@ def test_clean_run_prints_url_and_cleans_up(served, capsys):
     assert not (_launch.runtime_dir() / "server.json").exists()
     assert served["opened"] == []
     assert f"chitragupta webapp: http://127.0.0.1:{served['port']}/#token=" in out
+
+
+def test_the_chosen_agent_is_named_and_the_request_handed_on(served, capsys):
+    def ask(names):
+        return names[0]
+
+    assert serve.serve(port=0, open_browser=False, agent="claude", ask=ask) == 0
+    assert served["harness"] == (config.discover_project_root(), "claude", ask)
+    assert "Agent: Claude Code" in capsys.readouterr().out
+
+
+@pytest.fixture
+def agent_project(isolated_config, monkeypatch, app_dir, tmp_path):
+    root = tmp_path / "project"
+    root.mkdir()
+    empty = tmp_path / "empty-path"
+    empty.mkdir()
+    monkeypatch.setenv("PATH", str(empty))
+    monkeypatch.setattr(config, "discover_project_root", lambda: root)
+    monkeypatch.setattr(webapp_build, "APP_DIR", app_dir)
+    monkeypatch.setattr(_server, "bind_socket", lambda port: pytest.fail("bound a socket"))
+    return root
+
+
+def test_claude_not_installed_refuses_clearly_before_binding(agent_project, capsys):
+    assert serve.serve(port=0, open_browser=False, agent="claude") == serve.EXIT_REFUSED
+    err = capsys.readouterr().err
+    assert "Claude Code is not installed" in err and "PATH" in err
+    assert not (agent_project / "content" / ".webapp").exists()
+
+
+def test_several_agents_and_no_terminal_refuse_before_binding(agent_project, capsys):
+    for config_file in (
+        agent_project / ".claude" / "settings.json",
+        agent_project / ".codex" / "hooks.json",
+    ):
+        config_file.parent.mkdir()
+        config_file.write_text("{}", encoding="utf-8")
+    assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
+    assert "--agent claude or --agent codex" in capsys.readouterr().err
+
+
+def test_codex_refuses_as_not_yet_available(agent_project, capsys):
+    assert serve.serve(port=0, open_browser=False, agent="codex") == serve.EXIT_REFUSED
+    assert "Codex is not available in the webapp yet" in capsys.readouterr().err
 
 
 def test_the_built_app_is_what_is_served(served, app_dir):

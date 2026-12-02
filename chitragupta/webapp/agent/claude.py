@@ -1,0 +1,229 @@
+"""One Claude Code process in stream-json mode, and its control protocol.
+
+Every tool call reaches the server as a `can_use_tool` request: the
+settings file's hook answers *ask* for every call, and nothing here ever
+passes `--dangerously-skip-permissions` or `--allowedTools`."""
+
+import asyncio
+import contextlib
+import itertools
+import json
+import os
+import shlex
+import sys
+from asyncio.subprocess import PIPE, Process
+from collections.abc import AsyncIterator, Sequence
+from pathlib import Path
+
+from chitragupta.core.policy.scope import VARIABLE
+from chitragupta.webapp.agent import _claude_messages as cm
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+
+FLAGS = (
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--permission-mode",
+    "default",
+)
+SETTINGS_NAME = "claude-settings.json"
+HOOK = Path(__file__).with_name("_ask_hook.py")
+HOOK_TIMEOUT = 10
+STOP_GRACE = 3.0
+LINE_LIMIT = 1 << 26
+STDERR_KEEP = 4096
+
+_END = object()
+
+
+def _quoted(word: str) -> str:
+    return f'"{word}"' if os.name == "nt" else shlex.quote(word)
+
+
+def hook_command(python: str = sys.executable) -> str:
+    # -I -S: a module planted in the project cannot shadow the hook's imports.
+    return " ".join((_quoted(python), "-I", "-S", _quoted(str(HOOK))))
+
+
+def write_settings(directory: Path) -> Path:
+    hook = {"type": "command", "command": hook_command(), "timeout": HOOK_TIMEOUT}
+    settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [hook]}]}}
+    path = directory / SETTINGS_NAME
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+    return path
+
+
+def _error(message: str, *, fatal: bool = False) -> dict:
+    return {"kind": "error", "seq": 0, "agent": None, "message": message, "fatal": fatal}
+
+
+async def _tail(stream: asyncio.StreamReader) -> bytes:
+    kept = b""
+    while chunk := await stream.read(STDERR_KEEP):
+        kept = (kept + chunk)[-STDERR_KEEP:]
+    return kept
+
+
+def _exited(code: int | None, stderr: bytes) -> dict:
+    said = stderr.decode("utf-8", "replace").strip()
+    return _error(
+        f"Claude Code exited unexpectedly (exit code {code})."
+        + (f" It said: {said}" if said else "")
+        + " The next prompt resumes the conversation."
+    )
+
+
+class ClaudeAdapter:
+    harness = "claude"
+
+    def __init__(
+        self, program: Sequence[str], *, cwd: Path, settings: Path, scope_file: Path
+    ) -> None:
+        self._program = tuple(program)
+        self._cwd, self._settings, self._scope_file = cwd, settings, scope_file
+        self._reader = cm.Reader()
+        self._queue: asyncio.Queue = asyncio.Queue()
+        self._ids = itertools.count(1)
+        self._process: Process | None = None
+        self._pumping: asyncio.Task | None = None
+        self._stopping = False
+
+    @property
+    def session_id(self) -> str | None:
+        return self._reader.session_id
+
+    def command(self, resume: str | None = None) -> list[str]:
+        found = [*self._program, *FLAGS, "--settings", str(self._settings)]
+        return [*found, "--resume", resume] if resume else found
+
+    async def start(self, resume: str | None = None) -> None:
+        self._stopping = False
+        self._reader.session_id = resume or self._reader.session_id
+        try:
+            process = await asyncio.create_subprocess_exec(
+                *self.command(resume),
+                cwd=self._cwd,
+                env={**os.environ, VARIABLE: str(self._scope_file)},
+                stdin=PIPE,
+                stdout=PIPE,
+                stderr=PIPE,
+                limit=LINE_LIMIT,
+            )
+        except OSError as exc:
+            self._queue.put_nowait(_error(f"Claude Code could not start: {exc}", fatal=True))
+            return
+        self._process = process
+        self._pumping = asyncio.create_task(
+            self._pump(process, asyncio.create_task(_tail(process.stderr)))
+        )
+        await self._write(cm.control(f"initialize_{next(self._ids)}", "initialize", hooks=None))
+
+    async def send(self, text: str) -> None:
+        message = cm.prompt(text)
+        self._reader.running = True
+        if not self._alive() or not await self._write(message):
+            self._reader.running = False
+            await self._finished()
+            await self.start(self._reader.session_id)
+            self._reader.running = True
+            await self._write(message)
+
+    async def messages(self) -> AsyncIterator[Item]:
+        while (item := await self._queue.get()) is not _END:
+            yield item
+
+    async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
+        if self._reader.pending.pop(request.request, None) is not None:
+            await self._write(cm.answer(request, allow, message))
+
+    async def interrupt(self) -> None:
+        await self._write(cm.control(f"interrupt_{next(self._ids)}", "interrupt"))
+
+    async def stop(self) -> None:
+        self._stopping = True
+        if self._process is not None:
+            await self._end(self._process)
+            await self._finished()
+        self._queue.put_nowait(_END)
+
+    def _alive(self) -> bool:
+        return self._process is not None and self._process.returncode is None
+
+    async def _finished(self) -> None:
+        if self._pumping is not None:
+            await self._pumping
+
+    async def _write(self, message: dict) -> bool:
+        process = self._process
+        if process is None or process.stdin.is_closing():
+            return False
+        try:
+            process.stdin.write((json.dumps(message) + "\n").encode("utf-8"))
+            await process.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError):
+            return False
+        return True
+
+    async def _end(self, process: Process) -> None:
+        steps = [process.stdin.close, process.terminate, process.kill]
+        while True:
+            with contextlib.suppress(ProcessLookupError):
+                steps.pop(0)()
+            try:
+                await asyncio.wait_for(process.wait(), STOP_GRACE if steps else None)
+                return
+            except TimeoutError:
+                pass
+
+    async def _pump(self, process: Process, stderr: asyncio.Task) -> None:
+        while True:
+            try:
+                line = await process.stdout.readline()
+            except ValueError:
+                self._queue.put_nowait(
+                    _error("Claude Code wrote a line too long to read; it was skipped.")
+                )
+                continue
+            if not line:
+                break
+            await self._line(line)
+        said, code = await stderr, await process.wait()
+        lost = self._reader.lost("interrupted" if self._stopping else "error")
+        crash = [] if self._stopping else [_exited(code, said)]
+        for item in [
+            *(i for i in lost if isinstance(i, Withdrawn)),
+            *crash,
+            *(i for i in lost if isinstance(i, dict)),
+        ]:
+            self._queue.put_nowait(item)
+
+    async def _line(self, line: bytes) -> None:
+        try:
+            message = json.loads(line)
+        except ValueError:
+            self._queue.put_nowait(
+                _error("Claude Code wrote a line that is not JSON; it was skipped.")
+            )
+            return
+        if not isinstance(message, dict):
+            return
+        try:
+            items = self._reader.read(message)
+        # The protocol is not a stable API: a shape the reader does not
+        # expect must not end the pump, which would hang the stream.
+        except Exception as exc:  # noqa: BLE001
+            self._queue.put_nowait(_error(f"Claude Code sent a message it could not read ({exc})."))
+            return
+        for item in items:
+            if isinstance(item, cm.Reply):
+                await self._write(item.message)
+            else:
+                self._queue.put_nowait(item)

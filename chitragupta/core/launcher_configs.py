@@ -11,12 +11,18 @@ from pathlib import Path
 
 from chitragupta.core import hook_launchers
 
-CONFIGS = (".claude/settings.json", ".codex/hooks.json")
+HARNESSES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json"}
+CONFIGS = tuple(HARNESSES.values())
 
 
 def present(root: Path) -> list[Path]:
     """The launcher configs that exist under `root`, in `CONFIGS` order."""
     return [root / rel for rel in CONFIGS if (root / rel).is_file()]
+
+
+def harnesses(root: Path) -> list[str]:
+    """The harnesses whose launcher config exists under `root`, in order."""
+    return [name for name, rel in HARNESSES.items() if (root / rel).is_file()]
 
 
 def faults(root: Path) -> list[str]:

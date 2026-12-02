@@ -11,6 +11,8 @@ DESCRIPTION = (
     "a one-run token; open it in your browser. There is no way to bind another "
     "address: from another machine, use an SSH tunnel (ssh -L PORT:127.0.0.1:PORT HOST)."
 )
+# The same three as `webapp/agent/harness.py`'s NAMES; a test pins each.
+AGENTS = ("claude", "codex", "opencode")
 
 
 def port_arg(value: str) -> int:
@@ -36,7 +38,24 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the URL and do not open a browser.",
     )
+    parser.add_argument(
+        "--agent",
+        choices=AGENTS,
+        help="The agent harness the webapp runs. Without it, the one this project is "
+        "set up for; with more than one, it asks on a terminal.",
+    )
     return parser
+
+
+def ask_agent(names) -> str | None:
+    question = f"This project is set up for {', '.join(names)}. Which agent should the webapp run?"
+    while True:
+        try:
+            answer = input(f"{question} [{'/'.join(names)}] ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return None
+        if answer in names:
+            return answer
 
 
 def main(argv=None) -> int:
@@ -46,4 +65,9 @@ def main(argv=None) -> int:
     from chitragupta.cli._run import notices
 
     with notices():
-        return serve.serve(port=args.port, open_browser=not args.no_browser)
+        return serve.serve(
+            port=args.port,
+            open_browser=not args.no_browser,
+            agent=args.agent,
+            ask=ask_agent if sys.stdin.isatty() else None,
+        )

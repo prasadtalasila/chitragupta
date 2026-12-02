@@ -101,11 +101,21 @@ def test_address_reuse_only_where_it_cannot_steal_a_port(monkeypatch, platform, 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM cannot be sent to a child on Windows")
 def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
     shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
-    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT), "CHITRAGUPTA_PROJECT": str(tmp_path)}
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "claude").write_text("#!/bin/sh\n", encoding="utf-8")
+    (bin_dir / "claude").chmod(0o755)
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(REPO_ROOT),
+        "CHITRAGUPTA_PROJECT": str(tmp_path),
+        "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"],
+    }
     code = (
         "import sys\nfrom pathlib import Path\nfrom chitragupta.core import webapp_build\n"
         f"webapp_build.APP_DIR = Path({str(app_dir)!r})\n"
-        "from chitragupta.__main__ import main\nsys.exit(main(['webapp', '--no-browser']))\n"
+        "from chitragupta.__main__ import main\n"
+        "sys.exit(main(['webapp', '--no-browser', '--agent', 'claude']))\n"
     )
     child = subprocess.Popen(
         [sys.executable, "-c", code],

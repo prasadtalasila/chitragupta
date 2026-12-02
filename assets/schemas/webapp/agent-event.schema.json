@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:webapp/agent-event",
+  "title": "AgentEvent",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/SessionEvent"
+    },
+    {
+      "$ref": "#/$defs/PromptEvent"
+    },
+    {
+      "$ref": "#/$defs/TextEvent"
+    },
+    {
+      "$ref": "#/$defs/CommandEvent"
+    },
+    {
+      "$ref": "#/$defs/ApprovalEvent"
+    },
+    {
+      "$ref": "#/$defs/AnsweredEvent"
+    },
+    {
+      "$ref": "#/$defs/ResultEvent"
+    },
+    {
+      "$ref": "#/$defs/RefusalEvent"
+    },
+    {
+      "$ref": "#/$defs/TurnEndEvent"
+    },
+    {
+      "$ref": "#/$defs/ErrorEvent"
+    },
+    {
+      "$ref": "#/$defs/ClosedEvent"
+    }
+  ],
+  "$defs": {
+    "AnsweredEvent": {
+      "title": "AnsweredEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "answered",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "allow",
+            "deny"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "request",
+        "verdict"
+      ],
+      "additionalProperties": false
+    },
+    "ApprovalEvent": {
+      "title": "ApprovalEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "approval",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request": {
+          "type": "string"
+        },
+        "call": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tool": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "listed",
+            "read_root",
+            "known_tool",
+            "scope_file",
+            "network",
+            "always_denied",
+            "protected",
+            "not_plain",
+            "other_program",
+            "unlisted",
+            "outside_scope",
+            "write_flag",
+            "every_time",
+            "sign_off",
+            "read_outside",
+            "unknown_tool"
+          ],
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "once",
+              "conversation",
+              "deny"
+            ],
+            "type": "string"
+          }
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "request",
+        "call",
+        "tool",
+        "subject",
+        "reason",
+        "why",
+        "card",
+        "answers",
+        "draft",
+        "last_lines"
+      ],
+      "additionalProperties": false
+    },
+    "ClosedEvent": {
+      "title": "ClosedEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "closed",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "enum": [
+            "superseded",
+            "server_stopping"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "CommandEvent": {
+      "title": "CommandEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "command",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "call": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "call",
+        "tool",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorEvent": {
+      "title": "ErrorEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "error",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "fatal": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "message",
+        "fatal"
+      ],
+      "additionalProperties": false
+    },
+    "PromptEvent": {
+      "title": "PromptEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "prompt",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "text",
+        "turn"
+      ],
+      "additionalProperties": false
+    },
+    "RefusalEvent": {
+      "title": "RefusalEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "refusal",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "call": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "by": {
+          "enum": [
+            "policy",
+            "person",
+            "closed",
+            "interrupt"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "call",
+        "subject",
+        "reason",
+        "message",
+        "by"
+      ],
+      "additionalProperties": false
+    },
+    "ResultEvent": {
+      "title": "ResultEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "result",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "call": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "output": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "call",
+        "ok",
+        "output",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "SessionEvent": {
+      "title": "SessionEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "session",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "harness": {
+          "enum": [
+            "claude",
+            "codex",
+            "opencode"
+          ],
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "idle",
+            "running",
+            "stopped"
+          ],
+          "type": "string"
+        },
+        "resumed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "session_id",
+        "harness",
+        "scope",
+        "state",
+        "resumed"
+      ],
+      "additionalProperties": false
+    },
+    "TextEvent": {
+      "title": "TextEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "text",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delta": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "delta"
+      ],
+      "additionalProperties": false
+    },
+    "TurnEndEvent": {
+      "title": "TurnEndEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "turn_end",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop": {
+          "enum": [
+            "done",
+            "interrupted",
+            "error"
+          ],
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "stop",
+        "session_id"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

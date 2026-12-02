@@ -789,6 +789,65 @@ run and the docs each touches swept (the shipping cycle's step 4).
 - **Done:** "`chitragupta webapp` refuses clearly when the chosen
   harness is not installed"; the hook half of "a crashing or slow hook
   refuses rather than allows".
+- **Built on 2026-12-02 (7.7.7).** Where it differs from F, H and I,
+  and what S5 relies on:
+  - **`Glob` and `Grep` always ask** (`Tool(name)`, `unknown_tool`),
+    found by security review. What they reach is set by a pattern,
+    which glob syntax (`{..,x}`, `.w[e]bapp`, `.?ebapp`) spells past
+    any root or denylist, and `Grep` reads hidden files' contents, so
+    `content/.webapp/open.html` sits under a root `decide` allows. Only
+    `Read` and `NotebookRead` are path-checked reads. APPROVAL-MODEL.md
+    says so. A *for this conversation* grant on `("tool", "Grep")`
+    would cover every later `Grep`; S5 should decide whether these two
+    get *once* only.
+  - **`messages()` spans restarts and yields three kinds of item**:
+    `AgentEvent`, `ApprovalRequest`, and `Withdrawn(request)` for a
+    request the harness cancelled (`control_cancel_request`) or lost
+    with its process. S5 turns a `Withdrawn` into a `refusal` (`by:
+    interrupt` or `closed`) and drops the card. It ends after `stop()`.
+  - **Events carry `seq: 0`.** The session numbers each one as it sends
+    it; the adapter has no per-tab counter.
+  - **Text** comes from `stream_event` deltas for the parent, and from
+    the `assistant` message for a subagent, whose text is never
+    streamed. `command`'s `subject` is the line, the path, the URL or
+    query, the skill's name or the subagent's description, else the
+    tool's name.
+  - **An unknown control request** gets a `control_response` with
+    subtype `error` (the protocol's refusal; `deny` is a `can_use_tool`
+    answer), plus a non-fatal `error` event.
+  - **Recovery.** The adapter marks a turn running when it sends a
+    prompt or reads `init`. An unexpected exit yields each pending
+    request `Withdrawn`, an `error` naming the exit code and the last
+    4 KiB of stderr, then `turn_end` (`error`) if a turn was running.
+    `send` restarts with `--resume <session id>` when the process is
+    gone or the write fails. A start that fails is a `fatal` `error`.
+    `stop()` mid-turn yields `Withdrawn` and `turn_end`
+    (`interrupted`), with no `error`.
+  - **The settings file** is written by `claude.write_settings(dir)`
+    into S5's scope directory; the adapter takes its path, the scope
+    file's and the program as arguments. The hook command quotes with
+    `shlex` on POSIX and double quotes on Windows; how Claude Code on
+    Windows runs a hook command was not measured.
+  - **The hook** reads and discards stdin, prints the *ask* decision,
+    and on any exception or its 5-second deadline writes a reason to
+    stderr and calls `os._exit(2)`.
+  - **The harness choice** is `harness.resolve(root, agent, ask)`,
+    called last in `serve`, before the lock and the bind.
+    `launcher_configs.harnesses(root)` lists `claude` and `codex` from
+    the configs: `init` copies `.claude/` for every harness, so every
+    scaffolded project lists Claude Code, and a Codex project lists
+    both and asks. OpenCode is never detected, only named by
+    `--agent`. The refusals reuse `UsageRefused` and `ToolMissing`
+    (exit 2): a new `Refusal` subclass under `webapp/` would join the
+    refusal censuses. The CLI asks through `input()` on a terminal
+    (`sys.stdin.isatty()`), since `cli/`'s printing-path ratchet
+    admits no new `print`. The start-up lines name the agent.
+  - **The e2e test and the SIGTERM test** pass `--agent claude` with a
+    stand-in `claude` on `PATH`, since the server now refuses without
+    one.
+  - **The schema** is `assets/schemas/webapp/agent-event.schema.json`,
+    an `anyOf` of one closed shape per kind; `approval.reason` is
+    `decide`'s reason codes, `refusal.reason` any string.
 
 ### S5. Sessions and routes (closes #1335)
 

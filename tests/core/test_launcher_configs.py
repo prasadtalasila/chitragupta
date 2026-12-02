@@ -37,3 +37,18 @@ def test_the_same_fault_twice_is_reported_once(tmp_path, monkeypatch):
 
 def test_no_configs_means_no_faults(tmp_path):
     assert launcher_configs.faults(tmp_path) == []
+
+
+def test_no_config_means_no_harness(tmp_path):
+    assert launcher_configs.harnesses(tmp_path) == []
+
+
+def test_each_present_config_names_its_harness_in_order(tmp_path):
+    write(tmp_path, ".codex/hooks.json", "python")
+    assert launcher_configs.harnesses(tmp_path) == ["codex"]
+    write(tmp_path, ".claude/settings.json", "python")
+    assert launcher_configs.harnesses(tmp_path) == ["claude", "codex"]
+
+
+def test_the_configs_are_the_harnesses_configs():
+    assert launcher_configs.CONFIGS == tuple(launcher_configs.HARNESSES.values())
