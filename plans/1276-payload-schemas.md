@@ -1,7 +1,8 @@
 # WA-10: one schema per command payload, generated from the core (#1276)
 
-Status: **design; the owner's answers to Q1 to Q12 recorded
-(2026-11-30).** Written 2026-11-30 on `pl-1276-plan` at `origin/main`
+Status: **complete, pending the 7.7.0 release; T0 to T6 have landed
+(T6 carries the MINOR and closes the issue). The owner's answers to Q1
+to Q12 recorded (2026-11-30).** Written 2026-11-30 on `pl-1276-plan` at `origin/main`
 67a2b59b3 (7.3.40). Starts when #1275's closing PR (P9 in
 `plans/1275-structured-results.md`) has merged.
 
@@ -1551,3 +1552,130 @@ For T6:
   which T6 makes; it needs no row here.
 - T5 is a PATCH and carries no Outcome close: T6 carries the MINOR and
   the release, as E1 says.
+
+### T6, front end and close (7.7.0)
+
+Landed in seven commits: the generator with its npm scripts, the
+client, the docs, the `min_run` skill fix, the bump, a review fix and
+this outcome. No file under `chitragupta/`, `assets/schemas/` or
+`tests/` changes, so no printed or filed byte does, and the Python
+suite is the same set of tests.
+
+What landed:
+
+- **Two devDependencies, pinned exactly:** `json-schema-to-typescript`
+  16.0.0 and `ajv` 8.20.0, installed with `npm ci --ignore-scripts`.
+  The lockfile gains 14 entries: `@apidevtools/json-schema-ref-parser`,
+  `@jsdevtools/ono`, `@types/lodash`, `js-yaml` 5.5.0 and 4.3.2,
+  `argparse` 3.0.4 and 2.0.1, `minimist`, `prettier`, `fast-uri`,
+  `require-from-string` and the two tools; ESLint's `ajv` 6 moves under
+  `eslint/node_modules/`. Every new package is MIT or BSD-3-Clause
+  except `argparse`, which is PSF-2.0 (2.0.1 spells it `Python-2.0`).
+  All are development-only; the build's licence notice is unchanged, so
+  nothing from Ajv is bundled.
+- **The generator** is `frontend/scripts/gen-api.mjs`, a short entry
+  that names the two directories, and `frontend/scripts/api-codegen.ts`,
+  which does the work: it deletes `src/api/generated/`, then for each
+  `*.schema.json` under `assets/schemas/` writes `<path>.ts` (the types,
+  root named by `title`), `<path>.validate.js` (Ajv 2020 standalone,
+  `esm`, `strict`) and `<path>.validate.d.ts` (`validate(doc: unknown):
+  doc is <Title>` and its `errors`). Paths go through `node:path`, so it
+  runs the same on Windows. All 67 schemas compile under Ajv's strict
+  mode; no validator imports anything or uses `eval` or `new Function`.
+  A run takes about 1.4 s.
+- **Chained** into `dev`, `build`, `typecheck`, `lint` and `test`
+  (`node scripts/gen-api.mjs && ...`), as B7 says. CI's `frontend` job
+  runs all four of its scripts, the `e2e` job runs `build`, and
+  `scripts/release.py` runs `build`, so each generates first with no new
+  step; `scripts/check_local.sh` and its pin in `tests/test_check_local.py`
+  are unchanged. The `frontend` job runs on Linux only.
+- **Gitignored:** `frontend/src/api/generated/`. It was already outside
+  vitest's coverage, ESLint and SonarQube's coverage (#1283).
+- **`api/client.ts`:** `getJson` is replaced by
+  `getPayload(path, validate)`, still the one `fetch`. A success body is
+  passed to the generated validator and returned typed; a failure is
+  `Refusal("shape", <path>)`, the path the first Ajv error's
+  `instancePath` (`/` for the root). An error body that validates
+  against `refusal.schema.json` becomes `Refusal(<reason>, <message>)`;
+  any other error body, the middleware's empty one included, stays
+  `Refusal(<status>)`. `Status` is gone: `getStatus()` returns the
+  generated `StatusPayload` through its validator, and `StatusView`
+  imports that type.
+- **Docs:** `DEVELOPER-AGENTS.md`'s `frontend/` notes (built, never
+  committed, and how to regenerate); a new "Development-only npm tools"
+  section in `THIRD-PARTY-NOTICES.md`; one sentence each in
+  `docs/CLI.md` (the webapp's page is the one reader that validates at
+  run time), `docs/SECURITY.md` (bodies are validated; the validators
+  hold `script-src 'self'`; `npm run dev` generates first) and
+  `DEVELOPER.md`'s tree.
+- **The skill text T5 reported.** `repair-verbatim-run.md` listed
+  `min_run` among what a looked-up finding gives and called it "the
+  looked-up finding's own field". Both sentences now say it is a
+  top-level key of the same `.verbatim.json`. T5's row was already
+  `min_run` at the root, so `tests/test_payload_fields_skills.py` is
+  unchanged and passes; no other skill, copy or shared reference names
+  `min_run`. The edit adds 20 bytes and was not benched.
+
+Differences from the plan:
+
+- **The generator is two files, and is tested.** B7 named one,
+  `gen-api.mjs`. The work is in `api-codegen.ts`, which Node 26 runs
+  by stripping types, so vitest can import and cover it: the coverage
+  `include`, `tsconfig.json` and ESLint's node globals gain `scripts/`.
+  Four tests run it on fixture schemas in a temporary directory (path
+  mirroring, a standalone validator that imports nothing and checks,
+  removal of a stale module, identical bytes on a second run), and one
+  imports the entry with the work mocked to check the two directories.
+  Without them SonarQube's coverage on new code would count the
+  generator as uncovered.
+- **The validator declaration carries `errors`**, which B6's
+  `validate(doc: unknown): doc is LedgerPayload` left out;
+  `getPayload` reads the first error's path from it.
+- **A body that is not JSON** is a `shape` refusal at `/` rather than
+  an escaping `SyntaxError` (the review fix).
+- **Sizes.** The generated tree is 2.4 MB: 1.8 MB of validators and
+  276 KB of types, more than B7's measurement, since the schemas have
+  grown since. Only the two the client imports are bundled:
+  `api/status` (2.5 KB, 0.9 KB gzipped) and `refusal` (7.8 KB, 1.7 KB
+  gzipped). The entry chunk is 36.8 KB gzipped.
+- **Development-only licences already in the lockfile.** Before this
+  PR, `frontend/package-lock.json` already held packages outside
+  decision 9's list (BlueOak-1.0.0 `glob`, `minimatch` and others,
+  MPL-2.0 `lightningcss`, 0BSD `tslib`, CC-BY-3.0 and CC0-1.0 `spdx-*`
+  data), none bundled and none recorded. The new section names only
+  what this PR adds; the rest is left for the owner.
+- **Closed objects against "ignore what you do not know".** `docs/CLI.md`
+  tells a reader to ignore a property it does not know; the page's
+  validators refuse one, because objects are closed (Q5). That holds
+  only because the page is built from the same release's schemas as the
+  server it talks to.
+- **SonarQube.** B8's note that the scan sees `client.ts` with its
+  generated imports unresolved is still to be confirmed on the PR's
+  first scan.
+
+Proof, base `0676b2d71` (T5, 7.6.6) against the head, run with
+`/workspace/.venv-full/bin/python -m pytest` from the worktree
+(`chitragupta.__file__` is the worktree's):
+
+- **Python suite**: 12,943 passed and 9 skipped, slow tests included,
+  100% line and branch; `-m "not slow"` with `coveragerc-windows.toml`
+  12,538 and 9, 100%. 12,952 test IDs, as at T5: none added or removed.
+- **Front end**, from a clean state (`node_modules/`,
+  `src/api/generated/`, `coverage/` and the build deleted, then
+  `npm ci --ignore-scripts`, and `src/api/generated/` deleted again
+  before each script): `typecheck`, `lint`, `test` and `build` each
+  pass, so each generates. vitest: 54 tests in 6 files (42 in 4 at the
+  base), 100% statements, branches, functions and lines over 15 files,
+  `scripts/` included. `git status` shows nothing generated.
+- **End to end**: `npm run e2e` against a real `chitragupta webapp`
+  passes all 6 tests, so the real `/api/status` body passes its
+  generated validator in Chrome under the page's CSP.
+- **No output change**: the diff touches `frontend/`, `.gitignore`,
+  the docs named above, the skill reference, `pyproject.toml`,
+  `uv.lock` and this plan.
+- **Lint**: `bash scripts/check_local.sh` rc 0; `uv lock --check`
+  clean.
+- **Review**: OCR in delegate mode over `origin/main..HEAD` (11
+  reviewable files of 21; the Markdown, the tests and `uv.lock`
+  excluded); one finding, a non-JSON success body escaping as a
+  `SyntaxError`, is fixed with a test.
