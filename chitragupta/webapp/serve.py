@@ -100,7 +100,10 @@ def _serve_locked(requested_port, open_browser, directory, app_dir, agent) -> in
         _launch.write_server_file(directory, port, os.getpid())
         page = _launch.write_open_file(directory, url)
         scopes = _scope_directory()
-        print(f"chitragupta webapp: {url}\nStop it with Ctrl-C.", flush=True)
+        print(
+            f"chitragupta webapp: {url}\nAgent: {agent.harness.title}.\nStop it with Ctrl-C.",
+            flush=True,
+        )
         opener = None if not open_browser else (lambda: _launch.open_browser(page))
         _serve_agent(sock, port, token, app_dir, opener, _agent_sessions(agent, scopes))
     except KeyboardInterrupt:

@@ -491,6 +491,18 @@ SECURITY.md requires, rather than raising the global cap.
   carried into the page, stays refused; a test plants one and asserts a
   `securitypolicyviolation`. The textarea is not shipped.
 
+  **Already built, in #1336 (owner, 2026-12-02).** The nonce exists
+  before this issue starts, built as the three points above say, for
+  Reka UI's splitter cursor: the middleware's `PAGES` and `policy`,
+  the page route in `webapp/_app.py`, and `frontend/src/lib/nonce.ts`,
+  whose value `App.vue` hands to Reka's `ConfigProvider`; the planted
+  `<style>` test is in `frontend/e2e/app.test.ts`
+  ([plans/1336-shell-agent-pane.md](1336-shell-agent-pane.md), S2's
+  note). `DraftEditor.vue` reuses it with
+  `EditorView.cspNonce.of(cspNonce(document))`. E1 still measures how
+  CodeMirror's styles fare; the fallback it would trigger is already in
+  place, so a failing E1 means only passing the nonce, not building it.
+
 Monaco was rejected: no browser spell check, not supported on mobile,
 about 2 to 4 MB plus web workers, and more CSP change. A rich-text
 editor re-serialises Markdown and so rewrites citekeys (Q1).
@@ -689,8 +701,8 @@ approves this plan (the issue's first checklist item).
   `frontend/src/editor/` (`DraftEditor.vue`, its lint source from
   `draft style` and the gate), with `@codemirror/lang-markdown`,
   `@codemirror/legacy-modes` and `@codemirror/lint` as dependencies;
-  Edit and References `ready`. E1 runs first; on failure the per-page
-  nonce is added in this slice, with its tests.
+  Edit and References `ready`. E1 runs first; on failure the editor
+  passes the per-page nonce #1336 built (D).
 - **Tests first:** a save gated, its result returned, a failing gate's
   save kept on disk; a stale `expect` `409`, then Keep mine; a running
   bound turn `409`; one snapshot for a run of saves, a second after an

@@ -87,15 +87,15 @@ def test_clean_run_prints_url_and_cleans_up(served, capsys):
     assert f"chitragupta webapp: http://127.0.0.1:{served['port']}/#token=" in out
 
 
-def test_the_request_is_handed_on_and_the_agent_is_not_named_yet(served, capsys):
+def test_the_request_is_handed_on_and_the_chosen_agent_is_named(served, capsys):
     def ask(names):
         return names[0]
 
     assert serve.serve(port=0, open_browser=False, agent="claude", ask=ask) == 0
     assert served["harness"] == (config.discover_project_root(), "claude", ask)
     out = capsys.readouterr().out
-    assert "Claude Code" not in out and "Agent:" not in out
-    assert out.endswith("Stop it with Ctrl-C.\n")
+    assert out.endswith("\nAgent: Claude Code.\nStop it with Ctrl-C.\n")
+    assert "#" not in out.split("#token=", 1)[1].split("\n", 1)[1]
 
 
 @pytest.fixture

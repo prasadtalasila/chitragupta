@@ -120,11 +120,11 @@ class Session:
                 self.base("result", subtype="success", is_error=False, terminal_reason="completed")
             )
 
-    def control(self, message, pending=None):
+    def control(self, message, pending=()):
         request = message["request"]
         if request["subtype"] == "interrupt":
-            if pending:
-                emit({"type": "control_cancel_request", "request_id": pending})
+            for waiting in pending:
+                emit({"type": "control_cancel_request", "request_id": waiting})
             emit(
                 {
                     "type": "control_response",
@@ -186,7 +186,7 @@ class Session:
         emit(self.assistant({"type": "text", "text": text}))
         return None
 
-    def tool(self, step):
+    def ask(self, step):
         call, request = "toolu_" + uuid.uuid4().hex[:12], str(uuid.uuid4())
         agent = {"agent_id": step["agent"]} if "agent" in step else {}
         emit(
@@ -210,29 +210,43 @@ class Session:
                 },
             }
         )
-        while True:
+        return call, request
+
+    def answers(self, requests):
+        found = {}
+        while len(found) < len(requests):
             message = take()
             if message is None:
                 sys.exit(0)
             if message.get("type") == "control_request":
-                if self.control(message, pending=request):
-                    self.result(call, INTERRUPT_REPLY, True)
-                    return "aborted_tools"
+                if self.control(message, pending=[r for r in requests if r not in found]):
+                    return None
                 continue
-            if (
-                message.get("type") == "control_response"
-                and message["response"]["request_id"] == request
-            ):
-                break
+            response = message.get("response", {})
+            if message.get("type") == "control_response" and response["request_id"] in requests:
+                found[response["request_id"]] = response["response"]
+                continue
             held.append(message)
-        answer = message["response"]["response"]
+        return found
+
+    def together(self, steps):
+        asked = [self.ask(step) for step in steps]
+        found = self.answers([request for _, request in asked])
+        if found is None:
+            for call, _ in asked:
+                self.result(call, INTERRUPT_REPLY, True)
+            return "aborted_tools"
+        for step, (call, request) in zip(steps, asked, strict=True):
+            self.reply(step, call, found[request])
+        return None
+
+    def reply(self, step, call, answer):
         if answer["behavior"] == "allow" and step.get("run"):
             self.result(call, run(answer["updatedInput"]["command"], step["run"]), False)
         elif answer["behavior"] == "allow":
             self.result(call, f"ran {json.dumps(answer['updatedInput'], sort_keys=True)}", False)
         else:
             self.result(call, answer["message"], True)
-        return None
 
     def result(self, call, content, error):
         block = {"type": "tool_result", "tool_use_id": call, "content": content, "is_error": error}
@@ -267,8 +281,10 @@ class Session:
             return self.text({"text": " | ".join(self.history)})
         if "control" in step:
             return self.mystery(step)
+        if "together" in step:
+            return self.together(step["together"])
         if "tool" in step:
-            return self.tool(step)
+            return self.together([step])
         return self.text(step)
 
     def turn(self, text):

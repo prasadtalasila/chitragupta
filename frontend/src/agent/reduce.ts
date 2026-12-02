@@ -1,0 +1,158 @@
+import type {
+  AgentEvent,
+  AnsweredEvent,
+  ApprovalEvent,
+  ClosedEvent,
+  RefusalEvent,
+  SessionEvent,
+  TurnEndEvent,
+} from "@/api/generated/webapp/agent-event";
+
+export type Answer = ApprovalEvent["answers"][number];
+
+interface Base {
+  key: number;
+  agent: string | null;
+}
+
+export interface CommandResult {
+  ok: boolean;
+  output: string;
+  truncated: boolean;
+}
+
+export type Item = Base &
+  (
+    | { kind: "prompt"; turn: number; text: string }
+    | { kind: "text"; text: string; open: boolean }
+    | { kind: "command"; call: string; tool: string; subject: string; result: CommandResult | null }
+    | { kind: "refusal"; subject: string; message: string; by: RefusalEvent["by"] }
+    | { kind: "answered"; text: string }
+    | { kind: "end"; stop: TurnEndEvent["stop"] }
+    | { kind: "error"; message: string }
+  );
+
+export interface Conversation {
+  session: SessionEvent | null;
+  items: Item[];
+  // Approval events in arrival order; the card shows the first.
+  pending: ApprovalEvent[];
+  // The answer this page sent per request, until the server's answered event.
+  answering: Record<string, Answer>;
+  lastSeq: number;
+  running: boolean;
+  problem: string | null;
+  closed: ClosedEvent["why"] | null;
+}
+
+type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
+type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
+
+export function emptyConversation(): Conversation {
+  return { session: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null };
+}
+
+function base(event: AgentEvent): Base {
+  return { key: event.seq, agent: event.agent };
+}
+
+function lastOf(state: Conversation, agent: string | null): Item | undefined {
+  return state.items.findLast((item) => item.agent === agent);
+}
+
+function closeText(state: Conversation): void {
+  for (const item of state.items) if (item.kind === "text") item.open = false;
+}
+
+const ALLOWED: Readonly<Partial<Record<Answer, string>>> = {
+  once: "You allowed this once.",
+  conversation: "You allowed this for the rest of the conversation.",
+};
+
+// A deny that the person did not send is followed by a refusal that says who refused.
+function answerLine(sent: Answer | undefined, verdict: AnsweredEvent["verdict"]): string | null {
+  if (verdict === "allow") return (sent && ALLOWED[sent]) ?? "Allowed.";
+  return sent === "deny" ? "You denied this." : null;
+}
+
+function dropCards(state: Conversation): void {
+  state.pending = [];
+  state.answering = {};
+}
+
+const HANDLERS: Handlers = {
+  session(state, event) {
+    if (state.session && state.session.session_id !== event.session_id) {
+      state.items = [];
+      dropCards(state);
+    }
+    // Each process numbers its events from 1, so a new one's session event comes in below.
+    // Its cards went with the old process; the new one replays any it holds.
+    if (event.seq <= state.lastSeq) {
+      state.lastSeq = event.seq;
+      dropCards(state);
+    }
+    state.session = event;
+    state.running = event.state === "running";
+    state.closed = null;
+  },
+  prompt(state, event) {
+    state.running = true;
+    const held = state.items.some((item) => item.kind === "prompt" && item.turn === event.turn && item.text === event.text);
+    if (!held) state.items.push({ ...base(event), kind: "prompt", turn: event.turn, text: event.text });
+  },
+  text(state, event) {
+    const last = lastOf(state, event.agent);
+    if (last?.kind === "text" && last.open) last.text += event.delta;
+    else state.items.push({ ...base(event), kind: "text", text: event.delta, open: true });
+  },
+  command(state, event) {
+    state.items.push({ ...base(event), kind: "command", call: event.call, tool: event.tool, subject: event.subject, result: null });
+  },
+  result(state, event) {
+    const command = state.items.findLast((item) => item.kind === "command" && item.call === event.call);
+    if (command?.kind === "command") command.result = { ok: event.ok, output: event.output, truncated: event.truncated };
+  },
+  // The later approval for a request wins: a sign-off whose digest moved is asked again.
+  approval(state, event) {
+    const at = state.pending.findIndex((card) => card.request === event.request);
+    if (at === -1) state.pending.push(event);
+    else state.pending[at] = event;
+  },
+  answered(state, event) {
+    const at = state.pending.findIndex((card) => card.request === event.request);
+    if (at === -1) return;
+    state.pending.splice(at, 1);
+    const line = answerLine(state.answering[event.request], event.verdict);
+    delete state.answering[event.request];
+    if (line !== null) state.items.push({ ...base(event), kind: "answered", text: line });
+  },
+  refusal(state, event) {
+    state.items.push({ ...base(event), kind: "refusal", subject: event.subject, message: event.message, by: event.by });
+  },
+  turn_end(state, event) {
+    closeText(state);
+    state.items.push({ ...base(event), kind: "end", stop: event.stop });
+    state.running = false;
+    if (state.session && event.session_id) state.session.session_id = event.session_id;
+  },
+  error(state, event) {
+    state.items.push({ ...base(event), kind: "error", message: event.message });
+    if (!event.fatal) return;
+    state.problem = event.message;
+    state.running = false;
+  },
+  closed(state, event) {
+    state.closed = event.why;
+  },
+};
+
+// A replay after a reconnect repeats seqs below the fresh session event's; each is applied once.
+export function applyEvent(state: Conversation, event: AgentEvent): boolean {
+  if (event.kind !== "session") {
+    if (event.seq <= state.lastSeq) return false;
+    state.lastSeq = event.seq;
+  }
+  (HANDLERS[event.kind] as (state: Conversation, event: AgentEvent) => void)(state, event);
+  return true;
+}

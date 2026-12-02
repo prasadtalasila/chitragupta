@@ -347,14 +347,45 @@ printed for them:
   the app sends, refusals included, carries `Content-Security-Policy: default-src
   'self'; script-src 'self'; style-src 'self'; connect-src 'self';
   img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action
-  'none'; frame-ancestors 'none'`, plus `nosniff` and `no-referrer`; a
-  route cannot weaken them. No response carries a CORS header. The built
-  `index.html` loads one external module script and one stylesheet, with
-  no inline script or style. Vue's templates set text, never markup:
-  `frontend/src/` has no `v-html`. ESLint refuses a static `style`
+  'none'; frame-ancestors 'none'` (the page's own adds a style nonce,
+  below), plus `nosniff` and `no-referrer`; a route cannot weaken them.
+  No response carries a CORS header. The built `index.html` loads one
+  external module script and one stylesheet, with no inline script or
+  style. Vue's templates set text, never markup:
+  ESLint refuses `v-html` (`vue/no-v-html`) and a static `style`
   attribute, which Vue can turn into the inline style this policy
-  blocks. `api/client.ts` checks every body it fetches against its
-  schema before a view reads it, and refuses one that does not match;
+  blocks.
+- **One `v-html`, for the Help sheet's own docs.** `HelpArticle.vue`,
+  the only file ESLint lets use it, shows an HTML fragment the build
+  converts from a page of the docs site's nav (`frontend/build/`, with
+  `markdown-it`), never anything from the agent, the ledger or a
+  request. Raw HTML in a doc keeps only its text; an outside image
+  becomes a link; table alignment becomes a class. The build fails on a
+  fragment holding a `<script>`, `<style>`, `<iframe>`, `<object>` or
+  `<embed>` element, a `style` or `on…` attribute, or a `src` that is
+  not relative, and when the help folder outgrows its size cap. The
+  page fetches the fragments and their images from this server's
+  static files, with no token and no change to the policy.
+- **One style nonce per page load, never `'unsafe-inline'`.** The page
+  (`/` and `/index.html`) is served by a route, not as a static file:
+  the middleware picks `secrets.token_urlsafe(16)` for each load, the
+  page's policy reads `style-src 'self' 'nonce-<n>'`, the route writes
+  the same value into its `<meta name="csp-nonce">`, and the page is
+  never cached. The resizable panes' library, Reka UI, sets its drag
+  cursor by appending a `<style>` element; the page passes the nonce to
+  Reka's `ConfigProvider`, which labels that element with it. A
+  `<style>` without this load's nonce, such as one an agent's reply or a
+  parsed passage carried into the page, is still refused, and the
+  end-to-end test plants one, with no nonce and with the previous
+  load's, to prove it. Static files carry the policy above, with no
+  nonce. No path with a segment that starts with `.` is served, so the
+  build's `.vite/manifest.json` (read only by the build's size check)
+  is not, and `scripts/release.py` leaves it out of the release zip,
+  the wheel and the sdist.
+  `api/client.ts` checks every body it fetches against its
+  schema before a view reads it, and refuses one that does not match,
+  and `api/agent.ts` does the same for every event on the agent's
+  stream; the Agent pane shows the agent's words as plain text;
   the validators are Ajv's standalone output, with no `eval` or
   `new Function`, so `script-src 'self'` holds.
 - **Only the built page is served.** Nothing runs Vite's development
@@ -370,10 +401,14 @@ printed for them:
   forms of the message.
 - **CI loads the built page under this policy.** CI's `e2e` job builds
   the app, starts `python -m chitragupta webapp --no-browser --agent
-  claude` on it, with a stand-in `claude` on `PATH`, and
-  drives it in headless Chrome, with a shadcn-vue component on the page.
-  It fails on any `securitypolicyviolation` event, console error, failed
-  request or error status. DEVELOPER-AGENTS.md's "Before claiming a task
+  claude` on it, with a stand-in `claude` on `PATH` (the fake Claude
+  Code of the Python tests, which runs no model), and
+  drives it in headless Chrome at four widths, resizing and collapsing
+  the panes, opening their sheets, streaming the agent's replies and
+  answering its approval cards.
+  It fails on any
+  `securitypolicyviolation` event, console error, failed request or
+  error status. DEVELOPER-AGENTS.md's "Before claiming a task
   complete" says how to run it locally.
 - **No unused doors, and no guessing about the parser.** FastAPI's
   generated `/docs`, `/redoc` and `/openapi.json` are off. uvicorn is

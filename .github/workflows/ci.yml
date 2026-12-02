@@ -251,6 +251,9 @@ jobs:
       - name: Build the frontend
         run: npm --prefix frontend run build
 
+      - name: Keep the initial JS within its gzipped budget
+        run: npm --prefix frontend run size
+
       - name: Keep lcov.info for the SonarQube job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -291,8 +294,8 @@ jobs:
       - name: Restore the pinned Chrome
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: frontend/.cache/puppeteer
-          key: chrome-headless-shell-${{ runner.os }}-${{ hashFiles('frontend/e2e/chrome-version') }}
+          path: frontend/.cache/puppeteer/chrome-headless-shell
+          key: chrome-headless-shell-dir-${{ runner.os }}-${{ hashFiles('frontend/e2e/chrome-version') }}
 
       - name: Install the pinned Chrome
         run: npm --prefix frontend run e2e:browser
@@ -301,6 +304,20 @@ jobs:
         env:
           CHITRAGUPTA_PYTHON: ${{ github.workspace }}/.venv/bin/python
         run: npm --prefix frontend run e2e
+
+      - name: Restore the pinned Firefox
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.cache/puppeteer/firefox
+          key: firefox-${{ runner.os }}-${{ hashFiles('frontend/e2e/firefox-version') }}
+
+      - name: Install the pinned Firefox
+        run: npm --prefix frontend run e2e:firefox:browser
+
+      - name: Run the end-to-end test in Firefox
+        env:
+          CHITRAGUPTA_PYTHON: ${{ github.workspace }}/.venv/bin/python
+        run: npm --prefix frontend run e2e:firefox
 
   # No path filter: narrowing filters fail invisibly. TORCH_VARIANT=cpu keeps the image small.
   docker-build:

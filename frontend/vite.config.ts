@@ -6,6 +6,9 @@ import vue from "@vitejs/plugin-vue";
 import license from "rollup-plugin-license";
 import { defineConfig } from "vitest/config";
 
+import { helpDocs } from "./build/help-docs";
+
+
 const ALLOWED = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"];
 
 // Compiled into the CSS, where rollup-plugin-license, which scans JS modules, cannot see it.
@@ -38,6 +41,7 @@ export default defineConfig({
   plugins: [
     vue(),
     tailwindcss(),
+    helpDocs(fileURLToPath(new URL("..", import.meta.url))),
     license({
       thirdParty: {
         allow: {
@@ -63,15 +67,18 @@ export default defineConfig({
   build: {
     outDir: "../assets/webapp/app",
     emptyOutDir: true,
+    // build/bundle-size.ts walks it for the initial-JS budget.
+    manifest: true,
   },
   test: {
     environment: "jsdom",
     include: ["tests/**/*.test.ts"],
+    setupFiles: ["tests/setup.ts"],
     restoreMocks: true,
     unstubGlobals: true,
     coverage: {
       provider: "v8",
-      include: ["src/**/*.{ts,vue}", "scripts/**/*.{ts,mjs}"],
+      include: ["src/**/*.{ts,vue}", "scripts/**/*.{ts,mjs}", "build/**/*.{ts,mjs}"],
       exclude: ["src/api/generated/**", "src/**/*.d.ts"],
       // SonarQube resolves lcov paths from the repository root.
       reporter: ["text", ["lcov", { projectRoot: ".." }]],

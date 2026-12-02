@@ -5,7 +5,7 @@ from starlette.responses import JSONResponse, PlainTextResponse, StreamingRespon
 from starlette.routing import Route
 from starlette.websockets import WebSocketDisconnect
 
-from chitragupta.webapp._middleware import CSP, GuardMiddleware
+from chitragupta.webapp._middleware import CSP, NONCE, GuardMiddleware, policy
 
 PORT = 8123
 TOKEN = "t" * 43
@@ -32,6 +32,11 @@ _inner = Starlette(
         Route("/api/ok", lambda r: JSONResponse({"ok": True})),
         Route("/api/stream", lambda r: StreamingResponse(_chunks())),
         Route("/page", lambda r: PlainTextResponse("page")),
+        Route("/", lambda r: PlainTextResponse(r.scope.get(NONCE, "none"))),
+        Route(
+            "/index.html",
+            lambda r: PlainTextResponse("x", headers={"Content-Security-Policy": "style-src *"}),
+        ),
         Route(
             "/loose",
             lambda r: PlainTextResponse("x", headers={"Content-Security-Policy": "default-src *"}),
@@ -109,3 +114,28 @@ def test_lifespan_passes_through():
 def test_a_route_cannot_weaken_the_policy(client):
     response = client.get("/loose")
     assert response.headers.get_list("content-security-policy") == [CSP]
+
+
+def test_a_page_request_gets_a_nonce_in_its_scope_and_its_policy(client):
+    response = client.get("/")
+    nonce = response.text
+    assert nonce != "none"
+    assert response.headers.get_list("content-security-policy") == [policy(nonce)]
+    assert f"style-src 'self' 'nonce-{nonce}';" in policy(nonce)
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_a_page_route_cannot_weaken_its_policy(client):
+    (header,) = client.get("/index.html").headers.get_list("content-security-policy")
+    assert header.startswith("default-src 'self'; script-src 'self'; style-src 'self' 'nonce-")
+
+
+def test_a_refused_page_request_carries_no_nonce(client):
+    response = client.get("/", headers={"Host": f"evil.example:{PORT}"})
+    assert response.status_code == 403
+    assert response.headers["content-security-policy"] == CSP
+
+
+def test_the_policy_without_a_nonce_is_the_plain_one():
+    assert policy() == CSP
+    assert "nonce" not in CSP

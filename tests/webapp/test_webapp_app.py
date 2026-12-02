@@ -1,13 +1,17 @@
+import re
 import typing
 
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
-from starlette.routing import Mount
+from starlette.routing import Mount, Route
 
 from chitragupta.core import config
-from chitragupta.webapp._app import build_app, status_payload
+from chitragupta.webapp._app import NONCE_SLOT, build_app, status_payload
+from chitragupta.webapp._middleware import CSP
 from chitragupta.webapp._status import StatusPayload
+from tests.conftest import REPO_ROOT
+from tests.webapp.conftest import INDEX
 
 PORT = 8123
 TOKEN = "t" * 43
@@ -56,11 +60,68 @@ def test_debug_off(app):
     assert app.app.debug is False
 
 
-def test_index_served_without_token(client, app_dir):
-    response = client.get("/")
+def _nonces(response):
+    header = re.findall(r"'nonce-([^']*)'", response.headers["content-security-policy"])
+    meta = re.findall(r'<meta name="csp-nonce" content="([^"]*)">', response.text)
+    return header, meta
+
+
+@pytest.mark.parametrize("path", ["/", "/index.html"])
+def test_the_page_is_served_without_token_with_its_nonce_filled_in(client, path):
+    response = client.get(path)
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert response.content == (app_dir / "index.html").read_bytes()
+    (nonce,), _ = _nonces(response)
+    assert response.text == INDEX.replace(NONCE_SLOT, nonce)
+
+
+@pytest.mark.parametrize("path", ["/", "/index.html", "/?pane=agent"])
+def test_each_page_load_gets_a_fresh_nonce_in_the_header_and_the_meta(client, path):
+    loads = [_nonces(client.get(path)) for _ in range(3)]
+    for header, meta in loads:
+        assert header == meta
+        assert len(header) == 1
+        assert re.fullmatch(r"[A-Za-z0-9_-]{22}", header[0])
+    assert len({header[0] for header, _ in loads}) == 3
+
+
+def test_the_page_allows_styles_by_nonce_and_never_unsafe_inline(client):
+    policy = client.get("/").headers["content-security-policy"]
+    (nonce,), _ = _nonces(client.get("/"))
+    assert "unsafe-inline" not in policy
+    assert policy.replace(re.search(r" 'nonce-[^']*'", policy).group(0), "") == CSP
+    assert nonce not in policy
+
+
+def test_the_page_is_never_cached(client):
+    assert client.get("/").headers["cache-control"] == "no-store"
+
+
+def test_static_files_carry_no_nonce(client, app_dir):
+    (app_dir / "assets").mkdir()
+    (app_dir / "assets" / "x.js").write_text("export {};", encoding="utf-8")
+    response = client.get("/assets/x.js")
+    assert response.status_code == 200
+    assert response.headers["content-security-policy"] == CSP
+    assert "no-store" not in response.headers.get("cache-control", "")
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/.vite/manifest.json", "/%2evite/manifest.json", "/assets/.hidden", "/.vite/"],
+)
+def test_hidden_build_files_are_not_served(client, app_dir, path):
+    (app_dir / ".vite").mkdir()
+    (app_dir / ".vite" / "manifest.json").write_text('{"x": 1}', encoding="utf-8")
+    (app_dir / "assets").mkdir()
+    (app_dir / "assets" / ".hidden").write_text("x", encoding="utf-8")
+    assert client.get(path).status_code == 404
+
+
+def test_the_page_template_holds_the_nonce_slot_once():
+    template = (REPO_ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert template.count(f'<meta name="csp-nonce" content="{NONCE_SLOT}" />') == 1
+    assert template.count(NONCE_SLOT) == 1
 
 
 def test_the_static_directory_has_no_default(sessions):
@@ -107,4 +168,7 @@ def test_route_census(app, client):
         for method in route.methods:
             origin = {"Origin": f"http://127.0.0.1:{PORT}"}
             assert client.request(method, route.path, headers=origin).status_code == 401
-    assert [(type(r), r.path) for r in others] == [(Mount, "")]
+    pages = [(Route, "/"), (Route, "/index.html")]
+    assert [(type(r), r.path) for r in others] == [*pages, (Mount, "")]
+    for route in others[:-1]:
+        assert route.methods == {"GET", "HEAD"}

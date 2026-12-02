@@ -11,12 +11,18 @@
     "typecheck": "node scripts/gen-api.mjs && vue-tsc --noEmit",
     "lint": "node scripts/gen-api.mjs && eslint . --max-warnings 0",
     "test": "node scripts/gen-api.mjs && vitest run --coverage",
+    "size": "node build/size.mjs",
     "e2e:browser": "browsers install chrome-headless-shell@$(cat e2e/chrome-version) --path .cache/puppeteer",
-    "e2e": "vitest run --config vitest.e2e.config.ts"
+    "e2e": "vitest run --config vitest.e2e.config.ts",
+    "e2e:firefox:browser": "browsers install firefox@$(cat e2e/firefox-version) --path .cache/puppeteer",
+    "e2e:firefox": "E2E_BROWSER=firefox vitest run --config vitest.e2e.config.ts"
   },
   "dependencies": {
+    "@vueuse/core": "14.4.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "lucide-vue-next": "1.0.0",
+    "pinia": "4.1.0",
     "reka-ui": "2.12.0",
     "tailwind-merge": "3.7.1",
     "vue": "3.5.46",
@@ -31,11 +37,13 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vue/test-utils": "2.6.0",
     "ajv": "8.20.0",
+    "axe-core": "4.14.1",
     "eslint": "10.16.0",
     "eslint-plugin-vue": "10.12.1",
     "globals": "17.14.0",
     "jsdom": "31.0.1",
     "json-schema-to-typescript": "16.0.0",
+    "markdown-it": "15.0.3",
     "puppeteer-core": "25.19.0",
     "rollup-plugin-license": "3.7.2",
     "tailwindcss": "4.3.5",
@@ -43,6 +51,7 @@
     "typescript-eslint": "8.74.0",
     "vite": "8.4.0",
     "vitest": "5.1.2",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.3.14",
+    "yaml": "2.9.1"
   }
 }

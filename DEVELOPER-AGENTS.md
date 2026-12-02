@@ -617,7 +617,8 @@ Before saying so, run, in this repo:
   actionlint, markdownlint, `npm ci` and the webapp and OpenCode node
   tests, and the Vale exemptions check. It then runs every step of the
   `frontend` job: `npm ci` in `frontend/`, `vue-tsc`, ESLint, vitest at
-  100% coverage and the Vite build. CI's install steps become
+  100% coverage, the Vite build and the initial-JS budget (at most
+  150,000 bytes gzipped, `npm run size`). CI's install steps become
   checks that the tool is installed, with a warning when a pip or npm
   tool's version is not CI's pin (actionlint and Vale are pinned inside
   `install_full_pipeline.sh` instead). `npm ci` is the exception and
@@ -684,14 +685,27 @@ Before saying so, run, in this repo:
   webapp check suite for it to live in instead.
 
   The webapp that `chitragupta webapp` serves, built from `frontend/`,
-  has its own end-to-end test, `frontend/e2e/app.test.ts`. CI's `e2e`
-  job runs it and `check_local.sh` does not. To run it locally, from
-  `frontend/`: `npm run build`, `npm run e2e:browser` once (it installs
-  the chrome-headless-shell build `e2e/chrome-version` pins into the
-  gitignored `.cache/`), then
-  `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`.
-  `CHROME_PATH` overrides the pinned browser, and a missing build or
-  browser fails the run rather than skipping it.
+  has its own end-to-end test in `frontend/e2e/`: `app.test.ts`,
+  `shell.test.ts`, `agent.test.ts`, `card.test.ts` and `help.test.ts`,
+  each starting its own server and browser through `harness.ts`, with
+  `tests/webapp/agent/fake_claude.py` standing in for `claude` on the
+  server's `PATH`. CI's `e2e` job runs
+  it in Chrome and then in Firefox, and `check_local.sh` does not.
+  To run it locally, from `frontend/`: `npm run build`,
+  `npm run e2e:browser` once (it installs the chrome-headless-shell
+  build `e2e/chrome-version` pins into the gitignored `.cache/`), then
+  `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`; for
+  Firefox, `npm run e2e:firefox:browser` once (the build
+  `e2e/firefox-version` pins) and `npm run e2e:firefox`, the same five
+  files over WebDriver BiDi. `CHROME_PATH` and `FIREFOX_PATH` override
+  the pinned browsers, and a missing build or browser fails the run
+  rather than skipping it. Safari is checked by hand on a Mac, following
+  `frontend/e2e/README.md`, which also records the browser facts the
+  test measures; a change to the shortcut table needs that check, with
+  its result and the Safari version in the PR. The test runs
+  `axe-core` on the page through `page.evaluate`, in both themes at
+  1440 and 375px, and fails on any serious or critical violation; it
+  first proves the check finds a seeded one.
 
   `frontend/src/api/generated/` is built, never committed, and
   gitignored: `node scripts/gen-api.mjs`, from `frontend/`, writes one

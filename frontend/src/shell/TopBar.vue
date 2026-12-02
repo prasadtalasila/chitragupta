@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { CircleQuestionMark, Menu } from "lucide-vue-next";
+import { defineAsyncComponent, ref } from "vue";
+
+import { useHelp } from "@/composables/useHelp";
+import { useAgentStore } from "@/stores/agent";
+import { useConnectionStore } from "@/stores/connection";
+import { useLayoutStore } from "@/stores/layout";
+import { useShellStore } from "@/stores/shell";
+
+import ConnectionIndicator from "./ConnectionIndicator.vue";
+import DraftSelector from "./DraftSelector.vue";
+import IconButton from "./IconButton.vue";
+import ThemeToggle from "./ThemeToggle.vue";
+
+// Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
+const MenuSheet = defineAsyncComponent(() => import("./MenuSheet.vue"));
+
+const connection = useConnectionStore();
+const agent = useAgentStore();
+const layout = useLayoutStore();
+const shell = useShellStore();
+const menuLoaded = ref(false);
+const help = useHelp();
+
+function openMenu(): void {
+  menuLoaded.value = true;
+  shell.menuOpen = true;
+}
+</script>
+
+<template>
+  <header class="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+    <span class="font-semibold">chitragupta</span>
+    <span class="min-w-0 truncate text-sm">{{ connection.project }}</span>
+    <span v-if="layout.tier !== 'narrow'" class="text-muted-foreground text-xs">{{ connection.version }}</span>
+    <div class="ms-auto flex items-center gap-2">
+      <DraftSelector v-if="layout.tier !== 'narrow'" :scope="agent.session?.scope" />
+      <ConnectionIndicator />
+      <ThemeToggle v-if="layout.tier !== 'narrow'" />
+      <IconButton label="Help" @click="help.show()">
+        <CircleQuestionMark aria-hidden="true" />
+      </IconButton>
+      <IconButton v-if="layout.tier === 'narrow'" label="Menu" @click="openMenu">
+        <Menu aria-hidden="true" />
+      </IconButton>
+    </div>
+    <MenuSheet v-if="menuLoaded" />
+  </header>
+</template>

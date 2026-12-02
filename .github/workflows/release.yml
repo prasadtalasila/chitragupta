@@ -60,6 +60,8 @@ jobs:
                   sys.exit(f"{dist} has no assets/webapp/app/index.html")
               if any(n.startswith("frontend/") for n in inside):
                   sys.exit(f"{dist} carries frontend/ source")
+              if any(n.startswith("assets/webapp/app/.vite/") for n in inside):
+                  sys.exit(f"{dist} carries the build's .vite/ manifest")
 
       # Underscore, not hyphen: wheel filenames normalise the name, so `chitragupta-cli-*` matches nothing.
       - name: Show what will be attached

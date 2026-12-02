@@ -1,6 +1,8 @@
 import type { StatusPayload } from "@/api/generated/api/status";
 import validateStatus from "@/api/generated/api/status.validate.js";
 import validateRefusal from "@/api/generated/refusal.validate.js";
+import { type SseMessage, SseParser } from "@/lib/sse";
+import { readItem, storageOf, writeItem } from "@/lib/storage";
 
 export const STORAGE_KEY = "chitragupta.token";
 
@@ -19,40 +21,16 @@ export class Refusal extends Error {
 
 let token: string | null = null;
 
-function storageOf(win: Window): Storage | null {
-  try {
-    return win.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
-function remember(storage: Storage | null, value: string): void {
-  try {
-    storage?.setItem(STORAGE_KEY, value);
-  } catch {
-    return;
-  }
-}
-
-function recall(storage: Storage | null): string | null {
-  try {
-    return storage?.getItem(STORAGE_KEY) || null;
-  } catch {
-    return null;
-  }
-}
-
 // The token arrives in the URL fragment, which no server receives, and is
 // kept in sessionStorage, never in a cookie: every port on 127.0.0.1 would
 // receive a cookie.
 export function takeToken(win: Window): string | null {
-  const storage = storageOf(win);
+  const storage = storageOf(win, "sessionStorage");
   const fromUrl = new URLSearchParams(win.location.hash.replace(/^#/, "")).get("token");
-  if (fromUrl === null) return recall(storage);
+  if (fromUrl === null) return readItem(storage, STORAGE_KEY) || null;
   win.history.replaceState(null, "", win.location.pathname);
   if (!fromUrl) return null;
-  remember(storage, fromUrl);
+  writeItem(storage, STORAGE_KEY, fromUrl);
   return fromUrl;
 }
 
@@ -60,10 +38,15 @@ export function adoptToken(win: Window): void {
   token = takeToken(win);
 }
 
+function detailOf(body: unknown): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  return typeof detail === "string" ? detail : "";
+}
+
 async function refusalOf(response: Response): Promise<Refusal> {
   const body: unknown = await response.json().catch(() => null);
   if (validateRefusal(body)) return new Refusal(body.refusal.reason, body.refusal.message);
-  return new Refusal(String(response.status));
+  return new Refusal(String(response.status), detailOf(body));
 }
 
 function firstErrorPath(validate: Validator<unknown>): string {
@@ -71,21 +54,66 @@ function firstErrorPath(validate: Validator<unknown>): string {
 }
 
 // The only fetch in the app; nothing reaches a caller unvalidated.
-export async function getPayload<T>(path: string, validate: Validator<T>): Promise<T> {
-  if (!token) throw new Refusal("no token");
+async function send(path: string, init: RequestInit): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
+    response = await fetch(path, { ...init, cache: "no-store" });
   } catch {
     throw new Refusal("no answer");
   }
   if (!response.ok) throw await refusalOf(response);
+  return response;
+}
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  if (!token) throw new Refusal("no token");
+  return send(path, { ...init, headers: { Authorization: `Bearer ${token}`, ...init.headers } });
+}
+
+async function validated<T>(response: Response, validate: Validator<T>): Promise<T> {
   const body: unknown = await response.json().catch(() => undefined);
   if (!validate(body)) throw new Refusal("shape", firstErrorPath(validate));
   return body;
+}
+
+function posting(body: unknown): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+export async function getPayload<T>(path: string, validate: Validator<T>): Promise<T> {
+  return validated(await request(path), validate);
+}
+
+// A file the build wrote beside the page: the static mount asks for no token, so none is sent.
+export async function getAsset<T>(path: string, validate: Validator<T>): Promise<T> {
+  return validated(await send(path, {}), validate);
+}
+
+// Text, not JSON: only the Help sheet's build-checked fragments are read this way.
+export async function getAssetText(path: string): Promise<string> {
+  return (await send(path, {})).text();
+}
+
+export async function postJson<T>(path: string, body: unknown, validate?: Validator<T>): Promise<T | undefined> {
+  const response = await request(path, posting(body));
+  return validate ? validated(response, validate) : undefined;
+}
+
+export type StreamReader = (onMessage: (message: SseMessage) => void) => Promise<void>;
+
+// Server-sent events over fetch, never EventSource, which cannot send the bearer header.
+export async function openStream(path: string, body: unknown, signal: AbortSignal): Promise<StreamReader> {
+  const response = await request(path, { ...posting(body), signal });
+  if (!response.body) throw new Refusal("no answer");
+  const reader = response.body.getReader();
+  return async (onMessage) => {
+    const decoder = new TextDecoder();
+    const parser = new SseParser();
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      parser.push(decoder.decode(chunk.value, { stream: true })).forEach(onMessage);
+    }
+    [...parser.push(decoder.decode()), ...parser.end()].forEach(onMessage);
+  };
 }
 
 export function getStatus(): Promise<StatusPayload> {

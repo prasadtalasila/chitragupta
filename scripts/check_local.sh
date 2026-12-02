@@ -152,6 +152,7 @@ run "Type-check the frontend" npm --prefix frontend run typecheck
 run "Lint the frontend" npm --prefix frontend run lint
 run "Test the frontend at 100% coverage" npm --prefix frontend test
 run "Build the frontend" npm --prefix frontend run build
+run "Keep the initial JS within its gzipped budget" npm --prefix frontend run size
 
 printf '\ncheck_local: every step of ci.yml'"'"'s lint and frontend jobs passed.\n'
 # The `+` form, because bash 3.2 (macOS) treats an empty array as unset under -u.

@@ -3,7 +3,10 @@ import pytest
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions, layout
 
-INDEX = '<!doctype html>\n<meta charset="utf-8">\n<title>t</title>\n<div id="app"></div>\n'
+INDEX = (
+    '<!doctype html>\n<meta charset="utf-8">\n'
+    '<meta name="csp-nonce" content="__CSP_NONCE__">\n<title>t</title>\n<div id="app"></div>\n'
+)
 
 
 def make_app_dir(directory):

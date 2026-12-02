@@ -630,6 +630,37 @@ generator; S3 onward needs #1335 merged.
 - **Done:** "Initial JS stays at or under 150 KB gzipped, checked in
   CI"; "`axe-core` runs in the smoke test" for the page that exists;
   #1274's "`axe-core` is pinned … with its MPL-2.0 licence recorded".
+- **Built on 2026-12-02 (no bump; the issue's one PR bumps).** Where it
+  differs from K and L, and what S2 to S6 rely on:
+  - **An entry beside the module.** `build/bundle-size.ts` holds the
+    pure walk (`initialFiles`), the `report` and `check(outDir)`;
+    `build/size.mjs` runs `check` on `assets/webapp/app/` and sets exit
+    1 over the budget, as `scripts/gen-api.mjs` does for the codegen.
+    `npm run size` runs it. Both are in coverage, ESLint's node globals
+    and `tsconfig.json`.
+  - **The manifest is built, not shipped.** Vite writes
+    `.vite/manifest.json` inside `outDir` (Rollup refuses an emitted
+    file outside it), a 466-byte list of chunk names that nothing reads
+    at run time. **Changed in S4 (owner, 2026-12-02):** `release.py`'s
+    `build_frontend` deletes `.vite/` after the build, so the release
+    zip and the wheel and sdist that `release.yml` builds next leave it
+    out (that workflow's check refuses one that carries it), and the
+    middleware answers `404` to any path with a segment starting with
+    `.`. Poetry cannot exclude it: an explicit `include` of `assets`
+    cancels any `exclude` beneath it, so a local `uv build` outside a
+    release still packs it.
+  - **CI and `check_local.sh`** gain "Keep the initial JS within its
+    gzipped budget" after "Build the frontend";
+    `tests/test_check_local.py` passes unchanged, since it pins the
+    pair, not a count.
+  - **R5, measured:** `axe` evaluated with `page.evaluate(source)`
+    raises no `securitypolicyviolation` under the unchanged CSP. The
+    e2e test first runs it on a page made with `setContent` holding a
+    button with no name and expects `button-name (critical)`, then
+    expects no serious or critical violation on the status page.
+  - **R7, measured:** 36,312 bytes gzipped, the entry chunk alone (the
+    status view is a dynamic import).
+  - The facts are recorded here; `frontend/e2e/README.md` is S6's.
 
 ### S2. The shell, the top bar and the pane widths
 
@@ -653,6 +684,91 @@ generator; S3 onward needs #1335 merged.
   keyboard; each pane scrolls on its own; the shell uses `100dvh`"; the
   top-bar item except the docs button; #1274's "Pinia is a pinned
   dependency" and its 375px item.
+- **Built on 2026-12-02 (no bump).** Where it differs from A to E, H, J
+  and L, and what S3 to S6 rely on:
+  - **Reka's drag cursor needs a style nonce.** Reka's Splitter sets
+    its drag cursor by appending a `<style>` element on every hover of a
+    handle, which `style-src 'self'` refuses (the e2e test caught it).
+    S2 first redirected that import at build time to a module that set
+    a data attribute. **Replaced in S4 (owner, 2026-12-02)** by
+    \#1272's planned per-page style nonce, built here: the middleware
+    picks `secrets.token_urlsafe(16)` for each load of `/` or
+    `/index.html` and sends `style-src 'self' 'nonce-<n>'`; a page route
+    (the census's only non-`/api/` routes besides the static mount)
+    fills `<meta name="csp-nonce" content="__CSP_NONCE__">` with it and
+    is `no-store`; `App.vue` reads it (`lib/nonce.ts`) and wraps the app
+    in Reka's `ConfigProvider` with that `nonce`, which Reka's
+    `useNonce` puts on the cursor's `<style>`. Static files keep the
+    plain policy. The Vite plugin, `splitterCursor.ts`, its CSS and
+    their tests are gone. The e2e test hovers and drags a handle with
+    no `securitypolicyviolation` and the cursor `ew-resize`, and plants
+    a `<style>` with no nonce and one with the previous load's, each
+    refused. Never `'unsafe-inline'`.
+  - **Pane widths in Reka's own px unit.** Reka 2.12 has `sizeUnit:
+    "px"`: the side panes are px panels, Reka keeps them fixed when the
+    group resizes, and the Paper (a % panel) takes the difference, which
+    is what D's conversion was for. `layout/sizes.ts` keeps `toPercent`
+    for the Paper's 380px minimum only; there is no px-from-% function.
+  - **Collapse is read from the px Reka reports**, not from its
+    `collapse` and `expand` events: its px conversion adds float error
+    (a 40px strip reports 40.00000000032), so those events misfire on
+    load. Below halfway between the strip and the minimum (Reka's own
+    snap rule) is collapsed. Restoring resizes to the saved width, not
+    Reka's last size. The strip is 40px with a "Show the … pane" button.
+  - **R3, measured:** Reka moves a handle with `← →` (2% of the group a
+    press, `keyboard-resize-by`), `Home` and `End`, and keeps
+    `aria-valuenow`; its `Enter` collapses only the panel *before* the
+    handle, which for the Agent's is the Paper. `PaneHandle`'s listener
+    runs first and calls `preventDefault`, which Reka honours, so
+    `Enter` toggles the side pane on both handles.
+  - **R4, measured:** `<Teleport defer>` with a changing `to` keeps the
+    pane's element and instance across `wide → medium → narrow → wide`
+    (vitest and the e2e test compare the element, rather than count
+    mounts). A host inside a sheet needs the sheet's portal rendered at
+    once, so the `SheetContent` copy gained `keepMounted` (the portal's
+    `forceMount`), and the root takes `unmount-on-hide="false"`, which
+    keeps the content mounted and hidden; `forceMount` on the content
+    would show it while closed. The tabs take `unmount-on-hide="false"`.
+  - **Focus waits a frame.** Reka shows a tab or a sheet two ticks after
+    its state changes, so a pane shortcut focuses the pane's section
+    after `requestAnimationFrame`. A shortcut to a collapsed pane
+    restores it first.
+  - **No `narrowTab` in the store:** the route's `?pane=` is the only
+    record, defaulting to Agent. `/` routes to `AppShell`, and `App.vue`
+    is the `TooltipProvider` around the router view.
+  - **The connection indicator follows `GET /api/status`** until S3
+    drives it from the stream; the no-token text shows in the Agent
+    pane, the only pane that needs the server.
+  - **`Esc`** is left to an open sheet (not `preventDefault`ed, so Reka
+    closes it); otherwise it moves focus from a text box to its pane.
+  - **The draft selector's name** is a visually hidden "Draft the
+    conversation may write:" followed by the shown text, so the visible
+    words are inside the accessible name.
+  - **`data-tier` is on `<html>` too**, so a sheet portalled to `<body>`
+    gets the 44px targets. The focus ring is one unlayered
+    `:focus-visible` rule, 2px of `--foreground` with an offset, which
+    overrides the components' own outline utilities.
+  - **The shadcn-vue copies** come from the new-york-v4 registry, with
+    `@lucide/vue` read as `lucide-vue-next`. They import `reactiveOmit`
+    from `@vueuse/core`, now a pinned dependency (MIT, the version Reka
+    already bundles, so no added weight). The sheet keeps only its four
+    parts used here; its transition and durations are `motion-safe:`.
+    Its `animate-in` classes are inert, since no `tw-animate-css` is
+    installed.
+  - **R7, measured:** 87,961 bytes, up 51.6 KB from S1: Pinia, Reka's
+    Splitter, Tabs, Dialog and Tooltip with Floating UI, the icons and
+    the shell. The menu sheet loads on first open; Reka splits its
+    tooltip content into a chunk of its own.
+  - **The e2e test is three files**, for C2: `e2e/harness.ts`
+    (`launch()` starts a server and a browser per file),
+    `e2e/app.test.ts` and `e2e/shell.test.ts`. It does not yet type
+    into a text box across tiers or stream a reply; both need S3.
+  - **For S3 to S6:** `AgentPane.vue` is a placeholder; `DraftSelector`
+    takes `scope` (default `read`); `match` takes a table, and a row
+    with `primary` gets `Cmd` on macOS, which `Ctrl+Enter` and `Ctrl+.`
+    need; a pane shortcut focuses `[data-pane]`, which S3 and S4 should
+    send on to the prompt box or the card; `IconButton` gives an
+    icon-only button its name and tooltip.
 
 ### S3. The Agent pane and its stream
 
@@ -679,6 +795,68 @@ generator; S3 onward needs #1335 merged.
   Stop interrupts; New conversation starts fresh; the session id is
   shown"; the stream half of the layout item; "Loading, error, empty
   and offline states exist for the Agent pane".
+- **Built on 2026-12-02 (no bump).** Where it differs from B, C, F, H
+  and L, and what S4 to S6 rely on:
+  - **No named scenarios in the fake.** `fake_claude.py` already reads a
+    prompt that is a JSON list of steps (text in timed chunks, a tool
+    call, a call whose approved line it runs), so the e2e test sends
+    such a list as the prompt's text, and S4 can do the same for the
+    card's cases. The fake's `subprocess.run` gained `stdin=DEVNULL` and
+    a timeout. `e2e/harness.ts` writes a `claude` that runs the fake with
+    the configured interpreter, and exposes the server so a test can
+    stop it.
+  - **`seq`.** A `session` event never raises `lastSeq`, since a replay
+    follows it with lower numbers. One that arrives at or below
+    `lastSeq` comes from a new process, whose numbers start at 1, so
+    `lastSeq` drops to it. A new `session_id` clears the items but does
+    not reset `lastSeq`: New conversation keeps the same counter.
+  - **What the server does not send.** `session` comes only on attach
+    and New conversation, so `running` follows `prompt` and `turn_end`
+    (or a fatal `error`); the session id arrives on `turn_end` and on
+    the next attach. New conversation's `202` also clears the items, the
+    problem and the stored id, since a renew before any prompt keeps
+    `session_id` `null`.
+  - **`approval` and `answered` change nothing yet** (`reduce.ts`), and
+    `canSend` does not yet check for a waiting card; S4 adds both, with
+    "the later `approval` for a request wins".
+  - **The link** is the agent store's: the first event sets
+    `connected`, a lost stream `offline`. `GET /api/status` names the
+    project and version only. The no-token and refusal texts moved to
+    `agent/problems.ts`; a `401`, `403`, missing token, a body of the
+    wrong shape or another `4xx` stops retrying and shows the error
+    state; `503`, no answer and a broken stream retry.
+  - **Try again** starts a new conversation when the session exists (a
+    fatal error leaves it refusing prompts), attaching first if the
+    stream is gone, and attaches otherwise; a refusal shows beside it.
+    **Superseded** offers "Start a new one in this tab": a new tab key,
+    with the stored session id dropped, so it does not resume the other
+    tab's conversation.
+  - **Refused calls** (`409`, a second `404`, an interrupt or New
+    conversation refused) show the route's `detail` under the prompt
+    box, and the typed text stays.
+  - **The header's session id** is one button: the first eight
+    characters, named "Copy session id <those eight>", with the whole id
+    in its tooltip; a status region says "Session id copied".
+  - **The prompt box** has a visible label and a "Ctrl+Enter sends"
+    hint ("Cmd" on macOS). A pane shortcut focuses the pane's
+    `[data-pane-focus]` element if it has one, else the pane; S4 should
+    put that attribute on the card while one waits. `agent/keys.ts`
+    dispatches `send` and `recall` from the prompt box only, and `stop`
+    from anywhere while a turn runs.
+  - **`PaneSection`** gained `end` and `footer` slots, and its body is
+    `[data-pane-body]`, the box `useStickToBottom` scrolls. The shell
+    store gained `newConversationOpen`, counted in `anyOpen`.
+  - **Also wired here:** the draft selector shows the stream's `scope`,
+    and the collapsed Agent strip shows a dot while a turn runs.
+  - **R2, measured in Chrome:** `Esc` in the prompt box during a slow
+    reply does not end the stream. `Cmd+.` is left to Safari (S6, Q1).
+  - **R7, measured:** 98,952 bytes, up 11.0 KB from S2: the store, the
+    reducer, the SSE parser and the pane. The New conversation dialog
+    loads on first open (1.6 KB).
+  - **The e2e test** ignores the session stream's own
+    `net::ERR_ABORTED` on a reload, and finds a focused pane by the
+    focused element's pane. vitest installs an inert
+    `IntersectionObserver` (`tests/setup.ts`), which jsdom lacks.
 
 ### S4. The approval card
 
@@ -698,6 +876,74 @@ generator; S3 onward needs #1335 merged.
   pane until answered, never answers itself on a timeout, offers only
   *once* or *deny* for a sign-off, and is operable by keyboard alone".
 
+- **Built on 2026-12-02 (no bump).** Where it differs from B, F, G and
+  L, and what S5 and S6 rely on:
+  - **The page's style nonce came first** (owner, 2026-12-02): S2's
+    note says how it replaced the cursor redirect, and #1272's plan
+    reuses it. The Agent tab stays the default below 900px (owner,
+    2026-12-02).
+  - **The reducer holds the cards.** `pending` and `answering` are in
+    `reduce.ts`'s `Conversation`: `approval` appends, or replaces in
+    place the card with the same `request` (the later one wins, as
+    after a `409`); `answered` removes it and its `answering` entry.
+    A new `session_id` drops every card, and so does a `session` event
+    from a new process (its `seq` at or below `lastSeq`): those cards
+    went with the old process, and the new one replays any it holds.
+  - **The answered line** reads the answer this page sent, since the
+    event carries only the verdict: "You allowed this once.", "You
+    allowed this for the rest of the conversation.", "You denied
+    this.", or "Allowed." for an allow this page did not send. A deny
+    the person did not send adds no line, because #1335 follows it with
+    a `refusal` that says who refused.
+  - **The store's `answer`** posts once per request (a second call
+    while `answering` holds it does nothing), and the buttons stay
+    `aria-disabled` until the `answered` event, not the `200`. A `404`
+    removes the card and puts "This request was already settled." under
+    the prompt box; any other refusal (`409`, `422`, no answer) frees
+    the buttons and shows the route's `detail` beside them, for that
+    card only. `waiting` is a getter, and `canSend` checks it.
+  - **The card** (`agent/ApprovalCard.vue`, its words in
+    `agent/card.ts`) shows `card` only for a sign-off, since for every
+    other ask it equals `why`. All its buttons are `outline`: no answer
+    is emphasised until #1339 decides For this draft's. It is keyed by
+    the event's `seq`, so a `409`'s fresh card is a new element and
+    focus returns to the card, never to the answer just pressed.
+  - **Focus and Tab without `FocusScope`.** Reka's `FocusScope` with
+    `loop` lets `Shift+Tab` from the card itself leave the card, and
+    its mount focus would land on an answer; the card's own `keydown`
+    wraps `Tab` from the last button and `Shift+Tab` from the first or
+    from the card, and traps nothing. `agent/useCardFocus.ts` watches
+    the first card's `seq`: focus on `<body>` or in the Agent pane
+    goes to the card (or, after the last, to the prompt box); focus
+    elsewhere stays, and the pane's assertive region says "The agent is
+    waiting for your answer: Allow this command? Press Ctrl+Shift+3 to
+    answer." The prompt box gives up `data-pane-focus` while a card
+    waits, so `Ctrl+Shift+3` lands on the card.
+  - **The polite region is the shell's**, outside the panes ("The agent
+    is waiting for you."), since a region inside a background tab's
+    hidden pane is not read. The header shows a "waiting for you"
+    badge; the narrow Agent tab a dot and "(waiting for you)" in its
+    name.
+  - **`inert` is bound as `undefined`** when no card waits: where the
+    element has no `inert` property (jsdom), Vue would write
+    `inert="false"`, which is inert.
+  - **The e2e test is a fourth file**, `e2e/card.test.ts`, driving the
+    fake with JSON steps: `ls` and `pwd` with `run`, a sign-off line,
+    a slow reply before a call. It checks focus on the card, the
+    `inert` pane, `Tab` cycling, `Esc` and `Enter`, the card after a
+    reload, `axe` with the card open (light at 1440px, dark at 375px),
+    Once running the command, For this conversation covering the
+    second call, a sign-off's two buttons and Deny, the announcement
+    with focus in the Paper pane, `Ctrl+Shift+3`, and Stop settling a
+    card. The fake waits on each call's answer, so two cards never
+    wait at once; "1 of 2", the `409`, `422` and `404` and the day's
+    wait under fake timers are vitest's.
+  - **R7, measured:** 102,307 bytes, up 3.4 KB from S3: the card, the
+    store's answer and Reka's `ConfigProvider`.
+  - **For S5 and S6:** the shortcut list needs no new row (the card
+    adds no shortcut); S6's Firefox run should include `card.test.ts`'s
+    focus checks; #1339 adds `draft` to `card.ts`'s order and labels.
+
 ### S5. Help and the shortcut list
 
 - **Scope and files:** `frontend/build/help-docs.ts` and its Vite
@@ -714,6 +960,92 @@ generator; S3 onward needs #1335 merged.
   table; the initial JS unchanged by the slice (both are lazy).
 - **Done:** the docs-button half of the top-bar item; "`Ctrl+/` lists
   them".
+- **Built on 2026-12-02 (no bump).** Where it differs from A, B, E, H
+  and I, and what S6 relies on:
+  - **The route is the Help sheet's record**, as `?pane=` is the
+    narrow tab's: `?help=` absent is closed, empty is the contents, and
+    a slug names a page (`composables/useHelp.ts`), so the in-sheet link
+    `#/?help=<slug>` works when opened on its own. The shell store has
+    no `helpOpen` or `helpDoc`; it gained `shortcutsOpen`, counted in
+    `anyOpen`, and `Esc` from a text box also leaves an open Help sheet
+    alone. `F1` closes the shortcut list and `Ctrl+/` closes Help, so
+    only one modal is ever open. The contents carry a "Keyboard
+    shortcuts" button, so the list is reachable by mouse too.
+  - **Three build modules**, for C2: `build/help-nav.ts` reads
+    `mkdocs.yml`'s nav with `yaml` (the Python tags stay strings) into
+    the contents and the page list, slugging each path (`docs/` and
+    `.md` dropped, lower case, `/` to `-`) and failing on two pages with
+    one slug; `build/help-markdown.ts` converts and checks one page;
+    `build/help-docs.ts` is the Vite plugin, which emits
+    `help/index.json`, one `help/<slug>.html` per page and each image
+    once, from `generateBundle` (builds only).
+  - **Raw HTML keeps its text, not its markup.** `html: false` would
+    print README's centred `<p>` and `<picture>` blocks as tags, so
+    `markdown-it` parses raw HTML only to drop it: a block becomes a
+    paragraph of its escaped text, an inline tag and any comment
+    vanish. A `<!-- diagram: … -->` comment before a `mermaid` fence is
+    read before it goes. Nothing raw reaches the page either way.
+  - **Links and images.** A link to a nav page is in-sheet
+    (`href="#/?help=<slug>"` with `data-help` and `data-at` for its
+    heading); any other repository path goes to the file on GitHub at
+    `main`, in a new tab (**changed in S6**, owner 2026-12-02: at the
+    installed version's tag, `blob/v<version>/`, the version read from
+    `pyproject.toml`'s `[project]` at build time); an outside image
+    becomes a link to it, since `img-src` admits this server only; an
+    image or link that climbs out of the repository fails the build.
+    Headings get `id="help-<anchor>"` with GitHub's anchor rule, so all
+    537 in-sheet anchors in today's docs land; the prefix keeps them
+    clear of the page's own ids.
+  - **Scrolling blocks take focus.** Every table sits in a
+    `tabindex="0"` wrapper that scrolls sideways, and every code block
+    is a `tabindex="0"` `<pre>`, because `axe-core` failed a wide table
+    (`scrollable-region-focusable`, serious) at 375px.
+  - **The check reads tags only.** `markdown-it` escapes text, so each
+    literal `<` opens a tag; `problemsIn` fails a `script`, `style`,
+    `iframe`, `object` or `embed` element, a `style` or `on…` attribute,
+    and a `src` that is absolute, protocol-relative or has a scheme
+    (`data:` included). Text that mentions them is not flagged.
+  - **Built files are fetched without the token.** `client.ts`'s one
+    `fetch` moved into `send`, which `request` wraps with the bearer
+    header; `getAsset` (validated) and `getAssetText` read the static
+    mount, which asks for none, so Help works on a page with no token.
+    The contents are checked by `help/contents.ts`'s `isContents`, a
+    hand-written guard: the index is the build's, not a core payload
+    with a schema under `assets/schemas/`. A slug the contents do not
+    hold is never fetched.
+  - **The shortcut table lists what it does not bind.** A row with no
+    `action` is shown and never matched: `Ctrl+K`, `↑ ↓ Home End Enter`
+    and `F3 / Shift+F3` carry `pending` and show "Not yet available in
+    the webapp" (the list-movement row too, since no list exists yet),
+    and the resize handle's `← →` and `Enter`, which Reka and
+    `PaneHandle` bind. `keysFor` shows `Cmd` for a `primary` row on
+    macOS. `F1` is a bare `key: "F1"`; `Ctrl+/` is `key: "/"` with
+    `primary`.
+  - **The 44px rule skips the article's inline links** (WCAG 2.5.8
+    exempts links in a sentence); the article's styles are unlayered
+    rules in `base.css`, since Tailwind never sees the fragments, and
+    images sit on white in both themes.
+  - **R6, measured:** 5,985,303 bytes in 169 files: 94 fragments
+    (about 2.0 MB), the PNGs they show (3.1 MB) and the diagram SVGs
+    (0.86 MB). The cap is 7,000,000 bytes.
+  - **R7, measured:** 103,086 bytes, up 0.8 KB from S4: the docs
+    button and its icon, `useHelp`, the two keys' wiring and the new
+    rows. The Help sheet (1.6 KB) and the shortcut list (0.75 KB) load
+    on first open, so "unchanged" held for both components, not for the
+    button that opens them.
+  - **A page that answers late is dropped**: `HelpArticle` keeps only
+    the fragment of the slug the route names when it arrives, so a slow
+    page never replaces the one followed after it (found in the OCR
+    review).
+  - **The e2e test is a fifth file**, `e2e/help.test.ts`: the docs
+    button, a page's diagram loaded under the policy, an in-sheet link,
+    a wide table at 375px in the dark theme with `axe`, `F1` and `Esc`
+    from the prompt box with focus returned, and `Ctrl+/` with `axe`.
+  - **For S6:** Firefox should run `help.test.ts`'s `F1` and `Ctrl+/`
+    checks (R1). `Ctrl+/` matches `key: "/"`, so a layout that types
+    `/` with `Shift` (German, French) sends `Ctrl+Shift+7` or similar,
+    which matches nothing; S6's browser runs will not show it, since
+    they use a US layout.
 
 ### S6. Browsers, and closing #1336 and #1274
 
@@ -728,6 +1060,50 @@ generator; S3 onward needs #1335 merged.
   Safari"; "The shortcuts work from every context, text boxes
   included"; #1274's remaining items, checked one by one in the PR
   body. The PR closes #1336 and #1274.
+- **Built on 2026-12-02 (no bump; the issue's one PR bumps).** Where it
+  differs from L and the facts table, and what the PR relies on:
+  - **The whole suite runs in Firefox**, not a chosen subset: the
+    harness reads `E2E_BROWSER`, launches Firefox 161.0.1 (pinned in
+    `e2e/firefox-version`, fetched by `npm run e2e:firefox:browser`)
+    through `puppeteer-core` over WebDriver BiDi, and `npm run
+    e2e:firefox` runs the five files. CI's `e2e` job runs it after the
+    Chrome run, each browser cached in its own directory under
+    `.cache/puppeteer/`. `FIREFOX_PATH` overrides the pin.
+  - **The shortcut checks passed in Firefox on the first run**, so no
+    browser-specific code was added to the page: `Ctrl+Shift+1/2/3`
+    and `Esc` from a text box, `Ctrl+Enter`, `Ctrl+.`, `↑`, `F1` and
+    `Ctrl+/` from the prompt box, the card's focus and `Tab`, and `Esc`
+    during a slow reply (R1, R2). The first run failed elsewhere, on
+    three things: Firefox asks for `/favicon.ico` and got `404`, so
+    `index.html` names a `data:` icon, which `img-src` already admits
+    (desktop Chrome asks too); Firefox names the session stream's
+    deliberate abort `NS_BINDING_ABORTED`, which the harness now
+    accepts beside Chrome's `net::ERR_ABORTED`; and Puppeteer emulates
+    `prefers-reduced-motion` over CDP only, so that one check is
+    skipped in Firefox and stays Chrome's.
+  - **Two cards at once, end to end** (owner, 2026-12-02): the fake's
+    `together` step asks for every call in it before it waits, takes
+    the answers in any order, and an interrupt withdraws all of them
+    (two adapter tests). `card.test.ts` shows "1 of 2", answers Once
+    and then Deny, and sees one result run and one refused.
+  - **`frontend/e2e/README.md`** holds the five files, how to run each
+    browser, R1 to R7 per browser, and the Safari steps (Q1).
+    DEVELOPER-AGENTS.md's e2e paragraph names the Firefox run and the
+    Safari check.
+  - **`Ctrl+/` on layouts where `/` needs `Shift`** (German, French)
+    matches nothing, as S5 found. Recorded in the README, not fixed:
+    the plan binds `key: "/"`, and the list still opens from the Help
+    sheet's "Keyboard shortcuts" button. A fix is the owner's call.
+  - **Safari is not yet checked**: Q1's hand check on a Mac is the
+    owner's, with the result and version in the PR.
+  - **Help links at the installed version** (owner, 2026-12-02): a
+    link to a repository file outside the docs site's nav now points
+    at `blob/v<version>/`, the version `build/help-docs.ts` reads from
+    `pyproject.toml`'s `[project]` table, which is what the top bar
+    shows; the build fails if that table names none. Links a doc writes
+    out in full (129 to `blob/main/` in today's docs, against 72 the
+    converter builds) are left as written.
+  - **R7, measured:** 103,086 bytes, unchanged from S5.
 
 ## Versioning
 

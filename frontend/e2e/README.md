@@ -1,0 +1,106 @@
+# The webapp's end-to-end test
+
+Five files, each starting its own `chitragupta webapp` and its own
+headless browser through `harness.ts`:
+
+| File | What it drives |
+| --- | --- |
+| `app.test.ts` | the top bar, the token, the licence notices, the style nonce, `axe-core` finding a seeded violation |
+| `shell.test.ts` | the four widths, the panes, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles, landmarks, 44px targets, reduced motion, `axe-core` in both themes |
+| `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
+| `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
+| `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
+
+`tests/webapp/agent/fake_claude.py` stands in for `claude` on the
+server's `PATH`. A prompt that is a JSON list of steps tells it what to
+do: text in timed chunks, a tool call that asks (with `run` to run the
+approved command), or `together`, a list of calls that all wait for
+their answers at once. No real model runs and nothing is written outside
+a scratch directory.
+
+## Running it
+
+From `frontend/`, after `npm run build`:
+
+| Browser | Install once | Run |
+| --- | --- | --- |
+| Chrome | `npm run e2e:browser` | `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e` |
+| Firefox | `npm run e2e:firefox:browser` | `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e:firefox` |
+
+Each install puts the build that `e2e/chrome-version` or
+`e2e/firefox-version` pins into the gitignored `.cache/puppeteer/`.
+`CHROME_PATH` and `FIREFOX_PATH` override the pinned browser. Chrome is
+driven over the DevTools protocol and Firefox over WebDriver BiDi, both
+through `puppeteer-core`. CI's `e2e` job runs both.
+
+In Firefox the whole suite runs except one check: Puppeteer emulates
+`prefers-reduced-motion` over the DevTools protocol only, so the
+reduced-motion check is Chrome's. The harness accepts each browser's
+name for the session stream's deliberate abort on a reload
+(`net::ERR_ABORTED` in Chrome, `NS_BINDING_ABORTED` in Firefox).
+
+## Browser facts
+
+Measured on 2026-12-02 with chrome-headless-shell 158.0.8127.88 and
+Firefox 161.0.1, at initial JS 103,086 bytes gzipped.
+
+| # | Fact | Chrome | Firefox | Safari |
+| --- | --- | --- | --- | --- |
+| R1 | `Ctrl+Shift+1/2/3`, `Ctrl+/`, `Ctrl+.` and `F1` reach the capture-phase listener in a focused `<textarea>`, and `preventDefault` stops the browser's own action | holds (`shell`, `agent`, `card`, `help`) | holds, with no browser-specific code (same files) | by hand, below |
+| R2 | `Esc` (and in Safari `Cmd+.`) during a slow reply does not end the `fetch` stream | `Esc` holds (`agent`) | `Esc` holds (`agent`) | by hand, below |
+| R3 | Reka's resize handle moves with `← →` and keeps `aria-valuenow`; its own `Enter` collapses only the panel before it, so `PaneHandle` handles `Enter` | holds (`shell`, vitest) | `← →` and `Enter` hold (`shell`) | not checked |
+| R4 | `<Teleport defer>` with a changing `to` keeps the Agent pane's element and instance across tiers | holds (`shell`, `agent`, vitest) | holds (`shell`, `agent`) | not checked |
+| R5 | `axe-core` run through `page.evaluate` raises no `securitypolicyviolation` | holds | holds | not checked |
+| R6 | the Help folder's size | 5,986,006 bytes in 169 files; the build caps it at 7,000,000 | | |
+| R7 | the initial JS | 103,086 bytes gzipped; `npm run size` fails above 150,000 | | |
+
+**A known gap in `Ctrl+/`.** The shortcut matches the key `/`. On a
+layout where `/` needs `Shift` (German, French and others), the keys
+pressed send another character with `Shift` held, so the list does not
+open from the keyboard. It still opens from the Help sheet's "Keyboard
+shortcuts" button. The browser runs above use a US layout and do not
+show it.
+
+## Safari, by hand on a Mac
+
+Safari runs only on macOS and is not automated here. Run this check
+before a change to the shortcut table merges, and record the result and
+the Safari version (Safari, About Safari) in the PR.
+
+1. From a checkout with the webapp's Python dependencies installed, make
+   the stand-in agent the `claude` on `PATH`:
+
+   ```sh
+   mkdir -p /tmp/fake-bin
+   printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$(command -v python3)" \
+     "$PWD/tests/webapp/agent/fake_claude.py" > /tmp/fake-bin/claude
+   chmod +x /tmp/fake-bin/claude
+   ```
+
+2. In a scratch project directory holding a copy of
+   `config.toml.example` as `config.toml`, start the server with
+   `PATH=/tmp/fake-bin:$PATH PYTHONPATH=<checkout> CHITRAGUPTA_PROJECT=$PWD
+   python3 -m chitragupta webapp --no-browser --agent claude`, and open
+   the URL it prints in Safari.
+3. At each of four window widths, about 1440, 1024, 768 and 375px
+   (Develop, Enter Responsive Design Mode, for the narrow two), with the
+   cursor in the prompt box:
+   - `Ctrl+Shift+1`, `Ctrl+Shift+2` and `Ctrl+Shift+3` focus the
+     Corpus, Paper and Agent pane, or switch the bottom tab below
+     900px. Safari takes no screenshot: the pane keys use `Ctrl`, not
+     `Cmd`.
+   - `F1` (with `fn` on a laptop keyboard) opens Help, and `Esc` closes
+     it with focus back in the prompt box.
+   - `Cmd+/` opens the shortcut list, which names `Cmd`, not `Ctrl`.
+4. Paste `[{"text": "A reply slow enough to press keys during it.",
+   "chunks": 40, "delay": 0.2}]` into the prompt box and send it with
+   `Cmd+Enter`. While it streams, press `Esc`, then `Cmd+.`:
+   - after `Esc` the reply keeps arriving (R2);
+   - `Cmd+.` stops the turn and the pane says "Stopped", and the page
+     itself stays connected (Safari treats `Cmd+.` as cancel, R2).
+5. Paste `[{"tool": "Bash", "input": {"command": "ls"}, "run": 1}]` and
+   send it. The approval card takes focus; `Tab` cycles its three
+   buttons; `Esc` and `Enter` on the card answer nothing; `Once` runs
+   the command.
+
+Record each step as holds or fails, with the Safari version.
