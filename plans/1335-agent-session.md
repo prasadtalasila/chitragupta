@@ -983,10 +983,16 @@ run and the docs each touches swept (the shipping cycle's step 4).
     the grace timer. On close the `closed` event is sent and the stream
     ended before the process is stopped, so uvicorn is never left
     waiting on an agent stream.
-  - **The shutdown bound** is `_server.STOPPING_BOUND`, 10 s for every
-    `on_stopping` callback together; a callback that raises is logged
-    and the rest still run. #1271's plan has its runner wait up to 15 s
-    for a job, which would need the bound raised.
+  - **The shutdown bound** is `_server.STOPPING_BOUND`, 20 s for every
+    `on_stopping` callback together (owner, 2026-12-02), so #1271's
+    15 s job wait fits; a callback that raises is logged and the rest
+    still run.
+  - **Decided (owner, 2026-12-02):** `draft unit accept`'s card shows
+    the draft file's digest; a sign-off whose digest moved answers `409`
+    and raises a new `approval` for the same request; after a reader
+    failure the session refuses prompts until New conversation;
+    replayed events keep their `seq`, and the page drops a `seq` it has
+    seen.
   - **`lifespan="on"`**, as G says; the app registers no lifespan
     handler yet.
   - **`chitragupta webapp`** still prints no agent line, and stays

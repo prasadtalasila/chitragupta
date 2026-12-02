@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 LOOPBACK = "127.0.0.1"
 # How long every `on_stopping` callback together may take before uvicorn's own shutdown.
-STOPPING_BOUND = 10.0
+STOPPING_BOUND = 20.0
 
 log = logging.getLogger(__name__)
 
