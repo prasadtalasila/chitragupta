@@ -774,11 +774,33 @@ lifespan; S3 and S4 need #1336.
     `62ch`, 76 characters here.
   - **Help links to documents** (owner, 2026-12-02, widened the same
     day): every link to a Markdown file of the repository opens a Help
-    page built for it. Built and tested on the local branch
-    `wa-1337-help-docs`, not on the issue branch: the 66 extra pages
-    (plans, `bench/RESULTS.md`, examples) take the Help folder to
-    8,248,036 bytes in 237 files, over its 7,000,000-byte cap, so the
-    build fails until the owner decides the cap or the scope.
+    page built for it. Built first on a side branch: the 67 extra pages
+    (plans, `bench/RESULTS.md`, examples) took the Help folder to
+    8,251,389 bytes in 237 files, over its 7,000,000-byte cap.
+  - **Plans, bench and example outputs are left out of Help** (owner,
+    2026-12-02; the cap is unchanged). `build/help-markdown.ts`'s
+    `EXCLUDED` names five prefixes: `plans/`, `bench/` (so
+    `bench/RESULTS.md` too), and the three directories of pipeline
+    output, `docs/examples/sample-project/content/`,
+    `docs/examples/codex/content/` and
+    `docs/examples/opencode/content/` (drafts, dossiers, review reports,
+    renders and specs). A link to one is built like a link to any other
+    file, at `blob/v<version>/` in a new tab, and the build neither
+    follows its links nor checks that it exists. The hand-written pages
+    beside the outputs stay in Help: `docs/examples/README.md` (in the
+    nav), the `codex/` and `opencode/` READMEs, and the illustration
+    dossiers under `docs/examples/dossiers/`, which their README says
+    are not pipeline output. Every other linked document still opens in
+    the sheet, and a missing document or heading among them still fails
+    the build. Measured: 6,792,667 bytes in 206 files, 35 documents
+    under "Other documents"; the e2e check following Architecture's
+    link to `docs/SECURITY.md` stays.
+  - **The list-movement row is live**: `↑ ↓ Home End Enter` reads "Move
+    between the Paper pane's passages, and select the focused one" in
+    the shortcut list, with no action, since `PassageFeed` binds the
+    keys itself, as the resize handle binds its own. `Ctrl+K` and
+    `F3 / Shift+F3` stay "Not yet available in the webapp". Initial JS
+    103,786 bytes gzipped.
 
 ## Versioning
 
