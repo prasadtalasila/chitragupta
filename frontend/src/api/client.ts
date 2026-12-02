@@ -83,7 +83,7 @@ export async function getPayload<T>(path: string, validate: Validator<T>): Promi
     throw new Refusal("no answer");
   }
   if (!response.ok) throw await refusalOf(response);
-  const body: unknown = await response.json();
+  const body: unknown = await response.json().catch(() => undefined);
   if (!validate(body)) throw new Refusal("shape", firstErrorPath(validate));
   return body;
 }

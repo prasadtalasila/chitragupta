@@ -124,6 +124,12 @@ describe("getPayload", () => {
     await expect(getStatus()).rejects.toMatchObject({ code: "shape", detail: "/" });
   });
 
+  it("refuses a body that is not JSON as a shape at the root", async () => {
+    const json = () => Promise.reject(new SyntaxError("Unexpected token <"));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, json }));
+    await expect(getStatus()).rejects.toMatchObject({ code: "shape", detail: "/" });
+  });
+
   it("names the root when a validator reports no errors", async () => {
     const validate = (() => false) as unknown as Validator<never>;
     vi.stubGlobal("fetch", answer({}));
