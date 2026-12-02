@@ -14,8 +14,8 @@ is redefined; where this plan adds to one of their types or rules, it
 names it.
 
 **Written for** whoever implements #1340, one PR at a time, and for the
-owner, whose answer of 2026-12-01 to the one question is recorded at
-the end.
+owner, whose answers (Q1 on 2026-12-01, Q2 to Q6 on 2026-12-02) are
+recorded at the end.
 
 **Assumed:** #1335 and #1339 are merged as their plans describe, and
 \#1336 is merged with its fake-agent smoke test. The questions of those
@@ -137,9 +137,18 @@ and `os.replace`, as `webapp/_launch.py:37` does):
 3. **Fixed keys:** `approvals_reviewer = "user"`, `sandbox_mode =
    "danger-full-access"` (C), `web_search = "disabled"`,
    `features.view_image = false`,
-   `shell_environment_policy.inherit = "all"` and
-   `check_for_update_on_startup = false`. `features.multi_agent` is not
-   written: CX7 holds, so subagents stay on (I). **No
+   `shell_environment_policy.inherit = "all"`,
+   `check_for_update_on_startup = false`,
+   `features.multi_agent_v2 = false` (Q2), `features.remote_plugin =
+   false` (Q6), and the keys that turn off the goal tools (`get_goal`,
+   `create_goal`, `update_goal`) and `tool_search` (Q3). S3 finds
+   those keys on 0.173.0 and checks them through `config/read` and the
+   stand-in's tool list; `config/read` lists a `goals` table and a
+   `features.tool_suggest`, and the one measured switch for
+   `tool_search` is `features.multi_agent = false`, which removes the
+   subagent tools with it (HARNESS.md). If no narrower key removes
+   `tool_search`, B writes `features.multi_agent = false` and I's
+   fallback applies. **No
    `approval_policy`:** Codex 0.173.0 refuses to start with
    `approval_policy = "untrusted"` in `config.toml` ("no longer
    supported"), and accepts it on `thread/start` and `thread/resume`,
@@ -164,10 +173,12 @@ provider's `env_key`) needs no file, and reaches the process unchanged.
 
 **Checked, not trusted.** After `initialize`, the adapter sends
 `config/read {cwd: <root>}` and compares `approvals_reviewer`,
-`sandbox_mode`, `web_search` and `features.view_image` with the fixed
-keys, and `approval_policy`, which must be null (CX6); the
-`thread/start` response's `approvalPolicy`, `sandbox` and
-`approvalsReviewer` are compared too, and carry the `untrusted` check.
+`sandbox_mode`, `web_search`, `features.view_image`,
+`features.multi_agent_v2`, `features.remote_plugin` and S3's goal and
+`tool_search` keys with the fixed keys, and `approval_policy`, which
+must be null (CX6); the `thread/start` response's `approvalPolicy`,
+`sandbox` and `approvalsReviewer` are compared too, and carry the
+`untrusted` check.
 A mismatch is an `error` event with `fatal: true`, and no prompt is
 sent. A project-level `.codex/config.toml`, which the agent cannot
 write (rule 4), is the case this catches.
@@ -230,8 +241,11 @@ message with `method` and `id` is always a request to answer.
 3. With no `resume`: `thread/start {cwd: <root>, approvalPolicy:
    "untrusted", approvalsReviewer: "user", sandbox:
    "danger-full-access", ephemeral: false, config: <E's key>}`. With
-   `resume`: `thread/resume {threadId: <id>, ...the same keys}`, so a
-   resumed thread runs under the same policy whatever it was saved with.
+   `resume`: `thread/resume {threadId: <id>, excludeTurns: true, ...the
+   same keys}`, so a resumed thread runs under the same policy whatever
+   it was saved with. `excludeTurns` (Q5) skips the full-history
+   hydration 0.173.0 marks deprecated (CX5); the adapter never reads
+   the returned turns.
 4. `session_id` is the thread's `id` (`thread/started` gives
    `sessionId` equal to it, in every CX transcript).
 
@@ -480,11 +494,21 @@ Code either, so the page sees one shape.
 **A tripwire.** `webSearch`, `imageView`, `mcpToolCall` and
 `dynamicToolCall` items run without an approval request. B's config
 turns each off: under it the stand-in model was offered no web search,
-image viewing or MCP tool, and `tool_search` found none (CX6). If one
-still starts, the adapter sends `turn/interrupt`, and the stream gets
-an `error` event: "A tool ran without asking: `<type>`. The turn was
-stopped." Every call reaching `decide` is the issue's promise, and this
-keeps a later Codex release from breaking it quietly.
+image viewing or MCP tool, and `tool_search` found none (CX6). The goal
+tools and `tool_search`, which also ask nothing, are off too (Q3), so
+an item from either, like any item type G does not name, trips it. If
+one still starts, the adapter sends `turn/interrupt`, and the stream
+gets an `error` event: "A tool ran without asking: `<type>`. The turn
+was stopped." Every call reaching `decide` is the issue's promise, and
+this keeps a later Codex release from breaking it quietly.
+
+**A tripwire test** (S3, Q3) reads the tool list the stand-in model
+was offered under B's config, from a transcript recorded with the
+version floor, and fails when a tool outside the known set is offered:
+`exec_command` and `apply_patch` (each asks), `write_stdin` (writes to
+a command already approved) and `request_user_input` (F refuses it).
+A later release that adds a tool which never asks fails the test when
+the transcript is recorded again.
 
 ## H. `apply_patch` and the gate after an edit
 
@@ -520,7 +544,9 @@ binding would admit it.
 ## I. Subagents
 
 Codex 0.172.0 lists `spawnAgent` and its kin among `collabAgentToolCall`
-tools, and a spawned agent runs on its own thread. #1339 H leaves them
+tools, and a spawned agent runs on its own thread. B pins
+`features.multi_agent_v2 = false` (Q2), so a later default cannot bring
+the `subAgentActivity` item G does not map. #1339 H leaves them
 to this plan.
 
 **Measured (CX7, 0.173.0): the first case holds.** The subagent's items
@@ -531,7 +557,11 @@ itself asks nothing: it is offered behind `tool_search`, in the
 `multi_agent_v1` namespace, and runs as an item, as `Tool("Agent")`
 would be allowed by `decide` (#1335 E, rule 4). The parent's turn can
 end before the subagent's calls. With `features.multi_agent_v2`, off by
-default, the parent's item is `subAgentActivity` instead (Q2).
+default, the parent's item is `subAgentActivity` instead, which B's
+pin keeps away (Q2). `spawn_agent` is reached only through
+`tool_search`, which Q3 turns off: unless S3 finds a key that removes
+`tool_search` and keeps `spawn_agent` offered, Codex subagents are off
+in the webapp and the "Otherwise" case below applies.
 
 **Settled by CX7:**
 
@@ -554,10 +584,10 @@ Before the server binds:
 
 - `shutil.which("codex")` finds it, else exit 2 naming the install
   command `npm install -g @openai/codex`;
-- `codex --version` reports 0.172.0 or later, else exit 2: "the webapp
-  needs Codex 0.172.0 or later (found `<v>`)". Older releases are not
-  measured; later ones run, and their unknown messages meet the
-  fallbacks in F and G.
+- `codex --version` reports 0.173.0 or later, else exit 2: "the webapp
+  needs Codex 0.173.0 or later (found `<v>`)". 0.173.0 is the release
+  S1 measured B's keys on (Q4). Older releases are not measured; later
+  ones run, and their unknown messages meet the fallbacks in F and G.
 
 `launcher_configs.harnesses(root)` (#1335 I) already lists `codex` when
 `.codex/hooks.json` exists (`core/launcher_configs.py:14`), which
@@ -630,13 +660,15 @@ the work goes on. Applied to the sections above:
   absolute paths and the null `grantRoot` hold.
 - **CX7:** the first case of I holds, so subagents stay on.
   `spawn_agent` runs without a request, behind `tool_search`; G shows
-  it as `Agent`, the owner's one subagent name.
+  it as `Agent`, the owner's one subagent name. Q3's answer turns
+  `tool_search` off, which hides `spawn_agent` too unless S3 finds a
+  narrower key (I).
 - **CX4, CX5, CX8:** D and F record what Codex does; nothing changes,
   except that a turn killed mid-way survives a resume, unlike on
   Claude Code.
 
-The questions S1 raised and the plan does not settle are Q2 to Q6
-below.
+The questions S1 raised are Q2 to Q6 below, decided by the owner on
+2026-12-02 and applied to B, D, G, I and J.
 
 ## Slices
 
@@ -686,14 +718,18 @@ run and the docs each touches swept.
   - `fake_codex.py` speaks the recorded protocol, its scenario chosen
     by the prompt's text, so no CI leg needs Codex: two prompts sharing
     a thread, deltas in order, interrupt with a pending request,
-    `thread/resume` after the fake exits, a patch over two files, a
-    `patchUpdated` while pending, an unknown request, a web-search
-    item (the tripwire), a mismatched `config/read`;
+    `thread/resume` with `excludeTurns: true` after the fake exits, a
+    patch over two files, a `patchUpdated` while pending, an unknown
+    request, a web-search item (the tripwire), a mismatched
+    `config/read`;
+  - the tripwire test (G): the offered tools in a transcript recorded
+    under B's config on 0.173.0 are within the known set;
   - `codex_home.py`: the allowlist keeps the model keys and drops
     `rules`, MCP servers, `approvals_reviewer` and a profile's policy
-    keys; the carried `hooks.state` and `projects` tables are only this
-    root's; the home is `0700`; the link, and the copy-back fallback's
-    three cases;
+    keys; the fixed keys include `multi_agent_v2`, `remote_plugin`,
+    and the goal and `tool_search` keys; the carried `hooks.state` and
+    `projects` tables are only this root's; the home is `0700`; the
+    link, and the copy-back fallback's three cases;
   - the harness choice: `codex` missing, too old, and current.
 - **Done:** "Two prompts in one tab share context through one
   long-running `codex app-server`; replies stream; interrupt works; a
@@ -800,7 +836,8 @@ change. The smoke test counts toward neither bar.
 
 Q1 was answered by the owner on 2026-12-01; F, "Reads through the
 shell", applies the answer. Q2 to Q6 come from S1's measurement
-(2026-12-02) and are open; S3 needs their answers.
+(2026-12-02) and were answered by the owner the same day; B, D, G, I
+and J apply the answers.
 
 ### Q1. Codex reads through the shell, and every such read asks
 
@@ -850,6 +887,10 @@ not map. `features.multi_agent` is deprecated. Should B pin
 item (which the tripwire would then stop), or should G map
 `subAgentActivity` too?
 
+**Decided (owner, 2026-12-02): pin it.** B writes
+`features.multi_agent_v2 = false`, and `config/read` checks it. G maps
+no `subAgentActivity`; one that starts anyway trips the tripwire.
+
 ### Q3. The goal tools and `tool_search`
 
 Under B's config the model is still offered `get_goal`, `create_goal`,
@@ -860,12 +901,22 @@ so the items they give are unknown. Should B turn the goal tools off,
 and should the tripwire treat an unknown item type from them as it
 treats `webSearch`?
 
+**Decided (owner, 2026-12-02): turn off the goal tools and
+`tool_search`, and add a tripwire test.** B writes the keys that remove
+`get_goal`, `create_goal`, `update_goal` and `tool_search`; S3 finds
+them on 0.173.0 and `config/read` checks them. S3's tripwire test (G)
+fails if a tool outside the known set, one that never asks, is offered.
+Since `spawn_agent` is reached through `tool_search`, this turns Codex
+subagents off unless a narrower key exists (I).
+
 ### Q4. The version floor
 
 J requires 0.172.0 or later, but B's keys were measured only on 0.173.0,
 which refuses `approval_policy = "untrusted"` in `config.toml` and
 knows `features.view_image`. Should the floor become 0.173.0, the
 release measured?
+
+**Decided (owner, 2026-12-02): require 0.173.0 or later** (J).
 
 ### Q5. `thread/resume` and the deprecated history
 
@@ -874,6 +925,9 @@ hydration is deprecated for paginated threads; use `excludeTurns:
 true`" (CX5). The adapter does not read the returned turns. Should D
 send `excludeTurns: true`?
 
+**Decided (owner, 2026-12-02): yes.** D sends `excludeTurns: true` on
+`thread/resume`.
+
 ### Q6. Remote plugins in the webapp's home
 
 At start, 0.173.0 tried to sync remote plugins into the home and gave
@@ -881,3 +935,6 @@ up because an API key was in use ("chatgpt authentication required for
 remote plugin catalog"); `features.remote_plugin` is on by default.
 With a ChatGPT login it may install plugins, whose tools were not
 measured. Should B write `features.remote_plugin = false`?
+
+**Decided (owner, 2026-12-02): yes.** B writes `features.remote_plugin
+= false`, and `config/read` checks it.

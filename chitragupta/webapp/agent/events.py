@@ -5,10 +5,9 @@ only the standard library and the policy's reason codes."""
 import json
 from typing import Literal, TypedDict
 
-from chitragupta.core.policy.cards import Reason
+from chitragupta.core.policy.cards import Answer, Reason
 
 Harness = Literal["claude", "codex", "opencode"]
-Answer = Literal["once", "conversation", "deny"]
 
 
 class SessionEvent(TypedDict):

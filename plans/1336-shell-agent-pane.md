@@ -662,14 +662,19 @@ generator; S3 onward needs #1335 merged.
   `Ctrl+Enter`, `Ctrl+.` and `↑` in the table; the connection indicator
   driven by the stream; the fake agent's scenarios in
   `tests/webapp/agent/fake_claude.py` and the `PATH` shim in the smoke
-  test.
-- **Tests first:** the parser on split chunks, multi-line `data`,
-  comments, CRLF and a final unterminated block; the reducer for each
-  kind, `prompt` included, and for a replayed `seq`; the store's attach,
-  retry schedule, `401` stop, `superseded`, `404` re-attach, `409`; Jump
-  to latest appearing only when scrolled up; the four states; the smoke
-  test's streamed reply, Stop, New conversation and session id, and a
-  reply that keeps streaming across the four widths (R2 in Chrome).
+  test; `webapp/serve.py`, whose start-up output names the agent again
+  ("Agent: Claude Code."). #1335 S4 printed that line, and it was
+  hidden until this pane lands (owner, 2026-12-02); the line names
+  the harness `harness.resolve` chose, and no issue or PR number.
+- **Tests first:** `tests/webapp/test_webapp_serve.py` finds "Agent:
+  Claude Code." in the start-up output; the parser on split chunks,
+  multi-line `data`, comments, CRLF and a final unterminated block; the
+  reducer for each kind, `prompt` included, and for a replayed `seq`;
+  the store's attach, retry schedule, `401` stop, `superseded`, `404`
+  re-attach, `409`; Jump to latest appearing only when scrolled up; the
+  four states; the smoke test's streamed reply, Stop, New conversation
+  and session id, and a reply that keeps streaming across the four
+  widths (R2 in Chrome).
 - **Done:** "A prompt sent from the page streams its reply in place;
   Stop interrupts; New conversation starts fresh; the session id is
   shown"; the stream half of the layout item; "Loading, error, empty

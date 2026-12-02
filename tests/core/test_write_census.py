@@ -35,7 +35,7 @@ WRITE_MODES = frozenset("wax+")
 SYNC = (1, 2, 3)
 REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
 RENDERS = (38, 39, 60, *REPORTS)
-CATEGORIES = frozenset({"cache", "gate-seen", "temp", "lock", "guard"})
+CATEGORIES = frozenset({"cache", "gate-seen", "temp", "lock", "guard", "read"})
 
 REGISTER = {
     "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95),
@@ -129,6 +129,7 @@ REGISTER = {
     "overlap_index_doc.py::_atomic_write_json": "cache",
     "overlap_index_doc.py::_atomic_write_bytes": "cache",
     "policy/guard.py::_use_once": "guard",
+    "policy/scope.py::_regular_text": "read",
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
     "review/agenda/_accept.py::write": (83,),

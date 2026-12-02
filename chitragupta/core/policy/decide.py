@@ -82,6 +82,10 @@ class Decision:
     grant: tuple[str, ...] | None = None
     row: int | None = None
 
+    @property
+    def answers(self) -> tuple[cards.Answer, ...]:
+        return cards.answers(self.grant) if self.verdict == "ask" else ()
+
 
 @dataclass(frozen=True)
 class _Call:
@@ -143,7 +147,7 @@ def _read(path: Path, layout: Layout) -> Decision:
     roots = [layout.content, *(layout.root / home / "skills" for home in SKILL_HOMES)]
     if any(_within(path, root) for root in roots) or path == _resolved(layout, "AGENTS.md"):
         return _allow("read_root")
-    return _ask("read_outside", ("read", str(path)))
+    return _ask("read_outside")
 
 
 def _protected(path: Path, layout: Layout) -> bool:
@@ -170,7 +174,7 @@ def _write(path: Path, layout: Layout) -> Decision:
 def _tool(name: str) -> Decision:
     if name in KNOWN_TOOLS:
         return _allow("known_tool")
-    return _ask("unknown_tool", ("tool", name))
+    return _ask("unknown_tool")
 
 
 def _names_variable(line: str) -> bool:

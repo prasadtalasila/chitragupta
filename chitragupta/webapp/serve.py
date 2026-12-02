@@ -45,10 +45,10 @@ def serve(
     if problem:
         return _refuse(problem)
     try:
-        chosen = harness.resolve(root, agent, ask)
+        harness.resolve(root, agent, ask)
     except Refusal as exc:
         return _refuse(str(exc), exc.exit_code)
-    return _run(port, open_browser, app_dir, chosen)
+    return _run(port, open_browser, app_dir)
 
 
 def _already_running(directory) -> int:
@@ -60,17 +60,17 @@ def _already_running(directory) -> int:
     )
 
 
-def _run(port, open_browser, app_dir, chosen) -> int:
+def _run(port, open_browser, app_dir) -> int:
     # Its own lock, never the corpus writer lock, so `corpus sync` still runs.
     directory = _launch.runtime_dir()
     try:
         with pipeline_lock(directory / "server.lock"):
-            return _serve_locked(port, open_browser, directory, app_dir, chosen)
+            return _serve_locked(port, open_browser, directory, app_dir)
     except AlreadyRunning:
         return _already_running(directory)
 
 
-def _serve_locked(requested_port, open_browser, directory, app_dir, chosen) -> int:
+def _serve_locked(requested_port, open_browser, directory, app_dir) -> int:
     from chitragupta.webapp import _server
     from chitragupta.webapp._app import build_app
 
@@ -86,9 +86,7 @@ def _serve_locked(requested_port, open_browser, directory, app_dir, chosen) -> i
     try:
         _launch.write_server_file(directory, port, os.getpid())
         page = _launch.write_open_file(directory, url)
-        print(
-            f"chitragupta webapp: {url}\nAgent: {chosen.title}.\nStop it with Ctrl-C.", flush=True
-        )
+        print(f"chitragupta webapp: {url}\nStop it with Ctrl-C.", flush=True)
         opener = None if not open_browser else (lambda: _launch.open_browser(page))
         _server.serve(
             build_app(port=port, token=token, static_dir=app_dir), sock, on_started=opener

@@ -1,4 +1,7 @@
 import json
+import os
+import sys
+import threading
 
 import pytest
 
@@ -30,6 +33,38 @@ def test_a_missing_file_is_read(scope_file):
 def test_an_unreadable_file_is_read(scope_file):
     scope_file.mkdir()
     assert scope.load() == READ
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no FIFO on Windows")
+def test_a_fifo_is_read_without_blocking(scope_file):
+    os.mkfifo(scope_file)
+    loaded = []
+    reader = threading.Thread(target=lambda: loaded.append(scope.load()), daemon=True)
+    reader.start()
+    reader.join(5)
+    assert loaded == [READ]
+
+
+def test_a_file_that_is_not_regular_when_opened_is_read(scope_file, monkeypatch):
+    scope_file.write_text("draft:content/drafts/a.md\n", encoding="utf-8")
+    monkeypatch.setattr(scope.stat, "S_ISREG", lambda mode: False)
+    assert scope.load() == READ
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no device file on Windows")
+def test_a_device_is_read(monkeypatch):
+    monkeypatch.setenv(scope.VARIABLE, os.devnull)
+    assert scope.load() == READ
+
+
+def test_a_link_to_a_regular_file_is_loaded(scope_file, tmp_path):
+    target = tmp_path / "target"
+    target.write_text("draft:content/drafts/a.md\n", encoding="utf-8")
+    try:
+        os.symlink(target, scope_file)
+    except OSError:
+        pytest.skip("no symbolic link here")
+    assert scope.load() == Scope(draft="content/drafts/a.md")
 
 
 def test_a_file_that_is_not_utf8_is_read(scope_file):

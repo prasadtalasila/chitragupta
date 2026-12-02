@@ -60,7 +60,9 @@ Recorded in the issues and not reopened here.
 6. **Sign-offs** ask every time with their own text; only *once* runs
    one (1269 G5; #1335).
 7. **Answers**: *once*, *for this conversation*, *for this draft*
-   (#1339); every grant ends with the conversation (#1335).
+   (#1339); every grant ends with the conversation (#1335). A read
+   outside the read roots and an unknown or MCP tool get *once* only
+   (owner, 2026-12-02).
 8. **The command**: `claude -p --input-format stream-json
    --output-format stream-json --verbose --include-partial-messages
    --permission-prompt-tool stdio`, plus a `PreToolUse` hook with no
@@ -203,7 +205,10 @@ once 7f3c9a2e41d0b6e8 ["-m","chitragupta.draft","render","a.md"]
 
 **Reading it.** `scope.load()` returns `UNRESTRICTED` when the variable
 is unset; otherwise it reads the file on every call and caches
-nothing. A scope set with `scope.override(scope)`, a `ContextVar` like
+nothing. Only a regular file is read: a FIFO, a directory, a device or
+anything else is `read`, like an unreadable file, and the file is
+opened non-blocking so that a FIFO never stalls the guard (owner,
+2026-12-02). A scope set with `scope.override(scope)`, a `ContextVar` like
 the event sink (`core/events.py:36`), wins over the variable.
 
 **`draft:` in this issue.** The parser accepts it, so the format is
@@ -334,7 +339,10 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision
    line: `chitragupta`, `cg`, `python -m chitragupta` or `python -m
    chitragupta.<layer>` followed in verb position by `sync`, `enrich`,
    `init`, `install` or `webapp`, and the shims `chitragupta.sync`,
-   `.enrich`, `.init` and `.install`, are *deny*.
+   `.enrich`, `.init` and `.install`, are *deny*. "Anywhere" is meant:
+   a line that only mentions `chitragupta sync`, in a commit message
+   or an `echo`, is denied too. The over-deny is accepted (owner,
+   2026-12-02).
 4. **Files.** A write under `papers/`, to a `.bib` or the ledger, or
    under `.claude/`, `.codex/`, `.agents/` or `.opencode/` is *deny*
    (#1341 adds the root's `opencode.json` and `opencode.jsonc`); any
@@ -342,9 +350,12 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision
    rule:** a read whose resolved path is inside a read root
    (`content/`, `.claude/skills/`, `.agents/skills/`,
    `.opencode/skills/`, or the file `AGENTS.md` at the root) is
-   *allow*; others ask. Writes to the skill directories stay denied.
-   `Agent` (the subagent tool), `TodoWrite` and `Skill` are *allow*;
-   an unknown or MCP tool asks. #1340 adds the plain shell read
+   *allow*; others ask (`read_outside`, no grant). Writes to the skill
+   directories stay denied. `Agent` (the subagent tool), `TodoWrite`
+   and `Skill` are *allow*; an unknown or MCP tool asks
+   (`unknown_tool`, no grant), Claude Code's `Glob` and `Grep`
+   included. Both are approved for one call only, with no *for this
+   conversation* (owner, 2026-12-02). #1340 adds the plain shell read
    line, for Codex, which has no read tool.
 5. **Lines.** A line that `shlex` cannot split, or that holds an
    operator, a substitution, a redirect, a newline or an environment
@@ -394,8 +405,9 @@ command, in every spelling, denies under every scope;
 their entries, and leaves `--baseline` allowed under a draft scope that
 lists it; reads of `.claude/skills/x/references/y.md`,
 `.agents/skills/`, `.opencode/skills/` and `AGENTS.md` allow, a read of
-`CLAUDE.md` or `.claude/settings.json` asks, and a write to a skill
-directory denies.
+`CLAUDE.md` or `.claude/settings.json` asks with no grant and offers
+`["once", "deny"]`, as does an unknown tool, `Glob` and `Grep`
+included, and a write to a skill directory denies.
 `test_lightness.py` imports `chitragupta.core.policy.decide` in a fresh
 interpreter and asserts that no layer, no ledger module and not
 `chitragupta.core.config` is in `sys.modules`.
@@ -578,7 +590,9 @@ The issue's seven kinds are `text`, `command`, `result`, `approval`,
 `closed` carry the state a reloaded page needs. `prompt` is additive,
 added for #1336 (owner, 2026-12-01, #1336 Q2), so a reload shows the
 question the replayed reply answers. `answers` is drawn from `once`,
-`conversation` and `deny`, and is `["once", "deny"]` for a sign-off;
+`conversation` and `deny`, and is `["once", "deny"]` for every ask with
+no grant (`Decision.answers`): a sign-off, an `every_time` row, a line
+that is not plain, a read outside the read roots and an unknown tool;
 `last_lines` is the agent's last five lines of text in the turn.
 
 ## I. Choosing the harness
@@ -699,7 +713,18 @@ run and the docs each touches swept (the shipping cycle's step 4).
     `not_plain`, `other_program`, `unlisted`, `outside_scope`,
     `write_flag`, `every_time`, `sign_off`, `read_outside` and
     `unknown_tool` (ask). A grant is a tuple whose first item is its
-    kind: `line`, `command`, `read`, `write` or `tool`.
+    kind: `line`, `command` or `write`. **Decided (owner, 2026-12-02):**
+    `read_outside` and `unknown_tool` carry no grant, as `not_plain`,
+    `every_time` and `sign_off` do not, so their card offers *once* or
+    *deny* only; `Decision.answers` and `cards.answers(grant)` give the
+    list (7.7.8).
+  - **Rule 3 over-denies.** A line that only mentions `chitragupta
+    sync`, in a message or an `echo`, is denied as if it ran it.
+    **Decided (owner, 2026-12-02):** accepted; the person runs such a
+    line themselves.
+  - **`draft spec seed --dry-run` needs a *once* under `read`,** since
+    its base row is the write (below). **Decided (owner, 2026-12-02):**
+    accepted.
   - A sign-off's `Decision.card` is the reason's text; the server builds
     the card from `cards.sign_off_subject(line)` and the digest with
     `cards.sign_off_card`.
@@ -762,6 +787,23 @@ run and the docs each touches swept (the shipping cycle's step 4).
     `guard` (the one-shot marker); the last two are additions. It names
     the rows a site's builders reach by reading the code, not by a call
     graph, so a wrong row number is a review matter, not a failure.
+    **Decided (owner, 2026-12-02):** the row numbers stay assigned by
+    hand. A sixth category, `read`, holds the scope file's read-only
+    `os.open` (below), which the census cannot tell from a write.
+  - **`load()` reads only a regular file.** **Decided (owner,
+    2026-12-02):** a FIFO, a directory, a device or anything else is
+    `read`, as an unreadable file is. The file is opened non-blocking
+    and checked with `fstat` before any read, so a FIFO cannot stall a
+    command (7.7.8; the FIFO test skips on Windows).
+  - **`chitragupta webapp` refused under a write scope exits 1,**
+    `WriteScopeRefused`'s code, not the usage refusals' 2. **Decided
+    (owner, 2026-12-02):** it keeps exit 1.
+  - **The refusal's wording** differs from D's: "`<mode>` writes, and
+    this conversation may only read. Ask the person to run it, or to
+    approve exactly this command." It names no draft selector, which
+    does not exist until #1339. **Decided (owner, 2026-12-02):**
+    accepted as written, and revisited when #1339's draft selector
+    lands.
   - **Security fixes to S2's `lines.py`**, found by review: a
     backslash in a program's name is read both as an escape and as a
     Windows separator, and a shell's options (`\-c`, `\-u`) are read
@@ -798,8 +840,10 @@ run and the docs each touches swept (the shipping cycle's step 4).
     `content/.webapp/open.html` sits under a root `decide` allows. Only
     `Read` and `NotebookRead` are path-checked reads. APPROVAL-MODEL.md
     says so. A *for this conversation* grant on `("tool", "Grep")`
-    would cover every later `Grep`; S5 should decide whether these two
-    get *once* only.
+    would have covered every later `Grep`. **Decided (owner,
+    2026-12-02):** every `unknown_tool` and `read_outside` ask, these
+    two included, is approved for one call only: no grant, and the card
+    offers `["once", "deny"]` (7.7.8).
   - **`messages()` spans restarts and yields three kinds of item**:
     `AgentEvent`, `ApprovalRequest`, and `Withdrawn(request)` for a
     request the harness cancelled (`control_cancel_request`) or lost
@@ -827,7 +871,9 @@ run and the docs each touches swept (the shipping cycle's step 4).
     into S5's scope directory; the adapter takes its path, the scope
     file's and the program as arguments. The hook command quotes with
     `shlex` on POSIX and double quotes on Windows; how Claude Code on
-    Windows runs a hook command was not measured.
+    Windows runs a hook command was not measured. **Decided (owner,
+    2026-12-02):** a recorded risk (Risks; HARNESS.md, "Not
+    measured"), as is launching `claude.cmd`.
   - **The hook** reads and discards stdin, prints the *ask* decision,
     and on any exception or its 5-second deadline writes a reason to
     stderr and calls `os._exit(2)`.
@@ -841,7 +887,12 @@ run and the docs each touches swept (the shipping cycle's step 4).
     (exit 2): a new `Refusal` subclass under `webapp/` would join the
     refusal censuses. The CLI asks through `input()` on a terminal
     (`sys.stdin.isatty()`), since `cli/`'s printing-path ratchet
-    admits no new `print`. The start-up lines name the agent.
+    admits no new `print`. **Decided (owner, 2026-12-02):** detection
+    stays "several detected: ask on a terminal, refuse otherwise".
+  - **The start-up lines named the agent** ("Agent: Claude Code.").
+    **Decided (owner, 2026-12-02):** the line is hidden until #1336's
+    Agent pane lands, which adds it back (#1336's plan says so); the
+    harness check itself stays (7.7.8).
   - **The e2e test and the SIGTERM test** pass `--agent claude` with a
     stand-in `claude` on `PATH`, since the server now refuses without
     one.
@@ -873,7 +924,9 @@ run and the docs each touches swept (the shipping cycle's step 4).
   - an always-denied line stays refused, and its `refusal` event is in
     the stream;
   - a sign-off asks every time, offers `["once", "deny"]`, and a held
-    conversation grant does not cover it;
+    conversation grant does not cover it; a read outside the read roots
+    and a `Grep` offer `["once", "deny"]`, the route answers `422` to
+    `conversation` for them, and the next identical call asks again;
   - new conversation gives a fresh session at `read` with no grant;
   - the scope directory is `0700` and each file `0600` (POSIX), and all
     of it is gone after shutdown;
@@ -919,6 +972,11 @@ to any harness; any route that lets the agent change the scope file.
   auto-allow, a read inside the project (measured). Exit 2 covers what
   the hook's own code can catch; a spawn failure is the residual case,
   recorded in `docs/SECURITY.md`.
+- **Windows is not measured for Claude Code**: how it runs the hook's
+  command (the double-quoted form S4 writes), and whether launching
+  `claude.cmd`, npm's shim, passes the flags and stdin through. Both
+  are recorded risks (owner, 2026-12-02), in HARNESS.md's "Not
+  measured" too.
 - **The network list is incomplete by nature.** A program it misses
   still asks, with the exact line on the card.
 - **A one-shot entry binds words, not meaning.** The same command via
