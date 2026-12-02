@@ -1,0 +1,114 @@
+from collections import Counter
+
+import pytest
+
+from chitragupta.core.policy import rows
+
+ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97}
+EVERY_TIME = {25, 27, 30, 32, 41, 47, 51, 52, 53, 80, 83}
+SIGN_OFF = {43, 49}
+UNFILED = {61, 81, 84}
+
+
+def _numbers(predicate):
+    return {row.number for row in rows.ROWS if predicate(row)}
+
+
+def test_the_table_holds_97_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == list(range(1, 98))
+
+
+def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
+    assert Counter(row.tier for row in rows.ROWS) == {1: 41, 2: 27, 3: 4, 4: 21, "X": 4}
+
+
+def test_41_rows_are_on_the_read_list_and_70_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 41
+    assert len(_numbers(lambda row: row.draft)) == 70
+
+
+def test_every_read_row_is_also_a_draft_row():
+    assert _numbers(lambda row: row.read) <= _numbers(lambda row: row.draft)
+
+
+def test_a_read_row_is_tier_1_or_one_of_the_three_always_filing_aids():
+    assert _numbers(lambda row: row.read and row.tier != 1) == UNFILED
+    assert _numbers(lambda row: row.unfiled_under_read) == UNFILED
+
+
+def test_the_always_denied_rows_are_tier_3_and_the_excluded_ones():
+    assert _numbers(lambda row: row.always_denied) == ALWAYS_DENIED
+    assert all(rows.ROWS[n - 1].entry is None for n in ALWAYS_DENIED)
+
+
+def test_the_human_only_rows_ask_every_time_and_the_sign_offs_carry_their_mark():
+    assert _numbers(lambda row: row.every_time) == EVERY_TIME
+    assert _numbers(lambda row: row.sign_off) == SIGN_OFF
+
+
+def test_no_row_that_asks_every_time_is_on_either_list():
+    marked = EVERY_TIME | SIGN_OFF | ALWAYS_DENIED
+    assert not marked & _numbers(lambda row: row.read or row.draft)
+
+
+def test_every_verb_has_exactly_one_base_row():
+    bases = Counter(row.verb for row in rows.ROWS if row.base)
+    assert set(bases) == {row.verb for row in rows.ROWS}
+    assert set(bases.values()) == {1}
+
+
+def test_base_row_returns_the_verbs_row_with_no_predicate():
+    assert rows.base_row("figure sync").number == 92
+    assert rows.base_row("draft spec seed").number == 47
+    assert rows.base_row("review agenda").number == 81
+
+
+def test_rows_of_returns_every_row_of_a_verb_in_order():
+    assert [row.number for row in rows.rows_of("corpus discover")] == [6, 7, 8, 9]
+
+
+@pytest.mark.parametrize(
+    "number, entry",
+    [
+        (4, "python -m chitragupta.corpus ledger"),
+        (13, "python -m chitragupta.draft dossier status"),
+        (89, "python -m chitragupta.doctor"),
+        (92, "python -m chitragupta.figure sync"),
+        (83, "python -m chitragupta.review agenda"),
+    ],
+)
+def test_an_entry_is_the_module_form_of_its_verb(number, entry):
+    assert rows.ROWS[number - 1].entry == entry
+
+
+def test_entries_maps_each_entrys_words_to_its_verb():
+    assert rows.ENTRIES[("python", "-m", "chitragupta.review", "verbatim", "scan")] == (
+        "review verbatim scan"
+    )
+    assert len(rows.ENTRIES) == len({row.verb for row in rows.ROWS if row.entry})
+
+
+def test_every_flag_selected_write_row_names_its_flags():
+    selected = [
+        row
+        for row in rows.ROWS
+        if not row.base and row.tier in (2, 3, 4) and (row.when_any or all(row.when.values()))
+    ]
+    assert selected
+    assert all(row.flags for row in selected)
+
+
+def test_a_row_with_flags_is_never_a_base_row():
+    assert not [row.number for row in rows.ROWS if row.flags and row.base]
+
+
+def test_only_draft_rows_bind_an_argument_and_only_to_the_draft_or_its_figures():
+    bound = [row for row in rows.ROWS if row.draft_arg]
+    assert all(row.draft for row in bound)
+    assert {row.draft_arg for row in bound} == {rows.DRAFT, rows.FIGURES}
+    assert {row.number for row in bound if row.draft_arg == rows.FIGURES} == {91, 93, 94, 95}
+
+
+def test_a_predicate_is_read_only():
+    with pytest.raises(TypeError):
+        rows.ROWS[1].when["reparse"] = False
