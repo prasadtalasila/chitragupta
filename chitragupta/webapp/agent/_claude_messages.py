@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.policy.decide import Action, Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 OUTPUT_LIMIT = 16 * 1024
@@ -58,10 +59,7 @@ def action(tool: str, tool_input: Mapping[str, object]) -> Action:
 def subject(tool: str, tool_input: Mapping[str, object], root: Path | None = None) -> str:
     found = (_text(tool_input.get(key)) for key in _SUBJECTS.get(tool, ()))
     named = next((value for value in found if value), tool)
-    # A file inside the root is named from it, as Codex's patches are.
-    if root is not None and tool in {**READS, **WRITES} and Path(named).is_relative_to(root):
-        return Path(named).relative_to(root).as_posix()
-    return named
+    return shown(named, root) if tool in READS or tool in WRITES else named
 
 
 def _event(kind: str, agent: object, **fields: object) -> dict:

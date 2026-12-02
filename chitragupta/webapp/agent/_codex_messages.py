@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.policy.decide import WriteFile
 from chitragupta.webapp.agent import _codex_shell as shell
+from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent._codex_calls import Calls, Key
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
@@ -108,10 +109,6 @@ class Reader:
         thread = params.get("threadId")
         return thread if isinstance(thread, str) and thread != self.thread_id else None
 
-    def _shown(self, path: str) -> str:
-        found = Path(path)
-        return found.relative_to(self.root).as_posix() if found.is_relative_to(self.root) else path
-
     def notification(self, message: Mapping) -> list[Item | Reply | Tripped]:
         params = message.get("params") or {}
         method = as_text(message.get("method"))
@@ -204,7 +201,7 @@ class Reader:
             return [_event("command", agent, call=call, tool="shell", subject=subject)]
         if kind == "fileChange":
             self.changes[call] = list(item.get("changes") or [])
-            subject = ", ".join(self._shown(p) for p in _paths(self.changes[call]))
+            subject = ", ".join(shown(p, self.root) for p in _paths(self.changes[call]))
             return [_event("command", agent, call=call, tool="apply_patch", subject=subject)]
         if kind == "collabAgentToolCall":
             tool = as_text(item.get("tool"))
@@ -234,8 +231,8 @@ class Reader:
             failed = {"call": call, "ok": False, "output": said, "truncated": False}
             return [] if said is None else [_event("result", agent, **failed)]
         ok = status == "completed" and (kind != "commandExecution" or item.get("exitCode") == 0)
-        shown = "\n".join(self._shown(p) for p in _paths(changes))
-        output, cut = _clipped(as_text(item.get("aggregatedOutput")) if not changes else shown)
+        paths = "\n".join(shown(p, self.root) for p in _paths(changes))
+        output, cut = _clipped(as_text(item.get("aggregatedOutput")) if not changes else paths)
         return [_event("result", agent, call=call, ok=ok, output=output, truncated=cut)]
 
     def _patch_updated(self, params: Mapping) -> list:

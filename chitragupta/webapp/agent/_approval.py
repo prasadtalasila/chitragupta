@@ -17,17 +17,17 @@ class Pending:
     event: dict
 
 
-def _shown(path: str, root: Path | None) -> str:
+# A file inside the root is named from it, whichever harness named it.
+def shown(path: str, root: Path | None) -> str:
     found = Path(path)
     if root is not None and found.is_absolute() and found.is_relative_to(root):
         return found.relative_to(root).as_posix()
     return path
 
 
-# A file inside the root is named from it, whichever harness named it.
 def subject(request: ApprovalRequest, root: Path | None = None) -> str:
     named = [
-        getattr(a, "line", None) or _shown(getattr(a, "path", None) or "", root)
+        getattr(a, "line", None) or shown(getattr(a, "path", None) or "", root)
         for a in request.actions
     ]
     return ", ".join(name for name in named if name) or request.tool
