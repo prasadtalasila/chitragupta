@@ -78,6 +78,7 @@ REGISTER = {
     "draft/dossier/_prune.py::prune_evidence": (22,),
     "draft/dossier/_renames.py::_write_all": (15,),
     "draft/dossier/_renames.py::_log": (15,),
+    "draft/dossier/_rollback.py::_restore": "person",
     "draft/dossier/_retrieval.py::log_retrieval": (34, 36),
     "draft/dossier/_retrieval.py::mark_revision": (14,),
     "draft/dossier/_sections.py::_sections_citekeys": (20,),

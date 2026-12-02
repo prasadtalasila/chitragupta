@@ -46,7 +46,7 @@ question the draft itself cannot.
 | `math.md` | ASCII in the draft -> the LaTeX it renders as ([WRITING-STANDARDS.md](WRITING-STANDARDS.md) §12), an optional "Not mathematics" table of spans that are code, and `## Symbols`, what each mapped symbol means |
 | `outline.md` | the human's own per-section brief/claim/declared queries |
 | `paper.md` | a research paper's paper-level inputs: the software, venue, message, contributions and the evidence for each. Written by `init` for that genre only |
-| `versions/` | numbered snapshots of the draft and both forms of its figures, taken by `mark-revision` when the draft changed and by `dossier snapshot --label`; what `draft diff` compares against. Not written by `init` |
+| `versions/` | numbered snapshots of the draft and both forms of its figures, taken by `mark-revision` when the draft changed and by `dossier snapshot --label`; what `draft diff` compares against. A snapshot the webapp takes when a draft is first bound, and again before a rollback to it, also keeps the dossier's top-level files in a `dossier/` folder inside it; `draft diff` ignores that folder. Not written by `init` |
 
 Four filled dossiers, written by real drafting runs, are committed under
 `docs/examples/sample-project/content/dossiers/dt-overview/`; the
