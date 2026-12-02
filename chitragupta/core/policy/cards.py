@@ -45,13 +45,13 @@ WHY: dict[str, str] = {
 }
 
 MESSAGES: dict[str, str] = {
-    "scope_file": "Refused: the webapp's own files and its scope variable are not the "
-    "agent's to read, name or change.",
+    "scope_file": "Refused: the webapp's own files, its scope variable, `CODEX_HOME` and "
+    "the person's Codex home are not the agent's to read, name or change.",
     "network": "Refused: the agent has no network access.",
     "always_denied": "Refused: the agent never runs this command. The person runs it "
     "themselves, in a terminal or from the webapp.",
-    "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger "
-    "or the agent configuration directories.",
+    "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger, "
+    "the agent configuration directories or the root's `AGENTS.md` and `CLAUDE.md`.",
 }
 
 

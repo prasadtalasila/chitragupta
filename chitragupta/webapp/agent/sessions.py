@@ -4,6 +4,7 @@ and its process stops. Every process stops with the server."""
 
 import asyncio
 import contextlib
+import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
@@ -25,7 +26,10 @@ class Stopping(RuntimeError):
     pass
 
 
-def layout(root: Path, scope_dir: Path) -> Layout:
+def layout(root: Path, scope_dir: Path, codex_home: Path | None = None) -> Layout:
+    home = Path.home()
+    named = os.environ.get("CODEX_HOME")
+    dirs = (home / ".codex", *([Path(named)] if named else []))
     return Layout(
         root=root,
         content=config.CONTENT_DIR,
@@ -33,6 +37,9 @@ def layout(root: Path, scope_dir: Path) -> Layout:
         bib=config.BIB_FILE_PATH,
         ledger=config.LEDGER_PATH,
         scope_dir=scope_dir,
+        codex_home=codex_home,
+        home=home,
+        codex_dirs=tuple(dict.fromkeys(dirs)),
     )
 
 

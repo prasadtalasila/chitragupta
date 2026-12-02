@@ -9,6 +9,7 @@ from chitragupta.core.policy.decide import Command, Layout, ReadFile
 from chitragupta.webapp.agent import _approval
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import session as session_module
+from chitragupta.webapp.agent import sessions as sessions_module
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
@@ -328,3 +329,16 @@ def test_a_scope_file_that_cannot_be_deleted_does_not_stop_the_close(made, monke
 
     asyncio.run(body())
     assert found.stopped and adapter.stops == 1
+
+
+def test_the_layout_denies_every_codex_home_of_the_person(tmp_path, monkeypatch):
+    home = tmp_path / "person"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes")
+    assert (found.home, found.codex_dirs, found.codex_home) == (home, (home / ".codex",), None)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "elsewhere"))
+    webapp_home = tmp_path / "elsewhere" / "chitragupta-webapp" / "0123456789abcdef"
+    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes", webapp_home)
+    assert found.codex_dirs == (home / ".codex", tmp_path / "elsewhere")
+    assert found.codex_home == webapp_home

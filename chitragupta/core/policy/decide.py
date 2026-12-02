@@ -4,13 +4,11 @@ The rules are docs/APPROVAL-MODEL.md's, first match wins. It reads a flag
 only to ask more; the scope guard inside each command stays the last line."""
 
 import re
-import shlex
 from dataclasses import dataclass
-from itertools import takewhile
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import cards, lines, rows
+from chitragupta.core.policy import cards, homes, lines, rows
 from chitragupta.core.policy.scope import VARIABLE, Scope
 
 SCOPE_VARIABLE = VARIABLE
@@ -74,6 +72,10 @@ class Layout:
     # The webapp's Codex home, named like the scope directory: its last part
     # is unique too.
     codex_home: Path | None = None
+    # The person's home directory, for `~` and `$HOME`, and every Codex home
+    # it holds: each is denied whole, whichever project's it is.
+    home: Path | None = None
+    codex_dirs: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -134,7 +136,7 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
 
 
 def _resolved(layout: Layout, path: str) -> Path:
-    return (layout.root / path).resolve()
+    return (layout.root / homes.expanded(path, layout.home)).resolve()
 
 
 def _within(path: Path, base: Path) -> bool:
@@ -156,7 +158,8 @@ def _owned(layout: Layout) -> list[Path]:
 
 
 def _webapp_owned(path: Path, layout: Layout) -> bool:
-    return any(_within_folded(path, directory) for directory in _owned(layout))
+    owned = any(_within_folded(path, directory) for directory in _owned(layout))
+    return owned or homes.in_codex_dirs(path, layout.codex_dirs)
 
 
 def _read(path: Path, layout: Layout) -> Decision:
@@ -178,6 +181,7 @@ def _protected(path: Path, layout: Layout) -> bool:
             and path.name.casefold().startswith(ledger.name.casefold())
         )
         or any(_within_folded(path, layout.root / home) for home in AGENT_HOMES)
+        or homes.root_instructions(path, layout.root)
     )
 
 
@@ -195,20 +199,6 @@ def _tool(name: str) -> Decision:
     return _ask("unknown_tool")
 
 
-def _names_variable(line: str) -> bool:
-    variable = SCOPE_VARIABLE.casefold()
-    named = max(text.casefold().count(variable) for text in lines.spellings(line))
-    if not named:
-        return False
-    try:
-        words = shlex.split(line)
-    except ValueError:
-        return True
-    leading = takewhile(lines.ASSIGNMENT.match, words)
-    assigned = sum(word.casefold().startswith(variable + "=") for word in leading)
-    return named > assigned
-
-
 def _names_webapp_files(line: str, layout: Layout) -> bool:
     forms = {f for d in _private(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)}
     for text in lines.spellings(line):
@@ -216,7 +206,10 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
             return True
         if _WEBAPP_DIRECTORY.search(text.casefold()):
             return True
-    return _names_variable(line)
+    if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
+        return True
+    dirs = layout.codex_dirs
+    return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)
 
 
 def _git_subcommand(args: list[str]) -> str | None:
