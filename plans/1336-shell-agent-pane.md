@@ -779,6 +779,67 @@ generator; S3 onward needs #1335 merged.
   Stop interrupts; New conversation starts fresh; the session id is
   shown"; the stream half of the layout item; "Loading, error, empty
   and offline states exist for the Agent pane".
+- **Built on 2026-12-02 (no bump).** Where it differs from B, C, F, H
+  and L, and what S4 to S6 rely on:
+  - **No named scenarios in the fake.** `fake_claude.py` already reads a
+    prompt that is a JSON list of steps (text in timed chunks, a tool
+    call, a call whose approved line it runs), so the e2e test sends
+    such a list as the prompt's text, and S4 can do the same for the
+    card's cases. The fake's `subprocess.run` gained `stdin=DEVNULL` and
+    a timeout. `e2e/harness.ts` writes a `claude` that runs the fake with
+    the configured interpreter, and exposes the server so a test can
+    stop it.
+  - **`seq`.** A `session` event never raises `lastSeq`, since a replay
+    follows it with lower numbers. One that arrives at or below
+    `lastSeq` comes from a new process, whose numbers start at 1, so
+    `lastSeq` drops to it. A new `session_id` clears the items but does
+    not reset `lastSeq`: New conversation keeps the same counter.
+  - **What the server does not send.** `session` comes only on attach
+    and New conversation, so `running` follows `prompt` and `turn_end`
+    (or a fatal `error`); the session id arrives on `turn_end` and on
+    the next attach. New conversation's `202` also clears the items, the
+    problem and the stored id, since a renew before any prompt keeps
+    `session_id` `null`.
+  - **`approval` and `answered` change nothing yet** (`reduce.ts`), and
+    `canSend` does not yet check for a waiting card; S4 adds both, with
+    "the later `approval` for a request wins".
+  - **The link** is the agent store's: the first event sets
+    `connected`, a lost stream `offline`. `GET /api/status` names the
+    project and version only. The no-token and refusal texts moved to
+    `agent/problems.ts`; a `401`, `403`, missing token, a body of the
+    wrong shape or another `4xx` stops retrying and shows the error
+    state; `503`, no answer and a broken stream retry.
+  - **Try again** starts a new conversation when the session exists (a
+    fatal error leaves it refusing prompts) and attaches otherwise.
+    **Superseded** offers "Start a new one in this tab": a new tab key,
+    with the stored session id dropped, so it does not resume the other
+    tab's conversation.
+  - **Refused calls** (`409`, a second `404`, an interrupt or New
+    conversation refused) show the route's `detail` under the prompt
+    box, and the typed text stays.
+  - **The header's session id** is one button: the first eight
+    characters, named "Copy session id <those eight>", with the whole id
+    in its tooltip; a status region says "Session id copied".
+  - **The prompt box** has a visible label and a "Ctrl+Enter sends"
+    hint ("Cmd" on macOS). A pane shortcut focuses the pane's
+    `[data-pane-focus]` element if it has one, else the pane; S4 should
+    put that attribute on the card while one waits. `agent/keys.ts`
+    dispatches `send` and `recall` from the prompt box only, and `stop`
+    from anywhere while a turn runs.
+  - **`PaneSection`** gained `end` and `footer` slots, and its body is
+    `[data-pane-body]`, the box `useStickToBottom` scrolls. The shell
+    store gained `newConversationOpen`, counted in `anyOpen`.
+  - **Also wired here:** the draft selector shows the stream's `scope`,
+    and the collapsed Agent strip shows a dot while a turn runs.
+  - **R2, measured in Chrome:** `Esc` in the prompt box during a slow
+    reply does not end the stream. `Cmd+.` is left to Safari (S6, Q1).
+  - **R7, measured:** 98,906 bytes, up 10.9 KB from S2: the store, the
+    reducer, the SSE parser and the pane. The New conversation dialog
+    loads on first open (1.6 KB).
+  - **The e2e test** ignores the session stream's own
+    `net::ERR_ABORTED` on a reload, and finds a focused pane by the
+    focused element's pane. vitest installs an inert
+    `IntersectionObserver` (`tests/setup.ts`), which jsdom lacks.
 
 ### S4. The approval card
 

@@ -359,7 +359,9 @@ printed for them:
   sets a data attribute that the stylesheet styles instead, and fails
   if Reka stops making the import (`frontend/build/reka-cursor.ts`).
   `api/client.ts` checks every body it fetches against its
-  schema before a view reads it, and refuses one that does not match;
+  schema before a view reads it, and refuses one that does not match,
+  and `api/agent.ts` does the same for every event on the agent's
+  stream; the Agent pane shows the agent's words as plain text;
   the validators are Ajv's standalone output, with no `eval` or
   `new Function`, so `script-src 'self'` holds.
 - **Only the built page is served.** Nothing runs Vite's development
@@ -375,9 +377,11 @@ printed for them:
   forms of the message.
 - **CI loads the built page under this policy.** CI's `e2e` job builds
   the app, starts `python -m chitragupta webapp --no-browser --agent
-  claude` on it, with a stand-in `claude` on `PATH`, and
+  claude` on it, with a stand-in `claude` on `PATH` (the fake Claude
+  Code of the Python tests, which runs no model), and
   drives it in headless Chrome at four widths, resizing and collapsing
-  the panes and opening their sheets. It fails on any
+  the panes, opening their sheets and streaming the agent's replies.
+  It fails on any
   `securitypolicyviolation` event, console error, failed request or
   error status. DEVELOPER-AGENTS.md's "Before claiming a task
   complete" says how to run it locally.
