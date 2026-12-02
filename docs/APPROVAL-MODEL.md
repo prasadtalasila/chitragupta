@@ -145,7 +145,7 @@ OpenCode's) are *deny*. Any other read asks.
 
 | Harness | What counts as a read |
 | --- | --- |
-| Claude Code | the `Read` and `NotebookRead` tools. `Glob` and `Grep` always ask: a pattern can reach past the root it names, and `Grep` reads hidden files |
+| Claude Code | the `Read` and `NotebookRead` tools. `Glob` and `Grep` always ask, for one call only: a pattern can reach past the root it names, and `Grep` reads hidden files |
 | Codex | it has no read tool: a plain read command line (`cat`, `sed -n`, `head`, `tail`, `rg`, `grep` or `ls`, with no pipe or redirect) whose paths all fall inside the roots |
 | OpenCode | the `read`, `glob` and `grep` tools |
 
@@ -212,6 +212,15 @@ button.
   `draft:<path>`.
 - **for this conversation**: this kind of call, until the conversation
   ends, held by the server.
+
+A card offers *for this conversation* only when `decide` gives its ask
+a grant: another program's exact line, a chitragupta command, or a
+write to a path. These ask for one call only, *once* or *deny*:
+
+- a read outside the read roots;
+- an unknown or MCP tool, Claude Code's `Glob` and `Grep` included;
+- a line that is not one plain command;
+- a sign-off, and a mode that asks every time.
 
 Every grant ends with the conversation. A new conversation starts at
 `read`.
@@ -286,7 +295,9 @@ there because a terminal hook can fail open (next section).
   exiting 2, which blocks the call, a read it would auto-allow included
   (measured). An OpenCode plugin that throws blocks the call.
 - **The guard refuses on a bad scope file.** Missing, unreadable or
-  unparseable means `read`.
+  unparseable means `read`, and so does anything but a regular file (a
+  FIFO, a directory or a device), which is never opened for a blocking
+  read.
 - **The policy module stays light.** A hook pays its imports on every
   call: about 47 ms with `chitragupta.core.config`, and about four
   times that for a whole layer. The policy module imports neither a

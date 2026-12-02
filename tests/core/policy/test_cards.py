@@ -81,3 +81,11 @@ def test_every_reason_has_its_text():
     assert set(cards.WHY) | set(cards.MESSAGES) | cards.ALLOWED == reasons
     assert not set(cards.WHY) & set(cards.MESSAGES)
     assert all(cards.WHY.values()) and all(cards.MESSAGES.values())
+
+
+def test_an_ask_with_no_grant_offers_once_or_deny():
+    assert cards.answers(None) == ("once", "deny")
+
+
+def test_an_ask_with_a_grant_also_offers_the_conversation():
+    assert cards.answers(("line", "ls")) == ("once", "conversation", "deny")

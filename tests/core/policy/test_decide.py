@@ -19,6 +19,7 @@ from chitragupta.core.policy.scope import READ, Scope
 DRAFT = Path("content", "drafts", "rag", "survey.md")
 SCOPES = [READ, Scope(DRAFT.as_posix())]
 PY = "python -m chitragupta"
+ONE_CALL = {"not_plain", "every_time", "sign_off", "read_outside", "unknown_tool"}
 
 
 @pytest.fixture
@@ -419,10 +420,11 @@ def test_a_read_inside_a_read_root_allows(layout, path):
         Path("docs", "AGENTS.md"),
     ],
 )
-def test_a_read_outside_the_read_roots_asks_with_its_path_as_grant(layout, path):
+def test_a_read_outside_the_read_roots_asks_for_one_call_only(layout, path):
     decision = decide(ReadFile(str(path)), READ, layout)
     assert _shape(decision) == ("ask", "read_outside")
-    assert decision.grant == ("read", str((layout.root / path).resolve()))
+    assert decision.grant is None
+    assert decision.answers == ("once", "deny")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -476,11 +478,49 @@ def test_the_subagent_todo_and_skill_tools_allow(layout, name):
     assert _shape(decide(Tool(name), READ, layout)) == ("allow", "known_tool")
 
 
-@pytest.mark.parametrize("name", ["Task", "mcp__server__tool", "Frobnicate"])
-def test_any_other_tool_asks_with_its_name_as_grant(layout, name):
-    decision = decide(Tool(name), READ, layout)
+@pytest.mark.parametrize("name", ["Task", "mcp__server__tool", "Frobnicate", "Glob", "Grep"])
+@pytest.mark.parametrize("scope", SCOPES)
+def test_any_other_tool_asks_for_one_call_only(layout, name, scope):
+    decision = decide(Tool(name), scope, layout)
     assert _shape(decision) == ("ask", "unknown_tool")
-    assert decision.grant == ("tool", name)
+    assert decision.grant is None
+    assert decision.answers == ("once", "deny")
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        Command("ls content"),
+        Command(f"{PY}.draft render x.md"),
+        WriteFile(str(DRAFT)),
+    ],
+)
+def test_an_ask_with_a_grant_also_offers_the_conversation(layout, action):
+    decision = decide(action, READ, layout)
+    assert decision.grant is not None and decision.reason not in ONE_CALL
+    assert decision.answers == ("once", "conversation", "deny")
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        Command("ls | wc"),
+        Command(f"{PY}.draft spec sign dt --by Ann"),
+        Command(f"{PY}.review agenda x.md --accept"),
+        ReadFile("CLAUDE.md"),
+        Tool("Grep"),
+    ],
+)
+def test_an_ask_with_no_grant_offers_once_or_deny(layout, action):
+    decision = decide(action, READ, layout)
+    assert (decision.verdict, decision.grant) == ("ask", None)
+    assert decision.reason in ONE_CALL
+    assert decision.answers == ("once", "deny")
+
+
+def test_allow_and_deny_offer_no_answer(layout):
+    assert decide(Tool("Agent"), READ, layout).answers == ()
+    assert decide(Network("WebFetch"), READ, layout).answers == ()
 
 
 def test_an_ask_carries_a_card_and_no_message_and_an_allow_neither(layout):

@@ -25,6 +25,8 @@ Reason = Literal[
     "unknown_tool",
 ]
 
+Answer = Literal["once", "conversation", "deny"]
+
 ALLOWED = frozenset({"listed", "read_root", "known_tool"})
 
 WHY: dict[str, str] = {
@@ -50,6 +52,11 @@ MESSAGES: dict[str, str] = {
     "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger "
     "or the agent configuration directories.",
 }
+
+
+# With no grant, *for this conversation* would have nothing to store.
+def answers(grant: tuple[str, ...] | None) -> tuple[Answer, ...]:
+    return ("once", "deny") if grant is None else ("once", "conversation", "deny")
 
 
 @dataclass(frozen=True)

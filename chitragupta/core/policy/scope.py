@@ -4,6 +4,7 @@ one-shot entries a person approved. The webapp server owns the file."""
 import json
 import os
 import re
+import stat
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -33,6 +34,10 @@ class Scope:
 
 READ = Scope()
 UNRESTRICTED = Scope(unrestricted=True)
+
+# Opening a FIFO for reading waits for a writer unless it is non-blocking;
+# O_BINARY keeps Windows from translating the bytes under the text layer.
+_OPEN_FLAGS = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
 
 _OVERRIDE: ContextVar[Scope | None] = ContextVar("chitragupta_write_scope", default=None)
 
@@ -75,19 +80,32 @@ def parse(text: str, file: str | None = None) -> Scope:
 
 def load() -> Scope:
     """The current scope, read afresh on every call: an override, else
-    `UNRESTRICTED` with the variable unset, else the file it names."""
+    `UNRESTRICTED` with the variable unset, else the file it names; anything
+    but a readable regular file is `READ`."""
     overridden = _OVERRIDE.get()
     if overridden is not None:
         return overridden
     path = os.environ.get(VARIABLE)
     if path is None:
         return UNRESTRICTED
+    text = _regular_text(path)
+    return READ if text is None else parse(text, path)
+
+
+def _regular_text(path: str) -> str | None:
     try:
-        with open(path, encoding="utf-8") as handle:
-            text = handle.read()
+        descriptor = os.open(path, _OPEN_FLAGS)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            return None
+        with open(descriptor, encoding="utf-8", closefd=False) as handle:
+            return handle.read()
     except (OSError, UnicodeDecodeError):
-        return READ
-    return parse(text, path)
+        return None
+    finally:
+        os.close(descriptor)
 
 
 @contextmanager
