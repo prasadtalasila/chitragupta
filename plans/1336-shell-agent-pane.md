@@ -876,6 +876,74 @@ generator; S3 onward needs #1335 merged.
   pane until answered, never answers itself on a timeout, offers only
   *once* or *deny* for a sign-off, and is operable by keyboard alone".
 
+- **Built on 2026-12-02 (no bump).** Where it differs from B, F, G and
+  L, and what S5 and S6 rely on:
+  - **The page's style nonce came first** (owner, 2026-12-02): S2's
+    note says how it replaced the cursor redirect, and #1272's plan
+    reuses it. The Agent tab stays the default below 900px (owner,
+    2026-12-02).
+  - **The reducer holds the cards.** `pending` and `answering` are in
+    `reduce.ts`'s `Conversation`: `approval` appends, or replaces in
+    place the card with the same `request` (the later one wins, as
+    after a `409`); `answered` removes it and its `answering` entry.
+    A new `session_id` drops every card, and so does a `session` event
+    from a new process (its `seq` at or below `lastSeq`): those cards
+    went with the old process, and the new one replays any it holds.
+  - **The answered line** reads the answer this page sent, since the
+    event carries only the verdict: "You allowed this once.", "You
+    allowed this for the rest of the conversation.", "You denied
+    this.", or "Allowed." for an allow this page did not send. A deny
+    the person did not send adds no line, because #1335 follows it with
+    a `refusal` that says who refused.
+  - **The store's `answer`** posts once per request (a second call
+    while `answering` holds it does nothing), and the buttons stay
+    `aria-disabled` until the `answered` event, not the `200`. A `404`
+    removes the card and puts "This request was already settled." under
+    the prompt box; any other refusal (`409`, `422`, no answer) frees
+    the buttons and shows the route's `detail` beside them, for that
+    card only. `waiting` is a getter, and `canSend` checks it.
+  - **The card** (`agent/ApprovalCard.vue`, its words in
+    `agent/card.ts`) shows `card` only for a sign-off, since for every
+    other ask it equals `why`. All its buttons are `outline`: no answer
+    is emphasised until #1339 decides For this draft's. It is keyed by
+    the event's `seq`, so a `409`'s fresh card is a new element and
+    focus returns to the card, never to the answer just pressed.
+  - **Focus and Tab without `FocusScope`.** Reka's `FocusScope` with
+    `loop` lets `Shift+Tab` from the card itself leave the card, and
+    its mount focus would land on an answer; the card's own `keydown`
+    wraps `Tab` from the last button and `Shift+Tab` from the first or
+    from the card, and traps nothing. `agent/useCardFocus.ts` watches
+    the first card's `seq`: focus on `<body>` or in the Agent pane
+    goes to the card (or, after the last, to the prompt box); focus
+    elsewhere stays, and the pane's assertive region says "The agent is
+    waiting for your answer: Allow this command? Press Ctrl+Shift+3 to
+    answer." The prompt box gives up `data-pane-focus` while a card
+    waits, so `Ctrl+Shift+3` lands on the card.
+  - **The polite region is the shell's**, outside the panes ("The agent
+    is waiting for you."), since a region inside a background tab's
+    hidden pane is not read. The header shows a "waiting for you"
+    badge; the narrow Agent tab a dot and "(waiting for you)" in its
+    name.
+  - **`inert` is bound as `undefined`** when no card waits: where the
+    element has no `inert` property (jsdom), Vue would write
+    `inert="false"`, which is inert.
+  - **The e2e test is a fourth file**, `e2e/card.test.ts`, driving the
+    fake with JSON steps: `ls` and `pwd` with `run`, a sign-off line,
+    a slow reply before a call. It checks focus on the card, the
+    `inert` pane, `Tab` cycling, `Esc` and `Enter`, the card after a
+    reload, `axe` with the card open (light at 1440px, dark at 375px),
+    Once running the command, For this conversation covering the
+    second call, a sign-off's two buttons and Deny, the announcement
+    with focus in the Paper pane, `Ctrl+Shift+3`, and Stop settling a
+    card. The fake waits on each call's answer, so two cards never
+    wait at once; "1 of 2", the `409`, `422` and `404` and the day's
+    wait under fake timers are vitest's.
+  - **R7, measured:** 102,307 bytes, up 3.4 KB from S3: the card, the
+    store's answer and Reka's `ConfigProvider`.
+  - **For S5 and S6:** the shortcut list needs no new row (the card
+    adds no shortcut); S6's Firefox run should include `card.test.ts`'s
+    focus checks; #1339 adds `draft` to `card.ts`'s order and labels.
+
 ### S5. Help and the shortcut list
 
 - **Scope and files:** `frontend/build/help-docs.ts` and its Vite

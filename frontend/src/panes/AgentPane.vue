@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import AgentHeader from "@/agent/AgentHeader.vue";
+import ApprovalCard from "@/agent/ApprovalCard.vue";
 import ConversationList from "@/agent/ConversationList.vue";
 import PromptBox from "@/agent/PromptBox.vue";
+import { useCardFocus } from "@/agent/useCardFocus";
 import { Button } from "@/components/ui/button";
 import { useAgentStore } from "@/stores/agent";
 
 import PaneSection from "./PaneSection.vue";
 
 const agent = useAgentStore();
+const announcement = useCardFocus(agent);
 </script>
 
 <template>
   <PaneSection pane="agent" title="Agent">
     <template #end><AgentHeader /></template>
+    <p aria-live="assertive" class="sr-only">{{ announcement }}</p>
     <div v-if="agent.view === 'superseded'" class="flex flex-col items-start gap-2">
       <p>This conversation is open in another tab.</p>
       <Button variant="outline" size="sm" @click="agent.takeOver()">Start a new one in this tab</Button>
@@ -31,8 +35,14 @@ const agent = useAgentStore();
       <p v-if="agent.view === 'offline'" role="status" class="mb-3 rounded-md border p-2">
         The server is not answering. Trying again…
       </p>
-      <ConversationList />
+      <!-- A waiting card blocks the conversation and the prompt box, never Stop or New conversation. -->
+      <div :inert="agent.waiting || undefined" :class="{ 'opacity-50': agent.waiting }">
+        <ConversationList />
+      </div>
     </template>
-    <template v-if="agent.view !== 'error' && agent.view !== 'superseded'" #footer><PromptBox /></template>
+    <template v-if="agent.view !== 'error' && agent.view !== 'superseded'" #footer>
+      <ApprovalCard v-if="agent.pending[0]" :key="agent.pending[0].seq" :card="agent.pending[0]" />
+      <PromptBox />
+    </template>
   </PaneSection>
 </template>

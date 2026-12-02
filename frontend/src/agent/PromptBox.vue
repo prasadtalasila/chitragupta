@@ -15,16 +15,18 @@ const send = platformOf(navigator) === "mac" ? "Cmd+Enter" : "Ctrl+Enter";
     <textarea
       :id="PROMPT_ID"
       v-model="agent.draftText"
-      data-pane-focus
+      :data-pane-focus="agent.waiting ? undefined : ''"
+      :inert="agent.waiting || undefined"
       rows="3"
       aria-describedby="agent-prompt-hint"
       class="border-input bg-background min-h-16 w-full resize-y rounded-md border p-2 text-sm"
+      :class="{ 'opacity-50': agent.waiting }"
     />
     <p v-if="agent.notice" role="alert" class="text-sm">{{ agent.notice }}</p>
     <div class="flex items-center gap-2">
       <p id="agent-prompt-hint" class="text-muted-foreground me-auto text-xs">{{ send }} sends</p>
       <Button v-if="agent.running" type="button" variant="outline" size="sm" @click="agent.stop()">Stop</Button>
-      <Button type="submit" size="sm" :disabled="!agent.canSend">Send</Button>
+      <Button type="submit" size="sm" :disabled="!agent.canSend" :inert="agent.waiting || undefined">Send</Button>
     </div>
   </form>
 </template>

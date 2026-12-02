@@ -1,10 +1,14 @@
 import type {
   AgentEvent,
+  AnsweredEvent,
+  ApprovalEvent,
   ClosedEvent,
   RefusalEvent,
   SessionEvent,
   TurnEndEvent,
 } from "@/api/generated/webapp/agent-event";
+
+export type Answer = ApprovalEvent["answers"][number];
 
 interface Base {
   key: number;
@@ -23,6 +27,7 @@ export type Item = Base &
     | { kind: "text"; text: string; open: boolean }
     | { kind: "command"; call: string; tool: string; subject: string; result: CommandResult | null }
     | { kind: "refusal"; subject: string; message: string; by: RefusalEvent["by"] }
+    | { kind: "answered"; text: string }
     | { kind: "end"; stop: TurnEndEvent["stop"] }
     | { kind: "error"; message: string }
   );
@@ -30,6 +35,10 @@ export type Item = Base &
 export interface Conversation {
   session: SessionEvent | null;
   items: Item[];
+  // Approval events in arrival order; the card shows the first.
+  pending: ApprovalEvent[];
+  // The answer this page sent per request, until the server's answered event.
+  answering: Record<string, Answer>;
   lastSeq: number;
   running: boolean;
   problem: string | null;
@@ -40,7 +49,7 @@ type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
 type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
 
 export function emptyConversation(): Conversation {
-  return { session: null, items: [], lastSeq: 0, running: false, problem: null, closed: null };
+  return { session: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null };
 }
 
 function base(event: AgentEvent): Base {
@@ -55,13 +64,34 @@ function closeText(state: Conversation): void {
   for (const item of state.items) if (item.kind === "text") item.open = false;
 }
 
-function noop(): void {}
+const ALLOWED: Readonly<Partial<Record<Answer, string>>> = {
+  once: "You allowed this once.",
+  conversation: "You allowed this for the rest of the conversation.",
+};
+
+// A deny that the person did not send is followed by a refusal that says who refused.
+function answerLine(sent: Answer | undefined, verdict: AnsweredEvent["verdict"]): string | null {
+  if (verdict === "allow") return (sent && ALLOWED[sent]) ?? "Allowed.";
+  return sent === "deny" ? "You denied this." : null;
+}
+
+function dropCards(state: Conversation): void {
+  state.pending = [];
+  state.answering = {};
+}
 
 const HANDLERS: Handlers = {
   session(state, event) {
-    if (state.session && state.session.session_id !== event.session_id) state.items = [];
+    if (state.session && state.session.session_id !== event.session_id) {
+      state.items = [];
+      dropCards(state);
+    }
     // Each process numbers its events from 1, so a new one's session event comes in below.
-    if (event.seq <= state.lastSeq) state.lastSeq = event.seq;
+    // Its cards went with the old process; the new one replays any it holds.
+    if (event.seq <= state.lastSeq) {
+      state.lastSeq = event.seq;
+      dropCards(state);
+    }
     state.session = event;
     state.running = event.state === "running";
     state.closed = null;
@@ -83,9 +113,20 @@ const HANDLERS: Handlers = {
     const command = state.items.findLast((item) => item.kind === "command" && item.call === event.call);
     if (command?.kind === "command") command.result = { ok: event.ok, output: event.output, truncated: event.truncated };
   },
-  // The approval card's.
-  approval: noop,
-  answered: noop,
+  // The later approval for a request wins: a sign-off whose digest moved is asked again.
+  approval(state, event) {
+    const at = state.pending.findIndex((card) => card.request === event.request);
+    if (at === -1) state.pending.push(event);
+    else state.pending[at] = event;
+  },
+  answered(state, event) {
+    const at = state.pending.findIndex((card) => card.request === event.request);
+    if (at === -1) return;
+    state.pending.splice(at, 1);
+    const line = answerLine(state.answering[event.request], event.verdict);
+    delete state.answering[event.request];
+    if (line !== null) state.items.push({ ...base(event), kind: "answered", text: line });
+  },
   refusal(state, event) {
     state.items.push({ ...base(event), kind: "refusal", subject: event.subject, message: event.message, by: event.by });
   },

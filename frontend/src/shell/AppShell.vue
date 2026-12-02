@@ -88,6 +88,8 @@ onBeforeUnmount(() => agent.detach());
       @click.prevent="showPane('agent')"
     >Skip to the Agent pane</a>
     <TopBar />
+    <!-- Outside the panes, so it is heard while the Agent pane is a background tab. -->
+    <p aria-live="polite" class="sr-only">{{ agent.waiting ? "The agent is waiting for you." : "" }}</p>
     <main class="min-h-0 flex-1">
       <component :is="LAYOUTS[layout.tier]" />
     </main>

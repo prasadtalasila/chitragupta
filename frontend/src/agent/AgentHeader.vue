@@ -34,6 +34,7 @@ function askFirst(): void {
 
 <template>
   <div class="ms-auto flex items-center gap-1">
+    <span v-if="agent.waiting" data-waiting class="bg-foreground text-background rounded-full px-2 py-0.5 text-xs">waiting for you</span>
     <Tooltip v-if="id">
       <TooltipTrigger as-child>
         <Button variant="ghost" size="sm" class="font-mono text-xs" :aria-label="`Copy session id ${id.slice(0, 8)}`" @click="copy">

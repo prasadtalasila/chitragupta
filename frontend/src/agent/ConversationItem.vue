@@ -27,6 +27,7 @@ const ENDS = { interrupted: "Stopped", error: "The turn ended with an error" } a
       <p class="whitespace-pre-wrap">{{ item.message }}</p>
     </div>
     <p v-else-if="item.kind === 'error'" class="whitespace-pre-wrap">{{ item.message }}</p>
+    <p v-else-if="item.kind === 'answered'" class="text-muted-foreground text-xs">{{ item.text }}</p>
     <p v-else class="text-muted-foreground text-xs">{{ ENDS[item.stop as keyof typeof ENDS] }}</p>
   </li>
 </template>

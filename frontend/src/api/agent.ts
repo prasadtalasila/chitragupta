@@ -1,6 +1,8 @@
+import type { ApprovalAnswered } from "@/api/generated/api/agent-approval";
+import validateApproval from "@/api/generated/api/agent-approval.validate.js";
 import type { PromptAccepted } from "@/api/generated/api/agent-prompt";
 import validatePrompt from "@/api/generated/api/agent-prompt.validate.js";
-import type { AgentEvent } from "@/api/generated/webapp/agent-event";
+import type { AgentEvent, ApprovalEvent } from "@/api/generated/webapp/agent-event";
 import validateEvent from "@/api/generated/webapp/agent-event.validate.js";
 import type { SseMessage } from "@/lib/sse";
 
@@ -34,4 +36,12 @@ export async function interrupt(tab: string): Promise<void> {
 
 export async function startNew(tab: string): Promise<void> {
   await postJson("/api/agent/new", { tab });
+}
+
+export async function answerApproval(
+  tab: string,
+  request: string,
+  answer: ApprovalEvent["answers"][number],
+): Promise<ApprovalAnswered> {
+  return (await postJson("/api/agent/approval", { tab, request, answer }, validateApproval)) as ApprovalAnswered;
 }

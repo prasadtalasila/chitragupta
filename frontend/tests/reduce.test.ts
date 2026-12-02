@@ -24,7 +24,7 @@ function run(...events: AgentEvent[]): Conversation {
 
 describe("applyEvent", () => {
   it("starts empty", () => {
-    expect(emptyConversation()).toEqual({ session: null, items: [], lastSeq: 0, running: false, problem: null, closed: null });
+    expect(emptyConversation()).toEqual({ session: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null });
   });
 
   it("keeps the session event and its running state", () => {
@@ -82,15 +82,6 @@ describe("applyEvent", () => {
   it("adds a refusal with its message and who refused", () => {
     const state = run(event({ kind: "refusal", call: null, subject: "rm x", reason: "always_denied", message: "Never.", by: "policy" }));
     expect(state.items).toMatchObject([{ kind: "refusal", subject: "rm x", message: "Never.", by: "policy" }]);
-  });
-
-  it("leaves approvals and answers to the card", () => {
-    const state = run(
-      event({ kind: "approval", request: "r", call: null, tool: "Bash", subject: "ls", reason: "other_program", why: "", card: "", answers: ["once", "deny"], draft: null, last_lines: [] }),
-      event({ kind: "answered", request: "r", verdict: "deny" }),
-    );
-    expect(state.items).toEqual([]);
-    expect(state.lastSeq).toBe(seq);
   });
 
   it("ends a turn: closes text, marks the stop, and learns the session id", () => {

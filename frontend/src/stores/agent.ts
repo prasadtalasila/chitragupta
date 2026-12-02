@@ -2,9 +2,9 @@ import { defineStore } from "pinia";
 import { markRaw } from "vue";
 
 import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
-import { applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
+import { type Answer, applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
 import { forgetSession, newTab, saveSession, savedSession, tabOf } from "@/agent/tab";
-import { type EventReader, interrupt, openSession, sendPrompt, startNew } from "@/api/agent";
+import { answerApproval, type EventReader, interrupt, openSession, sendPrompt, startNew } from "@/api/agent";
 import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
 import { useConnectionStore } from "@/stores/connection";
@@ -24,6 +24,8 @@ export const useAgentStore = defineStore("agent", {
     draftText: "",
     history: [] as string[],
     notice: null as string | null,
+    // Why the last answer to this card was refused, shown beside its buttons.
+    cardNotice: null as { request: string; text: string } | null,
     sending: false,
     earlier: false,
     superseded: false,
@@ -39,9 +41,12 @@ export const useAgentStore = defineStore("agent", {
       if (!this.session) return "loading";
       return this.items.length ? "conversation" : "empty";
     },
+    waiting(): boolean {
+      return this.pending.length > 0;
+    },
     canSend(): boolean {
       const ready = this.view === "empty" || this.view === "conversation";
-      return ready && !this.running && !this.sending && this.draftText.trim() !== "";
+      return ready && !this.waiting && !this.running && !this.sending && this.draftText.trim() !== "";
     },
   },
   actions: {
@@ -94,7 +99,7 @@ export const useAgentStore = defineStore("agent", {
     async takeOver(): Promise<void> {
       this.tab = newTab(window);
       forgetSession(window);
-      this.$patch({ ...emptyConversation(), superseded: false, earlier: false });
+      this.$patch((state) => Object.assign(state, emptyConversation(), { superseded: false, earlier: false }));
       useConnectionStore().link = "connecting";
       await this.attach();
     },
@@ -138,7 +143,28 @@ export const useAgentStore = defineStore("agent", {
         return;
       }
       forgetSession(window);
-      this.$patch({ items: [], problem: null, notice: null, earlier: false });
+      this.$patch((state) => Object.assign(state, { items: [], pending: [], answering: {}, problem: null, notice: null, earlier: false }));
+    },
+    // The card stays until the server's answered event for it; the page never answers for the person.
+    async answer(request: string, answer: Answer): Promise<void> {
+      if (request in this.answering) return;
+      this.answering[request] = answer;
+      this.cardNotice = null;
+      try {
+        await answerApproval(this.tab, request, answer);
+      } catch (error) {
+        delete this.answering[request];
+        this.answerRefused(request, error);
+      }
+    },
+    answerRefused(request: string, error: unknown): void {
+      // A closed stream or an interrupt settled it first.
+      if (error instanceof Refusal && error.code === "404") {
+        this.pending = this.pending.filter((card) => card.request !== request);
+        this.notice = "This request was already settled.";
+        return;
+      }
+      this.cardNotice = { request, text: noticeOf(error) };
     },
     async tryAgain(): Promise<void> {
       // A fatal error leaves the session refusing prompts until a new conversation.

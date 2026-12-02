@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { interrupt, openSession, sendPrompt, startNew } from "@/api/agent";
+import { answerApproval, interrupt, openSession, sendPrompt, startNew } from "@/api/agent";
 import { adoptToken } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
 
@@ -86,5 +86,16 @@ describe("the agent's other routes", () => {
     fetcher = accepted(null);
     await expect(startNew("t")).resolves.toBeUndefined();
     expect(sentBody(fetcher)).toEqual(["/api/agent/new", { tab: "t" }]);
+  });
+
+  it("answers an approval request and returns the verdict", async () => {
+    const fetcher = accepted({ verdict: "allow" }, 200);
+    await expect(answerApproval("t", "r1", "once")).resolves.toEqual({ verdict: "allow" });
+    expect(sentBody(fetcher)).toEqual(["/api/agent/approval", { tab: "t", request: "r1", answer: "once" }]);
+  });
+
+  it("refuses an approval answer of the wrong shape", async () => {
+    accepted({ verdict: "maybe" }, 200);
+    await expect(answerApproval("t", "r1", "deny")).rejects.toMatchObject({ code: "shape" });
   });
 });

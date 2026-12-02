@@ -686,9 +686,10 @@ Before saying so, run, in this repo:
 
   The webapp that `chitragupta webapp` serves, built from `frontend/`,
   has its own end-to-end test in `frontend/e2e/`: `app.test.ts`,
-  `shell.test.ts` and `agent.test.ts`, each starting its own server and
-  browser through `harness.ts`, with `tests/webapp/agent/fake_claude.py`
-  standing in for `claude` on the server's `PATH`. CI's `e2e` job runs
+  `shell.test.ts`, `agent.test.ts` and `card.test.ts`, each starting its
+  own server and browser through `harness.ts`, with
+  `tests/webapp/agent/fake_claude.py` standing in for `claude` on the
+  server's `PATH`. CI's `e2e` job runs
   it and `check_local.sh` does not.
   To run it locally, from `frontend/`: `npm run build`,
   `npm run e2e:browser` once (it installs the chrome-headless-shell

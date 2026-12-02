@@ -393,7 +393,8 @@ printed for them:
   claude` on it, with a stand-in `claude` on `PATH` (the fake Claude
   Code of the Python tests, which runs no model), and
   drives it in headless Chrome at four widths, resizing and collapsing
-  the panes, opening their sheets and streaming the agent's replies.
+  the panes, opening their sheets, streaming the agent's replies and
+  answering its approval cards.
   It fails on any
   `securitypolicyviolation` event, console error, failed request or
   error status. DEVELOPER-AGENTS.md's "Before claiming a task
