@@ -353,11 +353,15 @@ printed for them:
   no inline script or style. Vue's templates set text, never markup:
   `frontend/src/` has no `v-html`. ESLint refuses a static `style`
   attribute, which Vue can turn into the inline style this policy
-  blocks.
+  blocks. `api/client.ts` checks every body it fetches against its
+  schema before a view reads it, and refuses one that does not match;
+  the validators are Ajv's standalone output, with no `eval` or
+  `new Function`, so `script-src 'self'` holds.
 - **Only the built page is served.** Nothing runs Vite's development
   server, nothing proxies to it, and `_middleware.py` has no
-  development-only branch. `npm run dev` in `frontend/` is
-  `vite build --watch`, so the page a developer works on is a build
+  development-only branch. `npm run dev` in `frontend/` generates the
+  API types and validators, then runs `vite build --watch`, so the page
+  a developer works on is a build
   that `chitragupta webapp` serves under the policy above. Vite's
   development server would inject `<style>` tags and run without that
   policy. With no build, `chitragupta webapp` refuses to start (exit 2)
