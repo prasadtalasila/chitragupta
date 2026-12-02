@@ -66,7 +66,7 @@ def _rebind(scope: Scope, bind: str, grant: tuple[str, ...] | None, row=None) ->
 def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
     match action:
         case Command(line):
-            return _command(line, scope, layout)
+            return _environment(line, _command(line, scope, layout))
         case ReadFile(path) | WriteFile(path) if state_home.named(path):
             return _deny("scope_file")
         case ReadFile(path):
@@ -192,6 +192,14 @@ def _always_denied(line: str) -> bool:
     return False
 
 
+# Only after every rule: a line that could print the environment never
+# turns a deny into an ask, and asks once only in place of anything else.
+def _environment(line: str, decided: Decision) -> Decision:
+    if decided.verdict == "deny" or not opencode.prints_environment(line):
+        return decided
+    return _ask("environment")
+
+
 def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     if _names_webapp_files(line, layout):
         return _deny("scope_file")
@@ -199,8 +207,6 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
-    if opencode.prints_environment(line):
-        return _ask("environment")
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")

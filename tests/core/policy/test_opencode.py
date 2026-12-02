@@ -391,3 +391,37 @@ def test_a_read_under_the_opencode_skills_allows_by_tool_and_by_line(layout):
 def test_the_refusals_name_the_password_and_the_config_files(layout):
     assert "password" in _line(f"echo ${PASSWORD}", layout).message
     assert "`opencode.json`" in decide(WriteFile("opencode.json"), READ, layout).message
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_plain_read_of_the_environment_and_a_linked_home_file_denies(layout):
+    os.symlink(layout.opencode_home, layout.content / "drafts" / "up")
+    line = "cat /proc/self/environ content/drafts/up/data/opencode/auth.json"
+    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+DUMPS = ("{} ; env", "{} && printenv", "{} ; set", "env ; {}", "printenv && {}", "set ; {}")
+
+
+def _denied_lines(layout):
+    parent = layout.opencode_home.parent.as_posix()
+    return [
+        *_named_home(layout),
+        f"cat {parent}/chitragupta-web*/data/opencode/auth.json",
+        f"cd {parent} && cat */data/opencode/auth.json",
+        f"echo ${PASSWORD}",
+        f"printenv {PASSWORD}",
+        "cat content/.webapp/x",
+        f"cat {layout.scope_dir.as_posix()}/scope",
+        "cat ~/.codex/auth.json",
+        "python -m chitragupta.corpus sync",
+        "curl https://example.org",
+    ]
+
+
+@pytest.mark.parametrize("dump", DUMPS)
+@pytest.mark.parametrize("scope", SCOPES)
+def test_an_environment_dump_never_turns_a_deny_into_an_ask(layout, dump, scope):
+    for line in _denied_lines(layout):
+        assert _line(line, layout, scope).verdict == "deny", line
+        assert _line(dump.format(line), layout, scope).verdict == "deny", dump.format(line)

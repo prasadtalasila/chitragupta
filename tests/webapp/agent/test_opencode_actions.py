@@ -1,0 +1,212 @@
+import json
+import shlex
+from pathlib import Path
+
+import pytest
+from tests.conftest import load_hook
+
+from chitragupta.core.policy.decide import Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.webapp.agent import _opencode_actions as oa
+
+ROOT = Path("/project").resolve()
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "opencode_serve"
+patch_paths = load_hook("patch_paths")
+
+PATCH = (
+    "*** Begin Patch\n"
+    "*** Add File: content/added.md\n"
+    "+# Added\n"
+    "*** Update File: content/notes.md\n"
+    "@@\n"
+    "-a\n"
+    "+b\n"
+    "*** Update File: content/specs/move-me.md\n"
+    "*** Move to: content/moved.md\n"
+    "*** Delete File: content/delete-me.md\n"
+    "*** End Patch"
+)
+
+
+def test_a_bash_call_is_its_line():
+    assert oa.actions("bash", {"command": "ls content", "description": "x"}, ROOT) == (
+        Command("ls content"),
+    )
+
+
+@pytest.mark.parametrize("workdir", ["", str(ROOT), ".", None])
+def test_a_bash_call_in_the_root_is_its_line(workdir):
+    args = {"command": "ls", "workdir": workdir}
+    assert oa.actions("bash", args, ROOT) == (Command("ls"),)
+
+
+def test_a_bash_call_elsewhere_changes_directory_first():
+    elsewhere = str(ROOT / "content" / "my drafts")
+    found = oa.actions("bash", {"command": "ls", "workdir": elsewhere}, ROOT)
+    assert found == (Command(f"cd {shlex.quote(elsewhere)} && ls"),)
+
+
+def test_a_read_is_its_file():
+    path = str(ROOT / "content" / "notes.md")
+    assert oa.actions("read", {"filePath": path, "offset": 1}, ROOT) == (ReadFile(path),)
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+def test_a_search_reads_its_directory(tool):
+    path = str(ROOT / "content" / "drafts")
+    found = oa.actions(tool, {"pattern": "**/*.md", "path": path, "include": "*.md"}, ROOT)
+    assert found == (ReadFile(path),)
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+def test_a_search_with_no_directory_reads_the_root(tool):
+    assert oa.actions(tool, {"pattern": "twin"}, ROOT) == (ReadFile(str(ROOT)),)
+
+
+@pytest.mark.parametrize(
+    "pattern, reached",
+    [
+        ("../../secret/*.md", Path("content", "..", "..", "secret")),
+        ("../*", Path("content", "..")),
+    ],
+)
+def test_a_glob_whose_pattern_leaves_its_directory_reads_where_it_goes(pattern, reached):
+    path = str(ROOT / "content")
+    found = oa.actions("glob", {"pattern": pattern, "path": path}, ROOT)
+    assert found == (ReadFile(path), ReadFile(str(ROOT / reached)))
+
+
+def test_an_absolute_glob_pattern_reads_its_own_directory():
+    outside = Path("/elsewhere").resolve()
+    pattern = (outside / "*.json").as_posix()
+    found = oa.actions("glob", {"pattern": pattern}, ROOT)
+    assert found == (ReadFile(str(ROOT)), ReadFile(str(outside)))
+
+
+@pytest.mark.parametrize("tool", ["write", "edit"])
+def test_a_write_or_an_edit_writes_its_file(tool):
+    path = str(ROOT / "content" / "new.md")
+    args = {"filePath": path, "content": "x", "oldString": "a", "newString": "b"}
+    assert oa.actions(tool, args, ROOT) == (WriteFile(path),)
+
+
+def test_a_patch_writes_every_file_it_names_deletes_included():
+    assert oa.actions("apply_patch", {"patchText": PATCH}, ROOT) == (
+        WriteFile("content/added.md"),
+        WriteFile("content/notes.md"),
+        WriteFile("content/specs/move-me.md"),
+        WriteFile("content/moved.md"),
+        WriteFile("content/delete-me.md"),
+    )
+
+
+def test_a_patch_naming_a_file_twice_writes_it_once():
+    text = "*** Begin Patch\n*** Update File: a.md\n*** Update File: a.md\r\n*** End Patch"
+    assert oa.actions("apply_patch", {"patchText": text}, ROOT) == (WriteFile("a.md"),)
+
+
+def test_a_header_quoted_in_a_hunk_is_content():
+    text = "*** Begin Patch\n*** Add File: a.md\n+*** Add File: b.md\n*** End Patch"
+    assert oa.actions("apply_patch", {"patchText": text}, ROOT) == (WriteFile("a.md"),)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "*** Begin Patch\n*** End Patch",
+        "*** Add File: a.md",
+        "*** Begin Patch\n*** Add File:   \n*** End Patch",
+        None,
+    ],
+)
+def test_an_unreadable_patch_is_refused(text):
+    found = oa.actions("apply_patch", {"patchText": text}, ROOT)
+    assert found == oa.Refused(oa.UNREADABLE_PATCH)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        PATCH,
+        "*** Begin Patch\n*** Delete File: a.md\n*** End Patch",
+        "*** Begin Patch\n*** Update File: a.md\n*** Move to: b.md\n*** End Patch",
+        "*** Begin Patch\n*** Add File: a b.md\n+x\n*** Update File:  c.md \n*** End Patch",
+    ],
+)
+def test_the_written_paths_agree_with_the_gates_reader(text):
+    found = oa.actions("apply_patch", {"patchText": text}, ROOT)
+    deleted = set(oa.deleted_paths(text))
+    named = [action.path for action in found if action.path not in deleted]
+    assert named == patch_paths.written_paths(text)
+
+
+def test_the_recorded_patch_agrees_with_the_gates_reader():
+    for line in (FIXTURES / "apply_patch.jsonl").read_text(encoding="utf-8").splitlines():
+        message = json.loads(line)["msg"]
+        part = (message.get("properties") or {}).get("part") or {} if isinstance(message, dict) else {}
+        text = (part.get("state") or {}).get("input", {}).get("patchText")
+        if part.get("tool") == "apply_patch" and text:
+            found = oa.actions("apply_patch", {"patchText": text}, ROOT)
+            assert [a.path for a in found] == [
+                *patch_paths.written_paths(text),
+                *oa.deleted_paths(text),
+            ]
+            return
+    raise AssertionError("no apply_patch input recorded")
+
+
+@pytest.mark.parametrize("tool", ["write", "edit", "apply_patch"])
+def test_a_requests_patterns_add_the_paths_the_input_did_not_name(tool):
+    args = {"filePath": "content/a.md", "patchText": "*** Begin Patch\n*** Add File: content/a.md\n"}
+    found = oa.actions(tool, args, ROOT, patterns=["content/a.md", "./content/a.md", "../x.md"])
+    assert found == (WriteFile("content/a.md"), WriteFile("../x.md"))
+
+
+def test_a_requests_patterns_do_not_add_to_a_read():
+    found = oa.actions("read", {"filePath": "a.md"}, ROOT, patterns=["../x.md"])
+    assert found == (ReadFile("a.md"),)
+
+
+def test_a_skill_is_the_skill_tool():
+    assert oa.actions("skill", {"name": "survey-writer"}, ROOT) == (Tool("Skill"),)
+
+
+@pytest.mark.parametrize("name", ["customize-opencode", "Customize-OpenCode", " customize-opencode"])
+def test_opencodes_own_skill_is_refused(name):
+    assert oa.actions("skill", {"name": name}, ROOT) == oa.Refused(oa.OWN_SKILL)
+
+
+def test_a_todo_list_is_the_todo_tool():
+    assert oa.actions("todowrite", {"todos": []}, ROOT) == (Tool("TodoWrite"),)
+
+
+def test_a_subagent_is_always_refused():
+    assert oa.actions("task", {"prompt": "x"}, ROOT) == oa.Refused(oa.NO_SUBAGENT)
+
+
+@pytest.mark.parametrize("tool", ["webfetch", "websearch"])
+def test_the_network_tools_are_network(tool):
+    assert oa.actions(tool, {"url": "https://example.org"}, ROOT) == (Network(tool),)
+
+
+@pytest.mark.parametrize("tool", ["invalid", "question", "multiedit", "fake_mcp_tool", ""])
+def test_any_other_tool_is_itself(tool):
+    assert oa.actions(tool, {}, ROOT) == (Tool(tool),)
+
+
+@pytest.mark.parametrize(
+    "tool, args, expected",
+    [
+        ("bash", {"command": ["ls"]}, (Command(""),)),
+        ("read", {"filePath": 7}, (ReadFile(""),)),
+        ("write", {}, (WriteFile(""),)),
+        ("glob", {"path": {"x": 1}, "pattern": 3}, (ReadFile(str(ROOT)),)),
+        ("skill", {"name": None}, (Tool("Skill"),)),
+    ],
+)
+def test_a_field_that_is_not_text_is_read_as_empty(tool, args, expected):
+    assert oa.actions(tool, args, ROOT) == expected
+
+
+def test_arguments_that_are_not_an_object_are_read_as_empty():
+    assert oa.actions("bash", ["ls"], ROOT) == (Command(""),)
