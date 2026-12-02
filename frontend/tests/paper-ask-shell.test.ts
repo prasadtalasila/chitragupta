@@ -100,6 +100,15 @@ describe("Ask agent in the reader", () => {
     expect(useAgentStore().draftText).toBe(THIRD);
   });
 
+  it("waits for a new selection when a paper loaded again has fewer passages than the one selected", async () => {
+    const { pinia } = await reader();
+    usePaperStore(pinia).select(OVERVIEW, 7);
+    await settle();
+    expect(headerAsk().getAttribute("aria-disabled")).toBe("true");
+    headerAsk().click();
+    expect(useAgentStore(pinia).draftText).toBe("");
+  });
+
   it("is not shown before a paper is ready", async () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
     await reader();

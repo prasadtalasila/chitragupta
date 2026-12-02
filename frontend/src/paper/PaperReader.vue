@@ -20,7 +20,11 @@ const view = computed(() => readerView(entry.value));
 const payload = computed(() => entry.value?.payload ?? null);
 const stale = computed(() => isStale(entry.value, connection.link));
 const feed = ref<InstanceType<typeof PassageFeed> | null>(null);
-const selected = computed<number | null>(() => paper.selected[props.citekey] ?? null);
+// Read only while a paper is ready; one loaded again may hold fewer passages than the one selected before.
+const selected = computed<number | null>(() => {
+  const index = paper.selected[props.citekey];
+  return index !== undefined && index < payload.value!.passages.length ? index : null;
+});
 const ask = useAskAgent();
 
 watch(() => props.citekey, (citekey) => void paper.open(citekey), { immediate: true });
