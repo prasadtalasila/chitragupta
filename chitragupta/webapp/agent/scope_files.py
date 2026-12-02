@@ -50,6 +50,16 @@ class ScopeFile:
     def write(self) -> None:
         _write_private(self.path, self.text)
 
+    def bind(self, draft: str | None) -> None:
+        """Line 1 becomes `draft:<draft>`, or `read` for None; a command
+        already past the guard's check finishes under the old one."""
+        old, self.first = self.first, READ if draft is None else f"draft:{draft}"
+        try:
+            self.write()
+        except OSError:
+            self.first = old
+            raise
+
     def add_once(self, words: Sequence[str]) -> str:
         nonce = secrets.token_hex(8)
         self._once[nonce] = tuple(words)

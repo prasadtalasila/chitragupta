@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from chitragupta.core import config
+from chitragupta.webapp.agent import _approvals as approvals_module
 from chitragupta.webapp.agent import routes
 from chitragupta.webapp.agent import session as session_module
 from tests.conftest import REPO_ROOT
@@ -66,6 +67,7 @@ def test_two_prompts_share_one_process_and_the_reply_streams_after_a_202(agent):
         "state": "idle",
         "resumed": False,
         "resume": None,
+        "binding": None,
         "seq": 1,
     }
     assert (reply.status_code, reply.json()) == (202, {"turn": 1})
@@ -191,7 +193,7 @@ def test_an_ask_waits_however_far_the_clock_runs(agent):
     asked, waiting, rest = asyncio.run(body())
     assert waiting == [asked["request"]]
     assert kinds(rest)[:3] == ["answered", "refusal", "result"]
-    assert (rest[1]["by"], rest[1]["message"]) == ("person", session_module.BY_PERSON)
+    assert (rest[1]["by"], rest[1]["message"]) == ("person", approvals_module.BY_PERSON)
     assert rest[2]["ok"] is False
 
 
@@ -214,7 +216,7 @@ def test_an_error_while_judging_refuses_the_call(agent, monkeypatch):
     def broken(*_args):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(session_module, "decide_all", broken)
+    monkeypatch.setattr(approvals_module, "decide_all", broken)
 
     async def body():
         async with served(agent) as client, opened(client) as stream:
@@ -351,7 +353,8 @@ def test_once_runs_exactly_that_command_once_through_the_guard(tmp_path, app_dir
         return asked, result, text, left, scope_file.path.name
 
     asked, result, text, left, name = asyncio.run(body())
-    assert asked["reason"] == "first_write" and asked["answers"] == ["once", "deny"]
+    assert asked["reason"] == "first_write" and asked["answers"] == ["once", "draft", "deny"]
+    assert asked["bind"] == draft
     assert asked["why"].startswith(f"First write to `{draft}`")
     first, second = json.loads(result["output"])
     assert first["code"] == 0, first["stderr"]
@@ -439,7 +442,15 @@ def test_the_scope_directory_is_private_and_gone_after_shutdown(agent):
         ("prompt", {"tab": TAB, "text": "hi"}, 404),
         ("prompt", {"tab": TAB, "text": ""}, 422),
         ("approval", {"tab": TAB, "request": "r", "answer": "once"}, 404),
-        ("approval", {"tab": TAB, "request": "r", "answer": "draft"}, 422),
+        ("approval", {"tab": TAB, "request": "r", "answer": "draft"}, 404),
+        ("approval", {"tab": TAB, "request": "r", "answer": "always"}, 422),
+        ("scope", {"tab": TAB, "draft": None}, 404),
+        ("scope", {"tab": TAB, "draft": "content/drafts/a.md"}, 404),
+        ("scope", {"tab": TAB}, 422),
+        ("scope", {"tab": TAB, "draft": "content/drafts/figures/a.md"}, 422),
+        ("scope", {"tab": TAB, "draft": "content/drafts/a.pdf"}, 422),
+        ("scope", {"tab": TAB, "draft": "content/drafts/../../config.toml"}, 422),
+        ("rollback", {"tab": TAB}, 404),
         ("interrupt", {"tab": TAB}, 404),
         ("new", {"tab": TAB}, 404),
     ],

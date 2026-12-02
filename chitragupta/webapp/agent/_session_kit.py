@@ -1,0 +1,38 @@
+"""What a session hands its routes: the stream's subscriber, and the
+refusals the routes answer with."""
+
+import asyncio
+
+
+class NoRequest(LookupError):
+    pass
+
+
+class NotOffered(ValueError):
+    pass
+
+
+class Busy(RuntimeError):
+    pass
+
+
+class CardMoved(RuntimeError):
+    pass
+
+
+class Working(RuntimeError):
+    pass
+
+
+class Subscriber:
+    def __init__(self) -> None:
+        self._queue: asyncio.Queue = asyncio.Queue()
+
+    def put(self, event: dict) -> None:
+        self._queue.put_nowait(event)
+
+    def end(self) -> None:
+        self._queue.put_nowait(None)
+
+    async def get(self) -> dict | None:
+        return await self._queue.get()

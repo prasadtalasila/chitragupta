@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from chitragupta.webapp.agent import session as session_module
+from chitragupta.webapp.agent import _approvals as approvals_module
 from tests.webapp.agent.agent_app import (
     TAB,
     answer,
@@ -104,8 +104,8 @@ def test_an_ask_shows_its_card_and_waits_however_far_the_clock_runs(agent):
     assert asked["answers"] == ["once", "conversation", "deny"] and asked["card"]
     assert waiting == [asked["request"]]
     assert kinds(rest)[:3] == ["answered", "refusal", "result"]
-    assert (rest[1]["by"], rest[1]["message"]) == ("person", session_module.BY_PERSON)
-    assert (rest[2]["ok"], rest[2]["output"]) == (False, session_module.BY_PERSON)
+    assert (rest[1]["by"], rest[1]["message"]) == ("person", approvals_module.BY_PERSON)
+    assert (rest[2]["ok"], rest[2]["output"]) == (False, approvals_module.BY_PERSON)
 
 
 def test_a_closed_tab_declines_its_pending_request_after_the_grace(agent):

@@ -22,7 +22,12 @@ from chitragupta.core import envelope, events, results, review
 from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent.events import AgentEvent
-from chitragupta.webapp.agent.replies import ApprovalAnswered, PromptAccepted
+from chitragupta.webapp.agent.replies import (
+    ApprovalAnswered,
+    PromptAccepted,
+    RolledBack,
+    ScopeChosen,
+)
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "schemas"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
@@ -33,6 +38,8 @@ STATUS = "api/status"
 AGENT_EVENT = "webapp/agent-event"
 AGENT_PROMPT = "api/agent-prompt"
 AGENT_APPROVAL = "api/agent-approval"
+AGENT_SCOPE = "api/agent-scope"
+AGENT_ROLLBACK = "api/agent-rollback"
 PAPER = "api/paper"
 ROUTE_REFUSAL = "api/refusal"
 
@@ -236,6 +243,8 @@ def render() -> dict[str, str]:
     found[AGENT_EVENT] = union(AGENT_EVENT, "AgentEvent", AgentEvent)
     found[AGENT_PROMPT] = plain(AGENT_PROMPT, PromptAccepted)
     found[AGENT_APPROVAL] = plain(AGENT_APPROVAL, ApprovalAnswered)
+    found[AGENT_SCOPE] = plain(AGENT_SCOPE, ScopeChosen)
+    found[AGENT_ROLLBACK] = plain(AGENT_ROLLBACK, RolledBack)
     found[PAPER] = plain(PAPER, PaperPayload)
     found[ROUTE_REFUSAL] = plain(ROUTE_REFUSAL, results.RouteRefusal)
     return {

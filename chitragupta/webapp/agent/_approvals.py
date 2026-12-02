@@ -1,0 +1,140 @@
+"""How a session answers the agent's tool calls: `decide_all` judges each, an
+*ask* waits for the person with no timeout, and every way a card can end
+unanswered refuses it. Nothing here allows a call `decide` did not."""
+
+import logging
+from collections.abc import Awaitable, Callable
+
+from chitragupta.core.policy.decide import Decision, Layout
+from chitragupta.core.policy.several import decide_all
+from chitragupta.webapp.agent import _approval, _signoff
+from chitragupta.webapp.agent._approval import Pending
+from chitragupta.webapp.agent._session_kit import CardMoved, NoRequest, NotOffered
+from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Withdrawn
+from chitragupta.webapp.agent.draft_binding import Binder
+from chitragupta.webapp.agent.scope_files import ScopeFile
+
+log = logging.getLogger(__name__)
+
+BY_PERSON = "Refused by the person."
+BY_CLOSED = "Refused: the conversation ended before the person answered."
+BY_INTERRUPT = "Refused: the turn was interrupted before the person answered."
+BY_CHANGED = "Refused: the call changed while it waited for an answer."
+UNJUDGED = "Refused: the webapp could not judge this call, so it refuses it."
+
+
+class Approvals:
+    adapter: Adapter
+    binder: Binder
+    scope_file: ScopeFile
+    layout: Layout
+    pending: dict[str, Pending]
+    grants: set[tuple[str, ...]]
+    _once: dict[str, str]
+    _text: str
+    _closing: bool
+    _publish: Callable[..., dict]
+    choose: Callable[[str | None], Awaitable[None]]
+
+    async def answer(self, request: str, answer: str) -> str:
+        found = self.pending.get(request)
+        if found is None:
+            raise NoRequest(request)
+        if answer not in found.decision.answers:
+            raise NotOffered(answer)
+        if answer != "deny" and found.decision.reason == "sign_off":
+            self._recheck(found)
+        if answer == "draft":
+            await self.choose(found.decision.bind)
+        # Withdrawn while the snapshot ran: already refused.
+        if self.pending.pop(request, None) is None:
+            raise NoRequest(request)
+        if answer == "deny":
+            await self._refuse(found.request, found.decision.reason, BY_PERSON, "person", found)
+            return "deny"
+        try:
+            await self._allow(found.request, found, answer == "conversation")
+        except OSError:
+            log.exception("could not write the one-shot entry")
+            await self._refuse(found.request, "error", UNJUDGED, "policy", found)
+            return "deny"
+        return "allow"
+
+    async def _judge(self, request: ApprovalRequest) -> None:
+        self.binder.boundary("poll")
+        if self._closing:
+            await self._refuse(request, "closed", BY_CLOSED, "closed")
+            return
+        try:
+            decision = decide_all(request.actions, self.scope_file.scope, self.layout)
+            if decision.verdict == "ask" and self._held(decision):
+                await self._allow(request, None, False)
+            elif decision.verdict == "allow":
+                await self.adapter.answer(request, True)
+            elif decision.verdict == "deny":
+                await self._refuse(request, decision.reason, decision.message or "", "policy")
+            else:
+                self._ask(request, decision)
+        except Exception:
+            log.exception("judging a tool call failed")
+            await self._refuse(request, "error", UNJUDGED, "policy")
+
+    # Every key held, and at least one: a joined ask with a call that has no
+    # grant carries none, and must ask.
+    def _held(self, decision: Decision) -> bool:
+        return bool(decision.grants) and all(grant in self.grants for grant in decision.grants)
+
+    def _ask(self, request: ApprovalRequest, decision: Decision) -> None:
+        card = decision.card or ""
+        if decision.reason == "sign_off":
+            card = _signoff.card(_approval.subject(request), self.layout.root)
+        draft = self.scope_file.scope.draft
+        event = _approval.approval(request, decision, card, draft, self._text, self.layout.root)
+        self.pending[request.request] = Pending(request, decision, self._publish(event))
+
+    def _recheck(self, found: Pending) -> None:
+        card = _signoff.card(_approval.subject(found.request), self.layout.root)
+        if card != found.event["card"]:
+            found.event = self._publish({**found.event, "card": card})
+            raise CardMoved(found.request.request)
+
+    async def _allow(self, request: ApprovalRequest, found: Pending | None, keep: bool) -> None:
+        words = _approval.once_words(request)
+        if words is not None:
+            self._once[request.call or request.request] = self.scope_file.add_once(words)
+        if keep and found is not None:
+            self.grants.update(found.decision.grants)
+        if found is not None:
+            self._answered(found, "allow")
+        await self.adapter.answer(request, True)
+
+    def _answered(self, found: Pending, verdict: str) -> None:
+        self._publish(_approval.answered(found, verdict))
+
+    async def _refuse(self, request, reason, message, by, found: Pending | None = None) -> None:
+        if found is not None:
+            self._answered(found, "deny")
+        self._drop_once(request.call or request.request)
+        self._refusal(request, reason, message, by)
+        await self.adapter.answer(request, False, message)
+
+    def _withdrawn(self, item: Withdrawn) -> None:
+        found = self.pending.pop(item.request, None)
+        if found is None:
+            return
+        self._answered(found, "deny")
+        message = {"interrupt": BY_INTERRUPT, "closed": BY_CLOSED}.get(item.by, BY_CHANGED)
+        self._refusal(found.request, found.decision.reason, message, item.by)
+
+    def _refusal(self, request: ApprovalRequest, reason: str, message: str, by: str) -> None:
+        self._publish(_approval.refusal(request, reason, message, by, self.layout.root))
+
+    async def _settle_all(self, by: str, message: str) -> None:
+        settled, self.pending = list(self.pending.values()), {}
+        for found in settled:
+            await self._refuse(found.request, found.decision.reason, message, by, found)
+
+    def _drop_once(self, call: str | None) -> None:
+        nonce = self._once.pop(call, None) if call is not None else None
+        if nonce is not None:
+            self.scope_file.remove_once(nonce)

@@ -6,6 +6,7 @@ The generated docs are off because they would sit outside /api/ and so outside
 the token.
 """
 
+import functools
 from collections.abc import Callable
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
 from chitragupta.core.version import installed_version
-from chitragupta.webapp import _executor, paper
+from chitragupta.webapp import _executor, drafts, paper
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import routes
@@ -52,6 +53,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
         docs_url=None, redoc_url=None, openapi_url=None, debug=False, lifespan=_executor.lifespan
     )
     app.state.core = _executor.new()
+    sessions.run = functools.partial(_executor.submit, app.state.core)
     # Not include_router: FastAPI wraps it in one route the census cannot inspect.
     # No response model: FastAPI's would strip an undeclared key, not fail (#1276 Q10).
     app.add_api_route("/api/status", status_payload, methods=["GET"], response_model=None)
@@ -60,6 +62,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     for path in PAGES:
         app.add_route(path, page, methods=["GET"])
     paper.add(app)
+    drafts.add(app)
     app.add_exception_handler(Refusal, refused)
     app.mount("/", StaticFiles(directory=static_dir, html=True))
     return GuardMiddleware(app, port=port, token=token)

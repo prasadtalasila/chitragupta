@@ -1,6 +1,7 @@
-"""The agent's five routes. GuardMiddleware runs every check before them
-(loopback, Host, Origin, token, body size); none lets the agent change its
-scope file, and an answer must name a request this tab's session holds."""
+"""The agent's routes. GuardMiddleware runs every check before them
+(loopback, Host, Origin, token, body size). Only an answer or a choice the
+page posts changes the scope file; an answer must name a request this
+tab's session holds."""
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -10,9 +11,18 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from chitragupta.core.policy import scope
 from chitragupta.webapp.agent import events
-from chitragupta.webapp.agent.replies import ApprovalAnswered, PromptAccepted
-from chitragupta.webapp.agent.session import Busy, CardMoved, NoRequest, NotOffered, Subscriber
+from chitragupta.webapp.agent._session_kit import (
+    Busy,
+    CardMoved,
+    NoRequest,
+    NotOffered,
+    Subscriber,
+    Working,
+)
+from chitragupta.webapp.agent.draft_binding import DraftHeld, NothingToRollBack
+from chitragupta.webapp.agent.replies import ApprovalAnswered, PromptAccepted, ScopeChosen
 from chitragupta.webapp.agent.sessions import NoSession, Sessions, Stopping
 
 KEEPALIVE = 15.0
@@ -40,6 +50,11 @@ class ApprovalBody(_Body):
     answer: events.Answer
 
 
+class ScopeBody(_Body):
+    # Required, and null for No draft.
+    draft: Annotated[str | None, Field(max_length=1024)]
+
+
 TabBody = _Body
 
 
@@ -54,6 +69,16 @@ REFUSALS = {
     NoRequest: (404, "no approval request of this session has that id"),
     NotOffered: (422, "that answer is not offered for this request"),
     CardMoved: (409, "what this sign-off records has changed; read the new card"),
+    DraftHeld: (409, "This draft is open for writing in another tab"),
+    Working: (
+        409,
+        "the agent is still working: wait until no turn runs, no card waits and no "
+        "background subagent runs",
+    ),
+    NothingToRollBack: (
+        409,
+        "nothing to roll back: no draft is bound, or it did not exist when it was bound",
+    ),
 }
 
 
@@ -109,12 +134,25 @@ def add(app: FastAPI, sessions: Sessions, keepalive: float = KEEPALIVE) -> None:
         await sessions.session(body.tab).renew()
         return Response(status_code=202)
 
+    async def choose(body: ScopeBody) -> Response:
+        problem = None if body.draft is None else scope.draft_problem(body.draft)
+        if problem:
+            return _refused(422, problem)
+        session = sessions.session(body.tab)
+        await session.choose(body.draft)
+        return JSONResponse(ScopeChosen(scope=session.scope_file.first))
+
+    async def rollback(body: TabBody) -> Response:
+        return JSONResponse(await sessions.session(body.tab).rollback())
+
     for name, endpoint in [
         ("session", open_session),
         ("prompt", prompt),
         ("approval", approval),
         ("interrupt", interrupt),
         ("new", new),
+        ("scope", choose),
+        ("rollback", rollback),
     ]:
         app.add_api_route(f"/api/agent/{name}", endpoint, methods=["POST"], response_model=None)
     for error, (status, detail) in REFUSALS.items():

@@ -34,6 +34,12 @@
       "$ref": "#/$defs/ErrorEvent"
     },
     {
+      "$ref": "#/$defs/GateEvent"
+    },
+    {
+      "$ref": "#/$defs/RollbackEvent"
+    },
+    {
       "$ref": "#/$defs/ClosedEvent"
     }
   ],
@@ -153,6 +159,7 @@
           "items": {
             "enum": [
               "once",
+              "draft",
               "conversation",
               "deny"
             ],
@@ -160,6 +167,16 @@
           }
         },
         "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bind": {
           "anyOf": [
             {
               "type": "string"
@@ -189,7 +206,45 @@
         "card",
         "answers",
         "draft",
+        "bind",
         "last_lines"
+      ],
+      "additionalProperties": false
+    },
+    "Binding": {
+      "title": "Binding",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "new": {
+          "type": "boolean"
+        },
+        "snapshot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gate": {
+          "enum": [
+            "pass",
+            "fail",
+            "unchecked"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "draft",
+        "new",
+        "snapshot",
+        "gate"
       ],
       "additionalProperties": false
     },
@@ -305,6 +360,160 @@
         "agent",
         "message",
         "fatal"
+      ],
+      "additionalProperties": false
+    },
+    "GateEvent": {
+      "title": "GateEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "gate",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft": {
+          "type": "string"
+        },
+        "trigger": {
+          "enum": [
+            "call",
+            "poll",
+            "bind",
+            "rollback"
+          ],
+          "type": "string"
+        },
+        "call": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verdict": {
+          "type": "integer"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateFile"
+          }
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "draft",
+        "trigger",
+        "call",
+        "verdict",
+        "ok",
+        "files",
+        "problem",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "GateFile": {
+      "title": "GateFile",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "citations": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateKey"
+          }
+        },
+        "outside": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "ok",
+        "citations",
+        "unknown",
+        "outside"
+      ],
+      "additionalProperties": false
+    },
+    "GateKey": {
+      "title": "GateKey",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "citekey",
+        "status"
       ],
       "additionalProperties": false
     },
@@ -452,6 +661,61 @@
       ],
       "additionalProperties": false
     },
+    "RollbackEvent": {
+      "title": "RollbackEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "rollback",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft": {
+          "type": "string"
+        },
+        "restored_from": {
+          "type": "string"
+        },
+        "saved_as": {
+          "type": "string"
+        },
+        "restored": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "draft",
+        "restored_from",
+        "saved_as",
+        "restored",
+        "left"
+      ],
+      "additionalProperties": false
+    },
     "SessionEvent": {
       "title": "SessionEvent",
       "type": "object",
@@ -514,6 +778,16 @@
               "type": "null"
             }
           ]
+        },
+        "binding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binding"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -525,7 +799,8 @@
         "scope",
         "state",
         "resumed",
-        "resume"
+        "resume",
+        "binding"
       ],
       "additionalProperties": false
     },

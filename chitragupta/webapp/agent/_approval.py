@@ -56,8 +56,9 @@ def approval(
         "reason": decision.reason,
         "why": cards.why(decision.reason, decision.bind, draft),
         "card": card,
-        "answers": [answer for answer in decision.answers if answer != "draft"],
+        "answers": list(decision.answers),
         "draft": draft,
+        "bind": decision.bind,
         "last_lines": [line for line in text.splitlines() if line.strip()][-LAST_LINES:],
     }
 
