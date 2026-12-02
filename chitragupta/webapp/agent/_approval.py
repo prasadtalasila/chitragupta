@@ -17,8 +17,8 @@ class Pending:
 
 
 def subject(request: ApprovalRequest) -> str:
-    action = request.action
-    return getattr(action, "line", None) or getattr(action, "path", None) or request.tool
+    named = [getattr(a, "line", None) or getattr(a, "path", None) for a in request.actions]
+    return ", ".join(name for name in named if name) or request.tool
 
 
 # The words a one-shot entry binds: a plain `python -m chitragupta.<layer>` line only.

@@ -212,7 +212,7 @@ def test_an_error_while_judging_refuses_the_call(agent, monkeypatch):
     def broken(*_args):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(session_module, "decide", broken)
+    monkeypatch.setattr(session_module, "decide_all", broken)
 
     async def body():
         async with served(agent) as client, opened(client) as stream:

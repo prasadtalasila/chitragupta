@@ -8,7 +8,8 @@ import itertools
 import logging
 from collections.abc import Callable
 
-from chitragupta.core.policy.decide import Decision, Layout, decide
+from chitragupta.core.policy.decide import Decision, Layout
+from chitragupta.core.policy.several import decide_all
 from chitragupta.webapp.agent import _approval, _signoff
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Item, Withdrawn
@@ -19,6 +20,7 @@ log = logging.getLogger(__name__)
 BY_PERSON = "Refused by the person."
 BY_CLOSED = "Refused: the conversation ended before the person answered."
 BY_INTERRUPT = "Refused: the turn was interrupted before the person answered."
+BY_CHANGED = "Refused: the call changed while it waited for an answer."
 UNJUDGED = "Refused: the webapp could not judge this call, so it refuses it."
 TEXT_KEPT = 8192
 
@@ -225,8 +227,8 @@ class Session:
             await self._refuse(request, "closed", BY_CLOSED, "closed")
             return
         try:
-            decision = decide(request.action, self.scope_file.scope, self.layout)
-            if decision.verdict == "ask" and decision.grant in self.grants:
+            decision = decide_all(request.actions, self.scope_file.scope, self.layout)
+            if decision.verdict == "ask" and self._held(decision):
                 await self._allow(request, None, False)
             elif decision.verdict == "allow":
                 await self.adapter.answer(request, True)
@@ -237,6 +239,11 @@ class Session:
         except Exception:
             log.exception("judging a tool call failed")
             await self._refuse(request, "error", UNJUDGED, "policy")
+
+    # Every key held, and at least one: a joined ask with a call that has no
+    # grant carries none, and must ask.
+    def _held(self, decision: Decision) -> bool:
+        return bool(decision.grants) and all(grant in self.grants for grant in decision.grants)
 
     def _ask(self, request: ApprovalRequest, decision: Decision) -> None:
         card = decision.card or ""
@@ -256,8 +263,8 @@ class Session:
         words = _approval.once_words(request)
         if words is not None:
             self._once[request.call or request.request] = self.scope_file.add_once(words)
-        if keep and found is not None and found.decision.grant is not None:
-            self.grants.add(found.decision.grant)
+        if keep and found is not None:
+            self.grants.update(found.decision.grants)
         if found is not None:
             self._answered(found, "allow")
         await self.adapter.answer(request, True)
@@ -277,7 +284,7 @@ class Session:
         if found is None:
             return
         self._answered(found, "deny")
-        message = BY_INTERRUPT if item.by == "interrupt" else BY_CLOSED
+        message = {"interrupt": BY_INTERRUPT, "closed": BY_CLOSED}.get(item.by, BY_CHANGED)
         self._publish(_approval.refusal(found.request, found.decision.reason, message, item.by))
 
     async def _settle_all(self, by: str, message: str) -> None:

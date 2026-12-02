@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import decide as decide_module
-from chitragupta.core.policy.decide import Command, Layout, ReadFile
+from chitragupta.core.policy import several
+from chitragupta.core.policy.decide import Command, Layout, ReadFile, WriteFile
 from chitragupta.webapp.agent import _approval
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import session as session_module
@@ -100,11 +100,11 @@ def _replayed(name):
 def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
     judged = []
 
-    def recording(action, scope, layout):
-        judged.append(action)
-        return decide_module.decide(action, scope, layout)
+    def recording(actions, scope, layout):
+        judged.append(actions)
+        return several.decide_all(actions, scope, layout)
 
-    monkeypatch.setattr(session_module, "decide", recording)
+    monkeypatch.setattr(session_module, "decide_all", recording)
     items = _replayed(name)
     requests = [item for item in items if isinstance(item, ApprovalRequest)]
     scopes = ScopeDirectory(tmp_path)
@@ -119,7 +119,7 @@ def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
         return found
 
     found = asyncio.run(body())
-    assert judged == [request.action for request in requests]
+    assert judged == [request.actions for request in requests]
     settled = {answer[0] for answer in adapter.answers} | set(found.pending)
     assert settled == {request.request for request in requests}
     if name == "settings_hook_trusted.jsonl":
@@ -342,3 +342,66 @@ def test_the_layout_denies_every_codex_home_of_the_person(tmp_path, monkeypatch)
     found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes", webapp_home)
     assert found.codex_dirs == (home / ".codex", tmp_path / "elsewhere")
     assert found.codex_home == webapp_home
+
+
+def _patch(request, *paths):
+    actions = tuple(WriteFile(path) for path in paths)
+    return ApprovalRequest(request, f"call-{request}", None, "apply_patch", {}, actions[0], actions)
+
+
+def test_a_request_with_one_action_carries_it_as_its_actions():
+    assert _request("r1").actions == (LS,)
+
+
+def test_a_patch_over_two_files_asks_once_and_a_conversation_answer_holds_both(made):
+    found, adapter = made
+    first, second = "content/drafts/a.md", "content/drafts/b.md"
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", first, second))
+        await _drained(adapter)
+        card = found.buffer[-1]
+        assert await found.answer("r1", "conversation") == "allow"
+        adapter.queue.put_nowait(_patch("r2", second, first))
+        adapter.queue.put_nowait(_patch("r3", second))
+        adapter.queue.put_nowait(_patch("r4", first, "content/drafts/c.md"))
+        await _drained(adapter)
+        return card
+
+    card = asyncio.run(body())
+    assert card["subject"] == f"{first}, {second}"
+    assert card["answers"] == ["once", "conversation", "deny"]
+    assert "content/drafts/a.md" in card["card"] and "content/drafts/b.md" in card["card"]
+    assert [a[:2] for a in adapter.answers] == [("r1", True), ("r2", True), ("r3", True)]
+    assert list(found.pending) == ["r4"]
+
+
+def test_a_patch_with_one_denied_file_is_refused_whole(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md", "papers/x.pdf"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert adapter.answers[0][:2] == ("r1", False)
+    assert found.buffer[-1]["reason"] == "protected"
+
+
+def test_a_request_withdrawn_by_policy_is_refused_with_its_own_message(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md"))
+        await _drained(adapter)
+        adapter.queue.put_nowait(Withdrawn("r1", "policy"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    answered, refusal = found.buffer[-2:]
+    assert (answered["kind"], answered["verdict"]) == ("answered", "deny")
+    assert (refusal["by"], refusal["message"]) == ("policy", session_module.BY_CHANGED)
+    assert adapter.answers == []
