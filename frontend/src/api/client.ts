@@ -1,6 +1,7 @@
 import type { StatusPayload } from "@/api/generated/api/status";
 import validateStatus from "@/api/generated/api/status.validate.js";
 import validateRefusal from "@/api/generated/refusal.validate.js";
+import { type SseMessage, SseParser } from "@/lib/sse";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
 
 export const STORAGE_KEY = "chitragupta.token";
@@ -37,10 +38,15 @@ export function adoptToken(win: Window): void {
   token = takeToken(win);
 }
 
+function detailOf(body: unknown): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  return typeof detail === "string" ? detail : "";
+}
+
 async function refusalOf(response: Response): Promise<Refusal> {
   const body: unknown = await response.json().catch(() => null);
   if (validateRefusal(body)) return new Refusal(body.refusal.reason, body.refusal.message);
-  return new Refusal(String(response.status));
+  return new Refusal(String(response.status), detailOf(body));
 }
 
 function firstErrorPath(validate: Validator<unknown>): string {
@@ -48,21 +54,56 @@ function firstErrorPath(validate: Validator<unknown>): string {
 }
 
 // The only fetch in the app; nothing reaches a caller unvalidated.
-export async function getPayload<T>(path: string, validate: Validator<T>): Promise<T> {
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
   if (!token) throw new Refusal("no token");
   let response: Response;
   try {
     response = await fetch(path, {
-      headers: { Authorization: `Bearer ${token}` },
+      ...init,
+      headers: { Authorization: `Bearer ${token}`, ...init.headers },
       cache: "no-store",
     });
   } catch {
     throw new Refusal("no answer");
   }
   if (!response.ok) throw await refusalOf(response);
+  return response;
+}
+
+async function validated<T>(response: Response, validate: Validator<T>): Promise<T> {
   const body: unknown = await response.json().catch(() => undefined);
   if (!validate(body)) throw new Refusal("shape", firstErrorPath(validate));
   return body;
+}
+
+function posting(body: unknown): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+export async function getPayload<T>(path: string, validate: Validator<T>): Promise<T> {
+  return validated(await request(path), validate);
+}
+
+export async function postJson<T>(path: string, body: unknown, validate?: Validator<T>): Promise<T | undefined> {
+  const response = await request(path, posting(body));
+  return validate ? validated(response, validate) : undefined;
+}
+
+export type StreamReader = (onMessage: (message: SseMessage) => void) => Promise<void>;
+
+// Server-sent events over fetch, never EventSource, which cannot send the bearer header.
+export async function openStream(path: string, body: unknown, signal: AbortSignal): Promise<StreamReader> {
+  const response = await request(path, { ...posting(body), signal });
+  if (!response.body) throw new Refusal("no answer");
+  const reader = response.body.getReader();
+  return async (onMessage) => {
+    const decoder = new TextDecoder();
+    const parser = new SseParser();
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      parser.push(decoder.decode(chunk.value, { stream: true })).forEach(onMessage);
+    }
+    [...parser.push(decoder.decode()), ...parser.end()].forEach(onMessage);
+  };
 }
 
 export function getStatus(): Promise<StatusPayload> {

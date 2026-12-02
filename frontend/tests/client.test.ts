@@ -4,11 +4,14 @@ import {
   adoptToken,
   getPayload,
   getStatus,
+  openStream,
+  postJson,
   Refusal,
   STORAGE_KEY,
   takeToken,
   type Validator,
 } from "@/api/client";
+import type { SseMessage } from "@/lib/sse";
 
 function fakeWindow(hash: string, storage: Partial<Storage> | "throws" = {}) {
   const store = new Map<string, string>();
@@ -146,6 +149,8 @@ describe("getPayload", () => {
 
   it("refuses with the status code when the error body is not a refusal document", async () => {
     vi.stubGlobal("fetch", answer({ detail: "Not Found" }, false, 404));
+    await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "Not Found" });
+    vi.stubGlobal("fetch", answer({ detail: 3 }, false, 404));
     await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "" });
     vi.stubGlobal("fetch", answer({ ...REFUSAL, refusal: { reason: "nope" } }, false, 400));
     await expect(getStatus()).rejects.toMatchObject({ code: "400" });
@@ -168,5 +173,96 @@ describe("getPayload", () => {
     await expect(getStatus()).rejects.toBeInstanceOf(Refusal);
     await expect(getStatus()).rejects.toMatchObject({ code: "no token" });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+function streamOf(chunks: string[], failAfter = false) {
+  const encoder = new TextEncoder();
+  const left = [...chunks];
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const chunk = left.shift();
+      if (chunk !== undefined) controller.enqueue(encoder.encode(chunk));
+      else if (failAfter) controller.error(new TypeError("network"));
+      else controller.close();
+    },
+  });
+}
+
+describe("postJson", () => {
+  beforeEach(() => {
+    adoptToken(fakeWindow("#token=abc"));
+  });
+
+  it("posts JSON with the bearer header and returns the validated body", async () => {
+    const fetcher = answer({ turn: 2 });
+    vi.stubGlobal("fetch", fetcher);
+    const validate = ((doc: unknown) => typeof doc === "object") as Validator<{ turn: number }>;
+    await expect(postJson("/api/agent/prompt", { tab: "t", text: "hi" }, validate)).resolves.toEqual({ turn: 2 });
+    expect(fetcher).toHaveBeenCalledWith("/api/agent/prompt", {
+      method: "POST",
+      headers: { Authorization: "Bearer abc", "Content-Type": "application/json" },
+      body: '{"tab":"t","text":"hi"}',
+      cache: "no-store",
+    });
+  });
+
+  it("reads no body when given no validator", async () => {
+    const json = vi.fn();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 202, json }));
+    await expect(postJson("/api/agent/new", { tab: "t" })).resolves.toBeUndefined();
+    expect(json).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body that does not match, and a route's detail", async () => {
+    vi.stubGlobal("fetch", answer({ turn: "x" }));
+    const validate = (() => false) as unknown as Validator<never>;
+    await expect(postJson("/p", {}, validate)).rejects.toMatchObject({ code: "shape" });
+    vi.stubGlobal("fetch", answer({ detail: "a turn is running" }, false, 409));
+    await expect(postJson("/p", {})).rejects.toMatchObject({ code: "409", detail: "a turn is running" });
+  });
+});
+
+describe("openStream", () => {
+  beforeEach(() => {
+    adoptToken(fakeWindow("#token=abc"));
+  });
+
+  it("posts the body, then hands on each message as it arrives, the last unterminated one included", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, status: 200, body: streamOf(["id: 1\nda", "ta: a\n\n", "data: b"]) });
+    vi.stubGlobal("fetch", fetcher);
+    const signal = new AbortController().signal;
+    const read = await openStream("/api/agent/session", { tab: "t" }, signal);
+    expect(fetcher).toHaveBeenCalledWith("/api/agent/session", {
+      method: "POST",
+      headers: { Authorization: "Bearer abc", "Content-Type": "application/json" },
+      body: '{"tab":"t"}',
+      cache: "no-store",
+      signal,
+    });
+    const seen: SseMessage[] = [];
+    await read((message) => seen.push(message));
+    expect(seen).toEqual([
+      { id: "1", event: "message", data: "a" },
+      { id: null, event: "message", data: "b" },
+    ]);
+  });
+
+  it("refuses before reading when the server says no", async () => {
+    vi.stubGlobal("fetch", answer({ detail: "the server is stopping" }, false, 503));
+    await expect(openStream("/s", {}, new AbortController().signal)).rejects.toMatchObject({ code: "503" });
+  });
+
+  it("refuses a stream with no body as no answer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, body: null }));
+    await expect(openStream("/s", {}, new AbortController().signal)).rejects.toMatchObject({ code: "no answer" });
+  });
+
+  it("rejects when the stream breaks, after handing on what came before", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, body: streamOf(["data: a\n\n"], true) }));
+    const read = await openStream("/s", {}, new AbortController().signal);
+    const seen: SseMessage[] = [];
+    await expect(read((message) => seen.push(message))).rejects.toThrow("network");
+    expect(seen).toHaveLength(1);
   });
 });
