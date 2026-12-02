@@ -5,12 +5,13 @@ import shutil
 import subprocess
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from chitragupta.core.policy import cards, scope
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _opencode_actions as oa
 from chitragupta.webapp.agent import _opencode_hook, _opencode_plugin_files
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
@@ -37,6 +38,11 @@ def session(tmp_path):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scope_dir.path,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         opencode_home=home,
     )
     _opencode_plugin_files.write(scope_file.path, layout, {})
@@ -230,9 +236,8 @@ def test_the_hook_loads_no_layer_config_or_web_framework():
 
 def test_a_layout_survives_its_document(session):
     _, layout = session
-    full = Layout(
-        **{name: getattr(layout, name) for name in ("root", "content", "papers", "bib", "ledger")},
-        scope_dir=layout.scope_dir,
+    full = replace(
+        layout,
         codex_home=layout.root / "c",
         home=layout.root,
         codex_dirs=(layout.root / ".codex", layout.root / "x"),
@@ -240,18 +245,6 @@ def test_a_layout_survives_its_document(session):
     )
     document = json.loads(json.dumps(_opencode_hook.layout_document(full)))
     assert _opencode_hook.read_layout(document) == full
-
-
-@pytest.fixture
-def exits(monkeypatch):
-    found = []
-
-    def fake_exit(code):
-        found.append(code)
-        raise SystemExit(code)
-
-    monkeypatch.setattr(os, "_exit", fake_exit)
-    return found
 
 
 def test_in_process_the_hook_answers(session, monkeypatch, exits):

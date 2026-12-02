@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy.decide import Action, Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Action, Command, Network, ReadFile, Tool, WriteFile
 
 
 @dataclass(frozen=True)

@@ -879,6 +879,79 @@ run and the docs each touches swept.
     `python -m chitragupta.draft gate <draft>`.
 - **Done:** the plugin half of "A request `decide` denies is rejected";
   "the server never replies `always`" for the plugin's file.
+- **Decided (owner, 2026-12-02), built in S3 in `core/policy/opencode.py`:**
+  - **A line that could print the environment asks once only:** reason
+    `environment`, no grant, so the card offers *once* and *deny*.
+    `env` alone (or behind `sudo`, `nohup`), `printenv`, `set`,
+    `export`, `declare`, `typeset`, `readonly`, `compgen`, `ps` with
+    BSD's `e` or `-E`, and any line naming `/proc/`, `environ`,
+    `process.env`, `%ENV`, `getenv` or PowerShell's `env:`. `env` before
+    a command keeps its rule. The ask replaces only a verdict that is
+    not *deny*, after every other rule (security review, below).
+  - **A glob that could match the OpenCode home denies** (below for
+    the rule as built).
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it),**
+  rebased onto #1340 S3 (`homes.py`; both sides' rules kept in
+  `decide`, `cards.MESSAGES` and the docs). Where it differs from F and
+  G, and what S4 and S5 rely on:
+  - **`_opencode_actions.actions(tool, args, root, patterns=())`**
+    returns the actions or a `Refused(message)`, which the hook denies
+    and S4 must answer `reject` with that message, without `decide`:
+    `task` (Q3; F's `Tool("task")` row is gone), the skill
+    `customize-opencode` in any case (Q5), and a patch with no readable
+    header (`UnreadablePatch`). A `glob` pattern that leaves its
+    directory (`..`, an absolute path) adds a `ReadFile` of where it
+    goes. `patterns` (S4 passes the request's) add a `WriteFile` to a
+    write only. A field that is not text reads as empty.
+  - **The settings files are per session**, not per scope directory,
+    since two tabs share it: `<scope file>.opencode-plugin.json`,
+    `<scope file>.layout.json` and the plugin's
+    `<scope file>.opencode-plugin.ready`, all in
+    `_opencode_plugin_files.py` (`write`, `ready`, `remove`). S4 calls
+    `write` at each process start, checks `ready` (D's step 4) and
+    `remove` when the session ends. The settings carry `python`,
+    `hook`, `pythonpath` (the directory holding the `chitragupta`
+    package, which the plugin sets as the hook's `PYTHONPATH`, since
+    `-P` keeps the hook's own directory off `sys.path`) and `xdg`.
+  - **The known tools are fixed in the plugin**, not read from the
+    settings: no file can widen them.
+  - **The plugin exports one function**, `ChitraguptaWebapp(context,
+    deps)`; OpenCode loads every export of a plugin file as a plugin.
+    Tests inject `deps` (`env`, `read`, `write`, `spawn`).
+  - **Mirrored from #1340 S3's tripwire:** the plugin refuses a call
+    whose `sessionID` or `callID` is missing or empty. The per-call
+    verdict (keyed by session and call id, set only by a real request
+    with a non-empty id and by the answer sent, forgotten at process
+    and turn end, an empty id always tripping) is S4's, in the adapter;
+    the plugin is stateless.
+  - **`tests/conftest.py`** points `XDG_CONFIG_HOME`, `XDG_DATA_HOME`
+    and `XDG_STATE_HOME` at a fresh temporary directory in every test
+    and unsets `OPENCODE_CONFIG`, `OPENCODE_CONFIG_DIR` and
+    `OPENCODE_CONFIG_CONTENT`, so no test reaches the person's
+    `~/.config/opencode` or `~/.local/share/opencode`. The cache stays
+    the person's; no test runs the real `opencode`.
+  - **`decide.py` is at C2's 250 lines.** The next rule there must move
+    code out first.
+- **Security review findings, fixed in S3** (each test-first):
+  - **An environment dump turned a deny into an ask:** the check ran
+    before the shell-read rule, so `cat /proc/self/environ <a link into
+    a home>` asked. It now runs last and never replaces a *deny*; a
+    test prepends and appends `env`, `printenv` and `set` to every kind
+    of denied line.
+  - **The glob rule was lexical, and three routes got past it:** a
+    variable in the middle of a word standing for any number of
+    segments; a glob used as the working directory (`cd chitra*; cat
+    */x`); a link or `..` inside what the glob expands to. It now fails
+    closed while the layout has an OpenCode home: a line with a glob
+    (`*`, `?`, `[`, `{`) denies as `scope_file` unless every glob word
+    is relative with no `..`, `$`, `~`, backslash, brace or drive
+    letter, and the line changes no directory (`cd`, `pushd`, `popd`,
+    `-C`, `--directory`, a subshell, `exec`) and names no variable;
+    then each glob is expanded from the root when the call is decided,
+    hidden names included and each match resolved, and one reaching a
+    webapp home, the scope directory, `content/.webapp/` or any `.codex`
+    directory, or more than 10,000 matches, denies. A glob that passes
+    keeps its usual rule (`ls content/*.md` still asks once).
 
 ### S4. The adapter, its home, and the harness choice
 

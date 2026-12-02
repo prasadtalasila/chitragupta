@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import cards, scope
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _opencode_plugin_files
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from tests.conftest import _IS_COVERAGE_BOOTSTRAP
@@ -53,6 +53,11 @@ def session(tmp_path):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scope_dir.path,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         opencode_home=tmp_path / "home",
     )
     _opencode_plugin_files.write(scope_file.path, layout, {"XDG_DATA_HOME": "/person/data"})

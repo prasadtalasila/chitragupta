@@ -150,7 +150,7 @@ def test_a_failed_rebind_of_the_bound_draft_keeps_its_lock(made, monkeypatch):
         binder = Binder(scopes.new_file(), layout, locks, watch=Watch)
         binder._snapshots[DRAFT] = (None, None)
         await binder.bind(DRAFT)
-        monkeypatch.setattr(scope_files, "_write_private", refuse)
+        monkeypatch.setattr(scope_files, "write_private", refuse)
         with pytest.raises(PermissionError):
             await binder.bind(DRAFT)
         return binder.state()

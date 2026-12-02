@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import chitragupta
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _opencode_hook
 from chitragupta.webapp.agent.scope_files import write_private
 

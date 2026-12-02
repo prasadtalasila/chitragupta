@@ -51,6 +51,31 @@ def _no_real_codex_home(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path_factory.mktemp("codex-home")))
 
 
+@pytest.fixture
+def exits(monkeypatch):
+    found = []
+
+    def fake_exit(code):
+        found.append(code)
+        raise SystemExit(code)
+
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    return found
+
+
+OPENCODE_XDG = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME")
+OPENCODE_VARIABLES = ("OPENCODE_CONFIG", "OPENCODE_CONFIG_DIR", "OPENCODE_CONFIG_CONTENT")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_opencode_dirs(tmp_path_factory, monkeypatch):
+    base = tmp_path_factory.mktemp("xdg")
+    for name in OPENCODE_XDG:
+        monkeypatch.setenv(name, str(base / name.lower()))
+    for name in OPENCODE_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture(autouse=True)
 def _no_real_state_home(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state-home")))

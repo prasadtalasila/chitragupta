@@ -4,10 +4,10 @@ import shlex
 from pathlib import Path
 
 import pytest
-from tests.conftest import load_hook
 
-from chitragupta.core.policy.decide import Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _opencode_actions as oa
+from tests.conftest import load_hook
 
 ROOT = Path("/project").resolve()
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "opencode_serve"

@@ -12,13 +12,25 @@ import threading
 from pathlib import Path
 
 from chitragupta.core.policy import scope
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.core.policy.several import decide_all
 from chitragupta.webapp.agent import _opencode_actions
 
 DEADLINE = 5.0
 LAYOUT_SUFFIX = ".layout.json"
-_PATHS = ("root", "content", "papers", "bib", "ledger", "scope_dir")
+_PATHS = (
+    "root",
+    "content",
+    "papers",
+    "bib",
+    "ledger",
+    "scope_dir",
+    "drafts",
+    "dossiers",
+    "rendered",
+    "review",
+    "runtime_dir",
+)
 _OPTIONAL = ("codex_home", "home", "opencode_home")
 
 
