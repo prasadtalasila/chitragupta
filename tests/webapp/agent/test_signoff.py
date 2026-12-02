@@ -1,23 +1,15 @@
 import hashlib
-import shutil
 
 import pytest
 
-from chitragupta.core import config
 from chitragupta.webapp.agent import _signoff
-from tests.conftest import REPO_ROOT
 
-SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 BOOK = "content/drafts/twin-basics"
 
 
 @pytest.fixture
-def root(tmp_path, monkeypatch):
-    found = tmp_path / "sample"
-    shutil.copytree(SAMPLE, found)
-    monkeypatch.setattr(config, "DRAFTS_DIR", found / "content" / "drafts")
-    monkeypatch.setattr(config, "SPECS_DIR", found / "content" / "specs")
-    return found
+def root(sample_root):
+    return sample_root
 
 
 def _digest(path):

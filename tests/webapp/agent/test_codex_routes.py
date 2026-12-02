@@ -1,12 +1,9 @@
 import asyncio
 import json
-import shutil
 
 import pytest
 
-from chitragupta.core import config
 from chitragupta.webapp.agent import session as session_module
-from tests.conftest import REPO_ROOT
 from tests.webapp.agent.agent_app import (
     TAB,
     answer,
@@ -21,16 +18,10 @@ from tests.webapp.agent.agent_app import (
     turn_end,
 )
 
-SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
-
 
 @pytest.fixture
-def root(tmp_path, monkeypatch):
-    found = tmp_path / "sample"
-    shutil.copytree(SAMPLE, found)
-    monkeypatch.setattr(config, "DRAFTS_DIR", found / "content" / "drafts")
-    monkeypatch.setattr(config, "SPECS_DIR", found / "content" / "specs")
-    return found
+def root(sample_root):
+    return sample_root
 
 
 @pytest.fixture

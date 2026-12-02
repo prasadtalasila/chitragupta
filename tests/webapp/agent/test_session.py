@@ -464,3 +464,19 @@ def test_a_file_inside_the_root_is_named_from_it_on_the_card_and_the_refusal(mad
     card, refused = asyncio.run(body())
     assert card["subject"] == f"content/drafts/a.md, {outside}"
     assert refused["kind"] == "refusal" and refused["subject"] == card["subject"]
+
+
+def test_a_fatal_error_ends_the_turn_without_a_resume_command(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        found.running = True
+        adapter.resume = "claude --resume abc"
+        fatal = {"kind": "error", "seq": 0, "agent": None, "message": "gone", "fatal": True}
+        adapter.queue.put_nowait(fatal)
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert found.running is False
+    assert "resume" not in found.buffer[-1]
