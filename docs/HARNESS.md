@@ -722,6 +722,11 @@ What a driver has to handle, found while measuring:
   measuring container, so every Codex run used `danger-full-access`.
 - Codex on Windows: its shell wrapper and a symbolic link to
   `auth.json`.
+- Claude Code on Windows: how it runs the webapp's `PreToolUse` hook
+  command, which the adapter writes in double quotes, and whether
+  `claude.cmd`, the npm shim `PATH` finds, passes the session's flags
+  and stdin through. Both are recorded as risks in
+  [the #1335 plan](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1335-agent-session.md).
 - A real model: the stand-in fixes the calls, so how a model behaves
   after a refusal is untested.
 - Whether Claude Code's hooks see a command the person types after `!`.

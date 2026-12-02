@@ -369,7 +369,10 @@ server's hook (#1335 M5; `.claude/settings.json:3-15`), and the skills
 run `draft gate` before presenting. The page does not show the hook's
 block beside the `gate` item: under #1335's start command the stream
 carries only the write's successful tool result, and the block reaches
-the model alone (D3). The server injects nothing into the
+the model alone (D3). The session is **not** started with
+`--include-hook-events`, which would carry the block in a
+`hook_response` with no `tool_use_id` (owner, 2026-12-02): #1335's
+start command stays as it is. The server injects nothing into the
 conversation, which would put words before the model that the person
 did not send. The failed item has **Send to the agent**, which fills
 the prompt box with a fixed sentence and the report, as Ask agent does
@@ -378,9 +381,16 @@ the prompt box with a fixed sentence and the report, as Ask agent does
 ## G. Rollback to the snapshot
 
 `POST /api/agent/rollback {tab}` answers `404` with no session, and
-`409` when nothing is bound, the binding is `new`, a turn runs or a
-card waits; a rollback under a running turn would race the agent's next
-write. On the core executor, `core/draft/dossier/_rollback.py` (new):
+`409` when nothing is bound, the binding is `new`, or the session is
+busy: a turn runs, a card waits, or a background subagent runs. A
+rollback under any of them would race the agent's next write. A
+Claude Code subagent runs on after the parent's turn has ended (D1),
+so "busy" includes it (owner, 2026-12-02): the adapter yields the
+`tasks` of each `system` `background_tasks_changed` message as a
+`Background(tasks)` item beside `Withdrawn` (#1335 S4), and the session
+is busy while the last list is non-empty. #1340's equivalent is a
+spawned agent's thread whose items have not completed; #1341 starts no
+child (its Q3). On the core executor, `core/draft/dossier/_rollback.py` (new):
 
 1. snapshots the current state with its dossier
    (`webapp-before-rollback-<...>`), so a rollback can be undone;
@@ -507,7 +517,18 @@ real gate hook; the transcripts are in
   gate hook's block reaches only the model; the `Edit`'s tool result
   reads as a success. The page shows the server's `gate` item alone
   (F). With `--include-hook-events` a `hook_response` would carry the
-  block, without a `tool_use_id`.
+  block, without a `tool_use_id`. **Decided (owner, 2026-12-02):** the
+  session is not started with `--include-hook-events`, and the page
+  does not show the hook's block.
+- **D1's consequence for rollback.** A subagent's edits arrive after
+  the parent's turn has ended, so "no turn runs" does not mean the
+  draft is still. **Decided (owner, 2026-12-02):** rollback is also
+  refused while a background subagent runs, read from
+  `background_tasks_changed` (G).
+- **D2 measured the file tools only.** A shell line that rewrites the
+  whole draft from a stale copy after a rollback is not caught.
+  **Decided (owner, 2026-12-02):** a known risk only, with no extra
+  guard (Risks).
 
 ## Slices
 
@@ -552,7 +573,8 @@ and the docs each touches swept.
 - **Scope and files:** D to H and J's events and routes:
   `webapp/agent/session.py`, `sessions.py` (the lock),
   `scope_files.py` (`write`), `draft_watch.py` (new), `routes.py`,
-  `events.py`;
+  `events.py`; `claude.py` and `_claude_messages.py` (`Background`,
+  G); `tests/webapp/agent/fake_claude.py` (a background subagent);
   `webapp/_executor.py` (`submit`); `webapp/drafts.py`;
   `webapp/_launch.py` and `serve.py` (`open.html` moves to the private
   runtime directory, B); `docs/SECURITY.md`, "Local webapp";
@@ -571,8 +593,10 @@ and the docs each touches swept.
   - an `Edit`, a `draft references`, a once-approved `sed -i` and a
     subagent's edit each give one `gate` event; five quick edits give
     at most two; a failing draft sets `binding.gate` to `fail`;
-  - rollback restores, and refuses during a turn, with a card pending
-    and for a new binding;
+  - rollback restores, and refuses during a turn, with a card pending,
+    while the fake's background subagent runs (a non-empty
+    `background_tasks_changed`, then an empty one lets it through) and
+    for a new binding;
   - `open.html` is written in the private directory (`0700`, the file
     `0600` on POSIX), never under `content/`, and is gone after
     shutdown; `server.json` and the lock stay in `content/.webapp/`;
@@ -650,7 +674,8 @@ rollback; a CLI verb for rollback; `figure sync` with no path under
 - **A stale whole-file write after a rollback** by a shell line:
   `Write` refuses a stale file (D2), but no check covers a command
   that rewrites the draft. The `before-rollback` snapshot lets the
-  person redo it.
+  person redo it. A known risk only, with no extra guard (owner,
+  2026-12-02).
 - **A terminal session on the same draft** is outside the lock; the
   gate and the snapshot are the remedy.
 - **Approval fatigue on For this draft.** One click widens the scope
