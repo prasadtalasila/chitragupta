@@ -1,8 +1,16 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
@@ -29,10 +37,20 @@ function demand(file: string, remedy: string): void {
 
 function startServer(project: string): { server: ChildProcess; url: Promise<string> } {
   copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
+  // The server refuses to start without the agent's program on PATH; this page never runs it.
+  const bin = join(dirname(project), "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "claude"), "#!/bin/sh\n", { mode: 0o755 });
   const python = process.env.CHITRAGUPTA_PYTHON ?? "python3";
-  const server = spawn(python, ["-m", "chitragupta", "webapp", "--no-browser"], {
+  const argv = ["-m", "chitragupta", "webapp", "--no-browser", "--agent", "claude"];
+  const server = spawn(python, argv, {
     cwd: project,
-    env: { ...process.env, PYTHONPATH: ROOT, CHITRAGUPTA_PROJECT: project },
+    env: {
+      ...process.env,
+      PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
+      PYTHONPATH: ROOT,
+      CHITRAGUPTA_PROJECT: project,
+    },
     stdio: ["ignore", "pipe", "inherit"],
   });
   const url = new Promise<string>((found, fail) => {

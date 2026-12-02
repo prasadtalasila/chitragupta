@@ -1,9 +1,10 @@
 import argparse
+import sys
 
 import pytest
 
 from chitragupta.cli import webapp
-from chitragupta.core import config
+from chitragupta.core import config, webapp_build
 from tests.conftest import run_python
 
 
@@ -41,3 +42,78 @@ def test_main_hands_the_parsed_command_to_the_webapp(monkeypatch, capsys):
     monkeypatch.setattr(config, "discover_project_root", lambda: None)
     assert webapp.main(["--no-browser", "--port", "8123"]) == 2
     assert "chitragupta init" in capsys.readouterr().err
+
+
+class Terminal:
+    def __init__(self, attached):
+        self.attached = attached
+
+    def isatty(self):
+        return self.attached
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    root = tmp_path / "project"
+    root.mkdir()
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "index.html").write_text("<!doctype html>\n", encoding="utf-8")
+    monkeypatch.setattr(config, "discover_project_root", lambda: root)
+    monkeypatch.setattr(webapp_build, "APP_DIR", app)
+    return root
+
+
+def _set_up_two(root):
+    for config_file in (root / ".claude" / "settings.json", root / ".codex" / "hooks.json"):
+        config_file.parent.mkdir()
+        config_file.write_text("{}", encoding="utf-8")
+
+
+def test_the_agent_flag_is_handed_to_the_webapp(project, capsys):
+    assert webapp.main(["--agent", "codex", "--no-browser"]) == 2
+    assert "Codex is not available in the webapp yet" in capsys.readouterr().err
+
+
+def test_with_no_terminal_the_webapp_does_not_ask(project, monkeypatch, capsys):
+    _set_up_two(project)
+    monkeypatch.setattr(sys, "stdin", Terminal(False))
+    monkeypatch.setattr("builtins.input", lambda prompt: pytest.fail("asked"))
+    assert webapp.main([]) == 2
+    assert "--agent claude or --agent codex" in capsys.readouterr().err
+
+
+def test_on_a_terminal_the_webapp_asks(project, monkeypatch, capsys):
+    _set_up_two(project)
+    monkeypatch.setattr(sys, "stdin", Terminal(True))
+    monkeypatch.setattr("builtins.input", lambda prompt: "codex")
+    assert webapp.main([]) == 2
+    assert "Codex is not available in the webapp yet" in capsys.readouterr().err
+
+
+def test_the_agent_flag_takes_only_a_known_harness(capsys):
+    with pytest.raises(SystemExit) as stopped:
+        webapp.build_parser().parse_args(["--agent", "gpt"])
+    assert stopped.value.code == 2
+    assert "claude" in capsys.readouterr().err
+
+
+def test_the_cli_offers_the_three_harnesses():
+    assert webapp.AGENTS == ("claude", "codex", "opencode")
+
+
+def test_asking_repeats_until_a_listed_agent_is_named(monkeypatch):
+    answers, prompts = iter(["", "gpt", " codex "]), []
+    monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or next(answers))
+    assert webapp.ask_agent(["claude", "codex"]) == "codex"
+    assert len(prompts) == 3
+    assert "set up for claude, codex" in prompts[0] and prompts[0].endswith("[claude/codex] ")
+
+
+@pytest.mark.parametrize("stop", [EOFError, KeyboardInterrupt])
+def test_asking_ends_with_no_choice_when_input_ends(monkeypatch, stop):
+    def ended(prompt):
+        raise stop
+
+    monkeypatch.setattr("builtins.input", ended)
+    assert webapp.ask_agent(["claude", "codex"]) is None
