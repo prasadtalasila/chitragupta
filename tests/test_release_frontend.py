@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import zipfile
 
@@ -20,6 +21,8 @@ def _write_build(repo):
     (app / "index.html").write_text("<!doctype html>")
     (app / "assets" / "x.js").write_text("export {};")
     (app / "THIRD-PARTY-LICENSES.txt").write_text("vue")
+    (app / ".vite").mkdir()
+    (app / ".vite" / "manifest.json").write_text('{"index.html": {}}')
 
 
 @pytest.fixture
@@ -44,6 +47,17 @@ class TestBuildFrontend:
         ]
         assert all(kw == {"cwd": repo, "check": True} for _, kw in npm_calls)
 
+    def test_leaves_the_build_manifest_out_of_what_ships(self, repo, npm_calls):
+        release.build_frontend()
+        app = repo / "assets" / "webapp" / "app"
+        assert not (app / ".vite").exists()
+        assert (app / "index.html").is_file()
+        assert release.built_app_files() == [
+            "assets/webapp/app/THIRD-PARTY-LICENSES.txt",
+            "assets/webapp/app/assets/x.js",
+            "assets/webapp/app/index.html",
+        ]
+
     def test_refuses_when_the_build_wrote_no_index_html(self, repo, monkeypatch):
         monkeypatch.setattr(release.subprocess, "run", lambda args, **kwargs: None)
         with pytest.raises(SystemExit, match="assets/webapp/app/index.html"):
@@ -58,6 +72,7 @@ class TestBuildReleaseWithTheWebapp:
         subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
         subprocess.run(["git", "commit", "-q", "-m", "frontend"], cwd=repo, check=True)
         _write_build(repo)
+        shutil.rmtree(repo / "assets" / "webapp" / "app" / ".vite")
         zip_path, n_files = release.build_release()
         with zipfile.ZipFile(zip_path) as zf:
             names = set(zf.namelist())

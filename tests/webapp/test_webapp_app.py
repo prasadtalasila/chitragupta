@@ -63,6 +63,18 @@ def test_index_served_without_token(client, app_dir):
     assert response.content == (app_dir / "index.html").read_bytes()
 
 
+@pytest.mark.parametrize(
+    "path",
+    ["/.vite/manifest.json", "/%2evite/manifest.json", "/assets/.hidden", "/.vite/"],
+)
+def test_hidden_build_files_are_not_served(client, app_dir, path):
+    (app_dir / ".vite").mkdir()
+    (app_dir / ".vite" / "manifest.json").write_text('{"x": 1}', encoding="utf-8")
+    (app_dir / "assets").mkdir()
+    (app_dir / "assets" / ".hidden").write_text("x", encoding="utf-8")
+    assert client.get(path).status_code == 404
+
+
 def test_the_static_directory_has_no_default(sessions):
     with pytest.raises(TypeError, match="static_dir"):
         build_app(port=PORT, token=TOKEN, sessions=sessions)

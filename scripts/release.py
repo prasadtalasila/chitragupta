@@ -6,9 +6,10 @@ source of truth for it, the same value `uv build` stamps on the wheel.
 
 Builds the webapp first (`npm --prefix frontend ci --ignore-scripts`, then
 `npm --prefix frontend run build`) and bundles its gitignored output,
-assets/webapp/app/, alongside every git-tracked file (`git ls-files`, so
-.gitignore's exclusions -- content/parsed/, papers/bibliography.bib,
-.venv-full/, etc. -- are already handled) except:
+assets/webapp/app/ less Vite's `.vite/` manifest, alongside every
+git-tracked file (`git ls-files`, so .gitignore's exclusions --
+content/parsed/, papers/bibliography.bib, .venv-full/, etc. -- are
+already handled) except:
 
 - this repo's own machinery, which does something only in a git checkout
   of it: tests/, bench/ (parser wall-clock measurement against *this*
@@ -141,6 +142,9 @@ EXCLUDE_TOP_LEVEL = {
 EMPTY_TOP_LEVEL = {"content", "papers"}
 
 APP_DIR = "assets/webapp/app"
+# Vite's chunk manifest, which only the build's budget check reads. Removed here,
+# before the zip and before release.yml's `uv build` packs the wheel and sdist.
+BUILD_MANIFEST = f"{APP_DIR}/.vite"
 
 
 def _project_table() -> dict:
@@ -183,6 +187,7 @@ def build_frontend() -> None:
             f"`npm --prefix frontend run build` wrote no {APP_DIR}/index.html; "
             "the release would ship without the webapp."
         )
+    shutil.rmtree(REPO_ROOT / BUILD_MANIFEST, ignore_errors=True)
 
 
 def built_app_files() -> list[str]:

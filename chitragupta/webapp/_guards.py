@@ -92,10 +92,17 @@ def check_body_size(method: str, headers: Headers) -> Refusal | None:
     return None
 
 
+def check_hidden(path: str) -> Refusal | None:
+    # The build's .vite/manifest.json, and any other dot-file, is never served.
+    if any(part.startswith(".") for part in path.split("/")):
+        return Refusal(404, "hidden path")
+    return None
+
+
 def run_checks(method: str, path: str, headers: Headers, port: int, token: str) -> Refusal | None:
     refusal = check_host(headers, port) or check_method(method)
     if refusal or not is_api(path):
-        return refusal
+        return refusal or check_hidden(path)
     return (
         check_origin(method, headers, port)
         or check_token(headers, token)

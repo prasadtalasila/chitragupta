@@ -176,3 +176,19 @@ def test_an_oversized_api_post_is_refused_after_auth():
 def test_transfer_encoding_on_a_post_is_refused(encoding):
     headers = {"content-length": ["5"], "transfer-encoding": encoding}
     assert g.check_body_size("POST", headers).status == 400
+
+
+@pytest.mark.parametrize(
+    "path", ["/.vite/manifest.json", "/.vite/", "/assets/.hidden", "/.env", "/a/.b/c.js"]
+)
+def test_a_hidden_path_is_refused_before_the_app(path):
+    assert g.run_checks("GET", path, GOOD_HOST, PORT, TOKEN) == g.Refusal(404, "hidden path")
+
+
+@pytest.mark.parametrize("path", ["/", "/index.html", "/assets/x.js", "/a.b/c", "/help/x.y.html"])
+def test_a_visible_path_passes(path):
+    assert g.run_checks("GET", path, GOOD_HOST, PORT, TOKEN) is None
+
+
+def test_the_host_is_checked_before_the_hidden_path():
+    assert g.run_checks("GET", "/.vite/", {"host": ["x:1"]}, PORT, TOKEN).status == 403

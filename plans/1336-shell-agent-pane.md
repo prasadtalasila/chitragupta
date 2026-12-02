@@ -638,11 +638,17 @@ generator; S3 onward needs #1335 merged.
     1 over the budget, as `scripts/gen-api.mjs` does for the codegen.
     `npm run size` runs it. Both are in coverage, ESLint's node globals
     and `tsconfig.json`.
-  - **The manifest ships.** Vite writes `.vite/manifest.json` inside
-    `outDir` (Rollup refuses an emitted file outside it), so the build
-    now carries a 466-byte manifest of chunk names, served at
-    `/.vite/manifest.json` and packed into the wheel. Nothing reads it
-    at run time.
+  - **The manifest is built, not shipped.** Vite writes
+    `.vite/manifest.json` inside `outDir` (Rollup refuses an emitted
+    file outside it), a 466-byte list of chunk names that nothing reads
+    at run time. **Changed in S4 (owner, 2026-12-02):** `release.py`'s
+    `build_frontend` deletes `.vite/` after the build, so the release
+    zip and the wheel and sdist that `release.yml` builds next leave it
+    out (that workflow's check refuses one that carries it), and the
+    middleware answers `404` to any path with a segment starting with
+    `.`. Poetry cannot exclude it: an explicit `include` of `assets`
+    cancels any `exclude` beneath it, so a local `uv build` outside a
+    release still packs it.
   - **CI and `check_local.sh`** gain "Keep the initial JS within its
     gzipped budget" after "Build the frontend";
     `tests/test_check_local.py` passes unchanged, since it pins the
