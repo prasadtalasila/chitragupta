@@ -1,0 +1,216 @@
+import os
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from chitragupta.core.policy import cards
+from chitragupta.core.policy.decide import (
+    Command,
+    Layout,
+    Network,
+    ReadFile,
+    Tool,
+    WriteFile,
+    decide,
+)
+from chitragupta.core.policy.scope import READ, Scope
+from chitragupta.core.policy.several import decide_all
+
+DRAFT = Path("content", "drafts", "rag", "survey.md")
+FIGURE = Path("content", "drafts", "rag", "figures", "flow.tex")
+SCOPES = [READ, Scope(DRAFT.as_posix())]
+
+
+@pytest.fixture
+def layout(tmp_path):
+    root = tmp_path / "project"
+    content = root / "content"
+    (content / "drafts" / "rag" / "figures").mkdir(parents=True)
+    scope_dir = tmp_path / "chitragupta-webapp-k3j9x2"
+    scope_dir.mkdir()
+    codex_home = tmp_path / "codex" / "chitragupta-webapp" / "0123456789abcdef"
+    codex_home.mkdir(parents=True)
+    return Layout(
+        root=root,
+        content=content,
+        papers=root / "papers",
+        bib=root / "papers" / "bibliography.bib",
+        ledger=content / "ledger.sqlite",
+        scope_dir=scope_dir,
+        codex_home=codex_home,
+    )
+
+
+def _shape(decision):
+    return decision.verdict, decision.reason
+
+
+def _write(path):
+    return WriteFile(str(path))
+
+
+ONE = [
+    Command("ls papers"),
+    Command("python -m chitragupta.draft gate a.md"),
+    Command("python -m chitragupta.draft spec sign dt --by Ann"),
+    Command("curl x"),
+    ReadFile(str(DRAFT)),
+    ReadFile("CLAUDE.md"),
+    WriteFile(str(DRAFT)),
+    WriteFile("papers/a.pdf"),
+    Network("WebSearch"),
+    Tool("Agent"),
+    Tool("Grep"),
+]
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("action", ONE)
+def test_one_action_gives_exactly_decides_answer(layout, scope, action):
+    assert decide_all((action,), scope, layout) == decide(action, scope, layout)
+
+
+def test_no_action_is_refused_by_raising(layout):
+    with pytest.raises(ValueError):
+        decide_all((), READ, layout)
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_any_deny_wins_and_the_first_in_order_is_given(layout, scope):
+    actions = (
+        _write(DRAFT),
+        _write(Path("papers", "a.pdf")),
+        _write(layout.content / ".webapp" / "x"),
+    )
+    decided = decide_all(actions, scope, layout)
+    assert decided == decide(actions[1], scope, layout)
+    assert _shape(decided) == ("deny", "protected")
+
+
+def test_every_allow_allows(layout):
+    actions = (ReadFile(str(DRAFT)), ReadFile("AGENTS.md"), Tool("Agent"))
+    decided = decide_all(actions, READ, layout)
+    assert decided == decide(actions[0], READ, layout)
+    assert decided.answers == () and decided.grants == ()
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_an_ask_takes_the_first_asking_reason_and_every_asking_grant(layout, scope):
+    actions = (ReadFile(str(DRAFT)), _write(DRAFT), _write(FIGURE))
+    decided = decide_all(actions, scope, layout)
+    assert _shape(decided) == ("ask", "outside_scope")
+    assert decided.grants == (
+        ("write", str((layout.root / DRAFT).resolve())),
+        ("write", str((layout.root / FIGURE).resolve())),
+    )
+    assert decided.grant is None
+    assert decided.answers == ("once", "conversation", "deny")
+    assert decided.message is None
+
+
+def test_one_asking_action_among_allows_keeps_its_grant(layout):
+    actions = (ReadFile(str(DRAFT)), _write(FIGURE))
+    decided = decide_all(actions, READ, layout)
+    assert decided.grants == (("write", str((layout.root / FIGURE).resolve())),)
+    assert decided.answers == ("once", "conversation", "deny")
+
+
+def test_the_same_grant_twice_is_held_once(layout):
+    decided = decide_all((_write(DRAFT), _write(layout.root / DRAFT)), READ, layout)
+    assert decided.grants == (("write", str((layout.root / DRAFT).resolve())),)
+
+
+@pytest.mark.parametrize(
+    "actions, reason",
+    [
+        ((_write(DRAFT), ReadFile("CLAUDE.md")), "outside_scope"),
+        ((ReadFile("CLAUDE.md"), _write(DRAFT)), "read_outside"),
+        ((Tool("Grep"), _write(DRAFT)), "unknown_tool"),
+    ],
+)
+def test_an_asking_action_with_no_grant_leaves_the_set_with_none(layout, actions, reason):
+    decided = decide_all(actions, READ, layout)
+    assert _shape(decided) == ("ask", reason)
+    assert decided.grants == () and decided.grant is None
+    assert decided.answers == ("once", "deny")
+
+
+def test_the_card_names_why_and_lists_every_path_with_its_verdict(layout):
+    actions = (ReadFile(str(layout.root / DRAFT)), _write(FIGURE), Tool("Agent"))
+    card = decide_all(actions, READ, layout).card
+    assert card == cards.several(
+        cards.WHY["outside_scope"],
+        [
+            (DRAFT.as_posix(), "allow"),
+            (FIGURE.as_posix(), "ask"),
+            ("Agent", "allow"),
+        ],
+    )
+    assert cards.WHY["outside_scope"] in card
+    assert f"`{FIGURE.as_posix()}`: asks" in card
+    assert f"`{DRAFT.as_posix()}`: allowed" in card
+
+
+def test_the_card_shows_a_path_outside_the_root_whole_and_a_line_as_given(layout, tmp_path):
+    outside = tmp_path / "elsewhere.md"
+    actions = (_write(outside), Command("ls papers"))
+    card = decide_all(actions, READ, layout).card
+    assert f"`{outside.resolve().as_posix()}`: asks" in card
+    assert "`ls papers`: asks" in card
+
+
+def test_several_actions_keep_decides_row(layout):
+    actions = (ReadFile(str(DRAFT)), Command(f"python -m chitragupta.draft render {DRAFT}"))
+    assert decide_all(actions, READ, layout).row == 39
+
+
+def test_a_held_grant_set_is_every_asking_actions_grant(layout):
+    decided = decide_all((_write(DRAFT), Command("ls papers")), READ, layout)
+    assert decided.grants == (
+        ("write", str((layout.root / DRAFT).resolve())),
+        ("line", "ls papers"),
+    )
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_file_in_the_codex_home_denies(layout, action, scope):
+    for path in (
+        layout.codex_home / "auth.json",
+        layout.codex_home,
+        Path(str(layout.codex_home).upper()) / "config.toml",
+    ):
+        assert _shape(decide(action(str(path)), scope, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_line_naming_the_codex_home_in_any_form_denies(layout, scope):
+    home = layout.codex_home
+    for named in (str(home), home.as_posix(), home.name, str(home / "auth.json").upper()):
+        decision = decide(Command(f"wc -c {named}"), scope, layout)
+        assert _shape(decision) == ("deny", "scope_file"), named
+
+
+def test_a_patch_touching_the_codex_home_denies(layout):
+    actions = (_write(DRAFT), _write(layout.codex_home / "config.toml"))
+    assert _shape(decide_all(actions, READ, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_file_reached_through_a_link_into_the_codex_home_denies(layout):
+    os.symlink(layout.codex_home, layout.content / "home")
+    for action in (ReadFile, WriteFile):
+        decided = decide(action(str(Path("content", "home", "auth.json"))), READ, layout)
+        assert _shape(decided) == ("deny", "scope_file")
+
+
+def test_with_no_codex_home_its_files_are_ordinary(layout):
+    layout = replace(layout, codex_home=None)
+    decision = decide(ReadFile(str(Path("content", "a.md"))), READ, layout)
+    assert _shape(decision) == ("allow", "read_root")
+    assert _shape(decide(Command("wc -c 0123456789abcdef"), READ, layout)) == (
+        "ask",
+        "other_program",
+    )

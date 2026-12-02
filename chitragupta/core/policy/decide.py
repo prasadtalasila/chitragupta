@@ -71,6 +71,9 @@ class Layout:
     ledger: Path
     # mkdtemp's: a line naming it is refused, so its name must be unique.
     scope_dir: Path
+    # The webapp's Codex home, named like the scope directory: its last part
+    # is unique too.
+    codex_home: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -81,10 +84,19 @@ class Decision:
     card: str | None = None
     grant: tuple[str, ...] | None = None
     row: int | None = None
+    # `decide_all`'s, for several actions: each asking action's grant.
+    joined: tuple[tuple[str, ...], ...] | None = None
+
+    # What *for this conversation* stores; all held, the ask is *allow*.
+    @property
+    def grants(self) -> tuple[tuple[str, ...], ...]:
+        if self.joined is not None:
+            return self.joined
+        return () if self.grant is None else (self.grant,)
 
     @property
     def answers(self) -> tuple[cards.Answer, ...]:
-        return cards.answers(self.grant) if self.verdict == "ask" else ()
+        return cards.answers(self.grants) if self.verdict == "ask" else ()
 
 
 @dataclass(frozen=True)
@@ -135,10 +147,16 @@ def _within_folded(path: Path, base: Path) -> bool:
     return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
 
 
+def _private(layout: Layout) -> list[Path]:
+    return [layout.scope_dir] + ([] if layout.codex_home is None else [layout.codex_home])
+
+
+def _owned(layout: Layout) -> list[Path]:
+    return [*_private(layout), layout.content / ".webapp"]
+
+
 def _webapp_owned(path: Path, layout: Layout) -> bool:
-    return _within_folded(path, layout.scope_dir) or _within_folded(
-        path, layout.content / ".webapp"
-    )
+    return any(_within_folded(path, directory) for directory in _owned(layout))
 
 
 def _read(path: Path, layout: Layout) -> Decision:
@@ -192,8 +210,7 @@ def _names_variable(line: str) -> bool:
 
 
 def _names_webapp_files(line: str, layout: Layout) -> bool:
-    directory = layout.scope_dir
-    forms = {str(directory), directory.as_posix(), str(directory.resolve()), directory.name}
+    forms = {f for d in _private(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)}
     for text in lines.spellings(line):
         if any(form.casefold() in text.casefold() for form in forms):
             return True

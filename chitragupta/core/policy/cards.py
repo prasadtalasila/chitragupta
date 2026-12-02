@@ -55,8 +55,15 @@ MESSAGES: dict[str, str] = {
 
 
 # With no grant, *for this conversation* would have nothing to store.
-def answers(grant: tuple[str, ...] | None) -> tuple[Answer, ...]:
-    return ("once", "deny") if grant is None else ("once", "conversation", "deny")
+def answers(grants: tuple[tuple[str, ...], ...]) -> tuple[Answer, ...]:
+    return ("once", "conversation", "deny") if grants else ("once", "deny")
+
+
+def several(why: str, verdicts: list[tuple[str, str]]) -> str:
+    """The card of one request that makes several calls: why it asks, then
+    each call's subject and verdict."""
+    listed = (f"- `{subject}`: {'allowed' if v == 'allow' else 'asks'}" for subject, v in verdicts)
+    return "\n".join([why, "", *listed])
 
 
 @dataclass(frozen=True)
