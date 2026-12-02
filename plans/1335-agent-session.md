@@ -676,6 +676,36 @@ run and the docs each touches swept (the shipping cycle's step 4).
 - **Done:** "The tier table is data in `core/`; a test fails on an
   unclassified command or mode, or on a layer or group prefix"; the
   `decide` halves of the always-denied and sign-off items.
+- **Built on 2026-12-02 (7.7.2)**, with 97 rows (row 98 lands with #1272
+  S2). Where it differs from B and E, and what S3 to S5 rely on:
+  - `Scope` (with `READ`) is in `core/policy/scope.py` already, as the
+    type `decide` takes; S3 adds `UNRESTRICTED`, `load()`, `override()`
+    and the one-shot entries. `Row.entry` is a property derived from
+    the verb, `None` for an always-denied row.
+  - **Rule 7 also narrows an ask.** When rule 6 asks with a grant (the
+    entry's words), a write flag of an unlisted row replaces its reason
+    and grant, so a grant held for `prune` or `restore` never covers
+    `--apply` or `--force`.
+  - **`draft spec seed`'s base row is the write** (row 47, every time),
+    and row 46 is selected by `dry_run`, so no grant covers the book
+    track. The guard therefore sees row 47 on a dry run too. `figure
+    sync`'s base row is the read (row 92), with row 91 selected by
+    `check` false, as D says.
+  - Rule 1 denies `content/.webapp/` now (a file tool inside it, or a
+    line naming a `.webapp` path component), as Q3 decided, rather than
+    in #1339.
+  - The reason codes: `listed`, `read_root`, `known_tool` (allow);
+    `scope_file`, `network`, `always_denied`, `protected` (deny);
+    `not_plain`, `other_program`, `unlisted`, `outside_scope`,
+    `write_flag`, `every_time`, `sign_off`, `read_outside` and
+    `unknown_tool` (ask). A grant is a tuple whose first item is its
+    kind: `line`, `command`, `read`, `write` or `tool`.
+  - A sign-off's `Decision.card` is the reason's text; the server builds
+    the card from `cards.sign_off_subject(line)` and the digest with
+    `cards.sign_off_card`.
+  - B's classification covers each verb's options and flags, not its
+    positionals. The unregistered leaves are three (`init`, `install`,
+    `webapp`): `corpus sync` and `enrich` are registered.
 
 ### S3. The scope file and the guard
 

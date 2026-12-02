@@ -1,0 +1,126 @@
+"""What `decide`'s reasons say: the card a person reads on *ask*, the message
+the model gets on *deny*, and the subject of a sign-off's card."""
+
+from dataclasses import dataclass
+from typing import Literal
+
+from chitragupta.core.policy import lines, rows
+
+Reason = Literal[
+    "listed",
+    "read_root",
+    "known_tool",
+    "scope_file",
+    "network",
+    "always_denied",
+    "protected",
+    "not_plain",
+    "other_program",
+    "unlisted",
+    "outside_scope",
+    "write_flag",
+    "every_time",
+    "sign_off",
+    "read_outside",
+    "unknown_tool",
+]
+
+ALLOWED = frozenset({"listed", "read_root", "known_tool"})
+
+WHY: dict[str, str] = {
+    "not_plain": "It is not one plain command: it holds an operator, a substitution, "
+    "a redirect, an expansion, a newline or an environment assignment.",
+    "other_program": "It runs a program other than `python -m chitragupta.<layer>`.",
+    "unlisted": "This command is on neither list the agent may run without asking.",
+    "outside_scope": "It writes outside what this conversation may change.",
+    "write_flag": "An option on this command selects a write this conversation may not make.",
+    "every_time": "Only a person decides this: it asks every time, and no answer covers "
+    "the next one.",
+    "sign_off": "It records a sign-off in your name.",
+    "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`.",
+    "unknown_tool": "It uses a tool the approval policy does not know.",
+}
+
+MESSAGES: dict[str, str] = {
+    "scope_file": "Refused: the webapp's own files and its scope variable are not the "
+    "agent's to read, name or change.",
+    "network": "Refused: the agent has no network access.",
+    "always_denied": "Refused: the agent never runs this command. The person runs it "
+    "themselves, in a terminal or from the webapp.",
+    "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger "
+    "or the agent configuration directories.",
+}
+
+
+@dataclass(frozen=True)
+class SignOff:
+    verb: str
+    book: str
+    unit: str | None
+    by: str | None
+
+
+# Per sign-off verb: its positionals, and each option's kind.
+_SHAPES = {
+    "draft spec sign": (("book",), {"--by": "once", "--json": "flag"}),
+    "draft unit accept": (("book", "unit"), {"--source": "many", "--json": "flag"}),
+}
+
+
+def _parse(rest: tuple[str, ...], options: dict[str, str]) -> tuple[list, dict] | None:
+    positionals: list[str] = []
+    values: dict[str, str] = {}
+    words = iter(rest)
+    for word in words:
+        if not word.startswith("-"):
+            positionals.append(word)
+            continue
+        head, equals, value = word.partition("=")
+        matches = [option for option in options if lines.abbreviates(head, option)]
+        if len(matches) != 1:
+            return None
+        kind = options[matches[0]]
+        if kind == "flag":
+            if equals:
+                return None
+            continue
+        given = value if equals else next(words, None)
+        if given is None or (kind == "once" and matches[0] in values):
+            return None
+        values[matches[0]] = given
+    return positionals, values
+
+
+def sign_off_subject(line: str) -> SignOff | None:
+    """What a sign-off line records, or None when its words cannot be read."""
+    words = lines.plain(line)
+    entry = lines.entry(words) if words else None
+    verb = rows.ENTRIES[entry] if entry else None
+    if verb not in _SHAPES:
+        return None
+    names, options = _SHAPES[verb]
+    parsed = _parse(words[len(entry) :], options)
+    if parsed is None or len(parsed[0]) != len(names):
+        return None
+    positionals, values = parsed
+    if verb == "draft spec sign":
+        return SignOff(verb, positionals[0], None, values.get("--by", ""))
+    return SignOff(verb, positionals[0], positionals[1], None)
+
+
+def sign_off_card(subject: SignOff | None, digest: str) -> str:
+    if subject is None:
+        return (
+            "This records a sign-off in your name, and its words could not be read, "
+            "so what it records is unknown. Deny it, and run it yourself if you meant to."
+        )
+    if subject.verb == "draft spec sign":
+        signer = f"signed as `{subject.by}`" if subject.by else "signed with no name"
+        return (
+            f"This records that YOU approved outline `{subject.book}` at digest "
+            f"`{digest}`, {signer}. Approve only if you have read it."
+        )
+    return (
+        f"This records that YOU accepted unit `{subject.unit}` of `{subject.book}` at "
+        f"digest `{digest}`. Approve only if you have read it."
+    )

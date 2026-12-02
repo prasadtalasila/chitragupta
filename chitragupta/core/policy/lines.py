@@ -1,0 +1,141 @@
+"""How `decide` reads a command line: the plain-line test, the programs in
+command position, the chitragupta invocations, and entry matching."""
+
+import re
+import shlex
+
+from chitragupta.core.policy import rows
+
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+
+_LINE_BREAKS = frozenset("\r\n\0")
+_UNQUOTED = frozenset(";&|<>()`$*?[]{}")
+_WORD_START = frozenset("#~")
+_IN_DOUBLE = frozenset("$`")
+
+# Loose reading for the deny rules: any shell separator ends a command,
+# and quotes are dropped so `chitra''gupta` reads as the shell runs it.
+_SEPARATOR = re.compile(r"\|\||&&|\$\(|[;&|()`\r\n]")
+_QUOTES = str.maketrans("", "", "'\"")
+
+_PREFIXES = frozenset(
+    {"env", "sudo", "doas", "nohup", "time", "exec", "command", "builtin", "nice", "timeout"}
+    | {"xargs", "eval", "stdbuf"}
+)
+_VALUED = frozenset({"-u", "-C", "-n", "-g", "-s", "-k", "-S", "-I"})
+_SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
+_SHELL_COMMAND = re.compile(r"-\w*c\w*")
+_MODULE = re.compile(r"-\w*m(chitragupta\S*)?")
+_INVOKERS = frozenset({"chitragupta", "cg"})
+
+_LONGEST = max(len(words) for words in rows.ENTRIES)
+
+
+def _metachar(line: str) -> bool:
+    quote, start = None, True
+    chars = iter(line)
+    for char in chars:
+        if quote == "'":
+            quote = None if char == "'" else quote
+        elif char == "\\":
+            next(chars, None)
+        elif quote == '"':
+            if char in _IN_DOUBLE:
+                return True
+            quote = None if char == '"' else quote
+        elif char in "'\"":
+            quote = char
+        elif char in _UNQUOTED or (start and char in _WORD_START):
+            return True
+        start = quote is None and char in " \t"
+    return False
+
+
+def plain(line: str) -> tuple[str, ...] | None:
+    """The words of one plain command, or None: no operator, substitution,
+    redirect, expansion, newline or leading environment assignment."""
+    if _LINE_BREAKS & set(line) or _metachar(line):
+        return None
+    try:
+        words = shlex.split(line)
+    except ValueError:
+        return None
+    if not words or ASSIGNMENT.match(words[0]):
+        return None
+    return tuple(words)
+
+
+def _commands(line: str) -> list[list[str]]:
+    parts = (part.translate(_QUOTES).split() for part in _SEPARATOR.split(line))
+    return [words for words in parts if words]
+
+
+def name(word: str) -> str:
+    return re.split(r"[\\/]", word)[-1].lower().removesuffix(".exe")
+
+
+def _skip_options(words: list[str], at: int) -> int:
+    while at < len(words) and (words[at].startswith("-") or ASSIGNMENT.match(words[at])):
+        at += 2 if words[at] in _VALUED else 1
+    return at
+
+
+def _head(words: list[str]) -> list[str]:
+    at = 0
+    while at < len(words):
+        program = name(words[at])
+        if ASSIGNMENT.match(words[at]):
+            at += 1
+        elif program in _PREFIXES:
+            at = _skip_options(words, at + 1) + (program == "timeout")
+        elif program in _SHELLS and any(map(_SHELL_COMMAND.fullmatch, words[at + 1 :])):
+            flag = next(i for i, w in enumerate(words) if i > at and _SHELL_COMMAND.fullmatch(w))
+            words, at = words[flag + 1 :], 0
+        else:
+            return words[at:]
+    return []
+
+
+def programs(line: str) -> list[tuple[str, list[str]]]:
+    """Each command's program and arguments, through `sh -c` and `env`."""
+    found = []
+    for words in _commands(line):
+        head = _head(words)
+        if head:
+            found.append((name(head[0]), head[1:]))
+    return found
+
+
+def invocations(line: str) -> list[list[str]]:
+    """The words after each chitragupta invocation, read loosely, a module's
+    parts after `chitragupta` first: `-m chitragupta.corpus sync` gives
+    `corpus sync`."""
+    found = []
+    for words in _commands(line):
+        at = 0
+        while at < len(words):
+            matched = _MODULE.fullmatch(words[at])
+            if name(words[at]) in _INVOKERS:
+                found.append(words[at + 1 :])
+            elif matched:
+                module = matched.group(1) or "".join(words[at + 1 : at + 2])
+                at += 0 if matched.group(1) else 1
+                parts = module.lower().split(".")
+                if parts[0] == "chitragupta":
+                    found.append(parts[1:] + words[at + 1 :])
+            at += 1
+    return found
+
+
+def abbreviates(word: str, option: str) -> bool:
+    """Whether argparse could read `word` as `option`: a prefix from `--` and
+    one letter, alone or before `=`."""
+    head = word.partition("=")[0]
+    return len(head) >= 3 and head.startswith("--") and option.startswith(head)
+
+
+def entry(words: tuple[str, ...]) -> tuple[str, ...] | None:
+    for size in range(min(len(words), _LONGEST), 2, -1):
+        if words[:size] in rows.ENTRIES:
+            return words[:size]
+    return None
