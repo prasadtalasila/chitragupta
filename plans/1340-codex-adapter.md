@@ -176,9 +176,13 @@ keys with the fixed keys, and `approval_policy`, which
 must be null (CX6); the `thread/start` response's `approvalPolicy`,
 `sandbox` and `approvalsReviewer` are compared too, and carry the
 `untrusted` check.
-A mismatch is an `error` event with `fatal: true`, and no prompt is
-sent. A project-level `.codex/config.toml`, which the agent cannot
-write (rule 4), is the case this catches.
+A wrong value, or a missing key outside `[features]`, is an `error`
+event with `fatal: true`, and no prompt is sent. A project-level
+`.codex/config.toml`, which the agent cannot write (rule 4), is the
+case this catches. **Decided (owner, 2026-12-02):** a `[features]` key
+`config/read` does not report at all, one a later Codex dropped or
+renamed, is one non-fatal `error` event naming every such key, and a
+warning in the server log; the session runs on (S4).
 
 **Gate-hook trust is reported.** The adapter sends `hooks/list` once
 and, when the project's `postToolUse` gate hook is listed but not
@@ -969,6 +973,7 @@ run and the docs each touches swept.
   - **Codex's default-on extras are off in the fixed keys,** each
     checked through `config/read` at start, a mismatch fatal. Measured
     with `codex features list` on 0.173.0 under a throwaway home.
+    Narrowed below (a dropped or renamed feature key warns).
   - **Codex's own skills under the webapp's home stay unreadable**, as
     the `~/.codex` deny makes them. Intended.
   - **Windows: `codex.cmd` stays refused**, now with a message that
@@ -993,8 +998,8 @@ run and the docs each touches swept.
     home `prepare` builds; `test_codex_tools.py` checks it reports
     every fixed key. `tools_offered.jsonl` was not re-recorded: under
     the old keys it already offered only the known tools for that slug.
-    A release that drops a key now stops the session at start, which
-    is the owner's "mismatch fatal".
+    A release that drops a key stopped the session at start, under the
+    owner's "mismatch fatal"; narrowed below.
   - **`resume` is on `turn_end` too, not only `session`.** The page
     learns the session id from `turn_end` (#1336 S3), so a `resume` on
     `session` alone would be stale for the whole first conversation.
@@ -1041,6 +1046,31 @@ run and the docs each touches swept.
     will not make its helper links under a temporary `CODEX_HOME` and,
     with the person's `HOME`, made them in `~/.codex/tmp/arg0-linux/`
     instead (S4's first `codex features list`). Recorded in HARNESS.md.
+
+- **Decided (owner, 2026-12-02), after S4's build:**
+  - **A dropped or renamed feature key warns; it does not stop the
+    session.** `_codex_checks.unreported` lists each fixed
+    `[features]` key absent from `config/read`; the adapter sends one
+    non-fatal `error` event naming them all (as the gate-hook notice)
+    and logs it as a warning on `chitragupta.webapp.agent.codex`, and
+    `mismatches` skips those keys. A feature reported with the wrong
+    value (`true`, or `null`), a `features` that is not a table, a
+    wrong `approval_policy`, sandbox or reviewer, and any non-feature
+    fixed key missing stay fatal: fail closed, so an unknown state is
+    reported and a known-wrong state never runs. Tests first: a missing
+    feature key warns and the session starts; a wrong value stops it;
+    a missing non-feature key stops it.
+  - **`resume` on `turn_end` as well as `session` is accepted as
+    built.**
+  - **The parity test's masks are accepted as built:** the tool name
+    and a successful call's raw output, with ids, `harness`, `resume`
+    and the prompt's text.
+  - **#1340 closes without the bind and gate parity scenarios.** "A
+    *for this draft* bind from a write" and "a bound draft's patch
+    gives one `gate` event" move to #1339, as a test requirement of
+    the slice that builds bind and gate there
+    ([plans/1339-draft-scope.md](1339-draft-scope.md)), both run
+    through `tests/webapp/agent/test_one_shape.py` for both harnesses.
 
 ## Versioning
 
