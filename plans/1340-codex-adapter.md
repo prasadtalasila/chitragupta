@@ -786,6 +786,35 @@ run and the docs each touches swept.
 - **Done:** "Two prompts in one tab share context through one
   long-running `codex app-server`; replies stream; interrupt works; a
   crashed session resumes", against the fake.
+- **Decided (owner, 2026-12-02), built in S3 in
+  `core/policy/homes.py`** (`decide.py` is near C2's limit), each on
+  every harness and recorded in APPROVAL-MODEL.md's always-denied list:
+  - **Decided (owner, 2026-12-02): a line naming `CODEX_HOME` denies**
+    as `scope_file`, in every spelling the scope variable's rule reads
+    (`$CODEX_HOME`, `${CODEX_HOME}`, quoted, backslash-escaped,
+    `printenv`, `env -u`, `unset`, `export`, PowerShell's `$env:`,
+    cmd's `%...%`, `sh -c`), and, unlike the scope variable, in a
+    leading assignment too.
+  - **Decided (owner, 2026-12-02): all of `~/.codex` denies**, not
+    only this project's webapp home: other projects' homes under
+    `chitragupta-webapp/`, the person's `auth.json` and every other
+    file. `Layout` gains `home` and `codex_dirs` (`~/.codex`, and
+    `$CODEX_HOME` when the server's environment sets it), which
+    `sessions.layout` fills for every harness. A file is matched by
+    resolved, case-folded path, with a leading `~`, `$HOME` or
+    `${HOME}` expanded first, so `..`, a link and another case reach
+    it; a line is denied when a word resolves inside one, when it
+    names `~/.codex` or `$HOME/.codex`, or when a word holding a glob
+    (`*`, `?`, `[`, `{`) could match the directory or a path in it
+    (`~/.c*x`, `~/.*`, `~/**`).
+  - **Decided (owner, 2026-12-02): writes to the root's `AGENTS.md`
+    and `CLAUDE.md` deny as `protected`** under every scope and grant,
+    matched by resolved, case-folded path, so a write through a link to
+    either, or by either to its target, is refused. Reads of
+    `AGENTS.md` stay allowed; files of those names elsewhere keep
+    their rule.
+  - **Decided (owner, 2026-12-02): every `rg` keeps its once-only
+    card;** the owner accepted the cost.
 
 ### S4. One event shape, the page, and the docs (closes #1340)
 

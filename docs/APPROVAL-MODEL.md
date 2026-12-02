@@ -224,10 +224,22 @@ These are refused whatever is clicked or granted:
 - network access from the agent's shell;
 - any read, write or command line naming `content/.webapp/`, the scope
   file's directory or the webapp's harness homes;
+- any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
+  `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
+  `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
+  for the scope variable;
+- any read, write or command line reaching the person's Codex home
+  (`~/.codex`, and `$CODEX_HOME` where the server's environment sets
+  it), whichever project's webapp home it holds: matched by resolved,
+  case-folded path through `..`, a link, `~`, `$HOME` and the expanded
+  home directory, and a glob that could match inside it;
 - writes to `.bib`, `papers/`, the ledger, the scope file, `.claude/`,
-  `.codex/`, `.agents/`, `.opencode/`, and the root's `opencode.json`
-  and `opencode.jsonc`. These last hold the hooks, plugins, skills and
-  agent configuration, and an edit there would make an attack persist.
+  `.codex/`, `.agents/`, `.opencode/`, the root's `AGENTS.md` and
+  `CLAUDE.md` (resolved and case-folded, so through a link too; reads of
+  `AGENTS.md` stay allowed), and the root's `opencode.json` and
+  `opencode.jsonc`. These hold the hooks, plugins, skills, instructions
+  and agent configuration, and an edit there would make an attack
+  persist.
 
 A person runs these themselves, in a terminal or through a webapp
 button.
