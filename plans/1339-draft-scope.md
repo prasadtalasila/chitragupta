@@ -466,7 +466,7 @@ current release, recorded in that HARNESS.md section:
 
 | # | Fact | How |
 | --- | --- | --- |
-| D1 | Whether stream-json carries a subagent's `tool_result` (with `parent_tool_use_id`), and when | `Task`, whose subagent `Edit`s the draft |
+| D1 | Whether stream-json carries a subagent's `tool_result` (with `parent_tool_use_id`), and when | `Agent`, whose subagent `Edit`s the draft |
 | D2 | Whether `Write` and `Edit` refuse a file changed on disk since the last `Read`, and what the model receives | the server rewrites the draft between a `Read` and a `Write` |
 | D3 | What the stream shows when the project's gate hook blocks | an `Edit` adding a key absent from the sample ledger, `<citekey>` in the fixture |
 

@@ -343,9 +343,9 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision
    (`content/`, `.claude/skills/`, `.agents/skills/`,
    `.opencode/skills/`, or the file `AGENTS.md` at the root) is
    *allow*; others ask. Writes to the skill directories stay denied.
-   `Task`, `TodoWrite` and `Skill` are *allow*; an unknown or MCP tool
-   asks. #1340 adds the plain shell read line, for Codex, which has no
-   read tool.
+   `Agent` (the subagent tool), `TodoWrite` and `Skill` are *allow*;
+   an unknown or MCP tool asks. #1340 adds the plain shell read
+   line, for Codex, which has no read tool.
 5. **Lines.** A line that `shlex` cannot split, or that holds an
    operator, a substitution, a redirect, a newline or an environment
    assignment, asks (`not_plain`, no grant). A plain line that is not
@@ -643,13 +643,13 @@ to handle that the sections above did not assume:
   not always paired with a `prompt`.
 - **A crash loses the turn in flight.** `--resume` restores every turn
   that ended, not the one killed.
-- **The subagent tool is `Agent`** in the model's calls (`init` lists
-  it as `Task`), so E's rule 4, which allows `Task`, asks for every
-  subagent until S2 names `Agent` too. The tools offered to the
-  stand-in had no `Glob`, `Grep`, `NotebookRead` or `TodoWrite`: a call
-  to `Glob` or `Grep` failed before any hook ran, and searches arrived
-  as `Bash`. Which tools are offered may depend on the model, so F and
-  E keep the other names.
+- **The subagent tool is `Agent`** in the model's calls (`init` lists it as
+  `Task`). The owner decided (2026-12-02) to unify on one name: `Agent` is the
+  only subagent tool name in `decide`, in every adapter's mapping and in the
+  docs; `Task` is not also allowed. The tools offered to the stand-in had no
+  `Glob`, `Grep`, `NotebookRead` or `TodoWrite`: a call to `Glob` or `Grep`
+  failed before any hook ran, and searches arrived as `Bash`. Which tools are
+  offered may depend on the model, so F and E keep the other names.
 
 ## Slices
 

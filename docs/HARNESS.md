@@ -433,7 +433,7 @@ call runs, and answers it:
   call, so an answer that never comes is a refusal.
 - **Two prompts in one process share context**, and each call asks
   separately, on all three.
-- **Claude Code's `Task` subagent runs asynchronously.** The parent's
+- **Claude Code's subagent tool (`Agent`) runs asynchronously.** The parent's
   `result` arrives before the subagent's request, so a driver that
   closes stdin at `result` aborts the subagent's call.
 - **OpenCode's `POST /session` takes a permission ruleset** for that
@@ -549,7 +549,8 @@ What a driver has to handle, found while measuring:
   hook's reason and `decision_reason_hook_source` (`settings`). Without
   a hook it can carry `permission_suggestions` and `blocked_path`.
 - **The tool names a model sees are not `init`'s list.** The model
-  calls the subagent tool `Agent`, which `init` lists as `Task`. The
+  calls the subagent tool `Agent`, which `init` lists as `Task`; the
+  approval model uses `Agent` alone. The
   stand-in was offered no `Glob`, `Grep` or `TodoWrite` tool: a call to
   `Glob` or `Grep` failed with "No such tool available" before any hook
   ran, as did a `Skill` call naming a skill that does not exist. Which

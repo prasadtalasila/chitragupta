@@ -386,7 +386,7 @@ server and the plugin decide on the same actions:
 | `glob`, `grep` | `ReadFile(path)`, the root when `path` is absent |
 | `write`, `edit` | `WriteFile(filePath)` |
 | `apply_patch` | one `WriteFile` per path in `patchText`'s headers: `Add File`, `Update File`, `Move to` and `Delete File`, relative to the root (HARNESS.md); no header: `UnreadablePatch`, answered `reject` |
-| `task`, `skill`, `todowrite` | `Tool("Task")`, `Tool("Skill")`, `Tool("TodoWrite")`, the names `decide` allows (#1335 E, rule 4) |
+| `task`, `skill`, `todowrite` | `Tool("Agent")`, `Tool("Skill")`, `Tool("TodoWrite")`, the names `decide` allows (#1335 E, rule 4) |
 | `webfetch`, `websearch` | `Network(tool)`: *deny* |
 | any other | `Tool(name)`: asks, though C and G mean none should reach here |
 
