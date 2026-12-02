@@ -25,13 +25,19 @@ interface AxeResult {
   violations: { id: string; impact?: string | null }[];
 }
 
-export function chromePath(): string {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+export const FIREFOX = process.env.E2E_BROWSER === "firefox";
+
+function pinned(browser: BrowserName, file: string): string {
   return computeExecutablePath({
-    browser: BrowserName.CHROMEHEADLESSSHELL,
-    buildId: readFileSync(join(FRONTEND, "e2e", "chrome-version"), "utf8").trim(),
+    browser,
+    buildId: readFileSync(join(FRONTEND, "e2e", file), "utf8").trim(),
     cacheDir: join(FRONTEND, ".cache", "puppeteer"),
   });
+}
+
+export function browserPath(): string {
+  if (FIREFOX) return process.env.FIREFOX_PATH || pinned(BrowserName.FIREFOX, "firefox-version");
+  return process.env.CHROME_PATH || pinned(BrowserName.CHROMEHEADLESSSHELL, "chrome-version");
 }
 
 export function demand(file: string, remedy: string): void {
@@ -93,8 +99,9 @@ export async function watchedPage(browser: Browser, problems: string[]): Promise
   });
   page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
   page.on("requestfailed", (request) => {
-    // A reload or a closed page ends the agent's stream on purpose.
-    const ended = request.failure()?.errorText === "net::ERR_ABORTED" && request.url().endsWith("/api/agent/session");
+    // A reload or a closed page ends the agent's stream on purpose; Chrome and Firefox name it differently.
+    const aborted = ["net::ERR_ABORTED", "NS_BINDING_ABORTED"].includes(request.failure()?.errorText ?? "");
+    const ended = aborted && request.url().endsWith("/api/agent/session");
     if (!ended) problems.push(`failed: ${request.url()}`);
   });
   page.on("response", (response) => {
@@ -181,14 +188,16 @@ export interface App {
 
 export async function launch(): Promise<App> {
   demand(BUILT_INDEX, "npm run build");
-  const chrome = chromePath();
-  demand(chrome, "npm run e2e:browser");
+  const executable = browserPath();
+  demand(executable, FIREFOX ? "npm run e2e:firefox:browser" : "npm run e2e:browser");
   const scratch = mkdtempSync(join(tmpdir(), "webapp-e2e-"));
   const project = join(scratch, "a-project");
   mkdirSync(project);
   const started = startServer(project);
   const url = await started.url;
-  const browser = await puppeteer.launch({ executablePath: chrome, args: ["--no-sandbox"] });
+  const browser = await puppeteer.launch(
+    FIREFOX ? { browser: "firefox", executablePath: executable } : { executablePath: executable, args: ["--no-sandbox"] },
+  );
   const problems: string[] = [];
   const page = await watchedPage(browser, problems);
   await page.setViewport({ width: 1440, height: 900 });

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type App,
   atWidth,
+  FIREFOX,
   focusedPane,
   hasHorizontalScroll,
   launch,
@@ -182,7 +183,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(small).toEqual([]);
   });
 
-  it("runs no sheet transition under prefers-reduced-motion", async () => {
+  it.skipIf(FIREFOX)("runs no sheet transition under prefers-reduced-motion", async () => {
     await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await atWidth(page, 1024, "medium");
     await page.locator("button::-p-text(Corpus)").click();

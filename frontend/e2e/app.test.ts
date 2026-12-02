@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, launch, seriousViolations, textOf, watchedPage } from "./harness";
 
-describe("the built webapp, served by chitragupta webapp, in headless Chrome", () => {
+describe("the built webapp, served by chitragupta webapp, in a headless browser", () => {
   let app: App;
   let page: Page;
 
