@@ -630,6 +630,31 @@ generator; S3 onward needs #1335 merged.
 - **Done:** "Initial JS stays at or under 150 KB gzipped, checked in
   CI"; "`axe-core` runs in the smoke test" for the page that exists;
   #1274's "`axe-core` is pinned … with its MPL-2.0 licence recorded".
+- **Built on 2026-12-02 (no bump; the issue's one PR bumps).** Where it
+  differs from K and L, and what S2 to S6 rely on:
+  - **An entry beside the module.** `build/bundle-size.ts` holds the
+    pure walk (`initialFiles`), the `report` and `check(outDir)`;
+    `build/size.mjs` runs `check` on `assets/webapp/app/` and sets exit
+    1 over the budget, as `scripts/gen-api.mjs` does for the codegen.
+    `npm run size` runs it. Both are in coverage, ESLint's node globals
+    and `tsconfig.json`.
+  - **The manifest ships.** Vite writes `.vite/manifest.json` inside
+    `outDir` (Rollup refuses an emitted file outside it), so the build
+    now carries a 466-byte manifest of chunk names, served at
+    `/.vite/manifest.json` and packed into the wheel. Nothing reads it
+    at run time.
+  - **CI and `check_local.sh`** gain "Keep the initial JS within its
+    gzipped budget" after "Build the frontend";
+    `tests/test_check_local.py` passes unchanged, since it pins the
+    pair, not a count.
+  - **R5, measured:** `axe` evaluated with `page.evaluate(source)`
+    raises no `securitypolicyviolation` under the unchanged CSP. The
+    e2e test first runs it on a page made with `setContent` holding a
+    button with no name and expects `button-name (critical)`, then
+    expects no serious or critical violation on the status page.
+  - **R7, measured:** 36,312 bytes gzipped, the entry chunk alone (the
+    status view is a dynamic import).
+  - The facts are recorded here; `frontend/e2e/README.md` is S6's.
 
 ### S2. The shell, the top bar and the pane widths
 
