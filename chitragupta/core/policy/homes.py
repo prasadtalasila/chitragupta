@@ -62,7 +62,7 @@ def expanded(path: str, home: Path | None) -> str:
     """`path` with a leading `~`, `$HOME` or `${HOME}` replaced by `home`."""
     if home is None:
         return path
-    return _HOME_PREFIX.sub(lambda _: str(home).replace("\\", "\\\\"), path, count=1)
+    return _HOME_PREFIX.sub(lambda _: str(home), path, count=1)
 
 
 # Folded and resolved: `..`, a link and another case reach the same files.

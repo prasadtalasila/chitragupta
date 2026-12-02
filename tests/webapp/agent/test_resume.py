@@ -1,4 +1,4 @@
-from pathlib import Path, PureWindowsPath
+from pathlib import PurePosixPath, PureWindowsPath
 
 import pytest
 
@@ -9,7 +9,7 @@ ID = "01a23817-ed14-7e83-b7c1-1c1f44cd65e3"
 
 def test_no_id_resumes_nothing():
     assert _resume.claude(None) is None
-    assert _resume.codex(Path("/home/user/.codex/x"), None) is None
+    assert _resume.codex(PurePosixPath("/home/user/.codex/x"), None) is None
 
 
 def test_claude_resumes_by_id():
@@ -18,12 +18,12 @@ def test_claude_resumes_by_id():
 
 
 def test_codex_names_the_webapps_home_on_posix():
-    home = Path("/home/user/.codex/chitragupta-webapp/0123456789abcdef")
+    home = PurePosixPath("/home/user/.codex/chitragupta-webapp/0123456789abcdef")
     assert _resume.codex(home, ID, windows=False) == f"CODEX_HOME={home} codex resume {ID}"
 
 
 def test_a_home_with_a_space_is_quoted_on_posix():
-    home = Path("/home/a user/.codex/chitragupta-webapp/0123456789abcdef")
+    home = PurePosixPath("/home/a user/.codex/chitragupta-webapp/0123456789abcdef")
     assert _resume.codex(home, ID, windows=False) == f"CODEX_HOME='{home}' codex resume {ID}"
 
 

@@ -358,22 +358,35 @@ def test_the_subject_is_what_the_call_names(tool, tool_input, expected):
     assert cm.subject(tool, tool_input) == expected
 
 
-@pytest.mark.parametrize(
-    "tool, path, expected",
-    [
-        ("Write", "/project/content/drafts/a.md", "content/drafts/a.md"),
-        ("Read", "/project/AGENTS.md", "AGENTS.md"),
-        ("Edit", "/elsewhere/a.md", "/elsewhere/a.md"),
-        ("Write", "content/drafts/a.md", "content/drafts/a.md"),
-    ],
-)
-def test_a_file_inside_the_root_is_named_from_the_root_as_codex_names_it(tool, path, expected):
+def _subjects(tool, path, root):
     key = "file_path"
-    assert cm.subject(tool, {key: path}, Path("/project")) == expected
     block = {"type": "tool_use", "id": "t1", "name": tool, "input": {key: path}}
     message = {"type": "assistant", "message": {"content": [block]}}
-    (command,) = cm.Reader(Path("/project")).read(message)
-    assert command["subject"] == expected
+    (command,) = cm.Reader(root).read(message)
+    return cm.subject(tool, {key: path}, root), command["subject"]
+
+
+@pytest.mark.parametrize("spell", [str, Path.as_posix])
+@pytest.mark.parametrize(
+    "tool, parts, expected",
+    [
+        ("Write", ("content", "drafts", "a.md"), "content/drafts/a.md"),
+        ("Read", ("AGENTS.md",), "AGENTS.md"),
+    ],
+)
+def test_a_file_inside_the_root_is_named_from_the_root_as_codex_names_it(
+    tmp_path, spell, tool, parts, expected
+):
+    root = tmp_path / "project"
+    assert _subjects(tool, spell(root.joinpath(*parts)), root) == (expected, expected)
+
+
+@pytest.mark.parametrize("spell", [str, Path.as_posix])
+def test_a_file_outside_the_root_or_relative_is_named_as_given(tmp_path, spell):
+    root = tmp_path / "project"
+    elsewhere = spell(tmp_path / "elsewhere" / "a.md")
+    assert _subjects("Edit", elsewhere, root) == (elsewhere, elsewhere)
+    assert _subjects("Write", "content/drafts/a.md", root) == ("content/drafts/a.md",) * 2
 
 
 def test_a_command_line_is_never_rewritten_from_the_root():

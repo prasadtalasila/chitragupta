@@ -4,6 +4,7 @@ import os
 import stat
 import sys
 import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -320,8 +321,11 @@ def test_a_write_that_fails_midway_leaves_nothing(person, root, monkeypatch):
     assert not [p for p in home.path.iterdir() if p.name.endswith(".tmp")]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
 def test_a_link_that_cannot_be_put_in_place_is_removed(person, root, monkeypatch):
+    def linking(source, target):
+        Path(target).write_bytes(Path(source).read_bytes())
+
+    monkeypatch.setattr(codex_home.os, "symlink", linking)
     home = codex_home.prepare(root)
     real = codex_home.os.replace
 

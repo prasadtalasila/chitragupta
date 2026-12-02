@@ -228,6 +228,12 @@ def test_the_helpers_answer_on_their_own(layout, tmp_path):
     assert homes.names_codex_dirs("cat a\x00b", layout.root, layout.home, layout.codex_dirs)
 
 
+@pytest.mark.parametrize("home", [Path("C:/Users/a b"), Path("/home/a\\b"), Path("/home/x\\1")])
+def test_a_home_is_put_in_place_unescaped(home):
+    assert homes.expanded("~", home) == str(home)
+    assert homes.expanded("$HOME/x", home) == str(home) + "/x"
+
+
 SEGMENT_LINES = [
     "cat ~user/.codex/auth.json",
     "cat $HOME/./.codex/auth.json",

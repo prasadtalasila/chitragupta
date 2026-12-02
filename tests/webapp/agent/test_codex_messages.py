@@ -23,7 +23,8 @@ NEVER_SENT = (
 
 def _replayed(name, root=ROOT):
     reader, found = cx.Reader(root), []
-    for line in (CODEX / name).read_text(encoding="utf-8").splitlines():
+    text = (CODEX / name).read_text(encoding="utf-8").replace(ROOT.as_posix(), root.as_posix())
+    for line in text.splitlines():
         record = json.loads(line)
         message = record["msg"]
         if record["dir"] == "recv" and "method" in message:
@@ -69,8 +70,8 @@ def test_each_patch_names_its_paths_from_item_started():
     assert all(r.action == r.actions[0] and r.agent is None for r in _requests(items))
 
 
-def test_the_calls_become_command_and_result_events():
-    _, items = _replayed("command_and_patch.jsonl")
+def test_the_calls_become_command_and_result_events(tmp_path):
+    _, items = _replayed("command_and_patch.jsonl", tmp_path / "project")
     commands = _events(items, "command")
     assert [(c["tool"], c["subject"]) for c in commands][:2] == [
         ("shell", "cat content/drafts/dt-overview/survey.md"),

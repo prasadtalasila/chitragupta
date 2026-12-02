@@ -1,3 +1,4 @@
+import importlib
 import os
 import sys
 from pathlib import Path
@@ -223,7 +224,13 @@ def test_a_read_line_naming_the_scope_directory_or_the_codex_dir_denies(layout):
     assert [_shape(_line(line, layout)) for line in named] == [("deny", "scope_file")] * 3
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def _link(target, link):
+    if sys.platform == "win32":
+        importlib.import_module("_winapi").CreateJunction(str(target), str(link))
+    else:
+        os.symlink(target, link)
+
+
 @pytest.mark.parametrize("target", ["webapp", "scope", "codex"])
 def test_a_read_line_through_a_link_into_the_webapps_files_denies(layout, target):
     owned = {
@@ -231,7 +238,7 @@ def test_a_read_line_through_a_link_into_the_webapps_files_denies(layout, target
         "scope": layout.scope_dir,
         "codex": layout.codex_home,
     }[target]
-    os.symlink(owned, layout.content / "drafts" / "up")
+    _link(owned, layout.content / "drafts" / "up")
     for line in ("cat content/drafts/up/auth.json", "grep -e x content/drafts/up/auth.json"):
         assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
 
