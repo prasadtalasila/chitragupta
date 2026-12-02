@@ -31,3 +31,16 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* The splitter's drag cursor, set by src/lib/splitterCursor.ts. */
+[data-resize-cursor="ew-resize"] * {
+  cursor: ew-resize !important;
+}
+
+[data-resize-cursor="ns-resize"] * {
+  cursor: ns-resize !important;
+}
+
+[data-resize-cursor="move"] * {
+  cursor: move !important;
+}
