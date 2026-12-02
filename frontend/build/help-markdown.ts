@@ -3,6 +3,8 @@ import { posix } from "node:path";
 import markdownIt, { type Env as MarkdownEnv, type MarkdownIt, type StateCore, type Token } from "markdown-it";
 
 const REPO = "https://github.com/prasadtalasila/chitragupta/blob/";
+// Docs write these out in full; the built Help points them at the installed version's tag instead.
+const AT_MAIN = `${REPO}main/`;
 
 export interface Source {
   path: string;
@@ -39,7 +41,10 @@ function inRepo(source: Source, target: string): string {
 
 function setLink(token: Token, source: Source): void {
   const href = String(token.attrGet("href"));
-  if (OUTSIDE.test(href)) return void token.attrs?.push(...NEW_TAB);
+  if (OUTSIDE.test(href)) {
+    if (href.startsWith(AT_MAIN)) token.attrSet("href", `${REPO}v${source.version}/${href.slice(AT_MAIN.length)}`);
+    return void token.attrs?.push(...NEW_TAB);
+  }
   const [file = "", at] = href.split("#");
   const target = file === "" ? source.path : inRepo(source, file);
   const slug = source.slugs.get(target);

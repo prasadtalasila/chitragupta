@@ -60,6 +60,26 @@ describe("convert", () => {
     expect(out).toContain(`<a href="${AT}scripts/x.py" target="_blank" rel="noopener noreferrer">the tool</a>`);
   });
 
+  it("points a link a doc writes out in full at main to the installed version's tag instead", () => {
+    const out = html(
+      "[std](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CODE-STANDARDS.md#-the-binary-rules)",
+    ).html;
+    expect(out).toContain(
+      `<a href="${AT}docs/CODE-STANDARDS.md#-the-binary-rules" target="_blank" rel="noopener noreferrer">std</a>`,
+    );
+    expect(out).not.toContain("blob/main/");
+  });
+
+  it("leaves a full link to another branch, an issue or another repository as written", () => {
+    const links = [
+      "https://github.com/prasadtalasila/chitragupta/blob/mainline/x.md",
+      "https://github.com/prasadtalasila/chitragupta/issues/1",
+      "https://github.com/someone/else/blob/main/x.md",
+    ];
+    const out = html(links.map((link, index) => `[l${index}](${link})`).join(" ")).html;
+    for (const link of links) expect(out).toContain(`<a href="${link}" target="_blank"`);
+  });
+
   it("shows an outside image as a link to it, since the policy loads images from this server only", () => {
     const { html: out, assets } = html("![badge](https://img.example.org/b.svg) ![](//cdn.example.org/c.png)");
     expect(out).toContain('<a href="https://img.example.org/b.svg" target="_blank" rel="noopener noreferrer">badge</a>');

@@ -1102,7 +1102,9 @@ generator; S3 onward needs #1335 merged.
     `pyproject.toml`'s `[project]` table, which is what the top bar
     shows; the build fails if that table names none. Links a doc writes
     out in full (129 to `blob/main/` in today's docs, against 72 the
-    converter builds) are left as written.
+    converter builds) were left as written; **changed in #1337**
+    (owner, 2026-12-02): the built Help points those at
+    `blob/v<version>/` too, and the files under `docs/` keep `main`.
   - **R7, measured:** 103,086 bytes, unchanged from S5.
 
 ## Versioning
