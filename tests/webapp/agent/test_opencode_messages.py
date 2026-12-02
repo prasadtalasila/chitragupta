@@ -131,39 +131,9 @@ def test_a_patch_writes_every_file_it_names():
     assert all(isinstance(a, WriteFile) for a in first.actions)
 
 
-def test_an_interrupt_refuses_what_waits_and_the_turn_ends_interrupted():
-    reader = om.Reader(_layout())
-    records = _records("interrupt_approval.jsonl")
-    items = []
-    for record in records:
-        message = record["msg"]
-        if record["dir"] == "recv" and message["path"] == "/session":
-            reader.session_id = message["body"]["id"]
-        if record["dir"] == "sent" and message["path"].endswith("/prompt_async"):
-            reader.running = True
-        if record["dir"] == "sent" and message["path"].endswith("/abort"):
-            items += reader.interrupted()
-        if record["dir"] == "event":
-            found = reader.read(message)
-            items += found
-            for item in found:
-                if isinstance(item, ApprovalRequest) and not item.call.endswith("x"):
-                    if not reader.aborting and _kinds(items, "turn_end"):
-                        reader.take(item.request, True)
-    withdrawn = _of(items, Withdrawn)
-    assert [w.by for w in withdrawn] == ["interrupt"]
-    assert oi.Reply(withdrawn[0].request, "reject", oi.BY_INTERRUPT) in items
-    ends = _kinds(items, "turn_end")
-    assert [e["stop"] for e in ends] == ["interrupted", "done"]
-    assert not _kinds(items, "error")
-    failed = [r for r in _kinds(items, "result") if not r["ok"]]
-    assert failed == []
-
-
-def test_a_streamed_turn_interrupted_ends_once_and_keeps_its_deltas():
-    reader = om.Reader(_layout())
-    items = []
-    for record in _records("interrupt_stream.jsonl"):
+def _replay_interrupted(name):
+    reader, items = om.Reader(_layout()), []
+    for record in _records(name):
         message = record["msg"]
         if record["dir"] == "recv" and message["path"] == "/session":
             reader.session_id = message["body"]["id"]
@@ -174,8 +144,24 @@ def test_a_streamed_turn_interrupted_ends_once_and_keeps_its_deltas():
         if record["dir"] == "event":
             for item in reader.read(message):
                 items.append(item)
-                if isinstance(item, ApprovalRequest):
+                if isinstance(item, ApprovalRequest) and _kinds(items, "turn_end"):
                     reader.take(item.request, True)
+    return items
+
+
+def test_an_interrupt_refuses_what_waits_and_the_turn_ends_interrupted():
+    items = _replay_interrupted("interrupt_approval.jsonl")
+    withdrawn = _of(items, Withdrawn)
+    assert [w.by for w in withdrawn] == ["interrupt"]
+    assert oi.Reply(withdrawn[0].request, "reject", oi.BY_INTERRUPT) in items
+    ends = _kinds(items, "turn_end")
+    assert [e["stop"] for e in ends] == ["interrupted", "done"]
+    assert not _kinds(items, "error")
+    assert [r for r in _kinds(items, "result") if not r["ok"]] == []
+
+
+def test_a_streamed_turn_interrupted_ends_once_and_keeps_its_deltas():
+    items = _replay_interrupted("interrupt_stream.jsonl")
     assert [e["stop"] for e in _kinds(items, "turn_end")] == ["interrupted", "done"]
     first = "".join(i["delta"] for i in _kinds(items, "text"))
     assert first.startswith("A reply st")

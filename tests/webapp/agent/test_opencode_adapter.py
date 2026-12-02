@@ -148,6 +148,11 @@ def test_two_prompts_share_one_server_and_one_session(tmp_path, root, state):
     assert first[-1]["session_id"] == adapter.session_id
     home = opencode_home.home_path()
     assert adapter.resume == _resume.opencode(home / "data", adapter.session_id)
+    _assert_started_in_the_home(state, tmp_path, root, home)
+    _assert_the_ruleset(state)
+
+
+def _assert_started_in_the_home(state, tmp_path, root, home):
     (process,) = _lines(state, "processes.jsonl")
     assert process["argv"] == ["serve", "--port", "0", "--hostname", "127.0.0.1"]
     env = process["env"]
@@ -159,6 +164,11 @@ def test_two_prompts_share_one_server_and_one_session(tmp_path, root, state):
     assert env[VARIABLE] == str(tmp_path / "chitragupta-webapp-scope" / "scope-0123456789abcdef")
     assert "OPENCODE_CONFIG" not in env
     assert process["cwd"] == str(root)
+    scope_dir = tmp_path / "chitragupta-webapp-scope"
+    assert not (scope_dir / "scope-0123456789abcdef.layout.json").exists()
+
+
+def _assert_the_ruleset(state):
     (created,) = _sent(state, "post", "/session")[:1]
     assert created["body"]["title"] == "chitragupta webapp"
     rules = created["body"]["permission"]
@@ -169,9 +179,6 @@ def test_two_prompts_share_one_server_and_one_session(tmp_path, root, state):
     ]
     assert {"permission": "probe", "pattern": "*", "action": "deny"} in rules
     assert {"permission": "skill", "pattern": "survey-writer", "action": "deny"} in rules
-    assert not (
-        tmp_path / "chitragupta-webapp-scope" / "scope-0123456789abcdef.layout.json"
-    ).exists()
 
 
 def test_an_allowed_call_runs_and_a_refused_one_does_not_and_no_reply_is_ever_always(

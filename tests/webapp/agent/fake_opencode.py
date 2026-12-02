@@ -196,6 +196,9 @@ class Turn:
         if order == "request_first":
             self.wait(step.get("gap", 0.1))
             self.tool_part(call, tool, "running", args)
+        self.finish(call, tool, args, request)
+
+    def finish(self, call, tool, args, request):
         try:
             body = self.answered(request)
         except Aborted:
