@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 
-import { getStatus, Refusal, type Status } from "@/api/client";
+import { getStatus, Refusal } from "@/api/client";
+import type { StatusPayload } from "@/api/generated/api/status";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 const HINT = "Open the URL printed in the terminal where you ran chitragupta webapp.";
 
-const status = ref<Status | null>(null);
+const status = ref<StatusPayload | null>(null);
 const problem = ref<string | null>(null);
 
 function describe(error: unknown): string {
