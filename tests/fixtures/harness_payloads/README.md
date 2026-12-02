@@ -27,3 +27,8 @@ grammar Codex sends with its tool definition. Re-record the fixtures when
 a harness's payload shape may have changed, following Task 0 of
 [plans/812-harness-neutral-core.md](../../../plans/812-harness-neutral-core.md),
 and record the date, harness version and capture method here.
+
+**`claude_stream/`** holds Claude Code's stream-json transcripts for the
+webapp agent session (#1335): what was sent, what came back, and how
+they were recorded are in its own
+[README.md](claude_stream/README.md).
