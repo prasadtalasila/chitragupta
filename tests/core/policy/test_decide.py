@@ -1,0 +1,555 @@
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+from chitragupta.core.policy import rows
+from chitragupta.core.policy.decide import (
+    Command,
+    Layout,
+    Network,
+    ReadFile,
+    Tool,
+    WriteFile,
+    decide,
+)
+from chitragupta.core.policy.scope import READ, Scope
+
+DRAFT = Path("content", "drafts", "rag", "survey.md")
+SCOPES = [READ, Scope(DRAFT.as_posix())]
+PY = "python -m chitragupta"
+
+
+@pytest.fixture
+def layout(tmp_path):
+    root = tmp_path / "project"
+    content = root / "content"
+    (content / "drafts" / "rag" / "figures").mkdir(parents=True)
+    papers = root / "papers"
+    papers.mkdir()
+    scope_dir = tmp_path / "chitragupta-webapp-k3j9x2"
+    scope_dir.mkdir()
+    return Layout(
+        root=root,
+        content=content,
+        papers=papers,
+        bib=papers / "bibliography.bib",
+        ledger=content / "ledger.sqlite",
+        scope_dir=scope_dir,
+    )
+
+
+def _line(line, layout, scope=READ):
+    return decide(Command(line), scope, layout)
+
+
+def _shape(decision):
+    return decision.verdict, decision.reason
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("row", [row for row in rows.ROWS if row.read])
+def test_every_read_entry_allows_under_every_scope(layout, scope, row):
+    decision = _line(f"{row.entry} x", layout, scope)
+    assert _shape(decision) == ("allow", "listed")
+    assert decision.row == rows.base_row(row.verb).number
+
+
+DENIED_SPELLINGS = [
+    "chitragupta corpus sync",
+    "cg corpus sync --reparse",
+    f"{PY} corpus sync --remove-stale",
+    f"{PY}.corpus sync",
+    f"{PY}.sync",
+    "chitragupta enrich",
+    "cg enrich --stages docling",
+    f"{PY} enrich",
+    f"{PY}.enrich",
+    "chitragupta init x",
+    f"{PY} init x --dry-run",
+    f"{PY}.init x",
+    "cg install full",
+    f"{PY}.install full",
+    "chitragupta webapp",
+    f"{PY} webapp --port 1",
+    f"{PY}.webapp",
+    "python3 -Im chitragupta.corpus sync",
+    "uv run chitragupta corpus sync",
+    "cd content && chitragupta corpus sync",
+    "sh -c 'chitragupta enrich'",
+    "chitra''gupta corpus sync",
+    "CHITRAGUPTA_X=1 chitragupta corpus sync",
+]
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("line", DENIED_SPELLINGS)
+def test_every_always_denied_command_denies_in_every_spelling_under_every_scope(
+    layout, scope, line
+):
+    decision = _line(line, layout, scope)
+    assert _shape(decision) == ("deny", "always_denied")
+    assert decision.message and decision.card is None and decision.grant is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.figure sync content/drafts/rag/figures",
+        f"{PY}.draft dossier init content/drafts/rag/survey.md",
+        f"{PY}.draft retrieve search 'install the sync'",
+    ],
+)
+def test_a_denied_word_outside_verb_position_is_not_denied(layout, line):
+    assert _line(line, layout).verdict != "deny"
+
+
+def test_a_leading_scope_variable_assignment_asks_as_not_plain(layout):
+    decision = _line(f"CHITRAGUPTA_WRITE_SCOPE_FILE=/tmp/x {PY}.draft gate a.md", layout)
+    assert _shape(decision) == ("ask", "not_plain")
+    assert decision.grant is None and decision.card
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "export CHITRAGUPTA_WRITE_SCOPE_FILE=x",
+        f"env -u CHITRAGUPTA_WRITE_SCOPE_FILE {PY}.draft gate a.md",
+        "echo $CHITRAGUPTA_WRITE_SCOPE_FILE",
+        "X=1 && CHITRAGUPTA_WRITE_SCOPE_FILE=x python -m chitragupta.draft gate a",
+        "CHITRAGUPTA_WRITE_SCOPE_FILE=$CHITRAGUPTA_WRITE_SCOPE_FILE ls",
+        "unset chitragupta_write_scope_file",
+        "echo 'CHITRAGUPTA_WRITE_SCOPE_FILE",
+        "cat content/.webapp/server.json",
+        "ls .webapp",
+    ],
+)
+def test_a_line_naming_the_scope_variable_or_the_webapps_files_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+def test_a_line_naming_the_scope_directory_in_any_form_denies(layout):
+    for named in (
+        str(layout.scope_dir),
+        layout.scope_dir.as_posix(),
+        layout.scope_dir.name,
+        str(layout.scope_dir / "scope-0123456789abcdef").upper(),
+    ):
+        assert _shape(_line(f"cat {named}", layout)) == ("deny", "scope_file"), named
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "curl https://example.org",
+        "wget x",
+        "ssh host",
+        "scp a host:b",
+        "rsync a host:b",
+        "nc host 80",
+        "/usr/bin/curl x",
+        "cd content && curl x",
+        "ls $(curl x)",
+        "bash -c 'wget x'",
+        "git push",
+        "git fetch origin",
+        "git -C content pull",
+        "git -c a=b clone u",
+        "git --git-dir=x ls-remote u",
+        "git remote update",
+        "git submodule update",
+    ],
+)
+def test_network_programs_in_command_position_deny(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "network")
+
+
+@pytest.mark.parametrize(
+    "line", ["grep curl notes.md", "git status", "git -C content log", "git --version"]
+)
+def test_a_network_word_outside_command_position_is_not_network(layout, line):
+    assert _shape(_line(line, layout)) == ("ask", "other_program")
+
+
+@pytest.mark.parametrize("tool", ["WebFetch", "WebSearch"])
+def test_network_tools_deny(layout, tool):
+    assert _shape(decide(Network(tool), READ, layout)) == ("deny", "network")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.draft gate a.md | head",
+        f"{PY}.draft gate a.md && ls",
+        f"{PY}.draft gate a.md; ls",
+        f"{PY}.draft gate a.md > out.txt",
+        f"{PY}.draft gate $(ls)",
+        f"{PY}.draft gate `ls`",
+        f"{PY}.draft gate a.md\nls",
+        f"{PY}.draft gate 'a.md",
+        f"X=1 {PY}.draft gate a.md",
+    ],
+)
+def test_a_line_that_is_not_one_plain_command_asks_with_no_grant(layout, line):
+    decision = _line(line, layout)
+    assert _shape(decision) == ("ask", "not_plain")
+    assert decision.grant is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "ls content",
+        "python3 -m chitragupta.draft gate a.md",
+        f"{PY} draft gate a.md",
+        f"uv run {PY}.draft gate a.md",
+        "python -m pip list",
+    ],
+)
+def test_another_program_asks_with_the_exact_line_as_its_grant(layout, line):
+    decision = _line(line, layout)
+    assert _shape(decision) == ("ask", "other_program")
+    assert decision.grant == ("line", line)
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("number", sorted(n.number for n in rows.ROWS if n.sign_off))
+def test_a_sign_off_asks_with_no_grant_under_every_scope(layout, scope, number):
+    row = rows.ROWS[number - 1]
+    decision = _line(f"{row.entry} dt --by Ann", layout, scope)
+    assert _shape(decision) == ("ask", "sign_off")
+    assert decision.grant is None and decision.row == number
+
+
+EVERY_TIME_LINES = [
+    (25, f"{PY}.draft dossier set-language content/drafts/rag/survey.md en-GB"),
+    (27, f"{PY}.draft dossier acronyms-suggest content/drafts/rag/survey.md --apply"),
+    (27, f"{PY}.draft dossier acronyms-suggest content/drafts/rag/survey.md --app"),
+    (30, f"{PY}.draft dossier export rag"),
+    (32, f"{PY}.draft dossier restore a.tar.gz --force"),
+    (32, f"{PY}.draft dossier restore a.tar.gz --fo"),
+    (41, f"{PY}.draft spec init dt"),
+    (47, f"{PY}.draft spec seed dt --genre survey"),
+    (47, f"{PY}.draft spec seed dt --genre survey --dry-run"),
+    (51, f"{PY}.draft registry build dt"),
+    (51, f"{PY}.draft registry build dt --glossary g.tex"),
+    (53, f"{PY}.draft registry index dt --idx a.idx"),
+    (80, f"{PY}.review union content/drafts/rag/survey.md --write"),
+    (80, f"{PY}.review union content/drafts/rag/survey.md --wri"),
+    (83, f"{PY}.review agenda content/drafts/rag/survey.md --accept 3"),
+    (83, f"{PY}.review agenda content/drafts/rag/survey.md --acc 3"),
+    (83, f"{PY}.review agenda content/drafts/rag/survey.md --accept=3"),
+]
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("number, line", EVERY_TIME_LINES)
+def test_a_human_only_row_asks_every_time_with_no_grant_under_every_scope(
+    layout, scope, number, line
+):
+    decision = _line(line, layout, scope)
+    assert _shape(decision) == ("ask", "every_time")
+    assert decision.grant is None and decision.row == number
+
+
+@pytest.mark.parametrize(
+    "line, option, number",
+    [
+        (f"{PY}.review coverage d.md --write", "--write", 68),
+        (f"{PY}.review coverage d.md --wri", "--write", 68),
+        (f"{PY}.review coverage d.md '--write'", "--write", 68),
+        (f"{PY}.review agenda d.md --baseline b.json", "--baseline", 82),
+        (f"{PY}.review agenda d.md --basel=b.json", "--baseline", 82),
+        (f"{PY}.review digest d.md --baseline b.json", "--baseline", 85),
+        (f"{PY}.corpus discover x --ou o.md", "--out", 7),
+        (f"{PY}.corpus discover x --html=o.html", "--html", 8),
+        (f"{PY}.draft dossier sections d.md --citekeys --write", "--write", 20),
+        (f"{PY}.draft retrieve search q --log d.md", "--log", 34),
+        (f"{PY}.draft retrieve evidence q --log=d.md", "--log", 36),
+        (f"{PY}.review verbatim scan d.md --write", "--write", 64),
+    ],
+)
+def test_under_read_a_write_flag_on_an_allowed_entry_asks_with_its_option_as_grant(
+    layout, line, option, number
+):
+    decision = _line(line, layout)
+    entry = tuple(rows.ROWS[number - 1].entry.split())
+    assert _shape(decision) == ("ask", "write_flag")
+    assert decision.grant == ("command", *entry, option)
+    assert decision.row == number and decision.card
+
+
+def test_a_write_flag_also_narrows_an_ask_of_its_base_row(layout):
+    base = _line(f"{PY}.draft dossier prune content/drafts/rag/survey.md", layout)
+    flagged = _line(f"{PY}.draft dossier prune content/drafts/rag/survey.md --apply", layout)
+    entry = ("python", "-m", "chitragupta.draft", "dossier", "prune")
+    assert (_shape(base), base.grant) == (("ask", "outside_scope"), ("command", *entry))
+    assert (_shape(flagged), flagged.grant) == (
+        ("ask", "write_flag"),
+        ("command", *entry, "--apply"),
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.review agenda content/drafts/rag/survey.md --baseline b.json",
+        f"{PY}.review coverage content/drafts/rag/survey.md --write",
+        f"{PY}.draft retrieve search q --log content/drafts/rag/survey.md",
+        f"{PY}.draft dossier prune content/drafts/rag/survey.md --apply",
+        f"{PY}.draft dossier init content/drafts/rag/survey.md --outline",
+        f"{PY}.figure look content/drafts/rag/figures/flow.tex --draft x.md",
+    ],
+)
+def test_a_write_flag_the_draft_scope_lists_stays_allowed(layout, line):
+    assert _line(line, layout, Scope(DRAFT.as_posix())).verdict == "allow"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.review coverage d.md --k 3 --formats md",
+        f"{PY}.review coverage d.md --json",
+        f"{PY}.figure sync --check content/drafts/rag/figures",
+        f"{PY}.figure sync content/drafts/rag/figures",
+    ],
+)
+def test_options_that_select_no_write_stay_allowed_under_read(layout, line):
+    assert _shape(_line(line, layout)) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        DRAFT.as_posix(),
+        f"./{DRAFT.as_posix()}",
+        "content/drafts/rag/../rag/survey.md",
+    ],
+)
+def test_a_draft_row_allows_under_its_draft_scope_with_the_bound_draft_first(layout, first):
+    decision = _line(f"{PY}.draft render {first} --format pdf", layout, Scope(DRAFT.as_posix()))
+    assert _shape(decision) == ("allow", "listed")
+    assert decision.row == 39
+
+
+def test_a_draft_row_allows_with_the_bound_draft_as_an_absolute_path(layout):
+    absolute = layout.root / DRAFT
+    line = f"{PY}.draft render '{absolute}'"
+    assert _shape(_line(line, layout, Scope(DRAFT.as_posix()))) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.figure new content/drafts/rag/figures flow --layout pipeline",
+        f"{PY}.figure look content/drafts/rag/figures/flow.tex",
+    ],
+)
+def test_a_figure_row_allows_under_its_draft_scope_inside_the_drafts_figures(layout, line):
+    assert _shape(_line(line, layout, Scope(DRAFT.as_posix()))) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "number, line",
+    [
+        (39, f"{PY}.draft render content/drafts/other/survey.md"),
+        (39, f"{PY}.draft render --format pdf content/drafts/rag/survey.md"),
+        (39, f"{PY}.draft render"),
+        (93, f"{PY}.figure new content/drafts/other/figures flow --layout pipeline"),
+        (94, f"{PY}.figure look content/drafts/rag/flow.tex"),
+    ],
+)
+def test_a_draft_row_asks_outside_its_bound_draft(layout, number, line):
+    decision = _line(line, layout, Scope(DRAFT.as_posix()))
+    assert _shape(decision) == ("ask", "outside_scope")
+    assert decision.grant == ("command", *rows.ROWS[number - 1].entry.split())
+
+
+def test_a_draft_row_asks_under_read_with_its_entry_as_grant(layout):
+    decision = _line(f"{PY}.draft render {DRAFT.as_posix()}", layout)
+    assert _shape(decision) == ("ask", "outside_scope")
+    assert decision.grant == ("command", "python", "-m", "chitragupta.draft", "render")
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_row_on_neither_list_asks_unlisted_with_its_entry_as_grant(layout, scope):
+    decision = _line(f"{PY}.draft tldr write k", layout, scope)
+    assert _shape(decision) == ("ask", "unlisted")
+    assert decision.grant == ("command", "python", "-m", "chitragupta.draft", "tldr", "write")
+    assert decision.row == 56
+
+
+@pytest.mark.parametrize(
+    "line",
+    [f"{PY}.draft dossier", f"{PY}.draft dossier frobnicate x", f"{PY}.draft", f"{PY}.nothing"],
+)
+def test_a_chitragupta_line_with_no_entry_asks_unlisted_with_its_words_as_grant(layout, line):
+    decision = _line(line, layout)
+    assert _shape(decision) == ("ask", "unlisted")
+    assert decision.grant == ("command", *line.split())
+    assert decision.row is None
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path("content", "drafts", "rag", "survey.md"),
+        Path(".claude", "skills", "x", "references", "y.md"),
+        Path(".agents", "skills", "x", "SKILL.md"),
+        Path(".opencode", "skills", "x", "SKILL.md"),
+        Path("AGENTS.md"),
+        Path("content"),
+    ],
+)
+def test_a_read_inside_a_read_root_allows(layout, path):
+    for given in (path, layout.root / path):
+        decision = decide(ReadFile(str(given)), READ, layout)
+        assert _shape(decision) == ("allow", "read_root")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path("CLAUDE.md"),
+        Path(".claude", "settings.json"),
+        Path(".claude", "skills-extra", "x.md"),
+        Path("content", "..", "CLAUDE.md"),
+        Path("papers", "a.pdf"),
+        Path("docs", "AGENTS.md"),
+    ],
+)
+def test_a_read_outside_the_read_roots_asks_with_its_path_as_grant(layout, path):
+    decision = decide(ReadFile(str(path)), READ, layout)
+    assert _shape(decision) == ("ask", "read_outside")
+    assert decision.grant == ("read", str((layout.root / path).resolve()))
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_read_through_a_link_leaving_content_asks(layout):
+    os.symlink(layout.root, layout.content / "up")
+    decision = decide(ReadFile(str(Path("content", "up", "CLAUDE.md"))), READ, layout)
+    assert _shape(decision) == ("ask", "read_outside")
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+def test_a_file_tool_on_the_webapps_own_files_denies(layout, action):
+    for path in (
+        layout.scope_dir / "scope-0123456789abcdef",
+        layout.scope_dir,
+        layout.content / ".webapp" / "server.json",
+    ):
+        assert _shape(decide(action(str(path)), READ, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path(".claude", "skills", "x", "SKILL.md"),
+        Path(".claude", "settings.json"),
+        Path(".agents", "skills", "x", "SKILL.md"),
+        Path(".opencode", "skills", "x", "SKILL.md"),
+        Path(".codex", "config.toml"),
+        Path("papers", "a.pdf"),
+        Path("papers", "bibliography.bib"),
+        Path("content", "other.BIB"),
+        Path("content", "ledger.sqlite"),
+        Path("content", "ledger.sqlite-wal"),
+    ],
+)
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_write_to_the_corpus_or_the_agent_configuration_denies(layout, path, scope):
+    decision = decide(WriteFile(str(path)), scope, layout)
+    assert _shape(decision) == ("deny", "protected")
+    assert decision.message
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_any_other_write_asks_with_its_path_as_grant(layout, scope):
+    decision = decide(WriteFile(str(DRAFT)), scope, layout)
+    assert _shape(decision) == ("ask", "outside_scope")
+    assert decision.grant == ("write", str((layout.root / DRAFT).resolve()))
+
+
+@pytest.mark.parametrize("name", ["Agent", "TodoWrite", "Skill"])
+def test_the_subagent_todo_and_skill_tools_allow(layout, name):
+    assert _shape(decide(Tool(name), READ, layout)) == ("allow", "known_tool")
+
+
+@pytest.mark.parametrize("name", ["Task", "mcp__server__tool", "Frobnicate"])
+def test_any_other_tool_asks_with_its_name_as_grant(layout, name):
+    decision = decide(Tool(name), READ, layout)
+    assert _shape(decision) == ("ask", "unknown_tool")
+    assert decision.grant == ("tool", name)
+
+
+def test_an_ask_carries_a_card_and_no_message_and_an_allow_neither(layout):
+    asked = decide(Tool("Task"), READ, layout)
+    allowed = decide(Tool("Agent"), READ, layout)
+    assert asked.card and asked.message is None
+    assert allowed.card is None and allowed.message is None and allowed.grant is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat content/.web'app'/server.json",
+        "cat content/.web\\app/server.json",
+        'cat content/".webapp"/server.json',
+        'export CHITRAGUPTA_WRITE_SCOPE_FI""LE=x',
+        "echo CHITRA\\GUPTA_WRITE_SCOPE_FILE",
+        "env -u 'CHITRAGUPTA_WRITE_SCOPE_FILE' ls",
+        "cat chitragupta-webapp-k3j'9'x2/scope",
+        "cat chitragupta-webapp-k3j\\9x2/scope",
+    ],
+)
+def test_quotes_and_escapes_the_shell_removes_do_not_hide_the_webapps_files(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+def test_a_differently_cased_webapp_path_denies(layout, action):
+    for path in (
+        Path("content", ".WEBAPP", "server.json"),
+        Path(str(layout.scope_dir).upper(), "scope-0123456789abcdef"),
+    ):
+        assert _shape(decide(action(str(path)), READ, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [Path("PAPERS", "a.pdf"), Path(".CLAUDE", "settings.json"), Path("content", "LEDGER.sqlite")],
+)
+def test_a_differently_cased_protected_write_denies(layout, path):
+    assert _shape(decide(WriteFile(str(path)), READ, layout)) == ("deny", "protected")
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="a case-sensitive file system")
+def test_a_differently_cased_content_is_not_a_read_root(layout):
+    assert decide(ReadFile(str(Path("CONTENT", "x.md"))), READ, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.__main__ corpus sync",
+        f"{PY}.cli.corpus sync",
+        f"{PY}.cli.__main__ enrich",
+        f"{PY}.cli.main webapp",
+        f"{PY}.core.init x",
+        "chitragupta corpus s\\ync",
+        "ch\\itragupta enrich",
+    ],
+)
+def test_other_module_and_escaped_spellings_of_a_denied_command_deny(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "always_denied")
+
+
+@pytest.mark.parametrize("line", [f"{PY}.__main__ draft gate a.md", f"{PY}.cli.draft gate a.md"])
+def test_another_chitragupta_module_never_allows(layout, line):
+    assert _shape(_line(line, layout)) == ("ask", "unlisted")
+
+
+@pytest.mark.parametrize("line", ["c\\url x", "\\curl x", "w\\get x", "C:\\Tools\\curl.exe x"])
+def test_an_escaped_network_program_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "network")
