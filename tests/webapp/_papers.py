@@ -1,7 +1,13 @@
-from chitragupta.core import programs
+import shutil
+from pathlib import Path
+
+from chitragupta.core import config, programs
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from tests.conftest import add_item, plant_sidecar
+
+SAMPLE = Path(__file__).resolve().parents[2] / "docs" / "examples" / "sample-project"
+SAMPLE_FILES = SAMPLE / "papers" / "files"
 
 OVERVIEW = "sample_dt_overview_2024"
 SYNC = "sample_dt_sync_2023"
@@ -17,6 +23,14 @@ TITLES = {
     ANOMALY: "Lightweight Anomaly Detection over Digital-Twin State Streams",
     INTEROP: "Interoperability Standards for Industrial Asset Models: a Field Guide",
 }
+LONG = (
+    "A digital twin is more than a simulation of an asset: it is a model kept in step with the"
+    " asset it describes, fed by the measurements the asset reports and able to answer questions"
+    " about its state that no single sensor can answer alone. Where a digital model is updated by"
+    " hand and a digital shadow follows the asset in one direction only, a digital twin closes"
+    " the loop, so that what the model concludes can change how the asset is run."
+)
+
 SOURCES = {OVERVIEW: "docling", SYNC: "docling", FACTORY: "pages", ANOMALY: "pages", INTEROP: None}
 
 
@@ -28,14 +42,18 @@ def _pdftotext(*_args, **_kwargs):
     return _Pdftotext()
 
 
-def seed(root, monkeypatch, keys=KEYS):
+def seed(monkeypatch, keys=KEYS):
     monkeypatch.setattr(programs, "resolve_program", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(passages.subprocess, "run", _pdftotext)
+    write(keys)
+
+
+def write(keys=KEYS):
     for key in keys:
-        _SEEDERS[key](root)
+        _SEEDERS[key]()
 
 
-def _overview(_root):
+def _overview():
     add_item(OVERVIEW, parsed_text="page one\fpage two", title=TITLES[OVERVIEW])
     plant_sidecar(
         OVERVIEW,
@@ -43,29 +61,30 @@ def _overview(_root):
             {"text": "Definitions", "label": "section_header", "page": 1},
             {"text": "A digital twin mirrors a physical asset.", "label": "text", "page": 1},
             {"text": "| kind | scope |\n| - | - |\n| model | asset |", "label": "table", "page": 2},
+            {"text": LONG, "label": "text", "page": 2},
         ],
     )
 
 
-def _sync(_root):
+def _sync():
     add_item(SYNC, parsed_text="page one\fpage two", title=TITLES[SYNC])
     plant_sidecar(SYNC, [{"text": "State is pushed on every change.", "page": 3}], docling=False)
 
 
-def _factory(_root):
+def _factory():
     add_item(
         FACTORY, parsed_text="First page.\n\fSecond page.\n\fThird page.\n", title=TITLES[FACTORY]
     )
 
 
-def _anomaly(root):
-    pdf = root / "files" / f"{ANOMALY}.pdf"
+def _anomaly():
+    pdf = config.BIB_FILE_PATH.parent / "files" / f"{ANOMALY}.pdf"
     pdf.parent.mkdir(parents=True, exist_ok=True)
-    pdf.write_bytes(b"%PDF-1.4")
+    shutil.copyfile(SAMPLE_FILES / pdf.name, pdf)
     add_item(ANOMALY, pdf_path=str(pdf), title=TITLES[ANOMALY])
 
 
-def _interop(_root):
+def _interop():
     add_item(INTEROP, parsed_text="page one\fpage two", title=TITLES[INTEROP])
     con = ledger.connect()
     try:

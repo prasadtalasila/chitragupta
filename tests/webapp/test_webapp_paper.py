@@ -26,8 +26,8 @@ def client(app_dir, sessions):
 
 
 @pytest.fixture
-def papers(isolated_config, monkeypatch, tmp_path):
-    seed(tmp_path, monkeypatch)
+def papers(isolated_config, monkeypatch):
+    seed(monkeypatch)
     return isolated_config
 
 
@@ -78,7 +78,7 @@ def test_an_unsafe_key_is_400_in_the_cores_words(client, citekey):
 
 
 def test_an_unknown_key_is_404(client, isolated_config, monkeypatch, tmp_path):
-    seed(tmp_path, monkeypatch, keys=(OVERVIEW,))
+    seed(monkeypatch, keys=(OVERVIEW,))
     assert _refusal(_get(client, FACTORY)) == (
         404,
         {"reason": "not_found", "message": f"{FACTORY} is not in the corpus", "exit_code": 1},
@@ -148,7 +148,7 @@ def test_reading_every_paper_changes_nothing_in_the_project(client, papers, tmp_
 
 
 def test_an_unknown_key_changes_nothing(client, isolated_config, monkeypatch, tmp_path):
-    seed(tmp_path, monkeypatch, keys=(OVERVIEW,))
+    seed(monkeypatch, keys=(OVERVIEW,))
     _freeze(tmp_path)
     before = tree_state(tmp_path)
     assert _get(client, FACTORY).status_code == 404
