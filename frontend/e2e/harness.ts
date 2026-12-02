@@ -159,7 +159,6 @@ export interface App {
   close(): Promise<void>;
 }
 
-// One server and one browser per test file, on a scratch project of its own.
 export async function launch(): Promise<App> {
   demand(BUILT_INDEX, "npm run build");
   const chrome = chromePath();

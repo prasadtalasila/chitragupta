@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Component, onMounted, ref, watchEffect } from "vue";
+import { type Component, onMounted, ref, watch, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useShellWidth } from "@/composables/useShellWidth";
@@ -37,6 +37,11 @@ const router = useRouter();
 useShellWidth(root, (width) => layout.setWidth(width));
 // On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
 watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
+// The drawer leaves with its tier, and the menu belongs to the narrow one.
+watch(
+  () => layout.tier,
+  () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
+);
 
 async function showPane(pane: Pane): Promise<void> {
   if (layout.tier === "narrow") await router.replace({ query: { ...route.query, pane } });

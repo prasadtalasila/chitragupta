@@ -148,6 +148,20 @@ describe("AppShell", () => {
     expect(key({ key: "Escape" }, box).defaultPrevented).toBe(false);
   });
 
+  it("closes an open sheet when the tier changes, so Esc leaves a text box again", async () => {
+    await shellAt(1024);
+    const shell = useShellStore();
+    shell.corpusDrawerOpen = true;
+    shell.menuOpen = true;
+    observer.resize(shellRoot(), 1440);
+    await settle();
+    expect(shell.anyOpen).toBe(false);
+    const box = document.createElement("input");
+    pane("paper").append(box);
+    box.focus();
+    expect(key({ key: "Escape" }, box).defaultPrevented).toBe(true);
+  });
+
   it("ignores keys that are no shortcut", async () => {
     await shellAt(1440);
     expect(key({ key: "k", code: "KeyK", ctrlKey: true }).defaultPrevented).toBe(false);
