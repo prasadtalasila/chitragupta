@@ -432,6 +432,10 @@ printed for them:
   `fetch` (the agent's stream answers a `POST`), which carries the
   bearer header and passes every check.
   `EventSource` is not used, for the same header reason.
+- **The paper reader's route writes nothing.** `GET /api/paper` opens
+  the ledger read-only, so a missing ledger is refused and never
+  created, and a test compares the whole project tree before and after
+  it serves every rung of the passage ladder.
 - **One server per project.** A lock in `content/.webapp/` refuses a
   second start. It is not the corpus writer lock, so `corpus sync` keeps
   working alongside.

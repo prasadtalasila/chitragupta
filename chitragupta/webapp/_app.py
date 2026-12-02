@@ -10,11 +10,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from chitragupta.core import config
+from chitragupta.core.refusals import Refusal
+from chitragupta.core.results import RefusalBody, refusal_document
 from chitragupta.core.version import installed_version
+from chitragupta.webapp import _executor, paper
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import routes
@@ -37,8 +40,18 @@ def _page(index: Path) -> Callable[[Request], HTMLResponse]:
     return page
 
 
+async def refused(_request: Request, exc: Refusal) -> JSONResponse:
+    if exc.envelope is not None:
+        return JSONResponse(refusal_document(exc), status_code=exc.http_status)
+    body = RefusalBody(reason=exc.REASON, message=str(exc), exit_code=exc.exit_code)
+    return JSONResponse({"refusal": body}, status_code=exc.http_status)
+
+
 def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> GuardMiddleware:
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, debug=False)
+    app = FastAPI(
+        docs_url=None, redoc_url=None, openapi_url=None, debug=False, lifespan=_executor.lifespan
+    )
+    app.state.core = _executor.new()
     # Not include_router: FastAPI wraps it in one route the census cannot inspect.
     # No response model: FastAPI's would strip an undeclared key, not fail (#1276 Q10).
     app.add_api_route("/api/status", status_payload, methods=["GET"], response_model=None)
@@ -46,5 +59,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     page = _page(Path(static_dir) / "index.html")
     for path in PAGES:
         app.add_route(path, page, methods=["GET"])
+    paper.add(app)
+    app.add_exception_handler(Refusal, refused)
     app.mount("/", StaticFiles(directory=static_dir, html=True))
     return GuardMiddleware(app, port=port, token=token)

@@ -554,6 +554,42 @@ lifespan; S3 and S4 need #1336.
   - section I's two snapshot tests.
 - **Done:** "A test shows the route's payload equals what the core
   returns for the same paper".
+- **Built on 2026-12-02**, on the issue branch. Where it differs from C
+  and I, and what S3 and S4 rely on:
+  - **No server-side response check.** #1276 built none in the webapp
+    (the page's `client.ts` validates); the route's tests check every
+    body against `webapp/paper.schema.json` with
+    `tests/document_schemas.mismatch`, as #1335's agent tests do.
+  - **The executor** is `_executor.new()` on `app.state.core`, its
+    thread named `chitragupta-core_0` (the pool's prefix plus `_0`).
+    `call` submits and awaits the future through `asyncio.shield`, so
+    a call whose client left still runs, queued or running, and its
+    result is dropped. `_executor.lifespan` is the app's first lifespan
+    handler: on shutdown it calls `shutdown(wait=False,
+    cancel_futures=True)`, since a read has nothing to finish.
+  - **The `Refusal` handler** is `_app.refused`. The agent routes'
+    errors are not `Refusal`s and keep their own handlers. A missing,
+    empty or over-long `citekey` is FastAPI's 422 with its `detail`
+    body, not a `refusal`; S3's error state needs a fallback message
+    for it.
+  - **The bare refusal body has no schema.** `{"refusal": RefusalBody}`
+    is not a root in `assets/schemas/`; the enveloped one is
+    `refusal.schema.json`. S3 reads `refusal.message` from either (see
+    the open question in the S2 report).
+  - **The sample project** is `tests/webapp/_papers.py`:
+    `seed(root, monkeypatch, keys=KEYS)` writes section I's five rows,
+    with `pdftotext` patched for rung 4. S3's
+    `seed_reader_project.py` runs in a subprocess and cannot patch, so
+    it needs another way to reach rung 4.
+  - **The unknown key.** The sample bibliography has exactly the five
+    keys, and every one is seeded, so no real key is unknown there. The
+    404 snapshot runs in its own project holding only
+    `sample_dt_overview_2024` and asks for `sample_dt_factory_2022`;
+    the five-paper snapshot asks for `..` and `a/b` as well.
+  - **The snapshot helper** is `tests/webapp/_tree.py`'s
+    `tree_state(root, *, exclude=())`, with `"."` for the root itself
+    and `"other"` as the kind of anything neither a file nor a
+    directory.
 
 ### S3. The reader, its states and the cap
 
