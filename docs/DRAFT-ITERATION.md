@@ -274,6 +274,15 @@ flag, and [REVIEWER-COPY.md](REVIEWER-COPY.md) shows how each kind of
 edit looks in a redline. The diff is a review copy: never gated,
 submitted or used as a source.
 
+The webapp takes two kinds of snapshot of its own, listed by `versions`
+like any other. When you first let its agent write a draft it takes a
+`webapp-bind-*` snapshot, and a rollback first keeps the present state
+as a `webapp-before-rollback-*` one, so the rollback can be undone. Both
+also hold the dossier's top-level files. A rollback writes back the
+draft, its figures and its dossier as the bind snapshot holds them and
+deletes nothing: a figure or dossier file created since the bind stays,
+and the webapp lists it.
+
 The report ties each changed section to the `revisions.md` entries that
 explain it, and lists under `## Needs a log entry` any section none
 does. An entry starts with its date and ends with a `Sections:` line
