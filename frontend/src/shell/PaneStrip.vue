@@ -2,6 +2,7 @@
 import { PanelLeftOpen, PanelRightOpen } from "lucide-vue-next";
 
 import type { SidePane } from "@/layout/sizes";
+import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 
 import IconButton from "./IconButton.vue";
@@ -9,6 +10,7 @@ import { TITLES } from "./panes";
 
 defineProps<{ pane: SidePane }>();
 const layout = useLayoutStore();
+const agent = useAgentStore();
 </script>
 
 <template>
@@ -17,5 +19,8 @@ const layout = useLayoutStore();
       <PanelLeftOpen v-if="pane === 'corpus'" aria-hidden="true" />
       <PanelRightOpen v-else aria-hidden="true" />
     </IconButton>
+    <span v-if="pane === 'agent' && agent.running" class="mt-2 size-2 rounded-full bg-emerald-600" data-running>
+      <span class="sr-only">The agent is working</span>
+    </span>
   </div>
 </template>

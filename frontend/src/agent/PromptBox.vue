@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { Button } from "@/components/ui/button";
+import { platformOf } from "@/keys/shortcuts";
+import { useAgentStore } from "@/stores/agent";
+
+import { PROMPT_ID } from "./keys";
+
+const agent = useAgentStore();
+const send = platformOf(navigator) === "mac" ? "Cmd+Enter" : "Ctrl+Enter";
+</script>
+
+<template>
+  <form class="flex flex-col gap-2 border-t p-3" @submit.prevent="agent.send()">
+    <label :for="PROMPT_ID" class="text-sm font-medium">Message the agent</label>
+    <textarea
+      :id="PROMPT_ID"
+      v-model="agent.draftText"
+      data-pane-focus
+      rows="3"
+      aria-describedby="agent-prompt-hint"
+      class="border-input bg-background min-h-16 w-full resize-y rounded-md border p-2 text-sm"
+    />
+    <p v-if="agent.notice" role="alert" class="text-sm">{{ agent.notice }}</p>
+    <div class="flex items-center gap-2">
+      <p id="agent-prompt-hint" class="text-muted-foreground me-auto text-xs">{{ send }} sends</p>
+      <Button v-if="agent.running" type="button" variant="outline" size="sm" @click="agent.stop()">Stop</Button>
+      <Button type="submit" size="sm" :disabled="!agent.canSend">Send</Button>
+    </div>
+  </form>
+</template>

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { type Component, onMounted, ref, watch, watchEffect } from "vue";
+import { type Component, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useShellWidth } from "@/composables/useShellWidth";
+import { agentKey } from "@/agent/keys";
 import { useShortcuts } from "@/composables/useShortcuts";
 import type { Action } from "@/keys/shortcuts";
 import type { Tier } from "@/layout/tiers";
 import AgentPane from "@/panes/AgentPane.vue";
 import CorpusPane from "@/panes/CorpusPane.vue";
 import PaperPane from "@/panes/PaperPane.vue";
+import { useAgentStore } from "@/stores/agent";
 import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -31,6 +33,7 @@ const root = ref<HTMLElement | null>(null);
 const layout = useLayoutStore();
 const shell = useShellStore();
 const connection = useConnectionStore();
+const agent = useAgentStore();
 const route = useRoute();
 const router = useRouter();
 
@@ -62,12 +65,19 @@ function leaveTextBox(): boolean {
 
 useShortcuts((action) => {
   const pane = PANE_OF[action];
-  if (pane === undefined) return leaveTextBox();
-  void showPane(pane);
-  return true;
+  if (pane !== undefined) {
+    void showPane(pane);
+    return true;
+  }
+  if (action === "escape") return leaveTextBox();
+  return agentKey(action, agent, document.activeElement);
 });
 
-onMounted(() => void connection.loadStatus());
+onMounted(() => {
+  void connection.loadStatus();
+  void agent.attach();
+});
+onBeforeUnmount(() => agent.detach());
 </script>
 
 <template>

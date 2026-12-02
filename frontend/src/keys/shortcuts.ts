@@ -1,6 +1,6 @@
 export type Platform = "mac" | "other";
 
-export type Action = "focus-corpus" | "focus-paper" | "focus-agent" | "escape";
+export type Action = "focus-corpus" | "focus-paper" | "focus-agent" | "escape" | "send" | "stop" | "recall";
 
 export interface Shortcut {
   action: Action;
@@ -21,6 +21,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "focus-paper", keys: "Ctrl+Shift+2", description: "Focus the Paper pane", code: "Digit2", ctrl: true, shift: true },
   { action: "focus-agent", keys: "Ctrl+Shift+3", description: "Focus the Agent pane", code: "Digit3", ctrl: true, shift: true },
   { action: "escape", keys: "Esc", description: "Close a drawer or dialog, or leave a text box", key: "Escape" },
+  { action: "send", keys: "Ctrl+Enter", description: "Send the message, from the prompt box", key: "Enter", primary: true },
+  { action: "stop", keys: "Ctrl+.", description: "Stop the agent's turn", key: ".", primary: true },
+  { action: "recall", keys: "↑", description: "Recall the last message, in an empty prompt box", key: "ArrowUp" },
 ];
 
 type Modifiers = Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;

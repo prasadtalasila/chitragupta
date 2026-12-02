@@ -1,14 +1,37 @@
 <script setup lang="ts">
-import { useConnectionStore } from "@/stores/connection";
+import AgentHeader from "@/agent/AgentHeader.vue";
+import ConversationList from "@/agent/ConversationList.vue";
+import PromptBox from "@/agent/PromptBox.vue";
+import { Button } from "@/components/ui/button";
+import { useAgentStore } from "@/stores/agent";
 
 import PaneSection from "./PaneSection.vue";
 
-const connection = useConnectionStore();
+const agent = useAgentStore();
 </script>
 
 <template>
   <PaneSection pane="agent" title="Agent">
-    <p v-if="connection.problem" role="alert">{{ connection.problem }}</p>
-    <p v-else class="text-muted-foreground">Not yet available in the webapp.</p>
+    <template #end><AgentHeader /></template>
+    <div v-if="agent.view === 'superseded'" class="flex flex-col items-start gap-2">
+      <p>This conversation is open in another tab.</p>
+      <Button variant="outline" size="sm" @click="agent.takeOver()">Start a new one in this tab</Button>
+    </div>
+    <div v-else-if="agent.view === 'error'" class="flex flex-col items-start gap-2">
+      <p role="alert">{{ agent.problem }}</p>
+      <Button variant="outline" size="sm" @click="agent.tryAgain()">Try again</Button>
+    </div>
+    <p v-else-if="agent.view === 'loading'" role="status">Starting the agent…</p>
+    <div v-else-if="agent.view === 'empty'" class="text-muted-foreground flex flex-col gap-2">
+      <p>Ask the agent about your corpus and drafts, or to run a step of the pipeline.</p>
+      <p>It asks you before it writes anything.</p>
+    </div>
+    <template v-else>
+      <p v-if="agent.view === 'offline'" role="status" class="mb-3 rounded-md border p-2">
+        The server is not answering. Trying again…
+      </p>
+      <ConversationList />
+    </template>
+    <template v-if="agent.view !== 'error' && agent.view !== 'superseded'" #footer><PromptBox /></template>
   </PaneSection>
 </template>

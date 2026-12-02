@@ -14,8 +14,10 @@ export function paneOf(query: LocationQueryValue | LocationQueryValue[] | undefi
   return PANES.find((pane) => pane === query) ?? "agent";
 }
 
+// A pane may name the control its shortcut lands on, such as the Agent's prompt box.
 export function focusPane(pane: Pane): void {
-  document.querySelector<HTMLElement>(`[data-pane="${pane}"]`)?.focus();
+  const section = document.querySelector<HTMLElement>(`[data-pane="${pane}"]`);
+  (section?.querySelector<HTMLElement>("[data-pane-focus]") ?? section)?.focus();
 }
 
 export function isTextEntry(element: Element | null): element is HTMLElement {

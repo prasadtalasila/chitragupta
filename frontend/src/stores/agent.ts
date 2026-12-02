@@ -1,0 +1,150 @@
+import { defineStore } from "pinia";
+import { markRaw } from "vue";
+
+import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
+import { applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
+import { forgetSession, newTab, saveSession, savedSession, tabOf } from "@/agent/tab";
+import { type EventReader, interrupt, openSession, sendPrompt, startNew } from "@/api/agent";
+import { Refusal } from "@/api/client";
+import type { AgentEvent } from "@/api/generated/webapp/agent-event";
+import { useConnectionStore } from "@/stores/connection";
+
+export type View = "superseded" | "error" | "offline" | "loading" | "empty" | "conversation";
+
+interface Control {
+  controller: AbortController | null;
+  timer: ReturnType<typeof setTimeout> | null;
+  attempt: number;
+}
+
+export const useAgentStore = defineStore("agent", {
+  state: () => ({
+    ...emptyConversation(),
+    tab: tabOf(window),
+    draftText: "",
+    history: [] as string[],
+    notice: null as string | null,
+    sending: false,
+    earlier: false,
+    superseded: false,
+    // Bumped per applied event, so the conversation can follow the stream without a deep watch.
+    revision: 0,
+    control: markRaw<Control>({ controller: null, timer: null, attempt: 0 }),
+  }),
+  getters: {
+    view(): View {
+      if (this.superseded) return "superseded";
+      if (this.problem) return "error";
+      if (useConnectionStore().link === "offline") return "offline";
+      if (!this.session) return "loading";
+      return this.items.length ? "conversation" : "empty";
+    },
+    canSend(): boolean {
+      const ready = this.view === "empty" || this.view === "conversation";
+      return ready && !this.running && !this.sending && this.draftText.trim() !== "";
+    },
+  },
+  actions: {
+    detach(): void {
+      this.control.controller?.abort();
+      this.control.controller = null;
+      if (this.control.timer !== null) clearTimeout(this.control.timer);
+      this.control.timer = null;
+    },
+    async attach(): Promise<void> {
+      this.detach();
+      const controller = new AbortController();
+      this.control.controller = controller;
+      let read: EventReader;
+      try {
+        read = await openSession(this.tab, savedSession(window), controller.signal);
+      } catch (error) {
+        return this.lost(controller, error);
+      }
+      void this.pump(read, controller);
+    },
+    async pump(read: EventReader, controller: AbortController): Promise<void> {
+      try {
+        await read((event) => this.receive(event));
+      } catch (error) {
+        return this.lost(controller, error);
+      }
+      this.lost(controller, null);
+    },
+    receive(event: AgentEvent): void {
+      useConnectionStore().link = "connected";
+      this.control.attempt = 0;
+      if (event.kind === "session" && this.session === null) this.earlier = event.session_id !== null;
+      if (!applyEvent(this.$state as Conversation, event)) return;
+      this.revision += 1;
+      if (this.session?.session_id) saveSession(window, this.session.session_id);
+    },
+    lost(controller: AbortController, error: unknown): void {
+      // A stream this store replaced or let go of ends quietly.
+      if (controller !== this.control.controller) return;
+      this.control.controller = null;
+      useConnectionStore().link = "offline";
+      this.superseded = this.closed === "superseded";
+      this.problem = problemOf(error) ?? this.problem;
+      if (this.superseded || this.problem) return;
+      const delay = retryDelay(this.control.attempt);
+      this.control.attempt += 1;
+      this.control.timer = setTimeout(() => void this.attach(), delay);
+    },
+    async takeOver(): Promise<void> {
+      this.tab = newTab(window);
+      forgetSession(window);
+      this.$patch({ ...emptyConversation(), superseded: false, earlier: false });
+      useConnectionStore().link = "connecting";
+      await this.attach();
+    },
+    async send(): Promise<void> {
+      if (!this.canSend) return;
+      const text = this.draftText;
+      this.sending = true;
+      this.notice = null;
+      try {
+        await this.post(text, true);
+        this.history.push(text);
+        if (this.draftText === text) this.draftText = "";
+      } catch (error) {
+        this.notice = noticeOf(error);
+      } finally {
+        this.sending = false;
+      }
+    },
+    async post(text: string, again: boolean): Promise<void> {
+      try {
+        await sendPrompt(this.tab, text);
+      } catch (error) {
+        // The server let the tab's session go: attach afresh, then send once more.
+        if (!again || !(error instanceof Refusal) || error.code !== "404") throw error;
+        await this.attach();
+        await this.post(text, false);
+      }
+    },
+    recall(): void {
+      const last = this.history.at(-1);
+      if (this.draftText === "" && last !== undefined) this.draftText = last;
+    },
+    async stop(): Promise<void> {
+      await interrupt(this.tab).catch((error) => void (this.notice = noticeOf(error)));
+    },
+    async startNew(): Promise<void> {
+      try {
+        await startNew(this.tab);
+      } catch (error) {
+        this.notice = noticeOf(error);
+        return;
+      }
+      forgetSession(window);
+      this.$patch({ items: [], problem: null, notice: null, earlier: false });
+    },
+    async tryAgain(): Promise<void> {
+      // A fatal error leaves the session refusing prompts until a new conversation.
+      if (this.session) return this.startNew();
+      this.problem = null;
+      await this.attach();
+    },
+  },
+});

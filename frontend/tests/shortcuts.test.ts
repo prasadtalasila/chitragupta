@@ -13,12 +13,15 @@ const PANES = [
 ] as const;
 
 describe("SHORTCUTS", () => {
-  it("binds the pane shortcuts and Esc, and no single character", () => {
+  it("binds the pane shortcuts, Esc and the prompt box's keys, and no single character", () => {
     expect(SHORTCUTS.map((row) => row.action)).toEqual([
       "focus-corpus",
       "focus-paper",
       "focus-agent",
       "escape",
+      "send",
+      "stop",
+      "recall",
     ]);
     for (const row of SHORTCUTS) {
       expect(row.keys).toBeTruthy();
@@ -54,6 +57,20 @@ describe("match", () => {
   it.each(["mac", "other"] as const)("matches a bare Esc on %s, and not a modified one", (platform) => {
     expect(match(press({ key: "Escape", code: "Escape" }), platform)).toBe("escape");
     expect(match(press({ key: "Escape", shiftKey: true }), platform)).toBeNull();
+  });
+
+  it("sends with Ctrl+Enter and stops with Ctrl+., Cmd on macOS", () => {
+    expect(match(press({ key: "Enter", ctrlKey: true }), "other")).toBe("send");
+    expect(match(press({ key: "Enter", metaKey: true }), "mac")).toBe("send");
+    expect(match(press({ key: "Enter" }), "other")).toBeNull();
+    expect(match(press({ key: "Enter", ctrlKey: true }), "mac")).toBeNull();
+    expect(match(press({ key: ".", ctrlKey: true }), "other")).toBe("stop");
+    expect(match(press({ key: ".", metaKey: true }), "mac")).toBe("stop");
+  });
+
+  it("matches a bare up arrow for recall, and not a modified one", () => {
+    expect(match(press({ key: "ArrowUp" }), "other")).toBe("recall");
+    expect(match(press({ key: "ArrowUp", shiftKey: true }), "other")).toBeNull();
   });
 
   it("matches nothing for an unbound key", () => {

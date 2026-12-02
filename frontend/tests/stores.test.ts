@@ -45,24 +45,19 @@ describe("theme", () => {
 });
 
 describe("connection", () => {
-  it("is connecting until the status answers, then holds the project and version", async () => {
+  it("holds the project and version from the status, and leaves the link to the agent's stream", async () => {
     vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.0.0" });
     const connection = useConnectionStore();
     expect(connection.link).toBe("connecting");
     await connection.loadStatus();
-    expect(connection.$state).toMatchObject({ project: "demo", version: "7.0.0", link: "connected", problem: null });
+    expect(connection.$state).toEqual({ project: "demo", version: "7.0.0", link: "connecting" });
   });
 
-  it.each([
-    [new client.Refusal("no token"), "This page has no token. Open the URL printed in the terminal where you ran chitragupta webapp."],
-    [new client.Refusal("403"), "The server refused this page (403). Open the URL"],
-    [new SyntaxError("x"), "The server refused this page (no answer)."],
-  ])("goes offline and says why on %s", async (error, text) => {
-    vi.spyOn(client, "getStatus").mockRejectedValue(error);
+  it("keeps its state when the status is refused", async () => {
+    vi.spyOn(client, "getStatus").mockRejectedValue(new client.Refusal("no token"));
     const connection = useConnectionStore();
     await connection.loadStatus();
-    expect(connection.link).toBe("offline");
-    expect(connection.problem).toContain(text);
+    expect(connection.$state).toEqual({ project: "", version: "", link: "connecting" });
   });
 });
 

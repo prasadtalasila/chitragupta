@@ -75,3 +75,24 @@ export function eventStream(chunks: string[], failAfter = false) {
 export function sse(event: { kind: string; seq: number }): string {
   return `id: ${event.seq}\nevent: ${event.kind}\ndata: ${JSON.stringify(event)}\n\n`;
 }
+
+export function stubIntersectionObserver() {
+  const callbacks: IntersectionObserverCallback[] = [];
+  class FakeIntersectionObserver {
+    constructor(callback: IntersectionObserverCallback) {
+      callbacks.push(callback);
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+  return {
+    report(isIntersecting: boolean) {
+      for (const callback of callbacks) callback([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+    },
+    reportNothing() {
+      for (const callback of callbacks) callback([], {} as IntersectionObserver);
+    },
+  };
+}
