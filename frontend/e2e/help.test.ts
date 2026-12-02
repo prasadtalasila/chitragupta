@@ -1,0 +1,108 @@
+import type { Page } from "puppeteer-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
+
+const SHEET = '[data-slot="sheet-content"][data-state="open"]';
+const ARTICLE = `${SHEET} article`;
+const BOX = "#agent-prompt";
+
+async function openPage(page: Page, title: string): Promise<void> {
+  await page.locator(`${SHEET} nav a::-p-text(${title})`).click();
+  await page.waitForFunction((where) => document.querySelector(where)?.querySelector("h1"), {}, ARTICLE);
+}
+
+describe("the webapp's Help sheet and shortcut list", () => {
+  let app: App;
+  let page: Page;
+
+  beforeAll(async () => {
+    app = await launch();
+    page = app.page;
+    await textOf(page, "header", "Connected");
+  });
+
+  afterAll(() => app?.close());
+
+  it("opens Help from the docs button, with the docs site's pages", async () => {
+    await page.locator('header button[aria-label="Help"]').click();
+    await page.waitForSelector(SHEET);
+    expect(await page.evaluate(() => location.hash)).toContain("help=");
+    const titles = await page.$$eval(`${SHEET} nav a`, (links) => links.map((link) => link.textContent));
+    expect(titles).toContain("Home");
+    expect(titles).toContain("Approval model");
+  });
+
+  it("shows a page's diagram from this server, under the page's policy", async () => {
+    await openPage(page, "Architecture");
+    await page.waitForFunction(
+      (where) => {
+        const image = document.querySelector<HTMLImageElement>(`${where} img[src^="help/docs/diagrams/svg/"]`);
+        return image?.complete && image.naturalWidth > 0;
+      },
+      {},
+      ARTICLE,
+    );
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("ARTICLE");
+  });
+
+  it("follows an in-sheet link to another page", async () => {
+    const before = await page.$eval(`${ARTICLE} h1`, (heading) => heading.textContent);
+    const target = await page.$eval(`${ARTICLE} a[data-help]:not([data-help="architecture"])`, (link) => {
+      (link as HTMLElement).click();
+      return (link as HTMLElement).dataset.help;
+    });
+    await page.waitForFunction((slug) => location.hash.includes(`help=${slug}`), {}, target);
+    await page.waitForFunction(
+      (where, old) => document.querySelector(`${where} h1`)?.textContent !== old,
+      {},
+      ARTICLE,
+      before,
+    );
+  });
+
+  it("keeps a wide table inside the sheet at 375px, with no axe-core violation in the dark theme", async () => {
+    await page.evaluate(() => localStorage.setItem("chitragupta.theme", "dark"));
+    await page.reload();
+    await atWidth(page, 375, "narrow");
+    await page.waitForSelector(ARTICLE);
+    await page.locator(`${SHEET} button::-p-text(Contents)`).click();
+    await openPage(page, "Commands");
+    expect(await page.$(`${ARTICLE} .help-table`)).not.toBeNull();
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  it("opens with F1 from the prompt box and closes with Esc", async () => {
+    await page.evaluate(() => localStorage.setItem("chitragupta.theme", "light"));
+    await page.evaluate(() => history.replaceState(null, "", "/"));
+    await page.reload();
+    await atWidth(page, 1440, "wide");
+    await textOf(page, "header", "Connected");
+    await page.focus(BOX);
+    await page.keyboard.press("F1");
+    await page.waitForSelector(SHEET);
+    await page.locator(`${SHEET} nav`).wait();
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !location.hash.includes("help="));
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("agent-prompt");
+  });
+
+  it("lists the shortcuts with Ctrl+/ from the prompt box", async () => {
+    await page.focus(BOX);
+    await page.keyboard.down("Control");
+    await page.keyboard.press("Slash");
+    await page.keyboard.up("Control");
+    const list = await textOf(page, '[role="dialog"]', "Keyboard shortcuts");
+    expect(list).toContain("Ctrl+Shift+3");
+    expect(list).toContain("Not yet available in the webapp");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  });
+
+  it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
+    expect(app.problems).toEqual([]);
+  });
+});

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { type Component, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
+import { type Component, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { useShellWidth } from "@/composables/useShellWidth";
 import { agentKey } from "@/agent/keys";
+import { useHelp } from "@/composables/useHelp";
+import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
 import type { Action } from "@/keys/shortcuts";
 import type { Tier } from "@/layout/tiers";
@@ -21,6 +22,10 @@ import { focusPane, hostId, isTextEntry, type Pane, PANES } from "./panes";
 import TopBar from "./TopBar.vue";
 import WideLayout from "./WideLayout.vue";
 
+// Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
+const HelpSheet = defineAsyncComponent(() => import("./HelpSheet.vue"));
+const ShortcutDialog = defineAsyncComponent(() => import("./ShortcutDialog.vue"));
+
 const LAYOUTS: Readonly<Record<Tier, Component>> = { wide: WideLayout, medium: MediumLayout, narrow: NarrowLayout };
 const PANE_VIEWS: Readonly<Record<Pane, Component>> = { corpus: CorpusPane, paper: PaperPane, agent: AgentPane };
 const PANE_OF: Readonly<Partial<Record<Action, Pane>>> = {
@@ -36,6 +41,13 @@ const connection = useConnectionStore();
 const agent = useAgentStore();
 const route = useRoute();
 const router = useRouter();
+const help = useHelp();
+const helpLoaded = ref(false);
+const shortcutsLoaded = ref(false);
+watchEffect(() => {
+  if (help.slug.value !== null) helpLoaded.value = true;
+  if (shell.shortcutsOpen) shortcutsLoaded.value = true;
+});
 
 useShellWidth(root, (width) => layout.setWidth(width));
 // On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
@@ -58,7 +70,7 @@ async function showPane(pane: Pane): Promise<void> {
 // Esc belongs to an open sheet, which closes itself; otherwise it leaves a text box for its pane.
 function leaveTextBox(): boolean {
   const active = document.activeElement;
-  if (shell.anyOpen || !isTextEntry(active)) return false;
+  if (shell.anyOpen || help.slug.value !== null || !isTextEntry(active)) return false;
   active.closest<HTMLElement>("[data-pane]")?.focus();
   return true;
 }
@@ -70,6 +82,16 @@ useShortcuts((action) => {
     return true;
   }
   if (action === "escape") return leaveTextBox();
+  if (action === "help") {
+    shell.shortcutsOpen = false;
+    void help.show();
+    return true;
+  }
+  if (action === "shortcuts") {
+    if (help.slug.value !== null) void help.hide();
+    shell.shortcutsOpen = true;
+    return true;
+  }
   return agentKey(action, agent, document.activeElement);
 });
 
@@ -93,6 +115,8 @@ onBeforeUnmount(() => agent.detach());
     <main class="min-h-0 flex-1">
       <component :is="LAYOUTS[layout.tier]" />
     </main>
+    <HelpSheet v-if="helpLoaded" />
+    <ShortcutDialog v-if="shortcutsLoaded" />
     <Teleport v-for="pane in PANES" :key="pane" defer :to="`#${hostId(layout.tier, pane)}`">
       <component :is="PANE_VIEWS[pane]" />
     </Teleport>

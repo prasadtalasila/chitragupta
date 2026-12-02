@@ -1,9 +1,20 @@
 export type Platform = "mac" | "other";
 
-export type Action = "focus-corpus" | "focus-paper" | "focus-agent" | "escape" | "send" | "stop" | "recall";
+export type Action =
+  | "focus-corpus"
+  | "focus-paper"
+  | "focus-agent"
+  | "help"
+  | "shortcuts"
+  | "escape"
+  | "send"
+  | "stop"
+  | "recall";
 
+// A row with no action is listed only: a resize handle binds its own keys, and a pending row nothing yet.
 export interface Shortcut {
-  action: Action;
+  action?: Action;
+  pending?: boolean;
   keys: string;
   description: string;
   code?: string;
@@ -15,15 +26,23 @@ export interface Shortcut {
   shift?: boolean;
 }
 
-// #1261's table. The pane shortcuts match by code: Shift+1 is "!" on a US layout and other characters elsewhere.
+// #1261's table, which the shortcut list shows. The pane shortcuts match by code: Shift+1 is "!" on a US
+// layout and other characters elsewhere.
 export const SHORTCUTS: readonly Shortcut[] = [
+  { keys: "Ctrl+K", description: "Focus the search bar", primary: true, pending: true },
   { action: "focus-corpus", keys: "Ctrl+Shift+1", description: "Focus the Corpus pane", code: "Digit1", ctrl: true, shift: true },
   { action: "focus-paper", keys: "Ctrl+Shift+2", description: "Focus the Paper pane", code: "Digit2", ctrl: true, shift: true },
   { action: "focus-agent", keys: "Ctrl+Shift+3", description: "Focus the Agent pane", code: "Digit3", ctrl: true, shift: true },
+  { action: "help", keys: "F1", description: "Open Help", key: "F1" },
+  { action: "shortcuts", keys: "Ctrl+/", description: "Show this list of shortcuts", key: "/", primary: true },
   { action: "escape", keys: "Esc", description: "Close a drawer or dialog, or leave a text box", key: "Escape" },
+  { keys: "↑ ↓ Home End Enter", description: "Move within a focused list, and open the item", pending: true },
+  { keys: "F3 / Shift+F3", description: "Go to the next or previous search match", pending: true },
   { action: "send", keys: "Ctrl+Enter", description: "Send the message, from the prompt box", key: "Enter", primary: true },
   { action: "stop", keys: "Ctrl+.", description: "Stop the agent's turn", key: ".", primary: true },
   { action: "recall", keys: "↑", description: "Recall the last message, in an empty prompt box", key: "ArrowUp" },
+  { keys: "← →", description: "Resize the pane, on a resize handle" },
+  { keys: "Enter", description: "Collapse or restore the pane, on a resize handle" },
 ];
 
 type Modifiers = Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
@@ -50,7 +69,11 @@ export function match(
   platform: Platform,
   table: readonly Shortcut[] = SHORTCUTS,
 ): Action | null {
-  return table.find((row) => matches(event, row, platform))?.action ?? null;
+  return table.find((row) => row.action !== undefined && matches(event, row, platform))?.action ?? null;
+}
+
+export function keysFor(row: Shortcut, platform: Platform): string {
+  return row.primary && platform === "mac" ? row.keys.replace("Ctrl", "Cmd") : row.keys;
 }
 
 export function platformOf(nav: Navigator): Platform {

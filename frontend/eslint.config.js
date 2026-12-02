@@ -28,6 +28,8 @@ export default tseslint.config(
       "vue/no-v-html": "error",
     },
   },
+  // The Help sheet's fragments: built from the repository's docs and checked by build/help-markdown.ts.
+  { files: ["src/shell/HelpArticle.vue"], rules: { "vue/no-v-html": "off" } },
   // shadcn-vue's own names: Button, Card.
   { files: ["src/components/ui/**"], rules: { "vue/multi-word-component-names": "off" } },
   { files: ["*.config.{js,ts}", "e2e/**", "scripts/**", "build/**"], languageOptions: { globals: globals.node } },

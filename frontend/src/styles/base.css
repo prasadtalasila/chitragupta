@@ -49,7 +49,104 @@
 }
 
 /* 44px touch targets below 900px (WCAG asks for 24px). */
-[data-tier="narrow"] :is(button, a, input, select, textarea, [role="tab"], [role="separator"]) {
+[data-tier="narrow"] :is(button, a:not(.help-article a), input, select, textarea, [role="tab"], [role="separator"]) {
   min-height: 44px;
   min-width: 44px;
+}
+
+/* The Help sheet's fragments are plain HTML from the build, which Tailwind never sees. */
+.help-article {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.help-article :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.25em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.help-article h1 {
+  font-size: 1.5rem;
+}
+
+.help-article h2 {
+  font-size: 1.25rem;
+}
+
+.help-article h3 {
+  font-size: 1.1rem;
+}
+
+.help-article :is(p, ul, ol, pre, blockquote, details, .help-table, img) {
+  margin: 0.75em 0;
+}
+
+.help-article ul {
+  list-style: disc;
+  padding-inline-start: 1.5em;
+}
+
+.help-article ol {
+  list-style: decimal;
+  padding-inline-start: 1.5em;
+}
+
+.help-article a {
+  text-decoration: underline;
+}
+
+.help-article code {
+  border-radius: 4px;
+  background: var(--muted);
+  padding: 0 0.2em;
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.help-article pre {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--muted);
+  padding: 0.75em;
+}
+
+.help-article pre code {
+  background: none;
+  padding: 0;
+}
+
+.help-article blockquote {
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 1em;
+}
+
+.help-article .help-table {
+  overflow-x: auto;
+}
+
+.help-article :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 0.25em 0.5em;
+  text-align: start;
+  vertical-align: top;
+}
+
+.help-article .align-left {
+  text-align: left;
+}
+
+.help-article .align-center {
+  text-align: center;
+}
+
+.help-article .align-right {
+  text-align: right;
+}
+
+/* The diagrams and screenshots are drawn on white, in either theme. */
+.help-article img {
+  max-width: 100%;
+  height: auto;
+  background: oklch(1 0 0);
 }

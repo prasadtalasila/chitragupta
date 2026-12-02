@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { match, platformOf, type Shortcut, SHORTCUTS } from "@/keys/shortcuts";
+import { keysFor, match, platformOf, type Shortcut, SHORTCUTS } from "@/keys/shortcuts";
 
 function press(init: Partial<KeyboardEvent>): KeyboardEvent {
   return { key: "", code: "", ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...init } as KeyboardEvent;
@@ -13,21 +13,56 @@ const PANES = [
 ] as const;
 
 describe("SHORTCUTS", () => {
-  it("binds the pane shortcuts, Esc and the prompt box's keys, and no single character", () => {
-    expect(SHORTCUTS.map((row) => row.action)).toEqual([
+  it("lists #1261's table in its order, binding only what works, and no single character", () => {
+    expect(SHORTCUTS.map((row) => row.keys)).toEqual([
+      "Ctrl+K",
+      "Ctrl+Shift+1",
+      "Ctrl+Shift+2",
+      "Ctrl+Shift+3",
+      "F1",
+      "Ctrl+/",
+      "Esc",
+      "↑ ↓ Home End Enter",
+      "F3 / Shift+F3",
+      "Ctrl+Enter",
+      "Ctrl+.",
+      "↑",
+      "← →",
+      "Enter",
+    ]);
+    expect(SHORTCUTS.flatMap((row) => row.action ?? [])).toEqual([
       "focus-corpus",
       "focus-paper",
       "focus-agent",
+      "help",
+      "shortcuts",
       "escape",
       "send",
       "stop",
       "recall",
     ]);
+    expect(SHORTCUTS.filter((row) => row.pending).map((row) => row.keys)).toEqual([
+      "Ctrl+K",
+      "↑ ↓ Home End Enter",
+      "F3 / Shift+F3",
+    ]);
     for (const row of SHORTCUTS) {
       expect(row.keys).toBeTruthy();
       expect(row.description).toBeTruthy();
       expect(row.key === undefined || row.key.length > 1 || row.ctrl || row.primary).toBe(true);
+      expect(row.pending && row.action).toBeFalsy();
     }
+  });
+});
+
+describe("keysFor", () => {
+  it("shows Cmd for a primary-modifier row on macOS only, and keeps Ctrl for the pane shortcuts", () => {
+    const keys = (platform: "mac" | "other") => SHORTCUTS.map((row) => keysFor(row, platform));
+    expect(keys("mac")).toContain("Cmd+K");
+    expect(keys("mac")).toContain("Cmd+/");
+    expect(keys("mac")).toContain("Cmd+Enter");
+    expect(keys("mac")).toContain("Ctrl+Shift+3");
+    expect(keys("other")).toEqual(SHORTCUTS.map((row) => row.keys));
   });
 });
 
@@ -73,8 +108,19 @@ describe("match", () => {
     expect(match(press({ key: "ArrowUp", shiftKey: true }), "other")).toBeNull();
   });
 
-  it("matches nothing for an unbound key", () => {
+  it("opens Help with a bare F1 and the shortcut list with Ctrl+/, Cmd+/ on macOS", () => {
+    expect(match(press({ key: "F1", code: "F1" }), "other")).toBe("help");
+    expect(match(press({ key: "F1", shiftKey: true }), "other")).toBeNull();
+    expect(match(press({ key: "/", ctrlKey: true }), "other")).toBe("shortcuts");
+    expect(match(press({ key: "/", metaKey: true }), "mac")).toBe("shortcuts");
+    expect(match(press({ key: "/" }), "other")).toBeNull();
+  });
+
+  it("matches nothing for an unbound key, or for a row listed but not yet bound", () => {
     expect(match(press({ key: "k", code: "KeyK", ctrlKey: true }), "other")).toBeNull();
+    expect(match(press({ key: "F3", code: "F3" }), "other")).toBeNull();
+    const listed: Shortcut[] = [{ keys: "Ctrl+K", description: "d", key: "k", primary: true, pending: true }];
+    expect(match(press({ key: "k", ctrlKey: true }), "other", listed)).toBeNull();
   });
 
   it("puts Cmd in place of Ctrl on macOS for a primary-modifier row", () => {
