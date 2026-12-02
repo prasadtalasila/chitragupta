@@ -20,6 +20,7 @@ from typing import Any
 import chitragupta.core
 from chitragupta.core import envelope, events, results, review
 from chitragupta.webapp._status import StatusPayload
+from chitragupta.webapp.agent.events import AgentEvent
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "schemas"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
@@ -27,6 +28,7 @@ URN = "urn:chitragupta:schema:"
 SUFFIX = ".schema.json"
 REFUSAL = "refusal"
 STATUS = "api/status"
+AGENT_EVENT = "webapp/agent-event"
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -214,11 +216,18 @@ def plain(path: str, cls: Any) -> dict:
     return assemble(path, cls.__name__, walker.object(cls), walker)
 
 
+def union(path: str, title: str, hint: Any) -> dict:
+    walker = Walker(strict=True)
+    refs = [walker.define(cls) for cls in typing.get_args(hint)]
+    return assemble(path, title, {"anyOf": refs}, walker)
+
+
 def render() -> dict[str, str]:
     """Every file's path under `assets/schemas/` and its text."""
     found = {"/".join(verb.split()): document(verb) for verb in results.REGISTRY}
     found[REFUSAL] = plain(REFUSAL, results.RefusalDocument)
     found[STATUS] = plain(STATUS, StatusPayload)
+    found[AGENT_EVENT] = union(AGENT_EVENT, "AgentEvent", AgentEvent)
     return {
         path + SUFFIX: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
         for path, schema in sorted(found.items())

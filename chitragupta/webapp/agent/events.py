@@ -1,0 +1,135 @@
+"""What the agent stream carries: one `TypedDict` per kind, and the SSE
+encoder. The schema generator reads `AgentEvent`, so this module imports
+only the standard library and the policy's reason codes."""
+
+import json
+from typing import Literal, TypedDict
+
+from chitragupta.core.policy.cards import Reason
+
+Harness = Literal["claude", "codex", "opencode"]
+Answer = Literal["once", "conversation", "deny"]
+
+
+class SessionEvent(TypedDict):
+    kind: Literal["session"]
+    seq: int
+    agent: str | None
+    session_id: str | None
+    harness: Harness
+    scope: str
+    state: Literal["idle", "running", "stopped"]
+    resumed: bool
+
+
+class PromptEvent(TypedDict):
+    kind: Literal["prompt"]
+    seq: int
+    agent: str | None
+    text: str
+    turn: int
+
+
+class TextEvent(TypedDict):
+    kind: Literal["text"]
+    seq: int
+    agent: str | None
+    delta: str
+
+
+class CommandEvent(TypedDict):
+    kind: Literal["command"]
+    seq: int
+    agent: str | None
+    call: str
+    tool: str
+    subject: str
+
+
+class ApprovalEvent(TypedDict):
+    kind: Literal["approval"]
+    seq: int
+    agent: str | None
+    request: str
+    call: str | None
+    tool: str
+    subject: str
+    reason: Reason
+    why: str
+    card: str
+    answers: list[Answer]
+    draft: str | None
+    last_lines: list[str]
+
+
+class AnsweredEvent(TypedDict):
+    kind: Literal["answered"]
+    seq: int
+    agent: str | None
+    request: str
+    verdict: Literal["allow", "deny"]
+
+
+class ResultEvent(TypedDict):
+    kind: Literal["result"]
+    seq: int
+    agent: str | None
+    call: str
+    ok: bool
+    output: str
+    truncated: bool
+
+
+class RefusalEvent(TypedDict):
+    kind: Literal["refusal"]
+    seq: int
+    agent: str | None
+    call: str | None
+    subject: str
+    reason: str
+    message: str
+    by: Literal["policy", "person", "closed", "interrupt"]
+
+
+class TurnEndEvent(TypedDict):
+    kind: Literal["turn_end"]
+    seq: int
+    agent: str | None
+    stop: Literal["done", "interrupted", "error"]
+    session_id: str | None
+
+
+class ErrorEvent(TypedDict):
+    kind: Literal["error"]
+    seq: int
+    agent: str | None
+    message: str
+    fatal: bool
+
+
+class ClosedEvent(TypedDict):
+    kind: Literal["closed"]
+    seq: int
+    agent: str | None
+    why: Literal["superseded", "server_stopping"]
+
+
+AgentEvent = (
+    SessionEvent
+    | PromptEvent
+    | TextEvent
+    | CommandEvent
+    | ApprovalEvent
+    | AnsweredEvent
+    | ResultEvent
+    | RefusalEvent
+    | TurnEndEvent
+    | ErrorEvent
+    | ClosedEvent
+)
+
+
+def encode(event: AgentEvent) -> bytes:
+    # ASCII JSON is one `data:` line, and a lone surrogate still encodes.
+    data = json.dumps(event, separators=(",", ":"))
+    return f"id: {event['seq']}\nevent: {event['kind']}\ndata: {data}\n\n".encode("ascii")

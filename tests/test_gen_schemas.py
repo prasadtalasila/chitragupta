@@ -267,15 +267,36 @@ class TestRender:
                 gen_schemas.SUFFIX
             )
 
-    def test_it_holds_every_verb_the_refusal_and_the_status_route(self, loaded):
+    def test_it_holds_every_verb_the_refusal_the_status_route_and_the_agent_event(self, loaded):
         rendered = gen_schemas.render()
-        assert len(rendered) == len(results.REGISTRY) + 2
+        assert len(rendered) == len(results.REGISTRY) + 3
         assert "refusal.schema.json" in rendered
         assert "api/status.schema.json" in rendered
+        assert "webapp/agent-event.schema.json" in rendered
         assert "draft/dossier/acronyms-suggest.schema.json" in rendered
 
     def test_two_runs_give_the_same_text(self, loaded):
         assert gen_schemas.render() == gen_schemas.render()
+
+    def test_the_agent_event_is_one_closed_shape_per_kind(self, loaded):
+        found = json.loads(gen_schemas.render()["webapp/agent-event.schema.json"])
+        kinds = [found["$defs"][ref["$ref"].rsplit("/", 1)[1]] for ref in found["anyOf"]]
+        assert [kind["properties"]["kind"]["const"] for kind in kinds] == [
+            "session",
+            "prompt",
+            "text",
+            "command",
+            "approval",
+            "answered",
+            "result",
+            "refusal",
+            "turn_end",
+            "error",
+            "closed",
+        ]
+        for kind in kinds:
+            assert kind["additionalProperties"] is False
+            assert kind["required"][:3] == ["kind", "seq", "agent"]
 
     def test_the_refusal_names_no_particular_verb(self, loaded):
         found = json.loads(gen_schemas.render()["refusal.schema.json"])
