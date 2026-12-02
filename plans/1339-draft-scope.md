@@ -327,8 +327,9 @@ records `new: true` and offers no rollback (Q2, decided (a)).
 **Options.**
 
 - (a) **Harness tool events:** gate after each `result` that could have
-  written the draft. A subagent's result may not reach the parent's
-  stream (fact D1), and "could have written" repeats `decide`.
+  written the draft. A subagent's result reaches the parent's stream
+  only after the parent's `result` (fact D1), and "could have written"
+  repeats `decide`.
 - (b) **File watching** with `watchfiles`: not in the `webapp` extra
   (`pyproject.toml:51-54`), events arrive mid-write, a thread per
   session.
@@ -340,7 +341,10 @@ records `new: true` and offers no rollback (Q2, decided (a)).
 **Chosen: (c).** No new dependency; it catches a write by any route (a
 file tool, a command, a once-approved shell line, a subagent, the
 person's editor) and gates only changed bytes. A boundary names the
-call before the change; the poll catches the rest, unattributed.
+call before the change; the poll catches the rest, unattributed. A
+subagent's tool result is a `result` boundary too: it arrives with
+`agent_id`, and `parent_tool_use_id` naming the `Agent` call, after
+the parent's turn has ended (D1), so its gate names the subagent's call.
 
 `webapp/agent/draft_watch.py` (new) keeps one `DraftWatch` per
 binding: the last gated digest, at most one gate in flight, and a
@@ -362,7 +366,10 @@ citekey with its line, and the selector keeps a failing mark until a
 later pass. **The model** learns of it as it does today: the project's
 `PostToolUse` gate hook still runs for `Write` and `Edit` beside the
 server's hook (#1335 M5; `.claude/settings.json:3-15`), and the skills
-run `draft gate` before presenting. The server injects nothing into the
+run `draft gate` before presenting. The page does not show the hook's
+block beside the `gate` item: under #1335's start command the stream
+carries only the write's successful tool result, and the block reaches
+the model alone (D3). The server injects nothing into the
 conversation, which would put words before the model that the person
 did not send. The failed item has **Send to the agent**, which fills
 the prompt box with a fixed sentence and the report, as Ask agent does
@@ -389,7 +396,10 @@ register gains the category `person` for the two.
 
 The watch then gates the restored draft, and a `rollback` event says
 the agent has not been told, with **Tell the agent** filling the prompt
-box. Fact D2 says whether a stale whole-file `Write` could undo it.
+box. A stale whole-file `Write` cannot undo it: Claude Code refuses a
+`Write` to a file changed since the model's last `Read`, and an `Edit`
+applies to the restored bytes, its result telling the model the file
+changed (D2).
 
 ## H. Subagents
 
@@ -461,8 +471,9 @@ Already measured: a subagent's requests on the parent's channel with
 \#1335 measures the hook beside the project's gate hook (M5) and the
 variable in a subagent's shell (M8).
 
-Measured in S3 with the scripted stand-in model against Claude Code's
-current release, recorded in that HARNESS.md section:
+Measured ahead of S3, on 2026-12-02, with the scripted stand-in model
+against Claude Code 2.1.323, and recorded in that HARNESS.md section
+("The draft scope's facts"); S3 does not measure them again:
 
 | # | Fact | How |
 | --- | --- | --- |
@@ -474,6 +485,27 @@ D1 only decides attribution, since the poll gates either way. If D2
 finds no refusal, Risks' stale-write case stands and the rollback item
 says so. D3 decides whether the page shows the hook's block beside the
 `gate` item.
+
+**Measured on 2026-12-02**, in a copy of the sample project with its
+real gate hook; the transcripts are in
+`tests/fixtures/harness_payloads/claude_stream/`.
+
+- **D1 holds.** A subagent's `tool_result` reaches the parent's stream
+  with `agent_id` and `parent_tool_use_id` naming the `Agent` call, but
+  only after the parent's `result`: `Agent` runs in the background, and
+  its completion starts a turn of its own. F attributes a subagent's
+  edit to its call.
+- **D2: `Write` refuses, `Edit` does not.** A `Write` to a draft
+  changed since the last `Read` gets an error result and writes
+  nothing, whether the change came between turns (no card is shown) or
+  while its card waited. An `Edit` applies to the bytes on disk and
+  tells the model the file changed. Risks' stale-write case does not
+  stand for the file tools, and G says so.
+- **D3: the stream shows nothing.** Under #1335's start command the
+  gate hook's block reaches only the model; the `Edit`'s tool result
+  reads as a success. The page shows the server's `gate` item alone
+  (F). With `--include-hook-events` a `hook_response` would carry the
+  block, without a `tool_use_id`.
 
 ## Slices
 
@@ -515,10 +547,10 @@ and the docs each touches swept.
 
 ### S3. The server: binding, the watch, rollback
 
-- **Scope and files:** D1 to D3 in HARNESS.md and their transcripts;
-  D to H and J's events and routes: `webapp/agent/session.py`,
-  `sessions.py` (the lock), `scope_files.py` (`write`),
-  `draft_watch.py` (new), `routes.py`, `events.py`;
+- **Scope and files:** D to H and J's events and routes:
+  `webapp/agent/session.py`, `sessions.py` (the lock),
+  `scope_files.py` (`write`), `draft_watch.py` (new), `routes.py`,
+  `events.py`;
   `webapp/_executor.py` (`submit`); `webapp/drafts.py`;
   `webapp/_launch.py` and `serve.py` (`open.html` moves to the private
   runtime directory, B); `docs/SECURITY.md`, "Local webapp";
@@ -551,7 +583,8 @@ and the docs each touches swept.
   command or path outside the scope produces an approval card; refusing
   it leaves nothing written"; the server half of the snapshot and gate
   item; "The server never sends OpenCode's `always` reply"; "Harness
-  facts relied on are recorded in `docs/HARNESS.md`".
+  facts relied on are recorded in `docs/HARNESS.md`", met for D1 to D3
+  before S3 began.
 
 ### S4. The page (closes #1339)
 
@@ -612,8 +645,10 @@ rollback; a CLI verb for rollback; `figure sync` with no path under
   so `draft render x.md` from `content/drafts/` does not match in
   `decide` and asks. The guard resolves from the real directory, so the
   failure is a card, never a wider write.
-- **A stale whole-file write after a rollback** (D2); the
-  `before-rollback` snapshot lets the person redo it.
+- **A stale whole-file write after a rollback** by a shell line:
+  `Write` refuses a stale file (D2), but no check covers a command
+  that rewrites the draft. The `before-rollback` snapshot lets the
+  person redo it.
 - **A terminal session on the same draft** is outside the lock; the
   gate and the snapshot are the remedy.
 - **Approval fatigue on For this draft.** One click widens the scope
