@@ -741,8 +741,9 @@ run and the docs each touches swept.
       `$`; a path also holds no glob, comma or tilde. PowerShell would
       read a bare comma as an array (`foo,../../x` becomes a second
       path), and expands globs and `~` even in quotes for `cat`; shlex
-      and the shell disagree on backslashes. So `sed -n 1,200p` asks (`sed -n '1,200p'`
-      allows), and a Windows absolute path never reads.
+      and the shell disagree on backslashes. So `sed -n 1,200p` asks
+      (`sed -n '1,200p'` allows), and a Windows absolute path never
+      reads.
     - **Searches never read** (security review, 2026-12-02). `rg -g
       '**' x content` searched `content/.webapp/` (measured, ripgrep
       14.1.1), as did any `rg` after a `!.webapp` line in an ignore
@@ -815,6 +816,115 @@ run and the docs each touches swept.
     their rule.
   - **Decided (owner, 2026-12-02): every `rg` keeps its once-only
     card;** the owner accepted the cost.
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it).**
+  Where it differs from A to J, and what S4 and #1341 rely on:
+  - **Modules.** `codex.py` (the process and its JSON-RPC),
+    `_codex_messages.py` (pure: notifications, requests, the
+    tripwire), `_codex_calls.py` (each call's verdict, for the
+    tripwire), `_codex_shell.py` (a command request's `Action`),
+    `_codex_checks.py` (pure: the `config/read`, thread and
+    `hooks/list` checks), the last three split out for C2,
+    `codex_home.py`, and
+    `_pipes.py`, the stderr tail, the line write and the escalating
+    stop, now shared by both adapters.
+  - **The goal key is `[features] goals = false`** (0.173.0's
+    `codex features list`); `config/read` reports it, and the
+    stand-in was then offered no goal tool. The adapter checks every
+    fixed key, `check_for_update_on_startup` and
+    `shell_environment_policy.inherit` included, and `approval_policy`
+    unset; then the thread response's `approvalPolicy`,
+    `approvalsReviewer` and `sandbox.type` (`dangerFullAccess`).
+  - **The home** is prepared once in `serve`, before the lock and the
+    bind, so a person's `config.toml` that does not parse refuses
+    there (the model provider must never change silently); each
+    process start reuses it. Only `trust_level` of the project table and
+    `trusted_hash` of each hook state are carried. `auth.json` is linked
+    under a random temporary name; the copy fallback records the
+    person's hash beside it (`.auth.json.sha256`), so a copy Codex
+    refreshed is settled at the next start too, and `Sessions`' new
+    `on_stop` settles it when the server stops. Secrets are written
+    through `mkstemp`, `0600` from creation.
+  - **No `session` events from the adapter.** G's `session` rows are
+    the session's own (#1335 S5): it sends one on every attach and
+    renew, and Claude Code's adapter sends none, so S4's parity test
+    can hold. A process exit is a non-fatal `error` then `turn_end`
+    (`error`), as on Claude Code, rather than G's fatal error.
+  - **Request keys** are `<process generation>.<JSON-RPC id>`, since
+    Codex numbers its requests from 0 in every process.
+  - **The gate-hook notice** is sent when no trusted (or managed),
+    enabled project `postToolUse` hook is listed, which also covers an
+    untrusted project, whose hooks are not listed at all.
+  - **A `patchUpdated` after `item/started`** declines the pending
+    request and yields `Withdrawn(by="policy")`; the session refuses
+    the card with "the call changed while it waited".
+  - **The tripwire** sends an `error` event, declines every pending
+    request, interrupts the turn, and a subagent's turn too when the
+    item was the subagent's. Besides unmapped item types it trips on
+    a command or patch that outputs or completes without a request
+    (security review, below), and on `item/autoApprovalReview/started`.
+  - **The always-style answers** are checked by an `ast` walk of
+    `webapp/agent/` in `test_codex_messages.py`, until #1339's
+    `test_no_always.py` exists to take the four strings.
+  - **The program** is found by `programs.resolve_program`, PATH's
+    absolute entries only and an `.exe` on Windows, so npm's
+    `codex.cmd` shim on Windows is not run (Risks: Windows is not
+    measured).
+  - **Measured against the real 0.173.0** with the stand-in model, a
+    throwaway home and a `/tmp` project, driving `CodexAdapter`
+    itself: two prompts on one thread, a command asked and run, a
+    patch over two files asked with both absolute paths, and a resume
+    after `kill` with the same thread id.
+- **Security review findings, fixed in S3** (each test-first):
+  - **The `~/.codex` deny missed spellings** (`~user`, `"$HOME"`,
+    `$(echo ~)`, `${HOME:-x}`) **and lines that change directory
+    first** (`cd ~ &&`, `env -C`, `git -C`, `pushd`, a subshell). Now
+    any line with a path segment that is `.codex` in any case, or a
+    glob more than wildcards that could match it, denies, whatever
+    spells the directory before it. The project's own `.codex/` is
+    still reached by a file tool, by path (it asks as `read_outside`).
+    The tests whose names held `codex_home` were renamed: their
+    temporary paths named the variable, so every line in them was
+    denied for that alone.
+  - **`decide_all` took the first asking reason**, so a patch joining
+    a write with a sign-off lost the sign-off's card, recheck and
+    once-only answers. Now a request of several calls holding a
+    sign-off is denied (reason `sign_off`, telling the model to make
+    that call alone), and the strongest asking reason names the card
+    whatever the order: `every_time`, then `unknown_tool`,
+    `read_outside`, `not_plain`, then the rest by name.
+  - **`codex_home.py` wrote secrets to a fixed `.tmp` under the umask**
+    and chmodded after, following a link planted there. Now every
+    write goes through `mkstemp` beside its target, `fsync`, rename,
+    and removal on error.
+  - **A call Codex runs without a request never reached `decide`.**
+    Measured (CX9, HARNESS.md; `known_safe.jsonl`,
+    `known_safe_code_mode.jsonl`): under the webapp's home and thread
+    parameters every command asked, fifteen "safe" ones, four
+    `exec_command` variants and five calls from the code-mode `exec`
+    tool, so no setting was needed and Codex stays usable. The
+    adapter still trips on a command or patch that outputs or
+    completes without one, with a refusal (`unasked`) and no result.
+  - **That tripwire failed open four ways** (an id counted as asked
+    when any request named it, empty ids included; a declined call
+    that later ran was not noticed; automatic reviews after the first
+    were deduplicated away; an asked id outlived its process and turn).
+    Now each call's verdict (waiting, accepted, declined) is kept by
+    thread and item id, set only by a command or patch request with a
+    non-empty id and by the answer sent, and forgotten with the
+    process and at its thread's turn end. Output from a call not
+    accepted, or a completion neither accepted nor declined as
+    declined, trips; an empty id always trips; a review trips by its
+    turn and id. Rechecked against the real 0.173.0: no false trip.
+- **Found while building, for the owner** (not decided here):
+  - **The tools depend on the model's slug** (HARNESS.md). The
+    tripwire test reads `tools_offered.jsonl`, recorded with a slug of
+    the family the CX transcripts imply. A newer slug is driven through
+    a code-mode `exec` tool (its commands still ask, CX9) with a
+    `collaboration` namespace, `clock.sleep` and asynchronous
+    user-message tools; under it the tripwire would stop a turn that
+    spawns a subagent (`subAgentActivity`, Q2) or sleeps.
+  - **Codex's own skills** live in the webapp home's `skills/`, under
+    `~/.codex`, which the agent may no longer read by any route.
 
 ### S4. One event shape, the page, and the docs (closes #1340)
 

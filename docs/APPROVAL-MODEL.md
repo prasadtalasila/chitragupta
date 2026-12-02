@@ -269,7 +269,12 @@ A request that makes several calls, such as a Codex patch over several
 files, gets one answer from `decide_all`: any *deny* denies, every
 *allow* allows, and otherwise its card lists each path with its
 verdict, and offers *for this conversation* only when every asking call
-has a grant.
+has a grant. The card's reason is the strongest asking one, whatever
+the order of the calls: a mode that asks every time, then an unknown
+tool, a read outside the read roots and a line that is not plain, then
+the rest. A sign-off is never joined: a request of several calls that
+holds one is refused, and the model is told to make the sign-off call
+on its own.
 
 Every grant ends with the conversation. A new conversation starts at
 `read`.
