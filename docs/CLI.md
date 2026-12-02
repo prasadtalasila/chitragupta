@@ -351,9 +351,12 @@ The envelope is the one the command's result would have carried, so
 mode prints, without its prefix. `notes` holds the notes written
 before the refusal. `refusal.reason` is one of `refused`, `not_found`,
 `outside_project`, `usage`, `conflict`, `tool_missing`,
-`writer_busy`, `command_removed`, `no_ledger`, `stale_ledger` and
-`unreadable_ledger`. A refusal document is the only document with a
-`refusal` key, so that key tells it from a result. A review aid's
+`writer_busy`, `command_removed`, `no_ledger`, `stale_ledger`,
+`unreadable_ledger` and `write_scope`, the scope guard's refusal of a
+write the webapp agent's scope does not cover
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). A refusal document is the
+only document with a `refusal` key, so that key tells it from a
+result. A review aid's
 refusal is this document too, without the aid's `notice`, `aid` and
 `draft`.
 
