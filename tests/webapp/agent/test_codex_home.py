@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.webapp.agent import codex_home
+from chitragupta.webapp.agent import _auth_link, codex_home
 
 PERSON = """
 model = "gpt-5.5"
@@ -260,7 +260,7 @@ def test_a_copy_with_no_person_auth_is_left_alone(person, root, monkeypatch):
 
 
 def test_no_user_facing_text_names_an_issue():
-    assert "#" not in codex_home.UNREADABLE + codex_home.UNWRITABLE + codex_home.KEPT
+    assert "#" not in codex_home.UNREADABLE + codex_home.UNWRITABLE + _auth_link.KEPT
 
 
 def test_a_project_key_that_is_not_a_path_is_not_carried(root):

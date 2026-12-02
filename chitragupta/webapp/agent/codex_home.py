@@ -9,15 +9,13 @@ import hashlib
 import json
 import math
 import os
-import secrets
-import sys
-import tempfile
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.refusals import UsageRefused
+from chitragupta.webapp.agent import _auth_link
 
 DIRECTORY = "chitragupta-webapp"
 COPIED = (
@@ -69,15 +67,9 @@ FIXED: dict[str, object] = {
         "sleep_tool": False,
     },
 }
-AUTH = "auth.json"
-BASE = ".auth.json.sha256"
 
 UNREADABLE = "could not read the Codex config {path}: {why}"
 UNWRITABLE = "could not write the webapp's Codex config: {why}"
-KEPT = (
-    "chitragupta webapp: kept your Codex login: it changed in your Codex home and in "
-    "the webapp's copy {path}, which was not copied back."
-)
 
 
 @dataclass(frozen=True)
@@ -189,67 +181,10 @@ def dumps(table: Mapping) -> str:
     return "".join(f"{_string(str(key))} = {_value(value)}\n" for key, value in table.items())
 
 
-# `mkstemp` makes the file `0600` and new, never through a link; it is
-# renamed over the target only once whole.
-def _replace(path: Path, data: bytes) -> None:
-    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
-    try:
-        view = memoryview(data)
-        while view:
-            view = view[os.write(descriptor, view) :]
-        os.fsync(descriptor)
-        os.close(descriptor)
-        descriptor = -1
-        os.replace(temporary, path)
-    except BaseException:
-        if descriptor >= 0:
-            os.close(descriptor)
-        with contextlib.suppress(OSError):
-            os.unlink(temporary)
-        raise
-
-
-def _digest(path: Path) -> str:
-    try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    except FileNotFoundError:
-        return ""
-
-
 def settle(home: Home) -> str | None:
     """Copies a changed copy of the login back, unless the person's changed
     too since it was copied in; then keeps the person's and warns."""
-    copy, theirs = home.path / AUTH, home.person / AUTH
-    if copy.is_symlink() or not copy.exists():
-        return None
-    base = (home.path / BASE).read_text(encoding="utf-8") if (home.path / BASE).exists() else ""
-    if _digest(copy) == base:
-        return None
-    if _digest(theirs) != base:
-        message = KEPT.format(path=copy)
-        sys.stderr.write(message + "\n")
-        sys.stderr.flush()
-        return message
-    _replace(theirs, copy.read_bytes())
-    _replace(home.path / BASE, _digest(theirs).encode("utf-8"))
-    return None
-
-
-def _link(home: Home) -> None:
-    target, theirs = home.path / AUTH, home.person / AUTH
-    _replace(home.path / BASE, _digest(theirs).encode("utf-8"))
-    temporary = target.with_name(f"{AUTH}.{secrets.token_hex(8)}.link")
-    try:
-        os.symlink(theirs, temporary)
-    except OSError:
-        if theirs.exists():
-            _replace(target, theirs.read_bytes())
-        return
-    try:
-        os.replace(temporary, target)
-    except OSError:
-        temporary.unlink()
-        raise
+    return _auth_link.settle(home.path, home.person, "Codex")
 
 
 def prepare(root: Path) -> Home:
@@ -261,7 +196,7 @@ def prepare(root: Path) -> Home:
     text = dumps(table)
     home.path.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(home.path, 0o700)
-    _replace(home.path / "config.toml", text.encode("utf-8"))
+    _auth_link.replace(home.path / "config.toml", text.encode("utf-8"))
     settle(home)
-    _link(home)
+    _auth_link.link(home.path, home.person)
     return home
