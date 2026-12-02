@@ -100,26 +100,33 @@ def names(word: str) -> tuple[str, ...]:
     return tuple(found)
 
 
+# `words` stay raw for `names`; every option, flag and assignment test reads
+# the unescaped word, so `\-c` and `\-u` are seen as the shell sees them.
 def _skip_options(words: list[str], at: int) -> int:
-    while at < len(words) and (words[at].startswith("-") or _assignment(words[at])):
-        at += 2 if words[at] in _VALUED else 1
+    while at < len(words):
+        option = _unescaped(words[at])
+        if not (option.startswith("-") or ASSIGNMENT.match(option)):
+            break
+        at += 2 if option in _VALUED else 1
     return at
 
 
-def _assignment(word: str) -> bool:
-    return bool(ASSIGNMENT.match(_unescaped(word)))
+def _shell_flag(words: list[str], at: int) -> int | None:
+    return next(
+        (i for i in range(at + 1, len(words)) if _SHELL_COMMAND.fullmatch(_unescaped(words[i]))),
+        None,
+    )
 
 
 def _head(words: list[str]) -> list[str]:
     at = 0
     while at < len(words):
         program = set(names(words[at]))
-        if _assignment(words[at]):
+        if ASSIGNMENT.match(_unescaped(words[at])):
             at += 1
         elif program & _PREFIXES:
             at = _skip_options(words, at + 1) + ("timeout" in program)
-        elif program & _SHELLS and any(map(_SHELL_COMMAND.fullmatch, words[at + 1 :])):
-            flag = next(i for i, w in enumerate(words) if i > at and _SHELL_COMMAND.fullmatch(w))
+        elif program & _SHELLS and (flag := _shell_flag(words, at)) is not None:
             words, at = words[flag + 1 :], 0
         else:
             return words[at:]
