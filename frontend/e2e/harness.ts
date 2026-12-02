@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
@@ -38,13 +38,24 @@ export function demand(file: string, remedy: string): void {
   if (!existsSync(file)) throw new Error(`${file} does not exist: run '${remedy}' in frontend/`);
 }
 
+function quoted(word: string): string {
+  return `'${word.replaceAll("'", "'\\''")}'`;
+}
+
+// A stand-in `claude` first on PATH: the fake Claude Code the Python tests use, which replies to a
+// prompt that is a JSON list of steps (text in timed chunks, tool calls) and echoes any other text.
+function standInAgent(bin: string, python: string): void {
+  mkdirSync(bin);
+  const fake = join(ROOT, "tests", "webapp", "agent", "fake_claude.py");
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\nexec ${quoted(python)} ${quoted(fake)} "$@"\n`, { mode: 0o755 });
+}
+
 export function startServer(project: string): { server: ChildProcess; url: Promise<string> } {
   copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
-  // The server refuses to start without the agent's program on PATH; this page never runs it.
   const bin = join(dirname(project), "bin");
-  mkdirSync(bin);
-  writeFileSync(join(bin, "claude"), "#!/bin/sh\n", { mode: 0o755 });
-  const python = process.env.CHITRAGUPTA_PYTHON ?? "python3";
+  const named = process.env.CHITRAGUPTA_PYTHON ?? "python3";
+  const python = named.includes(sep) ? resolve(FRONTEND, named) : named;
+  standInAgent(bin, python);
   const argv = ["-m", "chitragupta", "webapp", "--no-browser", "--agent", "claude"];
   const server = spawn(python, argv, {
     cwd: project,
@@ -81,7 +92,11 @@ export async function watchedPage(browser: Browser, problems: string[]): Promise
     if (message.type() === "error") problems.push(`console: ${message.text()}`);
   });
   page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
-  page.on("requestfailed", (request) => problems.push(`failed: ${request.url()}`));
+  page.on("requestfailed", (request) => {
+    // A reload or a closed page ends the agent's stream on purpose.
+    const ended = request.failure()?.errorText === "net::ERR_ABORTED" && request.url().endsWith("/api/agent/session");
+    if (!ended) problems.push(`failed: ${request.url()}`);
+  });
   page.on("response", (response) => {
     if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`);
   });
@@ -126,11 +141,15 @@ export async function shortcut(page: Page, digit: string): Promise<void> {
 }
 
 export function focusedPane(page: Page): Promise<string | null> {
-  return page.evaluate(() => document.activeElement?.getAttribute("data-pane") ?? null);
+  return page.evaluate(() => document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane") ?? null);
 }
 
 export async function paneFocused(page: Page, pane: string): Promise<void> {
-  await page.waitForFunction((name) => document.activeElement?.getAttribute("data-pane") === name, {}, pane);
+  await page.waitForFunction(
+    (name) => document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane") === name,
+    {},
+    pane,
+  );
 }
 
 // Through page.evaluate, never addScriptTag, which script-src 'self' would refuse.
@@ -152,6 +171,7 @@ export async function stop(server: ChildProcess | undefined): Promise<void> {
 }
 
 export interface App {
+  server: ChildProcess;
   browser: Browser;
   page: Page;
   url: string;
@@ -178,5 +198,5 @@ export async function launch(): Promise<App> {
     await stop(started.server);
     rmSync(scratch, { recursive: true, force: true });
   };
-  return { browser, page, url, problems, close };
+  return { server: started.server, browser, page, url, problems, close };
 }

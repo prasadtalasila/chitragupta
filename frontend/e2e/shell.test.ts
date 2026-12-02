@@ -42,7 +42,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
 
   it("scrolls each pane on its own, never the page", async () => {
     await atWidth(page, 1440, "wide");
-    await page.$eval('[data-pane="paper"] > div:last-child', (body) => {
+    await page.$eval('[data-pane="paper"] [data-pane-body]', (body) => {
       const filler = document.createElement("div");
       filler.id = "filler";
       filler.style.height = "3000px";
@@ -51,7 +51,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     const scroll = await page.evaluate(() => ({
       page: document.documentElement.scrollHeight > document.documentElement.clientHeight,
       paper: (document.getElementById("filler")?.parentElement as HTMLElement).scrollHeight > 2000,
-      panes: [...document.querySelectorAll("[data-pane] > div:last-child")].map((body) => getComputedStyle(body).overflowY),
+      panes: [...document.querySelectorAll("[data-pane-body]")].map((body) => getComputedStyle(body).overflowY),
     }));
     await page.$eval("#filler", (filler) => filler.remove());
     expect(scroll).toEqual({ page: false, paper: true, panes: ["auto", "auto", "auto"] });
