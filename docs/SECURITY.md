@@ -369,7 +369,8 @@ printed for them:
   [PACKAGING.md](PACKAGING.md#-what-carries-the-webapp) has the two
   forms of the message.
 - **CI loads the built page under this policy.** CI's `e2e` job builds
-  the app, starts `python -m chitragupta webapp --no-browser` on it and
+  the app, starts `python -m chitragupta webapp --no-browser --agent
+  claude` on it, with a stand-in `claude` on `PATH`, and
   drives it in headless Chrome, with a shadcn-vue component on the page.
   It fails on any `securitypolicyviolation` event, console error, failed
   request or error status. DEVELOPER-AGENTS.md's "Before claiming a task

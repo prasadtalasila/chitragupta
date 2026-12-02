@@ -1,8 +1,9 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
 Status: **decided 2026-12-01; partly implemented.** `decide`, the scope
-file and the scope guard are in `chitragupta/core/policy/`; the webapp's
-agent session, which writes the scope file, is not yet. It is
+file and the scope guard are in `chitragupta/core/policy/`, and the
+Claude Code adapter and its ask hook in `chitragupta/webapp/agent/`; the
+webapp's agent session, which writes the scope file, is not yet. It is
 built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
@@ -144,7 +145,7 @@ OpenCode's) are *deny*. Any other read asks.
 
 | Harness | What counts as a read |
 | --- | --- |
-| Claude Code | the `Read`, `Glob`, `Grep` and `NotebookRead` tools |
+| Claude Code | the `Read` and `NotebookRead` tools. `Glob` and `Grep` always ask: a pattern can reach past the root it names, and `Grep` reads hidden files |
 | Codex | it has no read tool: a plain read command line (`cat`, `sed -n`, `head`, `tail`, `rg`, `grep` or `ls`, with no pipe or redirect) whose paths all fall inside the roots |
 | OpenCode | the `read`, `glob` and `grep` tools |
 
