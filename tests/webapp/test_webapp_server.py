@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+import weakref
 from pathlib import Path
 
 import httpx
@@ -173,14 +174,84 @@ def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
     assert not (runtime / "open.html").exists()
 
 
-def test_terminate_becomes_an_interrupt():
-    previous = signal.getsignal(signal.SIGTERM)
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGINT cannot be sent to a child on Windows")
+def test_a_sigint_before_uvicorn_listens_stops_a_server_started_with_sigint_ignored(
+    tmp_path, app_dir
+):
+    prelude = "import signal\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\n"
+    child = _start_webapp(tmp_path, app_dir, _shell_claude(tmp_path), prelude)
     try:
-        _server.terminate_as_interrupt()
-        with pytest.raises(KeyboardInterrupt):
-            signal.raise_signal(signal.SIGTERM)
+        assert "#token=" in _first_line(child)
+        child.send_signal(signal.SIGINT)
+        assert child.wait(timeout=20) == 0
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        _stop_group(child)
+    assert not (tmp_path / "content" / ".webapp" / "server.json").exists()
+
+
+@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM], ids=["SIGINT", "SIGTERM"])
+def test_a_stop_signal_before_the_server_exists_stops_it_once_it_does(monkeypatch, sig):
+    before = signal.getsignal(sig)
+    seen = {}
+
+    class FakeServer:
+        should_exit = False
+
+        def run(self, sockets):
+            seen["should_exit"] = self.should_exit
+
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
+    previous = _server.catch_stop_signals()
+    try:
+        signal.raise_signal(sig)
+        _server.serve("app", "sock")
+    finally:
+        _server.restore_signals(previous)
+    assert seen == {"should_exit": True}
+    assert signal.getsignal(sig) is before
+
+
+def test_a_stop_signal_while_the_server_runs_reaches_it(monkeypatch):
+    seen = {}
+
+    class FakeServer:
+        should_exit = False
+
+        def run(self, sockets):
+            signal.raise_signal(signal.SIGINT)
+            seen["should_exit"] = self.should_exit
+
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
+    previous = _server.catch_stop_signals()
+    try:
+        _server.serve("app", "sock")
+    finally:
+        _server.restore_signals(previous)
+    assert seen == {"should_exit": True}
+
+
+def test_a_stop_signal_handled_inside_a_finalizer_is_not_lost(monkeypatch):
+    seen = {}
+
+    class FakeServer:
+        should_exit = False
+
+        def run(self, sockets):
+            seen["should_exit"] = self.should_exit
+
+    class Doomed:
+        pass
+
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
+    previous = _server.catch_stop_signals()
+    try:
+        doomed = Doomed()
+        weakref.finalize(doomed, signal.raise_signal, signal.SIGINT)
+        del doomed
+        _server.serve("app", "sock")
+    finally:
+        _server.restore_signals(previous)
+    assert seen == {"should_exit": True}
 
 
 def test_the_server_pins_its_parser_and_trusts_no_proxy(app_dir, sessions):
