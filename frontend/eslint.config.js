@@ -24,6 +24,8 @@ export default tseslint.config(
       ],
       // style-src 'self' blocks a style attribute Vue hoists into an HTML string.
       "vue/no-static-inline-styles": "error",
+      // Text, never markup: agent output and parsed passages are untrusted.
+      "vue/no-v-html": "error",
     },
   },
   // shadcn-vue's own names: Button, Card.

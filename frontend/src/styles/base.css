@@ -1,7 +1,16 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system"], [data-theme="system"] *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --radius-md: calc(var(--radius) - 2px);
@@ -14,6 +23,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
@@ -25,11 +35,23 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Unlayered, so it wins over every component's outline utilities: one visible ring everywhere. */
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* 44px touch targets below 900px (WCAG asks for 24px). */
+[data-tier="narrow"] :is(button, a, input, select, textarea, [role="tab"], [role="separator"]) {
+  min-height: 44px;
+  min-width: 44px;
 }
 
 /* The splitter's drag cursor, set by src/lib/splitterCursor.ts. */

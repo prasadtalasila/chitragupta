@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { RouterView } from "vue-router";
+
+import { TooltipProvider } from "@/components/ui/tooltip";
 </script>
 
 <template>
-  <main class="mx-auto max-w-2xl p-4">
+  <TooltipProvider>
     <RouterView />
-  </main>
+  </TooltipProvider>
 </template>

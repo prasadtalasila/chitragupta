@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { type Component, onMounted, ref, watchEffect } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+import { useShellWidth } from "@/composables/useShellWidth";
+import { useShortcuts } from "@/composables/useShortcuts";
+import type { Action } from "@/keys/shortcuts";
+import type { Tier } from "@/layout/tiers";
+import AgentPane from "@/panes/AgentPane.vue";
+import CorpusPane from "@/panes/CorpusPane.vue";
+import PaperPane from "@/panes/PaperPane.vue";
+import { useConnectionStore } from "@/stores/connection";
+import { useLayoutStore } from "@/stores/layout";
+import { useShellStore } from "@/stores/shell";
+
+import MediumLayout from "./MediumLayout.vue";
+import NarrowLayout from "./NarrowLayout.vue";
+import { focusPane, hostId, isTextEntry, type Pane, PANES } from "./panes";
+import TopBar from "./TopBar.vue";
+import WideLayout from "./WideLayout.vue";
+
+const LAYOUTS: Readonly<Record<Tier, Component>> = { wide: WideLayout, medium: MediumLayout, narrow: NarrowLayout };
+const PANE_VIEWS: Readonly<Record<Pane, Component>> = { corpus: CorpusPane, paper: PaperPane, agent: AgentPane };
+const PANE_OF: Readonly<Partial<Record<Action, Pane>>> = {
+  "focus-corpus": "corpus",
+  "focus-paper": "paper",
+  "focus-agent": "agent",
+};
+
+const root = ref<HTMLElement | null>(null);
+const layout = useLayoutStore();
+const shell = useShellStore();
+const connection = useConnectionStore();
+const route = useRoute();
+const router = useRouter();
+
+useShellWidth(root, (width) => layout.setWidth(width));
+// On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
+watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
+
+async function showPane(pane: Pane): Promise<void> {
+  if (layout.tier === "narrow") await router.replace({ query: { ...route.query, pane } });
+  else if (pane === "corpus" && layout.tier === "medium") shell.corpusDrawerOpen = true;
+  else if (pane !== "paper") layout.setCollapsed(pane, false);
+  // A frame, not a tick: Reka shows a tab or a sheet some ticks after its state changes.
+  await new Promise((done) => requestAnimationFrame(done));
+  focusPane(pane);
+}
+
+// Esc belongs to an open sheet, which closes itself; otherwise it leaves a text box for its pane.
+function leaveTextBox(): boolean {
+  const active = document.activeElement;
+  if (shell.anyOpen || !isTextEntry(active)) return false;
+  active.closest<HTMLElement>("[data-pane]")?.focus();
+  return true;
+}
+
+useShortcuts((action) => {
+  const pane = PANE_OF[action];
+  if (pane === undefined) return leaveTextBox();
+  void showPane(pane);
+  return true;
+});
+
+onMounted(() => void connection.loadStatus());
+</script>
+
+<template>
+  <div ref="root" class="bg-background flex h-dvh flex-col overflow-hidden" :data-tier="layout.tier">
+    <a
+      href="#agent-pane"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-2"
+      @click.prevent="showPane('agent')"
+    >Skip to the Agent pane</a>
+    <TopBar />
+    <main class="min-h-0 flex-1">
+      <component :is="LAYOUTS[layout.tier]" />
+    </main>
+    <Teleport v-for="pane in PANES" :key="pane" defer :to="`#${hostId(layout.tier, pane)}`">
+      <component :is="PANE_VIEWS[pane]" />
+    </Teleport>
+  </div>
+</template>

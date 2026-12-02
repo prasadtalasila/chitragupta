@@ -351,9 +351,14 @@ printed for them:
   route cannot weaken them. No response carries a CORS header. The built
   `index.html` loads one external module script and one stylesheet, with
   no inline script or style. Vue's templates set text, never markup:
-  `frontend/src/` has no `v-html`. ESLint refuses a static `style`
+  ESLint refuses `v-html` (`vue/no-v-html`) and a static `style`
   attribute, which Vue can turn into the inline style this policy
-  blocks. `api/client.ts` checks every body it fetches against its
+  blocks. The resizable panes' library, Reka UI, sets its drag cursor
+  by appending a `<style>` element, which this policy refuses; the
+  build points that one import at `src/lib/splitterCursor.ts`, which
+  sets a data attribute that the stylesheet styles instead, and fails
+  if Reka stops making the import (`frontend/build/reka-cursor.ts`).
+  `api/client.ts` checks every body it fetches against its
   schema before a view reads it, and refuses one that does not match;
   the validators are Ajv's standalone output, with no `eval` or
   `new Function`, so `script-src 'self'` holds.
@@ -371,9 +376,10 @@ printed for them:
 - **CI loads the built page under this policy.** CI's `e2e` job builds
   the app, starts `python -m chitragupta webapp --no-browser --agent
   claude` on it, with a stand-in `claude` on `PATH`, and
-  drives it in headless Chrome, with a shadcn-vue component on the page.
-  It fails on any `securitypolicyviolation` event, console error, failed
-  request or error status. DEVELOPER-AGENTS.md's "Before claiming a task
+  drives it in headless Chrome at four widths, resizing and collapsing
+  the panes and opening their sheets. It fails on any
+  `securitypolicyviolation` event, console error, failed request or
+  error status. DEVELOPER-AGENTS.md's "Before claiming a task
   complete" says how to run it locally.
 - **No unused doors, and no guessing about the parser.** FastAPI's
   generated `/docs`, `/redoc` and `/openapi.json` are off. uvicorn is
