@@ -144,7 +144,8 @@
             "every_time",
             "sign_off",
             "read_outside",
-            "unknown_tool"
+            "unknown_tool",
+            "environment"
           ],
           "type": "string"
         },

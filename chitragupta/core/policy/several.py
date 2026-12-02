@@ -32,7 +32,7 @@ def _subject(action: Action, layout: Layout) -> str:
 
 # The strongest ask names the card, whatever the order of the calls; a tie
 # among the rest goes to the reason's name.
-STRENGTH = ("sign_off", "every_time", "unknown_tool", "read_outside", "not_plain")
+STRENGTH = ("sign_off", "every_time", "environment", "unknown_tool", "read_outside", "not_plain")
 JOINED_SIGN_OFF = (
     "Refused: a sign-off is made on its own. Make the sign-off call alone, so the "
     "person sees its card."

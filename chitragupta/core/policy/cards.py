@@ -25,6 +25,7 @@ Reason = Literal[
     "sign_off",
     "read_outside",
     "unknown_tool",
+    "environment",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -49,6 +50,8 @@ WHY: dict[str, str] = {
     "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`, "
     "or searches a directory, which can reach past them.",
     "unknown_tool": "It uses a tool the approval policy does not know.",
+    "environment": "It can print the environment, which holds secrets such as the OpenCode "
+    "server's password. It asks every time.",
 }
 
 MESSAGES: dict[str, str] = {

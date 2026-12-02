@@ -287,7 +287,10 @@ These are refused whatever is clicked or granted:
   for the scope variable;
 - any command line naming `OPENCODE_SERVER_PASSWORD`, in any quoting,
   escape or case. A line that could print the environment without
-  naming it (`env`, `printenv`, `set`, a pipe or an expansion) asks;
+  naming it (`env` alone, `printenv`, `set`, `export -p`, `declare -x`,
+  `compgen`, `ps e`, `/proc/<pid>/environ`, `os.environ`,
+  `process.env`, PowerShell's `env:`) asks every time, with no answer
+  for the conversation;
 - any read, write or command line reaching the person's Codex home
   (`~/.codex`, and `$CODEX_HOME` where the server's environment sets
   it), whichever project's webapp home it holds: matched by resolved,

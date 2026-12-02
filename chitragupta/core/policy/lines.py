@@ -143,6 +143,16 @@ def programs(line: str) -> list[tuple[str, list[str]]]:
     return found
 
 
+def bare_prefixes(line: str) -> list[tuple[str, ...]]:
+    """The names in each command that runs nothing after its prefixes, such
+    as `env` alone, which prints the environment."""
+    return [
+        tuple(n for word in words for n in names(word))
+        for words in _commands(line)
+        if not _head(words)
+    ]
+
+
 def invocations(line: str) -> list[list[str]]:
     """The words after each chitragupta invocation, read loosely, a module's
     parts after `chitragupta` first: `-m chitragupta.corpus sync` gives

@@ -197,6 +197,8 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
+    if opencode.prints_environment(line):
+        return _ask("environment")
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")

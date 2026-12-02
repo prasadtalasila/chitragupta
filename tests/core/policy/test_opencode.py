@@ -193,17 +193,68 @@ def test_a_line_naming_the_password_denies_with_no_opencode_home(layout):
         "printenv",
         "set",
         "export -p",
+        "export",
         "declare -x",
+        "declare -p",
+        "typeset -x",
+        "readonly -p",
         "env -0",
+        "env -i",
+        "sudo env",
+        "nohup env",
         "cat /proc/self/environ",
+        "strings /proc/1234/environ",
+        "xargs -0 -a /proc/self/environ echo",
+        "cat /PROC/self/ENVIRON",
         "env | grep -i pass",
         "printenv | grep OPENCODE",
         "compgen -v OPENCODE",
+        "compgen -e",
         "printenv $'OPENCODE_SERVER_PASSWOR\\x44'",
+        "python -c 'import os; print(os.environ)'",
+        "python3 -c 'import os; print(dict(os.environb))'",
+        "python -c 'import os; print(os.getenv(\"HOME\"))'",
+        "node -e 'console.log(process.env)'",
+        "perl -e 'print %ENV'",
+        "Get-ChildItem env:",
+        "gci Env:",
+        "pwsh -c '[Environment]::GetEnvironmentVariables()'",
+        "ps eww",
+        "ps aux e",
+        "ps -E",
+        "sh -c printenv",
+        "bash -c 'env'",
     ],
 )
-def test_a_line_that_may_print_the_password_without_naming_it_asks(layout, line):
-    assert _line(line, layout).verdict == "ask"
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_line_that_may_print_the_environment_asks_once_only(layout, line, scope):
+    decision = _line(line, layout, scope)
+    assert _shape(decision) == ("ask", "environment")
+    assert decision.grants == ()
+    assert decision.answers == ("once", "deny")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.draft gate content/drafts/environment/survey.md",
+        "cat content/drafts/environment/notes.md",
+        "env python -m chitragupta.draft gate a.md",
+        "ps",
+        "ps -ef",
+        "ls content/proc/x",
+        "echo environmental",
+    ],
+)
+def test_a_line_that_only_looks_like_an_environment_dump_keeps_its_rule(layout, line):
+    assert _line(line, layout).reason != "environment"
+
+
+def test_an_environment_dump_in_a_joined_request_asks_once_only(layout):
+    actions = (Command("env"), WriteFile("notes.md"))
+    decision = decide_all(actions, READ, layout)
+    assert _shape(decision) == ("ask", "environment")
+    assert decision.answers == ("once", "deny")
 
 
 def test_a_variable_name_expansion_denies(layout):
