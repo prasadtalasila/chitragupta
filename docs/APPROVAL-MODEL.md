@@ -79,7 +79,16 @@ re-reads the scope file on every command; `init`, `install` and
   payload and file nothing.
 - **Under `draft:<path>`**, the draft scope's rows may write, and only
   to the bound draft's paths (its draft, dossier, sections, references
-  and `figures/`). Everything else refuses.
+  and `figures/`). Everything else refuses. A table in
+  `core/policy/binding.py` names, for each of those rows, the arguments
+  that say where it writes: each must resolve (symbolic links followed,
+  from the working directory) to the bound draft or its dossier
+  directory, its figures directory or a file directly in it, or, for
+  `--output-dir`, the draft's rendered mirror. A refusal names the
+  argument. `figure sync` with no path would walk every draft's figures,
+  so under `draft:` it is refused until it names the draft's own. An
+  always-filing aid run on another draft prints its payload and files
+  nothing, as under `read`.
 
 The guard is what makes one list entry per command safe. argparse
 accepts any unambiguous abbreviation of a flag: `--basel` ran
@@ -179,6 +188,39 @@ The rest stays outside the draft scope:
 Each of these asks, every time. The three that share an entry with
 an allowed mode (`--accept`, `--apply`, `union --write`) ask through
 `decide`'s write-flag rule above.
+
+**The bound draft's paths.** `draft:<path>` names one `.md` or `.tex`
+file under `content/drafts/`, outside every `figures/` directory;
+anything else in the scope file is unparseable, so `read`. Its paths
+follow the core's own rules: the dossier is
+`content/dossiers/<path below drafts, minus suffix>/`, the figures
+directory is `figures/` beside the draft (shared by every draft in that
+directory), and the rendered and review mirrors are the draft's
+directory under `content/rendered/` and `content/review/`. A draft row
+is *allow* when the first word after its entry is the bound draft, or,
+for `figure new` and `figure look`, the figures directory or a file in
+it. A write row whose draft is a flag's value (`retrieve --log`) is left
+to the guard.
+
+A file tool may write less than a command:
+
+- the draft itself;
+- in its dossier, the drafting state the skills keep: `evidence.md`,
+  `rejected.md`, `sections.md`, `steering.md`, `revisions.md`,
+  `retrieval.md`, `paper.md` and `math.md`;
+- a figure's `.tex` or `.txt` directly in `figures/`.
+
+`scope.md` asks, because `set-language`, which asks every time, and
+`stamp` write it; `outline.md` (the person's picks) and `versions/`
+(what a rollback trusts) are written by commands only. Any other write
+asks as before.
+
+**Moving to a draft.** A file write to another draft, or a draft row
+naming one, asks with the reason `first_write` under `read` and
+`other_draft` under `draft:`, and offers *for this draft* for that
+draft. A draft row's card offers no *for this conversation*: a grant
+keyed on the entry's words would cover every draft. *For this draft* is
+offered only where `decide` would allow the call under that draft.
 
 The first change to a draft scope takes a `dossier snapshot`, and
 `draft gate` runs after every edit to the draft. So a bad session can
