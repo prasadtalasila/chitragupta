@@ -2,23 +2,21 @@ import ast
 import io
 import json
 import os
-import subprocess
 import sys
 import time
 
 import pytest
 
 from chitragupta.webapp.agent import _ask_hook, claude
+from tests.conftest import run_python
 
 HOOK = str(claude.HOOK)
 PAYLOAD = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}})
 
 
 def _hook(*code, stdin=PAYLOAD):
-    argv = [sys.executable, "-I", "-S", *(("-c", "\n".join(code)) if code else (HOOK,))]
-    return subprocess.run(
-        argv, input=stdin, capture_output=True, text=True, timeout=30, check=False
-    )
+    argv = ("-c", "\n".join(code)) if code else (HOOK,)
+    return run_python("-I", "-S", *argv, input=stdin, timeout=30, check=False)
 
 
 def test_the_hook_prints_ask_and_exits_zero():
@@ -46,22 +44,16 @@ def test_a_forced_exception_exits_two_with_a_reason_on_stderr():
 
 
 def test_the_deadline_exits_two_with_a_reason_on_stderr():
-    code = f"import runpy\nrunpy.run_path({HOOK!r}, run_name='hook')['main'](0.3)"
-    argv = [sys.executable, "-I", "-S", "-c", code]
     started = time.monotonic()
-    child = subprocess.Popen(
-        argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    done = _hook(
+        "import runpy, sys, time",
+        "sys.stdin = type('Stalled', (), {'read': lambda self: time.sleep(60)})()",
+        f"runpy.run_path({HOOK!r}, run_name='hook')['main'](0.3)",
     )
-    try:
-        assert child.wait(timeout=30) == 2
-        assert time.monotonic() - started < 20
-        assert "deadline" in child.stderr.read()
-        assert child.stdout.read() == ""
-    finally:
-        child.kill()
-        child.stdin.close()
-        child.stdout.close()
-        child.stderr.close()
+    assert done.returncode == 2
+    assert time.monotonic() - started < 20
+    assert "deadline" in done.stderr
+    assert done.stdout == ""
 
 
 def test_the_hook_imports_only_what_it_needs():
