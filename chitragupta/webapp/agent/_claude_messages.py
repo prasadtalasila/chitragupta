@@ -3,6 +3,7 @@ into the `Action` that `decide` judges. Pure: no I/O, no process."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from chitragupta.core.policy.decide import Action, Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
@@ -54,9 +55,13 @@ def action(tool: str, tool_input: Mapping[str, object]) -> Action:
     return Tool(tool)
 
 
-def subject(tool: str, tool_input: Mapping[str, object]) -> str:
+def subject(tool: str, tool_input: Mapping[str, object], root: Path | None = None) -> str:
     found = (_text(tool_input.get(key)) for key in _SUBJECTS.get(tool, ()))
-    return next((value for value in found if value), tool)
+    named = next((value for value in found if value), tool)
+    # A file inside the root is named from it, as Codex's patches are.
+    if root is not None and tool in {**READS, **WRITES} and Path(named).is_relative_to(root):
+        return Path(named).relative_to(root).as_posix()
+    return named
 
 
 def _event(kind: str, agent: object, **fields: object) -> dict:
@@ -91,6 +96,7 @@ def _stop(result: Mapping) -> str:
 
 @dataclass
 class Reader:
+    root: Path | None = None
     session_id: str | None = None
     running: bool = False
     pending: dict[str, ApprovalRequest] = field(default_factory=dict)
@@ -135,7 +141,7 @@ class Reader:
                         agent,
                         call=_text(block.get("id")),
                         tool=tool,
-                        subject=subject(tool, tool_input),
+                        subject=subject(tool, tool_input, self.root),
                     )
                 )
             # A subagent's text is never streamed as deltas; the parent's always is.

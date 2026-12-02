@@ -230,7 +230,9 @@ class Reader:
             return self._unasked(kind, call, params)
         changes = self.changes.pop(call, [])
         if status == "declined":
-            return []
+            said = self.calls.refusal(key)
+            failed = {"call": call, "ok": False, "output": said, "truncated": False}
+            return [] if said is None else [_event("result", agent, **failed)]
         ok = status == "completed" and (kind != "commandExecution" or item.get("exitCode") == 0)
         shown = "\n".join(self._shown(p) for p in _paths(changes))
         output, cut = _clipped(as_text(item.get("aggregatedOutput")) if not changes else shown)
@@ -275,8 +277,8 @@ class Reader:
         why = None if paths else "a patch it had not announced, or with no changes"
         why = "a patch asking to widen the sandbox" if params.get("grantRoot") else why
         if why is not None:
-            self.calls.decline(_key(params, item))
             refused = f"Codex asked to apply {why}; it was declined."
+            self.calls.decline(_key(params, item), refused if paths else "")
             return [Reply(answer(rpc, False)), _error(refused, self._agent(params))]
         actions = tuple(WriteFile(path) for path in dict.fromkeys(paths))
         return self._asked(key, rpc, params, "apply_patch", actions)
@@ -289,7 +291,8 @@ class Reader:
         found = ApprovalRequest(key, call, self._agent(params), tool, params, actions[0], actions)
         return [found]
 
-    def take(self, key: str, allow: bool) -> object | None:
-        """The JSON-RPC id to answer, once; records the verdict."""
-        self.calls.answer(self.waiting.pop(key, ("", "")), allow)
+    def take(self, key: str, allow: bool, message: str = "") -> object | None:
+        """The JSON-RPC id to answer, once; records the verdict, and for a
+        decline what the call was told."""
+        self.calls.answer(self.waiting.pop(key, ("", "")), allow, message)
         return self.pending.pop(key, None)

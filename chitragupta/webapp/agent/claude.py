@@ -83,7 +83,7 @@ class ClaudeAdapter:
     ) -> None:
         self._program = tuple(program)
         self._cwd, self._settings, self._scope_file = cwd, settings, scope_file
-        self._reader = cm.Reader()
+        self._reader = cm.Reader(cwd.resolve())
         self._queue: asyncio.Queue = asyncio.Queue()
         self._ids = itertools.count(1)
         self._process: Process | None = None

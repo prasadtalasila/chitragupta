@@ -446,3 +446,21 @@ def test_the_session_event_and_each_turn_end_carry_the_resume_command(made):
     assert before["resume"] is None
     assert after["resume"] == "claude --resume abc"
     assert found.buffer[-1]["resume"] == "claude --resume abc"
+
+
+def test_a_file_inside_the_root_is_named_from_it_on_the_card_and_the_refusal(made, tmp_path):
+    found, adapter = made
+    root = tmp_path / "project"
+    inside, outside = root / "content" / "drafts" / "a.md", tmp_path / "elsewhere.md"
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", str(inside), str(outside)))
+        await _drained(adapter)
+        card = found.buffer[-1]
+        await found.answer("r1", "deny")
+        return card, found.buffer[-1]
+
+    card, refused = asyncio.run(body())
+    assert card["subject"] == f"content/drafts/a.md, {outside}"
+    assert refused["kind"] == "refusal" and refused["subject"] == card["subject"]

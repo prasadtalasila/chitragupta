@@ -139,7 +139,10 @@ def test_an_allowed_command_runs_and_a_declined_one_does_not(tmp_path, root, sta
     first, items = _run(body)
     assert (first.action, first.tool, first.agent) == (Command("ls content"), "shell", None)
     results = [i for i in items if isinstance(i, dict) and i["kind"] == "result"]
-    assert [(r["ok"], r["output"]) for r in results] == [(True, "ran ls content")]
+    assert [(r["ok"], r["output"]) for r in results] == [
+        (True, "ran ls content"),
+        (False, "Refused: the webapp declined this call."),
+    ]
     decisions = [a["result"]["decision"] for a in _lines(state, "answers.jsonl")]
     assert decisions == ["accept", "decline"]
 

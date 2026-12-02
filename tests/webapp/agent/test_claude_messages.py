@@ -358,6 +358,29 @@ def test_the_subject_is_what_the_call_names(tool, tool_input, expected):
     assert cm.subject(tool, tool_input) == expected
 
 
+@pytest.mark.parametrize(
+    "tool, path, expected",
+    [
+        ("Write", "/project/content/drafts/a.md", "content/drafts/a.md"),
+        ("Read", "/project/AGENTS.md", "AGENTS.md"),
+        ("Edit", "/elsewhere/a.md", "/elsewhere/a.md"),
+        ("Write", "content/drafts/a.md", "content/drafts/a.md"),
+    ],
+)
+def test_a_file_inside_the_root_is_named_from_the_root_as_codex_names_it(tool, path, expected):
+    key = "file_path"
+    assert cm.subject(tool, {key: path}, Path("/project")) == expected
+    block = {"type": "tool_use", "id": "t1", "name": tool, "input": {key: path}}
+    message = {"type": "assistant", "message": {"content": [block]}}
+    (command,) = cm.Reader(Path("/project")).read(message)
+    assert command["subject"] == expected
+
+
+def test_a_command_line_is_never_rewritten_from_the_root():
+    line = "cat /project/content/a.md"
+    assert cm.subject("Bash", {"command": line}, Path("/project")) == line
+
+
 def _request(subtype, **fields):
     return cm.control("r1", subtype, **fields)
 

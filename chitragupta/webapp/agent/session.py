@@ -253,7 +253,7 @@ class Session:
         if decision.reason == "sign_off":
             card = _signoff.card(_approval.subject(request), self.layout.root)
         draft = self.scope_file.scope.draft
-        event = _approval.approval(request, decision, card, draft, self._text)
+        event = _approval.approval(request, decision, card, draft, self._text, self.layout.root)
         self.pending[request.request] = Pending(request, decision, self._publish(event))
 
     def _recheck(self, found: Pending) -> None:
@@ -279,7 +279,7 @@ class Session:
         if found is not None:
             self._answered(found, "deny")
         self._drop_once(request.call or request.request)
-        self._publish(_approval.refusal(request, reason, message, by))
+        self._refusal(request, reason, message, by)
         await self.adapter.answer(request, False, message)
 
     def _withdrawn(self, item: Withdrawn) -> None:
@@ -288,7 +288,10 @@ class Session:
             return
         self._answered(found, "deny")
         message = {"interrupt": BY_INTERRUPT, "closed": BY_CLOSED}.get(item.by, BY_CHANGED)
-        self._publish(_approval.refusal(found.request, found.decision.reason, message, item.by))
+        self._refusal(found.request, found.decision.reason, message, item.by)
+
+    def _refusal(self, request: ApprovalRequest, reason: str, message: str, by: str) -> None:
+        self._publish(_approval.refusal(request, reason, message, by, self.layout.root))
 
     async def _settle_all(self, by: str, message: str) -> None:
         settled, self.pending = list(self.pending.values()), {}

@@ -9,13 +9,14 @@ import httpx
 
 from chitragupta.core.policy.decide import Layout
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp.agent import claude
+from chitragupta.webapp.agent import claude, codex, codex_home
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions
 from tests.document_schemas import mismatch
 from tests.webapp.agent.streaming import WAIT, Clock, Events, StreamingTransport
 
 FAKE = Path(__file__).with_name("fake_claude.py")
+FAKE_CODEX = Path(__file__).with_name("fake_codex.py")
 PORT = 8123
 TOKEN = "t" * 43
 HEADERS = {"Authorization": f"Bearer {TOKEN}", "Origin": f"http://127.0.0.1:{PORT}"}
@@ -36,12 +37,31 @@ class Agent:
         return [json.loads(line) for line in lines]
 
 
-def make_agent(tmp_path, root, app_dir, monkeypatch, *, program=None):
+def _codex_spawn(tmp_path, root, state, monkeypatch, program):
+    monkeypatch.setenv("FAKE_CODEX_STATE", str(state))
+    monkeypatch.delenv("FAKE_CODEX_SETUP", raising=False)
+    home = tmp_path / "codex-home-0123456789abcdef"
+    home.mkdir(exist_ok=True)
+    (home / "config.toml").write_text(codex_home.dumps(codex_home.FIXED), encoding="utf-8")
+
+    def spawn(scope_file):
+        return codex.CodexAdapter(
+            program or (sys.executable, str(FAKE_CODEX)),
+            cwd=root,
+            home=home,
+            scope_file=scope_file.path,
+        )
+
+    return spawn, home
+
+
+def make_agent(tmp_path, root, app_dir, monkeypatch, *, program=None, harness="claude"):
     state = tmp_path / "state"
     state.mkdir(exist_ok=True)
     monkeypatch.setenv("FAKE_CLAUDE_STATE", str(state))
     scopes = ScopeDirectory(tmp_path)
     settings = claude.write_settings(scopes.path)
+    home = None
 
     def spawn(scope_file):
         return claude.ClaudeAdapter(
@@ -51,6 +71,8 @@ def make_agent(tmp_path, root, app_dir, monkeypatch, *, program=None):
             scope_file=scope_file.path,
         )
 
+    if harness == "codex":
+        spawn, home = _codex_spawn(tmp_path, root, state, monkeypatch, program)
     layout = Layout(
         root=root,
         content=root / "content",
@@ -58,6 +80,7 @@ def make_agent(tmp_path, root, app_dir, monkeypatch, *, program=None):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scopes.path,
+        codex_home=home,
     )
     clock = Clock()
     sessions = Sessions(spawn, scopes, layout, sleep=clock.sleep)

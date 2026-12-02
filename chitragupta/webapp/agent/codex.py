@@ -155,7 +155,7 @@ class CodexAdapter:
             yield item
 
     async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
-        rpc = self._reader.take(request.request, allow)
+        rpc = self._reader.take(request.request, allow, message)
         if rpc is not None:
             await self._write(cx.answer(rpc, allow))
 

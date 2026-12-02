@@ -6,6 +6,7 @@ import pytest
 
 from chitragupta.core.policy.decide import Command, Network, Tool, WriteFile
 from chitragupta.webapp.agent import _codex_messages as cx
+from chitragupta.webapp.agent._codex_calls import REFUSED
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads"
@@ -83,10 +84,12 @@ def test_the_calls_become_command_and_result_events():
     assert {r["call"] for r in results} == {c["call"] for c in commands}
 
 
-def test_a_declined_call_gives_no_result():
+def test_a_declined_call_gives_a_failed_result_as_claude_codes_does():
     _, items = _replayed("decline.jsonl")
     assert len(_requests(items)) == 2
-    assert _events(items, "result") == []
+    results = _events(items, "result")
+    assert [(r["ok"], r["output"]) for r in results] == [(False, REFUSED)] * 2
+    assert {r["call"] for r in results} == {r.call for r in _requests(items)}
 
 
 def test_deltas_stream_and_a_streamed_message_is_not_repeated():
@@ -427,11 +430,40 @@ def test_a_declined_call_that_streams_output_or_completes_trips(then):
     assert _names(then(reader, "c1")) == ["dict", "Tripped"]
 
 
-def test_a_declined_call_that_completes_declined_is_quiet():
+def test_a_declined_call_that_completes_declined_fails_with_the_refusal_sent():
     reader = cx.Reader(ROOT, thread_id="t")
     (request,) = _request(reader, "item/commandExecution/requestApproval", 0, itemId="c1")
-    reader.take(request.request, False)
-    assert _done(reader, "c1", "declined") == []
+    reader.take(request.request, False, "Refused by the person.")
+    (result,) = _done(reader, "c1", "declined")
+    assert (result["call"], result["ok"], result["output"]) == (
+        "c1",
+        False,
+        "Refused by the person.",
+    )
+    assert result["truncated"] is False
+
+
+def test_a_patch_declined_for_a_root_fails_with_its_reason():
+    reader = cx.Reader(ROOT, thread_id="t")
+    _started(reader, "p1", ADD)
+    _, error = _request(reader, "item/fileChange/requestApproval", 5, itemId="p1", grantRoot="/")
+    (result,) = _item(
+        reader, "item/completed", {"type": "fileChange", "id": "p1", "status": "declined"}
+    )
+    assert (result["ok"], result["output"]) == (False, error["message"])
+
+
+def test_a_refusal_is_forgotten_at_its_threads_turn_end_and_with_the_process():
+    reader = cx.Reader(ROOT, thread_id="t")
+    for rpc, call in ((0, "c1"), (1, "c2")):
+        (request,) = _request(reader, "item/commandExecution/requestApproval", rpc, itemId=call)
+        reader.take(request.request, False, "no")
+    reader.notification({"method": "turn/completed", "params": {"threadId": "t", "turn": {}}})
+    assert reader.calls.refusals == {}
+    (request,) = _request(reader, "item/commandExecution/requestApproval", 2, itemId="c3")
+    reader.take(request.request, False, "no")
+    reader.lost("error")
+    assert reader.calls.refusals == {}
 
 
 def test_output_while_the_request_still_waits_trips():
