@@ -313,8 +313,8 @@ itself.
 
 `chitragupta webapp` (#1262, from the optional `webapp` extra) serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
-runs the project's coding agent, one Claude Code process per browser
-tab (WA-1, #1261). Anyone who can send it an authenticated request could prompt
+runs the project's coding agent, one Claude Code process or one
+`codex app-server` per browser tab (WA-1, #1261). Anyone who can send it an authenticated request could prompt
 that agent, so the server is built to be reachable only from the
 author's own browser, on the author's own machine, with a secret it
 printed for them:
@@ -403,8 +403,10 @@ printed for them:
 - **CI loads the built page under this policy.** CI's `e2e` job builds
   the app, starts `python -m chitragupta webapp --no-browser --agent
   claude` on it, with a stand-in `claude` on `PATH` (the fake Claude
-  Code of the Python tests, which runs no model), and
-  drives it in headless Chrome at four widths, resizing and collapsing
+  Code of the Python tests, which runs no model), and once more with
+  `--agent codex` and a stand-in `codex`, with `CODEX_HOME` in a
+  scratch directory, and
+  drives it in headless Chrome and Firefox at four widths, resizing and collapsing
   the panes, opening their sheets, streaming the agent's replies,
   answering its approval cards and reading the sample project's
   papers.
@@ -454,6 +456,42 @@ printed for them:
   case: a hook that cannot start at all fails open for a call Claude
   Code would allow by itself, a read inside the project (measured); the
   hook's own errors and its deadline exit 2, which blocks the call.
+- **Codex asks the server about every command and patch.** With
+  `--agent codex`, each tab's thread runs with `approvalPolicy:
+  "untrusted"`, so every command and every patch reaches the server as
+  an approval request, judged by the same `decide` as Claude Code's
+  calls; the server answers `accept` or `decline`, never an answer that
+  holds for the session or amends Codex's rules. A Codex hook's *ask*
+  and *allow* are ignored, so no hook carries policy. A call that runs
+  without a request (a tool or item type a later release adds, web
+  search, an MCP tool, a call that outputs before it was allowed) trips
+  a tripwire: its pending requests are declined and the turn is stopped.
+  A model Codex drives through its code-mode `exec` tool still asks for
+  every command; its `collaboration`, `clock.sleep` and asynchronous
+  message tools are not mapped, so a turn that uses one stops.
+- **Codex runs in a home of the webapp's own, with its sandbox off.**
+  The webapp builds `chitragupta-webapp/<16 hex>` under the person's
+  Codex home (`$CODEX_HOME`, else `~/.codex`), named for the project
+  root, mode 0700, and keeps it after the server stops: it holds the
+  conversations, which the header's resume command reopens. Its
+  `config.toml` is rewritten whole at every start from the person's
+  model keys only, so no command rule, hook, MCP server or profile of
+  the person's reaches it, plus fixed keys: approvals by the person, no
+  web search or image viewing, and Codex's default-on extras off (apps,
+  image generation, browser and computer use, plugins, a model's review
+  of approvals, MCP sign-ins, a background daemon, `sleep`, goals and
+  the newer subagent tools). After start, `config/read` and the thread's
+  own answer are checked against every fixed key, and a mismatch stops
+  the session before any prompt. `auth.json` is a symbolic link to the
+  person's, so a login refreshes both; where no link can be made it is a
+  copy, copied back only when the person's did not change meanwhile.
+  The sandbox is `danger-full-access`: Codex's bubblewrap sandbox fails
+  in containers and on hosts that restrict user namespaces, and the
+  policy is `decide` and the scope guard on every harness. So there is
+  no kernel-level network denial, as on Claude Code. Nothing under the
+  person's Codex home or `$CODEX_HOME` may be read, named or written by
+  the agent by any route, which also leaves Codex's own skills in that
+  home unreadable to it; the project's `.agents/skills/` still load.
 - **The scope file is the server's alone.** At start the server makes
   a private directory with `tempfile.mkdtemp` (mode 0700 on POSIX,
   under the user's profile on Windows). Each session's scope file is
@@ -657,7 +695,9 @@ who cannot read your files. They do not stop:
   saying something misleading about a paper.
 - **Native Windows specifics.** File modes are no-ops there, so the launch
   file relies on the user-profile ACLs, and Ctrl-C is the only way to stop
-  the server.
+  the server. Codex on Windows is not measured, and the webapp runs it
+  only as `codex.exe` on `PATH`: npm's `codex.cmd` goes through
+  `cmd.exe`, which re-reads its arguments, so it is refused by name.
 
 ### Optional external AI sessions may create egress
 

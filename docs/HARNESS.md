@@ -393,11 +393,28 @@ is relied on.
   server.
 - **OpenCode is built alongside Codex**, not after it, since it needs
   no MCP server and reuses the same hook scripts.
+- **The webapp's Codex session** (2026-12-02):
+  - **Newer models' tools are not mapped.** A model Codex drives
+    through its code-mode `exec` tool is also offered a `collaboration`
+    namespace, `clock.sleep` and asynchronous message tools. The
+    adapter maps none of them, and its tripwire is left as it is: a
+    turn that uses one stops, with an error saying which. Commands run
+    from `exec` still ask (CX9).
+  - **Codex's default-on extras are off** in the webapp's home, each
+    checked at start, and a mismatch is fatal (below, "The webapp
+    session's Codex app-server").
+  - **Codex's own skills stay unreadable.** They live in the webapp's
+    home under the person's Codex home, which the agent may not read by
+    any route. The project's `.agents/skills/` are unaffected.
+  - **Windows: `codex.cmd` stays refused.** The webapp runs Codex only
+    as `codex.exe` on `PATH`; finding only npm's `codex.cmd`, it says
+    so and names the remedy. Codex on Windows is a known gap: not
+    measured.
 
 ## 🛂 Approval channels and per-call checks
 
-Status: **measured; the webapp's Claude Code session relies on the
-Claude Code facts, and the other harnesses' are not yet relied on by
+Status: **measured; the webapp's Claude Code and Codex sessions rely
+on those harnesses' facts, and OpenCode's are not yet relied on by
 code.** These are the facts that the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
@@ -667,6 +684,25 @@ What a driver has to handle, found while measuring:
   writes SQLite state and logs, `installation_id`, `shell_snapshots/`,
   `skills/` and `.tmp/`, and tried to sync remote plugins ("chatgpt
   authentication required for remote plugin catalog").
+- **Many extras are on by default** (S4). `codex features list` on
+  0.173.0 reports `apps`, `image_generation`, `browser_use`,
+  `browser_use_external`, `browser_use_full_cdp_access`,
+  `browser_annotation_api`, `computer_use`, `in_app_browser`,
+  `in_app_local_automation`, `plugins`, `plugin_sharing`,
+  `skill_mcp_dependency_install`, `tool_suggest`, `guardian_approval`
+  (a model's review of approvals), `auth_elicitation` (MCP sign-ins),
+  `daemon_auto_start`, `daemon_updates` and `sleep_tool` as stable and
+  on. The webapp's home sets each to `false` under `[features]`;
+  `config/read` reports each as set (`extras_off.jsonl`), a thread
+  starts, and the adapter checks every one at start, so a release that
+  drops or renames a key stops the session before any prompt.
+- **A throwaway `CODEX_HOME` under `/tmp` is not enough to keep a run
+  out of `~/.codex`** (S4). 0.173.0 will not make its helper links
+  ("PATH aliases") under a temporary directory; with `HOME` left as the
+  person's, a `codex features list` run under such a home made them in
+  `~/.codex/tmp/arg0-linux/` instead, and removed an older set there.
+  With `HOME` also pointing at a scratch directory under `/tmp`, nothing
+  was written outside it. A manual run sets both.
 
 ### The webapp session's OpenCode serve
 
@@ -736,8 +772,9 @@ What a driver has to handle, found while measuring:
 
 - Codex's sandbox: bubblewrap could not create a namespace in the
   measuring container, so every Codex run used `danger-full-access`.
-- Codex on Windows: its shell wrapper and a symbolic link to
-  `auth.json`.
+- Codex on Windows: its shell wrapper, a symbolic link to `auth.json`,
+  and whether a `codex.exe` npm installs can be put on `PATH` (the
+  webapp refuses `codex.cmd`).
 - Claude Code on Windows: how it runs the webapp's `PreToolUse` hook
   command, which the adapter writes in double quotes, and whether
   `claude.cmd`, the npm shim `PATH` finds, passes the session's flags
