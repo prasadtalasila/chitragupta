@@ -144,12 +144,27 @@ describe("getPayload", () => {
     await expect(getStatus()).rejects.toMatchObject({
       code: "not_found",
       detail: "missing.md: no such draft",
+      refusal: REFUSAL.refusal,
     });
+  });
+
+  it("refuses with the reason and message of a route's bare refusal", async () => {
+    vi.stubGlobal("fetch", answer({ refusal: REFUSAL.refusal }, false, 404));
+    await expect(getStatus()).rejects.toMatchObject({
+      code: "not_found",
+      detail: "missing.md: no such draft",
+      refusal: REFUSAL.refusal,
+    });
+  });
+
+  it("reads no refusal from a bare refusal with a key it does not name", async () => {
+    vi.stubGlobal("fetch", answer({ refusal: REFUSAL.refusal, extra: 1 }, false, 404));
+    await expect(getStatus()).rejects.toMatchObject({ code: "404", refusal: null });
   });
 
   it("refuses with the status code when the error body is not a refusal document", async () => {
     vi.stubGlobal("fetch", answer({ detail: "Not Found" }, false, 404));
-    await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "Not Found" });
+    await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "Not Found", refusal: null });
     vi.stubGlobal("fetch", answer({ detail: 3 }, false, 404));
     await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "" });
     vi.stubGlobal("fetch", answer({ ...REFUSAL, refusal: { reason: "nope" } }, false, 400));

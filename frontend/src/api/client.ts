@@ -1,5 +1,7 @@
 import type { StatusPayload } from "@/api/generated/api/status";
 import validateStatus from "@/api/generated/api/status.validate.js";
+import type { RefusalBody } from "@/api/generated/api/refusal";
+import validateRouteRefusal from "@/api/generated/api/refusal.validate.js";
 import validateRefusal from "@/api/generated/refusal.validate.js";
 import { type SseMessage, SseParser } from "@/lib/sse";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
@@ -14,6 +16,8 @@ export class Refusal extends Error {
   constructor(
     readonly code: string,
     readonly detail = "",
+    // The core's own refusal, when the body is one: enveloped, or a route's bare one.
+    readonly refusal: RefusalBody | null = null,
   ) {
     super(detail ? `refused: ${code}: ${detail}` : `refused: ${code}`);
   }
@@ -45,7 +49,9 @@ function detailOf(body: unknown): string {
 
 async function refusalOf(response: Response): Promise<Refusal> {
   const body: unknown = await response.json().catch(() => null);
-  if (validateRefusal(body)) return new Refusal(body.refusal.reason, body.refusal.message);
+  if (validateRefusal(body) || validateRouteRefusal(body)) {
+    return new Refusal(body.refusal.reason, body.refusal.message, body.refusal);
+  }
   return new Refusal(String(response.status), detailOf(body));
 }
 

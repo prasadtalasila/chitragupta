@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Five files, each starting its own `chitragupta webapp` and its own
+Six files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
@@ -10,6 +10,7 @@ headless browser through `harness.ts`:
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
+| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, the 80-character lines, the windowed list's heights and focus, `axe-core` in both themes |
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
 server's `PATH`. A prompt that is a JSON list of steps tells it what to
@@ -17,6 +18,16 @@ do: text in timed chunks, a tool call that asks (with `run` to run the
 approved command), or `together`, a list of calls that all wait for
 their answers at once. No real model runs and nothing is written outside
 a scratch directory.
+
+`paper.test.ts` passes `launch()` the sample keys to seed:
+`tests/webapp/seed_reader_project.py` writes their ledger rows and
+files into the scratch project before the server starts, one paper per
+rung of the passage ladder, and a stand-in `pdftotext` on the server's
+`PATH` prints 800 short pages for the paper on the last rung, so the
+test reads the same on every host and has a long list to scroll.
+`sample_dt_sync_2023` is left out, so asking for it is the error state.
+A test that asks for an error status on purpose adds it to
+`app.expected`, and the harness does not report it.
 
 ## Running it
 
@@ -54,6 +65,23 @@ Firefox 161.0.1, at initial JS 103,086 bytes gzipped.
 | R6 | the Help folder's size | 5,986,006 bytes in 169 files; the build caps it at 7,000,000 | | |
 | R7 | the initial JS | 103,086 bytes gzipped; `npm run size` fails above 150,000 | | |
 
+The Paper pane's facts (P1 to P6 of `plans/1337-paper-pane.md`),
+measured on the same builds:
+
+| # | Fact | Chrome | Firefox |
+| --- | --- | --- | --- |
+| P1 | `@tanstack/vue-virtual` sets each passage's position through Vue's `:style`, which raises no `securitypolicyviolation` | holds (`paper`) | holds (`paper`) |
+| P3 | characters on the longest rendered line of a passage, at 1440px in both themes | 76 at `--reader-measure: 62ch`; 82 at `64ch` and 101 at `80ch` | 76 at `62ch` |
+| P4 | rendered passages never overlap after 1440 → 1024px and a handle drag | holds (`paper`) | holds (`paper`) |
+| P5 | the focused passage survives fifty screens of scrolling, and `↓` continues from it | holds (`paper`) | holds (`paper`) |
+| P6 | the initial JS | 103,457 bytes gzipped; the reader and its list load on first open (15.2 KB) | |
+
+**P3 depends on the font.** `ch` is the width of `0`, and prose runs
+narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
+Sans). The token is set to the value that held at most 80 and at least
+70 there. A host whose default sans-serif is wider (DejaVu Sans) fits
+fewer characters per line, and the test's lower bound of 70 is the
+first thing such a host would fail.
 **A known gap in `Ctrl+/`.** The shortcut matches the key `/`. On a
 layout where `/` needs `Shift` (German, French and others), the keys
 pressed send another character with `Shift` held, so the list does not

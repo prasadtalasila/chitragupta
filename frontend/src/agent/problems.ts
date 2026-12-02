@@ -1,6 +1,6 @@
 import { Refusal } from "@/api/client";
 
-const HINT = "Open the URL printed in the terminal where you ran chitragupta webapp.";
+export const HINT = "Open the URL printed in the terminal where you ran chitragupta webapp.";
 const RETRIED = new Set(["no answer", "503"]);
 const DELAYS = [1000, 2000, 4000, 8000];
 

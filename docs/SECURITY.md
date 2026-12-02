@@ -385,7 +385,8 @@ printed for them:
   `api/client.ts` checks every body it fetches against its
   schema before a view reads it, and refuses one that does not match,
   and `api/agent.ts` does the same for every event on the agent's
-  stream; the Agent pane shows the agent's words as plain text;
+  stream; the Agent pane shows the agent's words as plain text, and the
+  Paper pane shows each parsed passage as plain text too;
   the validators are Ajv's standalone output, with no `eval` or
   `new Function`, so `script-src 'self'` holds.
 - **Only the built page is served.** Nothing runs Vite's development
@@ -404,8 +405,9 @@ printed for them:
   claude` on it, with a stand-in `claude` on `PATH` (the fake Claude
   Code of the Python tests, which runs no model), and
   drives it in headless Chrome at four widths, resizing and collapsing
-  the panes, opening their sheets, streaming the agent's replies and
-  answering its approval cards.
+  the panes, opening their sheets, streaming the agent's replies,
+  answering its approval cards and reading the sample project's
+  papers.
   It fails on any
   `securitypolicyviolation` event, console error, failed request or
   error status. DEVELOPER-AGENTS.md's "Before claiming a task

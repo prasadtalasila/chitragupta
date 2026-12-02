@@ -74,7 +74,7 @@ describe("AppShell", () => {
       expect(document.getElementById(section.getAttribute("aria-labelledby") as string)?.textContent).toBe(title);
     }
     expect(pane("corpus").textContent).toContain("Not yet available in the webapp.");
-    expect(pane("paper").textContent).toContain("Not yet available in the webapp.");
+    expect(pane("paper").textContent).toContain("No paper is open.");
   });
 
   it("starts with a skip link to the Agent pane", async () => {

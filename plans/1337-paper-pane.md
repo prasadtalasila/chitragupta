@@ -630,6 +630,82 @@ lifespan; S3 and S4 need #1336.
   at 80 characters per line; Pick is visibly disabled, and no text in
   the page names an issue or a PR"; "Loading, error, empty and offline
   states exist and are asserted in the smoke test".
+- **Built on 2026-12-02**, on the issue branch. Where it differs from D
+  to H, and what S4 relies on:
+  - **Owner decisions applied first** (2026-12-02): the schema moved to
+    `assets/schemas/api/paper.schema.json`; the bare refusal is the root
+    `api/refusal.schema.json` (`results.RouteRefusal`); and the built
+    Help points a link a doc writes out in full at `blob/main/` to the
+    installed version's tag, leaving the files under `docs/` alone.
+  - **`Refusal` gains one field, `refusal`**, the core's `RefusalBody`
+    when the error body validates against `refusal` or `api/refusal`,
+    else `null`; `code` and `detail` keep their meaning. Not `reason`
+    and `message` fields: `Error` already owns `message`.
+  - **The error state's words** (`paper/problems.ts`): the core's
+    `refusal.message`; "The server sent a paper this page cannot read."
+    for a body the validator rejects; "The paper could not load
+    (`<status>`)." for FastAPI's 422 and any other body that is not a
+    refusal; the Agent pane's no-token and 401/403 texts, sharing its
+    exported `HINT`. No answer is the offline state.
+  - **The store** keeps `entries` and an `order` of the last four keys;
+    a fifth drops the oldest with its selection and scroll position, and
+    an answer arriving for a dropped key is discarded. `open` requests
+    unless the entry is ready or loading; `retry` keeps an earlier
+    payload. `readerView` and `isStale` are pure, beside it: a loaded
+    paper is stale while `connection.link` is `offline` or its last
+    request got no answer.
+  - **Five components, not three**, for C2: `PaperReader.vue` (header,
+    states, the `role="status"` region, Try again), `PassageFeed.vue`
+    (the windowed list, its keys and its scroll memory, keyed by
+    citekey so a new key builds a new list inside the same reader),
+    `PassageBlock.vue`, `PassageText.vue` and `UnavailableButton.vue`
+    (an `aria-disabled` button with its tooltip, which Pick uses).
+  - **The reader loads on first open**, through `defineAsyncComponent`
+    in `PaperPane.vue`, with `@tanstack/vue-virtual` 3.13.57 (MIT,
+    pinned) and the store: initial JS 103,457 bytes gzipped (P6), up
+    371 bytes; the reader's chunk is 15.2 KB.
+  - **The route** is a second record, `/paper/:citekey`, on `AppShell`;
+    moving between it and `/` patches the shell, which vitest checks by
+    the shell's element.
+  - **The selected passage** has `aria-current="true"` and a left
+    border, not `bg-accent`: the label's muted text failed `axe-core`'s
+    `color-contrast` on it in the light theme.
+  - **Roving focus.** The tab stop is the active passage: the selected
+    one, else the first, then wherever focus or `↑ ↓ Home End` moved it.
+    `roving.keep` adds the active and the selected index to the
+    library's range. Keys act only when the passage itself has focus,
+    with no modifier, so Pick's own `Enter` and `Ctrl+Enter` pass.
+  - **Scroll position** is restored by setting `scrollTop` on mount,
+    with the library's `initialOffset` read lazily, so a scroll does not
+    rebuild the list's options.
+  - **P3, measured:** `80ch` held 101 characters per line in Noto Sans,
+    `64ch` 82, and `62ch` 76 in Chrome and Firefox, in both themes, so
+    `--reader-measure` is `62ch`. A host with a wider default
+    sans-serif fits fewer, and the lower bound of 70 is what it would
+    fail first.
+  - **P1, P4 and P5 hold** in Chrome and Firefox (`e2e/paper.test.ts`).
+    P2 is S4's.
+  - **The smoke test's project.** `launch()` takes the sample keys to
+    seed; `tests/webapp/seed_reader_project.py [keys]` writes them
+    through `_papers.write`, and the harness puts a stand-in
+    `pdftotext` on the server's `PATH` that prints 800 short pages, so
+    rung 4 reads the same on every host and P5 has a long list.
+    `sample_dt_sync_2023` is not seeded, so it is the unknown key. The
+    rung-4 PDF is a copy of the sample project's own, under
+    `papers/files/`, where `ledger_paths.pdf_file` confines it; the
+    overview paper gains a long paragraph on page 2 for P3.
+    `_papers.seed` lost its unused `root`.
+  - **Expected statuses** are `app.expected`, `"<status> <path and
+    query>"`; Chrome also logs an error status as a console error, which
+    the same list silences. Loading is held by wrapping `window.fetch`
+    in the page, which works in both browsers without request
+    interception.
+  - **For S4:** no Ask agent is shown yet, in the header or on a
+    passage; `PassageBlock`'s `selected` actions row is where the
+    passage's goes, beside Pick. `PassageFeed` leaves `Ctrl+Enter`
+    alone on a passage, so the shortcut listener's second target sees
+    it. The reader has no live region yet. `focusPassage` returns a
+    promise that resolves once the passage has focus.
 
 ### S4. Ask agent (closes #1337)
 
