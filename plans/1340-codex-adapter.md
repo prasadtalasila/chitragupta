@@ -128,16 +128,23 @@ and `os.replace`, as `webapp/_launch.py:37` does):
    `model_verbosity`, `model_context_window`, `service_tier`,
    `forced_login_method` and `cli_auth_credentials_store`. Nothing else.
 2. **The person's trust decisions for this project only:** the
-   `[projects."<root>"]` table, and each `[hooks.state."<key>"]` table
-   whose key starts with `<root>/.codex/hooks.json:`. Each carries its
-   `trusted_hash`, so a changed hook stays untrusted (HARNESS.md,
-   "Harness facts learned"). The server never trusts a hook itself.
-3. **Fixed keys:** `approval_policy = "untrusted"`,
-   `approvals_reviewer = "user"`, `sandbox_mode = "danger-full-access"`
-   (C), `web_search = "disabled"`, `tools.view_image = false`,
-   `shell_environment_policy.inherit = "all"`,
-   `check_for_update_on_startup = false`, and `features.multi_agent` as
-   CX7 decides.
+   `[projects."<root>"]` table (without its `trust_level =
+   "trusted"`, `hooks/list` lists no project hook at all: CX6), and
+   each `[hooks.state."<key>"]` table whose key starts with
+   `<root>/.codex/hooks.json:`. Each carries its `trusted_hash`, so a
+   changed hook stays untrusted (HARNESS.md, "Harness facts learned").
+   The server never trusts a hook itself.
+3. **Fixed keys:** `approvals_reviewer = "user"`, `sandbox_mode =
+   "danger-full-access"` (C), `web_search = "disabled"`,
+   `features.view_image = false`,
+   `shell_environment_policy.inherit = "all"` and
+   `check_for_update_on_startup = false`. `features.multi_agent` is not
+   written: CX7 holds, so subagents stay on (I). **No
+   `approval_policy`:** Codex 0.173.0 refuses to start with
+   `approval_policy = "untrusted"` in `config.toml` ("no longer
+   supported"), and accepts it on `thread/start` and `thread/resume`,
+   where D sets it (CX6). `tools.view_image`, which 0.173.0 does not
+   know, became `features.view_image` (CX6).
 
 No `rules/`, `hooks.json`, `AGENTS.md`, skills or MCP servers are
 written to the home. The project's own `AGENTS.md` and `.agents/skills/`
@@ -149,17 +156,21 @@ Codex writes through the link. **If it replaces the link,** the server
 copies the file in at start, and at stop copies it back only when the
 webapp's copy changed and the person's did not change since the copy
 in (compared by SHA-256); otherwise it keeps the person's and warns on
-stderr. An API key in the environment (`OPENAI_API_KEY`, or a
+stderr. **Measured (CX6):** 0.173.0's `codex login --with-api-key`
+under the webapp's home wrote through the link and left it a link, so
+the copy-back covers a later release, and a link that cannot be made
+(Risks). An API key in the environment (`OPENAI_API_KEY`, or a
 provider's `env_key`) needs no file, and reaches the process unchanged.
 
 **Checked, not trusted.** After `initialize`, the adapter sends
-`config/read {cwd: <root>}` and compares `approval_policy`,
-`approvals_reviewer`, `sandbox_mode`, `web_search` and `tools` with the
-fixed keys; the `thread/start` response's `approvalPolicy`, `sandbox`
-and `approvalsReviewer` are compared too. A mismatch is an `error`
-event with `fatal: true`, and no prompt is sent. A project-level
-`.codex/config.toml`, which the agent cannot write (rule 4), is the
-case this catches.
+`config/read {cwd: <root>}` and compares `approvals_reviewer`,
+`sandbox_mode`, `web_search` and `features.view_image` with the fixed
+keys, and `approval_policy`, which must be null (CX6); the
+`thread/start` response's `approvalPolicy`, `sandbox` and
+`approvalsReviewer` are compared too, and carry the `untrusted` check.
+A mismatch is an `error` event with `fatal: true`, and no prompt is
+sent. A project-level `.codex/config.toml`, which the agent cannot
+write (rule 4), is the case this catches.
 
 **Gate-hook trust is reported.** The adapter sends `hooks/list` once
 and, when the project's `postToolUse` gate hook is listed but not
@@ -221,8 +232,8 @@ message with `method` and `id` is always a request to answer.
    "danger-full-access", ephemeral: false, config: <E's key>}`. With
    `resume`: `thread/resume {threadId: <id>, ...the same keys}`, so a
    resumed thread runs under the same policy whatever it was saved with.
-4. `session_id` is the thread's `id` (in the 2026-12-01 transcripts
-   `thread/started` gave `sessionId` equal to it; CX2 records it).
+4. `session_id` is the thread's `id` (`thread/started` gives
+   `sessionId` equal to it, in every CX transcript).
 
 **A prompt** (`send(text)`) is `turn/start {threadId, input: [{type:
 "text", text, text_elements: []}]}`. The response's `turn.id` is kept
@@ -238,7 +249,11 @@ as the current turn.
    becomes `turn_end` (`interrupted`).
 
 Declining first makes the outcome the same whatever Codex does to a
-pending request on interrupt, which CX4 measures. Never `cancel`, which
+pending request on interrupt. **Measured (CX4):** Codex sends the
+client nothing for it; `serverRequest/resolved` names it just after
+`turn/completed`, a later answer is ignored, and nothing runs. An item
+started in the interrupted turn gets no `item/completed`, so the
+adapter closes nothing on it. Never `cancel`, which
 also interrupts and would end the turn on the model's side before the
 page asked.
 
@@ -248,8 +263,11 @@ exits, and a pending call does not run), wait 3 s, terminate, kill.
 **Recovery** is #1335 F's: an unexpected exit ends the turn with an
 `error` event and denies what was pending; the next prompt starts a
 new `codex app-server` with the same home and scope file, and
-`thread/resume` with the saved id. CX5 measures that context survives
-`kill -9`.
+`thread/resume` with the saved id. **Measured (CX5):** context
+survives `kill -9`, and the policy keys hold. Unlike Claude Code
+(#1335, M4), a turn killed mid-way is kept: its prompt reaches the
+model again on resume, and its pending call as the output `aborted`,
+never run.
 
 **New conversation** (#1335 G) stops the process and drops the thread
 id; the old thread stays in the home's `sessions/` for the terminal.
@@ -269,6 +287,9 @@ into `config` as a dotted path, as `-c` takes it, so it does not
 replace the whole table; CX3 measures that form, and that the variable
 reaches a command run through Codex's login shell (`/bin/zsh -lc`
 in the 2026-12-01 transcripts) and a subagent's shell (CX7).
+**Measured (CX3, CX7):** each form alone reaches the shell's child and
+a subagent's; when both are set and differ, `config`'s value wins, so
+the two must name the same file, as they do here.
 
 The guard's one-shot entry (#1335 D) matches `sys.orig_argv[1:]`, the
 words the shell ran. For Codex those are the words of the unwrapped
@@ -280,9 +301,9 @@ checks it with #1335's stub `chitragupta`.
 ### Commands
 
 `item/commandExecution/requestApproval` carries `command` as one
-string. The 2026-12-01 transcripts, not yet in HARNESS.md (CX2
-records them), show it wrapped in the person's login shell:
-`/bin/zsh -lc 'cat content/drafts/x.md'`. The adapter unwraps it:
+string, wrapped in the login shell of the person's account (CX2):
+`/bin/zsh -lc 'cat content/drafts/x.md'`, or `/bin/zsh -lc ls` when the
+line needs no quoting. The adapter unwraps it:
 
 - `shlex.split(command)` gives exactly three words, the first a path
   whose basename is `bash`, `zsh` or `sh`, the second `-lc` or `-c`:
@@ -313,23 +334,26 @@ elsewhere from matching a rule it would not match where it runs.
 
 `item/fileChange/requestApproval` carries only `itemId`, `reason` and
 `grantRoot`. The paths are in the `fileChange` item that
-`item/started` announced just before it (the same transcripts;
-CX2), each change an
-absolute `path`, a `kind` (`add`, `delete`, `update` with
-`move_path`) and its `diff`. The adapter keeps the latest `changes` per
-item id, from `item/started` and `item/fileChange/patchUpdated`, and
-builds one `WriteFile` per path (`update` with `move_path`: both
-paths; `delete`: the path).
+`item/started` announced just before it (CX2), each change an
+absolute `path`, a `kind` (`add`, `delete`, `update` with an absolute
+`move_path`) and its `diff`. The adapter keeps the `changes` of each
+item id from `item/started`, and builds one `WriteFile` per path
+(`update` with `move_path`: both paths; `delete`: the path).
+`item/fileChange/patchUpdated` is not a source of paths: 0.173.0 sends
+it only under the under-development `apply_patch_streaming_events`
+feature, before `item/started`, with the paths as the model wrote them,
+relative (CX2).
 
 Fails closed:
 
 - an approval for an item it has not seen, or with no changes, is
   declined, with an `error` event;
-- a `patchUpdated` that changes a pending item's paths declines that
-  request; the model can try again, and a new request is decided anew;
+- a `patchUpdated` naming an item already started, which 0.173.0 never
+  sent, declines that item's pending request; the model can try again,
+  and a new request is decided anew;
 - `grantRoot` set (a request to widen the sandbox for the session) is
   declined: the server grants calls, never roots. Under
-  `danger-full-access` it should not occur (CX2 checks).
+  `danger-full-access` it was null in every request (CX2).
 
 The gate hook reads a patch's paths from the envelope's headers
 (`.claude/hooks/patch_paths.py:39`). The adapter uses Codex's item
@@ -392,8 +416,12 @@ A single action gives exactly `decide`'s answer, also tested.
 | *deny*, *deny* answered, a closed tab, a crash | `{"decision": "decline"}` |
 
 Codex's decline carries no message to the model, unlike Claude Code's
-`deny` (#1335 F). The model sees the call declined, CX8 records exactly
-what, and the `refusal` event carries `decide`'s message to the page.
+`deny` (#1335 F). The model sees the call declined: `exec_command
+failed: CreateProcess { message: "Rejected(\"rejected by user\")" }`
+for a command and `patch rejected by user` for a patch (CX8). The
+`refusal` event carries `decide`'s message to the page. A command
+request's `availableDecisions` does not list `decline`, which is still
+accepted (CX2, CX8).
 The server does not use `turn/steer` to tell the model why: that would
 put words before the model that the person did not send (#1339 F's
 rule). A chitragupta command that runs and is refused by the guard
@@ -432,7 +460,7 @@ started, and the other thread's id for a subagent's (I).
 | `item/completed`, `agentMessage`, no delta seen for its id | `text` with the whole `text` |
 | `item/started`, `commandExecution` | `command` (`call`: item id, `tool: "shell"`, `subject`: the unwrapped line) |
 | `item/started`, `fileChange` | `command` (`tool: "apply_patch"`, `subject`: the paths, relative to the root where inside it) |
-| `item/started`, `collabAgentToolCall` | `command` (`tool`: its `tool`, `subject`: the prompt's first line) |
+| `item/started`, `collabAgentToolCall` | `command` (`tool`: `Agent` for `spawnAgent`, the owner's one subagent name (#1335, "Harness facts to measure first"), else its `tool`; `subject`: the prompt's first line) |
 | `item/completed`, those three, not `declined` | `result` (`ok`: `completed`, and exit code 0 for a command; `output`: `aggregatedOutput` or the changed paths, at most 16 KiB) |
 | `item/completed`, `declined` | nothing: the server's `refusal` already says it |
 | a request the server answered | `approval`, `answered` and `refusal` as #1335 G sends them |
@@ -443,16 +471,20 @@ started, and the other thread's id for a subagent's (I).
 **Dropped:** reasoning, plan and output deltas, `turn/diff/updated`,
 token and rate-limit updates, `thread/status/changed`, hook
 notifications, warnings (written to the server's log), and every
-`error` with `willRetry: true`. Reasoning is not shown for Claude Code
-either, so the page sees one shape.
+`error` with `willRetry: true`. The transcripts add, also dropped:
+`serverRequest/resolved`, `configWarning`, `deprecationNotice`,
+`remoteControl/status/changed`, `thread/goal/cleared` and
+`mcpServer/startupStatus/updated`. Reasoning is not shown for Claude
+Code either, so the page sees one shape.
 
 **A tripwire.** `webSearch`, `imageView`, `mcpToolCall` and
 `dynamicToolCall` items run without an approval request. B's config
-turns each off, and CX6 measures that the stand-in model is not offered
-them. If one still starts, the adapter sends `turn/interrupt`, and the
-stream gets an `error` event: "A tool ran without asking: `<type>`. The
-turn was stopped." Every call reaching `decide` is the issue's promise,
-and this keeps a later Codex release from breaking it quietly.
+turns each off: under it the stand-in model was offered no web search,
+image viewing or MCP tool, and `tool_search` found none (CX6). If one
+still starts, the adapter sends `turn/interrupt`, and the stream gets
+an `error` event: "A tool ran without asking: `<type>`. The turn was
+stopped." Every call reaching `decide` is the issue's promise, and this
+keeps a later Codex release from breaking it quietly.
 
 ## H. `apply_patch` and the gate after an edit
 
@@ -488,8 +520,18 @@ binding would admit it.
 ## I. Subagents
 
 Codex 0.172.0 lists `spawnAgent` and its kin among `collabAgentToolCall`
-tools, and a spawned agent runs on its own thread. HARNESS.md lists
-Codex subagents as not measured; #1339 H leaves them to this plan.
+tools, and a spawned agent runs on its own thread. #1339 H leaves them
+to this plan.
+
+**Measured (CX7, 0.173.0): the first case holds.** The subagent's items
+and requests arrive on the same connection with its thread's id (the
+`collabAgentToolCall`'s `receiverThreadIds`; no `thread/started` is
+sent for it), and its shell carries the scope variable. `spawn_agent`
+itself asks nothing: it is offered behind `tool_search`, in the
+`multi_agent_v1` namespace, and runs as an item, as `Tool("Agent")`
+would be allowed by `decide` (#1335 E, rule 4). The parent's turn can
+end before the subagent's calls. With `features.multi_agent_v2`, off by
+default, the parent's item is `subAgentActivity` instead (Q2).
 
 **Settled by CX7:**
 
@@ -543,9 +585,10 @@ while pending; two prompts sharing context; a hook's *ask* and *allow*
 ignored; hook trust through `[hooks.state] trusted_hash`; bubblewrap
 failing in a container.
 
-Measured in S1 against Codex 0.172.0 with the scripted stand-in model
-(a local Responses-API server, named in the home's `model_providers`,
-that streams fixed replies and tool calls), driven over stdio:
+Measured in S1 (against Codex 0.173.0, as recorded below) with the
+scripted stand-in model (a local Responses-API server, named in the
+home's `model_providers`, that streams fixed replies and tool calls),
+driven over stdio:
 
 | # | Fact | How |
 | --- | --- | --- |
@@ -568,6 +611,33 @@ variable is set only through `config`, and the reverse. **If it fails
 for both**, the work stops and the owner is told, since the guard would
 not act.
 
+**Measured on 2026-12-02 (S1), Codex 0.173.0**, the release installed
+that day rather than the 0.172.0 named above (HARNESS.md, "The webapp
+session's Codex app-server"; transcripts in
+`tests/fixtures/harness_payloads/codex_app_server/`). CX1, CX3, CX4,
+CX5, CX7 and CX8 hold; CX3 holds for both forms, so E's (c) stands and
+the work goes on. Applied to the sections above:
+
+- **CX6, two of B's keys:** `approval_policy = "untrusted"` in
+  `config.toml` stops 0.173.0 from starting, so B writes no
+  `approval_policy` and the thread's parameters carry it (D already
+  sends them); `tools.view_image` is unknown, and B writes
+  `features.view_image = false`. B's `config/read` check follows. The
+  rest of CX6 holds, the auth link included.
+- **CX2:** `patchUpdated` comes only under an under-development
+  feature, before `item/started` and with relative paths, so F takes a
+  patch's paths from `item/started` alone. The wrapper, the order, the
+  absolute paths and the null `grantRoot` hold.
+- **CX7:** the first case of I holds, so subagents stay on.
+  `spawn_agent` runs without a request, behind `tool_search`; G shows
+  it as `Agent`, the owner's one subagent name.
+- **CX4, CX5, CX8:** D and F record what Codex does; nothing changes,
+  except that a turn killed mid-way survives a resume, unlike on
+  Claude Code.
+
+The questions S1 raised and the plan does not settle are Q2 to Q6
+below.
+
 ## Slices
 
 One PR each, test-first per DEVELOPER-AGENTS.md, with every local check
@@ -582,6 +652,8 @@ run and the docs each touches swept.
   the methods and item types S3's tests rely on.
 - **Done:** "A measured Codex session is recorded in `docs/HARNESS.md`
   before the adapter lands".
+- **Status: done in substance (2026-12-02),** against Codex 0.173.0;
+  the results are above, under "Harness facts to measure first".
 
 ### S2. The core: `decide_all`, the Codex home in rule 1, shell reads
 
@@ -726,8 +798,9 @@ change. The smoke test counts toward neither bar.
 
 ## Questions for the owner
 
-Answered by the owner on 2026-12-01; F, "Reads through the shell",
-applies the answer.
+Q1 was answered by the owner on 2026-12-01; F, "Reads through the
+shell", applies the answer. Q2 to Q6 come from S1's measurement
+(2026-12-02) and are open; S3 needs their answers.
 
 ### Q1. Codex reads through the shell, and every such read asks
 
@@ -765,3 +838,46 @@ redirects) whose paths all fall inside those roots counts as a read;
 `wc` and `nl` are not among them. Claude Code's `Read` and OpenCode's
 `read`, `glob` and `grep` go through the same rule. APPROVAL-MODEL.md
 documents the per-harness table. S2 builds it.
+
+### Q2. Which subagent tools to pin
+
+0.173.0 offers subagents two ways (CX7): by default through
+`tool_search` (`multi_agent_v1`), giving a `collabAgentToolCall` item
+that G maps; with `features.multi_agent_v2`, off today, through a
+`collaboration` namespace, giving a `subAgentActivity` item that G does
+not map. `features.multi_agent` is deprecated. Should B pin
+`multi_agent_v2 = false`, so a later default does not bring an unmapped
+item (which the tripwire would then stop), or should G map
+`subAgentActivity` too?
+
+### Q3. The goal tools and `tool_search`
+
+Under B's config the model is still offered `get_goal`, `create_goal`,
+`update_goal` and `tool_search` (CX6). None asks. `tool_search` only
+reveals deferred tools, which under B are the subagent tools; the goal
+tools keep goal state in the home and were not called while measuring,
+so the items they give are unknown. Should B turn the goal tools off,
+and should the tripwire treat an unknown item type from them as it
+treats `webSearch`?
+
+### Q4. The version floor
+
+J requires 0.172.0 or later, but B's keys were measured only on 0.173.0,
+which refuses `approval_policy = "untrusted"` in `config.toml` and
+knows `features.view_image`. Should the floor become 0.173.0, the
+release measured?
+
+### Q5. `thread/resume` and the deprecated history
+
+`thread/resume` answered with a `deprecationNotice`: "Full-history
+hydration is deprecated for paginated threads; use `excludeTurns:
+true`" (CX5). The adapter does not read the returned turns. Should D
+send `excludeTurns: true`?
+
+### Q6. Remote plugins in the webapp's home
+
+At start, 0.173.0 tried to sync remote plugins into the home and gave
+up because an API key was in use ("chatgpt authentication required for
+remote plugin catalog"); `features.remote_plugin` is on by default.
+With a ChatGPT login it may install plugins, whose tools were not
+measured. Should B write `features.remote_plugin = false`?

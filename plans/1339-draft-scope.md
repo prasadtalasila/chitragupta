@@ -414,8 +414,10 @@ changed (D2).
   poll (F).
 - **A skill's rule is not policy.** deep-research's "A subagent never
   writes it" (`deep-research/SKILL.md:59`) is not enforced; the scope
-  confines every writer to the bound draft. Codex subagents are not
-  measured (HARNESS.md, "Not measured"); #1340 measures them.
+  confines every writer to the bound draft. Codex subagents were
+  measured by #1340 S1 (CX7): their requests arrive on the same
+  connection with their thread's id, and their shell carries the scope
+  variable.
 
 ## I. A new draft: who picks its slug
 

@@ -414,7 +414,9 @@ machinery. A stub `chitragupta` that only logged its arguments stood in
 for the sign-off and sync commands. The facts the webapp's Claude Code
 session and its draft scope rely on were measured on 2026-12-02 with
 the same 2.1.323 ("The webapp session's Claude Code process" and "The
-draft scope's facts" below).
+draft scope's facts" below), and those its Codex session relies on on
+2026-12-02 with Codex 0.173.0 ("The webapp session's Codex
+app-server" below).
 
 ### Each harness's approval channel
 
@@ -426,9 +428,9 @@ call runs, and answers it:
 | Request | `can_use_tool` control request on stdout, with `--permission-prompt-tool stdio` under `--input-format stream-json` | `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (JSON-RPC) | `permission.asked` event on `GET /event` |
 | Answer | `control_response` on stdin: `allow` with `updatedInput`, or `deny` with a message | `accept`, `acceptForSession`, `decline`, `cancel` | `POST /permission/{id}/reply` with `once`, `always` or `reject` |
 | Answered after 200 s | waited; ran at +200 s | waited; ran at +200 s | waited; ran at +200 s |
-| Refused | not run; the message reaches the model | not run | not run; the message reaches the model |
+| Refused | not run; the message reaches the model | not run; the model reads "rejected by user" | not run; the message reaches the model |
 | Driver gone while pending | stdin closed: "stream closed before response received", not run | stdin closed: the process exits, not run | server killed after about 150 s pending: not run |
-| Subagent's calls | same channel, with an `agent_id` | not measured | same event stream, with the child session's id |
+| Subagent's calls | same channel, with an `agent_id` | same connection, with the child thread's `threadId` (0.173.0) | same event stream, with the child session's id |
 
 - **No channel approves on its own.** None has a timeout that runs the
   call, so an answer that never comes is a refusal.
@@ -451,7 +453,10 @@ call runs, and answers it:
 - **Codex** with `approvalPolicy: "untrusted"` asks for every
   `exec_command`, `ls` and `cat` included, and for every `apply_patch`.
   The model metadata decides whether `apply_patch` is offered at all
-  (`gpt-5.5` offers it; an unknown model does not).
+  (`gpt-5.5` offers it; an unknown model does not). A command rule in
+  `$CODEX_HOME/rules/` that allows a command **runs it with no
+  request**, under `untrusted` too, and `spawn_agent` starts a
+  subagent with no request; the subagent's own calls ask (0.173.0).
 - **OpenCode with no `permission` block** runs reads, `bash` and
   `write` without asking; only a path outside the project asks. With
   `"permission": "ask"` or `{"*": "ask"}`, every tool measured asks:
@@ -576,11 +581,74 @@ are in `tests/fixtures/harness_payloads/claude_stream/`.
 | D2 | Whether `Write` and `Edit` refuse a file changed on disk since the last `Read`, and what the model receives | **`Write` refuses; `Edit` does not.** Changed between turns, a `Write` got an error result, "File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.", with no `can_use_tool` request. Changed while its request waited, the allowed `Write` got "File content has changed since it was last read. ...": nothing written either way. An `Edit` applied to the bytes on disk, keeping the change, and its result adds "the file had been modified on disk since you last read it — the edit applied cleanly, but the file contains other changes not in your context" |
 | D3 | What the stream shows when the project's gate hook blocks | **Nothing, under the command above**: the `Edit`'s `tool_result` reads "has been updated successfully", and the edit stays on disk. The block reaches only the model, as a `system` message beginning "PostToolUse:Edit hook blocking error from command:". **With `--include-hook-events`**, each `PostToolUse` hook gives `system` `hook_started` and `hook_response`; the gate's `hook_response` holds its block in `output` and `stdout`, with `exit_code` 0, `outcome` `success`, and no `tool_use_id` |
 
+### The webapp session's Codex app-server
+
+Facts CX1 to CX8 of
+[the #1340 plan](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1340-codex-adapter.md),
+measured on 2026-12-02 with Codex 0.173.0 (the plan was written against
+0.172.0), started as the plan's section D starts it: `codex app-server`
+over stdio, `CODEX_HOME` a throwaway home, every thread started with
+`approvalPolicy: "untrusted"`, `approvalsReviewer: "user"` and
+`sandbox: "danger-full-access"`. A stand-in model served the Responses
+API from the home's `model_providers` and logged the tools it was
+offered and each tool output it received; a stub `chitragupta` logged
+`sys.orig_argv` and its environment. Six hold, CX2 holds with one
+deviation, and CX6 found two keys of the plan's config that 0.173.0
+refuses or ignores. The raw transcripts, and how they were produced,
+are in `tests/fixtures/harness_payloads/codex_app_server/`.
+
+| # | Fact | Result |
+| --- | --- | --- |
+| CX1 | `item/agentMessage/delta` streams before `item/completed`; the process idles between turns | **holds**: five deltas 0.6 s apart, then `item/completed`, then `turn/completed`; alive after 4 s idle; exit 0 about 30 ms after EOF |
+| CX2 | `command`'s wrapper; `item/started` precedes each request; a `fileChange` item's paths are absolute; when `patchUpdated` comes; `grantRoot` | **holds, but `patchUpdated` does not come by default.** `command` is `<login shell> -lc <line>`, the shell from the account (`/bin/zsh` here, with `SHELL=/bin/bash`), the line quoted only when it needs it (`/bin/zsh -lc ls`); `cwd` is absolute, a relative `workdir` resolved. `item/started` with the same item id comes first. Every path and `move_path` is absolute. `grantRoot` is null. `item/fileChange/patchUpdated` is sent only with the under-development `[features] apply_patch_streaming_events`, while the model streams, before `item/started`, with the paths as the model wrote them (relative) |
+| CX3 | The scope variable reaches the shell's child through the login shell, from the process environment and from the dotted `config` key each alone; `sys.orig_argv[1:]` equals the unwrapped line's words | **holds** for both, with `inherit = "all"` and with the default policy, and through `sh -c` to a grandchild. **With both set and different, `config`'s value wins.** `sys.orig_argv` equals the `shlex` words of the unwrapped line, `'a b'` and `--note="x y"` included |
+| CX4 | `turn/interrupt` mid-stream and mid-approval | **holds**: answered `{}`, then `turn/completed` with `status: "interrupted"`; the next prompt works. A started item gets no `item/completed`. A pending request gets no message of its own: `serverRequest/resolved` names its id just after `turn/completed`, a late `accept` is ignored ("could not find callback" on stderr), and nothing ran |
+| CX5 | `kill -9`, a new process on the same home, `thread/resume` | **holds**: the same thread id; the response carries `approvalPolicy: "untrusted"`, `approvalsReviewer: "user"` and `dangerFullAccess`; the earlier prompts reached the model; a command still asked. **Unlike Claude Code, a turn killed mid-way is kept**: killed with its approval pending, its prompt was in the resumed request and its call reached the model as `aborted`; the call never ran |
+| CX6 | The plan's home config takes effect; web search, image viewing and MCP tools are not offered; a carried `hooks.state` runs the project's gate; `auth.json` is written through its link | **Two keys fail.** `approval_policy = "untrusted"` in `config.toml` (or `-c`) stops the server from starting: "is no longer supported; remove this setting"; the same value on `thread/start` is accepted and asks for every call. `tools.view_image` is unknown and ignored with a `configWarning`; `[features] view_image = false` is the key. With those two changed the rest **holds**: `config/read` reports them, `mcp_servers` empty, `approval_policy` null; the tools offered are `exec_command`, `write_stdin`, `request_user_input`, `apply_patch`, `get_goal`, `create_goal`, `update_goal` and `tool_search`, which finds no MCP tool; the gate hook is `trusted` and its reason reached the model; `codex login --with-api-key` under the webapp's home wrote through the link and left it a link |
+| CX7 | With subagents on: which connection, which `threadId`, the variable in the subagent's shell | **holds**: the subagent's items and requests arrive on the same connection, each with the subagent thread's id, and its shell carries the thread's `config` value. The parent's turn ends first |
+| CX8 | What the model receives for a declined command and patch; a declined patch writes nothing | **holds**: `exec_command failed: CreateProcess { message: "Rejected(\"rejected by user\")" }` and `patch rejected by user`; both items complete with `status: "declined"`; nothing was written |
+
+What a driver has to handle, found while measuring:
+
+- **Subagents are deferred.** With the default features
+  (`multi_agent`, deprecated but on), `spawn_agent` is not in the
+  tools first offered: the model finds it through `tool_search`, in a
+  namespace `multi_agent_v1`, and calls it there. The parent's item is
+  `collabAgentToolCall` (`tool: "spawnAgent"`); the subagent's thread id
+  is in its `receiverThreadIds` once it completes, and no
+  `thread/started` is sent for it. `[features] multi_agent = false`
+  removes `tool_search` as well. With `multi_agent_v2 = true` (off by
+  default) the tools come in a `collaboration` namespace in the first
+  list, and the parent's item is `subAgentActivity` (`kind`
+  `started` or `completed`, `agentThreadId`) instead.
+- **A person's home changes what asks.** Run on a home holding
+  `prefix_rule(pattern=["touch"], decision="allow")`, an MCP server and
+  `approvals_reviewer = "auto_review"`, `touch` ran with no request
+  under `untrusted`, and `tool_search` found the MCP server's tools.
+- **Project hooks are listed only for a trusted project.** `hooks/list`
+  returned no hooks until the home held `[projects."<root>"]
+  trust_level = "trusted"`.
+- **A command request** carries `availableDecisions` (`accept`,
+  `acceptWithExecpolicyAmendment`, `cancel`) and
+  `proposedExecpolicyAmendment`. `decline` is not listed and is still
+  accepted.
+- **Codex's messages carry no `jsonrpc` member.** Its requests number
+  from 0 across turns. It sends `configWarning` (bubblewrap missing)
+  and `remoteControl/status/changed` at start, `deprecationNotice`
+  ("Full-history hydration is deprecated for paginated threads; use
+  `excludeTurns: true`") and `thread/goal/cleared` on `thread/resume`,
+  and `hook/started` and `hook/completed` around a hook.
+- **The home fills up.** Besides `config.toml` and `sessions/`, Codex
+  writes SQLite state and logs, `installation_id`, `shell_snapshots/`,
+  `skills/` and `.tmp/`, and tried to sync remote plugins ("chatgpt
+  authentication required for remote plugin catalog").
+
 ### Not measured
 
 - Codex's sandbox: bubblewrap could not create a namespace in the
   measuring container, so every Codex run used `danger-full-access`.
-- Codex subagents.
+- Codex on Windows: its shell wrapper and a symbolic link to
+  `auth.json`.
 - A real model: the stand-in fixes the calls, so how a model behaves
   after a refusal is untested.
 - Whether Claude Code's hooks see a command the person types after `!`.
