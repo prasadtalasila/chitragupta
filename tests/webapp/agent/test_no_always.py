@@ -49,3 +49,11 @@ def test_the_opencode_plugin_never_names_the_always_answer():
 def test_the_search_finds_each_quoting():
     for quoted in ('"always"', "'always'", "`always`"):
         assert QUOTED_ALWAYS.search(f"reply: {quoted}")
+
+
+def test_the_opencode_adapter_never_names_the_always_answer():
+    directory = Path(_opencode_plugin_files.__file__).parent
+    modules = [directory / "opencode.py", *directory.glob("_opencode_*.py")]
+    assert len(modules) >= 7
+    for module in modules:
+        assert QUOTED_ALWAYS.findall(module.read_text(encoding="utf-8")) == [], module

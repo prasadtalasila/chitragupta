@@ -39,3 +39,17 @@ def test_an_odd_id_is_quoted_on_both(odd):
     assert _resume.claude(odd, windows=False).endswith(_resume.quote(odd, windows=False))
     assert _resume.quote(odd, windows=False) != odd
     assert _resume.quote(odd, windows=True) == "'" + odd.replace("'", "''") + "'"
+
+
+def test_opencode_names_the_webapps_data_directory_on_posix():
+    data = Path("/home/a user/.local/share/opencode/chitragupta-webapp/data")
+    found = _resume.opencode(data, ID, windows=False)
+    assert found == f"XDG_DATA_HOME='{data}' opencode --session {ID}"
+    assert _resume.opencode(data, None) is None
+
+
+def test_opencode_sets_the_data_directory_in_powershell_on_windows():
+    data = PureWindowsPath(r"C:\Users\o'neil\.local\share\opencode\chitragupta-webapp\data")
+    found = _resume.opencode(data, ID, windows=True)
+    kept = r"C:\Users\o''neil\.local\share\opencode\chitragupta-webapp\data"
+    assert found == f"$env:XDG_DATA_HOME='{kept}'; opencode --session {ID}"
