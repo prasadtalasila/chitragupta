@@ -685,17 +685,18 @@ Before saying so, run, in this repo:
   webapp check suite for it to live in instead.
 
   The webapp that `chitragupta webapp` serves, built from `frontend/`,
-  has its own end-to-end test, `frontend/e2e/app.test.ts`. CI's `e2e`
-  job runs it and `check_local.sh` does not. To run it locally, from
-  `frontend/`: `npm run build`, `npm run e2e:browser` once (it installs
-  the chrome-headless-shell build `e2e/chrome-version` pins into the
-  gitignored `.cache/`), then
+  has its own end-to-end test in `frontend/e2e/`: `app.test.ts` and
+  `shell.test.ts`, each starting its own server and browser through
+  `harness.ts`. CI's `e2e` job runs it and `check_local.sh` does not.
+  To run it locally, from `frontend/`: `npm run build`,
+  `npm run e2e:browser` once (it installs the chrome-headless-shell
+  build `e2e/chrome-version` pins into the gitignored `.cache/`), then
   `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`.
   `CHROME_PATH` overrides the pinned browser, and a missing build or
   browser fails the run rather than skipping it. The test runs
-  `axe-core` on the page through `page.evaluate`, and fails on any
-  serious or critical violation; it first proves the check finds a
-  seeded one.
+  `axe-core` on the page through `page.evaluate`, in both themes at
+  1440 and 375px, and fails on any serious or critical violation; it
+  first proves the check finds a seeded one.
 
   `frontend/src/api/generated/` is built, never committed, and
   gitignored: `node scripts/gen-api.mjs`, from `frontend/`, writes one
