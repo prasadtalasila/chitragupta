@@ -1,28 +1,13 @@
-import os
-
 import pytest
-from fastapi.testclient import TestClient
 
 from chitragupta.core import envelope
 from chitragupta.core.draft import paper_passages as builder
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import paper
-from chitragupta.webapp._app import build_app
 from tests.document_schemas import mismatch
 from tests.webapp._papers import FACTORY, INTEROP, KEYS, OVERVIEW, SOURCES, TITLES, seed
-from tests.webapp._tree import tree_state
-
-PORT = 8123
-TOKEN = "t" * 43
-AUTH = {"Authorization": f"Bearer {TOKEN}"}
-PAST = 1_600_000_000
-
-
-@pytest.fixture
-def client(app_dir, sessions):
-    app = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
-    with TestClient(app, base_url=f"http://127.0.0.1:{PORT}") as found:
-        yield found
+from tests.webapp._tree import freeze, tree_state
+from tests.webapp.conftest import AUTH
 
 
 @pytest.fixture
@@ -133,14 +118,8 @@ def test_a_missing_empty_or_over_long_key_is_422(client, params, monkeypatch):
     assert client.get("/api/paper", params=params, headers=AUTH).status_code == 422
 
 
-def _freeze(root):
-    for path in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
-        os.utime(path, (PAST, PAST))
-    os.utime(root, (PAST, PAST))
-
-
 def test_reading_every_paper_changes_nothing_in_the_project(client, papers, tmp_path):
-    _freeze(tmp_path)
+    freeze(tmp_path)
     before = tree_state(tmp_path)
     for citekey in [*KEYS, *KEYS, "..", "a/b"]:
         assert _get(client, citekey).status_code in {200, 400}
@@ -149,7 +128,7 @@ def test_reading_every_paper_changes_nothing_in_the_project(client, papers, tmp_
 
 def test_an_unknown_key_changes_nothing(client, isolated_config, monkeypatch, tmp_path):
     seed(monkeypatch, keys=(OVERVIEW,))
-    _freeze(tmp_path)
+    freeze(tmp_path)
     before = tree_state(tmp_path)
     assert _get(client, FACTORY).status_code == 404
     assert tree_state(tmp_path) == before
@@ -157,7 +136,7 @@ def test_an_unknown_key_changes_nothing(client, isolated_config, monkeypatch, tm
 
 def test_a_project_with_no_ledger_is_left_byte_identical(client, isolated_config, tmp_path):
     isolated_config.CONTENT_DIR.mkdir(parents=True)
-    _freeze(tmp_path)
+    freeze(tmp_path)
     before = tree_state(tmp_path)
     assert _get(client, OVERVIEW).status_code == 409
     assert _get(client, OVERVIEW).status_code == 409

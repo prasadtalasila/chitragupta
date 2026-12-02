@@ -3,8 +3,10 @@ import contextlib
 import shutil
 
 import pytest
+from fastapi.testclient import TestClient
 
 from chitragupta.core import config
+from chitragupta.webapp._app import build_app
 from chitragupta.webapp.agent import _codex_shell, claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions, layout
@@ -12,6 +14,10 @@ from tests.conftest import REPO_ROOT
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 MEASURED_SHELLS = frozenset({"/bin/zsh", "/usr/bin/bash"})
+
+PORT = 8123
+TOKEN = "t" * 43
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 INDEX = (
     '<!doctype html>\n<meta charset="utf-8">\n'
@@ -74,3 +80,10 @@ def _no_agent_outlives_its_test(monkeypatch):
 @pytest.fixture(autouse=True)
 def _measured_login_shells(monkeypatch):
     monkeypatch.setattr(_codex_shell, "trusted", MEASURED_SHELLS.__contains__)
+
+
+@pytest.fixture
+def client(app_dir, sessions):
+    app = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    with TestClient(app, base_url=f"http://127.0.0.1:{PORT}") as found:
+        yield found
