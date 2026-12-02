@@ -1,6 +1,5 @@
 import os
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -65,14 +64,12 @@ ALLOWED = [
     "ls -l -a -1 content/drafts",
     "ls .agents/skills",
     "ls -a content",
-    "rg -n -i survey content/drafts",
-    "rg -e foo -e bar content/drafts content/a.md",
-    "rg -l -c -w -F 'a b, c' content/drafts",
-    "rg -C 3 -A 2 -B 1 -m 5 x content/drafts",
-    "rg --glob '*.md' x content/drafts",
-    "rg -e -n content/drafts",
-    'rg "a|b(c)*" content/drafts',
     "grep -n x content/a.md",
+    "grep -e foo -e bar content/a.md content/drafts/b.md",
+    "grep -l -c -w -F 'a b, c' content/a.md",
+    "grep -C 3 -A 2 -B 1 -m 5 x content/a.md",
+    "grep -e -n content/a.md",
+    'grep "a|b(c)*" content/a.md',
     "grep -i -e 'a;b' content/a.md .agents/skills/x/SKILL.md",
 ]
 
@@ -103,7 +100,6 @@ OTHER_PROGRAM = [
     "ls docs",
     "ls",
     "cat",
-    "rg foo",
     "grep -e x",
     "sed -n 1p",
     "head -n 5",
@@ -112,18 +108,17 @@ OTHER_PROGRAM = [
     "cat - content/a.md",
     "cat content/a.md -n",
     "grep x content/a.md -n",
-    "rg x content/a.md --pre=cat",
-    "rg --pre cat x content/a.md",
-    "rg --hidden x content/drafts",
-    "rg -u x content/drafts",
-    "rg -L x content/drafts",
-    "rg --glob='*.md' x content/drafts",
-    "rg -in x content/drafts",
-    "rg -C3 x content/drafts",
-    "rg -m x y content/drafts",
-    "grep -r x content/drafts",
-    "grep -R x content/drafts",
     "grep -f content/a.md content/b.md",
+    "grep -in x content/a.md",
+    "grep -C3 x content/a.md",
+    "grep -m x y content/a.md",
+    "grep x content/a.md --glob=x",
+    "grep foo,../../x content/a.md",
+    "grep -e x,../../y content/a.md",
+    "grep ‘x’ content/a.md",
+    "grep ‐n x content/a.md",
+    "grep x '-n' content/a.md",
+    "grep foo",
     "sed -n 1,200p content/a.md",
     "sed -i 1p content/a.md",
     "sed -n 1d content/a.md",
@@ -160,28 +155,18 @@ OTHER_PROGRAM = [
     "cat 'content/a.md'x",
     "cat 'content/a,../../x'",
     "cat content/a,../../x",
-    "rg foo,../../x content/a.md",
-    "rg -e x,../../y content/a.md",
     "cat 'content/*.md'",
     "cat 'content/a?.md'",
     "cat 'content/[ab].md'",
     "cat 'content/~/a.md'",
     "cat content/ä.md",
     "cat 'content/ä.md'",
-    "rg ‘x’ content/a.md",
-    "rg ‐n x content/a.md",
     "cat\u00a0content/a.md",
     "cat C:\\project\\content\\a.md",
     "cat C:/project/content/a.md",
     "cat content\\..\\..\\x",
     "cat 'content\\a.md'",
     "cat '-n' content/a.md",
-    "rg x '-n' content/a.md",
-    "rg x content",
-    "rg -g '**' x content",
-    "rg x .",
-    "grep x content",
-    "rg x content/drafts content",
     "cat content/a.md\tCLAUDE.md",
 ]
 
@@ -202,7 +187,8 @@ def test_a_read_line_the_rule_cannot_read_asks_as_another_program(layout, line):
         "cat ~/notes.md",
         "cat $HOME/x",
         "cat $'content/a.md'",
-        "rg x content/drafts && ls",
+        "grep x content/a.md && ls",
+        "RIPGREP_CONFIG_PATH=content/a.md rg x content/drafts",
         "LC_ALL=C cat content/a.md",
     ],
 )
@@ -224,7 +210,7 @@ def _named_home(layout):
         "cat content/drafts/../.webapp/open.html",
         "cat content/.WEBAPP/open.html",
         "ls content/.webapp",
-        "rg -e x content/.webapp",
+        "grep -e x content/.webapp/server.json",
         "cat content/a.md content/.webapp/server.json",
     ],
 )
@@ -246,19 +232,54 @@ def test_a_read_line_through_a_link_into_the_webapps_files_denies(layout, target
         "codex": layout.codex_home,
     }[target]
     os.symlink(owned, layout.content / "drafts" / "up")
-    for line in ("cat content/drafts/up/auth.json", "rg -e x content/drafts/up"):
+    for line in ("cat content/drafts/up/auth.json", "grep -e x content/drafts/up/auth.json"):
         assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
+
+
+SEARCHES = [
+    "rg x content/drafts",
+    "rg -n -e x content/drafts/rag/survey.md",
+    "rg x content",
+    "rg -L x content",
+    "rg --follow x content/drafts",
+    "rg -g '**' x content",
+    "/usr/bin/rg x content/a.md",
+    "rg.exe x content/a.md",
+    "grep -r x content",
+    "grep -R x content",
+    "grep -rn x content/drafts",
+    "grep -nR x content/drafts",
+    "grep --recursive x content",
+    "grep --rec x content",
+    "grep --dereference-recursive x content",
+    "grep -d recurse x content",
+    "grep --directories=recurse x content",
+    "egrep -r x content",
+    "rgrep x content/a.md",
+    "grep -n x content/drafts",
+    "grep -e x content/a.md content",
+]
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("line", SEARCHES)
+def test_a_search_of_a_directory_or_any_rg_asks_for_one_call_only(layout, scope, line):
+    decision = _line(line, layout, scope)
+    assert _shape(decision) == ("ask", "read_outside")
+    assert decision.grant is None
+    assert decision.answers == ("once", "deny")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_search_through_a_link_planted_under_content_never_allows(layout):
+    os.symlink(layout.content / ".webapp", layout.content / "drafts" / "up")
+    for line in ("rg x content/drafts", "grep -r x content/drafts", "grep x content/drafts/up"):
+        assert _line(line, layout).verdict != "allow", line
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="a case-sensitive file system")
 def test_a_differently_cased_read_root_asks(layout):
     assert _shape(_line("cat CONTENT/a.md", layout)) == ("ask", "other_program")
-
-
-def test_a_search_of_a_directory_holding_the_codex_home_asks(layout):
-    layout = replace(layout, codex_home=layout.content / "drafts" / "home")
-    assert _shape(_line("rg -e x content/drafts", layout)) == ("ask", "other_program")
-    assert _shape(_line("ls content/drafts", layout)) == ("allow", "read_root")
 
 
 @pytest.mark.parametrize(
@@ -267,8 +288,8 @@ def test_a_search_of_a_directory_holding_the_codex_home_asks(layout):
         ("cat content/a.md", ("cat", ("content/a.md",))),
         ("sed -n '1,2p' a b", ("sed", ("a", "b"))),
         ("head -n 3 'a b'", ("head", ("a b",))),
-        ("rg -n x a", ("rg", ("a",))),
-        ("rg -e x -e y a b", ("rg", ("a", "b"))),
+        ("grep -n x a", ("grep", ("a",))),
+        ("grep -e x -e y a b", ("grep", ("a", "b"))),
         ("grep --glob '*' -C 2 x a", ("grep", ("a",))),
         ("ls -1 a", ("ls", ("a",))),
     ],
@@ -279,7 +300,19 @@ def test_read_line_gives_the_program_and_its_paths(line, read):
 
 @pytest.mark.parametrize(
     "line",
-    ["", "   ", "cat", "rg x", "sed -n p a", "cat a -", "head -n", "rg -e", "cat a''b", "cat 'a"],
+    [
+        "",
+        "   ",
+        "cat",
+        "grep x",
+        "rg x a",
+        "sed -n p a",
+        "cat a -",
+        "head -n",
+        "grep -e",
+        "cat a''b",
+        "cat 'a",
+    ],
 )
 def test_read_line_reads_nothing_it_cannot_spell(line):
     assert lines.read_line(line) is None

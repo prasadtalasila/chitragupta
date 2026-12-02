@@ -162,19 +162,23 @@ path after them:
 | `head`, `tail` | `-n <number>` |
 | `ls` | `-l`, `-a`, `-1` |
 | `sed` | `-n`, then one script `<n>p` or `<n>,<m>p` |
-| `grep`, `rg` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`, `-e <pattern>`, `-C`, `-A`, `-B` and `-m` with a number, `--glob <glob>`; the pattern first unless `-e` gives it |
+| `grep` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`, `-e <pattern>`, `-C`, `-A`, `-B` and `-m` with a number; the pattern first unless `-e` gives it; files only |
 
 Every word is spelled so that a POSIX shell, zsh and PowerShell read it
 alike: bare, from letters, digits, `.`, `_`, `/` and `-`, or wholly in
 single or double quotes holding printable ASCII with no quote,
 backslash, backtick or `$`. A path holds no glob character, comma,
 tilde or non-ASCII letter, quoted or not; an absolute Windows path
-never counts. A `grep` or `rg` whose path holds `content/.webapp/`, the
-scope directory or the Codex home is not a read either: an ignore file,
-a `--glob` or the person's ripgrep configuration can take a search into
-a hidden directory. Anything else (`rg --pre`, `sed -i`, `ls -R`, `wc`,
-an option after a path, a combined `-in`, no path) is another program's
-line and asks.
+never counts. Anything else (`sed -i`, `ls -R`, `wc`, an option after a
+path, a combined `-in`, no path) is another program's line and asks.
+
+**A search never reads as a read.** Every `rg`, `rgrep`, a `grep` with
+a recursive option (`-r`, `-R`, `-d`, `--recursive` and their
+spellings), and a `grep` naming a directory ask for one call only, *once*
+or *deny*, like a read outside the roots: a recursive search can follow
+a link planted under `content/`, and a glob, an ignore file or the
+person's ripgrep configuration can take it into a hidden directory such
+as `content/.webapp/`.
 
 The same plain read line run through Claude Code's `Bash` or
 OpenCode's `bash` is a read too, since `decide` sees only the line.

@@ -254,6 +254,8 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
+    if lines.searches(words):
+        return _ask("read_outside")
     read = _shell_read(line, layout)
     if read is not None:
         return read
@@ -266,15 +268,6 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
 
 
-# A search descends, and an ignore file, a glob or the person's ripgrep
-# config can take it into a hidden directory: one holding the webapp's
-# files is never searched without a card.
-def _searches_owned(program: str, path: Path, layout: Layout) -> bool:
-    return program in ("grep", "rg") and any(
-        _within_folded(directory.resolve(), path) for directory in _owned(layout)
-    )
-
-
 def _shell_read(line: str, layout: Layout) -> Decision | None:
     read = lines.read_line(line)
     if read is None:
@@ -284,8 +277,10 @@ def _shell_read(line: str, layout: Layout) -> Decision | None:
     denied = [decision for decision in decided if decision.verdict == "deny"]
     if denied:
         return denied[0]
-    searched = any(_searches_owned(read[0], path, layout) for path in resolved)
-    if searched or any(decision.verdict != "allow" for decision in decided):
+    # A `grep` on a directory recurses where GREP_OPTIONS still counts.
+    if read[0] == "grep" and any(path.is_dir() for path in resolved):
+        return _ask("read_outside")
+    if any(decision.verdict != "allow" for decision in decided):
         return None
     return _allow("read_root")
 

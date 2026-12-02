@@ -39,7 +39,8 @@ WHY: dict[str, str] = {
     "every_time": "Only a person decides this: it asks every time, and no answer covers "
     "the next one.",
     "sign_off": "It records a sign-off in your name.",
-    "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`.",
+    "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`, "
+    "or searches a directory, which can reach past them.",
     "unknown_tool": "It uses a tool the approval policy does not know.",
 }
 

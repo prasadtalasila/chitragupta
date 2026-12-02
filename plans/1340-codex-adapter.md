@@ -743,12 +743,15 @@ run and the docs each touches swept.
       path), and expands globs and `~` even in quotes for `cat`; shlex
       and the shell disagree on backslashes. So `sed -n 1,200p` asks (`sed -n '1,200p'`
       allows), and a Windows absolute path never reads.
-    - **Searches.** `rg -g '**' x content` searched
-      `content/.webapp/` (measured, ripgrep 14.1.1), as did any `rg`
-      after a `!.webapp` line in an ignore file. So a `grep` or `rg`
-      whose path holds the webapp's runtime directory, the scope
-      directory or the Codex home is not a read, and asks: `rg x
-      content` asks, `rg x content/drafts` allows.
+    - **Searches never read** (security review, 2026-12-02). `rg -g
+      '**' x content` searched `content/.webapp/` (measured, ripgrep
+      14.1.1), as did any `rg` after a `!.webapp` line in an ignore
+      file; a recursive search also follows links planted under
+      `content/` (`rg -L`, `grep -R`, or the person's
+      `RIPGREP_CONFIG_PATH`). So every `rg` and `rgrep`, a `grep` with
+      a recursive option, and a `grep` naming a directory ask as
+      `read_outside`, once or deny, whatever their paths; `rg` left
+      F's table. `read_outside`'s card text now names a search.
     A path that resolves into the webapp's files denies; one outside
     the roots falls through to rule 5 (`other_program`, grant: the
     line), as before.

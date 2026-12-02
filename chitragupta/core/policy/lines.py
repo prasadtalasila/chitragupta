@@ -197,7 +197,6 @@ _SEARCH = (
     frozenset({"-n", "-i", "-l", "-c", "-w", "-F"}),
     {"-e": _ANY, "-C": _NUMBER, "-A": _NUMBER, "-B": _NUMBER, "-m": _NUMBER, "--glob": _ANY},
 )
-# Per program: its flags, and its valued options with what a value must be.
 _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
     "cat": (frozenset(), {}),
     "head": (frozenset(), {"-n": _NUMBER}),
@@ -205,8 +204,10 @@ _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
     "ls": (frozenset({"-l", "-a", "-1"}), {}),
     "sed": (frozenset({"-n"}), {}),
     "grep": _SEARCH,
-    "rg": _SEARCH,
 }
+
+_GREPS = frozenset({"grep", "egrep", "fgrep"})
+_RECURSIVE = ("--recursive", "--dereference-recursive", "--directories")
 
 
 # The program's name is bare: only then do the shells agree it names one.
@@ -235,6 +236,23 @@ def _options(program: str, words: list[str]) -> tuple[list[str], set[str]] | Non
     return words[at:], seen
 
 
+def _recursive(word: str) -> bool:
+    if word.startswith("--"):
+        return any(abbreviates(word, option) for option in _RECURSIVE)
+    return word.startswith("-") and bool(set(word[1:]) & set("rRd"))
+
+
+# A recursive search can follow a link, or be widened by the person's
+# ripgrep config, into the webapp's files: it never reads as a read.
+def searches(words: tuple[str, ...]) -> bool:
+    """Whether a plain line's command is `rg`, `rgrep`, or a `grep` that may
+    recurse."""
+    program = set(names(words[0]))
+    if program & {"rg", "rgrep"}:
+        return True
+    return bool(program & _GREPS) and any(_recursive(word) for word in words[1:])
+
+
 def read_line(line: str) -> tuple[str, tuple[str, ...]] | None:
     """A plain read line's program and the paths it reads, or None when the
     line is not one: another program or option, or no path."""
@@ -250,7 +268,7 @@ def read_line(line: str) -> tuple[str, tuple[str, ...]] | None:
         if "-n" not in seen or not script or not _SED_SCRIPT.fullmatch(script[0]):
             return None
         operands = operands[1:]
-    elif words[0] in ("grep", "rg") and "-e" not in seen:
+    elif words[0] == "grep" and "-e" not in seen:
         operands = operands[1:]
     if not operands or not all(_PATH.fullmatch(word) and word[0] != "-" for word in operands):
         return None
