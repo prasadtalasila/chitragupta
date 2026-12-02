@@ -36,3 +36,7 @@ they were recorded are in its own
 **`codex_app_server/`** holds Codex's `codex app-server` JSON-RPC
 transcripts for the webapp's Codex adapter (#1340), recorded the same
 way; its own [README.md](codex_app_server/README.md) says how.
+
+**`opencode_serve/`** holds `opencode serve`'s HTTP requests and event
+streams for the webapp's OpenCode adapter (#1341), recorded the same
+way; its own [README.md](opencode_serve/README.md) says how.
