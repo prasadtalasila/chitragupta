@@ -74,7 +74,7 @@ measured on the same builds:
 | P3 | characters on the longest rendered line of a passage, at 1440px in both themes | 76 at `--reader-measure: 62ch`; 82 at `64ch` and 101 at `80ch` | 76 at `62ch` |
 | P4 | rendered passages never overlap after 1440 → 1024px and a handle drag | holds (`paper`) | holds (`paper`) |
 | P5 | the focused passage survives fifty screens of scrolling, and `↓` continues from it | holds (`paper`) | holds (`paper`) |
-| P6 | the initial JS | 103,457 bytes gzipped; the reader and its list load on first open (15.2 KB) | |
+| P6 | the initial JS | 103,509 bytes gzipped; the reader and its list load on first open (15.2 KB) | |
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto

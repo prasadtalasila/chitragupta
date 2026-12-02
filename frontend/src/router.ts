@@ -8,7 +8,8 @@ export function createAppRouter() {
     history: createWebHashHistory(),
     routes: [
       { path: "/", component: AppShell },
-      { path: "/paper/:citekey", name: "paper", component: AppShell },
+      // Any text after /paper/ reaches the core, whose citekey check is the one that refuses.
+      { path: "/paper/:citekey(.*)", name: "paper", component: AppShell },
     ],
   });
 }

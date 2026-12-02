@@ -130,6 +130,14 @@ describe("the page names no issue or pull request", () => {
 });
 
 describe("the Paper pane", () => {
+  it("hands any text after /paper/ to the core, which refuses what is not a citekey", async () => {
+    const { router } = await mountWithApp(PaperPane);
+    await router.push("/paper/a/b");
+    await settle();
+    expect(fetch).toHaveBeenCalledWith("/api/paper?citekey=a%2Fb", expect.anything());
+    expect(text()).toContain("a/b is not in the corpus");
+  });
+
   it("says no paper is open at the workspace's root", async () => {
     await mountWithApp(PaperPane);
     expect(text()).toContain("No paper is open.");

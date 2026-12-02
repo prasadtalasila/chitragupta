@@ -658,15 +658,17 @@ lifespan; S3 and S4 need #1336.
     states, the `role="status"` region, Try again), `PassageFeed.vue`
     (the windowed list, its keys and its scroll memory, keyed by
     citekey so a new key builds a new list inside the same reader),
-    `PassageBlock.vue`, `PassageText.vue` and `UnavailableButton.vue`
-    (an `aria-disabled` button with its tooltip, which Pick uses).
+    `PassageBlock.vue` and `PassageText.vue`. Pick is
+    `shell/UnavailableButton.vue`, an `aria-disabled` button with its
+    tooltip, which the draft selector now uses too rather than a copy.
   - **The reader loads on first open**, through `defineAsyncComponent`
     in `PaperPane.vue`, with `@tanstack/vue-virtual` 3.13.57 (MIT,
-    pinned) and the store: initial JS 103,457 bytes gzipped (P6), up
-    371 bytes; the reader's chunk is 15.2 KB.
-  - **The route** is a second record, `/paper/:citekey`, on `AppShell`;
-    moving between it and `/` patches the shell, which vitest checks by
-    the shell's element.
+    pinned) and the store: initial JS 103,509 bytes gzipped (P6), up
+    423 bytes; the reader's chunk is 15.2 KB.
+  - **The route** is a second record, `/paper/:citekey(.*)`, on
+    `AppShell`; moving between it and `/` patches the shell, which
+    vitest checks by the shell's element. Any text after `/paper/`,
+    a `/` included, reaches the core, whose check refuses it.
   - **The selected passage** has `aria-current="true"` and a left
     border, not `bg-accent`: the label's muted text failed `axe-core`'s
     `color-contrast` on it in the light theme.

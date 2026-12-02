@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { PaperPassage } from "@/api/generated/api/paper";
+import UnavailableButton from "@/shell/UnavailableButton.vue";
 
 import { lineOf } from "./labels";
 import PassageText from "./PassageText.vue";
-import UnavailableButton from "./UnavailableButton.vue";
 
 defineProps<{ passage: PaperPassage; name: string; whole: boolean; selected: boolean }>();
 </script>
@@ -21,7 +21,7 @@ defineProps<{ passage: PaperPassage; name: string; whole: boolean; selected: boo
     </p>
     <PassageText :text="passage.text" />
     <div v-if="selected" class="mt-2 flex gap-2">
-      <UnavailableButton why="Not yet available in the webapp">Pick</UnavailableButton>
+      <UnavailableButton>Pick</UnavailableButton>
     </div>
   </article>
 </template>
