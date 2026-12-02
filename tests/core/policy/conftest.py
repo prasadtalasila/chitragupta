@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 
 
 @pytest.fixture

@@ -8,7 +8,7 @@ import itertools
 import logging
 from collections.abc import Callable
 
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
 from chitragupta.webapp.agent._session_kit import Busy, Subscriber, Working

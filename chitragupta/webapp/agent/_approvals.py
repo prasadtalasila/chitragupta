@@ -5,7 +5,7 @@ unanswered refuses it. Nothing here allows a call `decide` did not."""
 import logging
 from collections.abc import Awaitable, Callable
 
-from chitragupta.core.policy.decide import Decision, Layout
+from chitragupta.core.policy.actions import Decision, Layout
 from chitragupta.core.policy.several import decide_all
 from chitragupta.webapp.agent import _approval, _signoff
 from chitragupta.webapp.agent._approval import Pending

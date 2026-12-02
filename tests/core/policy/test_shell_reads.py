@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import lines
-from chitragupta.core.policy.decide import Command, Layout, decide
+from chitragupta.core.policy.actions import Command, Layout
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
 
 DRAFT = Path("content", "drafts", "rag", "survey.md").as_posix()

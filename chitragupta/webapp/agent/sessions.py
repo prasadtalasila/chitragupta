@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
 from chitragupta.webapp.agent.draft_watch import DraftWatch
 from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile

@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core.policy.decide import WriteFile
+from chitragupta.core.policy.actions import WriteFile
 from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent._codex_calls import Calls, Key

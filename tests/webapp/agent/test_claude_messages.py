@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from chitragupta.core.policy.decide import Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Withdrawn
 from scripts.gen_schemas import ROOT

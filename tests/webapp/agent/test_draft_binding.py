@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from chitragupta.core.policy.decide import WriteFile
+from chitragupta.core.policy.actions import WriteFile
 from chitragupta.webapp.agent import draft_binding, scope_files
 from chitragupta.webapp.agent.adapter import Withdrawn
 from chitragupta.webapp.agent.draft_binding import Binder, DraftHeld, Locks

@@ -6,15 +6,8 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import cards
-from chitragupta.core.policy.decide import (
-    Command,
-    Layout,
-    Network,
-    ReadFile,
-    Tool,
-    WriteFile,
-    decide,
-)
+from chitragupta.core.policy.actions import Command, Layout, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
 from chitragupta.core.policy.several import decide_all
 

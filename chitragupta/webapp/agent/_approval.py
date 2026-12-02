@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.policy import cards, lines
-from chitragupta.core.policy.decide import Command, Decision
+from chitragupta.core.policy.actions import Command, Decision
 from chitragupta.webapp.agent.adapter import ApprovalRequest
 
 LAST_LINES = 5

@@ -5,14 +5,8 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import rows
-from chitragupta.core.policy.decide import (
-    Command,
-    Network,
-    ReadFile,
-    Tool,
-    WriteFile,
-    decide,
-)
+from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
 
 DRAFT = Path("content", "drafts", "rag", "survey.md")

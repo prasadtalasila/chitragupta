@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from chitragupta.core.draft.dossier import _rollback
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import draft_watch
 from chitragupta.webapp.agent.draft_watch import DraftWatch
 from chitragupta.webapp.agent.events import Binding, GateOutcome, Trigger

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from chitragupta.core.policy import cards
-from chitragupta.core.policy.decide import (
+from chitragupta.core.policy.actions import (
     Action,
     Command,
     Decision,
@@ -13,8 +13,8 @@ from chitragupta.core.policy.decide import (
     ReadFile,
     Tool,
     WriteFile,
-    decide,
 )
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import Scope
 
 

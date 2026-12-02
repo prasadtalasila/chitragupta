@@ -1,7 +1,8 @@
 import pytest
 
 from chitragupta.core.policy import cards, rows
-from chitragupta.core.policy.decide import Command, ReadFile, WriteFile, decide
+from chitragupta.core.policy.actions import Command, ReadFile, WriteFile
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
 
 PY = "python -m chitragupta"

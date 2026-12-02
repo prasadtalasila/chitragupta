@@ -9,7 +9,7 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from chitragupta.core.policy.decide import Action, Command, Network, Tool
+from chitragupta.core.policy.actions import Action, Command, Network, Tool
 
 SHELLS = frozenset({"sh", "bash", "zsh"})
 # Codex's wrapper on Windows is not measured: there no line is unwrapped.

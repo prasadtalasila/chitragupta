@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp.agent import claude, codex, codex_home
 from chitragupta.webapp.agent.scope_files import ScopeDirectory

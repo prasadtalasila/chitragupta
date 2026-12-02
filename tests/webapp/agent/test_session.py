@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import several
-from chitragupta.core.policy.decide import Command, Layout, ReadFile, WriteFile
+from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.webapp.agent import _approval
 from chitragupta.webapp.agent import _approvals as approvals_module
 from chitragupta.webapp.agent import _claude_messages as cm

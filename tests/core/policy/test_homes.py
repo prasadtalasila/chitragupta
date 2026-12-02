@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import homes
-from chitragupta.core.policy.decide import Command, Layout, ReadFile, WriteFile, decide
+from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, UNRESTRICTED, Scope
 from chitragupta.core.policy.several import decide_all
 

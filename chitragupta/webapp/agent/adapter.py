@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-from chitragupta.core.policy.decide import Action
+from chitragupta.core.policy.actions import Action
 from chitragupta.webapp.agent.events import AgentEvent, Harness
 
 

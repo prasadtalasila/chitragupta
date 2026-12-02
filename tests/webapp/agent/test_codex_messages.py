@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy.decide import Command, Layout, Network, Tool, WriteFile, decide
+from chitragupta.core.policy.actions import Command, Layout, Network, Tool, WriteFile
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_shell as shell

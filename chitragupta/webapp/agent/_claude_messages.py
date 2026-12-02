@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core.policy.decide import Action, Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Action, Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Withdrawn
 
