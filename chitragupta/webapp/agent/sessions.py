@@ -52,9 +52,10 @@ class Sessions:
         *,
         grace: float = GRACE,
         sleep: Sleep = asyncio.sleep,
+        on_stop: Callable[[], object] | None = None,
     ) -> None:
         self._spawn, self._directory, self._layout = spawn, directory, layout
-        self._grace, self._sleep = grace, sleep
+        self._grace, self._sleep, self._on_stop = grace, sleep, on_stop
         self._tabs: dict[str, Session] = {}
         self._timers: dict[str, asyncio.Task] = {}
         self._all: list[Session] = []
@@ -111,6 +112,8 @@ class Sessions:
         await asyncio.gather(
             *(self._close(s, "server_stopping") for s in closing), return_exceptions=True
         )
+        if self._on_stop is not None:
+            self._on_stop()
 
     def kill_all(self) -> None:
         for session in self._all:
