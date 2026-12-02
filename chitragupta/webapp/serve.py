@@ -97,8 +97,8 @@ def _serve_locked(requested_port, open_browser, directory, app_dir, agent) -> in
     scopes = None
     try:
         _launch.write_server_file(directory, port, os.getpid())
-        page = _launch.write_open_file(directory, url)
         scopes = _scope_directory()
+        page = _launch.write_open_file(scopes.path, url)
         print(
             f"chitragupta webapp: {url}\nAgent: {agent.harness.title}.\nStop it with Ctrl-C.",
             flush=True,

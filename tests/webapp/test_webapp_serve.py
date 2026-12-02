@@ -1,5 +1,7 @@
 import importlib.util
 import socket
+import stat
+import sys
 
 import pytest
 
@@ -80,8 +82,7 @@ def test_clean_run_prints_url_and_cleans_up(served, capsys):
     assert serve.serve(port=0, open_browser=False) == 0
     out = capsys.readouterr().out
     assert f"http://127.0.0.1:{served['port']}/#token=" in out
-    assert {"open.html", "server.json"} <= set(served["files"])
-    assert not (_launch.runtime_dir() / "open.html").exists()
+    assert "server.json" in served["files"] and "open.html" not in served["files"]
     assert not (_launch.runtime_dir() / "server.json").exists()
     assert served["opened"] == []
     assert f"chitragupta webapp: http://127.0.0.1:{served['port']}/#token=" in out
@@ -144,7 +145,7 @@ def test_the_agent_sessions_stop_with_the_server_and_their_directory_goes(served
     assert serve.serve(port=0, open_browser=False) == 0
     sessions = served["sessions"]
     assert served["on_stopping"] == [sessions.stop_all]
-    assert served["scope_files"] == ["claude-settings.json"]
+    assert served["scope_files"] == ["claude-settings.json", "open.html"]
     assert served["scope_dir"].name.startswith("chitragupta-webapp-")
     assert not served["scope_dir"].exists()
     assert killed == [sessions]
@@ -168,7 +169,7 @@ def test_the_built_app_is_what_is_served(served, app_dir):
 
 def test_the_browser_is_opened_on_the_launch_file(served):
     assert serve.serve(port=0, open_browser=True) == 0
-    assert served["opened"] == [_launch.runtime_dir() / "open.html"]
+    assert served["opened"] == [served["scope_dir"] / "open.html"]
 
 
 def test_the_browser_is_opened_only_once_the_server_is_serving(served):
@@ -195,6 +196,36 @@ def test_port_taken_refuses(served, capsys):
     finally:
         holder.close()
     assert str(port) in capsys.readouterr().err
+
+
+def test_the_token_is_only_in_the_private_directory_and_a_second_start_finds_the_server(
+    served, capsys
+):
+    found = {}
+
+    def during():
+        page = served["scope_dir"] / "open.html"
+        found["token"] = page.read_text(encoding="utf-8").split("#token=")[1].split('"')[0]
+        found["modes"] = (
+            stat.S_IMODE(served["scope_dir"].stat().st_mode),
+            stat.S_IMODE(page.stat().st_mode),
+        )
+        found["holders"] = [
+            path
+            for path in config.CONTENT_DIR.rglob("*")
+            if path.is_file() and found["token"].encode() in path.read_bytes()
+        ]
+        found["second"] = serve.serve(port=0, open_browser=False)
+
+    served["during"] = during
+    assert serve.serve(port=0, open_browser=False) == 0
+    assert found["holders"] == []
+    assert found["second"] == serve.EXIT_REFUSED
+    assert f"already running on port {served['port']}" in capsys.readouterr().err
+    assert {"server.json", "server.lock"} <= set(served["files"])
+    assert not served["scope_dir"].exists()
+    if sys.platform != "win32":
+        assert found["modes"] == (0o700, 0o600)
 
 
 def test_second_instance_refuses_with_the_port(served, capsys):
@@ -224,7 +255,6 @@ def test_does_not_take_the_corpus_lock(served):
 def test_stale_runtime_files_are_overwritten(served):
     directory = _launch.runtime_dir()
     _launch.write_server_file(directory, 1, 1)
-    _launch.write_open_file(directory, "http://127.0.0.1:1/#token=old")
     assert serve.serve(port=0, open_browser=False) == 0
     assert served["port"] != 1
 

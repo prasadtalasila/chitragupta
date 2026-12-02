@@ -1,7 +1,9 @@
 """The token travels only in the URL fragment, which no server receives.
 
 The browser opens open.html (0600) rather than the URL, so the token is
-never on a command line; server.json never holds it.
+never on a command line. open.html is written into the server's private
+directory, never under the project, where an agent could read it;
+server.json and the lock in `content/.webapp/` never hold the token.
 """
 
 import html
@@ -72,8 +74,7 @@ def read_server_port(directory: Path) -> int | None:
 
 
 def remove_runtime_files(directory: Path) -> None:
-    for name in (OPEN_FILE, SERVER_FILE):
-        (directory / name).unlink(missing_ok=True)
+    (directory / SERVER_FILE).unlink(missing_ok=True)
 
 
 def open_browser(page: Path, opener: Callable[[str], bool] = webbrowser.open) -> bool:

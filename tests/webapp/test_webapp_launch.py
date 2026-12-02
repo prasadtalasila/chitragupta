@@ -83,14 +83,14 @@ def test_browser_gets_a_file_uri_not_the_token(isolated_config):
     assert "secret" not in seen[0]
 
 
-def test_remove_is_idempotent(isolated_config):
+def test_remove_is_idempotent_and_removes_only_the_server_file(isolated_config):
     directory = _launch.runtime_dir()
-    _launch.write_open_file(directory, "http://127.0.0.1:1/#token=x")
     _launch.write_server_file(directory, 1, 1)
+    (directory / "kept").write_text("x", encoding="utf-8")
     _launch.remove_runtime_files(directory)
     _launch.remove_runtime_files(directory)
-    assert not (directory / _launch.OPEN_FILE).exists()
     assert not (directory / _launch.SERVER_FILE).exists()
+    assert sorted(path.name for path in directory.iterdir()) == ["kept"]
 
 
 def test_a_failed_write_leaves_no_temp_file(isolated_config, monkeypatch):
