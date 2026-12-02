@@ -617,6 +617,7 @@ are in `tests/fixtures/harness_payloads/codex_app_server/`.
 | CX6 | The plan's home config takes effect; web search, image viewing and MCP tools are not offered; a carried `hooks.state` runs the project's gate; `auth.json` is written through its link | **Two keys fail.** `approval_policy = "untrusted"` in `config.toml` (or `-c`) stops the server from starting: "is no longer supported; remove this setting"; the same value on `thread/start` is accepted and asks for every call. `tools.view_image` is unknown and ignored with a `configWarning`; `[features] view_image = false` is the key. With those two changed the rest **holds**: `config/read` reports them, `mcp_servers` empty, `approval_policy` null; the tools offered are `exec_command`, `write_stdin`, `request_user_input`, `apply_patch`, `get_goal`, `create_goal`, `update_goal` and `tool_search`, which finds no MCP tool; the gate hook is `trusted` and its reason reached the model; `codex login --with-api-key` under the webapp's home wrote through the link and left it a link |
 | CX7 | With subagents on: which connection, which `threadId`, the variable in the subagent's shell | **holds**: the subagent's items and requests arrive on the same connection, each with the subagent thread's id, and its shell carries the thread's `config` value. The parent's turn ends first |
 | CX8 | What the model receives for a declined command and patch; a declined patch writes nothing | **holds**: `exec_command failed: CreateProcess { message: "Rejected(\"rejected by user\")" }` and `patch rejected by user`; both items complete with `status: "declined"`; nothing was written |
+| CX9 | Under the webapp's own home and thread parameters, does any command run with no approval request? (measured in S3, after a security review asked whether `untrusted` auto-runs "known safe" commands) | **No: every command asked.** Fifteen commands (`cat`, `ls`, `grep -n`, `head -n`, `sed -n`, `git status`, `pwd`, `echo`, `rg`, `wc -l`, `nl`, `find`, a `cat` outside the project, a `cat` of `$CODEX_HOME`), four `exec_command` variants (`login: false`, which wraps with `-c`; `require_escalated`; a `workdir`; `tty`), and five commands from the code-mode `exec` tool of a newer model each raised `item/commandExecution/requestApproval` after `item/started`, and none ran when declined. No setting was needed. The adapter still trips on a command or patch that outputs or completes without a request |
 
 What a driver has to handle, found while measuring:
 
@@ -648,6 +649,20 @@ What a driver has to handle, found while measuring:
   ("Full-history hydration is deprecated for paginated threads; use
   `excludeTurns: true`") and `thread/goal/cleared` on `thread/resume`,
   and `hook/started` and `hook/completed` around a hook.
+- **The tools depend on the model's slug** (S3). Under the webapp's
+  home, a model of the family the CX transcripts imply is offered
+  `exec_command`, `write_stdin`, `request_user_input`, `apply_patch`
+  and `tool_search`, which reveals only the `multi_agent_v1` subagent
+  tools; `[features] goals = false` removes the goal tools. A newer
+  slug is offered none of these directly: one `exec` tool runs
+  JavaScript that calls `exec_command` and `apply_patch` (each still
+  asks, CX9), beside a `collaboration` namespace (the `subAgentActivity`
+  items the adapter does not map), `clock.sleep`,
+  `request_user_input_async` and `send_message_to_user_async`. Under
+  such a model the tripwire would stop a turn that sleeps or spawns a
+  subagent. An unknown slug is offered `exec_command`, `write_stdin`,
+  `request_user_input` and the `multi_agent_v1` tools directly, with no
+  `apply_patch`.
 - **The home fills up.** Besides `config.toml` and `sessions/`, Codex
   writes SQLite state and logs, `installation_id`, `shell_snapshots/`,
   `skills/` and `.tmp/`, and tried to sync remote plugins ("chatgpt

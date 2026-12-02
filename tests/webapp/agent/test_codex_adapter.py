@@ -543,3 +543,21 @@ def test_stop_terminates_a_process_that_ignores_end_of_input(tmp_path, root, sta
 
     returncode, ended = _run(body)
     assert returncode != 0 and ended == "ended"
+
+
+def test_a_call_codex_ran_without_asking_is_refused_and_stops_the_turn(tmp_path, root, state):
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send(_steps({"unasked": "cat ~/.codex/auth.json"}))
+        items = await _until(stream, _turn_end)
+        await adapter.stop()
+        return items
+
+    items = _run(body)
+    assert _kinds(items)[:2] == ["command", "refusal"]
+    assert items[1]["reason"] == "unasked" and items[2]["kind"] == "error"
+    assert "secret" not in json.dumps(items)
+    assert items[-1]["stop"] == "interrupted"
+    assert len(_sent(state, "turn/interrupt")) == 1

@@ -82,6 +82,19 @@ machine's name and a zero `installationId`.
 | `subagent_v1.jsonl` | CX7 | The default subagent tools: `tool_search` finds `spawn_agent`, whose agent runs a command |
 | `subagent_v2.jsonl` | CX7 | The same with `[features] multi_agent_v2 = true` |
 | `decline.jsonl` | CX8 | A command and a patch over two files, each answered `decline` |
+| `known_safe.jsonl` | CX9 | Recorded in S3 under the home `codex_home.py` builds: fifteen commands Codex could count as safe (`cat`, `ls`, `grep`, `head`, `sed -n`, `git status`, `pwd`, `echo`, `rg`, `wc`, `nl`, `find`, a file outside the project, `$CODEX_HOME`), each declined; the note lists whether each asked |
+| `known_safe_code_mode.jsonl` | CX9 | The same with a model Codex drives through its code-mode `exec` tool, whose JavaScript calls `exec_command` five times |
+| `tools_offered.jsonl` | S3 tripwire | Under the same home: the tools offered and what two `tool_search` calls revealed, one for subagents and one for goals, web search, images, MCP, sleep and plugins |
+
+The three S3 transcripts were recorded on 2026-12-02 with the same
+release and stand-in, the home built by `codex_home.prepare` (so with
+`[features] goals = false`, `multi_agent_v2 = false` and
+`remote_plugin = false`), and each thread started as the adapter starts
+it, without the scope key. Codex chooses its tools by the model's slug:
+`known_safe.jsonl` and `tools_offered.jsonl` named a slug of the family
+the CX transcripts imply (`exec_command`, `apply_patch`, `tool_search`
+offered), and `known_safe_code_mode.jsonl` a newer one that Codex
+drives through `exec`; both read `stand-in` here.
 
 Re-record them when Codex's app-server protocol may have changed,
 following the plan's CX1 to CX8, and update the date, the version and

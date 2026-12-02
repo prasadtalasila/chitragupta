@@ -105,6 +105,9 @@ class Reader:
     changes: dict[str, list] = field(default_factory=dict)
     streamed: set[str] = field(default_factory=set)
     tripped: set[str] = field(default_factory=set)
+    # Items Codex asked about: a command or patch that outputs or completes
+    # without one ran unjudged, so it trips.
+    asked: set[str] = field(default_factory=set)
 
     def _agent(self, params: Mapping) -> str | None:
         thread = params.get("threadId")
@@ -162,6 +165,30 @@ class Reader:
         thread, turn = params.get("threadId"), params.get("turnId")
         return [Tripped(as_text(item.get("type")), thread, turn)]
 
+    def _unasked(self, kind: str, call: str, params: Mapping) -> list:
+        if call in self.asked or call in self.tripped:
+            return []
+        refused = _event(
+            "refusal",
+            self._agent(params),
+            call=call,
+            subject=kind,
+            reason="unasked",
+            message="Refused: Codex ran this call without asking the webapp.",
+            by="policy",
+        )
+        item = {"id": call, "type": f"{kind} with no approval request"}
+        return [refused, *self._trip(item, params)]
+
+    def _item_commandExecution_outputDelta(self, params: Mapping) -> list:
+        return self._unasked("commandExecution", as_text(params.get("itemId")), params)
+
+    def _item_fileChange_outputDelta(self, params: Mapping) -> list:
+        return self._unasked("fileChange", as_text(params.get("itemId")), params)
+
+    def _item_autoApprovalReview_started(self, params: Mapping) -> list:
+        return self._trip({"id": "", "type": "autoApprovalReview"}, params)
+
     def _item_started(self, params: Mapping) -> list:
         item, agent = params.get("item") or {}, self._agent(params)
         kind, call = as_text(item.get("type")), as_text(item.get("id"))
@@ -189,6 +216,11 @@ class Reader:
             return [] if seen or not whole else [_event("text", agent, delta=whole)]
         if kind not in CALLS:
             return [] if kind in QUIET else self._trip(item, params)
+        if call in self.tripped:
+            return []
+        if kind != "collabAgentToolCall" and call not in self.asked:
+            return self._unasked(kind, call, params)
+        self.asked.discard(call)
         changes = self.changes.pop(call, [])
         if status == "declined":
             return []
@@ -212,6 +244,7 @@ class Reader:
         rpc, method = message.get("id"), as_text(message.get("method"))
         params = message.get("params") or {}
         key = f"{self.generation}.{rpc}"
+        self.asked.add(as_text(params.get("itemId")))
         if method == "item/commandExecution/requestApproval":
             return self._asked(key, rpc, params, "shell", (self._command(params),))
         if method == "item/fileChange/requestApproval":

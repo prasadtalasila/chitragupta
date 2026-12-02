@@ -293,6 +293,22 @@ CX_REQUIRED = {
     | CX_COMMAND
     | CX_SUBAGENT
     | {"recv item/started:subAgentActivity", "recv item/completed:subAgentActivity", "note"},
+    "known_safe.jsonl": CX_START
+    | {
+        "sent request:config/read",
+        "recv request:item/commandExecution/requestApproval",
+        "sent decision:decline",
+        "recv item/completed:commandExecution:declined",
+        "note",
+    },
+    "known_safe_code_mode.jsonl": CX_START
+    | {
+        "sent request:config/read",
+        "recv request:item/commandExecution/requestApproval",
+        "recv item/completed:commandExecution:declined",
+        "note",
+    },
+    "tools_offered.jsonl": CX_START | {"sent request:config/read", "note"},
     "decline.jsonl": CX_START
     | {
         "recv request:item/commandExecution/requestApproval",

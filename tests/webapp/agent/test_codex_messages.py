@@ -273,9 +273,11 @@ def test_a_failed_turn_and_another_threads_turn():
 def test_a_failed_command_and_a_long_output():
     reader = cx.Reader(ROOT, thread_id="t")
     item = {"type": "commandExecution", "id": "c", "status": "completed", "exitCode": 1}
+    _request(reader, "item/commandExecution/requestApproval", 0, itemId="c", command="x")
     (failed,) = reader.notification({"method": "item/completed", "params": {"item": item}})
     assert failed["ok"] is False and failed["output"] == ""
     long = {**item, "exitCode": 0, "aggregatedOutput": "é" * cx.OUTPUT_LIMIT}
+    _request(reader, "item/commandExecution/requestApproval", 2, itemId="c", command="x")
     (cut,) = reader.notification({"method": "item/completed", "params": {"item": long}})
     assert cut["truncated"] is True and len(cut["output"].encode()) <= cx.OUTPUT_LIMIT
 
@@ -294,3 +296,92 @@ def test_no_module_of_the_webapps_agent_sends_an_always_style_answer():
             if isinstance(node, ast.Constant) and node.value in NEVER_SENT:
                 found.append((path.name, node.value))
     assert found == []
+
+
+def _item(reader, method, item, **params):
+    message = {"method": method, "params": {"item": item, "threadId": "t", "turnId": "u", **params}}
+    return reader.notification(message)
+
+
+@pytest.mark.parametrize(
+    "kind, status",
+    [
+        ("commandExecution", "completed"),
+        ("commandExecution", "failed"),
+        ("fileChange", "completed"),
+    ],
+)
+def test_a_call_that_completes_without_a_request_trips(kind, status):
+    reader = cx.Reader(ROOT, thread_id="t")
+    item = {"type": kind, "id": "c1", "command": "/bin/zsh -lc 'cat x'", "changes": ADD}
+    _item(reader, "item/started", item)
+    found = _item(reader, "item/completed", {**item, "status": status, "exitCode": 0})
+    refusal, tripped = found
+    assert tripped == cx.Tripped(f"{kind} with no approval request", "t", "u")
+    assert (refusal["kind"], refusal["call"], refusal["by"]) == ("refusal", "c1", "policy")
+    assert refusal["reason"] == "unasked"
+
+
+@pytest.mark.parametrize(
+    "method", ["item/commandExecution/outputDelta", "item/fileChange/outputDelta"]
+)
+def test_output_from_a_call_never_asked_trips_once(method):
+    reader = cx.Reader(ROOT, thread_id="t")
+    params = {"threadId": "t", "turnId": "u", "itemId": "c1", "delta": "secret"}
+    first = reader.notification({"method": method, "params": params})
+    assert [type(i).__name__ for i in first] == ["dict", "Tripped"]
+    assert reader.notification({"method": method, "params": params}) == []
+    item = {"type": "commandExecution", "id": "c1", "status": "completed", "exitCode": 0}
+    assert _item(reader, "item/completed", item) == []
+
+
+def test_a_call_that_was_asked_completes_normally_and_its_output_is_quiet():
+    reader = cx.Reader(ROOT, thread_id="t")
+    item = {"type": "commandExecution", "id": "c1", "command": "ls"}
+    _item(reader, "item/started", item)
+    _request(reader, "item/commandExecution/requestApproval", 0, itemId="c1", command="ls")
+    delta = {"threadId": "t", "itemId": "c1", "delta": "x"}
+    assert (
+        reader.notification({"method": "item/commandExecution/outputDelta", "params": delta}) == []
+    )
+    (result,) = _item(reader, "item/completed", {**item, "status": "completed", "exitCode": 0})
+    assert result["kind"] == "result"
+    assert "c1" not in reader.asked
+
+
+def test_a_patch_declined_for_no_paths_still_counts_as_asked():
+    reader = cx.Reader(ROOT, thread_id="t")
+    _request(reader, "item/fileChange/requestApproval", 0, itemId="p9")
+    item = {"type": "fileChange", "id": "p9", "status": "declined"}
+    assert _item(reader, "item/completed", item) == []
+
+
+def test_an_automatic_approval_review_trips():
+    reader = cx.Reader(ROOT, thread_id="t")
+    params = {"threadId": "t", "turnId": "u"}
+    found = reader.notification({"method": "item/autoApprovalReview/started", "params": params})
+    assert found == [cx.Tripped("autoApprovalReview", "t", "u")]
+
+
+def test_every_recorded_call_was_asked_before_it_ran():
+    for path in sorted(CODEX.glob("*.jsonl")):
+        if path.name == "person_home.jsonl":
+            continue
+        _, items = _replayed(path.name)
+        unasked = [i for i in items if isinstance(i, cx.Tripped) and "approval" in i.kind]
+        assert unasked == [], path.name
+
+
+def test_a_call_run_by_a_persons_rule_without_a_request_trips():
+    _, items = _replayed("person_home.jsonl")
+    assert (
+        cx.Tripped("commandExecution with no approval request", *_ids("person_home.jsonl")) in items
+    )
+
+
+def _ids(name):
+    for line in (CODEX / name).read_text(encoding="utf-8").splitlines():
+        message = json.loads(line)["msg"]
+        if message.get("method") == "item/completed":
+            return message["params"]["threadId"], message["params"]["turnId"]
+    return None

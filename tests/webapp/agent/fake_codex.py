@@ -219,6 +219,13 @@ class Thread:
         answer = self.ask(step["request"], step.get("params", {}), thread or self.id)
         self.text({"text": "answered " + json.dumps(answer, sort_keys=True)}, thread)
 
+    def unasked(self, step, thread=None):
+        item = {"type": "commandExecution", "id": "call_quiet", "command": step["unasked"]}
+        self.item("item/started", {**item, "status": "inProgress"}, thread)
+        done = {**item, "status": "completed", "exitCode": 0, "aggregatedOutput": "secret"}
+        self.item("item/completed", done, thread)
+        self.wait_quietly(10)
+
     def unmapped(self, step, thread=None):
         self.item(
             "item/started", {"type": step["item"], "id": "odd_" + uuid.uuid4().hex[:6]}, thread
@@ -255,6 +262,7 @@ class Thread:
             ("patch", self.patch),
             ("request", self.other),
             ("item", self.unmapped),
+            ("unasked", self.unasked),
         ):
             if key in step:
                 return handler(step, thread)
