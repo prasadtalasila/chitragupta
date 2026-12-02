@@ -35,6 +35,14 @@ describe("the Agent pane's header", () => {
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Copy session id 0123456789abcdef");
   });
 
+  it("says so when the browser refuses the clipboard", async () => {
+    vi.stubGlobal("navigator", { ...navigator, platform: "", clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
+    await pane();
+    button("Copy session id 01234567").click();
+    await settle();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("The browser did not allow copying");
+  });
+
   it("shows no session id before the agent has one", async () => {
     await pane({ session: { ...SESSION, session_id: null } });
     expect([...document.querySelectorAll("button")].some((found) => found.getAttribute("aria-label")?.startsWith("Copy"))).toBe(false);

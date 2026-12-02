@@ -36,6 +36,9 @@ describe("the Agent pane's states", () => {
     const tryAgain = vi.spyOn(agent, "tryAgain").mockResolvedValue();
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("The agent could not start (422).");
     expect(promptBox()).toBeNull();
+    agent.notice = "this tab has no agent session";
+    await nextTick();
+    expect(paneText()).toContain("this tab has no agent session");
     button("Try again").click();
     expect(tryAgain).toHaveBeenCalled();
   });

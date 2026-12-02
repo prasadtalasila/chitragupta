@@ -810,7 +810,8 @@ generator; S3 onward needs #1335 merged.
     wrong shape or another `4xx` stops retrying and shows the error
     state; `503`, no answer and a broken stream retry.
   - **Try again** starts a new conversation when the session exists (a
-    fatal error leaves it refusing prompts) and attaches otherwise.
+    fatal error leaves it refusing prompts), attaching first if the
+    stream is gone, and attaches otherwise; a refusal shows beside it.
     **Superseded** offers "Start a new one in this tab": a new tab key,
     with the stored session id dropped, so it does not resume the other
     tab's conversation.
@@ -833,7 +834,7 @@ generator; S3 onward needs #1335 merged.
     and the collapsed Agent strip shows a dot while a turn runs.
   - **R2, measured in Chrome:** `Esc` in the prompt box during a slow
     reply does not end the stream. `Cmd+.` is left to Safari (S6, Q1).
-  - **R7, measured:** 98,906 bytes, up 10.9 KB from S2: the store, the
+  - **R7, measured:** 98,952 bytes, up 11.0 KB from S2: the store, the
     reducer, the SSE parser and the pane. The New conversation dialog
     loads on first open (1.6 KB).
   - **The e2e test** ignores the session stream's own

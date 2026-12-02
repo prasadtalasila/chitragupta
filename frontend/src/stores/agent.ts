@@ -142,7 +142,10 @@ export const useAgentStore = defineStore("agent", {
     },
     async tryAgain(): Promise<void> {
       // A fatal error leaves the session refusing prompts until a new conversation.
-      if (this.session) return this.startNew();
+      if (this.session) {
+        if (this.control.controller === null) await this.attach();
+        return this.startNew();
+      }
       this.problem = null;
       await this.attach();
     },

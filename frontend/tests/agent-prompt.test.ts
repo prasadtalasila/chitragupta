@@ -148,4 +148,15 @@ describe("stopping and starting over", () => {
     await agent.tryAgain();
     expect(fake.streams).toHaveLength(2);
   });
+
+  it("re-attaches before starting a new conversation when the stream is gone", async () => {
+    const { fake, agent } = await attached();
+    fake.latest().push({ kind: "error", seq: 2, agent: null, message: "gone", fatal: true });
+    fake.latest().end();
+    await settle();
+    expect(fake.streams).toHaveLength(1);
+    await agent.tryAgain();
+    expect(fake.streams).toHaveLength(2);
+    expect(fake.bodies["/api/agent/new"]).toHaveLength(1);
+  });
 });

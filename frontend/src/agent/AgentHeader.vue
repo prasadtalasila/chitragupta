@@ -18,8 +18,12 @@ const copied = ref("");
 const id = computed(() => agent.session?.session_id);
 
 async function copy(): Promise<void> {
-  await navigator.clipboard.writeText(String(id.value));
-  copied.value = "Session id copied";
+  try {
+    await navigator.clipboard.writeText(String(id.value));
+    copied.value = "Session id copied";
+  } catch {
+    copied.value = "The browser did not allow copying";
+  }
 }
 
 function askFirst(): void {

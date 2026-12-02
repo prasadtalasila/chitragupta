@@ -19,6 +19,7 @@ const agent = useAgentStore();
     </div>
     <div v-else-if="agent.view === 'error'" class="flex flex-col items-start gap-2">
       <p role="alert">{{ agent.problem }}</p>
+      <p v-if="agent.notice" role="alert">{{ agent.notice }}</p>
       <Button variant="outline" size="sm" @click="agent.tryAgain()">Try again</Button>
     </div>
     <p v-else-if="agent.view === 'loading'" role="status">Starting the agent…</p>
