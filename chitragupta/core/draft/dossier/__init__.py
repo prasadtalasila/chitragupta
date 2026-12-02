@@ -259,6 +259,7 @@ def dossier_name(dossier: Path) -> str:
 class DossierEntry(TypedDict):
     name: str
     draft_missing: bool
+    draft: str | None
 
 
 class DossierListPayload(Envelope, results.Noted):
@@ -269,16 +270,19 @@ class DossierListPayload(Envelope, results.Noted):
     dossiers: list[DossierEntry]
 
 
+def _entry(dossier: Path, root: Path) -> DossierEntry:
+    draft = find_draft(dossier)
+    return DossierEntry(
+        name=dossier.resolve().relative_to(root).as_posix(),
+        draft_missing=draft is None,
+        draft=None if draft is None else draft_relpath(draft),
+    )
+
+
 @results.command(Invocation("draft dossier list"))
 def build_dossier_list() -> DossierListPayload:
     root = config.DOSSIERS_DIR.resolve()
-    entries = [
-        DossierEntry(
-            name=dossier.resolve().relative_to(root).as_posix(),
-            draft_missing=find_draft(dossier) is None,
-        )
-        for dossier in all_dossiers()
-    ]
+    entries = [_entry(dossier, root) for dossier in all_dossiers()]
     return DossierListPayload(
         dossiers_dir=str(config.DOSSIERS_DIR),
         relpath=draft_relpath(config.DOSSIERS_DIR),
