@@ -88,7 +88,7 @@ why).
 | --- | --- | --- |
 | 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all thirteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all eleven aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
 | 2 | **`.venv-full/bin/python`**: venv, for `bibtexparser` | `chitragupta.corpus sync` |
-| 3 | **`.venv-full/bin/python`**: venv with the `enrich` group | `python -m chitragupta.enrich` |
+| 3 | **`.venv-full/bin/python`**: venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
 Tier 1 is deliberate. The chain that enforces the one rule
 (`chitragupta.draft gate` -> `chitragupta.draft references` ->
