@@ -810,6 +810,47 @@ run and the docs each touches swept.
   liveness check behave as before.
 - **Done:** the `decide` half of "A request `decide` denies is
   rejected".
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it),**
+  on #1340 S2 (`4ba0e49b0`). Where it differs from B, C and Q1, and
+  what S3 to S5 rely on:
+  - **The OpenCode rules are in `core/policy/opencode.py`,** not
+    `decide.py`, which is at 249 of C2's 250 lines; the next rule there
+    must move code out first. It holds `PASSWORD`
+    (`OPENCODE_SERVER_PASSWORD`, which S3's plugin settings and S4's
+    process environment import rather than spell), `ROOT_CONFIGS`,
+    `names_password(line)` and `root_config(path, root)`. `decide.py`
+    gains `Layout.opencode_home` and one call to each.
+  - **`Layout.opencode_home`** is optional, as `codex_home` is; S4 sets
+    it in `sessions.py`, and S3's hook reads it from `layout.json`. A
+    file in it by any route (`..`, a link, another case) and a line
+    naming its path in any form deny as `scope_file`. Its last part,
+    `chitragupta-webapp`, is not unique like the Codex home's, but a
+    line naming it denies too, so `cd <data>/opencode && cat
+    chitragupta-webapp/...` is caught; no allowed line holds it. A glob
+    that could match it (`chitragupta-web*`) asks once as `not_plain`,
+    and a recursive search that could reach it asks once as
+    `read_outside`, as #1340 S2 decided for every search.
+  - **The password** denies as `scope_file` in any spelling the shell
+    or `shlex` reads (`$X`, `${X}`, quoted, `\$X`, split by quotes or
+    a backslash), in any case (`printenv x`, PowerShell's `$env:X`,
+    cmd's `%X%`), as an assignment, under `env -u`, `unset`, `sh -c`
+    and inside `python -c`, whether or not the layout has an OpenCode
+    home. Unlike the scope variable, a leading assignment denies too.
+    A line that prints the environment without naming it (`env`,
+    `printenv`, `set`, `export -p`, `cat /proc/self/environ`) asks:
+    plain ones as `other_program`, whose grant is the exact line.
+  - **Q1:** `root_config` compares the resolved path, case-folded, with
+    the resolved `<root>/opencode.json` and `<root>/opencode.jsonc`, so
+    a write through a link to either, and a write to the file either
+    links to, deny as `protected` too. A file of that name anywhere
+    else asks as before. The `protected` and `scope_file` messages now
+    name the config files and the password.
+  - **Detection:** `launcher_configs.OPENCODE_PLUGIN` is a POSIX string,
+    like `CONFIGS`; `harnesses()` appends `opencode` after the hook
+    harnesses when the plugin is a file. An OpenCode-only project now
+    resolves to OpenCode and is refused as "not available in the
+    webapp yet" (S4 makes it available), and one with Claude Code too
+    asks or refuses as several do.
 
 ### S3. The second line: actions, the hook and the plugin
 
