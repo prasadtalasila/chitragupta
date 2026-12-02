@@ -4,8 +4,8 @@ import { Refusal } from "@/api/client";
 import type { PaperPassage, PaperPayload } from "@/api/generated/api/paper";
 import { CHARS, estimate, LINE, PAD } from "@/paper/estimate";
 import { countOf, labelWord, lineOf, nameOf } from "@/paper/labels";
-import { paperProblem } from "@/paper/problems";
-import { keep, step } from "@/paper/roving";
+import { loadProblem } from "@/api/problems";
+import { keep, step } from "@/lib/roving";
 
 function passage(text: string, label: string | null = "text", page: number | null = 1): PaperPassage {
   return { page, label, text, quotable: label !== null };
@@ -88,14 +88,14 @@ describe("roving", () => {
   });
 });
 
-describe("paperProblem", () => {
+describe("loadProblem", () => {
   it("shows the core's own words for a refusal", () => {
     const body = { reason: "not_found", message: "x is not in the corpus", exit_code: 1 } as const;
-    expect(paperProblem(new Refusal("not_found", body.message, body))).toBe("x is not in the corpus");
+    expect(loadProblem(new Refusal("not_found", body.message, body), "paper")).toBe("x is not in the corpus");
   });
 
   it("is null, meaning offline, when the server does not answer", () => {
-    expect(paperProblem(new Refusal("no answer"))).toBeNull();
+    expect(loadProblem(new Refusal("no answer"), "list")).toBeNull();
   });
 
   it.each([
@@ -105,7 +105,14 @@ describe("paperProblem", () => {
     [new Refusal("422"), "The paper could not load (422)."],
     [new Refusal("500", "boom"), "The paper could not load (500: boom)."],
     [new Error("odd"), "The paper could not load (odd)."],
-  ])("explains %s", (error, text) => {
-    expect(paperProblem(error)).toBe(text);
+  ])("explains %s for a paper", (error, text) => {
+    expect(loadProblem(error, "paper")).toBe(text);
+  });
+
+  it.each([
+    [new Refusal("shape", "/rows/0"), "The server sent a list this page cannot read."],
+    [new Refusal("422"), "The list could not load (422)."],
+  ])("explains %s for the corpus list", (error, text) => {
+    expect(loadProblem(error, "list")).toBe(text);
   });
 });

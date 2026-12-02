@@ -9,7 +9,7 @@ import { estimate } from "./estimate";
 import { ASK_EVENT } from "./keys";
 import { nameOf } from "./labels";
 import PassageBlock from "./PassageBlock.vue";
-import { keep, step } from "./roving";
+import { keep, step } from "@/lib/roving";
 
 const props = defineProps<{ citekey: string; payload: PaperPayload }>();
 const emit = defineEmits<{ ask: [index: number] }>();

@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
 import { getPaper } from "@/api/paper";
-import { paperProblem } from "@/paper/problems";
+import { loadProblem } from "@/api/problems";
 import type { Link } from "@/stores/connection";
 
 export type ReaderView = "loading" | "ready" | "empty" | "error" | "offline";
@@ -57,7 +57,7 @@ export const usePaperStore = defineStore("paper", {
       try {
         next = { state: "ready", payload: await getPaper(citekey), problem: null };
       } catch (error) {
-        const problem = paperProblem(error);
+        const problem = loadProblem(error, "paper");
         next = { state: problem === null ? "offline" : "error", payload: earlier?.payload ?? null, problem };
       }
       if (this.entries[citekey]) this.entries[citekey] = next;
