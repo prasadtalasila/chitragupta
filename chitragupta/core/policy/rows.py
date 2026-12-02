@@ -27,6 +27,8 @@ class Row:
     unfiled_under_read: bool = False
     every_time: bool = False
     sign_off: bool = False
+    # Denied to the agent whatever its tier: a person's click runs it.
+    refused: bool = False
     flags: tuple[str, ...] = ()
 
     @property
@@ -35,7 +37,7 @@ class Row:
 
     @property
     def always_denied(self) -> bool:
-        return self.tier in (3, "X")
+        return self.tier in (3, "X") or self.refused
 
     @property
     def entry(self) -> str | None:
@@ -165,6 +167,8 @@ ROWS = (
     Row(95, "figure look", 2, _when(draft=True), flags=("--draft",), **_DF),
     Row(96, "figure check", 1, **_RD),
     Row(97, "webapp", "X"),
+    # The `outline.md` generator (#1272): the outline holds the person's picks.
+    Row(98, "draft dossier skeleton", 4, refused=True),
 )
 
 # Per registered verb, the options that select no row: they change what is

@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core.policy import rows
 
-ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97}
+ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98}
 EVERY_TIME = {25, 27, 30, 32, 41, 47, 51, 52, 53, 80, 83}
 SIGN_OFF = {43, 49}
 UNFILED = {61, 81, 84}
@@ -14,12 +14,12 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_97_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == list(range(1, 98))
+def test_the_table_holds_98_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == list(range(1, 99))
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 41, 2: 27, 3: 4, 4: 21, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 41, 2: 27, 3: 4, 4: 22, "X": 4}
 
 
 def test_41_rows_are_on_the_read_list_and_70_on_the_draft_list():
@@ -36,9 +36,11 @@ def test_a_read_row_is_tier_1_or_one_of_the_three_always_filing_aids():
     assert _numbers(lambda row: row.unfiled_under_read) == UNFILED
 
 
-def test_the_always_denied_rows_are_tier_3_and_the_excluded_ones():
+def test_the_always_denied_rows_are_tier_3_the_excluded_ones_and_the_outline_generator():
     assert _numbers(lambda row: row.always_denied) == ALWAYS_DENIED
     assert all(rows.ROWS[n - 1].entry is None for n in ALWAYS_DENIED)
+    assert _numbers(lambda row: row.refused) == {98}
+    assert rows.ROWS[97].tier == 4
 
 
 def test_the_human_only_rows_ask_every_time_and_the_sign_offs_carry_their_mark():

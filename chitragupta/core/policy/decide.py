@@ -22,6 +22,7 @@ _GIT_VALUED = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
 # Verb position only: `figure sync` and `draft dossier init` are not these.
 DENIED_VERBS = frozenset({"sync", "enrich", "init", "install", "webapp"})
 DENIED_PAIRS = frozenset({("corpus", "sync")})
+DENIED_LEAVES = frozenset(tuple(row.verb.split()) for row in rows.ROWS if row.refused)
 
 KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill"})
 AGENT_HOMES = (".claude", ".codex", ".agents", ".opencode")
@@ -258,8 +259,8 @@ def _network(line: str) -> bool:
 
 def _always_denied(line: str) -> bool:
     for words in lines.invocations(line):
-        head = tuple(word.lower() for word in words if not word.startswith("-"))[:2]
-        if head[:1] and (head[0] in DENIED_VERBS or head in DENIED_PAIRS):
+        head = tuple(word.lower() for word in words if not word.startswith("-"))[:3]
+        if head and (head[0] in DENIED_VERBS or head[:2] in DENIED_PAIRS or head in DENIED_LEAVES):
             return True
     return False
 
