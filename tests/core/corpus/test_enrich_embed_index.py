@@ -740,6 +740,14 @@ class TestSearchIsAReader:
         )
         assert embed_index.collection_name() in caplog.text
 
+    def test_a_missing_enrich_stack_raises_naming_the_interpreter(
+        self, isolated_config, fake_enrich_deps, monkeypatch
+    ):
+        config.CHROMA_DIR.mkdir(parents=True)
+        monkeypatch.setitem(sys.modules, "chromadb", None)
+        with pytest.raises(ImportError, match=r"chromadb.*\.venv-full/bin/python"):
+            embed_index.search("query")
+
 
 class TestSearchCapsPerSource:
     def make_response(self, hits):

@@ -36,7 +36,8 @@ more than one self-critique pass.
     `content/docling/<citekey>.md` if it exists, or a fresh
     `python -m chitragupta.draft retrieve search "<query>" --k 15 --log <DRAFT
     PATH>` /
-    `chitragupta.core.corpus.enrich.embed_index.search()` call -- pass `--log`
+    `chitragupta.core.corpus.enrich.embed_index.search()` call run with
+    `.venv-full/bin/python` -- pass `--log`
     on every retrieval call, same as every other dispatch site, so this role's
     reads are measured too) and check whether the source actually supports
     what's claimed. **This is

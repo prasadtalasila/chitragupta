@@ -99,8 +99,9 @@ what you were given:
 python -m chitragupta.draft retrieve search "<query>" --k 15 --log <the draft path you were given>
 ```
 
-(or `chitragupta.core.corpus.enrich.embed_index.search()` if `content/chroma/`
-exists). Filter what comes back the same way the interviewers do -- read the
+(or `chitragupta.core.corpus.enrich.embed_index.search()`, run with
+`.venv-full/bin/python`, if `content/chroma/` exists). Filter what comes
+back the same way the interviewers do -- read the
 snippet and judge relevance yourself, don't just take the top hit. Where a
 snippet is not enough to decide on a source you mean to cite, read more of that
 one document with:
