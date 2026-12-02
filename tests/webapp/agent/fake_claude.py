@@ -1,6 +1,8 @@
 import json
 import os
 import queue
+import shlex
+import subprocess
 import sys
 import threading
 import time
@@ -39,6 +41,16 @@ def arguments():
     argv = sys.argv[1:]
     resume = argv[argv.index("--resume") + 1] if "--resume" in argv else None
     return argv, resume
+
+
+def run(line, times):
+    words = shlex.split(line)
+    words[0] = sys.executable if words[0] == "python" else words[0]
+    found = []
+    for _ in range(times):
+        done = subprocess.run(words, capture_output=True, text=True, check=False)
+        found.append({"code": done.returncode, "stdout": done.stdout, "stderr": done.stderr})
+    return json.dumps(found)
 
 
 class Session:
@@ -159,10 +171,14 @@ class Session:
 
     def tool(self, step):
         call, request = "toolu_" + uuid.uuid4().hex[:12], str(uuid.uuid4())
+        agent = {"agent_id": step["agent"]} if "agent" in step else {}
         emit(
-            self.assistant(
-                {"type": "tool_use", "id": call, "name": step["tool"], "input": step["input"]}
-            )
+            {
+                **self.assistant(
+                    {"type": "tool_use", "id": call, "name": step["tool"], "input": step["input"]}
+                ),
+                **agent,
+            }
         )
         emit(
             {
@@ -173,6 +189,7 @@ class Session:
                     "tool_name": step["tool"],
                     "input": step["input"],
                     "tool_use_id": call,
+                    **agent,
                 },
             }
         )
@@ -192,7 +209,9 @@ class Session:
                 break
             held.append(message)
         answer = message["response"]["response"]
-        if answer["behavior"] == "allow":
+        if answer["behavior"] == "allow" and step.get("run"):
+            self.result(call, run(answer["updatedInput"]["command"], step["run"]), False)
+        elif answer["behavior"] == "allow":
             self.result(call, f"ran {json.dumps(answer['updatedInput'], sort_keys=True)}", False)
         else:
             self.result(call, answer["message"], True)

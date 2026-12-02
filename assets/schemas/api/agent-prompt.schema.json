@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/agent-prompt",
+  "title": "PromptAccepted",
+  "type": "object",
+  "properties": {
+    "turn": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "turn"
+  ],
+  "additionalProperties": false
+}

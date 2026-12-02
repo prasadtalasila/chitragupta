@@ -1,5 +1,8 @@
 import pytest
 
+from chitragupta.webapp.agent.scope_files import ScopeDirectory
+from chitragupta.webapp.agent.sessions import Sessions, layout
+
 INDEX = '<!doctype html>\n<meta charset="utf-8">\n<title>t</title>\n<div id="app"></div>\n'
 
 
@@ -12,3 +15,17 @@ def make_app_dir(directory):
 @pytest.fixture
 def app_dir(tmp_path):
     return make_app_dir(tmp_path / "app")
+
+
+def _no_spawn(scope_file):
+    raise AssertionError(f"no agent was expected to start ({scope_file.path})")
+
+
+def idle_sessions(base):
+    scopes = ScopeDirectory(base)
+    return Sessions(_no_spawn, scopes, layout(base, scopes.path))
+
+
+@pytest.fixture
+def sessions(tmp_path):
+    return idle_sessions(tmp_path)

@@ -8,6 +8,7 @@ from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import _launch, _server, serve
 from chitragupta.webapp.agent import harness
+from chitragupta.webapp.agent import sessions as sessions_module
 
 CLAUDE = harness.Harness("claude", "Claude Code", ("claude",))
 
@@ -46,8 +47,15 @@ def test_a_missing_build_refuses_before_any_runtime_file(
 def served(isolated_config, monkeypatch, app_dir):
     calls = {"opened": []}
 
-    def fake_serve(app, sock, on_started=None):
+    def fake_serve(app, sock, on_started=None, on_stopping=()):
         calls["port"] = sock.getsockname()[1]
+        calls["on_stopping"] = list(on_stopping)
+        sessions = on_stopping[0].__self__
+        calls["sessions"] = sessions
+        calls["scope_dir"] = sessions._directory.path
+        calls["scope_files"] = sorted(p.name for p in sessions._directory.path.iterdir())
+        calls["scope_file"] = sessions._directory.new_file()
+        calls["adapter"] = sessions._spawn(calls["scope_file"])
         calls["static_dir"] = app.app.routes[-1].app.directory
         calls["files"] = sorted(p.name for p in _launch.runtime_dir().iterdir())
         calls["opened_before_serving"] = list(calls["opened"])
@@ -124,6 +132,33 @@ def test_several_agents_and_no_terminal_refuse_before_binding(agent_project, cap
 def test_codex_refuses_as_not_yet_available(agent_project, capsys):
     assert serve.serve(port=0, open_browser=False, agent="codex") == serve.EXIT_REFUSED
     assert "Codex is not available in the webapp yet" in capsys.readouterr().err
+
+
+def test_the_agent_sessions_stop_with_the_server_and_their_directory_goes(served, monkeypatch):
+    killed = []
+
+    def kill_all(self):
+        killed.append(self)
+
+    monkeypatch.setattr(sessions_module.Sessions, "kill_all", kill_all)
+    assert serve.serve(port=0, open_browser=False) == 0
+    sessions = served["sessions"]
+    assert served["on_stopping"] == [sessions.stop_all]
+    assert served["scope_files"] == ["claude-settings.json"]
+    assert served["scope_dir"].name.startswith("chitragupta-webapp-")
+    assert not served["scope_dir"].exists()
+    assert killed == [sessions]
+    assert sessions._layout.root == config.discover_project_root()
+    assert sessions._layout.scope_dir == served["scope_dir"]
+
+
+def test_a_spawned_adapter_runs_the_chosen_program_in_the_project(served):
+    assert serve.serve(port=0, open_browser=False) == 0
+    adapter, scope_file = served["adapter"], served["scope_file"]
+    assert adapter.command()[0] == "claude"
+    assert adapter._cwd == config.discover_project_root()
+    assert adapter._scope_file == scope_file.path
+    assert adapter._settings == served["scope_dir"] / "claude-settings.json"
 
 
 def test_the_built_app_is_what_is_served(served, app_dir):
@@ -210,3 +245,13 @@ def test_under_a_write_scope_it_refuses_before_it_binds(tmp_path, monkeypatch, c
     monkeypatch.setattr(serve, "_run", pytest.fail)
     assert serve.serve(port=0, open_browser=False) == 1
     assert "`webapp`" in capsys.readouterr().err
+
+
+def test_an_interrupt_before_the_agent_starts_still_cleans_up(served, monkeypatch):
+    def interrupted(directory, url):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(_launch, "write_open_file", interrupted)
+    assert serve.serve(port=0, open_browser=False) == 0
+    assert "sessions" not in served
+    assert not (_launch.runtime_dir() / "server.json").exists()

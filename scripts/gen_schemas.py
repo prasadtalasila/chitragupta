@@ -21,6 +21,7 @@ import chitragupta.core
 from chitragupta.core import envelope, events, results, review
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent.events import AgentEvent
+from chitragupta.webapp.agent.replies import ApprovalAnswered, PromptAccepted
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "schemas"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
@@ -29,6 +30,8 @@ SUFFIX = ".schema.json"
 REFUSAL = "refusal"
 STATUS = "api/status"
 AGENT_EVENT = "webapp/agent-event"
+AGENT_PROMPT = "api/agent-prompt"
+AGENT_APPROVAL = "api/agent-approval"
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -228,6 +231,8 @@ def render() -> dict[str, str]:
     found[REFUSAL] = plain(REFUSAL, results.RefusalDocument)
     found[STATUS] = plain(STATUS, StatusPayload)
     found[AGENT_EVENT] = union(AGENT_EVENT, "AgentEvent", AgentEvent)
+    found[AGENT_PROMPT] = plain(AGENT_PROMPT, PromptAccepted)
+    found[AGENT_APPROVAL] = plain(AGENT_APPROVAL, ApprovalAnswered)
     return {
         path + SUFFIX: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
         for path, schema in sorted(found.items())

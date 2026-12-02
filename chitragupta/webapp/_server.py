@@ -2,19 +2,28 @@
 address is loopback.
 """
 
+import asyncio
+import functools
 import ipaddress
+import logging
 import signal
 import socket
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     import uvicorn
 
 LOOPBACK = "127.0.0.1"
+# How long every `on_stopping` callback together may take before uvicorn's own shutdown.
+STOPPING_BOUND = 10.0
+
+log = logging.getLogger(__name__)
+
+OnStopping = Callable[[], Awaitable[object]]
 
 
 class PortUnavailable(OSError):
@@ -38,7 +47,39 @@ def bind_socket(port: int) -> socket.socket:
     return sock
 
 
-def make_server(app) -> "uvicorn.Server":
+async def _one(callback: OnStopping) -> None:
+    try:
+        await callback()
+    except Exception:
+        log.exception("an on_stopping callback failed")
+
+
+async def run_stopping(callbacks: Iterable[OnStopping], bound: float = STOPPING_BOUND) -> None:
+    try:
+        await asyncio.wait_for(asyncio.gather(*(_one(c) for c in callbacks)), bound)
+    except TimeoutError:
+        log.error("the on_stopping callbacks did not finish within %s s", bound)
+
+
+@functools.cache
+def _server_class() -> type:
+    import uvicorn
+
+    # uvicorn waits for every open connection before the lifespan's shutdown,
+    # and an agent stream stays open while its tab is: these run first.
+    class Server(uvicorn.Server):
+        def __init__(self, config, on_stopping: Iterable[OnStopping] = ()) -> None:
+            super().__init__(config)
+            self.on_stopping: list[OnStopping] = list(on_stopping)
+
+        async def shutdown(self, sockets=None) -> None:
+            await run_stopping(self.on_stopping)
+            await super().shutdown(sockets)
+
+    return Server
+
+
+def make_server(app, on_stopping: Iterable[OnStopping] = ()) -> "uvicorn.Server":
     import uvicorn
 
     # Pinned so the tests exercise what ships; every client is 127.0.0.1,
@@ -51,9 +92,9 @@ def make_server(app) -> "uvicorn.Server":
         server_header=False,
         access_log=False,
         log_level="warning",
-        lifespan="off",
+        lifespan="on",
     )
-    return uvicorn.Server(config)
+    return _server_class()(config, on_stopping)
 
 
 def _raise_interrupt(_signum, _frame) -> None:
@@ -73,10 +114,15 @@ def _when_started(server, callback: Callable[[], object]) -> None:
         callback()
 
 
-def serve(app, sock: socket.socket, on_started: Callable[[], object] | None = None) -> None:
+def serve(
+    app,
+    sock: socket.socket,
+    on_started: Callable[[], object] | None = None,
+    on_stopping: Iterable[OnStopping] = (),
+) -> None:
     # Not before serving: webbrowser.open blocks for a $BROWSER command,
     # and a browser waiting on its first page would wait on this server.
-    server = make_server(app)
+    server = make_server(app, on_stopping)
     if on_started is not None:
         threading.Thread(target=_when_started, args=(server, on_started), daemon=True).start()
     server.run(sockets=[sock])

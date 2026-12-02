@@ -4,6 +4,8 @@ import importlib.util
 import os
 import signal
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 
 from chitragupta.core import config, webapp_build
 from chitragupta.core.policy import guard
@@ -16,6 +18,12 @@ from chitragupta.core.progname import prog_for_command
 EXIT_REFUSED = 2
 REQUIRED_MODULES = ("fastapi", "uvicorn")
 INSTALL_HINT = "pip install 'chitragupta-cli[webapp]'"
+
+
+@dataclass(frozen=True)
+class Agent:
+    root: Path
+    harness: harness.Harness
 
 
 def missing_extra() -> list[str]:
@@ -45,10 +53,10 @@ def serve(
     if problem:
         return _refuse(problem)
     try:
-        harness.resolve(root, agent, ask)
+        chosen = harness.resolve(root, agent, ask)
     except Refusal as exc:
         return _refuse(str(exc), exc.exit_code)
-    return _run(port, open_browser, app_dir)
+    return _run(port, open_browser, app_dir, Agent(root, chosen))
 
 
 def _already_running(directory) -> int:
@@ -60,19 +68,18 @@ def _already_running(directory) -> int:
     )
 
 
-def _run(port, open_browser, app_dir) -> int:
+def _run(port, open_browser, app_dir, agent: Agent) -> int:
     # Its own lock, never the corpus writer lock, so `corpus sync` still runs.
     directory = _launch.runtime_dir()
     try:
         with pipeline_lock(directory / "server.lock"):
-            return _serve_locked(port, open_browser, directory, app_dir)
+            return _serve_locked(port, open_browser, directory, app_dir, agent)
     except AlreadyRunning:
         return _already_running(directory)
 
 
-def _serve_locked(requested_port, open_browser, directory, app_dir) -> int:
+def _serve_locked(requested_port, open_browser, directory, app_dir, agent) -> int:
     from chitragupta.webapp import _server
-    from chitragupta.webapp._app import build_app
 
     try:
         sock = _server.bind_socket(requested_port)
@@ -83,18 +90,51 @@ def _serve_locked(requested_port, open_browser, directory, app_dir) -> int:
     url = _launch.launch_url(port, token)
     # Before any runtime file exists, so a SIGTERM at any point still cleans up.
     previous = _server.terminate_as_interrupt()
+    scopes = None
     try:
         _launch.write_server_file(directory, port, os.getpid())
         page = _launch.write_open_file(directory, url)
+        scopes = _scope_directory()
         print(f"chitragupta webapp: {url}\nStop it with Ctrl-C.", flush=True)
         opener = None if not open_browser else (lambda: _launch.open_browser(page))
-        _server.serve(
-            build_app(port=port, token=token, static_dir=app_dir), sock, on_started=opener
-        )
+        _serve_agent(sock, port, token, app_dir, opener, _agent_sessions(agent, scopes))
     except KeyboardInterrupt:
         pass
     finally:
         signal.signal(signal.SIGTERM, previous)
         sock.close()
+        if scopes is not None:
+            scopes.remove()
         _launch.remove_runtime_files(directory)
     return 0
+
+
+def _serve_agent(sock, port, token, app_dir, opener, sessions) -> None:
+    from chitragupta.webapp import _server
+    from chitragupta.webapp._app import build_app
+
+    app = build_app(port=port, token=token, static_dir=app_dir, sessions=sessions)
+    try:
+        _server.serve(app, sock, on_started=opener, on_stopping=[sessions.stop_all])
+    finally:
+        # Any process the stopping callbacks did not end, such as after a forced exit.
+        sessions.kill_all()
+
+
+def _scope_directory():
+    from chitragupta.webapp.agent import scope_files
+
+    return scope_files.ScopeDirectory()
+
+
+def _agent_sessions(agent: Agent, scopes):
+    from chitragupta.webapp.agent import claude, sessions
+
+    settings = claude.write_settings(scopes.path)
+
+    def spawn(scope_file):
+        return claude.ClaudeAdapter(
+            agent.harness.program, cwd=agent.root, settings=settings, scope_file=scope_file.path
+        )
+
+    return sessions.Sessions(spawn, scopes, sessions.layout(agent.root, scopes.path))

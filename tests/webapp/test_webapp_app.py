@@ -15,8 +15,8 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
 @pytest.fixture
-def app(app_dir):
-    return build_app(port=PORT, token=TOKEN, static_dir=app_dir)
+def app(app_dir, sessions):
+    return build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
 
 
 @pytest.fixture
@@ -63,9 +63,14 @@ def test_index_served_without_token(client, app_dir):
     assert response.content == (app_dir / "index.html").read_bytes()
 
 
-def test_the_static_directory_has_no_default():
+def test_the_static_directory_has_no_default(sessions):
     with pytest.raises(TypeError, match="static_dir"):
-        build_app(port=PORT, token=TOKEN)
+        build_app(port=PORT, token=TOKEN, sessions=sessions)
+
+
+def test_the_agent_sessions_have_no_default(app_dir):
+    with pytest.raises(TypeError, match="sessions"):
+        build_app(port=PORT, token=TOKEN, static_dir=app_dir)
 
 
 @pytest.mark.parametrize(
