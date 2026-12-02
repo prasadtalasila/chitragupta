@@ -1116,6 +1116,15 @@ run and the docs each touches swept.
     owner: `grep -r x content`, `rg x content`, `rg x` at the root and
     `find content` now deny under every harness, as `content/.webapp/`
     is beneath them; `content/drafts` and narrower still ask once.
+  - **The search rule dropped an operand and followed the root, not
+    the working directory.** It took the first operand as the pattern
+    unless it saw `-e` or `-f` alone, so `grep -re secret ~` and
+    `rg -esecret ~` dropped the real root; and it resolved starts from
+    the root after a `cd`. Every word that is not an option is now a
+    start (with the root added when a pattern-first search names one
+    word or none, or `find` names none), and a recursive search on a
+    line that changes directory in any way denies; the cwd is not
+    tracked.
 
 ### S5. One event shape, the page, and the docs (closes #1341)
 

@@ -5,7 +5,6 @@ which the next `opencode serve` loads."""
 
 import fnmatch
 import glob
-import itertools
 import os
 import re
 from collections.abc import Sequence
@@ -75,7 +74,7 @@ _FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"}
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-C|--directory)(?:[\s=]|$)")
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
-# Their first operand is the pattern; the rest are where they search.
+# Their first operand may be the pattern, and with one alone they search the cwd.
 _PATTERNED = _GREPS | {"rg", "rgrep", "ag", "ack", "fd", "fdfind"}
 _WALKERS = frozenset({"find", "tree", "du"})
 
@@ -125,15 +124,13 @@ def _recursive(program: str, args: list[str]) -> bool:
     return program in _PATTERNED or program in _WALKERS
 
 
-# Options are not told from their values: an extra word is searched too.
+# Every word that is not an option may be where it searches: a pattern
+# option can be clustered or attached (`-re x`, `-ex`), so none is dropped.
 def _starts(program: str, args: list[str]) -> list[str]:
-    if program == "find":
-        return list(itertools.takewhile(lambda a: not a.startswith(("-", "(", "!")), args))
-    operands = [a for a in args if not a.startswith("-")]
-    given = any(a in ("-e", "-f") or a.startswith(("--regexp", "--file")) for a in args)
-    if program in _PATTERNED and not given:
-        operands = operands[1:]
-    return operands
+    words = [a for a in args if not a.startswith("-")]
+    bare_find = program == "find" and (not args or args[0].startswith(("-", "(", "!")))
+    implicit = not words or bare_find or (program in _PATTERNED and len(words) < 2)
+    return [*words, "."] if implicit else words
 
 
 def _searches_reach(line: str, layout) -> bool:
@@ -141,7 +138,7 @@ def _searches_reach(line: str, layout) -> bool:
     for program, args in lines.programs(line):
         if not _recursive(program, args):
             continue
-        for start in _starts(program, args) or ["."]:
+        for start in _starts(program, args):
             try:
                 resolved = (layout.root / homes.expanded(start, layout.home)).resolve()
             except (OSError, ValueError):
@@ -151,12 +148,19 @@ def _searches_reach(line: str, layout) -> bool:
     return False
 
 
-# A search from where the line moved to starts where the rule cannot follow.
+def _changes_directory(line: str) -> bool:
+    if lines.plain(line) is None and _SUBSHELL.search(line) or _DIRECTORY_FLAG.search(line):
+        return True
+    return any(p in ("cd", "pushd", "popd", "exec") for p, _ in lines.programs(line))
+
+
+# A search starts where the line moved to, which the rule does not track.
 def _moves_or_searches(line: str, layout) -> bool:
     if _moves(line) and _moved_away(line, layout.root):
         if _names_relative(line, _private_names(layout)):
             return True
-        if any(_recursive(program, args) for program, args in lines.programs(line)):
+    if any(_recursive(program, args) for program, args in lines.programs(line)):
+        if _changes_directory(line):
             return True
     return _searches_reach(line, layout)
 

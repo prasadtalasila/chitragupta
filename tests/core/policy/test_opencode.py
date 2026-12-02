@@ -748,3 +748,21 @@ def test_every_path_rule_reads_the_one_private_list(person, tmp_path, monkeypatc
     assert _shape(decide(WriteFile(str(hidden / "x")), READ, person))[0] == "deny"
     assert _shape(_line("cat content/drafts/*/secret", person))[0] == "deny"
     assert _shape(_line("grep -r x content/drafts", person))[0] == "deny"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "grep -re secret ~",
+        "rg -esecret ~",
+        "grep -rf p ~/.local/share/opencode",
+        "grep -rie x ~",
+        "cd content && grep -r x .webapp",
+        "cd content; rg x",
+        "pushd papers && grep -R x ..",
+        "cd content/drafts && grep -r x rag",
+        "env -C /usr rg x",
+    ],
+)
+def test_a_search_with_a_clustered_pattern_option_or_after_any_move_denies(person, line):
+    assert _shape(_line(line, person)) == ("deny", "scope_file"), line

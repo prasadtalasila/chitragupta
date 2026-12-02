@@ -305,10 +305,12 @@ These are refused whatever is clicked or granted:
   and scope directory, `content/.webapp/`, the person's Codex home and
   OpenCode directories), or whose tree reaches one through a link or
   holds more than 10,000 entries; so a recursive search of `content/`
-  or of the root is refused, and one of `content/drafts` asks. A
-  recursive search on a line that changed directory where the rule
-  cannot follow is refused too. Every path rule reads its private
-  directories from one list (`core/policy/private.py`);
+  or of the root is refused, and one of `content/drafts` asks. Every
+  word that is not an option counts as a start, the pattern included,
+  and a recursive search on a line that changes directory in any way
+  (`cd`, `pushd`, `popd`, `exec`, a subshell, `-C`) is refused. Every
+  path rule reads its private directories from one list
+  (`core/policy/private.py`);
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
