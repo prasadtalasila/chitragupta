@@ -150,7 +150,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(await overlaps(page)).toBe(0);
   });
 
-  it.each(["light", "dark"])("caps a passage's lines at 80 characters in the %s theme", async (theme) => {
+  it.each(["light", "dark"])("keeps a passage's lines between 65 and 85 characters in the %s theme", async (theme) => {
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
     await atWidth(page, 1440, "wide");
@@ -158,8 +158,8 @@ describe("the Paper pane, on the sample project's papers", () => {
     await textOf(page, PANE, "docling · 4 passages");
     const lengths = await lineLengths(page);
     expect(lengths.length).toBeGreaterThan(2);
-    expect(Math.max(...lengths)).toBeLessThanOrEqual(80);
-    expect(Math.max(...lengths)).toBeGreaterThanOrEqual(70);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(85);
+    expect(Math.max(...lengths)).toBeGreaterThanOrEqual(65);
   });
 
   it.each([

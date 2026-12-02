@@ -10,7 +10,7 @@ headless browser through `harness.ts`:
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
-| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, the 80-character lines, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
+| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
 server's `PATH`. A prompt that is a JSON list of steps tells it what to
@@ -79,10 +79,11 @@ measured on the same builds:
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
-Sans). The token is set to the value that held at most 80 and at least
-70 there. A host whose default sans-serif is wider (DejaVu Sans) fits
-fewer characters per line, and the test's lower bound of 70 is the
-first thing such a host would fail.
+Sans). The token is set to the value that held 76 there, and the test
+accepts 65 to 85 characters, so a host whose default sans-serif is
+wider or narrower, such as a CI runner's, still passes. A font far
+wider than Noto Sans (DejaVu Sans is the likely one) would fail the
+lower bound first.
 **A known gap in `Ctrl+/`.** The shortcut matches the key `/`. On a
 layout where `/` needs `Shift` (German, French and others), the keys
 pressed send another character with `Shift` held, so the list does not

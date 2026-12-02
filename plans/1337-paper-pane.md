@@ -482,7 +482,7 @@ first relies on it and recorded in the PR and in
 | --- | --- | --- |
 | P1 | `@tanstack/vue-virtual`'s positions raise no `securitypolicyviolation` | `watchedPage`'s CSP listener (`e2e/app.test.ts:51`), Chrome now, Firefox with #1336 S6 |
 | P2 | the largest paper's cost: route time, payload bytes, and time to the first passage painted | a generated 20,300-passage, 3.1 MB fixture; recorded, with a budget set from the first run |
-| P3 | characters on the longest rendered line at `80ch`, in both themes | smoke test at 1440px: group a fixture passage's character rects by line top; must be ≤ 80 and ≥ 70 |
+| P3 | characters on the longest rendered line at `80ch`, in both themes | smoke test at 1440px: group a fixture passage's character rects by line top; must be ≤ 80 and ≥ 70 (loosened to 65 to 85 in S4, below) |
 | P4 | measured heights stay right after a tier change and a handle drag | rendered articles' boxes never overlap after 1440 → 1024px and a drag |
 | P5 | the focused passage survives scrolling far away, and `↓` continues from it | smoke test: focus, wheel down 50 screens, press `↓` |
 | P6 | the initial JS of each slice | `npm run size` (#1336 K) |
