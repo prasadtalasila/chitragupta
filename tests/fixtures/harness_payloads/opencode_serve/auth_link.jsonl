@@ -1,0 +1,3 @@
+{"t": 0, "dir": "note", "msg": {"type": "note", "command": ["opencode", "auth", "login", "-p", "openai", "-m", "Manually enter API Key"], "auth_link_target": "/home/user/.local/share/opencode/auth.json", "before_keys": ["person-provider"]}}
+{"t": 0, "dir": "exit", "msg": {"type": "exit", "code": 0}}
+{"t": 0, "dir": "note", "msg": {"type": "note", "link_is_still_a_link": true, "link_target_unchanged": true, "after_keys": ["openai", "person-provider"], "mode": "0o600"}}

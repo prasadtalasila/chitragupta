@@ -233,9 +233,9 @@ Its environment is the server's, plus the three XDG variables (B),
 
 **The port** is read from the first stdout line matching `listening on
 http://127.0.0.1:<port>`, within 30 s, else an `error` event
-(`fatal: true`) with stderr's tail. OpenCode tries 4096 first; OC10
-measures what a second server gets. Later output goes to the server's
-log.
+(`fatal: true`) with stderr's tail. OpenCode tries 4096 first; a second
+server gets another port, and that line is the only one on stdout
+(OC10). Later output goes to the server's log.
 
 **The password.** Without it any local program could reply to a
 permission request, `PATCH /config`, or run a command through
@@ -246,7 +246,8 @@ server's own config has no password key (the schema's `ServerConfig`).
 
 **It must not reach the agent.** The plugin's `shell.env` hook sets
 `OPENCODE_SERVER_PASSWORD` to the empty string in every shell (G);
-OC4 measures this for the `bash` tool, not only the shell route.
+OC4 found the `bash` tool's shell, and a child session's, with the
+variable set and empty.
 `decide`'s rule 1 also denies a line naming `OPENCODE_SERVER_PASSWORD`,
 as it does the scope variable. The process environment itself stays
 readable by the same user (`/proc/<pid>/environ`); Risks records it.
@@ -258,16 +259,22 @@ readable by the same user (`/proc/<pid>/environ`); Risks records it.
 2. every `deny` rule of the merged config, copied from `GET /config`
    (the project's skill denies among them), so no configured deny is
    lost;
-3. `deny` for `webfetch`, `websearch` and `question`, and for every
-   tool id from `GET /experimental/tool/ids` outside G's known set (an
-   MCP tool or a project's custom tool), so the model is not offered
-   them (a deny removes the tool, HARNESS.md).
+3. `deny` for `webfetch`, `websearch` and `question`, for every tool id
+   from `GET /experimental/tool/ids` outside G's known set (a project's
+   custom tool), and `{"permission": "<server>_*", "pattern": "*",
+   "action": "deny"}` for every server `GET /mcp` names, so the model
+   is not offered them (a deny removes the tool, HARNESS.md). OC3 found
+   that an MCP tool, named `<server>_<tool>`, is not among the tool ids,
+   so it needs the server's own rule.
 
 Rule 1 is there to turn every configured `allow` (the project's or the
 person's) into *ask*. That holds only if a session rule placed later
 wins over the config; OC3 measures it. **If it does not**, the adapter
 refuses to start when the merged config holds any `allow`, naming the
-file that holds it.
+file that holds it. **OC3 holds** (S1): OpenCode matches the agent's
+defaults, then the config, then the session's rules, the last match
+winning, so this fallback is not built. A `task` child does not get
+rule 1, though (OC7); Q3 asks what follows.
 
 ## D. The session's life
 
@@ -277,7 +284,9 @@ file that holds it.
    read the port (C).
 2. Open `GET /event` before anything else, so no event is missed.
 3. **Readiness:** `GET /config`, with a 300 s timeout. It loads the
-   project, so it waits for the first start's installs (below).
+   project, so it waits for the first start's installs (below). Its
+   body shows `{env:...}` values resolved, a provider key included
+   (every S1 run), so it is never logged.
 4. **Checked, not trusted:** in `GET /config`, `share` is `disabled`,
    `autoupdate` and `snapshot` are false, and `permission["*"]` is
    `ask`; the plugin wrote its ready file (G); `GET
@@ -292,12 +301,18 @@ file that holds it.
    resumed session runs under today's rules; if not, a new session and
    a non-fatal `error`, "Could not resume `<id>`; this is a new
    conversation".
-6. `session_id` is the session's `id`, and the echoed `permission` must
-   equal what was sent.
+6. `session_id` is the session's `id`. The `permission` that
+   `POST /session` echoes must equal what was sent; the one `PATCH`
+   echoes must end with it, since `PATCH` appends the rules sent to the
+   session's earlier ones (OC6). The later rules win, so a resumed
+   session runs under today's; its list grows by one ruleset a resume.
 
 **The first start.** Seen above and in HARNESS.md: OpenCode installs
 `@opencode-ai/plugin` into the home's config directory and into the
-project's `.opencode/`, about 76 to 130 s, before it loads the project.
+project's `.opencode/` before it loads the project: about 150 s in OC8,
+with the registry traffic over in seconds. Offline the install fails
+with a warning and `GET /config` answers in about 1 s; G's plugin and
+the gate plugin, which import only `node:` modules, still load (OC8).
 Options: block `chitragupta webapp` before it binds (a silent two
 minutes in a terminal, paid even when the person never prompts); start
 lazily on the first prompt (the prompt waits with no word); or start at
@@ -322,8 +337,16 @@ the person's words go to the model as typed.
    (`by: "interrupt"`);
 2. then `POST /session/{id}/abort`;
 3. the session's next `session.idle` becomes `turn_end`
-   (`interrupted`). OC5 measures the events between, and what a running
-   child session gets.
+   (`interrupted`), whether or not a `session.error` came.
+
+OC5 found why step 1 must come first: an abort leaves a pending request
+listed in `GET /permission`, and a late `once` to it is accepted
+(nothing runs). Mid-stream the session sends `MessageAbortedError` and
+then two `session.idle`; the second, with no turn running, is dropped.
+**With a child running**, the child is aborted, but the parent's `task`
+call fails "Task cancelled" and the parent makes one more model call,
+ending `stop` with no `session.error`. Q4 asks how the adapter treats a
+request that arrives in that step.
 
 **Stop** (`stop()`): close the event stream, then terminate the
 process, wait 3 s, kill. There is no stdin to close; a request pending
@@ -333,7 +356,9 @@ when the server dies is not run (HARNESS.md).
 ending while the process lives, ends the turn with an `error` event and
 denies what was pending. The next prompt starts a new `opencode serve`
 on the same home and scope file, and resumes the saved session id by
-D's step 5. OC6 measures that context survives `kill -9`.
+D's step 5. Context survives `kill -9` (OC6): the killed turn's prompt
+is kept, and its unfinished call reaches the model as "[Tool execution
+was interrupted]" and never runs.
 
 **New conversation** (#1335 G) stops the process and drops the session
 id; the old session stays in the home's database for the terminal.
@@ -347,20 +372,24 @@ inherits it (seen above, through the shell route). (b) The plugin's
 **Chosen: (c),** as #1340 E. One process serves one tab, so its
 environment names the right file. The plugin captures the variable's
 value when it loads and sets it again in every `shell.env`, which holds
-if a later OpenCode release narrows what a shell inherits. OC4 measures
-each alone, for the `bash` tool and a child session's `bash`.
+if a later OpenCode release narrows what a shell inherits. OC4 found
+each alone enough, for the `bash` tool and (OC7) a child session's
+`bash`; with both set and different, `shell.env`'s value wins.
 
 **The XDG variables** would also reach the shell, and make `git`, `uv`
 or any program the agent runs read the webapp's home instead of the
 person's. `shell.env` restores each to the value the server had, or to
 the empty string where it was unset, which the XDG specification reads
-as unset. OC4 checks `git config --global` and Python's
-`platformdirs` with each.
+as unset. OC4 found `git config --global` reading the person's
+`~/.config/git/config`, and `platformdirs` naming the person's
+directories, once `shell.env` set them empty; without it both read the
+webapp's home.
 
 The guard's one-shot entry (#1335 D) matches `sys.orig_argv[1:]`.
 OpenCode passes the `bash` tool's `command` to a shell, so a *once*
-answer admits exactly the line the card showed; OC4 checks it with
-\#1335's stub `chitragupta`.
+answer admits exactly the line the card showed; OC4 found
+`sys.orig_argv[1:]` equal to the line's `shlex` words with \#1335's
+stub `chitragupta`, and an `export` not reaching the next call.
 
 ## F. Approval requests
 
@@ -369,11 +398,19 @@ answer admits exactly the line the card showed; OC4 checks it with
 Every `permission.asked` whose `sessionID` is the session or one of its
 children (J) becomes one `ApprovalRequest` (#1340's `actions` tuple).
 The request's `tool.callID` names the tool part that
-`message.part.updated` already announced with its `input`; the adapter
-keeps the latest input per call id. **Fails closed:** a request with no
-`tool`, or for a call id not seen, is answered `reject` with an `error`
-event, unless its `permission` is in the "Not from a tool" table below.
-OC1 measures that the part comes first.
+`message.part.updated` already announced; the adapter keeps the latest
+input per call id. **Fails closed:** a request with no `tool`, or for a
+call id not seen, is answered `reject` with an `error` event, unless its
+`permission` is in the "Not from a tool" table below.
+
+**OC1 found the part first but not its input.** Every request names a
+call id that a `pending` part, with an empty `input`, announced first;
+the `running` part that carries the input came before the request in
+32 of 63 recorded requests and after it in the rest. The request's own
+`patterns` and `metadata` do not replace it: `bash`'s `metadata` holds
+the line but not `workdir`, and `read`'s is empty (OC2). Q2 asks how
+the adapter gets the input; until it is answered, actions are never
+built from a `pending` part's empty input.
 
 `_opencode_actions.actions(tool, input, root)` builds the actions from
 the tool's input; the plugin's hook (G) calls the same function, so the
@@ -384,7 +421,7 @@ server and the plugin decide on the same actions:
 | `bash` | `Command(command)`; with `workdir` other than the root, `Command("cd <quoted workdir> && <command>")`, which asks, as #1340 F does |
 | `read` | `ReadFile(filePath)` |
 | `glob`, `grep` | `ReadFile(path)`, the root when `path` is absent |
-| `write`, `edit` | `WriteFile(filePath)` |
+| `write`, `edit` | `WriteFile(filePath)`; both ask as `permission: "edit"` (OC2) |
 | `apply_patch` | one `WriteFile` per path in `patchText`'s headers: `Add File`, `Update File`, `Move to` and `Delete File`, relative to the root (HARNESS.md); no header: `UnreadablePatch`, answered `reject` |
 | `task`, `skill`, `todowrite` | `Tool("Agent")`, `Tool("Skill")`, `Tool("TodoWrite")`, the names `decide` allows (#1335 E, rule 4) |
 | `webfetch`, `websearch` | `Network(tool)`: *deny* |
@@ -392,7 +429,11 @@ server and the plugin decide on the same actions:
 
 For `edit`, `write` and `apply_patch`, every path in the request's
 `patterns` that the input did not name is added as a `WriteFile`: a
-union can only refuse or ask more. The `apply_patch` header reader
+union can only refuse or ask more. The `patterns` are relative to the
+root (`../..` for a path outside it), and an `apply_patch` request's
+leave out a move's target, which the header reader and
+`metadata.files[].movePath` both carry (OC2). One `apply_patch` call is
+one request, whatever the number of files. The `apply_patch` header reader
 includes deletes, unlike the gate's `.claude/hooks/patch_paths.py:39`,
 which wants only written files; a test runs both on the same envelopes
 and checks they agree on the written paths.
@@ -401,8 +442,8 @@ and checks they agree on the written paths.
 
 | `permission` | Answer |
 | --- | --- |
-| `external_directory` | if OC2 shows the tool's own request always follows: `once`, with no event, since that request is decided; otherwise `ReadFile(<pattern>)`, which asks |
-| `doom_loop` | `Tool("doom_loop")`: asks, and the card shows the repeated call |
+| `external_directory` | `once`, with no event, since the tool's own request, which always followed with the same call id in OC2, is decided |
+| `doom_loop` | `Tool("doom_loop")`: asks, and the card shows the repeated call from `metadata` (`tool`, `input`); it carries no `tool` field (OC2) |
 
 ### Answers
 
@@ -465,8 +506,9 @@ already does: its logic is the Python hooks', and the plugin only
 spawns them (`.opencode/chitragupta/gate.js:1-7`, `:58`). The cost
 is a Python start and `core/policy/` per call: about 18 ms for Python
 with `import chitragupta` (HARNESS.md, "A hook's cost per call"), and
-`core/policy/` imports no layer (#1335's lightness test). OC9 measures
-it per call.
+`core/policy/` imports no layer (#1335's lightness test). OC9 measured
+a prototype hook importing `chitragupta` at 19 to 23 ms a call, and
+twenty `bash` calls at 2.7 s with the plugin against 2.1 s without.
 
 **The plugin** (`opencode_plugin.js`, standard Node modules only):
 
@@ -485,7 +527,8 @@ it per call.
   password; any spawn error, non-zero exit, timeout or unreadable
   answer throws (fail closed); `{"deny": true, "message"}` throws the
   message. Throwing blocks the call and the model receives the message
-  (HARNESS.md; `gate.js:85-87`).
+  (HARNESS.md; `gate.js:85-87`). The hook runs before OpenCode sends
+  the request, so a call it refuses never reaches the channel (OC9).
 - **`shell.env`:** sets `CHITRAGUPTA_WRITE_SCOPE_FILE` (E), empties
   `OPENCODE_SERVER_PASSWORD` (C), restores the XDG variables (E).
 
@@ -530,7 +573,7 @@ created, and the child session's id for a subagent's (J).
 | a request the server answered | `approval`, `answered` and `refusal` as #1335 G sends them |
 | `session.error`, `MessageAbortedError` | nothing; the turn ends `interrupted` |
 | `session.error`, any other | `error` (`message`, `fatal: false`); the turn ends `error` |
-| `session.idle` for the adapter's session | `turn_end` (`done`, or `interrupted` or `error` as above), then `session` (`state: "idle"`) |
+| `session.idle` for the adapter's session, while a turn runs | `turn_end` (`done`, or `interrupted` or `error` as above), then `session` (`state: "idle"`); one with no turn running, as after an abort (OC5), is dropped |
 | process exit while running, or the stream ending | `error` (`fatal: true`), as #1335 F |
 
 **Kept to track state, not sent:** `message.updated` (which messages
@@ -590,6 +633,16 @@ not,** the plugin still refuses its denied calls, the tripwire stops
 the turn, and the session ruleset gains `{"permission": "task",
 "pattern": "*", "action": "deny"}`, so no child is started; the skills
 then run inline, as they must on a harness without subagents.
+
+**OC7 found it holds only under the home's config.** A child's ruleset
+is the parent's denies plus `task: deny`, without rule 1, so the
+home's `"*": "ask"` decides: every child call asked. With the project's
+`bash: allow`, the child's `bash` ran with no request; the plugin saw
+it, and the tripwire would have stopped the turn. The fallback above is
+therefore needed whenever the merged config holds an `allow`; Q3 asks
+whether it applies always or only then. A child's `task` call is
+synchronous: the parent's `task` part completes after the child's
+`session.idle`.
 
 ## K. Choosing OpenCode, and the page
 
@@ -665,6 +718,40 @@ reverse. **If it fails for both, or `shell.env` cannot empty the
 password,** the work stops and the owner is told, since the guard
 would not act or the agent could answer its own requests.
 
+**Measured on 2026-12-02 (S1), OpenCode 1.19.6**, the release this
+plan names (HARNESS.md, "The webapp session's OpenCode serve";
+transcripts in `tests/fixtures/harness_payloads/opencode_serve/`).
+OC3, OC4, OC6, OC9 and OC10 hold; OC4 holds for both forms, so E's (c)
+stands and the work goes on. Applied to the sections above:
+
+- **OC1, in part:** a request always follows its call's `pending`
+  part, but the input often comes after it, so F does not build
+  actions from an empty input; how it gets the input is Q2.
+- **OC2:** `write` asks as `edit`; one `apply_patch` call is one
+  request whose `patterns` leave out a move's target; `bash`'s request
+  has no `workdir`; `external_directory` is always followed by the
+  tool's own request, so F answers it `once`; `doom_loop` has no
+  `tool` field.
+- **OC3:** the session's rules win over the config's, so C's fallback
+  is not built; an MCP tool is not among the tool ids, so C's rule 3
+  denies each MCP server's `<server>_*`.
+- **OC5:** an abort leaves a pending request listed and sends a second
+  `session.idle`; during a child, the parent makes one more model call
+  (Q4). D's order (reject, then abort) stands.
+- **OC6:** `PATCH /session/{id}` appends, so D's step 6 checks that the
+  echo ends with the ruleset sent. Neither `once` nor `always` saves a
+  permission; D's check of the saved list stays as a guard.
+- **OC7, in part:** a child's ruleset lacks rule 1, so a configured
+  `allow` reaches a child's call (Q3).
+- **OC8:** the first start took about 150 s online and about 1 s
+  offline, where both plugins still load; D and the risks say so.
+- **OC9, OC10:** G's plugin refuses before the request is sent and
+  costs about 20 ms a call; the port line and a second port are as C
+  reads them.
+
+The questions S1 raised and the plan does not settle are Q2 to Q6
+below.
+
 ## Slices
 
 One PR each, test-first per DEVELOPER-AGENTS.md, with every local check
@@ -680,6 +767,8 @@ run and the docs each touches swept.
   are the ones S4's tests rely on.
 - **Done:** "A measured OpenCode session is recorded in
   `docs/HARNESS.md` before the adapter lands".
+- **Status: done in substance (2026-12-02),** against OpenCode 1.19.6;
+  the results are above, under "Harness facts to measure first".
 
 ### S2. The core: the home and the password in rule 1, detection, Q1
 
@@ -747,7 +836,9 @@ run and the docs each touches swept.
     with no `tool`, `question.asked`, an unknown tool part (the
     tripwire), a config with `share: "auto"` (refused), a saved
     permission (deleted), a slow readiness (`starting`, then idle), a
-    wrong password (`401`);
+    wrong password (`401`), a request sent before its tool's `running`
+    part, a second `session.idle` after an abort, and a `PATCH` that
+    echoes the earlier rules first (OC1, OC5, OC6);
   - every reply the fake records is `once` or `reject`;
   - `opencode_home.py`: the allowlist keeps the model keys and drops
     `permission`, `mcp`, `plugin`, `share` and `instructions`; JSONC
@@ -840,15 +931,19 @@ or a prompt the person did not send); a new runtime dependency.
   denies a line naming the variable; this is the same residual case as
   the bearer token a once-approved script could find (#1339 Q1).
 - **The first start needs the network** to install the plugin
-  dependencies. Offline, it fails after 300 s with the remedy; OC8
-  measures how.
-- **A slower call.** Each tool call pays the hook's Python start; OC9
-  measures it. A drafting turn of fifty calls pays it fifty times.
+  dependencies, and takes about 150 s with it (OC8). Offline, the
+  install fails with a warning and the server starts in about a second;
+  G's plugin and the gate plugin load, since they import only `node:`
+  modules, but anything that imports `@opencode-ai/plugin` (a project's
+  custom tool) does not.
+- **A slower call.** Each tool call pays the hook's Python start, about
+  20 ms (OC9). A drafting turn of fifty calls pays it fifty times.
 - **The plugin is a second line, not the first.** A plugin that fails
   to load is caught at start (the ready file) and by the tripwire, and
   `decide` still answers every request the channel carries.
 - **Rule order** (OC3) decides whether a configured `allow` can skip
-  the channel; C's fallback refuses to start rather than run with one.
+  the channel; a session rule placed after the config wins, but a
+  child session does not get it (OC7, Q3).
 - **Windows** is not measured: the XDG variables, the auth link and
   `shell.env` there are untested. A link that cannot be made falls back
   to the copy; the version check and the start-up checks still apply.
@@ -871,7 +966,9 @@ neither bar.
 
 ## Questions for the owner
 
-Answered by the owner on 2026-12-01; S2 applies the answer.
+Q1 was answered by the owner on 2026-12-01; S2 applies the answer. Q2
+to Q6 come from S1's measurement (2026-12-02) and are open; S3 and S4
+need their answers.
 
 ### Q1. OpenCode's project config at the root is writable
 
@@ -895,3 +992,65 @@ APPROVAL-MODEL.md's always-denied list. They are the same kind of file
 as `.opencode/opencode.json`, and a person edits them in their own
 editor, not through the agent. S2 builds it; both the hook and the
 server deny the write.
+
+### Q2. A request can arrive before its tool's input
+
+OC1: the `running` part that carries a call's input came after the
+`permission.asked` in 31 of 63 recorded requests; only the `pending`
+part, with an empty `input`, always came first. F builds the actions
+from the input, and the request's own `patterns` and `metadata` are not
+enough (`bash`'s lack `workdir`, `read`'s `metadata` is empty).
+
+- **(a)** Hold the request until the call's `running` part arrives,
+  for at most a fixed time, then build the actions; past the time,
+  `reject` with an `error` event.
+- **(b)** Build the actions from the request alone, taking a `bash`
+  call's `workdir` as the root.
+- **(c)** (a), with the request's `patterns` added to the actions as F
+  already adds them for writes.
+
+### Q3. A child session does not get the session's ask rule
+
+OC7: OpenCode gives a `task` child the parent's denies and `task:
+deny`, but not rule 1, so a configured `allow` (the project's or the
+person's) runs the child's call with no request. G's plugin still
+refuses what `decide` denies, and the tripwire stops the turn; but an
+*ask* call would run unasked until then. J's fallback denies `task`.
+
+- **(a)** Always deny `task`: no child is started and skills run
+  inline.
+- **(b)** Deny `task` only when the merged config holds an `allow`.
+- **(c)** Refuse to start when the merged config holds an `allow`,
+  naming the file (C's old fallback), and keep `task`.
+- **(d)** Keep `task` and `PATCH` each child's ruleset with rule 1 on
+  its `session.created`; OC7 did not measure whether the patch lands
+  before the child's first call.
+
+### Q4. A request after an interrupt
+
+OC5: aborting while a `task` child runs aborts the child, but the
+parent's turn goes on for one more model call before it goes idle,
+with no `session.error`. In the run that call was text; it could be a
+tool call that asks. D answers what is pending at the interrupt, not
+what arrives after it.
+
+- **(a)** Between the interrupt and the turn's `session.idle`, answer
+  every new request `reject`, with a `refusal` event (`by:
+  "interrupt"`).
+- **(b)** Show such a request's card as usual.
+
+### Q5. OpenCode's own skill
+
+OC3: OpenCode lists a skill of its own, `customize-opencode`, beside the
+project's, and `skill` maps to `Tool("Skill")`, which `decide` allows.
+Its text is about changing OpenCode's configuration, which the agent
+may not write (rule 4). Should C's ruleset deny it, as it denies the
+project's skill copies for other harnesses?
+
+### Q6. `ripgrep` for `glob`, `grep` and `skill`
+
+OpenCode's `glob`, `grep` and `skill` tools run `rg`. Without it on
+`PATH`, OpenCode tried to download it from `github.com` into the
+person's cache, and each call failed when it could not ("ripgrep
+execution failed"). Should K's harness check also require `rg` on
+`PATH`, exiting 2 with a remedy, or leave the download to OpenCode?

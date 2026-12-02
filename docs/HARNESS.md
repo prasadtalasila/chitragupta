@@ -416,7 +416,9 @@ session and its draft scope rely on were measured on 2026-12-02 with
 the same 2.1.323 ("The webapp session's Claude Code process" and "The
 draft scope's facts" below), and those its Codex session relies on on
 2026-12-02 with Codex 0.173.0 ("The webapp session's Codex
-app-server" below).
+app-server" below), and those its OpenCode session relies on on
+2026-12-02 with OpenCode 1.19.6 ("The webapp session's OpenCode serve"
+below).
 
 ### Each harness's approval channel
 
@@ -429,8 +431,8 @@ call runs, and answers it:
 | Answer | `control_response` on stdin: `allow` with `updatedInput`, or `deny` with a message | `accept`, `acceptForSession`, `decline`, `cancel` | `POST /permission/{id}/reply` with `once`, `always` or `reject` |
 | Answered after 200 s | waited; ran at +200 s | waited; ran at +200 s | waited; ran at +200 s |
 | Refused | not run; the message reaches the model | not run; the model reads "rejected by user" | not run; the message reaches the model |
-| Driver gone while pending | stdin closed: "stream closed before response received", not run | stdin closed: the process exits, not run | server killed after about 150 s pending: not run |
-| Subagent's calls | same channel, with an `agent_id` | same connection, with the child thread's `threadId` (0.173.0) | same event stream, with the child session's id |
+| Driver gone while pending | stdin closed: "stream closed before response received", not run | stdin closed: the process exits, not run | server killed after about 150 s pending: not run; after a restart the model reads it as interrupted (1.19.6) |
+| Subagent's calls | same channel, with an `agent_id` | same connection, with the child thread's `threadId` (0.173.0) | same event stream, with the child session's id; the child's ruleset drops the session's `*: ask` rule (1.19.6) |
 
 - **No channel approves on its own.** None has a timeout that runs the
   call, so an answer that never comes is a refusal.
@@ -460,7 +462,12 @@ call runs, and answers it:
 - **OpenCode with no `permission` block** runs reads, `bash` and
   `write` without asking; only a path outside the project asks. With
   `"permission": "ask"` or `{"*": "ask"}`, every tool measured asks:
-  `glob`, `grep`, `webfetch`, `todowrite`, `read`, `bash`, `edit`.
+  `glob`, `grep`, `webfetch`, `todowrite`, `read`, `bash`, `edit`. A
+  configured `allow` **runs the call with no request** unless a session
+  rule placed after it asks, and a `task` child's session does not get
+  that rule, so a configured `allow` reaches the child's calls (1.19.6).
+  A call that a plugin's `tool.execute.before` refuses never reaches the
+  channel: the plugin runs before the request is sent.
 
 ### The per-call hook or plugin
 
@@ -477,7 +484,9 @@ call runs, and answers it:
 
 OpenCode's `permission.ask` plugin hook never fired. The first start
 with a plugin in `.opencode/plugins/` took about 130 seconds while npm
-installed its dependencies into `.opencode/node_modules/`.
+installed its dependencies into `.opencode/node_modules/` (about 150 s
+on 2026-12-02, and about 1 s offline, where the install fails and the
+server starts anyway: OC8 below).
 
 **Codex command rules** (`prefix_rule(pattern=[...], decision="prompt",
 justification="...")` in `$CODEX_HOME/rules/default.rules`) ask under
@@ -643,6 +652,70 @@ What a driver has to handle, found while measuring:
   `skills/` and `.tmp/`, and tried to sync remote plugins ("chatgpt
   authentication required for remote plugin catalog").
 
+### The webapp session's OpenCode serve
+
+Facts OC1 to OC10 of
+[the #1341 plan](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1341-opencode-adapter.md),
+measured on 2026-12-02 with OpenCode 1.19.6, started as the plan's
+section C starts it: `opencode serve --port 0 --hostname 127.0.0.1` in
+a copy of `docs/examples/sample-project` scaffolded by `chitragupta
+init --agent opencode`, with a random `OPENCODE_SERVER_PASSWORD` and the
+three XDG variables pointing into a webapp home built as section B
+builds it. Every session was created with section C's ruleset. A
+stand-in model served the chat completions API from a `provider` in the
+home's config and logged the tools and skills it was offered and each
+tool result it received; a stub `chitragupta` logged `sys.orig_argv`
+and its environment; a prototype of section G's plugin ran a prototype
+hook. Every outbound connection went through a proxy that allowed only
+the npm registry. OC3, OC4, OC6, OC9 and OC10 hold; OC1 and OC7 hold
+only in part, OC5 holds with one surprise, and OC8 found the first
+start faster offline than online. The raw transcripts, and how they
+were produced, are in `tests/fixtures/harness_payloads/opencode_serve/`.
+
+| # | Fact | Result |
+| --- | --- | --- |
+| OC1 | Text deltas precede the part's end; the prompt's parts are a user message; `session.status` and `session.idle` bound a turn; a tool part is `running`, with its input, before its `permission.asked`, which carries `tool.callID` | **Holds, except the order of the input.** `message.part.delta` events (`field: "text"`, 0.6 s apart) build the text before the `message.part.updated` that carries `time.end`; the prompt's text is a part of a `role: "user"` message; `session.status` `busy` comes first and `session.status` `idle` then `session.idle` last. Every request names a `callID` that a `pending` tool part, with an empty `input`, announced first; but the `running` part that carries the input came before the request in only 32 of the 63 requests recorded, and after it in the other 31 |
+| OC2 | Each tool's `permission`, `patterns` and `metadata`; `external_directory`; `doom_loop`; `bash` with `workdir` | **Recorded.** `bash`: `patterns` the line, `metadata` `{command}` only, **no `workdir`**, `always` `["<first word> *"]`. `read`: the path relative to the root (`../..` outside it), empty `metadata`. `glob`, `grep`: `patterns` the search pattern, `metadata` `pattern` and `path` when given. `write` and `edit` ask as **`edit`**, with the relative path and `metadata` `filepath` and `diff`. `apply_patch` asks **once** as `edit` for the whole patch, its `patterns` the source paths (a move's target missing) and `metadata.files` each file's `type` (`add`, `update`, `move`, `delete`) and `movePath`. A path outside the project asks `external_directory` first (`patterns` `["<dir>/*"]`), and **the tool's own request always followed**, with the same `callID`. `doom_loop` asked when one reply held three identical calls, with `metadata` `{tool, input}` and **no `tool` field** |
+| OC3 | A session rule placed last beats a config `allow`; a copied deny keeps a skill hidden; a deny hides a custom tool and an MCP tool | **Holds, but the MCP tool needs its own rule.** With the project's `bash: allow`, `bash` ran with no request without the ruleset and asked with it: the rules are matched as the agent's defaults, then the config, then the session's, the last match winning. A denied skill is not listed to the model, and a call to it fails with no request. A custom tool is in `GET /experimental/tool/ids`, so C's rule 3 removed it; an MCP tool (`<server>_<tool>`) is not in that list, so it stayed offered, and asked; a `"<server>_*"` deny removed it |
+| OC4 | The variable reaches the `bash` tool's child from the process environment and from `shell.env`, each alone; the password is empty there; the XDG values are the person's; `sys.orig_argv[1:]` equals the line's words | **Holds** for both, through `sh -c` to a grandchild too. **With both set and different, `shell.env`'s value wins.** Without the plugin the shell got the password and the webapp's XDG directories; with it the password was set and empty, `git config --global` read the person's `~/.config/git/config`, and `platformdirs` named the person's directories. An `export` did not reach the next call. `sys.orig_argv` equals the `shlex` words, `'a b'` and `--note="x y"` included |
+| OC5 | `POST /session/{id}/abort` mid-stream, mid-approval and with a child running | **Holds, with a surprise.** Mid-stream: `session.error` `MessageAbortedError`, then `session.idle`, the part's end and the aborted assistant message, then a **second** `session.idle`. Mid-approval: the tool part ends `error` ("Tool execution aborted"), but **the request stays in `GET /permission`**, and a late `once` is answered `true` and runs nothing. With a child: the child gets `MessageAbortedError` and its request stays listed; the parent's `task` part fails "Task cancelled", and **the parent then makes one more model call**, which ended `stop`, with no `session.error` for the parent. The next prompt worked each time |
+| OC6 | `kill -9`, a new process on the same home, a prompt to the saved id; whether a saved permission is left | **Holds, but `PATCH` appends.** `GET /session/{id}` found the session; the earlier prompts, the killed turn's included, reached the model, and the killed call reached it as "[Tool execution was interrupted]" and never ran. `POST /session` echoes the ruleset sent; **`PATCH /session/{id}` echoes the old ruleset followed by the new**, so the new rules win and the list grows with each resume. `GET /api/permission/saved` was empty after `once` and after `always`: an `always` holds in memory (the second call ran with no request) and is gone after a restart |
+| OC7 | A `task` child: `session.created` with `parentID`; each of its calls asks; its shell has the variable | **Holds only under the home's config.** `task` asks (`patterns` the agent type); the child's `session.created` names the parent; its requests arrive on the same stream with its id; its shell has the variable and an empty password; the parent's `task` part completes after the child's `session.idle`. **The child's ruleset is the parent's denies plus `task: deny`, without the `*: ask` rule**, so with the project's `bash: allow` the child's `bash` ran with no request |
+| OC8 | The first start, a second, and a first start offline | `/global/health` answered in about 1 s each time. With the npm registry reachable, the first `GET /config` waited about **150 s** while `@opencode-ai/plugin` was installed into the home's config directory and the project's `.opencode/` (the registry traffic ended within seconds; the same without the proxy); the second answered in about 1 s. **Offline, `GET /config` answered in about 1 s**: the install failed with a warning, both plugins (which import only `node:` modules) loaded, and a turn ran. No connection left the host except through the proxy |
+| OC9 | Both plugins load; the webapp plugin's throw reaches the model; the hook's cost; `auth.json` written through its link | **Holds.** The project's gate plugin blocked an `edit` after its request; the webapp plugin threw on a `corpus sync` line and a write under `papers/` **before any request was sent**, and the model received each message as the tool's error. The hook took 19 to 23 ms a call; twenty `bash` calls took 2.7 s with it and 2.1 s without. `opencode auth login` under the home wrote through the link to the person's `auth.json`, left it a link and kept mode `0600` |
+| OC10 | `--port 0` while 4096 is taken; the stdout line | **Holds**: the first server took 4096 and the second another port. The only stdout line is `opencode server listening on http://127.0.0.1:<port>`. Every route answered `401` without the password or with a wrong one |
+
+What a driver has to handle, found while measuring:
+
+- **`GET /event` carries the whole instance**, not one session: every
+  child session, and `server.connected`, `plugin.added` (dozens at the
+  first prompt), `catalog.updated`, `reference.updated`,
+  `integration.updated`, `session.updated`, `session.diff`,
+  `file.edited` and `file.watcher.updated`. `session.status` `busy`
+  repeats at every step.
+- **A request can come before the tool's input.** A driver that needs
+  the input (the `workdir` of a `bash` call, for one) has to wait for
+  the `running` part, or read the request's own `patterns` and
+  `metadata`.
+- **`prompt_async` answers `204`** at once; the turn is the events.
+- **`GET /config` shows secrets resolved**: an `{env:...}` key reads as
+  its value, so its body is not for a log.
+- **A refusal by rule names every rule.** A denied call's error lists
+  the rules that matched, the session's included, and the model reads
+  it.
+- **OpenCode lists a skill of its own**, `customize-opencode`, beside
+  the project's.
+- **`apply_patch` is offered only to a GPT-named model**, which is then
+  offered no `edit` or `write`; other models get `edit` and `write`.
+- **`glob`, `grep` and `skill` need `ripgrep`.** Without `rg` on `PATH`
+  OpenCode tried to download it from `github.com` into the cache, and
+  each call failed with "ripgrep execution failed" when it could not.
+- **The person's home fills up too**: OpenCode wrote `~/.bun` and
+  `~/.npm`, which the XDG variables do not move, and its home holds
+  `opencode.db`, `repos/`, `log/` and `locks/`. The `bash` tool's
+  description tells the model that `/tmp/opencode` is pre-approved for
+  outside access.
+
 ### Not measured
 
 - Codex's sandbox: bubblewrap could not create a namespace in the
@@ -654,8 +727,15 @@ What a driver has to handle, found while measuring:
 - Whether Claude Code's hooks see a command the person types after `!`.
 - A stale whole-file write by a shell line rather than `Write` (D2
   measured the file tools only), and hook events for a subagent's call.
-- In one run OpenCode's `GET /permission` did not answer within 30
-  seconds; the cause is unknown.
+- In one run on 2026-12-01 OpenCode's `GET /permission` did not answer
+  within 30 seconds; the cause is unknown. It answered at once in every
+  run on 2026-12-02 (OC5).
+- OpenCode's TUI "Allow always" while the server runs: OC6 measured the
+  `always` reply over `serve`, which saves nothing.
+- OpenCode on Windows: the XDG variables, `shell.env` and a symbolic
+  link to `auth.json`.
+- Whether OpenCode asks `external_directory` for `/tmp/opencode`, which
+  the `bash` tool's description calls pre-approved.
 
 ## 🔬 Measured, and what is still not
 

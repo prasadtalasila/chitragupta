@@ -1,0 +1,3 @@
+{"t": 0.902, "dir": "stdout", "msg": {"type": "stdout", "line": "opencode server listening on http://127.0.0.1:4096"}}
+{"t": 3.149, "dir": "note", "msg": {"type": "note", "turn_seconds": 2.09}}
+{"t": 3.263, "dir": "exit", "msg": {"type": "exit", "code": -15}}

@@ -1,0 +1,8 @@
+{"t": 0.774, "dir": "stdout", "msg": {"type": "stdout", "line": "opencode server listening on http://127.0.0.1:4096"}}
+{"t": 0.774, "dir": "note", "msg": {"type": "note", "port": 4096}}
+{"t": 1.521, "dir": "sent", "msg": {"type": "request", "method": "GET", "path": "/global/health"}}
+{"t": 1.531, "dir": "recv", "msg": {"type": "response", "method": "GET", "path": "/global/health", "status": 200, "body": {"healthy": true, "version": "1.19.6"}}}
+{"t": 1.531, "dir": "sent", "msg": {"type": "request", "method": "GET", "path": "/global/health"}}
+{"t": 1.534, "dir": "recv", "msg": {"type": "response", "method": "GET", "path": "/global/health", "status": 401, "body": null}}
+{"t": 1.534, "dir": "note", "msg": {"type": "note", "health_with_password": 200, "health_without_password": 401}}
+{"t": 1.607, "dir": "exit", "msg": {"type": "exit", "code": -15}}
