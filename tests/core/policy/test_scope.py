@@ -45,6 +45,12 @@ def test_a_fifo_is_read_without_blocking(scope_file):
     assert loaded == [READ]
 
 
+def test_a_file_that_is_not_regular_when_opened_is_read(scope_file, monkeypatch):
+    scope_file.write_text("draft:content/drafts/a.md\n", encoding="utf-8")
+    monkeypatch.setattr(scope.stat, "S_ISREG", lambda mode: False)
+    assert scope.load() == READ
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="no device file on Windows")
 def test_a_device_is_read(monkeypatch):
     monkeypatch.setenv(scope.VARIABLE, os.devnull)
