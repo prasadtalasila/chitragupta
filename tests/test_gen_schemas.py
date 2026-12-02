@@ -269,9 +269,11 @@ class TestRender:
 
     def test_it_holds_every_verb_the_refusal_the_routes_and_the_agent_event(self, loaded):
         rendered = gen_schemas.render()
-        assert len(rendered) == len(results.REGISTRY) + 7
+        assert len(rendered) == len(results.REGISTRY) + 9
         assert "api/agent-prompt.schema.json" in rendered
         assert "api/agent-approval.schema.json" in rendered
+        assert "api/agent-scope.schema.json" in rendered
+        assert "api/agent-rollback.schema.json" in rendered
         assert "refusal.schema.json" in rendered
         assert "api/status.schema.json" in rendered
         assert "webapp/agent-event.schema.json" in rendered
@@ -297,6 +299,8 @@ class TestRender:
             "refusal",
             "turn_end",
             "error",
+            "gate",
+            "rollback",
             "closed",
         ]
         for kind in kinds:
