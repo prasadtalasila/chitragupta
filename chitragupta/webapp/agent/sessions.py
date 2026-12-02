@@ -4,12 +4,15 @@ and its process stops. Every process stops with the server."""
 
 import asyncio
 import contextlib
+import functools
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.policy.decide import Layout
-from chitragupta.webapp.agent.scope_files import ScopeDirectory
+from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
+from chitragupta.webapp.agent.draft_watch import DraftWatch
+from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
 from chitragupta.webapp.agent.session import Session, Spawn, Subscriber
 
 GRACE = 30.0
@@ -56,7 +59,10 @@ class Sessions:
         self._tabs: dict[str, Session] = {}
         self._timers: dict[str, asyncio.Task] = {}
         self._all: list[Session] = []
+        self._locks = Locks()
         self.stopping = False
+        # The app sets it to submit to its one core executor.
+        self.run: Run = inline
 
     async def attach(self, tab: str, resume: str | None = None) -> Subscriber:
         if self.stopping:
@@ -66,11 +72,16 @@ class Sessions:
             timer.cancel()
         session = self._tabs.get(tab)
         if session is None:
-            session = Session(self._spawn, self._directory.new_file(), self._layout)
+            scope_file = self._directory.new_file()
+            session = Session(self._spawn, scope_file, self._layout, self._binder(scope_file))
             self._tabs[tab] = session
             self._all.append(session)
             await session.start(resume)
         return session.attach()
+
+    def _binder(self, scope_file: ScopeFile) -> Binder:
+        watch = functools.partial(DraftWatch, sleep=self._sleep)
+        return Binder(scope_file, self._layout, self._locks, lambda *a: self.run(*a), watch)
 
     def session(self, tab: str) -> Session:
         found = self._tabs.get(tab)

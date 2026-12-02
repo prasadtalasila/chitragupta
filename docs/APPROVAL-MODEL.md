@@ -4,9 +4,10 @@ Status: **decided 2026-12-01; implemented for the webapp's Claude Code
 session.** `decide`, the scope file and the scope guard are in
 `chitragupta/core/policy/`; the Claude Code adapter, its ask hook and
 the webapp's agent session, which writes the scope file and answers
-every call with `decide`, are in `chitragupta/webapp/agent/`. The
-*for this draft* answer, the other harnesses and the terminal are not
-yet. It is built by the webapp agent session
+every call with `decide`, are in `chitragupta/webapp/agent/`, with
+the *for this draft* answer, the draft selector's binding, the bind
+snapshot, the gate after every edit and the rollback. The other
+harnesses and the terminal are not yet. It is built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))

@@ -7,6 +7,7 @@ import pytest
 from chitragupta.core.policy import decide as decide_module
 from chitragupta.core.policy.decide import Command, Layout, ReadFile
 from chitragupta.webapp.agent import _approval
+from chitragupta.webapp.agent import _approvals as approvals_module
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import session as session_module
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
@@ -108,7 +109,7 @@ def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
         judged.append(action)
         return decide_module.decide(action, scope, layout)
 
-    monkeypatch.setattr(session_module, "decide", recording)
+    monkeypatch.setattr(approvals_module, "decide", recording)
     items = _replayed(name)
     requests = [item for item in items if isinstance(item, ApprovalRequest)]
     scopes = ScopeDirectory(tmp_path)
@@ -156,7 +157,7 @@ def test_a_failing_reader_reports_refuses_what_is_pending_and_waits_for_a_new_co
     assert [event["kind"] for event in failed] == ["approval", "error", "answered", "refusal"]
     assert failed[1]["fatal"] is True
     assert failed[3]["by"] == "closed"
-    assert adapter.answers == [("r1", False, session_module.BY_CLOSED)]
+    assert adapter.answers == [("r1", False, approvals_module.BY_CLOSED)]
     assert found._broken is False
 
 
@@ -177,7 +178,7 @@ def test_a_one_shot_entry_that_cannot_be_written_refuses(made, monkeypatch):
     assert asyncio.run(body()) == "deny"
     refusal = found.buffer[-1]
     assert (refusal["kind"], refusal["reason"], refusal["by"]) == ("refusal", "error", "policy")
-    assert adapter.answers == [("r1", False, session_module.UNJUDGED)]
+    assert adapter.answers == [("r1", False, approvals_module.UNJUDGED)]
 
 
 def test_a_call_arriving_while_the_session_closes_is_refused(made):
@@ -190,7 +191,7 @@ def test_a_call_arriving_while_the_session_closes_is_refused(made):
         await _drained(adapter)
 
     asyncio.run(body())
-    assert adapter.answers == [("r1", False, session_module.BY_CLOSED)]
+    assert adapter.answers == [("r1", False, approvals_module.BY_CLOSED)]
     assert found.buffer[-1]["by"] == "closed"
 
 

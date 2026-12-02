@@ -93,3 +93,27 @@ def test_the_directory_is_0700_and_each_file_0600(directory):
     scope_file.add_once(WORDS)
     assert os.stat(directory.path).st_mode & 0o777 == 0o700
     assert os.stat(scope_file.path).st_mode & 0o777 == 0o600
+
+
+def test_binding_rewrites_line_one_and_keeps_the_one_shot_entries(directory):
+    scope_file = directory.new_file()
+    nonce = scope_file.add_once(WORDS)
+    scope_file.bind("content/drafts/a.md")
+    text = scope_file.path.read_text(encoding="utf-8")
+    assert text == f"draft:content/drafts/a.md\nonce {nonce} {json.dumps(WORDS)}\n"
+    assert scope_file.scope.draft == "content/drafts/a.md"
+    scope_file.bind(None)
+    assert scope_file.path.read_text(encoding="utf-8").startswith("read\n")
+
+
+def test_a_bind_that_cannot_be_written_changes_nothing(directory, monkeypatch):
+    scope_file = directory.new_file()
+
+    def refuse(_path, _text):
+        raise PermissionError("no")
+
+    monkeypatch.setattr(scope_files, "_write_private", refuse)
+    with pytest.raises(PermissionError):
+        scope_file.bind("content/drafts/a.md")
+    assert scope_file.first == "read"
+    assert scope_file.path.read_text(encoding="utf-8") == "read\n"

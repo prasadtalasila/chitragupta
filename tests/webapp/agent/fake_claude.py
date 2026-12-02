@@ -37,6 +37,15 @@ def take(timeout=None):
         return "idle"
 
 
+def apply(tool, given):
+    path = Path(given["file_path"])
+    if tool == "Write":
+        path.write_text(given["content"], encoding="utf-8")
+        return
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace(given["old_string"], given["new_string"], 1), encoding="utf-8")
+
+
 def arguments():
     argv = sys.argv[1:]
     resume = argv[argv.index("--resume") + 1] if "--resume" in argv else None
@@ -241,18 +250,26 @@ class Session:
         return None
 
     def reply(self, step, call, answer):
+        agent = step.get("agent")
         if answer["behavior"] == "allow" and step.get("run"):
-            self.result(call, run(answer["updatedInput"]["command"], step["run"]), False)
+            self.result(call, run(answer["updatedInput"]["command"], step["run"]), False, agent)
         elif answer["behavior"] == "allow":
-            self.result(call, f"ran {json.dumps(answer['updatedInput'], sort_keys=True)}", False)
+            if step.get("apply"):
+                apply(step["tool"], answer["updatedInput"])
+            ran = f"ran {json.dumps(answer['updatedInput'], sort_keys=True)}"
+            self.result(call, ran, False, agent)
         else:
-            self.result(call, answer["message"], True)
+            self.result(call, answer["message"], True, agent)
 
-    def result(self, call, content, error):
+    def result(self, call, content, error, agent=None):
         block = {"type": "tool_result", "tool_use_id": call, "content": content, "is_error": error}
-        emit(
-            self.base("user", message={"role": "user", "content": [block]}, parent_tool_use_id=None)
-        )
+        by = {"agent_id": agent, "parent_tool_use_id": "toolu_agent"} if agent else {}
+        message = {"role": "user", "content": [block]}
+        emit({**self.base("user", message=message, parent_tool_use_id=None), **by})
+
+    def background(self, tasks):
+        listed = [{"task_id": task, "task_type": "local_agent"} for task in tasks]
+        emit(self.base("system", subtype="background_tasks_changed", tasks=listed))
 
     def mystery(self, step):
         emit(
@@ -281,6 +298,8 @@ class Session:
             return self.text({"text": " | ".join(self.history)})
         if "control" in step:
             return self.mystery(step)
+        if "background" in step:
+            return self.background(step["background"])
         if "together" in step:
             return self.together(step["together"])
         if "tool" in step:
@@ -295,11 +314,16 @@ class Session:
             steps = json.loads(text)
         except ValueError:
             steps = [{"text": text}]
-        for step in steps:
+        later = [step for step in steps if "later" in step]
+        for step in [step for step in steps if "later" not in step]:
             stopped = self.step(step)
             if stopped:
                 return self.finish(stopped)
-        return self.finish()
+        self.finish()
+        for step in later:
+            for each in step["later"]:
+                self.step(each)
+        return None
 
 
 def main():

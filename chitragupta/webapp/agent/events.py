@@ -1,16 +1,22 @@
 """What the agent stream carries: one `TypedDict` per kind, and the SSE
 encoder. The schema generator reads `AgentEvent`, so this module imports
-only the standard library and the policy's reason codes."""
+nothing of the webapp's dependencies."""
 
 import json
 from typing import Literal, TypedDict
 
-from chitragupta.core.policy.cards import Reason
-
-# *For this draft* is offered once the server can bind a draft (#1339).
-Answer = Literal["once", "conversation", "deny"]
+from chitragupta.core.draft.citation_gate import GateFile
+from chitragupta.core.policy.cards import Answer, Reason
 
 Harness = Literal["claude", "codex", "opencode"]
+
+
+class Binding(TypedDict):
+    draft: str
+    # No snapshot, so no rollback: the draft did not exist when bound.
+    new: bool
+    snapshot: str | None
+    gate: Literal["pass", "fail", "unchecked"]
 
 
 class SessionEvent(TypedDict):
@@ -22,6 +28,7 @@ class SessionEvent(TypedDict):
     scope: str
     state: Literal["idle", "running", "stopped"]
     resumed: bool
+    binding: Binding | None
 
 
 class PromptEvent(TypedDict):
@@ -61,6 +68,7 @@ class ApprovalEvent(TypedDict):
     card: str
     answers: list[Answer]
     draft: str | None
+    bind: str | None
     last_lines: list[str]
 
 
@@ -109,6 +117,42 @@ class ErrorEvent(TypedDict):
     fatal: bool
 
 
+class GateOutcome(TypedDict):
+    verdict: int
+    ok: bool
+    files: list[GateFile]
+    problem: str | None
+    notes: list[str]
+
+
+Trigger = Literal["call", "poll", "bind", "rollback"]
+
+
+class GateEvent(TypedDict):
+    kind: Literal["gate"]
+    seq: int
+    agent: str | None
+    draft: str
+    trigger: Trigger
+    call: str | None
+    verdict: int
+    ok: bool
+    files: list[GateFile]
+    problem: str | None
+    notes: list[str]
+
+
+class RollbackEvent(TypedDict):
+    kind: Literal["rollback"]
+    seq: int
+    agent: str | None
+    draft: str
+    restored_from: str
+    saved_as: str
+    restored: list[str]
+    left: list[str]
+
+
 class ClosedEvent(TypedDict):
     kind: Literal["closed"]
     seq: int
@@ -127,6 +171,8 @@ AgentEvent = (
     | RefusalEvent
     | TurnEndEvent
     | ErrorEvent
+    | GateEvent
+    | RollbackEvent
     | ClosedEvent
 )
 

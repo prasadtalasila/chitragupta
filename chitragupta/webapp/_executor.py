@@ -4,7 +4,7 @@ thread, in arrival order. Never add a second, and never raise
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Executor, ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Any, TypeVar
 
@@ -27,7 +27,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.core.shutdown(wait=False, cancel_futures=True)
 
 
+async def submit(core: Executor, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
+    # Shielded: a caller that leaves gets the call finished and its result dropped.
+    return await asyncio.shield(asyncio.wrap_future(core.submit(fn, *args, **kwargs)))
+
+
 async def call(request: Request, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
-    # Shielded: a client that leaves gets the call finished and its result dropped.
-    future = request.app.state.core.submit(fn, *args, **kwargs)
-    return await asyncio.shield(asyncio.wrap_future(future))
+    return await submit(request.app.state.core, fn, *args, **kwargs)
