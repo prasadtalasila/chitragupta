@@ -28,6 +28,7 @@ describe("the webapp's Help sheet and shortcut list", () => {
     await page.locator('header button[aria-label="Help"]').click();
     await page.waitForSelector(SHEET);
     expect(await page.evaluate(() => location.hash)).toContain("help=");
+    await page.waitForSelector(`${SHEET} nav a`);
     const titles = await page.$$eval(`${SHEET} nav a`, (links) => links.map((link) => link.textContent));
     expect(titles).toContain("Home");
     expect(titles).toContain("Approval model");
