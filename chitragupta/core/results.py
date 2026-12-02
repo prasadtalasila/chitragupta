@@ -9,7 +9,7 @@ from typing import Any, Literal, TypedDict
 
 from chitragupta.core import envelope, events
 from chitragupta.core.invocation import Invocation
-from chitragupta.core.policy import guard, scope
+from chitragupta.core.policy import draft_paths, guard, scope
 from chitragupta.core.refusals import Refusal
 
 NOTES = "notes"
@@ -110,6 +110,18 @@ def _envelope(invocation: Invocation, bound: inspect.BoundArguments) -> envelope
     return envelope.envelope(invocation.verb, invocation.command(bound.arguments))
 
 
+def _roots() -> draft_paths.Roots:
+    from chitragupta.core import config
+
+    return draft_paths.Roots(
+        config.PROJECT_ROOT,
+        config.DRAFTS_DIR,
+        config.DOSSIERS_DIR,
+        config.RENDERED_DIR,
+        config.REVIEW_DIR,
+    )
+
+
 def _scoped(write_scope: scope.Scope | None) -> AbstractContextManager[None]:
     return nullcontext() if write_scope is None else scope.override(write_scope)
 
@@ -178,7 +190,7 @@ def command(
             args, kwargs = _collecting(notes, public, args, kwargs)
             with _scoped(write_scope), _collecting_sink(notes):
                 try:
-                    with guard.admit(verb, bound.arguments):
+                    with guard.admit(verb, bound.arguments, _roots):
                         payload = build(
                             *args, **kwargs, **{name: values[name] for name in supplied}
                         )

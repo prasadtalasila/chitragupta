@@ -10,6 +10,26 @@ from chitragupta.core.policy import scope
 
 FIGURE_SUFFIXES = (".tex", ".txt")
 
+# Every dossier file the core names is decided here, and a test fails on a
+# new one. A file tool may write the drafting state the skills keep.
+FILE_TOOL_DOSSIER = frozenset(
+    {
+        "evidence.md",
+        "rejected.md",
+        "sections.md",
+        "steering.md",
+        "revisions.md",
+        "retrieval.md",
+        "paper.md",
+        "math.md",
+    }
+)
+# `set-language`, which asks every time, and `stamp` write `scope.md`, and
+# the skills write it too: a file tool asks.
+ASKING_DOSSIER = frozenset({"scope.md"})
+# The person's picks, and what a rollback trusts: commands only.
+COMMAND_DOSSIER = frozenset({"outline.md", "versions"})
+
 
 @dataclass(frozen=True)
 class Roots:
@@ -51,17 +71,14 @@ def of(roots: Roots, draft: str) -> DraftPaths | None:
 
 
 def file_writable(paths: DraftPaths, path: Path) -> bool:
-    """Whether a file tool may write `path`, resolved: the draft, a dossier
-    file other than `outline.md` and `versions/`, which only commands write,
-    or a figure's `.tex` or `.txt` directly in `figures/`."""
+    """Whether a file tool may write `path`, resolved: the draft, one of
+    `FILE_TOOL_DOSSIER` in its dossier, or a figure's `.tex` or `.txt`
+    directly in `figures/`."""
     if path == paths.draft:
         return True
     if path.parent == paths.figures:
         return path.suffix in FIGURE_SUFFIXES
-    if path == paths.dossier or not path.is_relative_to(paths.dossier):
-        return False
-    below = path.relative_to(paths.dossier).as_posix().casefold()
-    return below != "outline.md" and below.split("/")[0] != "versions"
+    return path.parent == paths.dossier and path.name in FILE_TOOL_DOSSIER
 
 
 def draft_named(roots: Roots, path: Path) -> str | None:
