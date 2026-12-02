@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from chitragupta.core import config, runlock
+from chitragupta.core import config, ledger_tables, runlock
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.ledger_view import STATUSES, build_ledger, ledger_verdict
 from chitragupta.core.envelope import envelope
@@ -78,6 +78,43 @@ class TestViews:
         payload = build_ledger(collections=True)
         assert payload["view"] == "collections"
         assert payload["lines"][0] == "No collections recorded."
+
+    def test_each_row_carries_its_title(self, ledger_corpus):
+        payload = build_ledger(list_all=True)
+        assert {row["title"] for row in payload["rows"]} == {"An Example Paper"}
+        assert list(payload["rows"][0])[:2] == ["citekey", "title"]
+        assert build_ledger(citekey="key_0")["row"]["title"] == "An Example Paper"
+
+    def test_a_null_title_is_none(self, ledger_corpus, ledger_con):
+        ledger_con.execute("UPDATE items SET title = NULL WHERE citekey = 'key_0'")
+        ledger_con.commit()
+        assert build_ledger(citekey="key_0")["row"]["title"] is None
+
+    def test_no_collections_recorded_is_an_empty_list(self, ledger_corpus):
+        assert build_ledger(collections=True)["collections"] == []
+
+    def test_collections_carry_each_entry_as_data(self, collection_corpus, ledger_con):
+        ledger_tables.replace_collection_names(
+            ledger_con,
+            {
+                "digital-twins": "Digital Twins",
+                "digital-twins.modelling": "Modelling",
+                "digital-twins.empty": "Nothing Yet",
+            },
+        )
+        ledger_con.commit()
+        payload = build_ledger(collections=True)
+        assert payload["collections"] == [
+            {"slug": "digital-twins", "display": "Digital Twins", "papers": 1},
+            {"slug": "digital-twins.empty", "display": "Digital Twins / Nothing Yet", "papers": 0},
+            {
+                "slug": "digital-twins.modelling",
+                "display": "Digital Twins / Modelling",
+                "papers": 1,
+            },
+            {"slug": "reading-list", "display": "reading-list", "papers": 1},
+        ]
+        assert payload["lines"][-1] == "  4 collection(s)."
 
     def test_collections_win_over_every_other_flag(self, ledger_corpus):
         assert build_ledger(collections=True, citekey="key_0")["view"] == "collections"

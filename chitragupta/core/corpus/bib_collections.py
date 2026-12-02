@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable
+from typing import TypedDict
 
 ITEM_SEPARATOR = ","
 SEGMENT_SEPARATOR = "."
@@ -26,6 +27,12 @@ TABLE_NAME = "cg-collections"
 
 _SEGMENT = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 _SLUG_PATH = re.compile(rf"{_SEGMENT}(?:\.{_SEGMENT})*")
+
+
+class CollectionEntry(TypedDict):
+    slug: str
+    display: str
+    papers: int
 
 
 class UnknownCollection(ValueError):
@@ -144,23 +151,34 @@ def of_row(row) -> tuple[str, ...]:
     return tuple(str(p) for p in loaded) if isinstance(loaded, list) else ()
 
 
-def report(rows, names: dict[str, str]) -> list[str]:
-    """The `--collections` listing: slug path, display path, paper count
-    (subtree included; empty named collections listed with 0).
-    """
+def entries(rows, names: dict[str, str]) -> list[CollectionEntry]:
+    """Every known collection with its display path and paper count
+    (subtree included; empty named collections counted 0), in slug order."""
     by_citekey = [of_row(row) for row in rows]
     shown = display_paths(names, [path for paths in by_citekey for path in paths])
-    if not shown:
+    return [
+        {
+            "slug": path,
+            "display": display,
+            "papers": sum(matches(paths, path) for paths in by_citekey),
+        }
+        for path, display in shown.items()
+    ]
+
+
+def report(found: list[CollectionEntry]) -> list[str]:
+    """The `--collections` listing of `entries`: slug path, display path,
+    paper count."""
+    if not found:
         return [
             "No collections recorded.",
             "Collections come from the cg-collections field chitragupta-importer "
             "writes; see docs/ZOTERO.md.",
         ]
-    slug_width = max(map(len, shown))
-    display_width = max(map(len, shown.values()))
+    slug_width = max(len(entry["slug"]) for entry in found)
+    display_width = max(len(entry["display"]) for entry in found)
     lines = [
-        f"  {path:<{slug_width}}  {display:<{display_width}}  "
-        f"{sum(matches(paths, path) for paths in by_citekey)}"
-        for path, display in shown.items()
+        f"  {entry['slug']:<{slug_width}}  {entry['display']:<{display_width}}  {entry['papers']}"
+        for entry in found
     ]
-    return lines + ["", f"  {len(shown)} collection(s)."]
+    return lines + ["", f"  {len(found)} collection(s)."]

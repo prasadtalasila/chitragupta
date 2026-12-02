@@ -138,6 +138,39 @@ class TestRenderText:
         payload = {"view": "collections", "lines": ["  a  A  1", "", "  1 collection(s)."]}
         assert ledger_cli.render_text(payload) == "  a  A  1\n\n  1 collection(s).\n"
 
+    def test_a_list_prints_exactly_its_fields_and_no_title(self, ledger_corpus, capsys):
+        ledger_con = ledger.connect()
+        try:
+            ledger_con.execute(
+                "UPDATE items SET pdf_path = NULL, parsed_path = NULL, last_synced = '2026-01-01'"
+            )
+            ledger_con.commit()
+        finally:
+            ledger_con.close()
+        assert ledger_cli.main(["--status", "parsed"]) == 0
+        assert capsys.readouterr().out == (
+            "  key_0\n"
+            "      status        parsed\n"
+            "      item_type     article\n"
+            "      year          2024\n"
+            "      last_synced   2026-01-01\n"
+            "  key_1\n"
+            "      status        parsed\n"
+            "      item_type     article\n"
+            "      year          2024\n"
+            "      last_synced   2026-01-01\n"
+            "\n  2 item(s).\n"
+        )
+
+    def test_collections_print_exactly_their_lines(self, collection_corpus, capsys):
+        assert ledger_cli.main(["--collections"]) == 0
+        assert capsys.readouterr().out == (
+            "  digital-twins            digital-twins              1\n"
+            "  digital-twins.modelling  digital-twins / modelling  1\n"
+            "  reading-list             reading-list               1\n"
+            "\n  3 collection(s).\n"
+        )
+
     def test_no_ledger_prints_its_message(self):
         payload = {"view": "no_ledger", "message": "No ledger.\nRun sync."}
         assert ledger_cli.render_text(payload) == "No ledger.\nRun sync.\n"

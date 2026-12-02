@@ -20,6 +20,27 @@
     }
   ],
   "$defs": {
+    "CollectionEntry": {
+      "title": "CollectionEntry",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "display": {
+          "type": "string"
+        },
+        "papers": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "slug",
+        "display",
+        "papers"
+      ],
+      "additionalProperties": false
+    },
     "LedgerAbsent": {
       "title": "LedgerAbsent",
       "type": "object",
@@ -83,6 +104,12 @@
             "description": "Lines for a person, not data: the wording may change in any release."
           }
         },
+        "collections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CollectionEntry"
+          }
+        },
         "notes": {
           "type": "array",
           "items": {
@@ -96,6 +123,7 @@
         "version",
         "view",
         "lines",
+        "collections",
         "notes"
       ],
       "additionalProperties": false
@@ -236,6 +264,16 @@
         "citekey": {
           "type": "string"
         },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "status": {
           "type": "string"
         },
@@ -325,6 +363,7 @@
       },
       "required": [
         "citekey",
+        "title",
         "status",
         "failure_kind",
         "item_type",

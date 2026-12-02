@@ -46,6 +46,7 @@ class SearchHit(TypedDict):
 
 class RetrieveSearchPayload(Envelope, results.Noted):
     query: str
+    terms: list[str]
     unit: str
     collection: str | None
     y_prev_truncated: bool
@@ -105,10 +106,10 @@ def evidence(
     return _windows(_full_text(row), terms, width=chars, count=windows)
 
 
-def _announced(query: str) -> str:
+def _announced(query: str) -> tuple[str, list[str]]:
     """The notes every call starts with; returns what `--log` records as
-    `expanded`. The ledger is asked first, so a missing or unsynced one is
-    refused before any note about the query."""
+    `expanded`, and the terms the query is ranked on. The ledger is asked
+    first, so a missing or unsynced one is refused before any note."""
     ledger.read_connection().close()
     # Names any single-character query word, which ranking can never see
     # (the floor is 2 since #790), so an empty or thinned result is explained.
@@ -117,7 +118,8 @@ def _announced(query: str) -> str:
         events.note(f"  [note] too short to search on (dropped): {', '.join(dropped)}")
     # A result surfacing on an untyped word is otherwise inexplicable (#789,
     # #1232); the same string goes to `--log` (`query_terms`, #953).
-    return retrieval_added.announce(query_terms(query)[1])
+    terms, added = query_terms(query)
+    return retrieval_added.announce(added), terms
 
 
 def _logged(draft: str | None, entry: dict) -> tuple[str | None, str | None]:
@@ -225,7 +227,7 @@ def build_retrieve_search(
     """Raises `NoLedger`, `YPrevRefused`, and `UsageRefused` for a
     collection that names none or several. Emits the notes, then the
     shown payload as `RetrieveShown`, before `--log` writes."""
-    expanded = _announced(query)
+    expanded, terms = _announced(query)
     if unit == PASSAGE and y_prev:
         raise YPrevRefused("--y-prev is document-unit only; drop --unit passage.")
     collection = collection_filter.resolve(collection)
@@ -235,6 +237,7 @@ def build_retrieve_search(
         found = _document_hits(query, k, chars, collection, y_prev)
     shown = RetrieveSearchPayload(
         query=query,
+        terms=terms,
         unit=unit,
         collection=collection,
         **found,
@@ -269,7 +272,7 @@ def build_retrieve_evidence(
 ) -> RetrieveEvidencePayload:
     """Raises `NoLedger`, and `NotFound` for a citekey the ledger lacks or
     never parsed. Emits as `build_retrieve_search` does."""
-    expanded = _announced(query)
+    expanded, _terms = _announced(query)
     try:
         passages = evidence(citekey, query, chars, windows)
     except KeyError as exc:

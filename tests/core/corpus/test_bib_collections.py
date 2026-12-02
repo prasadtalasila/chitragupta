@@ -183,9 +183,12 @@ class TestReport:
             for key, paths in spec
         ]
 
+    def listing(self, spec, names):
+        return bib_collections.report(bib_collections.entries(self.rows(spec), names))
+
     def test_columns_and_counts_include_descendants_and_empty_rows(self):
-        lines = bib_collections.report(
-            self.rows([("k1", ["a.b"]), ("k2", ["a"]), ("k3", [])]),
+        lines = self.listing(
+            [("k1", ["a.b"]), ("k2", ["a"]), ("k3", [])],
             {"a": "Alpha", "a.b": "Beta", "a.c": "Gamma"},
         )
         assert [line.split() for line in lines[:3]] == [
@@ -196,18 +199,68 @@ class TestReport:
         assert lines[-1] == "  3 collection(s)."
 
     def test_a_paper_in_two_branches_counts_once_per_ancestor(self):
-        lines = bib_collections.report(self.rows([("k1", ["a.b", "a.c"])]), {})
+        lines = self.listing([("k1", ["a.b", "a.c"])], {})
         assert lines[0].split() == ["a", "a", "1"]
 
     def test_columns_line_up(self):
-        lines = bib_collections.report(self.rows([("k1", ["a.long-name"])]), {})
+        lines = self.listing([("k1", ["a.long-name"])], {})
         assert lines[0].index("a ") == lines[1].index("a.long-name")
         assert len({line.rstrip().rfind(" ") for line in lines[:2]}) == 1
 
     def test_nothing_recorded_points_at_the_importer(self):
-        lines = bib_collections.report(self.rows([("k1", [])]), {})
+        lines = self.listing([("k1", [])], {})
         assert lines[0] == "No collections recorded."
         assert "chitragupta-importer" in lines[1]
+
+    def test_the_listing_is_byte_for_byte_what_it_was(self):
+        lines = self.listing(
+            [
+                ("sample_dt_overview_2024", ["twins.modelling"]),
+                ("sample_dt_sync_2023", ["twins"]),
+                ("sample_ml_anomaly_2023", []),
+            ],
+            {"twins": "Digital Twins", "twins.modelling": "Modelling", "twins.empty": "Empty"},
+        )
+        assert lines == [
+            "  twins            Digital Twins              2",
+            "  twins.empty      Digital Twins / Empty      0",
+            "  twins.modelling  Digital Twins / Modelling  1",
+            "",
+            "  3 collection(s).",
+        ]
+
+
+class TestEntries:
+    rows = staticmethod(TestReport.rows)
+
+    def test_nested_collections_count_the_papers_beneath_them(self):
+        found = bib_collections.entries(
+            self.rows(
+                [
+                    ("sample_dt_overview_2024", ["twins.modelling.sync"]),
+                    ("sample_dt_sync_2023", ["twins.modelling"]),
+                ]
+            ),
+            {"twins": "Digital Twins"},
+        )
+        assert found == [
+            {"slug": "twins", "display": "Digital Twins", "papers": 2},
+            {"slug": "twins.modelling", "display": "Digital Twins / modelling", "papers": 2},
+            {
+                "slug": "twins.modelling.sync",
+                "display": "Digital Twins / modelling / sync",
+                "papers": 1,
+            },
+        ]
+
+    def test_a_named_collection_with_no_paper_counts_zero(self):
+        found = bib_collections.entries(
+            self.rows([("sample_dt_factory_2022", [])]), {"reading": "Reading List"}
+        )
+        assert found == [{"slug": "reading", "display": "Reading List", "papers": 0}]
+
+    def test_nothing_recorded_is_an_empty_list(self):
+        assert bib_collections.entries(self.rows([("sample_dt_factory_2022", [])]), {}) == []
 
 
 class TestTheLedgerColumn:

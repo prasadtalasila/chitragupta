@@ -517,6 +517,40 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   file; `_windows`' existing tests unchanged.
 - **Done:** the core half of "A test shows each route's payload equals
   the CLI's `--json` output": the payloads hold what the page needs.
+- **Built on 2026-12-02**, on the issue branch (no version bump: the
+  issue lands as one PR). Where it differs from A, and what S2 to S5
+  rely on:
+  - **`CollectionEntry` lives in `bib_collections.py`**, beside
+    `entries`, which returns it; `ledger_view.py` imports it, so the
+    corpus layer has no import cycle. The schema names it
+    `CollectionEntry` in `corpus/ledger.schema.json`'s `$defs`.
+  - **`report` takes the entries, not the rows**: `report(found)`, so
+    the collections view computes the counts once and `lines` and
+    `collections` cannot disagree. Its lines are byte for byte what they
+    were (a literal test, and the CLI's `--collections` text pinned).
+  - **`title` is the row's second key**, after `citekey`, and is read
+    directly: every ledger schema has the column. `ROW_FIELDS` is
+    unchanged, so `--list` and `--citekey` print no title.
+  - **`terms` is the payload's key after `query`.** It is
+    `query_terms(query)[0]`, returned by `_announced` beside
+    `expanded`; `--y-prev`'s context adds none, and `--unit passage`
+    names the same terms. `evidence` ignores them.
+  - **`term_pattern(term)`** is in `retrieval.py`, with the lookaround
+    comment moved onto it; `_windows` builds its patterns through it, so
+    its registered C1 count (27) is unchanged.
+  - **The shared case file** is
+    `tests/fixtures/search_match_cases.json`: a list of `name`, `text`,
+    `terms` and `spans`, each span a `[start, end]` pair into the
+    lower-cased text, all terms' spans sorted together. The Kelvin sign
+    lowers to `k` in both languages. A dotted capital I lowers to two
+    characters in both, so that case's spans are one character later
+    than the text's; its `note` records the limit for S5's
+    `matches.ts`, which must read the same file.
+  - **`retrieve.py` is at 250 code lines**, the C2 ceiling: a later
+    change to it must take lines out first.
+  - **No CHANGELOG file exists**; the three keys are named in
+    `docs/CLI.md`'s structured-output notes, and the PR body will name
+    them too.
 
 ### S2. The routes, parity and the no-write tests
 

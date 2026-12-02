@@ -17,6 +17,12 @@
     "query": {
       "type": "string"
     },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "unit": {
       "type": "string"
     },
@@ -80,6 +86,7 @@
     "command",
     "version",
     "query",
+    "terms",
     "unit",
     "collection",
     "y_prev_truncated",

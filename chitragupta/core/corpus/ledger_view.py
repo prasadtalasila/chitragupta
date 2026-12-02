@@ -45,6 +45,7 @@ class LedgerSummary(Envelope, results.Noted):
 
 class LedgerRow(TypedDict):
     citekey: str
+    title: str | None
     status: str
     failure_kind: str | None
     item_type: str | None
@@ -72,6 +73,7 @@ class LedgerItems(Envelope, results.Noted):
 class LedgerCollections(Envelope, results.Noted):
     view: Literal["collections"]
     lines: list[Annotated[str, results.PRE_RENDERED]]
+    collections: list[bib_collections.CollectionEntry]
 
 
 class LedgerAbsent(Envelope, results.Noted):
@@ -138,7 +140,7 @@ def ledger_verdict(payload: LedgerPayload) -> int:
 def _row(row: sqlite3.Row) -> LedgerRow:
     present = row.keys()
     found = {field: row[field] if field in present else None for field in ROW_FIELDS}
-    return {"citekey": row["citekey"], **found}
+    return {"citekey": row["citekey"], "title": row["title"], **found}
 
 
 def _item(con: sqlite3.Connection, citekey: str) -> LedgerItem:
@@ -171,8 +173,8 @@ def _items(con: sqlite3.Connection, status: str | None, collection: str | None) 
 
 def _collections(con: sqlite3.Connection) -> LedgerCollections:
     rows = con.execute("SELECT citekey, collections FROM items").fetchall()
-    lines = bib_collections.report(rows, ledger_tables.collection_names(con))
-    return {"view": "collections", "lines": lines}
+    found = bib_collections.entries(rows, ledger_tables.collection_names(con))
+    return {"view": "collections", "lines": bib_collections.report(found), "collections": found}
 
 
 def _summary(con: sqlite3.Connection) -> LedgerSummary:

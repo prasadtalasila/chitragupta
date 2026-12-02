@@ -299,13 +299,18 @@ status` and `draft tldr show`. Six have more to say:
   `clusters`, `path`, `compare`, or `written` for `--html` and `--app`.
 - **`corpus ledger`** opens its own keys with `view` too: `summary`,
   `item`, `items`, `collections`, or `no_ledger`, which holds the
-  instruction text mode prints and exits 0.
+  instruction text mode prints and exits 0. Each row carries the
+  paper's `title`, `null` when it has none, and `collections` lists each
+  collection as data, `slug`, `display` and `papers`, beside the
+  `lines` text mode prints.
 - **`draft gate`** prints one entry per file in `files` and, when no
   key is citable, why in `problem`. `--json` may come anywhere among
   the files, and replaces the report lines rather than following them.
 - **`draft retrieve search` and `evidence`** print the hits, or the
   passages, and where `--log` recorded the call (`logged`, or
-  `log_error`). Their stderr notes are the same in both modes.
+  `log_error`). Their stderr notes are the same in both modes. `search`
+  also prints `terms`, the words it ranked on: the query's own, then
+  any that acronym expansion or spelling correction added.
 - **`draft dossier versions`** holds its snapshots in
   `dossier_versions`; until 7.4.4 it printed them as a bare array.
 - **`draft diff`** prints the report it files as `<stem>.diff.json`,
