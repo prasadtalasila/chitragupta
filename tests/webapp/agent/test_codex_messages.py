@@ -1,0 +1,296 @@
+import ast
+import json
+from pathlib import Path
+
+import pytest
+
+from chitragupta.core.policy.decide import Command, Network, Tool, WriteFile
+from chitragupta.webapp.agent import _codex_messages as cx
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads"
+CODEX = FIXTURES / "codex_app_server"
+AGENT = Path(__file__).resolve().parents[3] / "chitragupta" / "webapp" / "agent"
+ROOT = Path("/project")
+NEVER_SENT = (
+    "acceptForSession",
+    "acceptWithExecpolicyAmendment",
+    "applyNetworkPolicyAmendment",
+    "cancel",
+)
+
+
+def _replayed(name, root=ROOT):
+    reader, found = cx.Reader(root), []
+    for line in (CODEX / name).read_text(encoding="utf-8").splitlines():
+        record = json.loads(line)
+        message = record["msg"]
+        if record["dir"] == "recv" and "method" in message:
+            if reader.thread_id is None and message["method"] == "thread/started":
+                reader.thread_id = message["params"]["thread"]["id"]
+            read = reader.request if "id" in message else reader.notification
+            found += read(message)
+    return reader, found
+
+
+def _events(items, kind=None):
+    return [i for i in items if isinstance(i, dict) and kind in (None, i["kind"])]
+
+
+def _requests(items):
+    return [i for i in items if isinstance(i, ApprovalRequest)]
+
+
+def test_the_wrapped_line_is_unwrapped_and_cwd_elsewhere_is_named():
+    _, items = _replayed("command_and_patch.jsonl")
+    commands = [r.action for r in _requests(items) if r.tool == "shell"]
+    assert commands == [
+        Command("cat content/drafts/dt-overview/survey.md"),
+        Command("cd /project/content/drafts && ls"),
+        Command("cd /project/content && pwd"),
+    ]
+
+
+def test_each_patch_names_its_paths_from_item_started():
+    _, items = _replayed("command_and_patch.jsonl")
+    patches = [r.actions for r in _requests(items) if r.tool == "apply_patch"]
+    drafts = "/project/content/drafts"
+    assert patches == [
+        (WriteFile(f"{drafts}/new-a.md"),),
+        (WriteFile(f"{drafts}/new-a.md"),),
+        (WriteFile(f"{drafts}/new-a.md"), WriteFile(f"{drafts}/new-b.md")),
+        (WriteFile(f"{drafts}/new-b.md"),),
+        (WriteFile(f"{drafts}/two-a.md"), WriteFile("/project/content/notes-two.md")),
+    ]
+    assert all(r.action == r.actions[0] and r.agent is None for r in _requests(items))
+
+
+def test_the_calls_become_command_and_result_events():
+    _, items = _replayed("command_and_patch.jsonl")
+    commands = _events(items, "command")
+    assert [(c["tool"], c["subject"]) for c in commands][:2] == [
+        ("shell", "cat content/drafts/dt-overview/survey.md"),
+        ("shell", "ls"),
+    ]
+    assert commands[-1]["subject"] == "content/drafts/two-a.md, content/notes-two.md"
+    results = _events(items, "result")
+    assert len(results) == 8 and all(r["ok"] for r in results)
+    assert results[1]["output"] == "dt-overview\ntwin-basics\n"
+    assert results[-1]["output"] == "content/drafts/two-a.md\ncontent/notes-two.md"
+    assert {r["call"] for r in results} == {c["call"] for c in commands}
+
+
+def test_a_declined_call_gives_no_result():
+    _, items = _replayed("decline.jsonl")
+    assert len(_requests(items)) == 2
+    assert _events(items, "result") == []
+
+
+def test_deltas_stream_and_a_streamed_message_is_not_repeated():
+    _, items = _replayed("two_turns.jsonl")
+    texts = _events(items, "text")
+    assert len(texts) > 2 and all(t["agent"] is None for t in texts)
+    ends = _events(items, "turn_end")
+    assert [e["stop"] for e in ends] == ["done", "done"]
+
+
+def test_a_whole_message_without_deltas_is_sent_once():
+    reader = cx.Reader(ROOT, thread_id="t")
+    done = {"type": "agentMessage", "id": "m1", "text": "whole"}
+    found = reader.notification(
+        {"method": "item/completed", "params": {"item": done, "threadId": "t"}}
+    )
+    assert [e["delta"] for e in found] == ["whole"]
+    empty = {"type": "agentMessage", "id": "m2", "text": ""}
+    assert reader.notification({"method": "item/completed", "params": {"item": empty}}) == []
+
+
+def test_an_interrupted_turn_ends_interrupted():
+    reader, items = _replayed("interrupt_approval.jsonl")
+    assert [e["stop"] for e in _events(items, "turn_end")] == ["interrupted", "done"]
+    assert reader.running is False
+
+
+def test_a_subagents_calls_carry_its_thread_and_spawn_shows_as_agent():
+    reader, items = _replayed("subagent_v1.jsonl")
+    spawn = next(c for c in _events(items, "command") if c["tool"] == "Agent")
+    assert spawn["agent"] is None and spawn["subject"].startswith("child task")
+    (request,) = _requests(items)
+    assert request.agent and request.agent != reader.thread_id
+    assert request.action == Command("python3 -m chitragupta.draft child")
+    assert [e["agent"] for e in _events(items, "turn_end")] == [None]
+
+
+def test_an_unmapped_item_trips_once():
+    _, items = _replayed("subagent_v2.jsonl")
+    tripped = [i for i in items if isinstance(i, cx.Tripped)]
+    assert [t.kind for t in tripped] == ["subAgentActivity", "subAgentActivity"]
+    reader = cx.Reader(ROOT, thread_id="t")
+    item = {"type": "webSearch", "id": "w1"}
+    for method in ("item/started", "item/completed"):
+        found = reader.notification(
+            {"method": method, "params": {"item": item, "threadId": "t", "turnId": "u"}}
+        )
+        assert found == ([cx.Tripped("webSearch", "t", "u")] if method == "item/started" else [])
+    other = {"type": "imageView", "id": "i1"}
+    found = reader.notification({"method": "item/completed", "params": {"item": other}})
+    assert found == [cx.Tripped("imageView", None, None)]
+
+
+def test_every_recorded_message_is_read_without_error():
+    for path in sorted(CODEX.glob("*.jsonl")):
+        _replayed(path.name)
+
+
+def _request(reader, method, rpc=0, **params):
+    return reader.request({"method": method, "id": rpc, "params": {"threadId": "t", **params}})
+
+
+@pytest.mark.parametrize(
+    "params, action",
+    [
+        ({"kind": "command", "command": "/bin/zsh -lc ls"}, Command("ls")),
+        ({"kind": "command", "command": "/usr/bin/bash -c 'cat a b'"}, Command("cat a b")),
+        ({"kind": "command", "command": "sh -c ls", "cwd": "/project"}, Command("ls")),
+        ({"kind": "command", "command": "pwsh -Command Get-Item"}, Command("Get-Item")),
+        ({"kind": "command", "command": "/bin/fish -c ls"}, Command("/bin/fish -c ls")),
+        ({"kind": "command", "command": "/bin/zsh -lc 'a' b"}, Command("/bin/zsh -lc 'a' b")),
+        ({"kind": "command", "command": "/bin/zsh -lc 'open"}, Command("/bin/zsh -lc 'open")),
+        ({"kind": "humanCommand", "command": "/bin/zsh -lc ls"}, Command("ls")),
+        ({"kind": "writeStdin", "command": "x"}, Tool("write_stdin")),
+        (
+            {"kind": "command", "command": "ls", "networkApprovalContext": {"host": "x"}},
+            Network("shell"),
+        ),
+        ({"kind": "command", "command": "ls", "cwd": "/tmp/a b"}, Command("cd '/tmp/a b' && ls")),
+    ],
+)
+def test_each_command_request_field_maps_to_its_action(params, action):
+    reader = cx.Reader(ROOT, thread_id="t", generation=3)
+    (request,) = _request(reader, "item/commandExecution/requestApproval", 7, itemId="c1", **params)
+    assert request.actions == (action,)
+    assert (request.request, request.call, request.agent, request.tool) == (
+        "3.7",
+        "c1",
+        None,
+        "shell",
+    )
+    assert reader.take("3.7") == 7 and reader.take("3.7") is None
+
+
+def _started(reader, item, changes):
+    item = {"type": "fileChange", "id": item, "changes": changes}
+    reader.notification({"method": "item/started", "params": {"item": item, "threadId": "t"}})
+
+
+ADD = [{"path": "/project/content/a.md", "kind": {"type": "add"}}]
+
+
+def test_a_patch_never_announced_or_with_no_changes_is_declined():
+    reader = cx.Reader(ROOT, thread_id="t")
+    _started(reader, "empty", [])
+    for item in ("unseen", "empty"):
+        reply, error = _request(reader, "item/fileChange/requestApproval", 4, itemId=item)
+        assert reply == cx.Reply({"jsonrpc": "2.0", "id": 4, "result": {"decision": "decline"}})
+        assert error["kind"] == "error" and "announced" in error["message"]
+    assert reader.pending == {}
+
+
+def test_a_patch_asking_for_a_root_is_declined():
+    reader = cx.Reader(ROOT, thread_id="t")
+    _started(reader, "p1", ADD)
+    reply, error = _request(
+        reader, "item/fileChange/requestApproval", 5, itemId="p1", grantRoot="/"
+    )
+    assert reply.message["result"] == {"decision": "decline"}
+    assert "widen" in error["message"]
+
+
+def test_a_patch_updated_after_it_started_withdraws_its_pending_request():
+    reader = cx.Reader(ROOT, thread_id="t", generation=1)
+    reader.notification({"method": "item/fileChange/patchUpdated", "params": {"itemId": "p1"}})
+    _started(reader, "p1", ADD)
+    (request,) = _request(reader, "item/fileChange/requestApproval", 2, itemId="p1")
+    found = reader.notification(
+        {"method": "item/fileChange/patchUpdated", "params": {"itemId": "p1"}}
+    )
+    assert found == [cx.Reply(cx.answer(2, False)), Withdrawn(request.request, "policy")]
+    assert reader.pending == {} and reader.waiting == {}
+    assert (
+        reader.notification({"method": "item/fileChange/patchUpdated", "params": {"itemId": "p1"}})
+        == []
+    )
+
+
+@pytest.mark.parametrize("method", sorted(cx.REFUSING))
+def test_each_other_known_request_gets_its_refusing_form(method):
+    reader = cx.Reader(ROOT, thread_id="t")
+    reply, refusal = _request(reader, method, 9, itemId="x")
+    assert reply.message == {"jsonrpc": "2.0", "id": 9, "result": cx.REFUSING[method]}
+    assert (refusal["kind"], refusal["by"], refusal["subject"]) == ("refusal", "policy", method)
+
+
+@pytest.mark.parametrize("method", ["item/tool/call", "attestation/generate", "made/up", ""])
+def test_any_other_request_is_refused_as_unsupported(method):
+    reader = cx.Reader(ROOT, thread_id="t")
+    reply, refusal = _request(reader, method, 9)
+    assert reply.message["error"]["code"] == -32601
+    assert "result" not in reply.message
+    assert refusal["reason"] == "unsupported" and "#" not in refusal["message"]
+
+
+def test_a_lost_process_withdraws_and_ends_a_running_turn():
+    reader = cx.Reader(ROOT, thread_id="t", running=True)
+    (request,) = _request(reader, "item/commandExecution/requestApproval", 1, command="ls")
+    found = reader.lost("error")
+    assert found[0] == Withdrawn(request.request, "closed")
+    assert found[1]["kind"] == "turn_end" and found[1]["stop"] == "error"
+    assert reader.lost("error") == []
+
+
+def test_errors_that_retry_are_dropped_and_others_shown():
+    reader = cx.Reader(ROOT, thread_id="t")
+    retry = {"error": {"message": "x"}, "willRetry": True, "threadId": "t"}
+    assert reader.notification({"method": "error", "params": retry}) == []
+    final = {"error": {"message": "quota"}, "willRetry": False, "threadId": "other"}
+    (event,) = reader.notification({"method": "error", "params": final})
+    assert event["agent"] == "other" and "quota" in event["message"] and event["fatal"] is False
+    (bare,) = reader.notification({"method": "error", "params": {"willRetry": False}})
+    assert "no reason given" in bare["message"]
+
+
+def test_a_failed_turn_and_another_threads_turn():
+    reader = cx.Reader(ROOT, thread_id="t", running=True)
+    other = {"threadId": "sub", "turn": {"status": "completed"}}
+    assert reader.notification({"method": "turn/completed", "params": other}) == []
+    assert reader.notification({"method": "turn/started", "params": other}) == []
+    (end,) = reader.notification(
+        {"method": "turn/completed", "params": {"threadId": "t", "turn": {"status": "failed"}}}
+    )
+    assert end["stop"] == "error"
+
+
+def test_a_failed_command_and_a_long_output():
+    reader = cx.Reader(ROOT, thread_id="t")
+    item = {"type": "commandExecution", "id": "c", "status": "completed", "exitCode": 1}
+    (failed,) = reader.notification({"method": "item/completed", "params": {"item": item}})
+    assert failed["ok"] is False and failed["output"] == ""
+    long = {**item, "exitCode": 0, "aggregatedOutput": "é" * cx.OUTPUT_LIMIT}
+    (cut,) = reader.notification({"method": "item/completed", "params": {"item": long}})
+    assert cut["truncated"] is True and len(cut["output"].encode()) <= cx.OUTPUT_LIMIT
+
+
+def test_a_path_outside_the_root_is_shown_whole():
+    reader = cx.Reader(ROOT, thread_id="t")
+    item = {"type": "fileChange", "id": "p", "changes": [{"path": "/elsewhere/x.md", "kind": {}}]}
+    (event,) = reader.notification({"method": "item/started", "params": {"item": item}})
+    assert event["subject"] == "/elsewhere/x.md"
+
+
+def test_no_module_of_the_webapps_agent_sends_an_always_style_answer():
+    found = []
+    for path in AGENT.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and node.value in NEVER_SENT:
+                found.append((path.name, node.value))
+    assert found == []

@@ -1,0 +1,75 @@
+"""Whether a `codex app-server` runs under the webapp's policy: the home's
+fixed keys as `config/read` reports them, the thread's own policy, and the
+project's gate hook. Pure."""
+
+import json
+from collections.abc import Mapping
+
+from chitragupta.webapp.agent import codex_home
+
+THREAD = {
+    "approvalPolicy": "untrusted",
+    "approvalsReviewer": "user",
+    "sandbox": "danger-full-access",
+}
+SANDBOX = "dangerFullAccess"
+GATE_UNTRUSTED = (
+    "Codex will not run this project's gate hook until you trust it in Codex; "
+    "the webapp still gates the bound draft."
+)
+
+
+class Refused(Exception):
+    pass
+
+
+def _flat(table: Mapping, prefix: str = "") -> dict[str, object]:
+    found: dict[str, object] = {}
+    for key, value in table.items():
+        if isinstance(value, Mapping):
+            found |= _flat(value, f"{prefix}{key}.")
+        else:
+            found[prefix + key] = value
+    return found
+
+
+def _dug(table: Mapping, dotted: str) -> object:
+    for key in dotted.split("."):
+        table = table.get(key) if isinstance(table, Mapping) else None
+    return table
+
+
+def mismatches(config: Mapping, thread: Mapping | None = None) -> list[str]:
+    """Each fixed key Codex does not report as written, `approval_policy`
+    unset, and the thread's own policy."""
+    wanted = _flat(codex_home.FIXED) | {"approval_policy": None}
+    found = [(key, _dug(config, key), value) for key, value in wanted.items()]
+    if thread is not None:
+        found += [(key, thread.get(key), THREAD[key]) for key in THREAD if key != "sandbox"]
+        found += [("sandbox", _dug(thread, "sandbox.type"), SANDBOX)]
+    return [
+        f"{key} is {json.dumps(got)}, not {json.dumps(want)}"
+        for key, got, want in found
+        if got != want
+    ]
+
+
+def gate_untrusted(listed: Mapping) -> bool:
+    hooks = [hook for entry in listed.get("data") or [] for hook in entry.get("hooks") or []]
+    return not any(
+        hook.get("source") == "project"
+        and hook.get("eventName") == "postToolUse"
+        and hook.get("enabled", True)
+        and hook.get("trustStatus") in ("trusted", "managed")
+        for hook in hooks
+    )
+
+
+def check(found: list[str]) -> None:
+    if found:
+        raise Refused(
+            "Codex is not running under the webapp's settings ("
+            + "; ".join(found)
+            + "), so the webapp will not send it a prompt. A project's "
+            "`.codex/config.toml` can cause this."
+        )
