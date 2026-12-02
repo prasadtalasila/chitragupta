@@ -77,6 +77,7 @@ def _exited(code: int | None, stderr: bytes) -> dict:
 
 class ClaudeAdapter:
     harness = "claude"
+    note = None
 
     def __init__(
         self, program: Sequence[str], *, cwd: Path, settings: Path, scope_file: Path

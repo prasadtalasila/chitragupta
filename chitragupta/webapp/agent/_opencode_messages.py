@@ -5,10 +5,10 @@ The directives in `_opencode_items` tell the adapter what to send."""
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from chitragupta.core.policy.decide import Layout, Tool
+from chitragupta.core.policy.actions import Layout, Tool
 from chitragupta.webapp.agent import _opencode_actions as oa
-from chitragupta.webapp.agent._codex_calls import Calls, Key
 from chitragupta.webapp.agent import _opencode_items as it
+from chitragupta.webapp.agent._codex_calls import Calls, Key
 from chitragupta.webapp.agent._opencode_checks import KNOWN_TOOLS
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 

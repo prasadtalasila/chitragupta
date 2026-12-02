@@ -43,6 +43,7 @@ def _exited(code: int | None, stderr: bytes) -> dict:
 
 class CodexAdapter:
     harness = "codex"
+    note = None
 
     def __init__(self, program: Sequence[str], *, cwd: Path, home: Path, scope_file: Path) -> None:
         self._program = tuple(program)

@@ -25,6 +25,7 @@ LS = Command("ls papers")
 
 class Scripted:
     harness = "claude"
+    note = None
 
     def __init__(self):
         self.queue = asyncio.Queue()
@@ -487,3 +488,29 @@ def test_a_fatal_error_ends_the_turn_without_a_resume_command(made):
     asyncio.run(body())
     assert found.running is False
     assert "resume" not in found.buffer[-1]
+
+
+def test_while_the_adapter_starts_the_session_says_so_and_refuses_a_prompt(made):
+    found, adapter = made
+    subscriber = found.attach()
+
+    async def body():
+        adapter.note = "Starting the agent."
+        await found.start()
+        starting = found.session_event()
+        with pytest.raises(session_module.Starting):
+            await found.prompt("hello")
+        adapter.note, adapter.session_id = None, "abc"
+        adapter.queue.put_nowait({"kind": "session", "seq": 0, "agent": None})
+        await _drained(adapter)
+        return starting, [await subscriber.get() for _ in range(2)]
+
+    starting, (first, ready) = asyncio.run(body())
+    assert (starting["state"], starting["note"]) == ("starting", "Starting the agent.")
+    assert first["kind"] == "session" and first["state"] == "idle"
+    assert (ready["kind"], ready["state"], ready["session_id"]) == ("session", "idle", "abc")
+    assert "note" not in ready
+    assert ready["seq"] > first["seq"]
+    assert found.buffer == []
+    assert found.turn == 0
+    assert issubclass(session_module.Starting, session_module.Busy)

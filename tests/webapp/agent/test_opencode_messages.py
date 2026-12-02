@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy.decide import Command, Layout, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Command, Layout, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _opencode_actions as oa
 from chitragupta.webapp.agent import _opencode_items as oi
 from chitragupta.webapp.agent import _opencode_messages as om
@@ -22,6 +22,11 @@ def _layout(root=ROOT, tmp=Path("/nowhere")):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=tmp / "chitragupta-webapp-abc123",
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=tmp / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         opencode_home=tmp / "share" / "opencode" / "chitragupta-webapp",
     )
 

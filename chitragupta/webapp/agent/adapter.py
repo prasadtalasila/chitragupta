@@ -47,6 +47,11 @@ class Adapter(Protocol):
     harness: Harness
 
     @property
+    def note(self) -> str | None:
+        """What the page shows while the harness starts; `None` once it is
+        ready, when the adapter yields a `session` event."""
+
+    @property
     def session_id(self) -> str | None:
         """The harness's conversation id, once it is known."""
 

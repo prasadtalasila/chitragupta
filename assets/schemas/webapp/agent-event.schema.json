@@ -762,6 +762,7 @@
         },
         "state": {
           "enum": [
+            "starting",
             "idle",
             "running",
             "stopped"
@@ -790,6 +791,9 @@
               "type": "null"
             }
           ]
+        },
+        "note": {
+          "type": "string"
         }
       },
       "required": [

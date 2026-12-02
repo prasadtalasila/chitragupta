@@ -11,7 +11,7 @@ from collections.abc import Callable
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
-from chitragupta.webapp.agent._session_kit import Busy, Subscriber, Working
+from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Background, Item, Withdrawn
 from chitragupta.webapp.agent.draft_binding import Binder, Locks
 from chitragupta.webapp.agent.replies import RolledBack
@@ -63,6 +63,7 @@ class Session(Approvals):
         return self.subscriber
 
     def session_event(self) -> dict:
+        note = None if self.stopped else self.adapter.note
         state = "stopped" if self.stopped else "running" if self.running else "idle"
         return {
             "kind": "session",
@@ -70,13 +71,16 @@ class Session(Approvals):
             "session_id": self.adapter.session_id,
             "harness": self.adapter.harness,
             "scope": self.scope_file.first,
-            "state": state,
+            "state": "starting" if note is not None else state,
             "resumed": self.resumed,
             "resume": self.adapter.resume,
             "binding": self.binder.state(),
+            **({"note": note} if note is not None else {}),
         }
 
     async def prompt(self, text: str) -> int:
+        if self.adapter.note is not None:
+            raise Starting
         if self.running or self._closing or self._broken or self._rolling:
             raise Busy
         self.turn += 1
@@ -189,6 +193,10 @@ class Session(Approvals):
 
     def _event(self, event: dict) -> None:
         kind = event["kind"]
+        # The adapter's own `session` item says it is ready: send the whole event.
+        if kind == "session":
+            self._publish(self.session_event(), keep=False)
+            return
         if kind == "text" and event["agent"] is None:
             self._text = (self._text + event["delta"])[-TEXT_KEPT:]
         elif kind == "result":
