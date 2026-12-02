@@ -41,7 +41,11 @@ const PYPROJECT = '[project]\nname = "chitragupta-cli"\nversion = "7.8.9"\n\n[to
 const DOCS = {
   "mkdocs.yml": MKDOCS,
   "pyproject.toml": PYPROJECT,
-  "README.md": "# Home\n\nRead [the survey tutorial](docs/WRITE-A-SURVEY.md) and [the policy](docs/SECURITY.md).",
+  "README.md":
+    "# Home\n\nRead [the survey tutorial](docs/WRITE-A-SURVEY.md), [the policy](docs/SECURITY.md#-local-webapp) and [the code](chitragupta/x.py).",
+  "docs/SECURITY.md": "# 🔐 Security\n\n## 🖥 Local webapp\n\nSee [why](https://github.com/prasadtalasila/chitragupta/blob/main/SOUL.md#why).",
+  "SOUL.md": "# Soul\n\n## Why\n\nBack [home](README.md).",
+  "docs/README.md": "# Docs index",
   "docs/WRITE-A-SURVEY.md": "# Survey\n\n![A figure](images/fig.png)\n\n![Again](images/fig.png)",
   "docs/images/fig.png": "PNG",
   "docs/book/OUTLINE.md": "# Outline\n\n<!-- diagram: plan -->\n```mermaid\nflowchart\n```",
@@ -99,18 +103,22 @@ describe("buildHelp", () => {
       "help/readme.html",
       "help/write-a-survey.html",
       "help/book-outline.html",
+      "help/soul.html",
+      "help/security.html",
       "help/docs/diagrams/svg/plan.svg",
       "help/docs/images/fig.png",
     ]);
     expect(JSON.parse(String(files[0]?.source))[0]).toEqual({ title: "Home", slug: "readme" });
     expect(String(files[1]?.source)).toContain('data-help="write-a-survey"');
-    expect(String(files[1]?.source)).toContain('href="https://github.com/prasadtalasila/chitragupta/blob/v7.8.9/docs/SECURITY.md"');
-    expect(Buffer.from(files[5]?.source as Uint8Array).toString()).toBe("PNG");
+    expect(String(files[1]?.source)).toContain('<a href="#/?help=security" data-help="security" data-at="-local-webapp">');
+    expect(String(files[1]?.source)).toContain('href="https://github.com/prasadtalasila/chitragupta/blob/v7.8.9/chitragupta/x.py"');
+    expect(String(files[5]?.source)).toContain('<a href="#/?help=soul" data-help="soul" data-at="why">');
+    expect(Buffer.from(files[7]?.source as Uint8Array).toString()).toBe("PNG");
   });
 
   it("reads the version from a pyproject.toml with Windows line endings", () => {
     const files = buildHelp(repo({ ...DOCS, "pyproject.toml": PYPROJECT.replaceAll("\n", "\r\n") }));
-    expect(String(files[1]?.source)).toContain("/blob/v7.8.9/docs/SECURITY.md");
+    expect(String(files[1]?.source)).toContain("/blob/v7.8.9/chitragupta/x.py");
   });
 
   it.each([
@@ -118,6 +126,45 @@ describe("buildHelp", () => {
     ["[tool.x]\nversion = \"1.0\"\n"],
   ])("fails when pyproject.toml's [project] names no version: %j", (text) => {
     expect(() => buildHelp(repo({ ...DOCS, "pyproject.toml": text }))).toThrow("pyproject.toml names no version in [project]");
+  });
+
+  it("builds each linked document outside the nav, listed under Other documents, and the documents those link to", () => {
+    const files = buildHelp(repo(DOCS));
+    expect(JSON.parse(String(files[0]?.source)).at(-1)).toEqual({
+      title: "Other documents",
+      children: [
+        { title: "SOUL.md", slug: "soul" },
+        { title: "docs/SECURITY.md", slug: "security" },
+      ],
+    });
+  });
+
+  it("adds no group when every linked document is in the nav", () => {
+    const files = buildHelp(repo({ ...DOCS, "README.md": "# Home\n\n[the survey](docs/WRITE-A-SURVEY.md)" }));
+    expect(JSON.parse(String(files[0]?.source)).map((entry: { title: string }) => entry.title)).toEqual(["Home", "Writing"]);
+  });
+
+  it("gives a linked document whose short slug is taken its whole path as its slug", () => {
+    const files = buildHelp(repo({ ...DOCS, "SOUL.md": "# Soul\n\n## Why\n\nSee [the index](docs/README.md)." }));
+    expect(files.map((file) => file.fileName)).toContain("help/docs-readme.html");
+    expect(String(files.find((file) => file.fileName === "help/soul.html")?.source)).toContain('data-help="docs-readme"');
+  });
+
+  it("fails on two documents with one slug", () => {
+    const docs = { ...DOCS, "SOUL.md": "# Soul\n\n## Why\n\n[a](docs/README.md) [b](docs-readme.md)", "docs-readme.md": "# B" };
+    expect(() => buildHelp(repo(docs))).toThrow("two documents share the slug docs-readme: docs/README.md, docs-readme.md");
+  });
+
+  it("fails on a link to a document the repository does not hold", () => {
+    const root = repo({ ...DOCS, "SOUL.md": "# Soul\n\n## Why\n\n[gone](plans/GONE.md)" });
+    expect(() => buildHelp(root)).toThrow("SOUL.md links to plans/GONE.md, which the repository does not hold");
+  });
+
+  it("fails on a link to a heading its document does not have, naming every one", () => {
+    const root = repo({ ...DOCS, "SOUL.md": "# Soul\n\n[a](README.md#nowhere) [b](#gone)" });
+    expect(() => buildHelp(root)).toThrow(
+      "links to headings that do not exist: SOUL.md -> readme#nowhere; SOUL.md -> soul#gone; docs/SECURITY.md -> soul#why",
+    );
   });
 
   it("fails on an image the repository does not hold", () => {
@@ -150,8 +197,8 @@ describe("helpDocs", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     (plugin.generateBundle as (this: unknown) => void).call({ emitFile });
     expect(plugin.apply).toBe("build");
-    expect(emitFile).toHaveBeenCalledTimes(6);
+    expect(emitFile).toHaveBeenCalledTimes(8);
     expect(emitFile).toHaveBeenCalledWith(expect.objectContaining({ type: "asset", fileName: "help/index.json" }));
-    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^Help: 6 files, \d+ B, cap \d+ B\.$/));
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^Help: 8 files, \d+ B, cap \d+ B\.$/));
   });
 });

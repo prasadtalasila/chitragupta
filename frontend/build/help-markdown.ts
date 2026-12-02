@@ -5,6 +5,7 @@ import markdownIt, { type Env as MarkdownEnv, type MarkdownIt, type StateCore, t
 const REPO = "https://github.com/prasadtalasila/chitragupta/blob/";
 // Docs write these out in full; the built Help points them at the installed version's tag instead.
 const AT_MAIN = `${REPO}main/`;
+const AT_ANY_REF = /^https:\/\/github\.com\/prasadtalasila\/chitragupta\/blob\/[^/]+\/([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/;
 
 export interface Source {
   path: string;
@@ -14,10 +15,17 @@ export interface Source {
   version: string;
 }
 
+export interface Anchor {
+  from: string;
+  slug: string;
+  at: string;
+}
+
 interface Env extends MarkdownEnv {
   source: Source;
   assets: Set<string>;
-  anchors: Map<string, number>;
+  headings: Map<string, number>;
+  anchors: Anchor[];
 }
 
 const OUTSIDE = /^[a-z][a-z0-9+.-]*:|^\/\//i;
@@ -32,29 +40,46 @@ export function anchorOf(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "").replaceAll(" ", "-");
 }
 
-function inRepo(source: Source, target: string): string {
-  const resolved = target.startsWith("/") ? target.slice(1) : posix.join(posix.dirname(source.path), target);
+function inRepo(from: string, target: string): string {
+  const resolved = target.startsWith("/") ? target.slice(1) : posix.join(posix.dirname(from), target);
   const file = posix.normalize(resolved);
-  if (file.startsWith("../")) throw new Error(`${source.path}: ${file} points outside the repository`);
+  if (file.startsWith("../")) throw new Error(`${from}: ${file} points outside the repository`);
   return file;
 }
 
-function setLink(token: Token, source: Source): void {
+// A Markdown file of this repository a link names, written relative or in full at any ref, and its heading.
+function documentOf(from: string, href: string): { file: string; at: string | undefined } | null {
+  const full = AT_ANY_REF.exec(href);
+  if (full) return full[1]!.endsWith(".md") ? { file: full[1]!, at: full[2] } : null;
+  const [file = "", at] = href.split("#");
+  if (OUTSIDE.test(href) || !file.endsWith(".md")) return null;
+  return { file: inRepo(from, file), at };
+}
+
+// Every document gets a page, so a link to one never falls back to GitHub.
+function inSheet(token: Token, env: Env, file: string, at: string | undefined): void {
+  const slug = env.source.slugs.get(file);
+  if (slug === undefined) throw new Error(`${env.source.path} links to ${file}, a document Help has no page for`);
+  token.attrSet("href", `#/?help=${slug}`);
+  token.attrSet("data-help", slug);
+  if (at === undefined) return;
+  token.attrSet("data-at", at);
+  env.anchors.push({ from: env.source.path, slug, at });
+}
+
+function setLink(token: Token, env: Env): void {
+  const source = env.source;
   const href = String(token.attrGet("href"));
+  const document = documentOf(source.path, href);
+  if (document) return inSheet(token, env, document.file, document.at);
   if (OUTSIDE.test(href)) {
     if (href.startsWith(AT_MAIN)) token.attrSet("href", `${REPO}v${source.version}/${href.slice(AT_MAIN.length)}`);
     return void token.attrs?.push(...NEW_TAB);
   }
   const [file = "", at] = href.split("#");
-  const target = file === "" ? source.path : inRepo(source, file);
-  const slug = source.slugs.get(target);
-  if (slug === undefined) {
-    token.attrSet("href", `${REPO}v${source.version}/${target}${at === undefined ? "" : `#${at}`}`);
-    return void token.attrs?.push(...NEW_TAB);
-  }
-  token.attrSet("href", `#/?help=${slug}`);
-  token.attrSet("data-help", slug);
-  if (at !== undefined) token.attrSet("data-at", at);
+  if (file === "") return inSheet(token, env, source.path, at);
+  token.attrSet("href", `${REPO}v${source.version}/${inRepo(source.path, file)}${at === undefined ? "" : `#${at}`}`);
+  token.attrs?.push(...NEW_TAB);
 }
 
 function setImage(token: Token, env: Env): void {
@@ -63,7 +88,7 @@ function setImage(token: Token, env: Env): void {
     token.meta = { outside: src };
     return;
   }
-  const file = inRepo(env.source, src);
+  const file = inRepo(env.source.path, src);
   env.assets.add(file);
   token.attrSet("src", `help/${file}`);
 }
@@ -71,8 +96,8 @@ function setImage(token: Token, env: Env): void {
 function setAnchor(heading: Token, inline: Token, env: Env): void {
   const text = (inline.children as Token[]).map((child) => child.content).join("");
   const base = anchorOf(text);
-  const seen = env.anchors.get(base) ?? 0;
-  env.anchors.set(base, seen + 1);
+  const seen = env.headings.get(base) ?? 0;
+  env.headings.set(base, seen + 1);
   heading.attrSet("id", `help-${seen ? `${base}-${seen}` : base}`);
 }
 
@@ -92,7 +117,7 @@ function rewrite(state: StateCore): void {
     const diagram = token.type === "html_block" ? DIAGRAM.exec(token.content)?.[1] : undefined;
     if (diagram && next?.type === "fence" && next.info === "mermaid") next.meta = { diagram };
     for (const child of token.children ?? []) {
-      if (child.type === "link_open") setLink(child, env.source);
+      if (child.type === "link_open") setLink(child, env);
       if (child.type === "image") setImage(child, env);
     }
   });
@@ -143,11 +168,23 @@ function renderer(): MarkdownIt {
 }
 
 const md = renderer();
+const scanner = markdownIt({ html: true });
 
-export function convert(markdown: string, source: Source): { html: string; assets: string[] } {
-  const env: Env = { source, assets: new Set(), anchors: new Map() };
+export function convert(markdown: string, source: Source): { html: string; assets: string[]; anchors: Anchor[] } {
+  const env: Env = { source, assets: new Set(), headings: new Map(), anchors: [] };
   const html = md.render(markdown, env);
-  return { html, assets: [...env.assets].sort() };
+  return { html, assets: [...env.assets].sort(), anchors: env.anchors };
+}
+
+export function linkedDocuments(markdown: string, path: string): string[] {
+  const files = new Set<string>();
+  for (const token of scanner.parse(markdown, {})) {
+    for (const child of token.children ?? []) {
+      const found = child.type === "link_open" ? documentOf(path, String(child.attrGet("href"))) : null;
+      if (found) files.add(found.file);
+    }
+  }
+  return [...files];
 }
 
 const TAG = /<([a-zA-Z][\w-]*)([^>]*)>/g;
