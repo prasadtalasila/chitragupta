@@ -8,7 +8,7 @@ import pytest
 from chitragupta.core.policy.decide import Command, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _codex_checks as checks
-from chitragupta.webapp.agent import codex, codex_home
+from chitragupta.webapp.agent import _resume, codex, codex_home
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
 FAKE = Path(__file__).with_name("fake_codex.py")
@@ -91,6 +91,7 @@ def test_two_prompts_share_one_process_and_one_thread(tmp_path, root, state):
     async def body():
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
+        assert adapter.resume is None
         await adapter.start()
         await adapter.send(_steps({"text": "one two three", "chunks": 3}))
         first = await _until(stream, _turn_end)
@@ -104,6 +105,7 @@ def test_two_prompts_share_one_process_and_one_thread(tmp_path, root, state):
     assert [i["delta"] for i in first if i["kind"] == "text"] == ["one t", "wo th", "ree"]
     assert "one two three" in "".join(i["delta"] for i in second if i["kind"] == "text")
     assert first[-1]["session_id"] == second[-1]["session_id"] == adapter.session_id
+    assert adapter.resume == _resume.codex(tmp_path / "home", adapter.session_id)
     assert first[-1]["stop"] == "done"
     (process,) = _lines(state, "processes.jsonl")
     assert process["argv"] == ["app-server"]

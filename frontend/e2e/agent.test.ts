@@ -101,7 +101,7 @@ describe("the Agent pane, talking to a stand-in Claude Code through the server",
     expect(first).toBeLessThan(reply.length);
     await finished(page, reply);
     expect(await conversation(page)).toContain(prompt);
-    const copy = await page.waitForSelector('[aria-label^="Copy session id "]');
+    const copy = await page.waitForSelector('[aria-label^="Copy resume command for session "]');
     expect(await copy?.evaluate((button) => button.textContent?.trim().length)).toBe(8);
   });
 
@@ -159,7 +159,7 @@ describe("the Agent pane, talking to a stand-in Claude Code through the server",
     expect(await dialog?.evaluate((found) => found.textContent)).toContain("any card waiting is denied");
     await page.locator('[role="dialog"] button::-p-text(Start a new conversation)').click();
     await textOf(page, PANE, "It asks you before it writes anything.");
-    expect(await page.$('[aria-label^="Copy session id "]')).toBeNull();
+    expect(await page.$('[aria-label^="Copy resume command"], [aria-label^="Copy session id"]')).toBeNull();
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

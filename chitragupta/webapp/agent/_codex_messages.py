@@ -127,7 +127,9 @@ class Reader:
         self.calls.forget()
         if self.running:
             self.running = False
-            found.append(_event("turn_end", None, stop=stop, session_id=self.thread_id))
+            found.append(
+                _event("turn_end", None, stop=stop, session_id=self.thread_id, resume=None)
+            )
         return found
 
     def _turn_started(self, params: Mapping) -> list:
@@ -142,7 +144,7 @@ class Reader:
             return []
         self.running, self.turn_id = False, None
         stop = STOPS.get(as_text((params.get("turn") or {}).get("status")), "error")
-        return [_event("turn_end", None, stop=stop, session_id=self.thread_id)]
+        return [_event("turn_end", None, stop=stop, session_id=self.thread_id, resume=None)]
 
     def _text_delta(self, params: Mapping) -> list:
         self.streamed.add(as_text(params.get("itemId")))

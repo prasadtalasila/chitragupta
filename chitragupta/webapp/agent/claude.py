@@ -17,7 +17,7 @@ from pathlib import Path
 
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _claude_messages as cm
-from chitragupta.webapp.agent import _pipes
+from chitragupta.webapp.agent import _pipes, _resume
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 FLAGS = (
@@ -93,6 +93,10 @@ class ClaudeAdapter:
     @property
     def session_id(self) -> str | None:
         return self._reader.session_id
+
+    @property
+    def resume(self) -> str | None:
+        return _resume.claude(self._reader.session_id)
 
     def command(self, resume: str | None = None) -> list[str]:
         found = [*self._program, *FLAGS, "--settings", str(self._settings)]

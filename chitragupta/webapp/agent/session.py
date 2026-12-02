@@ -100,6 +100,7 @@ class Session:
             "scope": self.scope_file.first,
             "state": state,
             "resumed": self.resumed,
+            "resume": self.adapter.resume,
         }
 
     async def prompt(self, text: str) -> int:
@@ -217,6 +218,8 @@ class Session:
         elif kind == "result":
             self._drop_once(event["call"])
         elif kind == "turn_end" or (kind == "error" and event["fatal"]):
+            if kind == "turn_end":
+                event["resume"] = self.adapter.resume
             self.running = False
             for call in list(self._once):
                 self._drop_once(call)

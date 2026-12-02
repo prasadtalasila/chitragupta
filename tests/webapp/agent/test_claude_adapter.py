@@ -7,6 +7,7 @@ import pytest
 
 from chitragupta.core.policy.decide import Command
 from chitragupta.core.policy.scope import VARIABLE
+from chitragupta.webapp.agent import _resume
 from chitragupta.webapp.agent import claude
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
@@ -68,7 +69,7 @@ def test_two_prompts_share_one_process_and_context(tmp_path, state):
         adapter = _adapter(tmp_path)
         stream = adapter.messages()
         await adapter.start()
-        assert adapter.session_id is None
+        assert adapter.session_id is None and adapter.resume is None
         await adapter.send(_steps({"text": "one two three", "chunks": 3}))
         first = await _until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
@@ -82,6 +83,7 @@ def test_two_prompts_share_one_process_and_context(tmp_path, state):
     assert _kinds(first)[-1] == "turn_end"
     assert '"one two three"' in _text(second)
     assert first[-1]["session_id"] == second[-1]["session_id"] == adapter.session_id
+    assert adapter.resume == _resume.claude(adapter.session_id)
     assert len(_runs(state)) == 1
 
 

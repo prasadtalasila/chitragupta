@@ -13,7 +13,7 @@ function event(fields: Fields): AgentEvent {
 }
 
 function session(fields: Record<string, unknown> = {}): AgentEvent {
-  return event({ kind: "session", session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, ...fields });
+  return event({ kind: "session", session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null, ...fields });
 }
 
 function run(...events: AgentEvent[]): Conversation {
@@ -59,7 +59,7 @@ describe("applyEvent", () => {
       event({ kind: "text", delta: "a" }),
       event({ kind: "command", call: "c1", tool: "Bash", subject: "ls" }),
       event({ kind: "text", delta: "b" }),
-      event({ kind: "turn_end", stop: "done", session_id: null }),
+      event({ kind: "turn_end", stop: "done", session_id: null, resume: null }),
       event({ kind: "text", delta: "c" }),
     );
     expect(state.items.map((item) => item.kind)).toEqual(["text", "command", "text", "end", "text"]);
@@ -89,16 +89,18 @@ describe("applyEvent", () => {
       session(),
       event({ kind: "prompt", text: "go", turn: 1 }),
       event({ kind: "text", delta: "a" }),
-      event({ kind: "turn_end", stop: "interrupted", session_id: "s9" }),
+      event({ kind: "turn_end", stop: "interrupted", session_id: "s9", resume: "codex resume s9" }),
     );
     expect(state.items.at(-1)).toMatchObject({ kind: "end", stop: "interrupted" });
     expect(state.running).toBe(false);
     expect(state.session?.session_id).toBe("s9");
+    expect(state.session?.resume).toBe("codex resume s9");
   });
 
   it("keeps a known session id when a turn end carries none, and needs no session", () => {
-    expect(run(session({ session_id: "s1" }), event({ kind: "turn_end", stop: "done", session_id: null })).session?.session_id).toBe("s1");
-    expect(run(event({ kind: "turn_end", stop: "error", session_id: "s2" })).session).toBeNull();
+    const kept = run(session({ session_id: "s1", resume: "claude --resume s1" }), event({ kind: "turn_end", stop: "done", session_id: null, resume: null }));
+    expect([kept.session?.session_id, kept.session?.resume]).toEqual(["s1", "claude --resume s1"]);
+    expect(run(event({ kind: "turn_end", stop: "error", session_id: "s2", resume: null })).session).toBeNull();
   });
 
   it("adds an error, and a fatal one stops the turn and sets the problem", () => {

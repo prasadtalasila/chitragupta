@@ -106,7 +106,9 @@ class Reader:
         self.pending.clear()
         if self.running:
             self.running = False
-            found.append(_event("turn_end", None, stop=stop, session_id=self.session_id))
+            found.append(
+                _event("turn_end", None, stop=stop, session_id=self.session_id, resume=None)
+            )
         return found
 
     def _system(self, message: Mapping) -> list[Item | Reply]:
@@ -162,7 +164,9 @@ class Reader:
     def _result(self, message: Mapping) -> list[Item | Reply]:
         self.running = False
         self.session_id = _text(message.get("session_id")) or self.session_id
-        return [_event("turn_end", None, stop=_stop(message), session_id=self.session_id)]
+        return [
+            _event("turn_end", None, stop=_stop(message), session_id=self.session_id, resume=None)
+        ]
 
     def _control_request(self, message: Mapping) -> list[Item | Reply]:
         request, body = _text(message.get("request_id")), message.get("request") or {}

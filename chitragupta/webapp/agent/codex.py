@@ -17,7 +17,7 @@ from chitragupta.core.version import installed_version
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_messages as cx
-from chitragupta.webapp.agent import _pipes
+from chitragupta.webapp.agent import _pipes, _resume
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 STOP_GRACE = 3.0
@@ -59,6 +59,10 @@ class CodexAdapter:
     @property
     def session_id(self) -> str | None:
         return self._reader.thread_id
+
+    @property
+    def resume(self) -> str | None:
+        return _resume.codex(self._home, self._reader.thread_id)
 
     def command(self) -> list[str]:
         return [*self._program, "app-server"]
@@ -140,6 +144,7 @@ class CodexAdapter:
                     "agent": None,
                     "stop": "error",
                     "session_id": self._reader.thread_id,
+                    "resume": None,
                 }
             )
             return

@@ -44,6 +44,10 @@ class Adapter(Protocol):
     def session_id(self) -> str | None:
         """The harness's conversation id, once it is known."""
 
+    @property
+    def resume(self) -> str | None:
+        """The terminal command that resumes the conversation, once it has an id."""
+
     async def start(self, resume: str | None = None) -> None:
         """Starts the process, resuming conversation `resume` when given."""
 

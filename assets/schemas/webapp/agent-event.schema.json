@@ -502,6 +502,16 @@
         },
         "resumed": {
           "type": "boolean"
+        },
+        "resume": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -512,7 +522,8 @@
         "harness",
         "scope",
         "state",
-        "resumed"
+        "resumed",
+        "resume"
       ],
       "additionalProperties": false
     },
@@ -587,6 +598,16 @@
               "type": "null"
             }
           ]
+        },
+        "resume": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -594,7 +615,8 @@
         "seq",
         "agent",
         "stop",
-        "session_id"
+        "session_id",
+        "resume"
       ],
       "additionalProperties": false
     }

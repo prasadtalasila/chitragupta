@@ -65,6 +65,7 @@ def test_two_prompts_share_one_process_and_the_reply_streams_after_a_202(agent):
         "scope": "read",
         "state": "idle",
         "resumed": False,
+        "resume": None,
         "seq": 1,
     }
     assert (reply.status_code, reply.json()) == (202, {"turn": 1})
@@ -77,6 +78,7 @@ def test_two_prompts_share_one_process_and_the_reply_streams_after_a_202(agent):
     assert (again.status_code, again.json()) == (202, {"turn": 2})
     assert "one two" in texts(second)
     assert first[-1]["session_id"] == second[-1]["session_id"] is not None
+    assert second[-1]["resume"] == f"claude --resume {second[-1]['session_id']}"
     seqs = [event["seq"] for event in asked + first + second]
     assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
     assert len(agent.runs()) == 1

@@ -28,6 +28,7 @@ class Scripted:
         self.queue = asyncio.Queue()
         self.answers = []
         self.session_id = None
+        self.resume = None
         self.stops = 0
 
     async def start(self, resume=None):
@@ -427,3 +428,21 @@ def test_a_held_grant_never_covers_a_sign_off_joined_to_its_write(made):
     assert [a[:2] for a in adapter.answers] == [("r1", True), ("r2", False), ("r3", False)]
     assert found.pending == {}
     assert [e["reason"] for e in found.buffer if e["kind"] == "refusal"] == ["sign_off"] * 2
+
+
+def test_the_session_event_and_each_turn_end_carry_the_resume_command(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        before = found.session_event()
+        adapter.session_id, adapter.resume = "abc", "claude --resume abc"
+        end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "done", "session_id": "abc"}
+        adapter.queue.put_nowait(end)
+        await _drained(adapter)
+        return before, found.session_event()
+
+    before, after = asyncio.run(body())
+    assert before["resume"] is None
+    assert after["resume"] == "claude --resume abc"
+    assert found.buffer[-1]["resume"] == "claude --resume abc"
