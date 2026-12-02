@@ -456,6 +456,12 @@ author's own machine, with a secret it printed for them:
   the ledger read-only, so a missing ledger is refused and never
   created, and a test compares the whole project tree before and after
   it serves every rung of the passage ladder.
+- **The corpus routes read the ledger read-only.** `GET
+  /api/corpus/ledger` writes nothing, and `GET
+  /api/draft/retrieve/search` writes only the named search cache,
+  `content/retrieval_index.json`, when the corpus has changed since it
+  was built; it takes no `--log`, so it never writes a dossier. Tests
+  compare the whole project tree before and after.
 - **One server per project.** A lock in the project's runtime folder
   refuses a second start. A start that finds a live server says so,
   with its port, before it resolves an agent or asks for one. It is not

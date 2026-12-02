@@ -18,7 +18,7 @@ from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
 from chitragupta.core.version import installed_version
-from chitragupta.webapp import _executor, drafts, paper
+from chitragupta.webapp import _executor, corpus, drafts, paper
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import routes
@@ -63,6 +63,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
         app.add_route(path, page, methods=["GET"])
     paper.add(app)
     drafts.add(app)
+    corpus.add(app)
     app.add_exception_handler(Refusal, refused)
     app.mount("/", StaticFiles(directory=static_dir, html=True))
     return GuardMiddleware(app, port=port, token=token)

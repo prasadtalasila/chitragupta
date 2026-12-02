@@ -565,6 +565,57 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   them: the envelope's `command` names none, and no dossier is written.
 - **Done:** "A test shows each route's payload equals the CLI's
   `--json` output for the same input".
+- **Built on 2026-12-02**, on the issue branch. Where it differs from B
+  and I, and what S3 to S5 rely on:
+  - **`corpus.add(app)`**, as `paper.add(app)` does, registers both
+    routes; `_app.py` gains that one call and the import. The bounds are
+    `corpus.MAX_TEXT` (512, every string and `q`), `MAX_K` (10,000) and
+    `MAX_CHARS` (2,000). `list` is `Query(alias="list")` on
+    `list_all`; a value FastAPI cannot read as a bool is 422.
+  - **Unknown query parameters are dropped by FastAPI**, so `log`,
+    `unit`, `y_prev` and `origin` change nothing: the test sends all four
+    with a real draft to log to, and the body equals the plain search's.
+  - **Refusals are the CLI's enveloped documents** (`refusal.schema.json`),
+    not `api/refusal`: both builders are `results.command`-wrapped. S3's
+    `Refusal` reads `refusal.message` from either, as #1337 S3 built it.
+  - **Status codes and exit codes**: 200 is exit 0, except an absent
+    `citekey`, which the CLI exits 1 for (`ledger_verdict`) and the route
+    answers 200 with `row: null`; 400 is 2; 409 is 1; 503 is exit 3 on
+    the ledger route and exit 1 on the search, because only
+    `build_ledger` sets `EXIT_UNREADABLE`. Both are the CLI's own codes.
+  - **A stale ledger** is the `no_ledger` view on the ledger route (200)
+    and `stale_ledger` (409) on the search, as in the CLI.
+  - **The parity project** is the test's `tmp_path` with the
+    checkout's `config.toml` copied in, the sample's `acronyms.toml` in
+    `content/`, and acronym expansion and spelling correction on in both
+    the server and the CLI (`RETRIEVAL_*` environment variables), so
+    `DT` expands and `digtial` is corrected to `digital`. The CLI runs as
+    `python -m` with `CHITRAGUPTA_PROJECT` and `BIB_FILE` set, no stdin
+    and a 120 s timeout.
+  - **The seed** is `_papers.write`, not `seed`: `seed` patches
+    `subprocess.run` globally for the stand-in `pdftotext`, which would
+    break the CLI subprocess. `_papers.write_collections()` adds
+    `twins` (Digital Twins) to `sample_dt_overview_2024` and
+    `twins.operations` (Operations) to `sample_dt_sync_2023` and
+    `sample_dt_factory_2022`; S3's seed script should call it.
+  - **The absent key** is `sample_dt_factory_2022` in a project seeded
+    with `sample_dt_overview_2024` alone, as #1337 S2 did, since every
+    sample key is seeded in the five-paper project.
+  - **The no-write tests freeze the tree before the warm search too**:
+    freezing rewrites every parsed file's mtime, which is in the cache's
+    fingerprint, so a cache built before the freeze is rebuilt by the
+    next search. The cold search adds `content/retrieval_index.json`
+    and moves only `content/`'s mtime.
+  - **Shared test helpers**, which `test_duplicate_helper_scan.py`
+    required: the `client` fixture, with `PORT`, `TOKEN` and `AUTH`, is
+    in `tests/webapp/conftest.py`, and `freeze(root)` (with `PAST`) in
+    `tests/webapp/_tree.py`; the paper and corpus route tests use both.
+  - **Found, not fixed:** a ledger damaged past its header (readable
+    header, malformed page) makes `draft retrieve search` raise a bare
+    `sqlite3.DatabaseError` from `ledger.all_items` inside `rank`, which
+    the route answers as a 500 and the CLI as a traceback; `build_ledger`
+    wraps the same error as `unreadable_ledger`. The 503 tests use a
+    ledger that is not a database at all, which both builders refuse.
 
 ### S3. The Corpus pane, its filters and its list
 
