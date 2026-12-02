@@ -103,9 +103,12 @@ def _homes(layout: Layout) -> tuple[Path, ...]:
     return (*layout.codex_dirs, layout.runtime_dir.parent)
 
 
+def _owned(layout: Layout) -> list[Path]:
+    return [*_private(layout), *_homes(layout)]
+
+
 def _webapp_owned(path: Path, layout: Layout) -> bool:
-    owned = any(_within_folded(path, directory) for directory in _private(layout))
-    return owned or homes.in_codex_dirs(path, _homes(layout))
+    return any(_within_folded(path, directory) for directory in _owned(layout))
 
 
 def _read(path: Path, layout: Layout) -> Decision:
@@ -162,7 +165,7 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
         return True
     if opencode.names_password(line):
         return True
-    if opencode.names_home_glob(line, layout.root, layout.home, layout.opencode_home):
+    if layout.opencode_home and opencode.glob_reaches(line, layout.root, _owned(layout)):
         return True
     return homes.names_codex_dirs(line, layout.root, layout.home, _homes(layout))
 

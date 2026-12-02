@@ -3,12 +3,13 @@ which answers the server's permission requests, the lines that could print
 it with the rest of the environment, and the project's root config files,
 which the next `opencode serve` loads."""
 
-import fnmatch
+import glob
 import os
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines
+from chitragupta.core.policy import lines
 
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
@@ -37,58 +38,44 @@ def root_config(path: Path, root: Path) -> bool:
 
 _GLOB = frozenset("*?[{")
 _WORDS = re.compile(r"[\s;&|()<>`]+")
-_BRACES = re.compile(r"\{[^}]*\}")
-_VARIABLE = re.compile(r"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?")
+_UNSAFE_WORD = re.compile(r"^[/\\]|^[A-Za-z]:|[$~\\{}]|(?:^|/)\.\.(?:/|$)")
+_MOVING = re.compile(r"[$`()]|(?:^|[\s;&|'\"\\])(?:-C|--directory\b|(?i:cd|pushd|popd|exec)\b)")
+EXPANSION_LIMIT = 10_000
 
 
-def _parts(path: str) -> list[str]:
-    return [part for part in re.split(r"[/\\]+", os.path.normpath(path).casefold()) if part]
+def _moves(line: str) -> bool:
+    return any(_MOVING.search(text) for text in lines.spellings(line))
 
 
-# Whether `wanted`, laid over `target` from `start`, matches every part of
-# it: a path in the home, or the home itself.
-def _covers(wanted: list[str], target: list[str], start: int) -> bool:
-    for offset, pattern in enumerate(wanted):
-        at = start + offset
-        if pattern == "**" or at >= len(target):
-            return True
-        if not fnmatch.fnmatchcase(target[at], pattern):
-            return False
-    return start + len(wanted) >= len(target)
+def _private(path: Path, private: Sequence[Path]) -> bool:
+    folded = Path(str(path).casefold())
+    if ".codex" in folded.parts:
+        return True
+    return any(folded.is_relative_to(Path(str(d.resolve()).casefold())) for d in private)
 
 
-def _anchored(base: Path, pattern: str) -> list[str]:
-    parts = re.split(r"[/\\]+", os.path.join(base, pattern))
-    at = next((i for i, part in enumerate(parts) if _GLOB & set(part)), len(parts))
-    literal = Path(os.sep.join(parts[:at]) or os.sep).resolve()
-    return _parts(str(literal)) + _parts("/".join(parts[at:]))
-
-
-def _glob_reaches(word: str, bases: list[Path], home: Path | None, target: list[str]) -> bool:
-    if word.startswith("$") and homes.expanded(word, home) == word:
-        wanted = _parts(_VARIABLE.sub("*", _BRACES.sub("*", word)))[1:]
-        return any(_covers(wanted, target, start) for start in range(len(target)))
-    pattern = _VARIABLE.sub("*", _BRACES.sub("*", homes.expanded(word, home)))
-    return any(_covers(_anchored(base, pattern), target, 0) for base in bases)
-
-
-# Every word of the line may be where it runs (`cd`, `git -C`, `pushd`), so
-# a glob is laid over the home from the root and from each.
-def names_home_glob(line: str, root: Path, home: Path | None, opencode_home: Path | None) -> bool:
-    """Whether a glob in the line could match the OpenCode home or a path in it."""
-    if opencode_home is None:
-        return False
-    target = _parts(str(opencode_home.resolve()))
-    for text in lines.spellings(line):
-        words = [word.split("=", 1)[-1] for word in _WORDS.split(text) if word]
-        globs = [w for w in words if _GLOB & set(w)]
-        if not globs:
-            continue
-        plain = [w for w in words if not (_GLOB & set(w)) and "$" not in w]
-        bases = [root.resolve(), *(Path(root, homes.expanded(w, home)).resolve() for w in plain)]
-        if any(_glob_reaches(word, bases, home, target) for word in globs):
+# Expanded on disk, each match resolved, so a link or `..` in what the glob
+# reaches is followed; capped, as `**` over a cycle need not end.
+def _expansion_reaches(root: Path, word: str, private: Sequence[Path]) -> bool:
+    matches = glob.iglob(os.path.join(root, word), recursive=True, include_hidden=True)
+    for count, match in enumerate(matches, start=1):
+        if count > EXPANSION_LIMIT or _private(Path(match).resolve(), private):
             return True
     return False
+
+
+# Lexical matching kept missing routes, so a glob passes only when it is
+# relative, plain, run from the root, and reaches nothing private today.
+def glob_reaches(line: str, root: Path, private: Sequence[Path]) -> bool:
+    """Whether a glob in the line could reach a private directory: any glob
+    that is not plain and relative in a line that stays in the root, or one
+    whose expansion now holds a private path."""
+    globs = {w for text in lines.spellings(line) for w in _WORDS.split(text) if _GLOB & set(w)}
+    if not globs:
+        return False
+    if _moves(line) or any(_UNSAFE_WORD.search(word) for word in globs):
+        return True
+    return any(_expansion_reaches(root, word, private) for word in globs)
 
 
 def _ps_environment(args: list[str]) -> bool:

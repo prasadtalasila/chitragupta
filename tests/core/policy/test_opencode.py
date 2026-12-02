@@ -117,19 +117,36 @@ def test_a_line_naming_the_opencode_home_in_any_spelling_denies(layout, scope):
         "cat {parent}/*/data/opencode/auth.json",
         "ls {parent}/*",
         "cat {upper}/CHITRAGUPTA-*/DATA/opencode/auth.json",
-        "cat {parent}/../opencode/c*/data/opencode/auth.json",
-        "cat {grand}/*/c*/data/opencode/auth.json",
-        "cat {grand}/**/auth.json",
+        "cat {parent}/x*/data",
+        "ls {grand}/*",
         "cd {parent} && cat c*/data/opencode/auth.json",
         "cd {parent} && cat */data/opencode/auth.json",
+        "cd chitra* ; cat */x",
+        "pushd content && cat *.md",
+        "popd ; cat *.md",
+        "git -C content ls-files *.md",
+        "git --directory=content ls *.md",
+        "env -C content cat *.md",
+        "(cd content ; cat *.md)",
+        "exec cat *.md",
+        "sh -c 'cd content; cat *.md'",
+        "CD content && cat *.md",
+        "cat `pwd`/*.md",
         "cat $XDG_DATA_HOME/opencode/c*/data/opencode/auth.json",
-        "cat ${{XDG_DATA_HOME}}/*/chitragupta-w*/data/opencode/auth.json",
-        "cat $D/*/data/opencode/auth.json",
+        "cat $D/*.md",
+        "cat content/a$X*/x",
+        "cat content/${{X}}*/x",
+        "cat *.md $X",
+        "cat ~/x*",
+        "cat content/*/../../x",
+        "cat content\\*.md",
+        "cat content/{{a,b}}*.md",
+        "cat C:x*",
         "cat '{parent}'/chitragupta-web*/state/x",
     ],
 )
 @pytest.mark.parametrize("scope", SCOPES)
-def test_a_glob_that_could_match_the_opencode_home_denies(layout, line, scope):
+def test_a_glob_that_could_reach_a_private_directory_denies(layout, line, scope):
     parent = layout.opencode_home.parent
     shown = line.format(
         parent=parent.as_posix(), upper=parent.as_posix().upper(), grand=parent.parent.as_posix()
@@ -137,10 +154,55 @@ def test_a_glob_that_could_match_the_opencode_home_denies(layout, line, scope):
     assert _shape(_line(shown, layout, scope)) == ("deny", "scope_file"), shown
 
 
+def _plant(layout, name, target):
+    link = layout.content / "drafts" / name
+    os.symlink(target, link)
+    return link
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
-def test_a_glob_through_a_link_to_the_opencode_homes_parent_denies(layout):
-    os.symlink(layout.opencode_home.parent, layout.root / "up")
-    assert _shape(_line("cat up/c*/data/opencode/auth.json", layout)) == ("deny", "scope_file")
+def test_a_glob_through_a_planted_link_into_the_opencode_home_denies(layout):
+    _auth(layout).write_text("{}", encoding="utf-8")
+    _plant(layout, "up", layout.opencode_home)
+    for line in ("cat content/drafts/*/data/opencode/auth.json", "cat content/*/u?/data/*/*"):
+        assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_glob_through_a_planted_link_into_the_scope_directory_denies(layout):
+    (layout.scope_dir / "scope-1").write_text("read\n", encoding="utf-8")
+    _plant(layout, "s", layout.scope_dir)
+    assert _shape(_line("cat content/drafts/*/scope-*", layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_glob_through_a_planted_link_into_any_codex_directory_denies(layout, tmp_path):
+    codex = tmp_path / "elsewhere" / ".CODEX"
+    codex.mkdir(parents=True)
+    (codex / "auth.json").write_text("{}", encoding="utf-8")
+    _plant(layout, "c", codex)
+    assert _shape(_line("cat content/drafts/*/auth.json", layout)) == ("deny", "scope_file")
+
+
+def test_a_glob_reaching_the_webapps_content_directory_denies(layout):
+    (layout.content / ".webapp").mkdir()
+    (layout.content / ".webapp" / "token").write_text("x", encoding="utf-8")
+    assert _shape(_line("cat content/.w*/token", layout)) == ("deny", "scope_file")
+
+
+def test_a_glob_reaching_a_codex_directory_denies(layout):
+    (layout.root / ".codex").mkdir()
+    (layout.root / ".codex" / "auth.json").write_text("{}", encoding="utf-8")
+    assert _shape(_line("cat ./.c?dex/auth.json", layout)) == ("deny", "scope_file")
+
+
+def test_a_glob_with_too_many_matches_denies(layout, monkeypatch):
+    for index in range(3):
+        (layout.content / f"n{index}.md").write_text("x", encoding="utf-8")
+    monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 2)
+    assert _shape(_line("cat content/*.md", layout)) == ("deny", "scope_file")
+    monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 3)
+    assert _shape(_line("cat content/*.md", layout)) == ("ask", "not_plain")
 
 
 def test_a_glob_under_the_persons_home_that_could_match_the_opencode_home_denies(layout, tmp_path):
@@ -154,29 +216,20 @@ def test_a_glob_under_the_persons_home_that_could_match_the_opencode_home_denies
     [
         "cat $'{parent}/chitragupta-web\\x61pp/data/opencode/auth.json'",
         "cat {parent}/chitragupta-$(echo webapp)/data/opencode/auth.json",
+        "ls content/*.md",
         "ls content/drafts/c*",
         "ls *",
         "cat content/*/*.md",
         "cat */*.md",
-        "cat $D/*.md",
-        "cat {parent}/x*/data",
-        "ls {grand}/*",
+        "cat content/**/*.md",
     ],
 )
-def test_an_expansion_or_a_glob_that_cannot_match_the_opencode_home_asks_once(layout, line):
-    parent = layout.opencode_home.parent
-    shown = line.format(parent=parent.as_posix(), grand=parent.parent.as_posix())
+def test_an_expansion_or_a_glob_that_reaches_no_private_directory_asks_once(layout, line):
+    (layout.content / "a.md").write_text("x", encoding="utf-8")
+    shown = line.format(parent=layout.opencode_home.parent.as_posix())
     decision = _line(shown, layout)
     assert _shape(decision) == ("ask", "not_plain"), shown
     assert decision.answers == ("once", "deny")
-
-
-def test_a_braced_home_variable_with_no_glob_after_it_is_not_a_glob(layout, tmp_path):
-    line = "cat ${HOME}/share/notes.md"
-    assert not opencode.names_home_glob(line, layout.root, tmp_path, layout.opencode_home)
-    assert opencode.names_home_glob(
-        "cat ${HOME}/share/opencode/c*/x", layout.root, tmp_path, layout.opencode_home
-    )
 
 
 def test_with_no_opencode_home_a_glob_is_ordinary(layout):
@@ -279,7 +332,7 @@ def test_a_line_naming_the_password_denies_with_no_opencode_home(layout):
         "perl -e 'print %ENV'",
         "Get-ChildItem env:",
         "gci Env:",
-        "pwsh -c '[Environment]::GetEnvironmentVariables()'",
+        "pwsh -c [Environment]::GetEnvironmentVariables",
         "ps eww",
         "ps aux e",
         "ps -E",

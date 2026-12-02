@@ -281,10 +281,15 @@ These are refused whatever is clicked or granted:
   through quotes and escapes), wherever the line runs from. Another
   application's folder beside it, such as `~/.local/state/<other>`,
   stays an ordinary read;
-- any line with a glob that could match the webapp's OpenCode home or a
-  path in it, matched against the home's resolved, case-folded path
-  from the root, from every other word of the line (so after a `cd`),
-  and from anywhere when the glob starts with a variable;
+- while the webapp runs OpenCode, any line with a glob (`*`, `?`, `[`,
+  `{`) unless every glob word is relative, with no `..`, `$`, `~`,
+  backslash, brace or drive letter, the line changes no directory
+  (`cd`, `pushd`, `popd`, `-C`, `--directory`, a subshell, `exec`) and
+  names no variable, and each glob, expanded from the root when the
+  call is decided with every match resolved through its links, reaches
+  nothing in the webapp's homes, its scope directory, its runtime
+  folders or any `.codex` directory (at most 10,000 matches). A glob
+  that passes keeps its usual rule;
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
