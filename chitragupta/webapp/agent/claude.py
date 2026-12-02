@@ -215,7 +215,14 @@ class ClaudeAdapter:
             return
         if not isinstance(message, dict):
             return
-        for item in self._reader.read(message):
+        try:
+            items = self._reader.read(message)
+        # The protocol is not a stable API: a shape the reader does not
+        # expect must not end the pump, which would hang the stream.
+        except Exception as exc:  # noqa: BLE001
+            self._queue.put_nowait(_error(f"Claude Code sent a message it could not read ({exc})."))
+            return
+        for item in items:
             if isinstance(item, cm.Reply):
                 await self._write(item.message)
             else:

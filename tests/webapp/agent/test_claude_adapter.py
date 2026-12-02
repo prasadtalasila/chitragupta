@@ -333,6 +333,29 @@ def test_a_line_that_is_not_json_is_reported_and_skipped(tmp_path, state):
     assert ended == "ended"
 
 
+def test_a_message_of_an_unexpected_shape_is_reported_and_reading_goes_on(tmp_path, state):
+    script = tmp_path / "odd.py"
+    script.write_text(
+        "import sys\n"
+        'print(\'{"type": "stream_event", "event": "odd"}\', flush=True)\n'
+        'print(\'{"type": "result", "is_error": false}\', flush=True)\n'
+        "sys.stdin.read()\n",
+        encoding="utf-8",
+    )
+
+    async def body():
+        adapter = _adapter(tmp_path, (sys.executable, str(script)))
+        stream = adapter.messages()
+        await adapter.start()
+        items = await _until(stream, _turn_end)
+        await adapter.stop()
+        return items
+
+    items = asyncio.run(body())
+    assert _kinds(items) == ["error", "turn_end"]
+    assert "could not read" in items[0]["message"]
+
+
 def test_an_overlong_line_is_dropped_and_reading_goes_on(tmp_path, state, monkeypatch):
     monkeypatch.setattr(claude, "LINE_LIMIT", 1024)
 
