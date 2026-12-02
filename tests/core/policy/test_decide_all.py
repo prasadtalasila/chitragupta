@@ -39,6 +39,11 @@ def layout(tmp_path):
         bib=root / "papers" / "bibliography.bib",
         ledger=content / "ledger.sqlite",
         scope_dir=scope_dir,
+        drafts=content / "drafts",
+        dossiers=content / "dossiers",
+        rendered=content / "rendered",
+        review=content / "review",
+        runtime=content / ".webapp",
         codex_home=codex_home,
     )
 
@@ -96,10 +101,9 @@ def test_every_allow_allows(layout):
     assert decided.answers == () and decided.grants == ()
 
 
-@pytest.mark.parametrize("scope", SCOPES)
-def test_an_ask_takes_the_strongest_reason_and_every_asking_grant(layout, scope):
+def test_an_ask_takes_the_strongest_reason_and_every_asking_grant(layout):
     actions = (ReadFile(str(DRAFT)), _write(DRAFT), _write(FIGURE))
-    decided = decide_all(actions, scope, layout)
+    decided = decide_all(actions, READ, layout)
     assert _shape(decided) == ("ask", "outside_scope")
     assert decided.grants == (
         ("write", str((layout.root / DRAFT).resolve())),
@@ -108,6 +112,38 @@ def test_an_ask_takes_the_strongest_reason_and_every_asking_grant(layout, scope)
     assert decided.grant is None
     assert decided.answers == ("once", "conversation", "deny")
     assert decided.message is None
+
+
+def test_the_bound_drafts_files_together_allow(layout):
+    actions = (ReadFile(str(DRAFT)), _write(DRAFT), _write(FIGURE))
+    assert decide_all(actions, SCOPES[1], layout).verdict == "allow"
+
+
+OTHER = Path("content", "drafts", "kg", "review.md")
+
+
+@pytest.mark.parametrize(
+    "scope, actions, reason, bind",
+    [
+        (READ, (_write(DRAFT), _write(DRAFT)), "first_write", DRAFT),
+        (READ, (ReadFile("AGENTS.md"), _write(DRAFT)), "first_write", DRAFT),
+        (SCOPES[1], (_write(OTHER), _write(OTHER)), "other_draft", OTHER),
+        (SCOPES[1], (_write(DRAFT), _write(OTHER)), "outside_scope", None),
+        (READ, (_write(DRAFT), _write(OTHER)), "outside_scope", None),
+        (READ, (_write(DRAFT), Command("ls papers")), "outside_scope", None),
+        (SCOPES[1], (_write(OTHER), _write(FIGURE.parent / "x.png")), "outside_scope", None),
+    ],
+)
+def test_a_bind_is_joined_only_when_every_call_is_allowed_under_it(
+    layout, scope, actions, reason, bind
+):
+    decided = decide_all(actions, scope, layout)
+    assert (decided.verdict, decided.reason) == ("ask", reason)
+    assert decided.bind == (None if bind is None else bind.as_posix())
+    assert ("draft" in decided.answers) == (bind is not None)
+    assert cards.why(reason, decided.bind, scope.draft) in decided.card
+    if bind is not None:
+        assert decide_all(actions, Scope(decided.bind), layout).verdict == "allow"
 
 
 def test_one_asking_action_among_allows_keeps_its_grant(layout):

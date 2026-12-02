@@ -9,8 +9,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 
 VARIABLE = "CHITRAGUPTA_WRITE_SCOPE_FILE"
+
+DRAFT_SUFFIXES = (".md", ".tex")
 
 _ONCE = re.compile(r"once ([0-9a-f]{16}) (\[.*\])")
 
@@ -42,14 +45,28 @@ _OPEN_FLAGS = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY
 _OVERRIDE: ContextVar[Scope | None] = ContextVar("chitragupta_write_scope", default=None)
 
 
+def draft_problem(path: str) -> str | None:
+    """Why `path` cannot be the bound draft, or None. The parser and the
+    bind route share it: a POSIX path under `content/drafts/`, free of
+    empty, `.` and `..` parts, outside every `figures/`, ending in `.md`
+    or `.tex` as `find_draft` tries."""
+    parts = path.split("/")
+    if "\\" in path or parts[:2] != ["content", "drafts"] or len(parts) < 3:
+        return f"`{path}` is not a path under `content/drafts/`."
+    if {"", ".", ".."} & set(parts):
+        return f"`{path}` has an empty, `.` or `..` part."
+    if "figures" in parts:
+        return f"`{path}` is inside a `figures/` directory, which holds figures, not drafts."
+    if PurePosixPath(parts[-1]).suffix not in DRAFT_SUFFIXES:
+        return f"`{path}` is not a draft: a draft's name ends in `.md` or `.tex`."
+    return None
+
+
 def _draft(line: str) -> str | None:
     if not line.startswith("draft:"):
         return None
     path = line.removeprefix("draft:")
-    parts = path.split("/")
-    if "\\" in path or parts[:2] != ["content", "drafts"] or len(parts) < 3:
-        return None
-    return None if {"", ".", ".."} & set(parts) else path
+    return None if draft_problem(path) else path
 
 
 def _once(line: str) -> Once | None:

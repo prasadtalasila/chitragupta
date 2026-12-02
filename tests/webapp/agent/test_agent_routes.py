@@ -351,7 +351,8 @@ def test_once_runs_exactly_that_command_once_through_the_guard(tmp_path, app_dir
         return asked, result, text, left, scope_file.path.name
 
     asked, result, text, left, name = asyncio.run(body())
-    assert asked["reason"] == "outside_scope"
+    assert asked["reason"] == "first_write" and asked["answers"] == ["once", "deny"]
+    assert asked["why"].startswith(f"First write to `{draft}`")
     first, second = json.loads(result["output"])
     assert first["code"] == 0, first["stderr"]
     assert second["code"] == 1 and "may only read" in second["stderr"]

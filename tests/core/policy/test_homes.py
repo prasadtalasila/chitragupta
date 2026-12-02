@@ -32,6 +32,11 @@ def layout(tmp_path):
         bib=root / "papers" / "bibliography.bib",
         ledger=content / "ledger.sqlite",
         scope_dir=scope_dir,
+        drafts=content / "drafts",
+        dossiers=content / "dossiers",
+        rendered=content / "rendered",
+        review=content / "review",
+        runtime=content / ".webapp",
         codex_home=codex / "chitragupta-webapp" / "0123456789abcdef",
         home=home,
         codex_dirs=(codex,),
@@ -204,7 +209,7 @@ def test_a_write_through_a_link_to_or_from_the_instruction_files_is_protected(la
 
 
 def test_instruction_files_elsewhere_keep_their_rule(layout):
-    for path in (Path("docs", "AGENTS.md"), Path("content", "drafts", "CLAUDE.md")):
+    for path in (Path("docs", "AGENTS.md"), Path("content", "notes", "CLAUDE.md")):
         assert decide(WriteFile(str(path)), READ, layout).reason == "outside_scope"
 
 

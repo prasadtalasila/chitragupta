@@ -5,7 +5,10 @@ only the standard library and the policy's reason codes."""
 import json
 from typing import Literal, TypedDict
 
-from chitragupta.core.policy.cards import Answer, Reason
+from chitragupta.core.policy.cards import Reason
+
+# *For this draft* is offered once the server can bind a draft (#1339).
+Answer = Literal["once", "conversation", "deny"]
 
 Harness = Literal["claude", "codex", "opencode"]
 

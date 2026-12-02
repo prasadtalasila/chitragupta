@@ -70,6 +70,11 @@ def _layout(tmp_path, scopes, root=None):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scopes.path,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime=root / "content" / ".webapp",
     )
 
 
@@ -159,7 +164,7 @@ def test_a_failing_reader_reports_refuses_what_is_pending_and_waits_for_a_new_co
 
 def test_a_one_shot_entry_that_cannot_be_written_refuses(made, monkeypatch):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     def refuse(_words):
         raise PermissionError("no")
@@ -205,7 +210,7 @@ def test_a_withdrawn_request_that_is_not_pending_is_ignored(made):
 
 def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(made):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     async def body():
         found.attach()
@@ -226,7 +231,7 @@ def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(m
 
 def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(made):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     async def body():
         await found.start()
@@ -281,7 +286,7 @@ def test_the_expiry_of_a_replaced_session_leaves_the_new_one(tmp_path):
 
 def test_a_turn_end_removes_every_one_shot_entry_left(made):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     async def body():
         await found.start()

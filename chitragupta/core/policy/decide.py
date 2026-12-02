@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import cards, homes, lines, rows
+from chitragupta.core.policy import cards, draft_paths, homes, lines, rows
 from chitragupta.core.policy.scope import VARIABLE, Scope
 
 SCOPE_VARIABLE = VARIABLE
@@ -69,6 +69,12 @@ class Layout:
     ledger: Path
     # mkdtemp's: a line naming it is refused, so its name must be unique.
     scope_dir: Path
+    drafts: Path
+    dossiers: Path
+    rendered: Path
+    review: Path
+    # `content/.webapp/`: denied like the scope directory.
+    runtime: Path
     # The webapp's Codex home, named like the scope directory: its last part
     # is unique too.
     codex_home: Path | None = None
@@ -76,6 +82,10 @@ class Layout:
     # it holds: each is denied whole, whichever project's it is.
     home: Path | None = None
     codex_dirs: tuple[Path, ...] = ()
+
+    @property
+    def roots(self) -> draft_paths.Roots:
+        return draft_paths.Roots(self.root, self.drafts, self.dossiers, self.rendered, self.review)
 
 
 @dataclass(frozen=True)
@@ -88,6 +98,8 @@ class Decision:
     row: int | None = None
     # `decide_all`'s, for several actions: each asking action's grant.
     joined: tuple[tuple[str, ...], ...] | None = None
+    # The draft *for this draft* would bind; `decide` under it allows.
+    bind: str | None = None
 
     # What *for this conversation* stores; all held, the ask is *allow*.
     @property
@@ -98,7 +110,7 @@ class Decision:
 
     @property
     def answers(self) -> tuple[cards.Answer, ...]:
-        return cards.answers(self.grants) if self.verdict == "ask" else ()
+        return cards.answers(self.grants, self.bind) if self.verdict == "ask" else ()
 
 
 @dataclass(frozen=True)
@@ -119,7 +131,13 @@ def _deny(reason: cards.Reason) -> Decision:
 
 
 def _ask(reason: cards.Reason, grant: tuple[str, ...] | None = None, row=None) -> Decision:
-    return Decision("ask", reason, card=cards.WHY[reason], grant=grant, row=row)
+    return Decision("ask", reason, card=cards.why(reason), grant=grant, row=row)
+
+
+def _rebind(scope: Scope, bind: str, grant: tuple[str, ...] | None, row=None) -> Decision:
+    reason: cards.Reason = "first_write" if scope.draft is None else "other_draft"
+    card = cards.why(reason, bind, scope.draft)
+    return Decision("ask", reason, card=card, grant=grant, row=row, bind=bind)
 
 
 def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
@@ -129,7 +147,7 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
         case ReadFile(path):
             return _read(_resolved(layout, path), layout)
         case WriteFile(path):
-            return _write(_resolved(layout, path), layout)
+            return _write(_resolved(layout, path), scope, layout)
         case Network():
             return _deny("network")
     return _tool(action.name)
@@ -154,7 +172,7 @@ def _private(layout: Layout) -> list[Path]:
 
 
 def _owned(layout: Layout) -> list[Path]:
-    return [*_private(layout), layout.content / ".webapp"]
+    return [*_private(layout), layout.runtime]
 
 
 def _webapp_owned(path: Path, layout: Layout) -> bool:
@@ -185,12 +203,17 @@ def _protected(path: Path, layout: Layout) -> bool:
     )
 
 
-def _write(path: Path, layout: Layout) -> Decision:
+def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
     if _webapp_owned(path, layout):
         return _deny("scope_file")
     if _protected(path, layout):
         return _deny("protected")
-    return _ask("outside_scope", ("write", str(path)))
+    bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
+    if bound is not None and draft_paths.file_writable(bound, path):
+        return _allow("listed")
+    grant = ("write", str(path))
+    bind = draft_paths.draft_named(layout.roots, path)
+    return _ask("outside_scope", grant) if bind is None else _rebind(scope, bind, grant)
 
 
 def _tool(name: str) -> Decision:
@@ -201,6 +224,8 @@ def _tool(name: str) -> Decision:
 
 def _names_webapp_files(line: str, layout: Layout) -> bool:
     forms = {f for d in _private(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)}
+    runtime = layout.runtime
+    forms |= {str(runtime), runtime.as_posix(), str(runtime.resolve())}
     for text in lines.spellings(line):
         if any(form.casefold() in text.casefold() for form in forms):
             return True
@@ -292,6 +317,13 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
     return first.is_relative_to(draft.parent / "figures")
 
 
+# The draft a row's first word names, which *for this draft* would bind.
+def _named(row: rows.Row, call: _Call) -> str | None:
+    if row.draft_arg != rows.DRAFT or not call.rest:
+        return None
+    return draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
+
+
 def _listed(row: rows.Row, call: _Call) -> bool:
     bound = call.scope.draft
     return row.read or (bound is not None and row.draft and _bound(row, call, bound))
@@ -304,6 +336,8 @@ def _entry(base: rows.Row, call: _Call) -> Decision:
         return _ask("every_time", row=base.number)
     if _listed(base, call):
         return _allow("listed", base.number)
+    if base.draft and (bind := _named(base, call)):
+        return _rebind(call.scope, bind, None, base.number)
     reason = "outside_scope" if base.draft else "unlisted"
     return _ask(reason, ("command", *call.entry), base.number)
 
@@ -330,4 +364,6 @@ def _write_flags(decided: Decision, call: _Call) -> Decision:
     if human:
         return _ask("every_time", row=human.number)
     row, option = flagged[0]
+    if row.draft and (bind := _named(row, call)):
+        return _rebind(call.scope, bind, None, row.number)
     return _ask("write_flag", ("command", *call.entry, option), row.number)

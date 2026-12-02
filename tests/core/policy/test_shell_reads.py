@@ -31,6 +31,11 @@ def layout(tmp_path):
         bib=root / "papers" / "bibliography.bib",
         ledger=content / "ledger.sqlite",
         scope_dir=scope_dir,
+        drafts=content / "drafts",
+        dossiers=content / "dossiers",
+        rendered=content / "rendered",
+        review=content / "review",
+        runtime=content / ".webapp",
         codex_home=codex_home,
     )
 
