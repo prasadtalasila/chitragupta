@@ -1,0 +1,37 @@
+import type { PromptAccepted } from "@/api/generated/api/agent-prompt";
+import validatePrompt from "@/api/generated/api/agent-prompt.validate.js";
+import type { AgentEvent } from "@/api/generated/webapp/agent-event";
+import validateEvent from "@/api/generated/webapp/agent-event.validate.js";
+import type { SseMessage } from "@/lib/sse";
+
+import { openStream, postJson, Refusal } from "./client";
+
+export type EventReader = (onEvent: (event: AgentEvent) => void) => Promise<void>;
+
+function eventOf(message: SseMessage): AgentEvent {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(message.data);
+  } catch {
+    throw new Refusal("shape", "/");
+  }
+  if (!validateEvent(doc)) throw new Refusal("shape", validateEvent.errors?.[0]?.instancePath || "/");
+  return doc;
+}
+
+export async function openSession(tab: string, resume: string | null, signal: AbortSignal): Promise<EventReader> {
+  const read = await openStream("/api/agent/session", resume ? { tab, resume } : { tab }, signal);
+  return (onEvent) => read((message) => onEvent(eventOf(message)));
+}
+
+export async function sendPrompt(tab: string, text: string): Promise<PromptAccepted> {
+  return (await postJson("/api/agent/prompt", { tab, text }, validatePrompt)) as PromptAccepted;
+}
+
+export async function interrupt(tab: string): Promise<void> {
+  await postJson("/api/agent/interrupt", { tab });
+}
+
+export async function startNew(tab: string): Promise<void> {
+  await postJson("/api/agent/new", { tab });
+}

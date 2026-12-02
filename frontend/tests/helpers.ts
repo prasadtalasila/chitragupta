@@ -58,3 +58,20 @@ export async function mountWithApp(component: Component, props: Record<string, u
   mounted.push(wrapper);
   return { wrapper, router, pinia };
 }
+
+export function eventStream(chunks: string[], failAfter = false) {
+  const encoder = new TextEncoder();
+  const left = [...chunks];
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const chunk = left.shift();
+      if (chunk !== undefined) controller.enqueue(encoder.encode(chunk));
+      else if (failAfter) controller.error(new TypeError("network"));
+      else controller.close();
+    },
+  });
+}
+
+export function sse(event: { kind: string; seq: number }): string {
+  return `id: ${event.seq}\nevent: ${event.kind}\ndata: ${JSON.stringify(event)}\n\n`;
+}
