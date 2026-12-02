@@ -1,4 +1,5 @@
 import json
+import os
 import shlex
 from pathlib import Path
 
@@ -72,7 +73,7 @@ def test_a_search_with_no_directory_reads_the_root(tool):
 def test_a_glob_whose_pattern_leaves_its_directory_reads_where_it_goes(pattern, reached):
     path = str(ROOT / "content")
     found = oa.actions("glob", {"pattern": pattern, "path": path}, ROOT)
-    assert found == (ReadFile(path), ReadFile(str(ROOT / reached)))
+    assert found == (ReadFile(path), ReadFile(os.path.normpath(ROOT / reached)))
 
 
 def test_an_absolute_glob_pattern_reads_its_own_directory():
@@ -143,7 +144,9 @@ def test_the_written_paths_agree_with_the_gates_reader(text):
 def test_the_recorded_patch_agrees_with_the_gates_reader():
     for line in (FIXTURES / "apply_patch.jsonl").read_text(encoding="utf-8").splitlines():
         message = json.loads(line)["msg"]
-        part = (message.get("properties") or {}).get("part") or {} if isinstance(message, dict) else {}
+        part = (
+            (message.get("properties") or {}).get("part") or {} if isinstance(message, dict) else {}
+        )
         text = (part.get("state") or {}).get("input", {}).get("patchText")
         if part.get("tool") == "apply_patch" and text:
             found = oa.actions("apply_patch", {"patchText": text}, ROOT)
@@ -157,7 +160,10 @@ def test_the_recorded_patch_agrees_with_the_gates_reader():
 
 @pytest.mark.parametrize("tool", ["write", "edit", "apply_patch"])
 def test_a_requests_patterns_add_the_paths_the_input_did_not_name(tool):
-    args = {"filePath": "content/a.md", "patchText": "*** Begin Patch\n*** Add File: content/a.md\n"}
+    args = {
+        "filePath": "content/a.md",
+        "patchText": "*** Begin Patch\n*** Add File: content/a.md\n",
+    }
     found = oa.actions(tool, args, ROOT, patterns=["content/a.md", "./content/a.md", "../x.md"])
     assert found == (WriteFile("content/a.md"), WriteFile("../x.md"))
 
@@ -171,7 +177,9 @@ def test_a_skill_is_the_skill_tool():
     assert oa.actions("skill", {"name": "survey-writer"}, ROOT) == (Tool("Skill"),)
 
 
-@pytest.mark.parametrize("name", ["customize-opencode", "Customize-OpenCode", " customize-opencode"])
+@pytest.mark.parametrize(
+    "name", ["customize-opencode", "Customize-OpenCode", " customize-opencode"]
+)
 def test_opencodes_own_skill_is_refused(name):
     assert oa.actions("skill", {"name": name}, ROOT) == oa.Refused(oa.OWN_SKILL)
 
