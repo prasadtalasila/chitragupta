@@ -120,7 +120,6 @@ def test_a_call_that_asks_or_is_allowed_passes(session, tool, args):
         ("write", {"filePath": "opencode.json"}, "protected"),
         ("read", {"filePath": "{home}/data/opencode/auth.json"}, "scope_file"),
         ("write", {"filePath": "{home}/config/opencode/opencode.json"}, "scope_file"),
-        ("glob", {"pattern": "*", "path": "{home}"}, "scope_file"),
         ("webfetch", {"url": "https://example.org"}, "network"),
     ],
 )
@@ -289,3 +288,12 @@ def test_in_process_a_refused_call_denies_with_its_message(session):
     call = {"tool": "task", "args": {}}
     answer = _opencode_hook.answer(call, str(scope_file.path))
     assert answer == {"deny": True, "message": oa.NO_SUBAGENT}
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+@pytest.mark.parametrize("above", [0, 1])
+def test_a_search_at_or_above_the_opencode_home_denies(session, tool, above):
+    _, layout = session
+    path = [layout.opencode_home, layout.opencode_home.parent][above]
+    args = {"pattern": "auth.json", "path": str(path)}
+    assert _answer(session, tool, args) == {"deny": True, "message": oa.SEARCH_REACHES}

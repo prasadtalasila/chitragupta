@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Command, Layout, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _opencode_actions as oa
 from tests.conftest import load_hook
 
@@ -218,3 +218,51 @@ def test_a_field_that_is_not_text_is_read_as_empty(tool, args, expected):
 
 def test_arguments_that_are_not_an_object_are_read_as_empty():
     assert oa.actions("bash", ["ls"], ROOT) == (Command(""),)
+
+
+@pytest.fixture
+def layout(tmp_path):
+    root = tmp_path / "project"
+    (root / "content" / "drafts").mkdir(parents=True)
+    home = tmp_path / "share" / "opencode" / "chitragupta-webapp"
+    home.mkdir(parents=True)
+    scope_dir = tmp_path / "chitragupta-webapp-k3j9x2"
+    scope_dir.mkdir()
+    return Layout(
+        root=root,
+        content=root / "content",
+        papers=root / "papers",
+        bib=root / "papers" / "bibliography.bib",
+        ledger=root / "content" / "ledger.sqlite",
+        scope_dir=scope_dir,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
+        home=tmp_path,
+        opencode_home=home,
+    )
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+@pytest.mark.parametrize("path", ["~", "/", None, "content", "../share", "content/.webapp"])
+def test_a_search_at_or_above_a_private_directory_is_refused(layout, tool, path):
+    args = {"pattern": "*"} if path is None else {"pattern": "*", "path": path}
+    found = oa.actions(tool, args, layout.root, layout=layout)
+    assert found == oa.Refused(oa.SEARCH_REACHES)
+
+
+def test_a_glob_whose_pattern_climbs_above_a_private_directory_is_refused(layout):
+    args = {"pattern": "../../**/auth.json", "path": "content/drafts"}
+    assert oa.actions("glob", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+def test_a_search_inside_the_project_that_reaches_nothing_private_reads_its_directory(layout, tool):
+    args = {"pattern": "*.md", "path": "content/drafts"}
+    assert oa.actions(tool, args, layout.root, layout=layout) == (ReadFile("content/drafts"),)
+
+
+def test_a_read_of_the_home_directory_is_not_a_search(layout):
+    assert oa.actions("read", {"filePath": "~"}, layout.root, layout=layout) == (ReadFile("~"),)

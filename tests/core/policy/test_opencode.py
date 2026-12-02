@@ -7,7 +7,7 @@ import pytest
 
 from chitragupta.core.policy import opencode
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
-from chitragupta.core.policy.decide import decide
+from chitragupta.core.policy.decide import decide, owned
 from chitragupta.core.policy.scope import READ, Scope
 from chitragupta.core.policy.several import decide_all
 
@@ -478,3 +478,67 @@ def test_an_environment_dump_never_turns_a_deny_into_an_ask(layout, dump, scope)
     for line in _denied_lines(layout):
         assert _line(line, layout, scope).verdict == "deny", line
         assert _line(dump.format(line), layout, scope).verdict == "deny", dump.format(line)
+
+
+def _search(layout, path):
+    return opencode.search_reaches(path.resolve(), owned(layout))
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        lambda layout, tmp_path: layout.opencode_home,
+        lambda layout, tmp_path: layout.opencode_home / "data",
+        lambda layout, tmp_path: layout.opencode_home.parent,
+        lambda layout, tmp_path: tmp_path,
+        lambda layout, tmp_path: Path(tmp_path.anchor),
+        lambda layout, tmp_path: layout.scope_dir,
+        lambda layout, tmp_path: layout.scope_dir.parent,
+        lambda layout, tmp_path: layout.content,
+        lambda layout, tmp_path: layout.content / ".webapp",
+        lambda layout, tmp_path: layout.root,
+        lambda layout, tmp_path: layout.root / ".codex",
+        lambda layout, tmp_path: layout.root / "x" / ".CODEX" / "y",
+        lambda layout, tmp_path: Path(str(layout.opencode_home).upper()),
+    ],
+)
+def test_a_search_at_in_or_above_a_private_directory_reaches_it(layout, tmp_path, where):
+    assert _search(layout, where(layout, tmp_path))
+
+
+def test_a_search_above_a_persons_codex_home_reaches_it(layout, tmp_path):
+    person = tmp_path / "person"
+    (person / ".codex").mkdir(parents=True)
+    layout = replace(layout, home=person, codex_dirs=(person / ".codex",))
+    assert _search(layout, person)
+
+
+def test_a_search_over_an_ordinary_directory_does_not_reach(layout):
+    (layout.content / "drafts" / "rag" / "survey.md").write_text("x", encoding="utf-8")
+    assert not _search(layout, layout.content / "drafts")
+
+
+def test_a_search_over_a_tree_holding_a_codex_directory_reaches_it(layout):
+    (layout.content / "drafts" / "rag" / ".codex").mkdir()
+    assert _search(layout, layout.content / "drafts")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_search_over_a_tree_with_a_link_into_a_private_directory_reaches_it(layout):
+    _plant(layout, "up", layout.opencode_home)
+    assert _search(layout, layout.content / "drafts")
+
+
+def test_a_search_over_a_tree_too_large_to_walk_reaches(layout, monkeypatch):
+    for index in range(3):
+        (layout.content / "drafts" / f"n{index}.md").write_text("x", encoding="utf-8")
+    monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 3)
+    assert _search(layout, layout.content / "drafts")
+
+
+def test_a_search_over_a_directory_whose_name_is_a_glob_walks_that_directory(layout):
+    odd = layout.content / "drafts" / "[ab]"
+    odd.mkdir()
+    (layout.content / "drafts" / "a").mkdir()
+    (layout.content / "drafts" / "a" / ".codex").mkdir()
+    assert not _search(layout, odd)

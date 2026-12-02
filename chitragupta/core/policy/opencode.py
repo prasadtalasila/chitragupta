@@ -78,6 +78,18 @@ def glob_reaches(line: str, root: Path, private: Sequence[Path]) -> bool:
     return any(_expansion_reaches(root, word, private) for word in globs)
 
 
+# Walked as a recursive search reads the tree, hidden names and links
+# included, so a private directory linked in, or any `.codex`, is found.
+def search_reaches(path: Path, private: Sequence[Path]) -> bool:
+    """Whether a recursive search from the resolved `path` could read a
+    private directory: one at, inside or below it, or reached through it."""
+    folded = Path(str(path).casefold())
+    if any(Path(str(d.resolve()).casefold()).is_relative_to(folded) for d in private):
+        return True
+    tree = Path(glob.escape(str(path)))
+    return _private(path, private) or _expansion_reaches(tree, "**", private)
+
+
 def _ps_environment(args: list[str]) -> bool:
     # BSD-style `e` shows each process's environment; `-e` only selects all.
     return any(arg == "-E" or (not arg.startswith("-") and "e" in arg) for arg in args)

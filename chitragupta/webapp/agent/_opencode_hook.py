@@ -54,7 +54,7 @@ def read_layout(document: dict) -> Layout:
 
 def answer(call: dict, scope_file: str) -> dict:
     layout = read_layout(json.loads(Path(scope_file + LAYOUT_SUFFIX).read_text(encoding="utf-8")))
-    found = _opencode_actions.actions(call["tool"], call["args"], layout.root)
+    found = _opencode_actions.actions(call["tool"], call["args"], layout.root, layout=layout)
     if isinstance(found, _opencode_actions.Refused):
         return {"deny": True, "message": found.message}
     decided = decide_all(found, scope.load(), layout)
