@@ -960,6 +960,85 @@ generator; S3 onward needs #1335 merged.
   table; the initial JS unchanged by the slice (both are lazy).
 - **Done:** the docs-button half of the top-bar item; "`Ctrl+/` lists
   them".
+- **Built on 2026-12-02 (no bump).** Where it differs from A, B, E, H
+  and I, and what S6 relies on:
+  - **The route is the Help sheet's record**, as `?pane=` is the
+    narrow tab's: `?help=` absent is closed, empty is the contents, and
+    a slug names a page (`composables/useHelp.ts`), so the in-sheet link
+    `#/?help=<slug>` works when opened on its own. The shell store has
+    no `helpOpen` or `helpDoc`; it gained `shortcutsOpen`, counted in
+    `anyOpen`, and `Esc` from a text box also leaves an open Help sheet
+    alone. `F1` closes the shortcut list and `Ctrl+/` closes Help, so
+    only one modal is ever open. The contents carry a "Keyboard
+    shortcuts" button, so the list is reachable by mouse too.
+  - **Three build modules**, for C2: `build/help-nav.ts` reads
+    `mkdocs.yml`'s nav with `yaml` (the Python tags stay strings) into
+    the contents and the page list, slugging each path (`docs/` and
+    `.md` dropped, lower case, `/` to `-`) and failing on two pages with
+    one slug; `build/help-markdown.ts` converts and checks one page;
+    `build/help-docs.ts` is the Vite plugin, which emits
+    `help/index.json`, one `help/<slug>.html` per page and each image
+    once, from `generateBundle` (builds only).
+  - **Raw HTML keeps its text, not its markup.** `html: false` would
+    print README's centred `<p>` and `<picture>` blocks as tags, so
+    `markdown-it` parses raw HTML only to drop it: a block becomes a
+    paragraph of its escaped text, an inline tag and any comment
+    vanish. A `<!-- diagram: … -->` comment before a `mermaid` fence is
+    read before it goes. Nothing raw reaches the page either way.
+  - **Links and images.** A link to a nav page is in-sheet
+    (`href="#/?help=<slug>"` with `data-help` and `data-at` for its
+    heading); any other repository path goes to the file on GitHub at
+    `main`, in a new tab; an outside image becomes a link to it, since
+    `img-src` admits this server only; an image or link that climbs out
+    of the repository fails the build. Headings get `id="help-<anchor>"`
+    with GitHub's anchor rule, so all 537 in-sheet anchors in today's
+    docs land; the prefix keeps them clear of the page's own ids.
+  - **Scrolling blocks take focus.** Every table sits in a
+    `tabindex="0"` wrapper that scrolls sideways, and every code block
+    is a `tabindex="0"` `<pre>`, because `axe-core` failed a wide table
+    (`scrollable-region-focusable`, serious) at 375px.
+  - **The check reads tags only.** `markdown-it` escapes text, so each
+    literal `<` opens a tag; `problemsIn` fails a `script`, `style`,
+    `iframe`, `object` or `embed` element, a `style` or `on…` attribute,
+    and a `src` that is absolute, protocol-relative or has a scheme
+    (`data:` included). Text that mentions them is not flagged.
+  - **Built files are fetched without the token.** `client.ts`'s one
+    `fetch` moved into `send`, which `request` wraps with the bearer
+    header; `getAsset` (validated) and `getAssetText` read the static
+    mount, which asks for none, so Help works on a page with no token.
+    The contents are checked by `help/contents.ts`'s `isContents`, a
+    hand-written guard: the index is the build's, not a core payload
+    with a schema under `assets/schemas/`. A slug the contents do not
+    hold is never fetched.
+  - **The shortcut table lists what it does not bind.** A row with no
+    `action` is shown and never matched: `Ctrl+K`, `↑ ↓ Home End Enter`
+    and `F3 / Shift+F3` carry `pending` and show "Not yet available in
+    the webapp" (the list-movement row too, since no list exists yet),
+    and the resize handle's `← →` and `Enter`, which Reka and
+    `PaneHandle` bind. `keysFor` shows `Cmd` for a `primary` row on
+    macOS. `F1` is a bare `key: "F1"`; `Ctrl+/` is `key: "/"` with
+    `primary`.
+  - **The 44px rule skips the article's inline links** (WCAG 2.5.8
+    exempts links in a sentence); the article's styles are unlayered
+    rules in `base.css`, since Tailwind never sees the fragments, and
+    images sit on white in both themes.
+  - **R6, measured:** 5,985,276 bytes in 169 files: 94 fragments
+    (about 2.0 MB), the PNGs they show (3.1 MB) and the diagram SVGs
+    (0.86 MB). The cap is 7,000,000 bytes.
+  - **R7, measured:** 103,084 bytes, up 0.8 KB from S4: the docs
+    button and its icon, `useHelp`, the two keys' wiring and the new
+    rows. The Help sheet (1.6 KB) and the shortcut list (0.75 KB) load
+    on first open, so "unchanged" held for both components, not for the
+    button that opens them.
+  - **The e2e test is a fifth file**, `e2e/help.test.ts`: the docs
+    button, a page's diagram loaded under the policy, an in-sheet link,
+    a wide table at 375px in the dark theme with `axe`, `F1` and `Esc`
+    from the prompt box with focus returned, and `Ctrl+/` with `axe`.
+  - **For S6:** Firefox should run `help.test.ts`'s `F1` and `Ctrl+/`
+    checks (R1). `Ctrl+/` matches `key: "/"`, so a layout that types
+    `/` with `Shift` (German, French) sends `Ctrl+Shift+7` or similar,
+    which matches nothing; S6's browser runs will not show it, since
+    they use a US layout.
 
 ### S6. Browsers, and closing #1336 and #1274
 
