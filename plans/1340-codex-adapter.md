@@ -915,6 +915,11 @@ run and the docs each touches swept.
     accepted, or a completion neither accepted nor declined as
     declined, trips; an empty id always trips; a review trips by its
     turn and id. Rechecked against the real 0.173.0: no false trip.
+- **Tests never reach the person's Codex home:** `tests/conftest.py`
+  points `CODEX_HOME` at a fresh temporary directory in every test.
+  Before it, a CLI test of `--agent codex` served the webapp with the
+  host's `codex` and built a home under the real `~/.codex`; those
+  directories, made by these test runs only, were removed.
 - **Found while building, for the owner** (not decided here):
   - **The tools depend on the model's slug** (HARNESS.md). The
     tripwire test reads `tools_offered.jsonl`, recorded with a slug of
