@@ -1,6 +1,7 @@
 import type { StatusPayload } from "@/api/generated/api/status";
 import validateStatus from "@/api/generated/api/status.validate.js";
 import validateRefusal from "@/api/generated/refusal.validate.js";
+import { readItem, storageOf, writeItem } from "@/lib/storage";
 
 export const STORAGE_KEY = "chitragupta.token";
 
@@ -19,40 +20,16 @@ export class Refusal extends Error {
 
 let token: string | null = null;
 
-function storageOf(win: Window): Storage | null {
-  try {
-    return win.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
-function remember(storage: Storage | null, value: string): void {
-  try {
-    storage?.setItem(STORAGE_KEY, value);
-  } catch {
-    return;
-  }
-}
-
-function recall(storage: Storage | null): string | null {
-  try {
-    return storage?.getItem(STORAGE_KEY) || null;
-  } catch {
-    return null;
-  }
-}
-
 // The token arrives in the URL fragment, which no server receives, and is
 // kept in sessionStorage, never in a cookie: every port on 127.0.0.1 would
 // receive a cookie.
 export function takeToken(win: Window): string | null {
-  const storage = storageOf(win);
+  const storage = storageOf(win, "sessionStorage");
   const fromUrl = new URLSearchParams(win.location.hash.replace(/^#/, "")).get("token");
-  if (fromUrl === null) return recall(storage);
+  if (fromUrl === null) return readItem(storage, STORAGE_KEY) || null;
   win.history.replaceState(null, "", win.location.pathname);
   if (!fromUrl) return null;
-  remember(storage, fromUrl);
+  writeItem(storage, STORAGE_KEY, fromUrl);
   return fromUrl;
 }
 
