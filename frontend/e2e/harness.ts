@@ -2,6 +2,7 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -75,18 +76,23 @@ function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly strin
   if (seeded.status !== 0) throw new Error(`seeding the papers failed (${seeded.status ?? seeded.signal})`);
 }
 
+export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
+
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
-// one per rung of the passage ladder; none are seeded without it.
+// one per rung of the passage ladder; none are seeded without it. `sample`: start from a copy of the sample
+// project, its drafts, dossiers and config included.
 export interface ServerOptions {
   agent?: Agent;
   papers?: readonly string[];
+  sample?: boolean;
 }
 
 export function startServer(
   project: string,
-  { agent = "claude", papers }: ServerOptions = {},
+  { agent = "claude", papers, sample }: ServerOptions = {},
 ): { server: ChildProcess; url: Promise<string> } {
-  copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
+  if (sample) cpSync(SAMPLE, project, { recursive: true });
+  else copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
   const scratch = dirname(project);
   const bin = join(scratch, "bin");
   // The webapp builds its Codex home under CODEX_HOME: never the person's own ~/.codex.
@@ -237,6 +243,7 @@ export async function stop(server: ChildProcess | undefined): Promise<void> {
 
 export interface App {
   server: ChildProcess;
+  project: string;
   browser: Browser;
   page: Page;
   url: string;
@@ -267,5 +274,5 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
     await stop(started.server);
     rmSync(scratch, { recursive: true, force: true });
   };
-  return { server: started.server, browser, page, url, problems, expected, close };
+  return { server: started.server, project, browser, page, url, problems, expected, close };
 }
