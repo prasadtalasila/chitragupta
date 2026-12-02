@@ -54,20 +54,20 @@ function firstErrorPath(validate: Validator<unknown>): string {
 }
 
 // The only fetch in the app; nothing reaches a caller unvalidated.
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  if (!token) throw new Refusal("no token");
+async function send(path: string, init: RequestInit): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      ...init,
-      headers: { Authorization: `Bearer ${token}`, ...init.headers },
-      cache: "no-store",
-    });
+    response = await fetch(path, { ...init, cache: "no-store" });
   } catch {
     throw new Refusal("no answer");
   }
   if (!response.ok) throw await refusalOf(response);
   return response;
+}
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  if (!token) throw new Refusal("no token");
+  return send(path, { ...init, headers: { Authorization: `Bearer ${token}`, ...init.headers } });
 }
 
 async function validated<T>(response: Response, validate: Validator<T>): Promise<T> {
@@ -82,6 +82,16 @@ function posting(body: unknown): RequestInit {
 
 export async function getPayload<T>(path: string, validate: Validator<T>): Promise<T> {
   return validated(await request(path), validate);
+}
+
+// A file the build wrote beside the page: the static mount asks for no token, so none is sent.
+export async function getAsset<T>(path: string, validate: Validator<T>): Promise<T> {
+  return validated(await send(path, {}), validate);
+}
+
+// Text, not JSON: only the Help sheet's build-checked fragments are read this way.
+export async function getAssetText(path: string): Promise<string> {
+  return (await send(path, {})).text();
 }
 
 export async function postJson<T>(path: string, body: unknown, validate?: Validator<T>): Promise<T | undefined> {
