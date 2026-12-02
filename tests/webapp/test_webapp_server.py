@@ -1,7 +1,9 @@
 import asyncio
+import contextlib
 import http.client
 import json
 import os
+import select
 import shutil
 import signal
 import socket
@@ -9,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+import weakref
 from pathlib import Path
 
 import httpx
@@ -105,54 +108,150 @@ def test_address_reuse_only_where_it_cannot_steal_a_port(monkeypatch, platform, 
         sock.close()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM cannot be sent to a child on Windows")
-def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
-    shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
+DEADLINE = 60
+
+
+def _shell_claude(tmp_path):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (bin_dir / "claude").write_text("#!/bin/sh\n", encoding="utf-8")
     (bin_dir / "claude").chmod(0o755)
+    return bin_dir
+
+
+def _start_webapp(tmp_path, app_dir, bin_dir, prelude="", **env_extra):
+    shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
     env = {
         **os.environ,
+        **env_extra,
         "PYTHONPATH": str(REPO_ROOT),
         "CHITRAGUPTA_PROJECT": str(tmp_path),
         "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"],
     }
     code = (
-        "import sys\nfrom pathlib import Path\nfrom chitragupta.core import webapp_build\n"
+        f"{prelude}import sys\nfrom pathlib import Path\n"
+        "from chitragupta.core import webapp_build\n"
         f"webapp_build.APP_DIR = Path({str(app_dir)!r})\n"
         "from chitragupta.__main__ import main\n"
         "sys.exit(main(['webapp', '--no-browser', '--agent', 'claude']))\n"
     )
-    child = subprocess.Popen(
+    return subprocess.Popen(
         [sys.executable, "-c", code],
         cwd=tmp_path,
         env=env,
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        start_new_session=True,
     )
+
+
+def _first_line(child):
+    ready, _, _ = select.select([child.stdout], [], [], DEADLINE)
+    assert ready, "the webapp printed nothing"
+    return child.stdout.readline()
+
+
+def _stop_group(child):
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(child.pid, signal.SIGKILL)
+    child.communicate(timeout=DEADLINE)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM cannot be sent to a child on Windows")
+def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
+    child = _start_webapp(tmp_path, app_dir, _shell_claude(tmp_path))
     try:
-        assert "#token=" in child.stdout.readline()
+        assert "#token=" in _first_line(child)
         runtime = tmp_path / "content" / ".webapp"
         assert (runtime / "server.json").exists()
         child.send_signal(signal.SIGTERM)
         assert child.wait(timeout=20) == 0
     finally:
-        child.kill()
-        child.communicate()
+        _stop_group(child)
     assert not (runtime / "server.json").exists()
     assert not (runtime / "open.html").exists()
 
 
-def test_terminate_becomes_an_interrupt():
-    previous = signal.getsignal(signal.SIGTERM)
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGINT cannot be sent to a child on Windows")
+def test_a_sigint_before_uvicorn_listens_stops_a_server_started_with_sigint_ignored(
+    tmp_path, app_dir
+):
+    prelude = "import signal\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\n"
+    child = _start_webapp(tmp_path, app_dir, _shell_claude(tmp_path), prelude)
     try:
-        _server.terminate_as_interrupt()
-        with pytest.raises(KeyboardInterrupt):
-            signal.raise_signal(signal.SIGTERM)
+        assert "#token=" in _first_line(child)
+        child.send_signal(signal.SIGINT)
+        assert child.wait(timeout=20) == 0
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        _stop_group(child)
+    assert not (tmp_path / "content" / ".webapp" / "server.json").exists()
+
+
+@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM], ids=["SIGINT", "SIGTERM"])
+def test_a_stop_signal_before_the_server_exists_stops_it_once_it_does(monkeypatch, sig):
+    before = signal.getsignal(sig)
+    seen = {}
+
+    class FakeServer:
+        should_exit = False
+
+        def run(self, sockets):
+            seen["should_exit"] = self.should_exit
+
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
+    previous = _server.catch_stop_signals()
+    try:
+        signal.raise_signal(sig)
+        _server.serve("app", "sock")
+    finally:
+        _server.restore_signals(previous)
+    assert seen == {"should_exit": True}
+    assert signal.getsignal(sig) is before
+
+
+def test_a_stop_signal_while_the_server_runs_reaches_it(monkeypatch):
+    seen = {}
+
+    class FakeServer:
+        should_exit = False
+
+        def run(self, sockets):
+            signal.raise_signal(signal.SIGINT)
+            seen["should_exit"] = self.should_exit
+
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
+    previous = _server.catch_stop_signals()
+    try:
+        _server.serve("app", "sock")
+    finally:
+        _server.restore_signals(previous)
+    assert seen == {"should_exit": True}
+
+
+def test_a_stop_signal_handled_inside_a_finalizer_is_not_lost(monkeypatch):
+    seen = {}
+
+    class FakeServer:
+        should_exit = False
+
+        def run(self, sockets):
+            seen["should_exit"] = self.should_exit
+
+    class Doomed:
+        pass
+
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
+    previous = _server.catch_stop_signals()
+    try:
+        doomed = Doomed()
+        weakref.finalize(doomed, signal.raise_signal, signal.SIGINT)
+        del doomed
+        _server.serve("app", "sock")
+    finally:
+        _server.restore_signals(previous)
+    assert seen == {"should_exit": True}
 
 
 def test_the_server_pins_its_parser_and_trusts_no_proxy(app_dir, sessions):
@@ -322,6 +421,60 @@ def test_stopping_callbacks_run_together_and_a_failure_or_overrun_stops_none(cap
     assert "did not finish within 0.2 s" in caplog.text
 
 
+def test_a_callback_that_refuses_to_be_cancelled_does_not_stretch_the_bound():
+    async def stubborn():
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            await asyncio.sleep(10)
+
+    async def body():
+        started = time.monotonic()
+        await _server.run_stopping([stubborn], bound=0.2)
+        return time.monotonic() - started
+
+    assert asyncio.run(body()) < 5
+
+
+async def _endless(scope, receive, send):
+    if scope["type"] == "lifespan":
+        while (await receive())["type"] != "lifespan.shutdown":
+            await send({"type": "lifespan.startup.complete"})
+        await send({"type": "lifespan.shutdown.complete"})
+        return
+    await send({"type": "http.response.start", "status": 200, "headers": []})
+    while True:
+        await send({"type": "http.response.body", "body": b": keepalive\n\n", "more_body": True})
+        await asyncio.sleep(0.05)
+
+
+def test_the_server_stops_within_its_bounds_when_nothing_ends_an_open_stream(monkeypatch):
+    monkeypatch.setattr(_server, "STOPPING_BOUND", 0.2)
+    monkeypatch.setattr(_server, "CONNECTIONS_BOUND", 0.2)
+
+    async def never():
+        await asyncio.Event().wait()
+
+    sock = _server.bind_socket(0)
+    server = _server.make_server(_endless, [never])
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        while not server.started and time.monotonic() < deadline:
+            time.sleep(0.02)
+        with socket.create_connection(sock.getsockname(), timeout=5) as conn:
+            conn.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            assert conn.recv(4096).startswith(b"HTTP/1.1 200")
+            server.should_exit = True
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+    finally:
+        server.force_exit = True
+        thread.join(timeout=10)
+        sock.close()
+
+
 def test_the_server_runs_its_stopping_callbacks_before_uvicorns_shutdown(
     app_dir, sessions, monkeypatch
 ):
@@ -391,38 +544,18 @@ async def _sigint_with_a_card_pending(child, url):
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGINT cannot be sent to a child on Windows")
 def test_sigint_ends_the_agent_streams_and_denies_the_card_through_on_stopping(tmp_path, app_dir):
-    shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
     state = tmp_path / "state"
     state.mkdir()
-    env = {
-        **os.environ,
-        "PYTHONPATH": str(REPO_ROOT),
-        "CHITRAGUPTA_PROJECT": str(tmp_path),
-        "FAKE_CLAUDE_STATE": str(state),
-        "PATH": str(_stand_in_claude(tmp_path)) + os.pathsep + os.environ["PATH"],
-    }
-    code = (
-        "import sys\nfrom pathlib import Path\nfrom chitragupta.core import webapp_build\n"
-        f"webapp_build.APP_DIR = Path({str(app_dir)!r})\n"
-        "from chitragupta.__main__ import main\n"
-        "sys.exit(main(['webapp', '--no-browser', '--agent', 'claude']))\n"
-    )
-    child = subprocess.Popen(
-        [sys.executable, "-c", code],
-        cwd=tmp_path,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
+    bin_dir = _stand_in_claude(tmp_path)
+    child = _start_webapp(tmp_path, app_dir, bin_dir, FAKE_CLAUDE_STATE=str(state))
     try:
-        url = child.stdout.readline()
-        seen, closed, rest, started = asyncio.run(_sigint_with_a_card_pending(child, url.strip()))
+        url = _first_line(child).strip()
+        pending = _sigint_with_a_card_pending(child, url)
+        seen, closed, rest, started = asyncio.run(asyncio.wait_for(pending, DEADLINE))
         assert child.wait(timeout=_server.STOPPING_BOUND + 10) == 0
         elapsed = time.monotonic() - started
     finally:
-        child.kill()
-        child.communicate()
+        _stop_group(child)
     assert closed["why"] == "server_stopping"
     assert rest == []
     kinds = [event["kind"] for event in seen]

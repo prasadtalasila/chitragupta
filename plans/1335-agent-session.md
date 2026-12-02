@@ -983,6 +983,11 @@ run and the docs each touches swept (the shipping cycle's step 4).
     the grace timer. On close the `closed` event is sent and the stream
     ended before the process is stopped, so uvicorn is never left
     waiting on an agent stream.
+  - **Stop signals** (fixed after S5): SIGINT and SIGTERM are recorded by a
+    handler that never raises, so a signal arriving before uvicorn's
+    handlers, or inside a finalizer, is not lost; uvicorn then gets
+    `timeout_graceful_shutdown` of 5 s (`CONNECTIONS_BOUND`) for leftover
+    connections, after the stopping callbacks.
   - **The shutdown bound** is `_server.STOPPING_BOUND`, 20 s for every
     `on_stopping` callback together (owner, 2026-12-02), so #1271's
     15 s job wait fits; a callback that raises is logged and the rest

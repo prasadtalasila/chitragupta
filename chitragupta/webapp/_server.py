@@ -20,6 +20,10 @@ if TYPE_CHECKING:
 LOOPBACK = "127.0.0.1"
 # How long every `on_stopping` callback together may take before uvicorn's own shutdown.
 STOPPING_BOUND = 20.0
+# Then how long uvicorn waits on open connections before cancelling them;
+# unset, one stream nothing ended keeps the server up for good.
+CONNECTIONS_BOUND = 5.0
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 
 log = logging.getLogger(__name__)
 
@@ -55,9 +59,11 @@ async def _one(callback: OnStopping) -> None:
 
 
 async def run_stopping(callbacks: Iterable[OnStopping], bound: float = STOPPING_BOUND) -> None:
-    try:
-        await asyncio.wait_for(asyncio.gather(*(_one(c) for c in callbacks)), bound)
-    except TimeoutError:
+    # Not wait_for: it waits out the cancellation, which a callback may never finish.
+    running = asyncio.ensure_future(asyncio.gather(*(_one(c) for c in callbacks)))
+    done, _ = await asyncio.wait({running}, timeout=bound)
+    if not done:
+        running.cancel()
         log.error("the on_stopping callbacks did not finish within %s s", bound)
 
 
@@ -73,7 +79,7 @@ def _server_class() -> type:
             self.on_stopping: list[OnStopping] = list(on_stopping)
 
         async def shutdown(self, sockets=None) -> None:
-            await run_stopping(self.on_stopping)
+            await run_stopping(self.on_stopping, STOPPING_BOUND)
             await super().shutdown(sockets)
 
     return Server
@@ -93,18 +99,48 @@ def make_server(app, on_stopping: Iterable[OnStopping] = ()) -> "uvicorn.Server"
         access_log=False,
         log_level="warning",
         lifespan="on",
+        timeout_graceful_shutdown=CONNECTIONS_BOUND,
     )
     return _server_class()(config, on_stopping)
 
 
-def _raise_interrupt(_signum, _frame) -> None:
-    raise KeyboardInterrupt
+class _Stop:
+    def __init__(self) -> None:
+        self.requested = False
+        self.server: Any = None
+
+    # Records, never raises: an exception raised in a handler that runs
+    # inside a finalizer or weakref callback is dropped, and the signal with it.
+    def __call__(self, _signum, _frame) -> None:
+        self.requested = True
+        if self.server is not None:
+            self.server.should_exit = True
+
+    def watch(self, server) -> None:
+        self.server = server
+        if self.requested:
+            server.should_exit = True
+
+    def reset(self) -> None:
+        self.requested, self.server = False, None
 
 
-def terminate_as_interrupt() -> Any:
-    # uvicorn re-raises SIGTERM after shutdown; under the default handler
-    # that kills the process before main's cleanup runs.
-    return signal.signal(signal.SIGTERM, _raise_interrupt)
+_stop = _Stop()
+
+
+def catch_stop_signals() -> dict[int, Any]:
+    # Before uvicorn's handlers exist, and after it restores them: uvicorn
+    # re-raises SIGTERM after shutdown, which the default handler turns
+    # into a kill before main's cleanup runs, and a background shell
+    # leaves SIGINT ignored.
+    _stop.reset()
+    return {sig: signal.signal(sig, _stop) for sig in STOP_SIGNALS}
+
+
+def restore_signals(previous: dict[int, Any]) -> None:
+    for sig, handler in previous.items():
+        signal.signal(sig, handler)
+    _stop.reset()
 
 
 def _when_started(server, callback: Callable[[], object]) -> None:
@@ -123,6 +159,7 @@ def serve(
     # Not before serving: webbrowser.open blocks for a $BROWSER command,
     # and a browser waiting on its first page would wait on this server.
     server = make_server(app, on_stopping)
+    _stop.watch(server)
     if on_started is not None:
         threading.Thread(target=_when_started, args=(server, on_started), daemon=True).start()
     server.run(sockets=[sock])

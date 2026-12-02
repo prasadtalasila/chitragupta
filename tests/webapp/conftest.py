@@ -1,5 +1,9 @@
+import asyncio
+import contextlib
+
 import pytest
 
+from chitragupta.webapp.agent import claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions, layout
 
@@ -32,3 +36,21 @@ def idle_sessions(base):
 @pytest.fixture
 def sessions(tmp_path):
     return idle_sessions(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def _no_agent_outlives_its_test(monkeypatch):
+    spawned = []
+    spawn = asyncio.create_subprocess_exec
+
+    async def recorded(*args, **kwargs):
+        process = await spawn(*args, **kwargs)
+        spawned.append(process)
+        return process
+
+    monkeypatch.setattr(claude.asyncio, "create_subprocess_exec", recorded)
+    yield
+    for process in spawned:
+        if process.returncode is None:
+            with contextlib.suppress(ProcessLookupError):
+                process.kill()

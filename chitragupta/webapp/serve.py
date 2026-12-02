@@ -2,7 +2,6 @@
 
 import importlib.util
 import os
-import signal
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,8 +92,8 @@ def _serve_locked(requested_port, open_browser, directory, app_dir, agent) -> in
     port = sock.getsockname()[1]
     token = _launch.new_token()
     url = _launch.launch_url(port, token)
-    # Before any runtime file exists, so a SIGTERM at any point still cleans up.
-    previous = _server.terminate_as_interrupt()
+    # Before any runtime file exists, so a stop signal at any point still cleans up.
+    previous = _server.catch_stop_signals()
     scopes = None
     try:
         _launch.write_server_file(directory, port, os.getpid())
@@ -109,7 +108,7 @@ def _serve_locked(requested_port, open_browser, directory, app_dir, agent) -> in
     except KeyboardInterrupt:
         pass
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        _server.restore_signals(previous)
         sock.close()
         if scopes is not None:
             scopes.remove()
