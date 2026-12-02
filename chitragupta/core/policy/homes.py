@@ -19,7 +19,7 @@ _HOME_PREFIX = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=[/\\]|$)")
 _WORDS = re.compile(r"[\s;&|()<>`]+")
 _GLOB = frozenset("*?[{")
 _BRACES = re.compile(r"\{[^}]*\}")
-_NAMED_HOME = re.compile(r"(?:~|\$\{?home\}?)[/\\]+(?:\.[/\\]+)*\.codex(?![\w.-])")
+_SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
 
 
 def names_variable(line: str, variable: str) -> bool:
@@ -40,6 +40,22 @@ def names_variable(line: str, variable: str) -> bool:
 def names_codex_variable(line: str) -> bool:
     """Whether the line names `CODEX_HOME` in any spelling, assignments included."""
     return any(CODEX_VARIABLE.casefold() in text.casefold() for text in lines.spellings(line))
+
+
+# Wherever the line runs from (a `cd`, `env -C`, `git -C`, a subshell), any
+# path segment that is, or could glob to, `.codex` may reach a Codex home.
+def names_codex_segment(line: str) -> bool:
+    """Whether a path segment of the line is `.codex`, in any case, or a glob
+    that could match it and is more than wildcards."""
+    for text in lines.spellings(line):
+        for segment in _SEGMENTS.split(text.casefold()):
+            if segment == ".codex":
+                return True
+            # A bare `*` stays: only a shell with dot-globbing on reaches `.codex`.
+            if _GLOB & set(segment) and (segment[:1] in ".{[" or any(map(str.isalpha, segment))):
+                if fnmatch.fnmatchcase(".codex", _BRACES.sub("*", segment)):
+                    return True
+    return False
 
 
 def expanded(path: str, home: Path | None) -> str:
@@ -88,8 +104,6 @@ def _word_reaches(word: str, root: Path, home: Path | None, dirs: Sequence[Path]
 def names_codex_dirs(line: str, root: Path, home: Path | None, dirs: Sequence[Path]) -> bool:
     """Whether a word of the line names, or could glob, a path in the Codex home."""
     for text in lines.spellings(line):
-        if home is not None and _NAMED_HOME.search(text.casefold()):
-            return True
         for word in filter(None, _WORDS.split(text)):
             if any(_word_reaches(w, root, home, dirs) for w in {word, word.split("=", 1)[-1]}):
                 return True

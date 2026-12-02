@@ -218,7 +218,7 @@ def test_a_read_line_naming_the_webapps_files_denies(layout, line):
     assert _shape(_line(line, layout)) == ("deny", "scope_file")
 
 
-def test_a_read_line_naming_the_scope_directory_or_the_codex_home_denies(layout):
+def test_a_read_line_naming_the_scope_directory_or_the_codex_dir_denies(layout):
     named = [f"cat {layout.scope_dir.as_posix()}/scope", *_named_home(layout)]
     assert [_shape(_line(line, layout)) for line in named] == [("deny", "scope_file")] * 3
 

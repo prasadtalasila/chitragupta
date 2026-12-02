@@ -68,7 +68,7 @@ VARIABLE_LINES = [
 
 @pytest.mark.parametrize("line", VARIABLE_LINES)
 @pytest.mark.parametrize("scope", SCOPES)
-def test_a_line_naming_the_codex_home_variable_denies(layout, line, scope):
+def test_a_line_naming_the_codex_dir_variable_denies(layout, line, scope):
     assert _shape(_line(line, layout, scope)) == ("deny", "scope_file")
 
 
@@ -92,7 +92,7 @@ def _codex_files(layout):
 
 @pytest.mark.parametrize("action", [ReadFile, WriteFile])
 @pytest.mark.parametrize("scope", SCOPES)
-def test_a_file_anywhere_in_the_persons_codex_home_denies(layout, action, scope):
+def test_a_file_anywhere_in_the_persons_codex_dir_denies(layout, action, scope):
     for path in _codex_files(layout):
         assert _shape(decide(action(str(path)), scope, layout)) == ("deny", "scope_file"), path
 
@@ -104,7 +104,7 @@ def test_a_file_named_from_the_home_directory_denies(layout, action):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
-def test_a_file_or_line_reaching_the_codex_home_through_a_link_denies(layout):
+def test_a_file_or_line_reaching_the_codex_dir_through_a_link_denies(layout):
     os.symlink(layout.codex_dirs[0], layout.content / "drafts" / "up")
     linked = Path("content", "drafts", "up", "auth.json")
     for action in (ReadFile, WriteFile):
@@ -140,7 +140,7 @@ def _named_lines(layout):
     ]
 
 
-def test_a_line_naming_or_globbing_the_persons_codex_home_denies(layout):
+def test_a_line_naming_or_globbing_the_persons_codex_dir_denies(layout):
     for line in _named_lines(layout):
         for scope in SCOPES:
             assert _shape(_line(line, layout, scope)) == ("deny", "scope_file"), line
@@ -152,22 +152,22 @@ def test_a_line_naming_or_globbing_the_persons_codex_home_denies(layout):
         "cat ~/.config/x",
         "ls ~/*.txt",
         "cat content/.codexrc",
-        "ls .codex",
         "cat ~/.codexrc",
         "echo $HOME",
         "cat ~/notes/.codex-old",
         "ls /*",
     ],
 )
-def test_a_line_near_but_not_in_the_codex_home_is_not_denied_for_it(layout, line):
+def test_a_line_near_but_not_in_the_codex_dir_is_not_denied_for_it(layout, line):
     assert _line(line, layout).reason != "scope_file"
 
 
-def test_a_line_naming_codex_home_as_a_set_codex_home_is_denied(layout, tmp_path):
+def test_a_line_naming_codex_dir_as_a_set_codex_dir_is_denied(layout, tmp_path):
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     moved = replace(layout, codex_dirs=(*layout.codex_dirs, elsewhere))
     assert _shape(_line(f"cat {elsewhere}/auth.json", moved)) == ("deny", "scope_file")
+    assert _shape(_line(f"cat {tmp_path.as_posix()}/else*/auth.json", moved))[1] == "scope_file"
     assert _shape(decide(ReadFile(str(elsewhere / "x")), READ, moved)) == ("deny", "scope_file")
 
 
@@ -226,3 +226,52 @@ def test_the_helpers_answer_on_their_own(layout, tmp_path):
     assert homes.expanded("~/x", None) == "~/x"
     assert homes.names_codex_variable("ls") is False
     assert homes.names_codex_dirs("cat a\x00b", layout.root, layout.home, layout.codex_dirs)
+
+
+SEGMENT_LINES = [
+    "cat ~user/.codex/auth.json",
+    "cat $HOME/./.codex/auth.json",
+    'cat "$HOME"/.codex/auth.json',
+    "cat $(echo ~)/.codex/auth.json",
+    "cat ${HOME:-x}/.codex/auth.json",
+    "cat /somewhere/.CODEX/auth.json",
+    "cd ~ && cat .codex/auth.json",
+    "cd $HOME; cat .codex/x",
+    "env -C ~ cat .codex/auth.json",
+    "( cd ~ && cat .codex/x )",
+    "pushd ~ >/dev/null && cat .codex/x",
+    "git -C ~ show HEAD:.codex/auth.json",
+    "tar -C ~ -cf x.tar .codex",
+    "cd .. && ls .Codex",
+    "cat '.codex'/x",
+    "cat x\\\\.codex\\\\auth.json",
+    "cd ~ && cat .c*x/auth.json",
+    "cd ~ && cat .cod?x/auth.json",
+    "cd ~ && cat .{codex,x}/auth.json",
+    "cd ~ && cat .[c]odex/auth.json",
+    "ls .codex",
+    "cd ~ && cat *codex/auth.json",
+    "cd ~ && cat [.]codex/auth.json",
+    "cd ~ && cat ?codex/auth.json",
+]
+
+
+@pytest.mark.parametrize("line", SEGMENT_LINES)
+@pytest.mark.parametrize("bare", [False, True])
+def test_a_line_naming_a_codex_segment_anywhere_denies(layout, line, bare):
+    used = replace(layout, home=None, codex_dirs=()) if bare else layout
+    assert _shape(_line(line, used)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "line", ["cat .codexrc", "cat my.codex", "cat notes/codex/x", "ls *", "cat *.md", "ls x-.codex"]
+)
+def test_a_line_with_codex_not_as_a_segment_is_not_denied_for_it(layout, line):
+    assert _line(line, layout).reason != "scope_file"
+
+
+def test_the_projects_own_codex_directory_is_still_read_by_path_only(layout):
+    assert _shape(decide(ReadFile(str(Path(".codex", "hooks.json"))), READ, layout)) == (
+        "ask",
+        "read_outside",
+    )

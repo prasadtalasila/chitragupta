@@ -208,6 +208,8 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
             return True
     if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
         return True
+    if homes.names_codex_segment(line):
+        return True
     dirs = layout.codex_dirs
     return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)
 
