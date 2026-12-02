@@ -26,14 +26,22 @@ function read(root: string, file: string): Buffer {
   return readFileSync(path.join(root, ...file.split("/")));
 }
 
+function versionOf(pyproject: string): string {
+  const table = /^\[project\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(pyproject)?.[1] ?? "";
+  const version = /^version\s*=\s*"([^"]+)"/m.exec(table)?.[1];
+  if (version === undefined) throw new Error("pyproject.toml names no version in [project]");
+  return version;
+}
+
 // The docs site's pages as HTML fragments, with the images they show, for the Help sheet to fetch.
 export function buildHelp(root: string, cap = HELP_CAP): HelpFile[] {
   const { entries, pages } = readNav(read(root, "mkdocs.yml").toString("utf8"));
   const slugs = new Map(pages.map((page) => [page.path, page.slug]));
+  const version = versionOf(read(root, "pyproject.toml").toString("utf8"));
   const assets = new Set<string>();
   const files: HelpFile[] = [{ fileName: "help/index.json", source: JSON.stringify(entries) }];
   for (const page of pages) {
-    const { html, assets: shown } = convert(read(root, page.path).toString("utf8"), { ...page, slugs });
+    const { html, assets: shown } = convert(read(root, page.path).toString("utf8"), { ...page, slugs, version });
     assertClean(page.slug, html);
     shown.forEach((asset) => assets.add(asset));
     files.push({ fileName: `help/${page.slug}.html`, source: html });

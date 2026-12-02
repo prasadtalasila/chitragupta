@@ -988,11 +988,14 @@ generator; S3 onward needs #1335 merged.
   - **Links and images.** A link to a nav page is in-sheet
     (`href="#/?help=<slug>"` with `data-help` and `data-at` for its
     heading); any other repository path goes to the file on GitHub at
-    `main`, in a new tab; an outside image becomes a link to it, since
-    `img-src` admits this server only; an image or link that climbs out
-    of the repository fails the build. Headings get `id="help-<anchor>"`
-    with GitHub's anchor rule, so all 537 in-sheet anchors in today's
-    docs land; the prefix keeps them clear of the page's own ids.
+    `main`, in a new tab (**changed in S6**, owner 2026-12-02: at the
+    installed version's tag, `blob/v<version>/`, the version read from
+    `pyproject.toml`'s `[project]` at build time); an outside image
+    becomes a link to it, since `img-src` admits this server only; an
+    image or link that climbs out of the repository fails the build.
+    Headings get `id="help-<anchor>"` with GitHub's anchor rule, so all
+    537 in-sheet anchors in today's docs land; the prefix keeps them
+    clear of the page's own ids.
   - **Scrolling blocks take focus.** Every table sits in a
     `tabindex="0"` wrapper that scrolls sideways, and every code block
     is a `tabindex="0"` `<pre>`, because `axe-core` failed a wide table
@@ -1093,6 +1096,13 @@ generator; S3 onward needs #1335 merged.
     sheet's "Keyboard shortcuts" button. A fix is the owner's call.
   - **Safari is not yet checked**: Q1's hand check on a Mac is the
     owner's, with the result and version in the PR.
+  - **Help links at the installed version** (owner, 2026-12-02): a
+    link to a repository file outside the docs site's nav now points
+    at `blob/v<version>/`, the version `build/help-docs.ts` reads from
+    `pyproject.toml`'s `[project]` table, which is what the top bar
+    shows; the build fails if that table names none. Links a doc writes
+    out in full (129 to `blob/main/` in today's docs, against 72 the
+    converter builds) are left as written.
   - **R7, measured:** 103,086 bytes, unchanged from S5.
 
 ## Versioning

@@ -36,9 +36,12 @@ function repo(files: Record<string, string>): string {
   return root;
 }
 
+const PYPROJECT = '[project]\nname = "chitragupta-cli"\nversion = "7.8.9"\n\n[tool.x]\nversion = "0.0.1"\n';
+
 const DOCS = {
   "mkdocs.yml": MKDOCS,
-  "README.md": "# Home\n\nRead [the survey tutorial](docs/WRITE-A-SURVEY.md).",
+  "pyproject.toml": PYPROJECT,
+  "README.md": "# Home\n\nRead [the survey tutorial](docs/WRITE-A-SURVEY.md) and [the policy](docs/SECURITY.md).",
   "docs/WRITE-A-SURVEY.md": "# Survey\n\n![A figure](images/fig.png)\n\n![Again](images/fig.png)",
   "docs/images/fig.png": "PNG",
   "docs/book/OUTLINE.md": "# Outline\n\n<!-- diagram: plan -->\n```mermaid\nflowchart\n```",
@@ -101,7 +104,20 @@ describe("buildHelp", () => {
     ]);
     expect(JSON.parse(String(files[0]?.source))[0]).toEqual({ title: "Home", slug: "readme" });
     expect(String(files[1]?.source)).toContain('data-help="write-a-survey"');
+    expect(String(files[1]?.source)).toContain('href="https://github.com/prasadtalasila/chitragupta/blob/v7.8.9/docs/SECURITY.md"');
     expect(Buffer.from(files[5]?.source as Uint8Array).toString()).toBe("PNG");
+  });
+
+  it("reads the version from a pyproject.toml with Windows line endings", () => {
+    const files = buildHelp(repo({ ...DOCS, "pyproject.toml": PYPROJECT.replaceAll("\n", "\r\n") }));
+    expect(String(files[1]?.source)).toContain("/blob/v7.8.9/docs/SECURITY.md");
+  });
+
+  it.each([
+    ["[project]\nname = \"x\"\n\n[tool.x]\nversion = \"1.0\"\n"],
+    ["[tool.x]\nversion = \"1.0\"\n"],
+  ])("fails when pyproject.toml's [project] names no version: %j", (text) => {
+    expect(() => buildHelp(repo({ ...DOCS, "pyproject.toml": text }))).toThrow("pyproject.toml names no version in [project]");
   });
 
   it("fails on an image the repository does not hold", () => {

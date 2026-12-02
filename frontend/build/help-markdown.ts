@@ -2,12 +2,14 @@ import { posix } from "node:path";
 
 import markdownIt, { type Env as MarkdownEnv, type MarkdownIt, type StateCore, type Token } from "markdown-it";
 
-export const REPO = "https://github.com/prasadtalasila/chitragupta/blob/main/";
+const REPO = "https://github.com/prasadtalasila/chitragupta/blob/";
 
 export interface Source {
   path: string;
   slug: string;
   slugs: ReadonlyMap<string, string>;
+  // The installed version, whose release tag a link outside the docs site points at.
+  version: string;
 }
 
 interface Env extends MarkdownEnv {
@@ -42,7 +44,7 @@ function setLink(token: Token, source: Source): void {
   const target = file === "" ? source.path : inRepo(source, file);
   const slug = source.slugs.get(target);
   if (slug === undefined) {
-    token.attrSet("href", `${REPO}${target}${at === undefined ? "" : `#${at}`}`);
+    token.attrSet("href", `${REPO}v${source.version}/${target}${at === undefined ? "" : `#${at}`}`);
     return void token.attrs?.push(...NEW_TAB);
   }
   token.attrSet("href", `#/?help=${slug}`);

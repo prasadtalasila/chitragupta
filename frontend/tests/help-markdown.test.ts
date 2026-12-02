@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { anchorOf, assertClean, convert, problemsIn, REPO } from "../build/help-markdown";
+import { anchorOf, assertClean, convert, problemsIn } from "../build/help-markdown";
+
+const AT = "https://github.com/prasadtalasila/chitragupta/blob/v1.2.3/";
 
 const SLUGS = new Map([
   ["docs/GUIDE.md", "guide"],
@@ -10,7 +12,7 @@ const SLUGS = new Map([
 ]);
 
 function html(source: string, path = "docs/GUIDE.md", slug = "guide") {
-  return convert(source, { path, slug, slugs: SLUGS });
+  return convert(source, { path, slug, slugs: SLUGS, version: "1.2.3" });
 }
 
 const FIXTURE = [
@@ -52,10 +54,10 @@ describe("convert", () => {
     expect(html("[up](#-a-guide)").html).toContain('<a href="#/?help=guide" data-help="guide" data-at="-a-guide">up</a>');
   });
 
-  it("sends a link to a file outside the docs site to the repository, in a new tab", () => {
+  it("sends a link to a file outside the docs site to the installed version's tag on GitHub, in a new tab", () => {
     const out = html("[policy](SECURITY.md#local) and [the tool](/scripts/x.py)").html;
-    expect(out).toContain(`<a href="${REPO}docs/SECURITY.md#local" target="_blank" rel="noopener noreferrer">policy</a>`);
-    expect(out).toContain(`<a href="${REPO}scripts/x.py" target="_blank" rel="noopener noreferrer">the tool</a>`);
+    expect(out).toContain(`<a href="${AT}docs/SECURITY.md#local" target="_blank" rel="noopener noreferrer">policy</a>`);
+    expect(out).toContain(`<a href="${AT}scripts/x.py" target="_blank" rel="noopener noreferrer">the tool</a>`);
   });
 
   it("shows an outside image as a link to it, since the policy loads images from this server only", () => {
