@@ -45,6 +45,8 @@ def test_every_leaf_with_json_has_one_file_and_every_file_is_a_verbs_the_refusal
         "api/status.schema.json",
         "api/agent-prompt.schema.json",
         "api/agent-approval.schema.json",
+        "api/agent-scope.schema.json",
+        "api/agent-rollback.schema.json",
         "webapp/agent-event.schema.json",
         "api/paper.schema.json",
         "api/refusal.schema.json",
