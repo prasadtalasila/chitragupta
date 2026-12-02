@@ -15,17 +15,20 @@ from chitragupta.core.refusals import ToolMissing, UsageRefused
 
 NAMES = ("claude", "codex", "opencode")
 TITLES = {"claude": "Claude Code", "codex": "Codex", "opencode": "OpenCode"}
-PROGRAMS = {"claude": "claude", "codex": "codex"}
-INSTALL = {"codex": "npm install -g @openai/codex"}
-# The release whose app-server the adapter was measured against.
-FLOORS = {"codex": (0, 173, 0)}
+PROGRAMS = {"claude": "claude", "codex": "codex", "opencode": "opencode"}
+INSTALL = {"codex": "npm install -g @openai/codex", "opencode": "npm install -g opencode-ai"}
+# The release whose server the adapter was measured against.
+FLOORS = {"codex": (0, 173, 0), "opencode": (1, 19, 6)}
 VERSION_TIMEOUT = 30
 WINDOWS = sys.platform == "win32"
 
 NONE = "this project is set up for no agent; choose one with {flags}"
 SEVERAL = "this project is set up for more than one agent ({names}); choose one with {flags}"
 UNCHOSEN = "no agent was chosen; choose one with {flags}"
-UNAVAILABLE = "{title} is not available in the webapp yet; use --agent claude"
+RIPGREP = (
+    "OpenCode needs ripgrep (`rg`) on PATH for its glob, grep and skill tools. "
+    "Install it, or add its directory to PATH"
+)
 MISSING = (
     "{title} is not installed: there is no `{program}` on PATH. "
     "Install it{install}, or add its directory to PATH"
@@ -71,10 +74,12 @@ def resolve(root: Path, requested: str | None = None, ask: Ask | None = None) ->
     `ask` chooses among several, and is `None` without a terminal."""
     name = requested or _chosen(root, ask)
     title = TITLES[name]
-    if name not in PROGRAMS:
-        raise UsageRefused(UNAVAILABLE.format(title=title))
     if name in FLOORS:
-        return Harness(name, title, (_floored(name, title, FLOORS[name]),))
+        program = _floored(name, title, FLOORS[name])
+        # Without it OpenCode downloads `rg` from the network, or its calls fail.
+        if name == "opencode" and shutil.which("rg") is None:
+            raise ToolMissing(RIPGREP, exit_code=2)
+        return Harness(name, title, (program,))
     found = shutil.which(PROGRAMS[name])
     if found is None:
         raise _missing(name, title)

@@ -11,11 +11,12 @@ from chitragupta.core import config, webapp_build, webapp_runtime
 from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import _launch, _server, serve
-from chitragupta.webapp.agent import codex, codex_home, harness
+from chitragupta.webapp.agent import codex, codex_home, harness, opencode, opencode_home
 from chitragupta.webapp.agent import sessions as sessions_module
 
 CLAUDE = harness.Harness("claude", "Claude Code", ("claude",))
 CODEX = harness.Harness("codex", "Codex", ("codex",))
+OPENCODE = harness.Harness("opencode", "OpenCode", ("opencode",))
 
 
 def _runtime():
@@ -195,6 +196,26 @@ def test_codex_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, monke
     assert served["scope_files"] == []
     assert sessions._layout.codex_home == home
     assert (home / "config.toml").is_file()
+    assert [found.path for found in settled] == [home]
+    asyncio.run(sessions.stop_all())
+    assert [found.path for found in settled] == [home, home]
+
+
+def test_opencode_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, monkeypatch):
+    monkeypatch.setattr(harness, "resolve", lambda root, requested=None, ask=None: OPENCODE)
+    settled = []
+    monkeypatch.setattr(opencode_home, "settle", settled.append)
+    assert serve.serve(port=0, open_browser=False) == 0
+    root = config.discover_project_root()
+    home = opencode_home.home_path()
+    adapter, sessions = served["adapter"], served["sessions"]
+    assert isinstance(adapter, opencode.OpenCodeAdapter)
+    assert (adapter._program, adapter._cwd) == (("opencode",), root)
+    assert adapter._scope_file == served["scope_file"].path
+    assert sessions._layout.opencode_home == home
+    assert adapter._reader.layout == sessions._layout
+    assert (home / "config" / "opencode" / "opencode.json").is_file()
+    assert served["scope_files"] == []
     assert [found.path for found in settled] == [home]
     asyncio.run(sessions.stop_all())
     assert [found.path for found in settled] == [home, home]

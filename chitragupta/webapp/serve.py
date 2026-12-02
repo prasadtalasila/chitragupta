@@ -153,6 +153,8 @@ def _agent_sessions(agent: Agent, scopes: "ScopeDirectory") -> "Sessions":
 
     if agent.codex_home is not None:
         return _codex_sessions(agent, agent.codex_home, scopes)
+    if agent.harness.name == "opencode":
+        return _opencode_sessions(agent, scopes)
 
     settings = claude.write_settings(scopes.path)
 
@@ -174,3 +176,17 @@ def _codex_sessions(agent: Agent, home: "Home", scopes: "ScopeDirectory") -> "Se
 
     layout = sessions.layout(agent.root, scopes.path, home.path)
     return sessions.Sessions(spawn, scopes, layout, on_stop=lambda: codex_home.settle(home))
+
+
+def _opencode_sessions(agent: Agent, scopes: "ScopeDirectory") -> "Sessions":
+    from chitragupta.webapp.agent import opencode, opencode_home, sessions
+
+    home = opencode_home.prepare()
+    layout = sessions.layout(agent.root, scopes.path, opencode_home=home.path)
+
+    def spawn(scope_file: "ScopeFile") -> opencode.OpenCodeAdapter:
+        return opencode.OpenCodeAdapter(
+            agent.harness.program, cwd=agent.root, scope_file=scope_file.path, layout=layout
+        )
+
+    return sessions.Sessions(spawn, scopes, layout, on_stop=lambda: opencode_home.settle(home))

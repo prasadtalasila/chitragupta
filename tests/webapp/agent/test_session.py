@@ -353,6 +353,13 @@ def test_the_layout_denies_every_codex_home_of_the_person(tmp_path, monkeypatch)
     assert found.codex_home == webapp_home
 
 
+def test_the_layout_names_the_opencode_home_when_given(tmp_path):
+    root, scopes = tmp_path / "project", tmp_path / "scopes"
+    assert sessions_module.layout(root, scopes).opencode_home is None
+    home = tmp_path / "share" / "opencode" / "chitragupta-webapp"
+    assert sessions_module.layout(root, scopes, opencode_home=home).opencode_home == home
+
+
 def _patch(request, *paths):
     actions = tuple(WriteFile(path) for path in paths)
     return ApprovalRequest(request, f"call-{request}", None, "apply_patch", {}, actions[0], actions)

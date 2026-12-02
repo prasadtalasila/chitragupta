@@ -30,7 +30,13 @@ class Stopping(RuntimeError):
     pass
 
 
-def layout(root: Path, scope_dir: Path, codex_home: Path | None = None) -> Layout:
+def layout(
+    root: Path,
+    scope_dir: Path,
+    codex_home: Path | None = None,
+    *,
+    opencode_home: Path | None = None,
+) -> Layout:
     home = Path.home()
     named = os.environ.get("CODEX_HOME")
     dirs = (home / ".codex", *([Path(named)] if named else []))
@@ -49,6 +55,7 @@ def layout(root: Path, scope_dir: Path, codex_home: Path | None = None) -> Layou
         codex_home=codex_home,
         home=home,
         codex_dirs=tuple(dict.fromkeys(dirs)),
+        opencode_home=opencode_home,
     )
 
 
