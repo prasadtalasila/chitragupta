@@ -9,6 +9,7 @@ from tests.webapp import seed_reader_project
 import pytest
 
 from chitragupta.core.refusals import NotFound
+from tests.conftest import run_python
 from tests.webapp._papers import KEYS, LONG_PASSAGES, OVERVIEW, SOURCES, SYNC, TITLES, seed
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,3 +62,9 @@ def test_it_writes_the_long_paper_for_the_cost_measure(monkeypatch):
     assert (payload["source"], len(payload["passages"])) == ("docling", LONG_PASSAGES)
     assert 3_000_000 <= size <= 3_200_000
     assert payload["passages"][-1]["page"] == LONG_PASSAGES // 40 + 1
+
+
+def test_its_papers_module_imports_without_pytest_as_the_end_to_end_job_has_none():
+    blocked = "import sys; sys.modules['pytest'] = None; import tests.webapp._papers"
+    done = run_python("-c", blocked, stdin=subprocess.DEVNULL, timeout=120, check=False)
+    assert done.returncode == 0, done.stderr

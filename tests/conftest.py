@@ -16,6 +16,9 @@ from chitragupta.core import events
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
 from tests import content_guard
+from tests._ledger_items import add_item as add_item
+from tests._ledger_items import parsed_file
+from tests._ledger_items import plant_sidecar as plant_sidecar
 
 pytest_plugins = ["tests.document_schemas"]
 
@@ -162,11 +165,6 @@ def parsed_text(citekey: str, text: str) -> Path:
     return path
 
 
-def parsed_file(citekey: str) -> Path:
-    config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
-    return config.PARSED_DIR / f"{citekey}.txt"
-
-
 def real_bibliography_path() -> Path:
     return config.PROJECT_ROOT / "papers" / "bibliography.bib"
 
@@ -211,25 +209,6 @@ def ledger_corpus(isolated_config, ledger_con, tmp_path):
     ledger.upsert_reference(ledger_con, ref)
     ledger.mark_parse_failed(ledger_con, "broken_1", "cannot read", transient=False)
     return isolated_config
-
-
-def add_item(citekey, parsed_text=None, pdf_path=None, title="T"):
-    parsed_path = None
-    if parsed_text is not None:
-        path = parsed_file(citekey)
-        path.write_text(parsed_text, encoding="utf-8")
-        parsed_path = str(path)
-    con = ledger.connect()
-    try:
-        con.execute(
-            "INSERT OR REPLACE INTO items"
-            " (citekey, title, status, parsed_path, pdf_path, last_synced)"
-            " VALUES (?, ?, 'parsed', ?, ?, '2026-01-01')",
-            (citekey, title, parsed_path, pdf_path),
-        )
-        con.commit()
-    finally:
-        con.close()
 
 
 @pytest.fixture
@@ -666,14 +645,6 @@ def spelling_corrected(ledger_con, monkeypatch):
 def add_citable(con, citekey, **overrides):
     ledger.upsert_reference(con, make_reference(citekey=citekey, **overrides))
     ledger.mark_parsed(con, citekey, parsed_file(citekey))
-
-
-def plant_sidecar(citekey, records, *, docling=True) -> Path:
-    directory = config.DOCLING_DIR if docling else config.PARSED_DIR
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / f"{citekey}.passages.json"
-    path.write_text(json.dumps(records), encoding="utf-8")
-    return path
 
 
 def add_parsed_item(ledger_con, tmp_path, citekey, text, pdf_bytes=b"%PDF-1.4 dummy"):
