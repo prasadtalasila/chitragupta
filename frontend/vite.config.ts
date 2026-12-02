@@ -6,6 +6,8 @@ import vue from "@vitejs/plugin-vue";
 import license from "rollup-plugin-license";
 import { defineConfig } from "vitest/config";
 
+import { helpDocs } from "./build/help-docs";
+
 
 const ALLOWED = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"];
 
@@ -39,6 +41,7 @@ export default defineConfig({
   plugins: [
     vue(),
     tailwindcss(),
+    helpDocs(fileURLToPath(new URL("..", import.meta.url))),
     license({
       thirdParty: {
         allow: {
