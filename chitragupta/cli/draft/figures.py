@@ -41,7 +41,7 @@ def main(argv: "list[str] | None" = None) -> int:
     except Refusal as exc:
         if not dispatched(exc, args.json, "draft"):
             raise
-        return print_dispatched(exc)
+        return print_dispatched(exc, as_json=args.json)
     if args.json:
         print(json.dumps(payload, indent=2))
     else:

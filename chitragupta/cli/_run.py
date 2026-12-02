@@ -12,7 +12,7 @@ from functools import partial
 from typing import Any, TextIO
 
 from chitragupta.core import events
-from chitragupta.core.refusals import NotFound, Refusal
+from chitragupta.core.refusals import NotFound, Refusal, WriteScopeRefused
 from chitragupta.core.verdicts import exit_code
 
 Style = tuple[str, str]
@@ -103,19 +103,25 @@ def _left_to_dispatcher() -> type[Refusal]:
 
 def dispatched(exc: BaseException, as_json: bool, layer: str) -> bool:
     """Under `--json`, a refusal the verb leaves to its dispatcher, which
-    has no `--json` to honour, so the verb prints it with its document."""
+    has no `--json` to honour, so the verb prints it with its document; and
+    the scope guard's refusal in every mode, which no dispatcher prints."""
+    if isinstance(exc, WriteScopeRefused):
+        return True
     return as_json and layer in DISPATCHING and isinstance(exc, _left_to_dispatcher())
 
 
-def print_dispatched(exc: Refusal) -> int:
+def print_dispatched(exc: Refusal, *, as_json: bool = True) -> int:
+    if isinstance(exc, WriteScopeRefused):
+        return print_refusal(exc, {}, as_json=as_json)
     exc.exit_code = DISPATCHED_EXIT
     return print_refusal(exc, {Refusal: DISPATCHED_STYLE}, as_json=True)
 
 
 def with_dispatched(table: Mapping[type, Style], as_json: bool) -> dict[type, Style]:
-    """A review aid's `table`, and under `--json` what `dispatched` catches;
-    `table` wins."""
-    return {_left_to_dispatcher(): DISPATCHED_STYLE, **table} if as_json else dict(table)
+    """A review aid's `table`, the scope guard's refusal, and under `--json`
+    what `dispatched` catches; `table` wins."""
+    guarded = {WriteScopeRefused: DEFAULT_STYLE, **table}
+    return {_left_to_dispatcher(): DISPATCHED_STYLE, **guarded} if as_json else guarded
 
 
 def print_document(payload: Mapping[str, Any], **options: Any) -> None:
@@ -144,7 +150,8 @@ def run(
     """`verb` is the help-tree path `core/verdicts.py` keys its table by.
 
     `catch` narrows the refusals printed as a line to the ones the command
-    raises itself, so any other still leaves as it did before the split.
+    raises itself, and the scope guard's, so any other still leaves as it
+    did before the split.
     `shown_by` names the `progress` kind that prints the `--json` document
     as it arrives; a refusal after it prints no second one.
     """
@@ -154,7 +161,7 @@ def run(
     with notices(as_json=as_json, progress=progress):
         try:
             payload = build()
-        except catch as exc:
+        except (*catch, WriteScopeRefused) as exc:
             return print_refusal(exc, refusals or {}, as_json=as_json and not shown)
         except Refusal as exc:
             if not dispatched(exc, as_json and not shown, verb.split()[0]):
@@ -217,7 +224,7 @@ def run_lines(
         write_line({"kind": "interrupted", "detail": "stopped by SIGINT"})
         return EXIT_INTERRUPTED
     except Refusal as exc:
-        if not isinstance(exc, tuple(refusals)):
+        if not isinstance(exc, (*refusals, WriteScopeRefused)):
             _error_line(exc)
             raise
         print(f"{refusal_style(exc, refusals)[0]}{exc}", file=sys.stderr)

@@ -165,7 +165,7 @@ def _show(
     except Refusal as exc:
         if not dispatched(exc, as_json, "review"):
             raise
-        return print_dispatched(exc)
+        return print_dispatched(exc, as_json=as_json)
     sys.stdout.write(json.dumps(payload, indent=2) + "\n" if as_json else render(payload))
     return 0
 

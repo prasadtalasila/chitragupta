@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         except Refusal as exc:
             if not _run.dispatched(exc, as_json, "draft"):
                 raise
-            return _run.print_dispatched(exc)
+            return _run.print_dispatched(exc, as_json=as_json)
     if as_json:
         _run.print_document(payload)
     return exit_code("draft gate", payload)

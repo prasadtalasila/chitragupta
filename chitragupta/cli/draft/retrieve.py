@@ -26,7 +26,7 @@ from chitragupta.core.draft.retrieve import (
     build_retrieve_search,
 )
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import NotFound, UsageRefused, WriteScopeRefused
 
 BUILDS = {  # pylint: disable=invalid-name
     "search": build_retrieve_search,
@@ -35,7 +35,7 @@ BUILDS = {  # pylint: disable=invalid-name
 
 # No ledger and an unknown collection print bare; the other two after
 # `[error]`. All on stderr, so stdout carries results or nothing.
-CATCH = (NoLedger, UsageRefused, NotFound)
+CATCH = (NoLedger, UsageRefused, NotFound, WriteScopeRefused)
 REFUSALS = {YPrevRefused: ("[error] ", "stderr"), NotFound: ("[error] ", "stderr")}
 
 

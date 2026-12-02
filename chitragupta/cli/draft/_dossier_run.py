@@ -21,7 +21,7 @@ def _group(command: str) -> ModuleType:
 
 def run(args: argparse.Namespace) -> int:
     from chitragupta.cli._run import dispatched, notices, print_dispatched, print_refusal, printed
-    from chitragupta.core.refusals import Refusal
+    from chitragupta.core.refusals import Refusal, WriteScopeRefused
     from chitragupta.core.verdicts import exit_code
 
     command, as_json = args.command, getattr(args, "json", False)
@@ -29,7 +29,7 @@ def run(args: argparse.Namespace) -> int:
     with notices(as_json=as_json):
         try:
             payload = group.ARGS[command](args)
-        except CATCH[command] as exc:
+        except (*CATCH[command], WriteScopeRefused) as exc:
             return print_refusal(exc, group.REFUSALS[command], as_json=as_json)
         except Refusal as exc:
             if not dispatched(exc, as_json, "draft"):

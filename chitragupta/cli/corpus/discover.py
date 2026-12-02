@@ -22,7 +22,7 @@ from chitragupta.core.corpus.discover import (
 from chitragupta.core.corpus.discover._export import ExportFailed
 from chitragupta.core.corpus.discover._views import NOTED, SHOWN
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import NotFound, UsageRefused, WriteScopeRefused
 
 BUILD = build_discover  # pylint: disable=invalid-name
 
@@ -186,7 +186,7 @@ def main(argv=None) -> int:
     with events.sink(show):
         try:
             payload = _build(args)
-        except REFUSALS as exc:
+        except (*REFUSALS, WriteScopeRefused) as exc:
             # Stderr in every mode, so stdout carries a payload or nothing.
             return print_refusal(exc, {}, as_json=args.json)
     if args.json:
