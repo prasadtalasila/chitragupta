@@ -456,11 +456,13 @@ Every document has a JSON Schema (draft 2020-12) under
 the core declares for it. The path is the `verb` with each space a
 slash: `assets/schemas/corpus/ledger.schema.json`,
 `assets/schemas/draft/dossier/status.schema.json`,
-`assets/schemas/doctor.schema.json`. Three files belong to no verb:
+`assets/schemas/doctor.schema.json`. Five files belong to no verb:
 `refusal.schema.json`, the [refusal document](#-a-refusal-under---json)
 every command prints; `api/status.schema.json`, the body of the
-webapp's `/api/status`; and `webapp/agent-event.schema.json`, one event
-of the webapp's agent stream. `init`, `install` and `webapp` print no
+webapp's `/api/status`; `api/agent-prompt.schema.json` and
+`api/agent-approval.schema.json`, the bodies of its agent prompt and
+approval routes; and `webapp/agent-event.schema.json`, one event of the
+webapp's agent stream. `init`, `install` and `webapp` print no
 document and have no schema.
 
 What one file describes:
