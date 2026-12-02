@@ -482,7 +482,7 @@ first relies on it and recorded in the PR and in
 | --- | --- | --- |
 | P1 | `@tanstack/vue-virtual`'s positions raise no `securitypolicyviolation` | `watchedPage`'s CSP listener (`e2e/app.test.ts:51`), Chrome now, Firefox with #1336 S6 |
 | P2 | the largest paper's cost: route time, payload bytes, and time to the first passage painted | a generated 20,300-passage, 3.1 MB fixture; recorded, with a budget set from the first run |
-| P3 | characters on the longest rendered line at `80ch`, in both themes | smoke test at 1440px: group a fixture passage's character rects by line top; must be ≤ 80 and ≥ 70 |
+| P3 | characters on the longest rendered line at `80ch`, in both themes | smoke test at 1440px: group a fixture passage's character rects by line top; must be ≤ 80 and ≥ 70 (loosened to 65 to 85 in S4, below) |
 | P4 | measured heights stay right after a tier change and a handle drag | rendered articles' boxes never overlap after 1440 → 1024px and a drag |
 | P5 | the focused passage survives scrolling far away, and `↓` continues from it | smoke test: focus, wheel down 50 screens, press `↓` |
 | P6 | the initial JS of each slice | `npm run size` (#1336 K) |
@@ -509,6 +509,29 @@ lifespan; S3 and S4 need #1336.
   that reads `page_text`.
 - **Done:** the core half of "shows a parsed paper's passages from the
   passage ladder".
+- **Built on 2026-12-02**, on the issue branch (no version bump: the
+  issue lands as one PR). Where it differs from A and B, and what S2 to
+  S4 rely on:
+  - **`page_text` is the page with its leading and trailing line
+    breaks removed** (`strip("\r\n")`), so a page does not open on a
+    blank line; spaces are kept, since `-layout` indents with them.
+  - **`passages.Source`** is the `Literal["docling", "pages"]` that
+    `Passage.source` returns and `PaperPayload.source` reuses.
+  - **The census counts a read, not a write.** `passages.py` sets the
+    field only as a keyword, which is not an attribute read, so
+    `test_page_text_readers.py` asserts that the readers are a subset
+    of the two allowed modules and that the builder is among them. A
+    string constant `"page_text"` counts as a read, so a `getattr`
+    cannot slip past.
+  - **The usage refusal's words** are `'<key>' is not a usable
+    citekey: <citekey_problem's reason>`; the not-found one is `<key>
+    is not in the corpus`. S3's error state shows them as they are.
+  - **The schema** is `assets/schemas/webapp/paper.schema.json`
+    (`gen_schemas.PAPER`), title `PaperPayload` with `PaperPassage` in
+    its `$defs`. The builder's tests check every payload against it.
+    **Moved in S3** (owner, 2026-12-02) to
+    `assets/schemas/api/paper.schema.json`, beside the other route
+    bodies.
 
 ### S2. The route, the executor and the no-write test
 
@@ -534,6 +557,45 @@ lifespan; S3 and S4 need #1336.
   - section I's two snapshot tests.
 - **Done:** "A test shows the route's payload equals what the core
   returns for the same paper".
+- **Built on 2026-12-02**, on the issue branch. Where it differs from C
+  and I, and what S3 and S4 rely on:
+  - **No server-side response check.** #1276 built none in the webapp
+    (the page's `client.ts` validates); the route's tests check every
+    body against `webapp/paper.schema.json` with
+    `tests/document_schemas.mismatch`, as #1335's agent tests do.
+  - **The executor** is `_executor.new()` on `app.state.core`, its
+    thread named `chitragupta-core_0` (the pool's prefix plus `_0`).
+    `call` submits and awaits the future through `asyncio.shield`, so
+    a call whose client left still runs, queued or running, and its
+    result is dropped. `_executor.lifespan` is the app's first lifespan
+    handler: on shutdown it calls `shutdown(wait=False,
+    cancel_futures=True)`, since a read has nothing to finish.
+  - **The `Refusal` handler** is `_app.refused`. The agent routes'
+    errors are not `Refusal`s and keep their own handlers. A missing,
+    empty or over-long `citekey` is FastAPI's 422 with its `detail`
+    body, not a `refusal`; S3's error state needs a fallback message
+    for it.
+  - **The bare refusal body has no schema.** `{"refusal": RefusalBody}`
+    is not a root in `assets/schemas/`; the enveloped one is
+    `refusal.schema.json`. S3 reads `refusal.message` from either (see
+    the open question in the S2 report). **Answered in S3** (owner,
+    2026-12-02): `results.RouteRefusal` is the root
+    `api/refusal.schema.json`, `_app.refused` returns it, and the page
+    validates every error body against it.
+  - **The sample project** is `tests/webapp/_papers.py`:
+    `seed(root, monkeypatch, keys=KEYS)` writes section I's five rows,
+    with `pdftotext` patched for rung 4. S3's
+    `seed_reader_project.py` runs in a subprocess and cannot patch, so
+    it needs another way to reach rung 4.
+  - **The unknown key.** The sample bibliography has exactly the five
+    keys, and every one is seeded, so no real key is unknown there. The
+    404 snapshot runs in its own project holding only
+    `sample_dt_overview_2024` and asks for `sample_dt_factory_2022`;
+    the five-paper snapshot asks for `..` and `a/b` as well.
+  - **The snapshot helper** is `tests/webapp/_tree.py`'s
+    `tree_state(root, *, exclude=())`, with `"."` for the root itself
+    and `"other"` as the kind of anything neither a file nor a
+    directory.
 
 ### S3. The reader, its states and the cap
 
@@ -568,6 +630,84 @@ lifespan; S3 and S4 need #1336.
   at 80 characters per line; Pick is visibly disabled, and no text in
   the page names an issue or a PR"; "Loading, error, empty and offline
   states exist and are asserted in the smoke test".
+- **Built on 2026-12-02**, on the issue branch. Where it differs from D
+  to H, and what S4 relies on:
+  - **Owner decisions applied first** (2026-12-02): the schema moved to
+    `assets/schemas/api/paper.schema.json`; the bare refusal is the root
+    `api/refusal.schema.json` (`results.RouteRefusal`); and the built
+    Help points a link a doc writes out in full at `blob/main/` to the
+    installed version's tag, leaving the files under `docs/` alone.
+  - **`Refusal` gains one field, `refusal`**, the core's `RefusalBody`
+    when the error body validates against `refusal` or `api/refusal`,
+    else `null`; `code` and `detail` keep their meaning. Not `reason`
+    and `message` fields: `Error` already owns `message`.
+  - **The error state's words** (`paper/problems.ts`): the core's
+    `refusal.message`; "The server sent a paper this page cannot read."
+    for a body the validator rejects; "The paper could not load
+    (`<status>`)." for FastAPI's 422 and any other body that is not a
+    refusal; the Agent pane's no-token and 401/403 texts, sharing its
+    exported `HINT`. No answer is the offline state.
+  - **The store** keeps `entries` and an `order` of the last four keys;
+    a fifth drops the oldest with its selection and scroll position, and
+    an answer arriving for a dropped key is discarded. `open` requests
+    unless the entry is ready or loading; `retry` keeps an earlier
+    payload. `readerView` and `isStale` are pure, beside it: a loaded
+    paper is stale while `connection.link` is `offline` or its last
+    request got no answer.
+  - **Five components, not three**, for C2: `PaperReader.vue` (header,
+    states, the `role="status"` region, Try again), `PassageFeed.vue`
+    (the windowed list, its keys and its scroll memory, keyed by
+    citekey so a new key builds a new list inside the same reader),
+    `PassageBlock.vue` and `PassageText.vue`. Pick is
+    `shell/UnavailableButton.vue`, an `aria-disabled` button with its
+    tooltip, which the draft selector now uses too rather than a copy.
+  - **The reader loads on first open**, through `defineAsyncComponent`
+    in `PaperPane.vue`, with `@tanstack/vue-virtual` 3.13.57 (MIT,
+    pinned) and the store: initial JS 103,509 bytes gzipped (P6), up
+    423 bytes; the reader's chunk is 15.2 KB.
+  - **The route** is a second record, `/paper/:citekey(.*)`, on
+    `AppShell`; moving between it and `/` patches the shell, which
+    vitest checks by the shell's element. Any text after `/paper/`,
+    a `/` included, reaches the core, whose check refuses it.
+  - **The selected passage** has `aria-current="true"` and a left
+    border, not `bg-accent`: the label's muted text failed `axe-core`'s
+    `color-contrast` on it in the light theme.
+  - **Roving focus.** The tab stop is the active passage: the selected
+    one, else the first, then wherever focus or `↑ ↓ Home End` moved it.
+    `roving.keep` adds the active and the selected index to the
+    library's range. Keys act only when the passage itself has focus,
+    with no modifier, so Pick's own `Enter` and `Ctrl+Enter` pass.
+  - **Scroll position** is restored by setting `scrollTop` on mount,
+    with the library's `initialOffset` read lazily, so a scroll does not
+    rebuild the list's options.
+  - **P3, measured:** `80ch` held 101 characters per line in Noto Sans,
+    `64ch` 82, and `62ch` 76 in Chrome and Firefox, in both themes, so
+    `--reader-measure` is `62ch`. A host with a wider default
+    sans-serif fits fewer, and the lower bound of 70 is what it would
+    fail first.
+  - **P1, P4 and P5 hold** in Chrome and Firefox (`e2e/paper.test.ts`).
+    P2 is S4's.
+  - **The smoke test's project.** `launch()` takes the sample keys to
+    seed; `tests/webapp/seed_reader_project.py [keys]` writes them
+    through `_papers.write`, and the harness puts a stand-in
+    `pdftotext` on the server's `PATH` that prints 800 short pages, so
+    rung 4 reads the same on every host and P5 has a long list.
+    `sample_dt_sync_2023` is not seeded, so it is the unknown key. The
+    rung-4 PDF is a copy of the sample project's own, under
+    `papers/files/`, where `ledger_paths.pdf_file` confines it; the
+    overview paper gains a long paragraph on page 2 for P3.
+    `_papers.seed` lost its unused `root`.
+  - **Expected statuses** are `app.expected`, `"<status> <path and
+    query>"`; Chrome also logs an error status as a console error, which
+    the same list silences. Loading is held by wrapping `window.fetch`
+    in the page, which works in both browsers without request
+    interception.
+  - **For S4:** no Ask agent is shown yet, in the header or on a
+    passage; `PassageBlock`'s `selected` actions row is where the
+    passage's goes, beside Pick. `PassageFeed` leaves `Ctrl+Enter`
+    alone on a passage, so the shortcut listener's second target sees
+    it. The reader has no live region yet. `focusPassage` returns a
+    promise that resolves once the passage has focus.
 
 ### S4. Ask agent (closes #1337)
 
@@ -592,6 +732,75 @@ lifespan; S3 and S4 need #1336.
   prompt, by mouse and by `Ctrl+Enter`"; the vitest, coverage and
   citekey items, checked one by one in the PR body. The PR closes
   \#1337.
+- **Built on 2026-12-02**, on the issue branch. Where it differs from D
+  to H:
+  - **Ask agent is in two places**, as D draws it: the header's, which
+    acts on the selected passage and is `shell/UnavailableButton.vue`
+    with "Select a passage first" until one is, and the selected
+    passage's, before Pick. Neither shows until the paper is ready.
+  - **The block** (`paper/ask.ts`) ends with a blank line, so the
+    person types the question below the quote; `quote` adds only the
+    newlines the box lacks for one blank line before it, so it edits
+    nothing already there. For a passage on the `pages` rung the place
+    is "whole page, not quotable", from the payload's `source`.
+  - **`Ctrl+Enter` on a passage** is `paper/keys.ts`'s `passageKey`,
+    tried before `agentKey` in the shell's one listener: inside an
+    element with `data-passage` it dispatches an `ask-passage` event
+    there, and the feed that owns the passage selects it and asks. The
+    shell never reads a payload. `keys/shortcuts.ts` changed only in the
+    row's description, which now names both targets.
+  - **The focus move is shared, not copied.** The shell's `showPane`
+    moved into `composables/useShowPane.ts`, which `useAskAgent` calls
+    with `agent`; then the prompt box's caret goes to its end.
+  - **The live region is outside the panes**, in `AppShell` beside the
+    waiting notice, fed by the shell store's `said`, not in the reader:
+    on a narrow screen the Paper pane is a hidden tab the moment the
+    Agent tab opens, and a hidden region is not announced. It is
+    emptied before each ask, so asking twice is said twice.
+  - **A selection past the end is no selection**: a paper loaded again
+    may hold fewer passages, so the header's Ask agent waits for a new
+    one (found in the OCR review).
+  - **P2, measured** with `seed_reader_project.py --long`: one sample
+    key as 20,300 Docling passages, 3.1 million characters, which the
+    route answers as 4,197,954 bytes in about 250 ms, and the first
+    passage is painted about 440 ms after the route is opened, in
+    Chrome and Firefox. The e2e check holds it under 5,000,000 bytes,
+    2 s and 4 s; no lazy `words` was needed.
+  - **P6:** initial JS 103,785 bytes gzipped, up 276 from S3; the
+    reader's chunk is 15.5 KB.
+  - **P3's bound loosened** (owner, 2026-12-02): the e2e check accepts
+    65 to 85 characters per line, since a CI runner's default
+    sans-serif may differ from this host's; `--reader-measure` stays
+    `62ch`, 76 characters here.
+  - **Help links to documents** (owner, 2026-12-02, widened the same
+    day): every link to a Markdown file of the repository opens a Help
+    page built for it. Built first on a side branch: the 67 extra pages
+    (plans, `bench/RESULTS.md`, examples) took the Help folder to
+    8,251,389 bytes in 237 files, over its 7,000,000-byte cap.
+  - **Plans, bench and example outputs are left out of Help** (owner,
+    2026-12-02; the cap is unchanged). `build/help-markdown.ts`'s
+    `EXCLUDED` names five prefixes: `plans/`, `bench/` (so
+    `bench/RESULTS.md` too), and the three directories of pipeline
+    output, `docs/examples/sample-project/content/`,
+    `docs/examples/codex/content/` and
+    `docs/examples/opencode/content/` (drafts, dossiers, review reports,
+    renders and specs). A link to one is built like a link to any other
+    file, at `blob/v<version>/` in a new tab, and the build neither
+    follows its links nor checks that it exists. The hand-written pages
+    beside the outputs stay in Help: `docs/examples/README.md` (in the
+    nav), the `codex/` and `opencode/` READMEs, and the illustration
+    dossiers under `docs/examples/dossiers/`, which their README says
+    are not pipeline output. Every other linked document still opens in
+    the sheet, and a missing document or heading among them still fails
+    the build. Measured: 6,792,667 bytes in 206 files, 35 documents
+    under "Other documents"; the e2e check following Architecture's
+    link to `docs/SECURITY.md` stays.
+  - **The list-movement row is live**: `↑ ↓ Home End Enter` reads "Move
+    between the Paper pane's passages, and select the focused one" in
+    the shortcut list, with no action, since `PassageFeed` binds the
+    keys itself, as the resize handle binds its own. `Ctrl+K` and
+    `F3 / Shift+F3` stay "Not yet available in the webapp". Initial JS
+    103,786 bytes gzipped.
 
 ## Versioning
 

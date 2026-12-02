@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { type Component, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
-import { useRoute, useRouter } from "vue-router";
 
 import { agentKey } from "@/agent/keys";
 import { useHelp } from "@/composables/useHelp";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
+import { useShowPane } from "@/composables/useShowPane";
 import type { Action } from "@/keys/shortcuts";
 import type { Tier } from "@/layout/tiers";
 import AgentPane from "@/panes/AgentPane.vue";
 import CorpusPane from "@/panes/CorpusPane.vue";
 import PaperPane from "@/panes/PaperPane.vue";
+import { passageKey } from "@/paper/keys";
 import { useAgentStore } from "@/stores/agent";
 import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
@@ -18,7 +19,7 @@ import { useShellStore } from "@/stores/shell";
 
 import MediumLayout from "./MediumLayout.vue";
 import NarrowLayout from "./NarrowLayout.vue";
-import { focusPane, hostId, isTextEntry, type Pane, PANES } from "./panes";
+import { hostId, isTextEntry, type Pane, PANES } from "./panes";
 import TopBar from "./TopBar.vue";
 import WideLayout from "./WideLayout.vue";
 
@@ -39,8 +40,7 @@ const layout = useLayoutStore();
 const shell = useShellStore();
 const connection = useConnectionStore();
 const agent = useAgentStore();
-const route = useRoute();
-const router = useRouter();
+const showPane = useShowPane();
 const help = useHelp();
 const helpLoaded = ref(false);
 const shortcutsLoaded = ref(false);
@@ -57,15 +57,6 @@ watch(
   () => layout.tier,
   () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
-
-async function showPane(pane: Pane): Promise<void> {
-  if (layout.tier === "narrow") await router.replace({ query: { ...route.query, pane } });
-  else if (pane === "corpus" && layout.tier === "medium") shell.corpusDrawerOpen = true;
-  else if (pane !== "paper") layout.setCollapsed(pane, false);
-  // A frame, not a tick: Reka shows a tab or a sheet some ticks after its state changes.
-  await new Promise((done) => requestAnimationFrame(done));
-  focusPane(pane);
-}
 
 // Esc belongs to an open sheet, which closes itself; otherwise it leaves a text box for its pane.
 function leaveTextBox(): boolean {
@@ -92,7 +83,7 @@ useShortcuts((action) => {
     shell.shortcutsOpen = true;
     return true;
   }
-  return agentKey(action, agent, document.activeElement);
+  return passageKey(action, document.activeElement) || agentKey(action, agent, document.activeElement);
 });
 
 onMounted(() => {
@@ -112,6 +103,7 @@ onBeforeUnmount(() => agent.detach());
     <TopBar />
     <!-- Outside the panes, so it is heard while the Agent pane is a background tab. -->
     <p aria-live="polite" class="sr-only">{{ agent.waiting ? "The agent is waiting for you." : "" }}</p>
+    <p aria-live="polite" data-ask-said class="sr-only">{{ shell.said }}</p>
     <main class="min-h-0 flex-1">
       <component :is="LAYOUTS[layout.tier]" />
     </main>

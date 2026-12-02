@@ -1,0 +1,116 @@
+import { flushPromises } from "@vue/test-utils";
+import { vi } from "vitest";
+import { h, nextTick, ref } from "vue";
+
+import * as client from "@/api/client";
+import type { PaperPayload } from "@/api/generated/api/paper";
+import PaperReader from "@/paper/PaperReader.vue";
+
+import { mountWithApp, stubResizeObserver } from "./helpers";
+
+export const OVERVIEW = "sample_dt_overview_2024";
+export const FACTORY = "sample_dt_factory_2022";
+export const INTEROP = "sample_std_interop_2021";
+export const SYNC = "sample_dt_sync_2023";
+
+export const PAPERS: Record<string, PaperPayload> = {
+  [OVERVIEW]: {
+    citekey: OVERVIEW,
+    title: "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+    status: "parsed",
+    source: "docling",
+    reason: null,
+    passages: [
+      { page: 1, label: "section_header", text: "Definitions", quotable: true },
+      { page: 1, label: "text", text: "A digital twin mirrors a physical asset.", quotable: true },
+      { page: 2, label: "table", text: "| kind | scope |\n| - | - |\n| model | asset |", quotable: true },
+    ],
+  },
+  [FACTORY]: {
+    citekey: FACTORY,
+    title: null,
+    status: "parsed",
+    source: "pages",
+    reason: null,
+    passages: ["First page.", "Second page.", "Third page."].map((text, index) => ({
+      page: index + 1,
+      label: null,
+      text,
+      quotable: false,
+    })),
+  },
+  [INTEROP]: {
+    citekey: INTEROP,
+    title: "Interoperability Standards for Industrial Asset Models: a Field Guide",
+    status: "parse_failed",
+    source: null,
+    reason: "status is parse_failed -- no current parsed text",
+    passages: [],
+  },
+};
+
+export const scroll = { to: vi.fn() };
+
+export function served(path: string) {
+  const citekey = new URL(path, "http://x").searchParams.get("citekey") ?? "";
+  const body = PAPERS[citekey] ?? { refusal: { reason: "not_found", message: `${citekey} is not in the corpus`, exit_code: 1 } };
+  return Promise.resolve({ ok: citekey in PAPERS, status: citekey in PAPERS ? 200 : 404, json: () => Promise.resolve(body) });
+}
+
+export async function settle() {
+  await flushPromises();
+  await nextTick();
+  await flushPromises();
+}
+
+export async function reader(citekey = OVERVIEW) {
+  const key = ref(citekey);
+  const loaded = vi.fn();
+  const exposed = ref<InstanceType<typeof PaperReader> | null>(null);
+  const mounted = await mountWithApp({
+    setup: () => () => h(PaperReader, { citekey: key.value, onLoaded: loaded, ref: exposed }),
+  });
+  await settle();
+  return { ...mounted, key, loaded, exposed };
+}
+
+export function articles(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>("article[data-passage]")];
+}
+
+export function text(): string {
+  return document.body.textContent?.replace(/\s+/g, " ") ?? "";
+}
+
+export function key(target: Element, init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+export function pickButtons(): HTMLButtonElement[] {
+  return [...document.querySelectorAll<HTMLButtonElement>("button")].filter((b) => b.textContent?.trim() === "Pick");
+}
+
+export function stubPage() {
+  stubResizeObserver();
+  sessionStorage.setItem("chitragupta.token", "t");
+  client.adoptToken(window);
+  scroll.to = vi.fn();
+  HTMLElement.prototype.scrollTo = scroll.to as never;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    width: 800,
+    height: 600,
+    top: 0,
+    left: 0,
+    right: 800,
+    bottom: 600,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+  vi.stubGlobal("fetch", vi.fn(served));
+}
+

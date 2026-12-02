@@ -128,6 +128,12 @@ export const useAgentStore = defineStore("agent", {
         await this.post(text, false);
       }
     },
+    // Appends after a blank line and edits nothing already in the box: the person sees what will be sent.
+    quote(block: string): void {
+      const ending = this.draftText.length - this.draftText.replace(/\n+$/, "").length;
+      const gap = this.draftText === "" ? 0 : Math.max(0, 2 - ending);
+      this.draftText += "\n".repeat(gap) + block;
+    },
     recall(): void {
       const last = this.history.at(-1);
       if (this.draftText === "" && last !== undefined) this.draftText = last;

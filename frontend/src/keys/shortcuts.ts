@@ -11,7 +11,8 @@ export type Action =
   | "stop"
   | "recall";
 
-// A row with no action is listed only: a resize handle binds its own keys, and a pending row nothing yet.
+// A row with no action is listed only: a resize handle or the passage list binds its own keys, and a pending row
+// nothing yet.
 export interface Shortcut {
   action?: Action;
   pending?: boolean;
@@ -36,9 +37,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "help", keys: "F1", description: "Open Help", key: "F1" },
   { action: "shortcuts", keys: "Ctrl+/", description: "Show this list of shortcuts", key: "/", primary: true },
   { action: "escape", keys: "Esc", description: "Close a drawer or dialog, or leave a text box", key: "Escape" },
-  { keys: "↑ ↓ Home End Enter", description: "Move within a focused list, and open the item", pending: true },
+  { keys: "↑ ↓ Home End Enter", description: "Move between the Paper pane's passages, and select the focused one" },
   { keys: "F3 / Shift+F3", description: "Go to the next or previous search match", pending: true },
-  { action: "send", keys: "Ctrl+Enter", description: "Send the message, from the prompt box", key: "Enter", primary: true },
+  { action: "send", keys: "Ctrl+Enter", description: "Send the message from the prompt box, or ask the agent about a focused passage", key: "Enter", primary: true },
   { action: "stop", keys: "Ctrl+.", description: "Stop the agent's turn", key: ".", primary: true },
   { action: "recall", keys: "↑", description: "Recall the last message, in an empty prompt box", key: "ArrowUp" },
   { keys: "← →", description: "Resize the pane, on a resize handle" },

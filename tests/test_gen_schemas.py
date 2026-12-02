@@ -269,12 +269,15 @@ class TestRender:
 
     def test_it_holds_every_verb_the_refusal_the_routes_and_the_agent_event(self, loaded):
         rendered = gen_schemas.render()
-        assert len(rendered) == len(results.REGISTRY) + 5
+        assert len(rendered) == len(results.REGISTRY) + 7
         assert "api/agent-prompt.schema.json" in rendered
         assert "api/agent-approval.schema.json" in rendered
         assert "refusal.schema.json" in rendered
         assert "api/status.schema.json" in rendered
         assert "webapp/agent-event.schema.json" in rendered
+        assert "api/paper.schema.json" in rendered
+        assert "api/refusal.schema.json" in rendered
+        assert "webapp/paper.schema.json" not in rendered
         assert "draft/dossier/acronyms-suggest.schema.json" in rendered
 
     def test_two_runs_give_the_same_text(self, loaded):
@@ -299,6 +302,24 @@ class TestRender:
         for kind in kinds:
             assert kind["additionalProperties"] is False
             assert kind["required"][:3] == ["kind", "seq", "agent"]
+
+    def test_the_paper_is_closed_and_names_its_two_sources(self, loaded):
+        found = json.loads(gen_schemas.render()["api/paper.schema.json"])
+        assert found["title"] == "PaperPayload"
+        assert found["additionalProperties"] is False
+        assert found["properties"]["source"] == {
+            "anyOf": [{"enum": ["docling", "pages"], "type": "string"}, {"type": "null"}]
+        }
+        passage = found["$defs"]["PaperPassage"]
+        assert passage["required"] == ["page", "label", "text", "quotable"]
+        assert passage["additionalProperties"] is False
+
+    def test_a_routes_bare_refusal_is_closed_and_holds_only_the_refusal(self, loaded):
+        found = json.loads(gen_schemas.render()["api/refusal.schema.json"])
+        assert found["title"] == "RouteRefusal"
+        assert found["required"] == ["refusal"]
+        assert found["additionalProperties"] is False
+        assert found["properties"]["refusal"] == {"$ref": "#/$defs/RefusalBody"}
 
     def test_the_refusal_names_no_particular_verb(self, loaded):
         found = json.loads(gen_schemas.render()["refusal.schema.json"])

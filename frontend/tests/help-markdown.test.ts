@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { anchorOf, assertClean, convert, problemsIn } from "../build/help-markdown";
+import { anchorOf, assertClean, convert, linkedDocuments, problemsIn } from "../build/help-markdown";
 
 const AT = "https://github.com/prasadtalasila/chitragupta/blob/v1.2.3/";
 
@@ -9,7 +9,11 @@ const SLUGS = new Map([
   ["docs/GUIDE.md", "guide"],
   ["docs/book/OUTLINE.md", "book-outline"],
   ["README.md", "readme"],
+  ["docs/SECURITY.md", "security"],
+  ["SOUL.md", "soul"],
 ]);
+
+const MAIN = "https://github.com/prasadtalasila/chitragupta/blob/main/";
 
 function html(source: string, path = "docs/GUIDE.md", slug = "guide") {
   return convert(source, { path, slug, slugs: SLUGS, version: "1.2.3" });
@@ -54,10 +58,64 @@ describe("convert", () => {
     expect(html("[up](#-a-guide)").html).toContain('<a href="#/?help=guide" data-help="guide" data-at="-a-guide">up</a>');
   });
 
-  it("sends a link to a file outside the docs site to the installed version's tag on GitHub, in a new tab", () => {
-    const out = html("[policy](SECURITY.md#local) and [the tool](/scripts/x.py)").html;
-    expect(out).toContain(`<a href="${AT}docs/SECURITY.md#local" target="_blank" rel="noopener noreferrer">policy</a>`);
-    expect(out).toContain(`<a href="${AT}scripts/x.py" target="_blank" rel="noopener noreferrer">the tool</a>`);
+  it("sends a link to a file that is not a document to the installed version's tag on GitHub, in a new tab", () => {
+    const out = html(`[the tool](/scripts/x.py#L2) and [the config](${MAIN}pyproject.toml#L3)`).html;
+    expect(out).toContain(`<a href="${AT}scripts/x.py#L2" target="_blank" rel="noopener noreferrer">the tool</a>`);
+    expect(out).toContain(`<a href="${AT}pyproject.toml#L3" target="_blank" rel="noopener noreferrer">the config</a>`);
+    expect(out).not.toContain("blob/main/");
+  });
+
+  it("opens a link to any document in the repository in the sheet, written relative or in full", () => {
+    const { html: out, anchors } = html(
+      `[policy](SECURITY.md#local), [soul](/SOUL.md), [std](${MAIN}docs/SECURITY.md#-the-rules) and [old](https://github.com/prasadtalasila/chitragupta/blob/v7.0.0/SOUL.md)`,
+    );
+    expect(out).toContain('<a href="#/?help=security" data-help="security" data-at="local">policy</a>');
+    expect(out).toContain('<a href="#/?help=soul" data-help="soul">soul</a>');
+    expect(out).toContain('<a href="#/?help=security" data-help="security" data-at="-the-rules">std</a>');
+    expect(out).toContain('<a href="#/?help=soul" data-help="soul">old</a>');
+    expect(anchors).toEqual([
+      { from: "docs/GUIDE.md", slug: "security", at: "local" },
+      { from: "docs/GUIDE.md", slug: "security", at: "-the-rules" },
+    ]);
+  });
+
+  it("refuses a link to a document the build has no page for, never falling back to GitHub", () => {
+    expect(() => html("[x](NOTES.md)")).toThrow("docs/GUIDE.md links to docs/NOTES.md, a document Help has no page for");
+  });
+
+  it("sends a link to a plan, a bench document or an example output to the installed version's tag, in a new tab", () => {
+    const { html: out, anchors } = html(
+      [
+        "[plan](../plans/1337-paper-pane.md#s4)",
+        "[results](/bench/RESULTS.md)",
+        `[bench](${MAIN}bench/README.md#runs)`,
+        "[draft](examples/sample-project/content/drafts/dt-overview/survey.md)",
+        "[codex](examples/codex/content/drafts/dt-survey.md)",
+        `[opencode](${MAIN}docs/examples/opencode/content/rendered/dt-survey.md)`,
+      ].join(" "),
+    );
+    for (const [text, file] of [
+      ["plan", "plans/1337-paper-pane.md#s4"],
+      ["results", "bench/RESULTS.md"],
+      ["bench", "bench/README.md#runs"],
+      ["draft", "docs/examples/sample-project/content/drafts/dt-overview/survey.md"],
+      ["codex", "docs/examples/codex/content/drafts/dt-survey.md"],
+      ["opencode", "docs/examples/opencode/content/rendered/dt-survey.md"],
+    ]) {
+      expect(out).toContain(`<a href="${AT}${file}" target="_blank" rel="noopener noreferrer">${text}</a>`);
+    }
+    expect(out).not.toContain("data-help");
+    expect(anchors).toEqual([]);
+  });
+
+  it("leaves a full link to another branch's file, an issue or another repository as written", () => {
+    const links = [
+      "https://github.com/prasadtalasila/chitragupta/blob/mainline/x.py",
+      "https://github.com/prasadtalasila/chitragupta/issues/1",
+      "https://github.com/someone/else/blob/main/x.md",
+    ];
+    const out = html(links.map((link, index) => `[l${index}](${link})`).join(" ")).html;
+    for (const link of links) expect(out).toContain(`<a href="${link}" target="_blank"`);
   });
 
   it("shows an outside image as a link to it, since the policy loads images from this server only", () => {
@@ -104,6 +162,32 @@ describe("convert", () => {
 
   it("refuses an image that points outside the repository", () => {
     expect(() => html("![x](../../outside.png)")).toThrow("../outside.png points outside the repository");
+  });
+});
+
+describe("linkedDocuments", () => {
+  it("lists each document in the repository a page links to, once, relative or in full", () => {
+    const markdown = `[a](SECURITY.md#x) [b](../SOUL.md) [c](${MAIN}docs/RAG.md) [d](SECURITY.md) [e](x.py) [f](#here) [g](https://example.org/y.md) ![h](i.md)`;
+    expect(linkedDocuments(markdown, "docs/GUIDE.md")).toEqual(["docs/SECURITY.md", "SOUL.md", "docs/RAG.md"]);
+  });
+
+  it("leaves out plans, bench documents and example outputs, and keeps an example's hand-written guide", () => {
+    const markdown = [
+      "[a](../plans/README.md)",
+      `[b](${MAIN}bench/RESULTS.md)`,
+      "[c](/bench/README.md)",
+      "[d](examples/sample-project/content/specs/twin-basics/spec.md)",
+      "[e](examples/codex/content/drafts/dt-survey.md)",
+      "[f](examples/opencode/content/drafts/dt-survey.md)",
+      "[g](examples/dossiers/survey/scope.md)",
+      "[h](examples/codex/README.md)",
+      "[i](../planset/README.md)",
+    ].join(" ");
+    expect(linkedDocuments(markdown, "docs/GUIDE.md")).toEqual([
+      "docs/examples/dossiers/survey/scope.md",
+      "docs/examples/codex/README.md",
+      "planset/README.md",
+    ]);
   });
 });
 

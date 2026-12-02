@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { PanelLeftOpen } from "lucide-vue-next";
+import { computed, defineAsyncComponent } from "vue";
+import { useRoute } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { useLayoutStore } from "@/stores/layout";
@@ -7,8 +9,13 @@ import { useShellStore } from "@/stores/shell";
 
 import PaneSection from "./PaneSection.vue";
 
+// Loaded when a paper is first opened, with its windowed list, to keep them out of the initial JS.
+const PaperReader = defineAsyncComponent(() => import("@/paper/PaperReader.vue"));
+
 const layout = useLayoutStore();
 const shell = useShellStore();
+const route = useRoute();
+const citekey = computed(() => (typeof route.params.citekey === "string" ? route.params.citekey : null));
 </script>
 
 <template>
@@ -24,6 +31,7 @@ const shell = useShellStore();
         Corpus
       </Button>
     </template>
-    <p class="text-muted-foreground">Not yet available in the webapp.</p>
+    <PaperReader v-if="citekey" :citekey="citekey" />
+    <p v-else class="text-muted-foreground">No paper is open.</p>
   </PaneSection>
 </template>

@@ -55,6 +55,9 @@ describe("ShortcutDialog", () => {
     expect(rows.map((row) => row.textContent?.includes("Not yet available in the webapp"))).toEqual(
       SHORTCUTS.map((row) => Boolean(row.pending)),
     );
+    const passages = rows.find((row) => row.querySelector("kbd")?.textContent === "↑ ↓ Home End Enter");
+    expect(passages?.textContent).toContain("Move between the Paper pane's passages, and select the focused one");
+    expect(passages?.textContent).not.toContain("Not yet available");
     expect(dialog()?.textContent).toContain("Keyboard shortcuts");
     expect(dialog()?.textContent).not.toMatch(/#\d/);
   });

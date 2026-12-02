@@ -613,6 +613,61 @@ class TestPdfFallback:
         assert [p.page for p in found] == [1, 2]
 
 
+def _ladder(citekey):
+    con = ledger.connect()
+    try:
+        return passages.source_passages(con, citekey)
+    finally:
+        con.close()
+
+
+class TestPageText:
+    def test_a_page_passage_carries_its_page_text_and_stays_unquotable(self, isolated_config):
+        add_item("sample_dt_factory_2022", parsed_text="\nfirst page\n  indented\n\fsecond page\n")
+        found, reason = _ladder("sample_dt_factory_2022")
+        assert reason is None
+        assert [(p.page, p.text, p.page_text) for p in found] == [
+            (1, None, "first page\n  indented"),
+            (2, None, "second page"),
+        ]
+        assert not any(p.quotable for p in found)
+        assert {p.source for p in found} == {"pages"}
+
+    @pytest.mark.usefixtures("programs_on_path")
+    def test_a_pdftotext_page_carries_its_page_text(self, isolated_config, monkeypatch, tmp_path):
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+        add_item("sample_ml_anomaly_2023", pdf_path=str(pdf))
+
+        class FakeRun:
+            stdout = "left column   right column\fpage two"
+
+        monkeypatch.setattr(passages.subprocess, "run", lambda *a, **k: FakeRun())
+        found, _ = _ladder("sample_ml_anomaly_2023")
+        assert [(p.text, p.page_text, p.quotable, p.source) for p in found] == [
+            (None, "left column   right column", False, "pages"),
+            (None, "page two", False, "pages"),
+        ]
+
+    @pytest.mark.parametrize("docling", [True, False])
+    def test_a_sidecar_passage_has_no_page_text_and_reads_as_docling(
+        self, isolated_config, docling
+    ):
+        add_item("sample_dt_overview_2024", parsed_text="page one\fpage two")
+        plant_sidecar(
+            "sample_dt_overview_2024",
+            [{"text": "A paragraph.", "label": "text", "page": 2}],
+            docling=docling,
+        )
+        found, _ = _ladder("sample_dt_overview_2024")
+        assert [(p.text, p.page_text, p.source) for p in found] == [
+            ("A paragraph.", None, "docling")
+        ]
+
+    def test_a_passage_built_by_hand_has_no_page_text(self, isolated_config):
+        assert passages.Passage(page=1, words=set()).page_text is None
+
+
 class TestSeamWithCitationProvenance:
     def test_citation_provenance_re_exports_the_ladder(self, isolated_config):
         from chitragupta.core.review import citation_provenance as cp

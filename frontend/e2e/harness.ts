@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
   copyFileSync,
@@ -56,23 +56,41 @@ function standInAgent(bin: string, python: string): void {
   writeFileSync(join(bin, "claude"), `#!/bin/sh\nexec ${quoted(python)} ${quoted(fake)} "$@"\n`, { mode: 0o755 });
 }
 
-export function startServer(project: string): { server: ChildProcess; url: Promise<string> } {
+// A stand-in `pdftotext` first on PATH, so a paper on the ladder's last rung reads the same on every host:
+// PAGES form-feed-separated pages of three lines each.
+export const PAGES = 800;
+
+function standInPdftotext(bin: string): void {
+  const page = "Page %d of the stand-in PDF, read by the last rung of the ladder.\\nIts second line.\\nIts third line.\\f";
+  const loop = `i=1\nwhile [ $i -le ${PAGES} ]; do printf '${page}' $i; i=$((i+1)); done\n`;
+  writeFileSync(join(bin, "pdftotext"), `#!/bin/sh\n${loop}`, { mode: 0o755 });
+}
+
+// The sample project's papers, one per rung of the passage ladder, written before the server starts.
+function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly string[]): void {
+  const argv = ["-m", "tests.webapp.seed_reader_project", ...keys];
+  const seeded = spawnSync(python, argv, { cwd: ROOT, env, stdio: ["ignore", "inherit", "inherit"], timeout: 60_000 });
+  if (seeded.status !== 0) throw new Error(`seeding the papers failed (${seeded.status ?? seeded.signal})`);
+}
+
+export function startServer(project: string, papers?: readonly string[]): { server: ChildProcess; url: Promise<string> } {
   copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
   const bin = join(dirname(project), "bin");
   const named = process.env.CHITRAGUPTA_PYTHON ?? "python3";
   const python = named.includes(sep) ? resolve(FRONTEND, named) : named;
   standInAgent(bin, python);
+  const env = {
+    ...process.env,
+    PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
+    PYTHONPATH: ROOT,
+    CHITRAGUPTA_PROJECT: project,
+  };
+  if (papers) {
+    standInPdftotext(bin);
+    seedPapers(python, env, papers);
+  }
   const argv = ["-m", "chitragupta", "webapp", "--no-browser", "--agent", "claude"];
-  const server = spawn(python, argv, {
-    cwd: project,
-    env: {
-      ...process.env,
-      PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
-      PYTHONPATH: ROOT,
-      CHITRAGUPTA_PROJECT: project,
-    },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
+  const server = spawn(python, argv, { cwd: project, env, stdio: ["ignore", "pipe", "inherit"] });
   const url = new Promise<string>((found, fail) => {
     let seen = "";
     server.stdout?.setEncoding("utf8");
@@ -86,7 +104,8 @@ export function startServer(project: string): { server: ChildProcess; url: Promi
   return { server, url };
 }
 
-export async function watchedPage(browser: Browser, problems: string[]): Promise<Page> {
+// `expected` holds "<status> <path and query>" for an error status a test asks for on purpose.
+export async function watchedPage(browser: Browser, problems: string[], expected: readonly string[] = []): Promise<Page> {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   await page.evaluateOnNewDocument(() => {
@@ -94,8 +113,14 @@ export async function watchedPage(browser: Browser, problems: string[]): Promise
       console.error(`CSP refused ${event.blockedURI} (${event.violatedDirective})`);
     });
   });
+  const asked = (status: string | number | undefined, at: string | undefined) => {
+    const url = at ? new URL(at) : null;
+    return url !== null && expected.includes(`${status} ${url.pathname}${url.search}`);
+  };
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`console: ${message.text()}`);
+    // Chrome also logs an error status as a console error, naming the URL as its location.
+    const status = /status of (\d+)/.exec(message.text())?.[1];
+    if (message.type() === "error" && !asked(status, message.location().url)) problems.push(`console: ${message.text()}`);
   });
   page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
   page.on("requestfailed", (request) => {
@@ -105,7 +130,8 @@ export async function watchedPage(browser: Browser, problems: string[]): Promise
     if (!ended) problems.push(`failed: ${request.url()}`);
   });
   page.on("response", (response) => {
-    if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`);
+    const status = response.status();
+    if (status >= 400 && !asked(status, response.url())) problems.push(`${status}: ${response.url()}`);
   });
   return page;
 }
@@ -183,23 +209,26 @@ export interface App {
   page: Page;
   url: string;
   problems: string[];
+  expected: string[];
   close(): Promise<void>;
 }
 
-export async function launch(): Promise<App> {
+// `papers`: the sample keys to seed, one per rung of the passage ladder; none are seeded without it.
+export async function launch(papers?: readonly string[]): Promise<App> {
   demand(BUILT_INDEX, "npm run build");
   const executable = browserPath();
   demand(executable, FIREFOX ? "npm run e2e:firefox:browser" : "npm run e2e:browser");
   const scratch = mkdtempSync(join(tmpdir(), "webapp-e2e-"));
   const project = join(scratch, "a-project");
   mkdirSync(project);
-  const started = startServer(project);
+  const started = startServer(project, papers);
   const url = await started.url;
   const browser = await puppeteer.launch(
     FIREFOX ? { browser: "firefox", executablePath: executable } : { executablePath: executable, args: ["--no-sandbox"] },
   );
   const problems: string[] = [];
-  const page = await watchedPage(browser, problems);
+  const expected: string[] = [];
+  const page = await watchedPage(browser, problems, expected);
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(url);
   const close = async () => {
@@ -207,5 +236,5 @@ export async function launch(): Promise<App> {
     await stop(started.server);
     rmSync(scratch, { recursive: true, force: true });
   };
-  return { server: started.server, browser, page, url, problems, close };
+  return { server: started.server, browser, page, url, problems, expected, close };
 }

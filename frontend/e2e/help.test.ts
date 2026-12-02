@@ -62,11 +62,25 @@ describe("the webapp's Help sheet and shortcut list", () => {
     );
   });
 
+  it("opens a document outside the docs site's nav in the sheet, from a link written out in full", async () => {
+    await page.locator(`${SHEET} button::-p-text(Contents)`).click();
+    await openPage(page, "Architecture");
+    await page.$eval(`${ARTICLE} a[data-help="security"]`, (link) => (link as HTMLElement).click());
+    await page.waitForFunction(
+      (where) => location.hash.includes("help=security") && document.querySelector(`${where} h1`)?.textContent?.includes("Security architecture"),
+      {},
+      ARTICLE,
+    );
+    await page.locator(`${SHEET} button::-p-text(Contents)`).click();
+    expect(await textOf(page, SHEET, "Other documents")).toContain("docs/SECURITY.md");
+    await openPage(page, "Architecture");
+  });
+
   it("keeps a wide table inside the sheet at 375px, with no axe-core violation in the dark theme", async () => {
     await page.evaluate(() => localStorage.setItem("chitragupta.theme", "dark"));
     await page.reload();
     await atWidth(page, 375, "narrow");
-    await page.waitForSelector(ARTICLE);
+    await page.waitForFunction((where) => document.activeElement === document.querySelector(where), {}, ARTICLE);
     await page.locator(`${SHEET} button::-p-text(Contents)`).click();
     await openPage(page, "Commands");
     expect(await page.$(`${ARTICLE} .help-table`)).not.toBeNull();

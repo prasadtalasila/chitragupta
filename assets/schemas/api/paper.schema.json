@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/paper",
+  "title": "PaperPayload",
+  "type": "object",
+  "properties": {
+    "citekey": {
+      "type": "string"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "enum": [
+            "docling",
+            "pages"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "passages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PaperPassage"
+      }
+    }
+  },
+  "required": [
+    "citekey",
+    "title",
+    "status",
+    "source",
+    "reason",
+    "passages"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "PaperPassage": {
+      "title": "PaperPassage",
+      "type": "object",
+      "properties": {
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "quotable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "label",
+        "text",
+        "quotable"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,171 @@
+import contextlib
+
+import pytest
+
+from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import passages
+from chitragupta.core.draft.paper_passages import paper_passages
+from chitragupta.core.refusals import NotFound, UsageRefused
+from tests.conftest import add_item, plant_sidecar
+from tests.document_schemas import mismatch
+
+OVERVIEW = "sample_dt_overview_2024"
+SYNC = "sample_dt_sync_2023"
+FACTORY = "sample_dt_factory_2022"
+ANOMALY = "sample_ml_anomaly_2023"
+INTEROP = "sample_std_interop_2021"
+TITLE = "Digital Twins: Definitions, Distinctions, and a Short Taxonomy"
+
+
+def _by_hand(citekey):
+    con = ledger.connect()
+    try:
+        found, reason = passages.source_passages(con, citekey)
+    finally:
+        con.close()
+    mapped = [
+        {
+            "page": p.page,
+            "label": p.label,
+            "text": p.text if p.quotable else p.page_text,
+            "quotable": p.quotable,
+        }
+        for p in found
+    ]
+    return mapped, reason
+
+
+RECORDS = [
+    {"text": "Digital twins mirror a physical asset.", "label": "section_header", "page": 1},
+    {"text": "| a | b |\n| - | - |", "label": "table", "page": 3},
+    {"text": "A paragraph with no page."},
+]
+
+
+class TestEachRung:
+    @pytest.mark.parametrize("docling", [True, False])
+    def test_a_sidecar_rung_is_the_ladder_mapped(self, isolated_config, docling):
+        add_item(OVERVIEW, parsed_text="page one\fpage two", title=TITLE)
+        plant_sidecar(OVERVIEW, RECORDS, docling=docling)
+        mapped, reason = _by_hand(OVERVIEW)
+        payload = paper_passages(OVERVIEW)
+        assert payload == {
+            "citekey": OVERVIEW,
+            "title": TITLE,
+            "status": "parsed",
+            "source": "docling",
+            "reason": reason,
+            "passages": mapped,
+        }
+        assert [p["label"] for p in payload["passages"]] == ["section_header", "table", None]
+        assert payload["passages"][2]["page"] is None
+        assert mismatch(payload, "api/paper") is None
+
+    def test_the_parsed_pages_rung_is_the_ladder_mapped(self, isolated_config):
+        add_item(FACTORY, parsed_text="first page\n\fsecond page\n")
+        mapped, _ = _by_hand(FACTORY)
+        payload = paper_passages(FACTORY)
+        assert payload["source"] == "pages"
+        assert payload["passages"] == mapped
+        assert payload["passages"] == [
+            {"page": 1, "label": None, "text": "first page", "quotable": False},
+            {"page": 2, "label": None, "text": "second page", "quotable": False},
+        ]
+        assert mismatch(payload, "api/paper") is None
+
+    @pytest.mark.usefixtures("programs_on_path")
+    def test_the_pdftotext_rung_is_the_ladder_mapped(self, isolated_config, monkeypatch, tmp_path):
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+        add_item(ANOMALY, pdf_path=str(pdf))
+
+        class FakeRun:
+            stdout = "page one\fpage two"
+
+        monkeypatch.setattr(passages.subprocess, "run", lambda *a, **k: FakeRun())
+        mapped, _ = _by_hand(ANOMALY)
+        payload = paper_passages(ANOMALY)
+        assert payload["source"] == "pages"
+        assert payload["reason"] is None
+        assert payload["passages"] == mapped
+        assert [p["text"] for p in payload["passages"]] == ["page one", "page two"]
+
+
+class TestEmptyAndUntitled:
+    def test_a_paper_with_no_passages_is_the_empty_state_with_the_reason(self, isolated_config):
+        add_item(INTEROP, parsed_text="page one\fpage two")
+        con = ledger.connect()
+        try:
+            ledger.mark_parse_failed(con, INTEROP, "boom")
+        finally:
+            con.close()
+        payload = paper_passages(INTEROP)
+        assert payload["status"] == "parse_failed"
+        assert payload["passages"] == []
+        assert payload["source"] is None
+        assert payload["reason"] == "status is parse_failed -- no current parsed text"
+        assert mismatch(payload, "api/paper") is None
+
+    def test_a_missing_title_is_null(self, isolated_config):
+        add_item(SYNC, parsed_text="page one\fpage two", title=None)
+        assert paper_passages(SYNC)["title"] is None
+
+
+class TestRefusals:
+    @pytest.mark.parametrize("citekey", ["..", "../config", "", "a/b"])
+    def test_an_unsafe_key_is_a_usage_refusal_before_the_ledger_is_read(
+        self, isolated_config, citekey
+    ):
+        with pytest.raises(UsageRefused) as caught:
+            paper_passages(citekey)
+        assert caught.value.http_status == 400
+        assert "not a usable citekey" in str(caught.value)
+        assert not isolated_config.LEDGER_PATH.exists()
+
+    def test_an_unknown_key_is_not_found(self, isolated_config):
+        add_item(OVERVIEW)
+        with pytest.raises(NotFound, match=f"^{FACTORY} is not in the corpus$") as caught:
+            paper_passages(FACTORY)
+        assert caught.value.http_status == 404
+
+    def test_no_ledger_is_refused_and_none_is_created(self, isolated_config):
+        with pytest.raises(ledger.NoLedger) as caught:
+            paper_passages(OVERVIEW)
+        assert caught.value.http_status == 409
+        assert not isolated_config.LEDGER_PATH.exists()
+
+    def test_an_unreadable_ledger_is_refused(self, isolated_config):
+        isolated_config.CONTENT_DIR.mkdir(parents=True)
+        isolated_config.LEDGER_PATH.write_bytes(b"not a database, just bytes" * 40)
+        with pytest.raises(ledger.UnreadableLedger) as caught:
+            paper_passages(OVERVIEW)
+        assert caught.value.http_status == 503
+
+
+class TestConnection:
+    @pytest.mark.parametrize("citekey", [OVERVIEW, FACTORY])
+    def test_it_closes_the_connection_it_opened(self, isolated_config, monkeypatch, citekey):
+        add_item(OVERVIEW, parsed_text="page one\fpage two")
+        opened = []
+        real = ledger.read_connection
+
+        class Recording:
+            def __init__(self):
+                self.con = real()
+                self.closed = False
+
+            def execute(self, *args):
+                return self.con.execute(*args)
+
+            def close(self):
+                self.closed = True
+                self.con.close()
+
+        def read_connection():
+            opened.append(Recording())
+            return opened[-1]
+
+        monkeypatch.setattr(ledger, "read_connection", read_connection)
+        with contextlib.suppress(NotFound):
+            paper_passages(citekey)
+        assert [con.closed for con in opened] == [True]
