@@ -111,7 +111,7 @@ def _get(client, path, params):
     return client.get(path, params=params, headers=AUTH)
 
 
-EXIT = {200: 0, 400: 2, 409: 1}
+EXIT = {200: 0, 400: 2, 409: 1, 503: 3}
 
 
 def _same(response, cli, schema, exit_code=None):
@@ -212,20 +212,16 @@ def test_a_stale_ledger_is_409_on_the_search_and_a_view_on_the_ledger(client):
     ids=["no-database", "damaged-page"],
 )
 @pytest.mark.usefixtures("papers")
-def test_an_unreadable_ledger_is_503_on_both_routes(client, project, damage):
+def test_an_unreadable_ledger_is_503_and_exit_3_on_both_routes(client, project, damage):
     damage(config.LEDGER_PATH)
-    for path, argv, cli, exit_code in (
-        (LEDGER, {}, _ledger_cli(project, []), 3),
-        (SEARCH, {"q": "digital"}, _search_cli(project, ["digital"]), 1),
+    for path, argv, cli in (
+        (LEDGER, {}, _ledger_cli(project, [])),
+        (SEARCH, {"q": "digital"}, _search_cli(project, ["digital"])),
     ):
         response = _get(client, path, argv)
-        _same(response, cli, "refusal", exit_code=exit_code)
+        _same(response, cli, "refusal")
         status, refusal = _refusal(response)
-        assert (status, refusal["reason"], refusal["exit_code"]) == (
-            503,
-            "unreadable_ledger",
-            exit_code,
-        )
+        assert (status, refusal["reason"], refusal["exit_code"]) == (503, "unreadable_ledger", 3)
         assert refusal["message"].startswith(f"The ledger at {config.LEDGER_PATH} exists")
 
 

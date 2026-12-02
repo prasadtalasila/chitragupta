@@ -111,8 +111,8 @@ class TestAnUnreadableLedgerIsRefusedNotATraceback:
         assert review_main.main(["provenance", str(path)]) == 1
         assert capsys.readouterr().err.startswith("[error] The ledger at")
 
-    def test_retrieve_reports_it(self, hot_ledger, capsys):
-        assert retrieve.main(["search", "digital twin"]) == 1
+    def test_retrieve_reports_it_exiting_3_as_corpus_ledger_does(self, hot_ledger, capsys):
+        assert retrieve.main(["search", "digital twin"]) == ledger.EXIT_UNREADABLE
         assert hot_ledger.name in capsys.readouterr().err
 
     def test_enrich_refuses(self, hot_ledger, monkeypatch, capsys):

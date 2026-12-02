@@ -116,18 +116,14 @@ def build_ledger(
     # Columns by name, so adding one cannot shift the output.
     con.row_factory = sqlite3.Row
     try:
-        if collections:
-            return _collections(con)
-        if citekey:
-            return _item(con, citekey)
-        if status or list_all or collection:
-            return _items(con, status, collection)
-        return _summary(con)
-    except sqlite3.Error as exc:
-        # A damaged page the first read missed (#1066): the same refusal.
-        raise ledger.UnreadableLedger(
-            config.LEDGER_PATH, exc, exit_code=ledger.EXIT_UNREADABLE
-        ) from exc
+        with ledger.unreadable_refused():
+            if collections:
+                return _collections(con)
+            if citekey:
+                return _item(con, citekey)
+            if status or list_all or collection:
+                return _items(con, status, collection)
+            return _summary(con)
     finally:
         con.close()
 

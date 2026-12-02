@@ -134,20 +134,20 @@ class TestRefusals:
         assert str(caught.value).startswith("no collection 'nonexistent'")
 
     @pytest.mark.parametrize("unit", [retrieve.DOCUMENT, retrieve.PASSAGE])
-    def test_damage_past_the_header_is_the_unreadable_refusal(self, twin_patterns, unit):
+    def test_damage_past_the_header_is_the_unreadable_refusal_exiting_3(self, twin_patterns, unit):
         damage_past_the_header(config.LEDGER_PATH)
         with pytest.raises(ledger.UnreadableLedger) as caught:
             retrieve.build_retrieve_search("digital twin", unit=unit)
-        assert caught.value.exit_code == 1
+        assert caught.value.exit_code == ledger.EXIT_UNREADABLE == 3
         assert str(caught.value).startswith(
             f"The ledger at {config.LEDGER_PATH} exists but could not be read: "
         )
 
-    def test_a_file_that_is_no_database_is_the_unreadable_refusal(self, twin_patterns):
+    def test_a_file_that_is_no_database_exits_3_as_corpus_ledger_does(self, twin_patterns):
         config.LEDGER_PATH.write_bytes(b"not a database, just bytes" * 40)
         with pytest.raises(ledger.UnreadableLedger) as caught:
             retrieve.build_retrieve_search("digital twin")
-        assert caught.value.exit_code == 1
+        assert caught.value.exit_code == 3
 
     def test_an_unknown_citekey_keeps_the_keyerrors_quotes(self, twin_patterns, emitted):
         with pytest.raises(refusals.NotFound) as caught:

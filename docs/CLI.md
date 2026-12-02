@@ -1162,10 +1162,14 @@ chitragupta draft retrieve search "digital twin architecture" \
 
 A `--log` path outside `content/drafts/`, or a filesystem error while
 writing it, is reported on stderr and skipped; the measurement never
-fails the search. Exits 1 with the fix if there is no ledger, one that
-needs a sync to migrate, or one that cannot be read; an empty result is
-not an error. A single-character query word never ranks, so either
-subcommand warns, naming it; two-character words (`AI`, `5G`) do rank
+fails the search. Exits 1 with the fix if there is no ledger or one
+that needs a sync to migrate. When the ledger is there but SQLite will
+not read it, `search` exits 3, as `corpus ledger` does, with the cause
+on stderr, a damaged page the first read missed included (it used to
+exit 1, and the damaged page printed a traceback); `evidence` still
+exits 1. An empty result is not an error. A single-character query
+word never ranks, so either subcommand warns, naming it; two-character
+words (`AI`, `5G`) do rank
 ([RETRIEVAL.md](RETRIEVAL.md#-where-the-token-length-floor-came-from)).
 
 Words added to the query before ranking are noted on stderr, and `--log`
