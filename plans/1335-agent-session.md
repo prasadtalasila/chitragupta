@@ -625,6 +625,32 @@ M5 fails**, the hook is registered through the `initialize` request's
 `hooks` field and measured the same way. **If M6 fails**, the work
 stops and the owner is told, since the hook could not fail closed.
 
+**Measured on 2026-12-02 (S1), Claude Code 2.1.323: all eight hold**,
+so the `initialize` request's `hooks` field is not needed
+(HARNESS.md, "The webapp session's Claude Code process"; transcripts in
+`tests/fixtures/harness_payloads/claude_stream/`). What S4 and S5 have
+to handle that the sections above did not assume:
+
+- **The session id is unknown until the first prompt.** `system`/`init`
+  arrives only after a user message, so the `session` event sent on a
+  fresh attach carries no `session_id` yet.
+- **An interrupt withdraws a pending approval** with a
+  `control_cancel_request` naming its `request_id`. The session drops
+  the card (an `answered` or `refusal` event); a late answer is ignored
+  by Claude Code.
+- **A turn can start without a prompt**: a background subagent's
+  completion starts one, ending in its own `result`. A `turn_end` is
+  not always paired with a `prompt`.
+- **A crash loses the turn in flight.** `--resume` restores every turn
+  that ended, not the one killed.
+- **The subagent tool is `Agent`** in the model's calls (`init` lists
+  it as `Task`), so E's rule 4, which allows `Task`, asks for every
+  subagent until S2 names `Agent` too. The tools offered to the
+  stand-in had no `Glob`, `Grep`, `NotebookRead` or `TodoWrite`: a call
+  to `Glob` or `Grep` failed before any hook ran, and searches arrived
+  as `Bash`. Which tools are offered may depend on the model, so F and
+  E keep the other names.
+
 ## Slices
 
 One PR each, test-first per DEVELOPER-AGENTS.md, with every local check

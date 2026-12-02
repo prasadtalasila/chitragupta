@@ -411,7 +411,9 @@ Measured on 2026-12-01 with Claude Code 2.1.323, Codex 0.172.0
 and its TUI). As in the section below, a scripted stand-in model
 issued fixed tool calls, so each harness ran its own permission
 machinery. A stub `chitragupta` that only logged its arguments stood in
-for the sign-off and sync commands.
+for the sign-off and sync commands. The facts the webapp's Claude Code
+session relies on were measured on 2026-12-02 with the same 2.1.323
+("The webapp session's Claude Code process" below).
 
 ### Each harness's approval channel
 
@@ -503,6 +505,57 @@ on.** On `chitragupta draft spec sign ...` it offers, and records,
 `"chitragupta corpus sync*": "deny"`**, which on its own refuses the
 command. A plugin that throws on `corpus sync` still blocked it after
 the grant.
+
+### The webapp session's Claude Code process
+
+Facts M1 to M8 of
+[the #1335 plan](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1335-agent-session.md),
+measured on 2026-12-02 with Claude Code 2.1.323, started as the plan's
+section F starts it: `claude -p --input-format stream-json
+--output-format stream-json --verbose --include-partial-messages
+--permission-prompt-tool stdio --permission-mode default`. The stand-in
+model streamed fixed replies and tool calls, a stub `chitragupta`
+logged `sys.orig_argv` and its environment, and a prototype of the
+plan's `_ask_hook.py` ran from `--settings`. All eight hold. The raw
+transcripts, and how they were produced, are in
+`tests/fixtures/harness_payloads/claude_stream/`.
+
+| # | Fact | Result |
+| --- | --- | --- |
+| M1 | Text deltas stream before the assistant message; the process idles between turns and exits on stdin EOF | **holds**: five `stream_event` text deltas 0.6 s apart, then the `assistant` message, then `result`; alive after 4 s idle; exit 0 about 60 ms after EOF |
+| M2 | `system`/`init` carries the session id, and it holds across turns | **holds**: the same id on every turn's `init` and every later message but a control response. **`init` arrives only after the first prompt**: none in 5 s after `initialize`, whose response carries no session id |
+| M3 | `interrupt` ends the turn; the next prompt works | **holds**: `result` with subtype `error_during_execution`, `is_error: true` and `terminal_reason` `aborted_streaming` (mid-stream) or `aborted_tools` (mid-approval). A pending `can_use_tool` gets a **`control_cancel_request`** naming its `request_id`, its tool result reads "The user doesn't want to proceed", and a late *allow* to it is ignored: nothing ran |
+| M4 | `--resume <id>` keeps context after `kill -9` | **holds**, same session id, for every turn that ended. **A turn killed mid-way is lost**: killed with its approval pending, that prompt was not in the resumed request, and its call never ran |
+| M5 | A `--settings` hook runs beside the project's own, still asks when a project hook answers *allow*, and matcher `*` covers every tool | **holds**, trusted or not: both `PreToolUse` hooks ran on every call, the project's `PostToolUse` gate fired on `Write` and `Edit` (its reason reached the model, checked in the trusted run), and every call asked, `Read` and `ls` included. A project *deny* beat the *ask*. The subagent's call reached both hooks with its `agent_id` |
+| M6 | A hook exiting 2 blocks the call, a read included | **holds**: raising, and the 5-second internal deadline, each blocked `Read`, `ls`, `touch` and `Write`, with a project hook answering *allow*. No `can_use_tool` was sent; the tool result reads "PreToolUse:Read hook error: [the hook's command]: No stderr output" |
+| M7 | `input.command` is the line verbatim, nothing runs before the answer, and an `export` does not reach the next call | **holds**, an environment prefix and quoting included, in both the request and the hook's input; each stub ran after its answer; after `export CHITRAGUPTA_WRITE_SCOPE_FILE=...` the next call saw the session's value. A line's own `CHITRAGUPTA_WRITE_SCOPE_FILE=<other>` prefix reaches its child |
+| M8 | The variable reaches a Bash child and a subagent's; `sys.orig_argv[1:]` equals the line's words from `-m` | **holds** for both, `shlex`-split words with `'a b'` and `--note="x y"` included |
+
+What a driver has to handle, found while measuring:
+
+- **A turn can start without a prompt.** When a background subagent
+  finishes, Claude Code starts a turn on its own: `system`/`init`, an
+  `assistant` message and a second `result`, with nothing written to
+  stdin.
+- **A subagent's messages arrive on the same stdout**, its `assistant`
+  and `user` messages carrying `parent_tool_use_id` and `agent_id`,
+  with `system` messages `task_started`, `task_progress`,
+  `task_updated`, `task_notification` and `background_tasks_changed`
+  around them.
+- **`interrupt` is answered** with a `control_response` whose
+  `still_queued` lists prompts not yet run, before the `result`.
+- **A `can_use_tool` request** carries `tool_use_id`, `display_name`,
+  `description`, and, when a hook asked, `decision_reason` with its
+  hook's reason and `decision_reason_hook_source` (`settings`). Without
+  a hook it can carry `permission_suggestions` and `blocked_path`.
+- **The tool names a model sees are not `init`'s list.** The model
+  calls the subagent tool `Agent`, which `init` lists as `Task`. The
+  stand-in was offered no `Glob`, `Grep` or `TodoWrite` tool: a call to
+  `Glob` or `Grep` failed with "No such tool available" before any hook
+  ran, as did a `Skill` call naming a skill that does not exist. Which
+  tools are offered may depend on the model.
+- **The `initialize` response** reports `hook_on_failure_supported` and
+  `other_hook_ask_outranks_host`, both `true`, and the process's `pid`.
 
 ### Not measured
 

@@ -278,8 +278,9 @@ there because a terminal hook can fail open (next section).
   hook that crashes or times out lets through any call the harness
   would have allowed anyway (measured). So each hook catches every
   exception, keeps an internal deadline shorter than its configured
-  timeout, and answers *deny* on either. An OpenCode plugin that throws
-  blocks the call.
+  timeout, and answers *deny* on either. Claude Code's hook answers by
+  exiting 2, which blocks the call, a read it would auto-allow included
+  (measured). An OpenCode plugin that throws blocks the call.
 - **The guard refuses on a bad scope file.** Missing, unreadable or
   unparseable means `read`.
 - **The policy module stays light.** A hook pays its imports on every
