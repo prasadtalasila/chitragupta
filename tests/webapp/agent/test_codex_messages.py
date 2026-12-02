@@ -1,4 +1,3 @@
-import ast
 import json
 import os
 import shutil
@@ -13,20 +12,13 @@ from chitragupta.core.policy.scope import READ
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._codex_calls import REFUSED
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Withdrawn
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads"
 CODEX = FIXTURES / "codex_app_server"
-AGENT = Path(__file__).resolve().parents[3] / "chitragupta" / "webapp" / "agent"
 ROOT = Path("/project")
 REAL_TRUSTED = shell.trusted
 POSIX = pytest.mark.skipif(sys.platform == "win32", reason="the login shell is the POSIX account's")
-NEVER_SENT = (
-    "acceptForSession",
-    "acceptWithExecpolicyAmendment",
-    "applyNetworkPolicyAmendment",
-    "cancel",
-)
 
 
 def _replayed(name, root=ROOT):
@@ -134,6 +126,22 @@ def test_a_subagents_calls_carry_its_thread_and_spawn_shows_as_agent():
     assert request.agent and request.agent != reader.thread_id
     assert request.action == Command("python3 -m chitragupta.draft child")
     assert [e["agent"] for e in _events(items, "turn_end")] == [None]
+
+
+def test_a_spawned_agent_runs_in_the_background_until_its_turn_completes():
+    reader, items = _replayed("subagent_v1.jsonl")
+    (request,) = _requests(items)
+    found = [i for i in items if isinstance(i, Background) or i is request]
+    assert found == [Background((request.agent,)), request, Background(())]
+    assert items.index(found[0]) < items.index(_events(items, "turn_end")[0])
+
+
+def test_a_lost_process_ends_its_spawned_agents():
+    reader = cx.Reader(ROOT, thread_id="t")
+    started = {"threadId": "sub", "turn": {"status": "inProgress"}}
+    reader.notification({"method": "turn/started", "params": started})
+    assert reader.lost("error") == [Background(())]
+    assert reader.lost("error") == []
 
 
 def test_an_unmapped_item_trips_once():
@@ -398,7 +406,9 @@ def test_a_failed_turn_and_another_threads_turn():
     reader = cx.Reader(ROOT, thread_id="t", running=True)
     other = {"threadId": "sub", "turn": {"status": "completed"}}
     assert reader.notification({"method": "turn/completed", "params": other}) == []
-    assert reader.notification({"method": "turn/started", "params": other}) == []
+    assert reader.notification({"method": "turn/started", "params": other}) == [
+        Background(("sub",))
+    ]
     (end,) = reader.notification(
         {"method": "turn/completed", "params": {"threadId": "t", "turn": {"status": "failed"}}}
     )
@@ -428,15 +438,6 @@ def test_a_path_outside_the_root_is_shown_whole():
     item = {"type": "fileChange", "id": "p", "changes": [{"path": "/elsewhere/x.md", "kind": {}}]}
     (event,) = reader.notification({"method": "item/started", "params": {"item": item}})
     assert event["subject"] == "/elsewhere/x.md"
-
-
-def test_no_module_of_the_webapps_agent_sends_an_always_style_answer():
-    found = []
-    for path in AGENT.glob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Constant) and node.value in NEVER_SENT:
-                found.append((path.name, node.value))
-    assert found == []
 
 
 def _item(reader, method, item, **params):

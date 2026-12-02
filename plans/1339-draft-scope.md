@@ -610,6 +610,21 @@ and the docs each touches swept.
     and then `fake_codex.py`, the two event streams equal under that
     test's masks: "a *for this draft* bind from a write", and "a bound
     draft's patch gives one `gate` event".
+  - **Built on 2026-12-02, after #1340 merged** (no version bump):
+    *for this draft* reaches Codex as `accept` through the same
+    `answer(request, True)` as Claude Code's `allow`; `decide_all`
+    joins `bind` only when every asking call shares it and every call
+    in the request is allowed under it, so the binding a person grants
+    covers the whole patch. `_codex_children.py` turns a spawned
+    agent's thread, from its spawn or `turn/started` to its
+    `turn/completed` or a status other than `active`, into the same
+    `Background` item, and a lost process ends them. The parity
+    scenarios compare the gate events apart from the rest, since a gate
+    runs on the executor and can land either side of `turn_end`, and
+    compare each gate's files relative to the root. `test_no_always.py`
+    took the four Codex strings from `test_codex_messages.py`. The
+    action, layout and decision types moved to `core/policy/actions.py`
+    to keep `decide.py` under C2.
 - **Done:** "Only a person's card answer or draft-selector choice binds
   a draft …"; "Binding a draft keeps the same agent session …"; "A
   command or path outside the scope produces an approval card; refusing

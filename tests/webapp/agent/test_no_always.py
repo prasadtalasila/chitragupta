@@ -6,13 +6,24 @@ import pytest
 from chitragupta.webapp import agent
 
 AGENT = Path(agent.__file__).parent
+NEVER_SENT = frozenset(
+    {
+        "always",
+        "acceptForSession",
+        "acceptWithExecpolicyAmendment",
+        "applyNetworkPolicyAmendment",
+        "cancel",
+    }
+)
 
 
 def _always(source):
     return [
         node.lineno
         for node in ast.walk(ast.parse(source))
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value == "always"
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and node.value in NEVER_SENT
     ]
 
 
@@ -21,6 +32,7 @@ def test_no_agent_module_holds_the_string_always(path):
     assert _always(path.read_text(encoding="utf-8")) == []
 
 
-def test_the_scan_finds_the_string_always():
-    assert _always('reply = {"reply": "always"}\n') == [1]
-    assert _always('note = "always ask"\n') == []
+@pytest.mark.parametrize("answer", sorted(NEVER_SENT))
+def test_the_scan_finds_each_answer_never_sent(answer):
+    assert _always(f'reply = {{"decision": "{answer}"}}\n') == [1]
+    assert _always(f'note = "{answer} ask"\n') == []

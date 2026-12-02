@@ -170,3 +170,51 @@ def test_no_rollback_for_a_new_draft_none_unbound_and_a_refusal_once_the_draft_i
     assert "nothing to roll back" in new.json()["detail"]
     assert gone.status_code == 404
     assert gone.json()["refusal"]["message"].startswith("No such draft:")
+
+
+SPAWN = {"spawn": "child task", "child": [{"text": "working"}], "open": True}
+
+
+def test_a_rollback_waits_for_a_codex_spawned_agent_until_its_turn_completes(
+    isolated_config, tmp_path, app_dir, monkeypatch
+):
+    agent = bound_agent(tmp_path, app_dir, monkeypatch, harness="codex")
+
+    async def body():
+        async with served(agent) as client, opened(client) as stream:
+            await _bound(client, stream)
+            session = agent.sessions.session(TAB)
+            await prompt(client, steps(SPAWN, {"text": "parent"}))
+            await stream.until(turn_end)
+            running = session.background
+            found = [await roll_back(client)]
+            await prompt(client, steps({"close": True}, {"text": "done"}))
+            await stream.until(turn_end)
+            await eventually(lambda: session.background == ())
+            found.append(await roll_back(client))
+        return running, found
+
+    running, found = asyncio.run(body())
+    assert len(running) == 1
+    assert [reply.status_code for reply in found] == [409, 200]
+    assert "background subagent" in found[0].json()["detail"]
+
+
+def test_a_codex_process_that_exits_ends_its_spawned_agents(
+    isolated_config, tmp_path, app_dir, monkeypatch
+):
+    agent = bound_agent(tmp_path, app_dir, monkeypatch, harness="codex")
+
+    async def body():
+        async with served(agent) as client, opened(client) as stream:
+            await _bound(client, stream)
+            session = agent.sessions.session(TAB)
+            await prompt(client, steps(SPAWN, {"text": "parent"}))
+            await stream.until(turn_end)
+            running = session.background
+            await prompt(client, steps({"exit": 1}))
+            await stream.until(turn_end)
+            await eventually(lambda: session.background == ())
+            return running
+
+    assert len(asyncio.run(body())) == 1

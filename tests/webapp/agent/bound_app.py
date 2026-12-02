@@ -16,7 +16,7 @@ OLD_TEXT = "# Synchronisation and Staleness"
 NEW_TEXT = "# Synchronisation, and Staleness"
 
 
-def bound_agent(tmp_path, app_dir, monkeypatch):
+def bound_agent(tmp_path, app_dir, monkeypatch, harness="claude"):
     shutil.copytree(SAMPLE, tmp_path, dirs_exist_ok=True)
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -26,7 +26,7 @@ def bound_agent(tmp_path, app_dir, monkeypatch):
         monkeypatch.delenv(name)
     monkeypatch.delenv(scope.VARIABLE, raising=False)
     write((OVERVIEW, SYNC, FACTORY))
-    return make_agent(tmp_path, tmp_path, app_dir, monkeypatch)
+    return make_agent(tmp_path, tmp_path, app_dir, monkeypatch, harness=harness)
 
 
 def edit(path=PASSING, old=OLD_TEXT, new=NEW_TEXT, **extra):

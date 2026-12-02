@@ -665,6 +665,14 @@ What a driver has to handle, found while measuring:
   default) the tools come in a `collaboration` namespace in the first
   list, and the parent's item is `subAgentActivity` (`kind`
   `started` or `completed`, `agentThreadId`) instead.
+- **A subagent's thread has turns of its own.** After the spawn
+  completes, `turn/started` and later `turn/completed` arrive with the
+  child's `threadId`, and `thread/status/changed` reports it `active`
+  and then `idle`; the parent's `turn/completed` can come first
+  (`subagent_v1.jsonl`). The webapp counts a child as running from its
+  spawn or its `turn/started` until its `turn/completed` or a status
+  other than `active`, and refuses a rollback meanwhile, as it does
+  while Claude Code's `background_tasks_changed` lists a task (#1339 G).
 - **A person's home changes what asks.** Run on a home holding
   `prefix_rule(pattern=["touch"], decision="allow")`, an MCP server and
   `approvals_reviewer = "auto_review"`, `touch` ran with no request
