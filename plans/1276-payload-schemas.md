@@ -1436,3 +1436,118 @@ For T5 and T6:
   PR, since T2's scope names no test file outside the fixture's.
 - When T3 types a region, the fixture checks the typed region against
   every document the suite prints, with no new test.
+
+### T5, skill fields (7.6.6)
+
+Landed in four commits: the test with the `docs/SKILL-STRUCTURE.md`
+section, the bump, a review fix and this outcome.
+`tests/test_payload_fields_skills.py` holds 98 rows; every one
+resolves in today's schemas, and no skill text needed a change. No file
+under `chitragupta/` or `assets/schemas/` changes, so no printed or
+filed byte does.
+
+**How a row reads.** A row is `(reader, verb, path, view)`. The path is
+a JSON path through the document: `name`, `name[]` or `name[0]` for an
+array's items, and `*` for any value of a map (`renamed.*.same_pdf`,
+`refresh_errors.*`). The resolver flattens `$ref` and `anyOf` at every
+step, the root and inside a property alike, and a path resolves when it
+reaches a node in at least one member: `items[].detail.verbatim_id`
+goes through the per-class `anyOf` of `detail`, and
+`dossiers[0].renamed.*.same_pdf` through the three entry types.
+`view` picks the root member of `review agenda` and `review digest`
+by its `const`, so a recheck path (`objective_delta`, `resolved[].id`)
+must resolve in the recheck member and fails in the report member. A
+test requires a row of a union verb to name its view and a row of any
+other verb not to.
+
+| Reader | Verb (view) | Rows |
+| --- | --- | --- |
+| `agenda-reviser/SKILL.md`, in `.claude/`, `.agents/` and `.opencode/` | `review agenda` (report, recheck) | 10 + 8 each, 54 |
+| `agenda-reviser/references/repair-prose.md` | `review agenda` (report, recheck) | 3 + 1 |
+| `agenda-reviser/references/repair-missing-citekey.md` | `review agenda` (report) | 2 |
+| `agenda-reviser/references/repair-verbatim-run.md` | `review agenda` (report); `review verbatim scan`, its filed `.verbatim.json` | 1; 6 |
+| `draft-reviser/references/re-grounding.md` | `draft dossier status` | 15 |
+| `review-digest/references/digest.md` | `review digest` (recheck) | 3 |
+| `skills-common/references/critique.md` | `review verbatim scan`, `recheck`, `draft style` | 1 each |
+| `skills-common/references/verbatim-scan.md` | `review verbatim scan` | 4 |
+| `.claude/hooks/style_check_hook.py` | `draft style` | 6 |
+
+**The scan.** It reads every `.md`, `.py`, `.js` and `.sh` file under
+`.claude/skills/`, `.claude/skills-common/`, `.claude/hooks/`,
+`.claude/agents/`, `.agents/` and `.opencode/` (an installed
+`node_modules` left out) that mentions `--json`. A file with no row
+fails, and so does each command it runs with `--json` that has no row
+for that file: the command is read off a logical line (`\` continuations
+joined, a Markdown code span taken alone) as `chitragupta.<noun>` or
+`chitragupta <noun>` and the lowercase words after it, so it covers the
+skills' `python -m` lines and the hook's argument list alike. A
+`--baseline` run of a union verb also needs a recheck row. Two files
+mention `--json` without a field: `figure-drawer`'s `check.md` names no
+field (`NAMES_NO_FIELD`, checked to name a verb with a schema), and
+`code_standards_hook.py` runs `scripts/code_standards.py --json`, a
+developer script with no schema (`RUNS_A_SCRIPT_NOT_A_DOCUMENT`,
+checked to still run that script and no chitragupta command).
+
+Differences from the plan:
+
+- **The `.agents/` and `.opencode/` copies have rows of their own**,
+  as C3 left to T5. Their text differs from `.claude`'s (the edit tool
+  names, the paths they point at), and each is loaded by another agent
+  on its own, so a copy that drifts must fail on its own row. Their
+  references point at `.claude/skills/` and `.claude/skills-common/`,
+  so only the three `SKILL.md` files carry rows.
+- **More readers than A6.** A6 named four. Reading every file found
+  the agenda-reviser's three repair references (they act on the same
+  payload), `skills-common`'s `critique.md` (`review verbatim scan`,
+  `recheck` and `draft style` under `--json`, which C3's list missed)
+  and `verbatim-scan.md`, and `re-grounding.md`'s `files[].present`,
+  `current`, `unresolved_collections` and the candidate, rename and
+  reconsider entries' keys. A6's `same_pdf` is on each
+  `renamed.*` value, as T3 found; the resolver's negative test pins
+  that `dossiers[0].same_pdf` does not resolve.
+- **Filed reports count as reading.** `repair-verbatim-run.md` reads
+  the scan's filed `.verbatim.json`, so it has rows against `review
+  verbatim scan`'s schema; every field it names is in the filed form
+  too (T2's filed form drops only `written` and `accepted_now`).
+- **`review-digest` reads text, and has rows all the same.** It runs
+  `review digest --formats md` with no `--json`, and its `digest.md`
+  names `resolved`, `new` and `fell`, which the text rendering prints
+  under those names from the payload; C3 asked for its rows if it named
+  a field.
+- **`figure-drawer` names no field**, so it is listed in
+  `NAMES_NO_FIELD` rather than given a row.
+- **A skill-text discrepancy, reported and not fixed.**
+  `repair-verbatim-run.md` calls `min_run` "the looked-up finding's
+  own field", but `min_run` is a key of the scan document, not of a
+  `findings[]` entry. The row is `min_run` at the root, where the field
+  is; the sentence is not a typo of a real field, so it is left for the
+  owner.
+
+Proof, base `dba4aa0b0` (T2, 7.6.5) against the head, run with
+`/workspace/.venv-full/bin/python -m pytest` from the worktree
+(`chitragupta.__file__` is the worktree's):
+
+- **Suite**: head 12,943 passed and 9 skipped, slow tests included,
+  100% line and branch; `-m "not slow"` with `coveragerc-windows.toml`
+  12,538 and 9, 100%. Test IDs 12,826 to 12,952: none removed, 126
+  added, all in `tests/test_payload_fields_skills.py` (98 rows, 6
+  verbs' view checks, and 22 others).
+- **No output change**: the diff touches `tests/`,
+  `docs/SKILL-STRUCTURE.md`, `pyproject.toml`, `uv.lock` and this plan.
+- **Lint**: `bash scripts/check_local.sh` rc 0; `uv lock --check`
+  clean.
+- **Review**: OCR in delegate mode over `origin/main..HEAD` (two
+  reviewable files of four; the docs and `uv.lock` excluded); one
+  finding, an installed `.opencode/node_modules` the scan would have
+  read as unlisted readers, is fixed with a planted test.
+
+For T6:
+
+- A skill or hook that starts reading a new field fails the scan only
+  if it adds a `--json` invocation; a new field named in a file that
+  already has rows is caught by review, not the test. The section in
+  `docs/SKILL-STRUCTURE.md` says to add the row with the text.
+- The front end reads documents too, but through generated types (C4),
+  which T6 makes; it needs no row here.
+- T5 is a PATCH and carries no Outcome close: T6 carries the MINOR and
+  the release, as E1 says.
