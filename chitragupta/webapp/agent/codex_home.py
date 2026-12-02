@@ -9,7 +9,9 @@ import hashlib
 import json
 import math
 import os
+import secrets
 import sys
+import tempfile
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -145,11 +147,24 @@ def dumps(table: Mapping) -> str:
     return "".join(f"{_string(str(key))} = {_value(value)}\n" for key, value in table.items())
 
 
+# `mkstemp` makes the file `0600` and new, never through a link; it is
+# renamed over the target only once whole.
 def _replace(path: Path, data: bytes) -> None:
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_bytes(data)
-    os.chmod(temporary, 0o600)
-    os.replace(temporary, path)
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        view = memoryview(data)
+        while view:
+            view = view[os.write(descriptor, view) :]
+        os.fsync(descriptor)
+        os.close(descriptor)
+        descriptor = -1
+        os.replace(temporary, path)
+    except BaseException:
+        if descriptor >= 0:
+            os.close(descriptor)
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
 
 
 def _digest(path: Path) -> str:
@@ -181,16 +196,18 @@ def settle(home: Home) -> str | None:
 def _link(home: Home) -> None:
     target, theirs = home.path / AUTH, home.person / AUTH
     _replace(home.path / BASE, _digest(theirs).encode("utf-8"))
-    temporary = target.with_name(AUTH + ".link")
-    with contextlib.suppress(FileNotFoundError):
-        temporary.unlink()
+    temporary = target.with_name(f"{AUTH}.{secrets.token_hex(8)}.link")
     try:
         os.symlink(theirs, temporary)
     except OSError:
         if theirs.exists():
             _replace(target, theirs.read_bytes())
         return
-    os.replace(temporary, target)
+    try:
+        os.replace(temporary, target)
+    except OSError:
+        temporary.unlink()
+        raise
 
 
 def prepare(root: Path) -> Home:

@@ -246,3 +246,73 @@ def test_no_user_facing_text_names_an_issue():
 def test_a_project_key_that_is_not_a_path_is_not_carried(root):
     person = {"projects": {"bad\x00key": {"trust_level": "trusted"}}}
     assert "projects" not in codex_home.config(person, root)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX modes")
+def test_a_secret_is_private_from_the_moment_it_is_written(person, root, monkeypatch):
+    seen = []
+    real = codex_home.os.write
+
+    def spying(descriptor, data):
+        seen.append(stat.S_IMODE(os.fstat(descriptor).st_mode))
+        return real(descriptor, data)
+
+    monkeypatch.setattr(codex_home.os, "write", spying)
+    _copied(monkeypatch, root)
+    assert seen and set(seen) == {0o600}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_link_planted_at_an_old_temporary_name_is_not_followed(person, root, tmp_path):
+    home = codex_home.prepare(root)
+    victim = tmp_path / "victim"
+    victim.write_text("untouched", encoding="utf-8")
+    for name in ("config.toml.tmp", "auth.json.tmp", ".auth.json.sha256.tmp", "auth.json.link"):
+        os.symlink(victim, home.path / name)
+    codex_home.prepare(root)
+    assert victim.read_text(encoding="utf-8") == "untouched"
+    assert (home.path / "auth.json").is_symlink()
+
+
+def test_no_temporary_file_is_left_after_a_failed_write(person, root, monkeypatch):
+    home = codex_home.prepare(root)
+
+    def broken(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(codex_home.os, "replace", broken)
+    with pytest.raises(OSError, match="disk full"):
+        codex_home.prepare(root)
+    assert sorted(p.name for p in home.path.iterdir()) == [
+        ".auth.json.sha256",
+        "auth.json",
+        "config.toml",
+    ]
+
+
+def test_a_write_that_fails_midway_leaves_nothing(person, root, monkeypatch):
+    home = codex_home.prepare(root)
+
+    def broken(*_args):
+        raise OSError("io error")
+
+    monkeypatch.setattr(codex_home.os, "write", broken)
+    with pytest.raises(OSError, match="io error"):
+        codex_home.prepare(root)
+    assert not [p for p in home.path.iterdir() if p.name.endswith(".tmp")]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_link_that_cannot_be_put_in_place_is_removed(person, root, monkeypatch):
+    home = codex_home.prepare(root)
+    real = codex_home.os.replace
+
+    def refusing(source, target):
+        if str(source).endswith(".link"):
+            raise OSError("busy")
+        return real(source, target)
+
+    monkeypatch.setattr(codex_home.os, "replace", refusing)
+    with pytest.raises(OSError, match="busy"):
+        codex_home.prepare(root)
+    assert not [p for p in home.path.iterdir() if p.name.endswith(".link")]
