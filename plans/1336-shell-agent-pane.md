@@ -678,6 +678,81 @@ generator; S3 onward needs #1335 merged.
   keyboard; each pane scrolls on its own; the shell uses `100dvh`"; the
   top-bar item except the docs button; #1274's "Pinia is a pinned
   dependency" and its 375px item.
+- **Built on 2026-12-02 (no bump).** Where it differs from A to E, H, J
+  and L, and what S3 to S6 rely on:
+  - **The CSP held, with one build-time redirect.** Reka's Splitter sets
+    its drag cursor by appending a `<style>` element on every hover of a
+    handle, which `style-src 'self'` refuses (the e2e test caught it).
+    `build/reka-cursor.ts`, a Vite plugin, points that one import of
+    `reka-ui/dist/utils/registry.js` at `src/lib/splitterCursor.ts`,
+    which writes `data-resize-cursor` on `<html>`; `base.css` styles it.
+    The build fails if Reka stops making the import. SECURITY.md says
+    so. No directive changed.
+  - **Pane widths in Reka's own px unit.** Reka 2.12 has `sizeUnit:
+    "px"`: the side panes are px panels, Reka keeps them fixed when the
+    group resizes, and the Paper (a % panel) takes the difference, which
+    is what D's conversion was for. `layout/sizes.ts` keeps `toPercent`
+    for the Paper's 380px minimum only; there is no px-from-% function.
+  - **Collapse is read from the px Reka reports**, not from its
+    `collapse` and `expand` events: its px conversion adds float error
+    (a 40px strip reports 40.00000000032), so those events misfire on
+    load. Below halfway between the strip and the minimum (Reka's own
+    snap rule) is collapsed. Restoring resizes to the saved width, not
+    Reka's last size. The strip is 40px with a "Show the … pane" button.
+  - **R3, measured:** Reka moves a handle with `← →` (2% of the group a
+    press, `keyboard-resize-by`), `Home` and `End`, and keeps
+    `aria-valuenow`; its `Enter` collapses only the panel *before* the
+    handle, which for the Agent's is the Paper. `PaneHandle`'s listener
+    runs first and calls `preventDefault`, which Reka honours, so
+    `Enter` toggles the side pane on both handles.
+  - **R4, measured:** `<Teleport defer>` with a changing `to` keeps the
+    pane's element and instance across `wide → medium → narrow → wide`
+    (vitest and the e2e test compare the element, rather than count
+    mounts). A host inside a sheet needs the sheet's portal rendered at
+    once, so the `SheetContent` copy gained `keepMounted` (the portal's
+    `forceMount`), and the root takes `unmount-on-hide="false"`, which
+    keeps the content mounted and hidden; `forceMount` on the content
+    would show it while closed. The tabs take `unmount-on-hide="false"`.
+  - **Focus waits a frame.** Reka shows a tab or a sheet two ticks after
+    its state changes, so a pane shortcut focuses the pane's section
+    after `requestAnimationFrame`. A shortcut to a collapsed pane
+    restores it first.
+  - **No `narrowTab` in the store:** the route's `?pane=` is the only
+    record, defaulting to Agent. `/` routes to `AppShell`, and `App.vue`
+    is the `TooltipProvider` around the router view.
+  - **The connection indicator follows `GET /api/status`** until S3
+    drives it from the stream; the no-token text shows in the Agent
+    pane, the only pane that needs the server.
+  - **`Esc`** is left to an open sheet (not `preventDefault`ed, so Reka
+    closes it); otherwise it moves focus from a text box to its pane.
+  - **The draft selector's name** is a visually hidden "Draft the
+    conversation may write:" followed by the shown text, so the visible
+    words are inside the accessible name.
+  - **`data-tier` is on `<html>` too**, so a sheet portalled to `<body>`
+    gets the 44px targets. The focus ring is one unlayered
+    `:focus-visible` rule, 2px of `--foreground` with an offset, which
+    overrides the components' own outline utilities.
+  - **The shadcn-vue copies** come from the new-york-v4 registry, with
+    `@lucide/vue` read as `lucide-vue-next`. They import `reactiveOmit`
+    from `@vueuse/core`, now a pinned dependency (MIT, the version Reka
+    already bundles, so no added weight). The sheet keeps only its four
+    parts used here; its transition and durations are `motion-safe:`.
+    Its `animate-in` classes are inert, since no `tw-animate-css` is
+    installed.
+  - **R7, measured:** 87,961 bytes, up 51.6 KB from S1: Pinia, Reka's
+    Splitter, Tabs, Dialog and Tooltip with Floating UI, the icons and
+    the shell. The menu sheet loads on first open; Reka splits its
+    tooltip content into a chunk of its own.
+  - **The e2e test is three files**, for C2: `e2e/harness.ts`
+    (`launch()` starts a server and a browser per file),
+    `e2e/app.test.ts` and `e2e/shell.test.ts`. It does not yet type
+    into a text box across tiers or stream a reply; both need S3.
+  - **For S3 to S6:** `AgentPane.vue` is a placeholder; `DraftSelector`
+    takes `scope` (default `read`); `match` takes a table, and a row
+    with `primary` gets `Cmd` on macOS, which `Ctrl+Enter` and `Ctrl+.`
+    need; a pane shortcut focuses `[data-pane]`, which S3 and S4 should
+    send on to the prompt box or the card; `IconButton` gives an
+    icon-only button its name and tooltip.
 
 ### S3. The Agent pane and its stream
 
