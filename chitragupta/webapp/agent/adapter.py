@@ -26,7 +26,13 @@ class Withdrawn:
     by: Literal["interrupt", "closed"] = "interrupt"
 
 
-Item = AgentEvent | ApprovalRequest | Withdrawn
+@dataclass(frozen=True)
+class Background:
+    # The ids of the subagents running past their parent's turn; empty when none.
+    tasks: tuple[str, ...]
+
+
+Item = AgentEvent | ApprovalRequest | Withdrawn | Background
 
 
 class Adapter(Protocol):
@@ -45,7 +51,8 @@ class Adapter(Protocol):
     def messages(self) -> AsyncIterator[Item]:
         """Every item from every process this adapter starts, until `stop`.
         A `Withdrawn` request was cancelled by the harness, or lost with its
-        process, and must not be answered."""
+        process, and must not be answered. A `Background` lists the
+        subagents still running, and an empty one follows their end."""
 
     async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
         """Answers one pending request; a withdrawn one is ignored."""
