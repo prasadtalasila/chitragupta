@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { PaperPassage } from "@/api/generated/api/paper";
+import { Button } from "@/components/ui/button";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
 
 import { lineOf } from "./labels";
 import PassageText from "./PassageText.vue";
 
 defineProps<{ passage: PaperPassage; name: string; whole: boolean; selected: boolean }>();
+defineEmits<{ ask: [] }>();
 </script>
 
 <template>
@@ -21,6 +23,7 @@ defineProps<{ passage: PaperPassage; name: string; whole: boolean; selected: boo
     </p>
     <PassageText :text="passage.text" />
     <div v-if="selected" class="mt-2 flex gap-2">
+      <Button variant="outline" size="sm" @click="$emit('ask')">Ask agent</Button>
       <UnavailableButton>Pick</UnavailableButton>
     </div>
   </article>

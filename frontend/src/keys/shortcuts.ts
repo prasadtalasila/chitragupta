@@ -38,7 +38,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "escape", keys: "Esc", description: "Close a drawer or dialog, or leave a text box", key: "Escape" },
   { keys: "↑ ↓ Home End Enter", description: "Move within a focused list, and open the item", pending: true },
   { keys: "F3 / Shift+F3", description: "Go to the next or previous search match", pending: true },
-  { action: "send", keys: "Ctrl+Enter", description: "Send the message, from the prompt box", key: "Enter", primary: true },
+  { action: "send", keys: "Ctrl+Enter", description: "Send the message from the prompt box, or ask the agent about a focused passage", key: "Enter", primary: true },
   { action: "stop", keys: "Ctrl+.", description: "Stop the agent's turn", key: ".", primary: true },
   { action: "recall", keys: "↑", description: "Recall the last message, in an empty prompt box", key: "ArrowUp" },
   { keys: "← →", description: "Resize the pane, on a resize handle" },

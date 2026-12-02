@@ -6,11 +6,13 @@ import type { PaperPayload } from "@/api/generated/api/paper";
 import { usePaperStore } from "@/stores/paper";
 
 import { estimate } from "./estimate";
+import { ASK_EVENT } from "./keys";
 import { nameOf } from "./labels";
 import PassageBlock from "./PassageBlock.vue";
 import { keep, step } from "./roving";
 
 const props = defineProps<{ citekey: string; payload: PaperPayload }>();
+const emit = defineEmits<{ ask: [index: number] }>();
 const paper = usePaperStore();
 const scroller = ref<HTMLElement | null>(null);
 const count = computed(() => props.payload.passages.length);
@@ -64,9 +66,22 @@ function onKey(event: KeyboardEvent): void {
   else void focusPassage(next);
 }
 
-// Everything that takes focus in the feed is inside a passage.
+// Everything that takes focus or is asked about in the feed is inside a passage.
+function indexOf(event: Event): number {
+  return Number((event.target as Element).closest("[data-index]")!.getAttribute("data-index"));
+}
+
 function onFocus(event: FocusEvent): void {
-  active.value = Number((event.target as Element).closest("[data-index]")!.getAttribute("data-index"));
+  active.value = indexOf(event);
+}
+
+function ask(index: number): void {
+  choose(index);
+  emit("ask", index);
+}
+
+function onAsk(event: Event): void {
+  ask(indexOf(event));
 }
 
 // A click that ends a text selection keeps the selected passage, so text can still be copied.
@@ -93,6 +108,7 @@ defineExpose({ focusPassage, scrollToPassage });
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
       @keydown="onKey"
       @focusin="onFocus"
+      @[ASK_EVENT]="onAsk"
     >
       <PassageBlock
         v-for="row in rows"
@@ -109,6 +125,7 @@ defineExpose({ focusPassage, scrollToPassage });
         class="absolute top-0 left-0 w-full"
         :style="{ transform: `translateY(${row.start}px)` }"
         @click="onClick(row.index)"
+        @ask="ask(row.index)"
       />
     </div>
   </div>

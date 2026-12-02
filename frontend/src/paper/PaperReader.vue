@@ -3,6 +3,8 @@ import { computed, ref, watch } from "vue";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
 import { Button } from "@/components/ui/button";
+import { useAskAgent } from "@/composables/useAskAgent";
+import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { useConnectionStore } from "@/stores/connection";
 import { isStale, readerView, usePaperStore } from "@/stores/paper";
 
@@ -18,6 +20,8 @@ const view = computed(() => readerView(entry.value));
 const payload = computed(() => entry.value?.payload ?? null);
 const stale = computed(() => isStale(entry.value, connection.link));
 const feed = ref<InstanceType<typeof PassageFeed> | null>(null);
+const selected = computed<number | null>(() => paper.selected[props.citekey] ?? null);
+const ask = useAskAgent();
 
 watch(() => props.citekey, (citekey) => void paper.open(citekey), { immediate: true });
 watch(payload, (found) => found && emit("loaded", found), { immediate: true });
@@ -45,6 +49,10 @@ defineExpose({
           {{ payload ? `${payload.citekey} · ${countOf(payload)}` : citekey }}
         </p>
       </div>
+      <template v-if="view === 'ready'">
+        <Button v-if="selected !== null" variant="outline" size="sm" @click="ask(payload!, selected)">Ask agent</Button>
+        <UnavailableButton v-else why="Select a passage first">Ask agent</UnavailableButton>
+      </template>
       <slot name="end" />
     </header>
     <div role="status" class="shrink-0">
@@ -68,6 +76,13 @@ defineExpose({
     >
       Try again
     </Button>
-    <PassageFeed v-if="view === 'ready'" :key="citekey" ref="feed" :citekey="citekey" :payload="payload!" />
+    <PassageFeed
+      v-if="view === 'ready'"
+      :key="citekey"
+      ref="feed"
+      :citekey="citekey"
+      :payload="payload!"
+      @ask="(index) => ask(payload!, index)"
+    />
   </div>
 </template>

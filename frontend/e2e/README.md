@@ -10,7 +10,7 @@ headless browser through `harness.ts`:
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
-| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, the 80-character lines, the windowed list's heights and focus, `axe-core` in both themes |
+| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, the 80-character lines, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes |
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
 server's `PATH`. A prompt that is a JSON list of steps tells it what to
@@ -130,5 +130,18 @@ the Safari version (Safari, About Safari) in the PR.
    send it. The approval card takes focus; `Tab` cycles its three
    buttons; `Esc` and `Enter` on the card answer nothing; `Once` runs
    the command.
+6. Stop the server. From the checkout, seed one paper into the scratch
+   project with `CHITRAGUPTA_PROJECT=<scratch project>
+   python3 -m tests.webapp.seed_reader_project sample_dt_overview_2024`,
+   start the server again and open `#/paper/sample_dt_overview_2024`
+   after the token in the address. At about 1440 and 375px:
+   - `Tab` to the list of passages and `↓` to the third; `Cmd+Enter`
+     puts "From sample_dt_overview_2024, page 2 (passage 3 of 4,
+     docling):" and the quoted table into the prompt box, which takes
+     focus with the caret at its end (below 900px, on the Agent tab);
+   - clicking a passage and then its Ask agent button adds that passage
+     after a blank line, and `Cmd+Enter` in the prompt box sends both;
+   - with VoiceOver on, each ask is announced as "Passage added to the
+     prompt".
 
 Record each step as holds or fails, with the Safari version.

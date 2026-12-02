@@ -103,6 +103,12 @@ describe("match", () => {
     expect(match(press({ key: ".", metaKey: true }), "mac")).toBe("stop");
   });
 
+  it("lists Ctrl+Enter's two targets, the prompt box and a focused passage", () => {
+    expect(SHORTCUTS.find((row) => row.action === "send")?.description).toBe(
+      "Send the message from the prompt box, or ask the agent about a focused passage",
+    );
+  });
+
   it("matches a bare up arrow for recall, and not a modified one", () => {
     expect(match(press({ key: "ArrowUp" }), "other")).toBe("recall");
     expect(match(press({ key: "ArrowUp", shiftKey: true }), "other")).toBeNull();

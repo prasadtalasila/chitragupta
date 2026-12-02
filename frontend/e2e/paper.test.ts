@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type App, atWidth, hasHorizontalScroll, launch, PAGES, seriousViolations, stop, textOf } from "./harness";
 
 const PANE = '[data-pane="paper"]';
+const BOX = "#agent-prompt";
 const OVERVIEW = "sample_dt_overview_2024";
 const FACTORY = "sample_dt_factory_2022";
 const ANOMALY = "sample_ml_anomaly_2023";
@@ -16,6 +17,21 @@ async function open(page: Page, citekey: string, query = ""): Promise<void> {
 
 async function focusedName(page: Page): Promise<string | null> {
   return page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null);
+}
+
+async function prompted(page: Page, text: string): Promise<void> {
+  await page.waitForFunction(
+    (box, value) => document.activeElement?.id === box && (document.activeElement as HTMLTextAreaElement).value === value,
+    {},
+    BOX.slice(1),
+    text,
+  );
+}
+
+async function primaryEnter(page: Page): Promise<void> {
+  await page.keyboard.down("Control");
+  await page.keyboard.press("Enter");
+  await page.keyboard.up("Control");
 }
 
 function overlaps(page: Page): Promise<number> {
@@ -160,6 +176,33 @@ describe("the Paper pane, on the sample project's papers", () => {
     await page.click(`${PANE} article[data-passage]`);
     expect(await seriousViolations(page)).toEqual([]);
     if (width === 375) expect(await hasHorizontalScroll(page)).toBe(false);
+  });
+
+  it("puts a passage, its key and its page in the prompt by mouse and by Ctrl+Enter, and sends it as typed", async () => {
+    const second = `From ${OVERVIEW}, page 1 (passage 2 of 4, docling):\n\n> A digital twin mirrors a physical asset.\n\n`;
+    const third = `From ${OVERVIEW}, page 2 (passage 3 of 4, docling):\n\n> | kind | scope |\n> | - | - |\n> | model | asset |\n\n`;
+    await page.evaluate(() => localStorage.setItem("chitragupta.theme", "light"));
+    await page.reload();
+    await atWidth(page, 1440, "wide");
+    await open(page, OVERVIEW);
+    await textOf(page, PANE, "docling · 4 passages");
+    const passages = await page.$$(`${PANE} article[data-passage]`);
+    await passages[1]?.click();
+    await page.waitForSelector(`${PANE} article[aria-current="true"] button`);
+    const ask = await page.$$(`${PANE} article[aria-current="true"] button`);
+    await ask[0]?.click();
+    await prompted(page, second);
+    expect(await textOf(page, "[data-ask-said]", "added")).toBe("Passage added to the prompt");
+    await passages[2]?.focus();
+    await primaryEnter(page);
+    await prompted(page, second + third);
+    expect(await page.$eval(BOX, (box) => (box as HTMLTextAreaElement).selectionStart)).toBe((second + third).length);
+    await primaryEnter(page);
+    await page.waitForFunction(
+      (text) => [...document.querySelectorAll('[data-pane="agent"] [data-item="text"]')].some((item) => item.textContent === text),
+      {},
+      second + third,
+    );
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
