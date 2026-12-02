@@ -193,6 +193,7 @@ def test_the_gate_hooks_block_is_absent_from_the_default_stream():
         for r in records("gate_hook_blocks.jsonl")
         if r["msg"]["type"] == "system"
     }
+    assert "SessionStart" in hooks
     assert "PostToolUse" not in hooks
 
 
