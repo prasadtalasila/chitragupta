@@ -690,13 +690,19 @@ Before saying so, run, in this repo:
   each starting its own server and browser through `harness.ts`, with
   `tests/webapp/agent/fake_claude.py` standing in for `claude` on the
   server's `PATH`. CI's `e2e` job runs
-  it and `check_local.sh` does not.
+  it in Chrome and then in Firefox, and `check_local.sh` does not.
   To run it locally, from `frontend/`: `npm run build`,
   `npm run e2e:browser` once (it installs the chrome-headless-shell
   build `e2e/chrome-version` pins into the gitignored `.cache/`), then
-  `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`.
-  `CHROME_PATH` overrides the pinned browser, and a missing build or
-  browser fails the run rather than skipping it. The test runs
+  `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`; for
+  Firefox, `npm run e2e:firefox:browser` once (the build
+  `e2e/firefox-version` pins) and `npm run e2e:firefox`, the same five
+  files over WebDriver BiDi. `CHROME_PATH` and `FIREFOX_PATH` override
+  the pinned browsers, and a missing build or browser fails the run
+  rather than skipping it. Safari is checked by hand on a Mac, following
+  `frontend/e2e/README.md`, which also records the browser facts the
+  test measures; a change to the shortcut table needs that check, with
+  its result and the Safari version in the PR. The test runs
   `axe-core` on the page through `page.evaluate`, in both themes at
   1440 and 375px, and fails on any serious or critical violation; it
   first proves the check finds a seeded one.
