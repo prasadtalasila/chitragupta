@@ -6,7 +6,7 @@ only to ask more; the scope guard inside each command stays the last line."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import cards, draft_paths, homes, lines, opencode, rows, state_home
+from chitragupta.core.policy import cards, draft_paths, homes, lines, opencode, private, rows, state_home
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -92,24 +92,8 @@ def _within_folded(path: Path, base: Path) -> bool:
     return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
 
 
-def _private(layout: Layout) -> list[Path]:
-    harness = (layout.codex_home, layout.opencode_home)
-    return [layout.scope_dir, layout.runtime_dir, *(home for home in harness if home is not None)]
-
-
-# Denied whole, whichever project's: the person's Codex homes, their
-# OpenCode data and config, and the per-user folder holding every
-# project's webapp runtime folder.
-def _homes(layout: Layout) -> tuple[Path, ...]:
-    return (*layout.codex_dirs, *layout.opencode_dirs, layout.runtime_dir.parent)
-
-
-def owned(layout: Layout) -> list[Path]:
-    return [*_private(layout), *_homes(layout)]
-
-
 def _webapp_owned(path: Path, layout: Layout) -> bool:
-    return any(_within_folded(path, directory) for directory in owned(layout))
+    return any(_within_folded(path, directory) for directory in private.owned(layout))
 
 
 def _read(path: Path, layout: Layout) -> Decision:
@@ -156,7 +140,9 @@ def _tool(name: str) -> Decision:
 
 
 def _names_webapp_files(line: str, layout: Layout) -> bool:
-    forms = {f for d in _private(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)}
+    forms = {
+        f for d in private.named(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)
+    }
     for text in lines.spellings(line):
         if any(form.casefold() in text.casefold() for form in forms):
             return True
@@ -166,9 +152,7 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
         return True
     if opencode.names_secrets(line, layout):
         return True
-    if opencode.glob_reaches(line, layout.root, owned(layout)):
-        return True
-    return homes.names_codex_dirs(line, layout.root, layout.home, _homes(layout))
+    return opencode.glob_reaches(line, layout.root, private.owned(layout))
 
 
 def _git_subcommand(args: list[str]) -> str | None:

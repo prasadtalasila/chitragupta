@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import homes, opencode
+from chitragupta.core.policy import homes, opencode, private
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -19,7 +19,6 @@ from chitragupta.core.policy.actions import (
     Tool,
     WriteFile,
 )
-from chitragupta.core.policy.decide import owned
 
 
 @dataclass(frozen=True)
@@ -104,12 +103,12 @@ def _resolved(path: str, layout: Layout) -> Path:
 # grep's `pattern` is a regular expression over contents; its `include`,
 # like glob's `pattern`, is a glob over paths.
 def _search_reaches(tool: str, args: object, found: tuple[Action, ...], layout: Layout) -> bool:
-    private = owned(layout)
+    hidden = private.owned(layout)
     roots = [_resolved(a.path, layout) for a in found if isinstance(a, ReadFile)]
-    if any(opencode.search_reaches(root, private) for root in roots):
+    if any(opencode.search_reaches(root, hidden) for root in roots):
         return True
     pattern = _text(args, "pattern" if tool == "glob" else "include")
-    return bool(pattern) and opencode.pattern_reaches(pattern, roots[0], private)
+    return bool(pattern) and opencode.pattern_reaches(pattern, roots[0], hidden)
 
 
 def _bash(args: object, root: Path) -> Command:

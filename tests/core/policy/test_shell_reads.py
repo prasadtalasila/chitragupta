@@ -140,13 +140,11 @@ OTHER_PROGRAM = [
     "tail -f content/a.md",
     "head -n x content/a.md",
     "head -n5 content/a.md",
-    "ls -R content",
     "ls -la content",
     "ls --color content",
     "wc -l content/a.md",
     "nl content/a.md",
     "less content/a.md",
-    "find content -name x",
     "awk 1 content/a.md",
     "CAT content/a.md",
     "Cat content/a.md",
@@ -257,21 +255,11 @@ def test_a_read_line_through_a_link_into_the_webapps_files_denies(layout, target
 SEARCHES = [
     "rg x content/drafts",
     "rg -n -e x content/drafts/rag/survey.md",
-    "rg x content",
-    "rg -L x content",
     "rg --follow x content/drafts",
     "/usr/bin/rg x content/a.md",
     "rg.exe x content/a.md",
-    "grep -r x content",
-    "grep -R x content",
     "grep -rn x content/drafts",
     "grep -nR x content/drafts",
-    "grep --recursive x content",
-    "grep --rec x content",
-    "grep --dereference-recursive x content",
-    "grep -d recurse x content",
-    "grep --directories=recurse x content",
-    "egrep -r x content",
     "rgrep x content/a.md",
     "grep -n x content/drafts",
     "grep -e x content/a.md content",
@@ -338,3 +326,24 @@ def test_read_line_reads_nothing_it_cannot_spell(line):
 @pytest.mark.parametrize("line", ['grep "a|b(c)*" content/a.md', "rg -g '**' x content"])
 def test_a_glob_the_rule_cannot_follow_denies_under_every_harness(layout, line):
     assert decide(Command(line), READ, layout).verdict == "deny"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg x content",
+        "rg -L x content",
+        "grep -r x content",
+        "grep -R x content",
+        "grep --recursive x content",
+        "grep --rec x content",
+        "grep --dereference-recursive x content",
+        "grep -d recurse x content",
+        "grep --directories=recurse x content",
+        "egrep -r x content",
+        "ls -R content",
+        "find content -name x",
+    ],
+)
+def test_a_recursive_search_over_content_denies_as_it_holds_the_webapps_files(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "scope_file")

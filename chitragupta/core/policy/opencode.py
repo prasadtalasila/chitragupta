@@ -5,12 +5,13 @@ which the next `opencode serve` loads."""
 
 import fnmatch
 import glob
+import itertools
 import os
 import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines
+from chitragupta.core.policy import homes, lines, private
 
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
@@ -47,9 +48,8 @@ def _above(word: str, layout) -> bool:
         resolved = Path(str(path.resolve()).casefold())
     except (OSError, ValueError):
         return True
-    return any(
-        Path(str(d.resolve()).casefold()).is_relative_to(resolved) for d in layout.opencode_dirs
-    )
+    above = (Path(str(d.resolve()).casefold()) for d in private.person(layout))
+    return any(d.is_relative_to(resolved) for d in above)
 
 
 # Fails closed, as the `.codex` segment rule does: a path segment that is, or
@@ -74,17 +74,18 @@ def names_person_dirs(line: str, layout) -> bool:
 _FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"})
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-C|--directory)(?:[\s=]|$)")
-_RECURSIVE = frozenset({"rg", "rgrep", "find", "fd", "fdfind", "ag", "ack", "tree", "du"})
+_GREPS = frozenset({"grep", "egrep", "fgrep"})
+# Their first operand is the pattern; the rest are where they search.
+_PATTERNED = _GREPS | {"rg", "rgrep", "ag", "ack", "fd", "fdfind"}
+_WALKERS = frozenset({"find", "tree", "du"})
 
 
 def _private_names(layout) -> set[str]:
-    dirs = [layout.scope_dir, layout.codex_home, layout.opencode_home, layout.content / ".webapp"]
-    dirs += [*layout.codex_dirs, *layout.opencode_dirs]
-    return _FIXED_NAMES | {d.name.casefold() for d in dirs if d is not None}
+    return _FIXED_NAMES | {d.name.casefold() for d in private.owned(layout)}
 
 
 def _inside(word: str, root: Path) -> bool:
-    if word in ("", "-") or _GLOB & set(word) or word.startswith("~"):
+    if word in ("", "-") or (_GLOB | {"$", "`"}) & set(word) or word.startswith("~"):
         return False
     try:
         return (root / word).resolve().is_relative_to(root.resolve())
@@ -116,27 +117,48 @@ def _names_relative(line: str, names: set[str]) -> bool:
     return False
 
 
-def _searches_above(line: str, layout) -> bool:
-    person = (*layout.codex_dirs, *layout.opencode_dirs)
+def _recursive(program: str, args: list[str]) -> bool:
+    if program in _GREPS:
+        return lines.searches((program, *args))
+    if program == "ls":
+        return any(re.fullmatch(r"-[A-Za-z]*R[A-Za-z]*|--recursive", a) for a in args)
+    return program in _PATTERNED or program in _WALKERS
+
+
+# Options are not told from their values: an extra word is searched too.
+def _starts(program: str, args: list[str]) -> list[str]:
+    if program == "find":
+        return list(itertools.takewhile(lambda a: not a.startswith(("-", "(", "!")), args))
+    operands = [a for a in args if not a.startswith("-")]
+    given = any(a in ("-e", "-f") or a.startswith(("--regexp", "--file")) for a in args)
+    if program in _PATTERNED and not given:
+        operands = operands[1:]
+    return operands
+
+
+def _searches_reach(line: str, layout) -> bool:
+    hidden = private.owned(layout)
     for program, args in lines.programs(line):
-        grep = program in ("grep", "egrep", "fgrep") and lines.searches((program, *args))
-        if not (grep or program in _RECURSIVE):
+        if not _recursive(program, args):
             continue
-        for arg in (a for a in args if not a.startswith("-") and not _GLOB & set(a)):
+        for start in _starts(program, args) or ["."]:
             try:
-                start = (layout.root / homes.expanded(arg, layout.home)).resolve()
+                resolved = (layout.root / homes.expanded(start, layout.home)).resolve()
             except (OSError, ValueError):
                 return True
-            if search_reaches(start, person):
+            if search_reaches(resolved, hidden):
                 return True
     return False
 
 
+# A search from where the line moved to starts where the rule cannot follow.
 def _moves_or_searches(line: str, layout) -> bool:
     if _moves(line) and _moved_away(line, layout.root):
         if _names_relative(line, _private_names(layout)):
             return True
-    return _searches_above(line, layout)
+        if any(_recursive(program, args) for program, args in lines.programs(line)):
+            return True
+    return _searches_reach(line, layout)
 
 
 def names_secrets(line: str, layout) -> bool:
@@ -146,7 +168,7 @@ def names_secrets(line: str, layout) -> bool:
         return True
     if _moves_or_searches(line, layout):
         return True
-    dirs = (*layout.codex_dirs, *layout.opencode_dirs)
+    dirs = private.person(layout)
     return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)
 
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.policy import private
 from chitragupta.core.policy.actions import Command, Layout, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _opencode_actions as oa
 from tests.conftest import load_hook
@@ -317,3 +318,12 @@ def test_a_benign_glob_keeps_its_answer(layout):
     assert oa.actions("glob", args, layout.root, layout=layout) == (ReadFile("content/drafts"),)
     args = {"pattern": "**/*.md", "path": "content"}
     assert oa.actions("glob", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+def test_a_search_reads_the_one_private_list(layout, tmp_path, monkeypatch):
+    hidden = layout.content / "drafts" / "newly-private"
+    hidden.mkdir()
+    real = private.owned
+    monkeypatch.setattr(private, "owned", lambda found: [*real(found), hidden])
+    args = {"pattern": "x", "path": "content/drafts"}
+    assert oa.actions("grep", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)

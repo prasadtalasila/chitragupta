@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import opencode
+from chitragupta.core.policy import opencode, private
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
-from chitragupta.core.policy.decide import decide, owned
+from chitragupta.core.policy.decide import decide
+from chitragupta.core.policy.private import owned
 from chitragupta.core.policy.scope import READ, Scope
 from chitragupta.core.policy.several import decide_all
 
@@ -248,10 +249,9 @@ def test_with_no_opencode_home_a_glob_that_is_not_plain_denies_too(layout):
         "grep -R key content",
     ],
 )
-def test_a_recursive_search_that_may_reach_the_opencode_home_asks_once(layout, line):
+def test_a_recursive_search_that_may_reach_the_opencode_home_denies(layout, line):
     decision = _line(line.format(parent=layout.opencode_home.parent.as_posix()), layout)
-    assert _shape(decision) == ("ask", "read_outside")
-    assert decision.answers == ("once", "deny")
+    assert _shape(decision) == ("deny", "scope_file")
 
 
 def test_a_patch_touching_the_opencode_home_denies(layout):
@@ -699,3 +699,52 @@ def test_a_move_or_search_target_that_cannot_resolve_denies(person, line):
 
 def test_a_move_whose_target_cannot_resolve_denies_with_no_person_directories(layout):
     assert _shape(_line("cd 'a\x00b'; cat x/y", layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cd ~ && grep -r token",
+        "cd /; rg x",
+        "cd $X && find . -name auth.json",
+        "cd $X && rg token drafts",
+        "cd ~ && ls -R",
+        "grep -r x content",
+        "rg x ~",
+        "find / -name x",
+        "rg x",
+        "find -name auth.json",
+        "du -a",
+        "tree content",
+    ],
+)
+def test_a_recursive_search_that_could_reach_a_private_directory_denies(person, line):
+    (person.content / ".webapp").mkdir()
+    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("grep x content/a.md", ("allow", "read_root")),
+        ("grep -r x content/drafts", ("ask", "read_outside")),
+        ("rg x content/drafts", ("ask", "read_outside")),
+    ],
+)
+def test_a_search_that_reaches_nothing_private_keeps_its_answer(person, line, expected):
+    (person.content / "a.md").write_text("x", encoding="utf-8")
+    assert _shape(_line(line, person)) == expected
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_every_path_rule_reads_the_one_private_list(person, tmp_path, monkeypatch):
+    hidden = tmp_path / "newly-private"
+    hidden.mkdir()
+    (hidden / "secret").write_text("x", encoding="utf-8")
+    os.symlink(hidden, person.content / "drafts" / "lnk")
+    real = private.owned
+    monkeypatch.setattr(private, "owned", lambda layout: [*real(layout), hidden])
+    assert _shape(decide(ReadFile(str(hidden / "secret")), READ, person))[0] == "deny"
+    assert _shape(decide(WriteFile(str(hidden / "x")), READ, person))[0] == "deny"
+    assert _shape(_line("cat content/drafts/*/secret", person))[0] == "deny"
+    assert _shape(_line("grep -r x content/drafts", person))[0] == "deny"

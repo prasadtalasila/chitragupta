@@ -1104,6 +1104,18 @@ run and the docs each touches swept.
     accepted over-denial of the glob rule widens with it (a quoted
     `grep` pattern holding `*` and a `$` or a parenthesis, `ls ~/*.txt`
     and `ls /*` now deny), recorded in APPROVAL-MODEL.md.
+  - **A recursive search with no path after a move, and the search
+    rule's private set.** A recursive search on a line that moved where
+    the rule cannot follow now denies; one with no path starts at the
+    project root. The search rule checked only the person's
+    directories: every path rule now reads `core/policy/private.py`'s
+    `owned` (the webapp's homes and scope directory, `content/.webapp/`,
+    the person's Codex and OpenCode directories), and a test adds a
+    directory to it and checks every rule refuses it. A consequence,
+    applied as the safest reading of the owner's rules and open for the
+    owner: `grep -r x content`, `rg x content`, `rg x` at the root and
+    `find content` now deny under every harness, as `content/.webapp/`
+    is beneath them; `content/drafts` and narrower still ask once.
 
 ### S5. One event shape, the page, and the docs (closes #1341)
 

@@ -300,8 +300,15 @@ These are refused whatever is clicked or granted:
   private or person directory (`opencode`, `.codex`, `.webapp`,
   `chitragupta-webapp`);
 - a recursive search (`grep -r`, `rg`, `find`, `fd`, `ag`, `ack`,
-  `tree`, `du`) from at or above the person's Codex home or OpenCode
-  directories, or whose tree reaches one through a link;
+  `tree`, `du`, `ls -R`) whose start, or the project root when it names
+  none, is at, above or inside a private directory (the webapp's homes
+  and scope directory, `content/.webapp/`, the person's Codex home and
+  OpenCode directories), or whose tree reaches one through a link or
+  holds more than 10,000 entries; so a recursive search of `content/`
+  or of the root is refused, and one of `content/drafts` asks. A
+  recursive search on a line that changed directory where the rule
+  cannot follow is refused too. Every path rule reads its private
+  directories from one list (`core/policy/private.py`);
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
