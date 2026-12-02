@@ -1,8 +1,11 @@
 import asyncio
+import time
 
 import pytest
 
 from chitragupta.core import config
+from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.webapp.agent import draft_binding
 from tests.document_schemas import mismatch
 from tests.webapp._tree import tree_state
 from tests.webapp.agent.agent_app import (
@@ -238,3 +241,64 @@ def test_the_selector_lists_the_dossiers_drafts(agent):
     assert mismatch(reply.json(), "draft dossier list") is None
     drafts = {entry["draft"] for entry in reply.json()["dossiers"]}
     assert {FAILING, OTHER} <= drafts and PASSING not in drafts
+
+
+def test_two_tabs_binding_one_draft_at_once_get_one_200_and_one_409(agent, monkeypatch):
+    take = draft_binding._rollback.take_bind_snapshot
+
+    def slow(path):
+        time.sleep(0.3)
+        return take(path)
+
+    monkeypatch.setattr(draft_binding._rollback, "take_bind_snapshot", slow)
+
+    async def body():
+        async with (
+            served(agent) as client,
+            opened(client) as stream,
+            opened(client, "tab-2") as other,
+        ):
+            await stream.next()
+            await other.next()
+            found = await asyncio.gather(choose(client, PASSING), choose(client, PASSING, "tab-2"))
+            texts = [
+                agent.sessions.session(tab).scope_file.path.read_text("utf-8")
+                for tab in (TAB, "tab-2")
+            ]
+        return found, texts
+
+    found, texts = asyncio.run(body())
+    assert sorted(reply.status_code for reply in found) == [200, 409]
+    winner = [reply.status_code for reply in found].index(200)
+    assert texts[winner] == f"draft:{PASSING}\n" and texts[1 - winner] == "read\n"
+
+
+def test_a_failed_snapshot_answers_its_refusal_and_binds_nothing(agent, monkeypatch):
+    take, refusing = draft_binding._rollback.take_bind_snapshot, [False, True]
+
+    def refused(path):
+        if refusing.pop(0) if refusing else False:
+            raise VersionError("the snapshot could not be taken")
+        return take(path)
+
+    monkeypatch.setattr(draft_binding._rollback, "take_bind_snapshot", refused)
+
+    async def body():
+        async with served(agent) as client, opened(client) as stream:
+            await stream.next()
+            await choose(client, FAILING)
+            failed = await choose(client, PASSING)
+            async with opened(client, "tab-2") as other:
+                await other.next()
+                free = await choose(client, PASSING, "tab-2")
+                kept = await choose(client, FAILING, "tab-2")
+            session = agent.sessions.session(TAB)
+            text = session.scope_file.path.read_text(encoding="utf-8")
+            state = session.binder.state()
+        return failed, free, kept, text, state
+
+    failed, free, kept, text, state = asyncio.run(body())
+    assert failed.status_code == 422
+    assert failed.json()["refusal"]["message"] == "the snapshot could not be taken"
+    assert (free.status_code, kept.status_code) == (200, 409)
+    assert text == f"draft:{FAILING}\n" and state["draft"] == FAILING

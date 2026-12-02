@@ -3,6 +3,7 @@ before the scope widens, the gate watch, and the rollback to the snapshot.
 Only a person's answer or choice reaches `bind`; nothing the agent sends
 does."""
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,16 +39,12 @@ class Locks:
     def __init__(self) -> None:
         self._held: dict[str, object] = {}
 
-    def check(self, draft: str, owner: object) -> None:
-        if self._held.get(draft, owner) is not owner:
+    def take(self, draft: str, owner: object) -> None:
+        if self._held.setdefault(draft, owner) is not owner:
             raise DraftHeld(draft)
 
-    def take(self, draft: str, owner: object) -> None:
-        self.check(draft, owner)
-        self._held[draft] = owner
-
-    def release(self, owner: object) -> None:
-        for draft in [draft for draft, held in self._held.items() if held is owner]:
+    def release(self, owner: object, keep: str | None = None) -> None:
+        for draft in [d for d, held in self._held.items() if held is owner and d != keep]:
             del self._held[draft]
 
 
@@ -75,6 +72,7 @@ class Binder:
         self._watch: DraftWatch | None = None
         self._snapshots: dict[str, tuple[str | None, str | None]] = {}
         self.publish: Publish = lambda _event: None
+        self._binding = asyncio.Lock()
 
     def state(self) -> Binding | None:
         bound = self._bound
@@ -85,21 +83,32 @@ class Binder:
 
     async def bind(self, draft: str | None) -> None:
         """Binds `draft`, or returns to `read` for None. A refusal changes nothing."""
-        if draft is None:
-            self._scope_file.bind(None)
-            await self.release()
-            return
-        self._locks.check(draft, self)
-        snapshot = await self._snapshot(draft)
-        self._scope_file.bind(draft)
-        await self.release()
-        self._locks.take(draft, self)
-        self._bound = _Bound(draft, *snapshot)
-        self._start(draft, "bind")
+        async with self._binding:
+            if draft is None:
+                self._scope_file.bind(None)
+                await self.release()
+                return
+            # Reserved before any await, so two tabs cannot both pass.
+            held = self._bound is not None and self._bound.draft == draft
+            self._locks.take(draft, self)
+            try:
+                snapshot = await self._snapshot(draft)
+                self._scope_file.bind(draft)
+            except BaseException:
+                if not held:
+                    self._locks.release(self, keep=self._bound and self._bound.draft)
+                raise
+            await self._stop_watch()
+            self._locks.release(self, keep=draft)
+            self._bound = _Bound(draft, *snapshot)
+            self._start(draft, "bind")
 
     async def release(self) -> None:
         self._locks.release(self)
         self._bound = None
+        await self._stop_watch()
+
+    async def _stop_watch(self) -> None:
         watch, self._watch = self._watch, None
         if watch is not None:
             await watch.stop()

@@ -7,6 +7,7 @@ import contextlib
 import functools
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core.policy.decide import Layout
@@ -81,7 +82,11 @@ class Sessions:
 
     def _binder(self, scope_file: ScopeFile) -> Binder:
         watch = functools.partial(DraftWatch, sleep=self._sleep)
-        return Binder(scope_file, self._layout, self._locks, lambda *a: self.run(*a), watch)
+        return Binder(scope_file, self._layout, self._locks, self._submit, watch)
+
+    # Read at each call: the app sets `run` after the sessions exist.
+    async def _submit(self, fn: Callable[..., Any], /, *args: Any) -> Any:
+        return await self.run(fn, *args)
 
     def session(self, tab: str) -> Session:
         found = self._tabs.get(tab)
