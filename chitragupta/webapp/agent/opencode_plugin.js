@@ -59,10 +59,16 @@ function load(env, read, write) {
   return { scope, settings };
 }
 
+// `-I` ignores PYTHONPATH and every PYTHON* variable and keeps the hook's
+// and the working directories off sys.path; the package's directory is
+// appended after the standard library, so no file there can shadow it.
+const BOOT = "import runpy, sys; sys.path.append(sys.argv[1]); runpy.run_path(sys.argv[2], run_name='__main__')";
+
 function hookAnswer(state, tool, args, env, spawn) {
-  const child = { ...env, [VARIABLE]: state.scope, PYTHONPATH: state.settings.pythonpath };
+  const child = { ...env, [VARIABLE]: state.scope };
   delete child[PASSWORD];
-  const result = spawn(state.settings.python, ["-P", state.settings.hook], {
+  const argv = ["-I", "-c", BOOT, state.settings.pythonpath, state.settings.hook];
+  const result = spawn(state.settings.python, argv, {
     input: JSON.stringify({ tool, args: args ?? {} }),
     encoding: "utf8",
     timeout: HOOK_TIMEOUT_MS,

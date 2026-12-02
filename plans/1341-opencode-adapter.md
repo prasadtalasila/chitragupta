@@ -911,8 +911,15 @@ run and the docs each touches swept.
     `write` at each process start, checks `ready` (D's step 4) and
     `remove` when the session ends. The settings carry `python`,
     `hook`, `pythonpath` (the directory holding the `chitragupta`
-    package, which the plugin sets as the hook's `PYTHONPATH`, since
-    `-P` keeps the hook's own directory off `sys.path`) and `xdg`.
+    package) and `xdg`.
+  - **The hook runs under `python -I`, not `-P`** (OCR review, below):
+    the plugin runs `python -I -c <boot> <pythonpath> <hook>`, whose
+    boot appends the package's directory to `sys.path` and runs the
+    hook. `-I` ignores `PYTHONPATH` and every `PYTHON*` variable and
+    keeps the hook's and the working directories off `sys.path`; the
+    appended directory comes after the standard library, so a file
+    there (the project root, in a development checkout) cannot shadow
+    it. A test plants `json.py` on `PYTHONPATH` and in the project.
   - **The known tools are fixed in the plugin**, not read from the
     settings: no file can widen them.
   - **The plugin exports one function**, `ChitraguptaWebapp(context,
@@ -952,6 +959,11 @@ run and the docs each touches swept.
     webapp home, the scope directory, `content/.webapp/` or any `.codex`
     directory, or more than 10,000 matches, denies. A glob that passes
     keeps its usual rule (`ls content/*.md` still asks once).
+- **OCR delegate review, fixed in S3:** with `-P` and the package's
+  directory on `PYTHONPATH`, a module the agent was allowed to write
+  into a development checkout's root (`json.py`) would have shadowed
+  the standard library inside the hook, and the person's `PYTHONPATH`
+  reached it too. The hook now runs under `-I` as above.
 
 ### S4. The adapter, its home, and the harness choice
 

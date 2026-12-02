@@ -1,5 +1,6 @@
-"""The webapp plugin's hook: OpenCode's `tool.execute.before` runs it as
-`python -P _opencode_hook.py` with `{tool, args}` on stdin, and it prints
+"""The webapp plugin's hook: OpenCode's `tool.execute.before` runs it under
+`python -I`, with the package's directory appended to `sys.path`, and
+`{tool, args}` on stdin, and it prints
 `{"deny": <bool>, "message": <str>}`. It builds the call's actions as the
 server does, and denies what `decide_all` denies; *ask* and *allow* pass,
 for the channel to ask. Any exception, and its deadline, exit 2, which the

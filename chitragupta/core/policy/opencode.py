@@ -64,8 +64,8 @@ def _expansion_reaches(root: Path, word: str, private: Sequence[Path]) -> bool:
     return False
 
 
-# Lexical matching kept missing routes, so a glob passes only when it is
-# relative, plain, run from the root, and reaches nothing private today.
+# Fails closed: a glob passes only when it is relative and plain, the line
+# stays in the root, and its expansion now reaches nothing private.
 def glob_reaches(line: str, root: Path, private: Sequence[Path]) -> bool:
     """Whether a glob in the line could reach a private directory: any glob
     that is not plain and relative in a line that stays in the root, or one

@@ -52,12 +52,13 @@ test("a known tool the hook passes runs, and the hook gets no password", async (
   await h["tool.execute.before"](CALL, ARGS);
   const [[program, argv, options]] = seen.spawned;
   assert.equal(program, SETTINGS.python);
-  assert.deepEqual(argv, ["-P", SETTINGS.hook]);
+  assert.deepEqual(argv.slice(0, 2), ["-I", "-c"]);
+  assert.match(argv[2], /sys\.path\.append\(sys\.argv\[1\]\)/);
+  assert.deepEqual(argv.slice(3), ["/pkg", SETTINGS.hook]);
   assert.deepEqual(JSON.parse(options.input), { tool: "bash", args: { command: "ls" } });
   assert.equal(options.timeout, 10_000);
   assert.equal(options.env.OPENCODE_SERVER_PASSWORD, undefined);
   assert.equal(options.env.CHITRAGUPTA_WRITE_SCOPE_FILE, SCOPE);
-  assert.equal(options.env.PYTHONPATH, "/pkg");
   assert.equal(options.env.PATH, "/usr/bin");
 });
 

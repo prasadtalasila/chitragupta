@@ -111,3 +111,14 @@ def test_the_real_plugins_shell_has_the_scope_and_no_password(session):
         "XDG_DATA_HOME": "/person/data",
         "XDG_STATE_HOME": "",
     }
+
+
+def test_a_planted_module_on_pythonpath_or_in_the_project_does_not_reach_the_hook(session):
+    base, _, _, env = session
+    planted = base / "planted"
+    planted.mkdir()
+    for directory in (planted, base / "sample"):
+        (directory / "json.py").write_text("raise SystemExit(9)\n", encoding="utf-8")
+    env["PYTHONPATH"] = str(planted)
+    found = _drive(session, "bash", {"command": "chitragupta corpus sync"})
+    assert found["message"] == cards.MESSAGES["always_denied"]
