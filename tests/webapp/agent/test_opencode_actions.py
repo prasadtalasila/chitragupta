@@ -1,6 +1,7 @@
 import json
 import os
 import shlex
+import sys
 from pathlib import Path
 
 import pytest
@@ -266,3 +267,53 @@ def test_a_search_inside_the_project_that_reaches_nothing_private_reads_its_dire
 
 def test_a_read_of_the_home_directory_is_not_a_search(layout):
     assert oa.actions("read", {"filePath": "~"}, layout.root, layout=layout) == (ReadFile("~"),)
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        "*/../../.codex/**",
+        "{a,../..}/x",
+        "**/../x",
+        "~/x",
+        "$HOME/x",
+        "/etc/*",
+        "C:/x/*",
+        "a\\..\\x",
+        "{a,b}/*.md",
+    ],
+)
+def test_a_glob_pattern_that_could_leave_its_directory_is_refused(layout, pattern):
+    args = {"pattern": pattern, "path": "content/drafts"}
+    assert oa.actions("glob", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+@pytest.mark.parametrize("include", ["../*", "*.{md,tex}", "$X", "/x/*"])
+def test_a_grep_include_that_could_leave_its_directory_is_refused(layout, include):
+    args = {"pattern": "a{2}$", "path": "content/drafts", "include": include}
+    assert oa.actions("grep", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+def test_a_grep_pattern_is_a_regular_expression_not_a_path(layout):
+    args = {"pattern": "\\d{3}$|../x", "path": "content/drafts", "include": "*.md"}
+    found = oa.actions("grep", args, layout.root, layout=layout)
+    assert found == (ReadFile("content/drafts"),)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_glob_reaching_a_planted_link_into_the_home_is_refused(layout, tmp_path):
+    drafts = layout.content / "drafts"
+    target = tmp_path / "elsewhere"
+    target.mkdir()
+    os.symlink(layout.opencode_home, target / "up")
+    os.symlink(target, drafts / "lnk")
+    args = {"pattern": "*/up", "path": "content/drafts"}
+    assert oa.actions("glob", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+def test_a_benign_glob_keeps_its_answer(layout):
+    (layout.content / "drafts" / "a.md").write_text("x", encoding="utf-8")
+    args = {"pattern": "**/*.md", "path": "content/drafts"}
+    assert oa.actions("glob", args, layout.root, layout=layout) == (ReadFile("content/drafts"),)
+    args = {"pattern": "**/*.md", "path": "content"}
+    assert oa.actions("glob", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)

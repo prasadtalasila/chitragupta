@@ -105,3 +105,13 @@ def prints_environment(line: str) -> bool:
         if program == "ps" and _ps_environment(args):
             return True
     return any("env" in found for found in lines.bare_prefixes(line))
+
+
+# The shell glob rule's test, in every position: braces, a variable, `~`, a
+# backslash, a drive or an absolute start, or a `..` anywhere fails closed.
+def pattern_reaches(pattern: str, base: Path, private: Sequence[Path]) -> bool:
+    """Whether a search tool's glob, matched under the resolved `base`, could
+    leave it or reach a private directory once expanded."""
+    if _UNSAFE_WORD.search(pattern):
+        return True
+    return _expansion_reaches(Path(glob.escape(str(base))), pattern, private)

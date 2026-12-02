@@ -97,9 +97,19 @@ def _search(tool: str, args: object, root: Path) -> tuple[Action, ...]:
     return tuple(found)
 
 
-def _reaches(path: str, layout: Layout) -> bool:
-    resolved = (layout.root / homes.expanded(path, layout.home)).resolve()
-    return opencode.search_reaches(resolved, owned(layout))
+def _resolved(path: str, layout: Layout) -> Path:
+    return (layout.root / homes.expanded(path, layout.home)).resolve()
+
+
+# grep's `pattern` is a regular expression over contents; its `include`,
+# like glob's `pattern`, is a glob over paths.
+def _search_reaches(tool: str, args: object, found: tuple[Action, ...], layout: Layout) -> bool:
+    private = owned(layout)
+    roots = [_resolved(a.path, layout) for a in found if isinstance(a, ReadFile)]
+    if any(opencode.search_reaches(root, private) for root in roots):
+        return True
+    pattern = _text(args, "pattern" if tool == "glob" else "include")
+    return bool(pattern) and opencode.pattern_reaches(pattern, roots[0], private)
 
 
 def _bash(args: object, root: Path) -> Command:
@@ -147,7 +157,7 @@ def actions(
     private directory is refused."""
     found = _from_input(tool, args, root)
     if layout is not None and tool in ("glob", "grep") and isinstance(found, tuple):
-        if any(_reaches(a.path, layout) for a in found if isinstance(a, ReadFile)):
+        if _search_reaches(tool, args, found, layout):
             return Refused(SEARCH_REACHES)
     if isinstance(found, Refused) or tool not in _WRITERS:
         return found
