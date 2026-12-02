@@ -63,6 +63,8 @@ export default defineConfig({
   build: {
     outDir: "../assets/webapp/app",
     emptyOutDir: true,
+    // build/bundle-size.ts walks it for the initial-JS budget.
+    manifest: true,
   },
   test: {
     environment: "jsdom",
@@ -71,7 +73,7 @@ export default defineConfig({
     unstubGlobals: true,
     coverage: {
       provider: "v8",
-      include: ["src/**/*.{ts,vue}", "scripts/**/*.{ts,mjs}"],
+      include: ["src/**/*.{ts,vue}", "scripts/**/*.{ts,mjs}", "build/**/*.{ts,mjs}"],
       exclude: ["src/api/generated/**", "src/**/*.d.ts"],
       // SonarQube resolves lcov paths from the repository root.
       reporter: ["text", ["lcov", { projectRoot: ".." }]],

@@ -11,6 +11,7 @@
     "typecheck": "node scripts/gen-api.mjs && vue-tsc --noEmit",
     "lint": "node scripts/gen-api.mjs && eslint . --max-warnings 0",
     "test": "node scripts/gen-api.mjs && vitest run --coverage",
+    "size": "node build/size.mjs",
     "e2e:browser": "browsers install chrome-headless-shell@$(cat e2e/chrome-version) --path .cache/puppeteer",
     "e2e": "vitest run --config vitest.e2e.config.ts"
   },

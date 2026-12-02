@@ -28,5 +28,5 @@ export default tseslint.config(
   },
   // shadcn-vue's own names: Button, Card.
   { files: ["src/components/ui/**"], rules: { "vue/multi-word-component-names": "off" } },
-  { files: ["*.config.{js,ts}", "e2e/**", "scripts/**"], languageOptions: { globals: globals.node } },
+  { files: ["*.config.{js,ts}", "e2e/**", "scripts/**", "build/**"], languageOptions: { globals: globals.node } },
 );

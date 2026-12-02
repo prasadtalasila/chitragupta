@@ -617,7 +617,8 @@ Before saying so, run, in this repo:
   actionlint, markdownlint, `npm ci` and the webapp and OpenCode node
   tests, and the Vale exemptions check. It then runs every step of the
   `frontend` job: `npm ci` in `frontend/`, `vue-tsc`, ESLint, vitest at
-  100% coverage and the Vite build. CI's install steps become
+  100% coverage, the Vite build and the initial-JS budget (at most
+  150,000 bytes gzipped, `npm run size`). CI's install steps become
   checks that the tool is installed, with a warning when a pip or npm
   tool's version is not CI's pin (actionlint and Vale are pinned inside
   `install_full_pipeline.sh` instead). `npm ci` is the exception and
