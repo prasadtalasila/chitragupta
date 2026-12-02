@@ -83,6 +83,31 @@ describe("convert", () => {
     expect(() => html("[x](NOTES.md)")).toThrow("docs/GUIDE.md links to docs/NOTES.md, a document Help has no page for");
   });
 
+  it("sends a link to a plan, a bench document or an example output to the installed version's tag, in a new tab", () => {
+    const { html: out, anchors } = html(
+      [
+        "[plan](../plans/1337-paper-pane.md#s4)",
+        "[results](/bench/RESULTS.md)",
+        `[bench](${MAIN}bench/README.md#runs)`,
+        "[draft](examples/sample-project/content/drafts/dt-overview/survey.md)",
+        "[codex](examples/codex/content/drafts/dt-survey.md)",
+        `[opencode](${MAIN}docs/examples/opencode/content/rendered/dt-survey.md)`,
+      ].join(" "),
+    );
+    for (const [text, file] of [
+      ["plan", "plans/1337-paper-pane.md#s4"],
+      ["results", "bench/RESULTS.md"],
+      ["bench", "bench/README.md#runs"],
+      ["draft", "docs/examples/sample-project/content/drafts/dt-overview/survey.md"],
+      ["codex", "docs/examples/codex/content/drafts/dt-survey.md"],
+      ["opencode", "docs/examples/opencode/content/rendered/dt-survey.md"],
+    ]) {
+      expect(out).toContain(`<a href="${AT}${file}" target="_blank" rel="noopener noreferrer">${text}</a>`);
+    }
+    expect(out).not.toContain("data-help");
+    expect(anchors).toEqual([]);
+  });
+
   it("leaves a full link to another branch's file, an issue or another repository as written", () => {
     const links = [
       "https://github.com/prasadtalasila/chitragupta/blob/mainline/x.py",
@@ -142,8 +167,27 @@ describe("convert", () => {
 
 describe("linkedDocuments", () => {
   it("lists each document in the repository a page links to, once, relative or in full", () => {
-    const markdown = `[a](SECURITY.md#x) [b](../SOUL.md) [c](${MAIN}plans/README.md) [d](SECURITY.md) [e](x.py) [f](#here) [g](https://example.org/y.md) ![h](i.md)`;
-    expect(linkedDocuments(markdown, "docs/GUIDE.md")).toEqual(["docs/SECURITY.md", "SOUL.md", "plans/README.md"]);
+    const markdown = `[a](SECURITY.md#x) [b](../SOUL.md) [c](${MAIN}docs/RAG.md) [d](SECURITY.md) [e](x.py) [f](#here) [g](https://example.org/y.md) ![h](i.md)`;
+    expect(linkedDocuments(markdown, "docs/GUIDE.md")).toEqual(["docs/SECURITY.md", "SOUL.md", "docs/RAG.md"]);
+  });
+
+  it("leaves out plans, bench documents and example outputs, and keeps an example's hand-written guide", () => {
+    const markdown = [
+      "[a](../plans/README.md)",
+      `[b](${MAIN}bench/RESULTS.md)`,
+      "[c](/bench/README.md)",
+      "[d](examples/sample-project/content/specs/twin-basics/spec.md)",
+      "[e](examples/codex/content/drafts/dt-survey.md)",
+      "[f](examples/opencode/content/drafts/dt-survey.md)",
+      "[g](examples/dossiers/survey/scope.md)",
+      "[h](examples/codex/README.md)",
+      "[i](../planset/README.md)",
+    ].join(" ");
+    expect(linkedDocuments(markdown, "docs/GUIDE.md")).toEqual([
+      "docs/examples/dossiers/survey/scope.md",
+      "docs/examples/codex/README.md",
+      "planset/README.md",
+    ]);
   });
 });
 

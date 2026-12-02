@@ -44,7 +44,9 @@ const DOCS = {
   "README.md":
     "# Home\n\nRead [the survey tutorial](docs/WRITE-A-SURVEY.md), [the policy](docs/SECURITY.md#-local-webapp) and [the code](chitragupta/x.py).",
   "docs/SECURITY.md": "# 🔐 Security\n\n## 🖥 Local webapp\n\nSee [why](https://github.com/prasadtalasila/chitragupta/blob/main/SOUL.md#why).",
-  "SOUL.md": "# Soul\n\n## Why\n\nBack [home](README.md).",
+  "SOUL.md":
+    "# Soul\n\n## Why\n\nBack [home](README.md), [the plan](plans/1-x.md#gone), [the results](bench/RESULTS.md) and [a draft](docs/examples/sample-project/content/drafts/a.md).",
+  "plans/1-x.md": "# Plan\n\n[missing](GONE.md)",
   "docs/README.md": "# Docs index",
   "docs/WRITE-A-SURVEY.md": "# Survey\n\n![A figure](images/fig.png)\n\n![Again](images/fig.png)",
   "docs/images/fig.png": "PNG",
@@ -139,6 +141,29 @@ describe("buildHelp", () => {
     });
   });
 
+  it("sends a link to a plan, a bench document or an example output to the tag, and builds no page for it", () => {
+    const files = buildHelp(repo(DOCS));
+    const soul = String(files.find((file) => file.fileName === "help/soul.html")?.source);
+    for (const file of ["plans/1-x.md#gone", "bench/RESULTS.md", "docs/examples/sample-project/content/drafts/a.md"]) {
+      expect(soul).toContain(`href="https://github.com/prasadtalasila/chitragupta/blob/v7.8.9/${file}" target="_blank"`);
+    }
+    expect(files.map((file) => file.fileName).filter((name) => name.endsWith(".html"))).toEqual([
+      "help/readme.html",
+      "help/write-a-survey.html",
+      "help/book-outline.html",
+      "help/soul.html",
+      "help/security.html",
+    ]);
+  });
+
+  it("opens a link to SOUL.md and to a docs page outside the nav in the sheet", () => {
+    const files = buildHelp(repo(DOCS));
+    const readme = String(files.find((file) => file.fileName === "help/readme.html")?.source);
+    const security = String(files.find((file) => file.fileName === "help/security.html")?.source);
+    expect(readme).toContain('<a href="#/?help=security" data-help="security" data-at="-local-webapp">the policy</a>');
+    expect(security).toContain('<a href="#/?help=soul" data-help="soul" data-at="why">why</a>');
+  });
+
   it("adds no group when every linked document is in the nav", () => {
     const files = buildHelp(repo({ ...DOCS, "README.md": "# Home\n\n[the survey](docs/WRITE-A-SURVEY.md)" }));
     expect(JSON.parse(String(files[0]?.source)).map((entry: { title: string }) => entry.title)).toEqual(["Home", "Writing"]);
@@ -156,8 +181,8 @@ describe("buildHelp", () => {
   });
 
   it("fails on a link to a document the repository does not hold", () => {
-    const root = repo({ ...DOCS, "SOUL.md": "# Soul\n\n## Why\n\n[gone](plans/GONE.md)" });
-    expect(() => buildHelp(root)).toThrow("SOUL.md links to plans/GONE.md, which the repository does not hold");
+    const root = repo({ ...DOCS, "SOUL.md": "# Soul\n\n## Why\n\n[gone](docs/GONE.md)" });
+    expect(() => buildHelp(root)).toThrow("SOUL.md links to docs/GONE.md, which the repository does not hold");
   });
 
   it("fails on a link to a heading its document does not have, naming every one", () => {

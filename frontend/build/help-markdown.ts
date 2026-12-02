@@ -7,6 +7,19 @@ const REPO = "https://github.com/prasadtalasila/chitragupta/blob/";
 const AT_MAIN = `${REPO}main/`;
 const AT_ANY_REF = /^https:\/\/github\.com\/prasadtalasila\/chitragupta\/blob\/[^/]+\/([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/;
 
+// Documents Help does not build: a link to one goes to the installed version's tag, as any other file's does.
+const EXCLUDED = [
+  "plans/",
+  "bench/",
+  "docs/examples/sample-project/content/",
+  "docs/examples/codex/content/",
+  "docs/examples/opencode/content/",
+];
+
+function excluded(file: string): boolean {
+  return EXCLUDED.some((prefix) => file.startsWith(prefix));
+}
+
 export interface Source {
   path: string;
   slug: string;
@@ -56,7 +69,7 @@ function documentOf(from: string, href: string): { file: string; at: string | un
   return { file: inRepo(from, file), at };
 }
 
-// Every document gets a page, so a link to one never falls back to GitHub.
+// Every document not excluded gets a page, so a link to one never falls back to GitHub.
 function inSheet(token: Token, env: Env, file: string, at: string | undefined): void {
   const slug = env.source.slugs.get(file);
   if (slug === undefined) throw new Error(`${env.source.path} links to ${file}, a document Help has no page for`);
@@ -71,7 +84,7 @@ function setLink(token: Token, env: Env): void {
   const source = env.source;
   const href = String(token.attrGet("href"));
   const document = documentOf(source.path, href);
-  if (document) return inSheet(token, env, document.file, document.at);
+  if (document && !excluded(document.file)) return inSheet(token, env, document.file, document.at);
   if (OUTSIDE.test(href)) {
     if (href.startsWith(AT_MAIN)) token.attrSet("href", `${REPO}v${source.version}/${href.slice(AT_MAIN.length)}`);
     return void token.attrs?.push(...NEW_TAB);
@@ -181,7 +194,7 @@ export function linkedDocuments(markdown: string, path: string): string[] {
   for (const token of scanner.parse(markdown, {})) {
     for (const child of token.children ?? []) {
       const found = child.type === "link_open" ? documentOf(path, String(child.attrGet("href"))) : null;
-      if (found) files.add(found.file);
+      if (found && !excluded(found.file)) files.add(found.file);
     }
   }
   return [...files];
