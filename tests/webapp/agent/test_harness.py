@@ -9,7 +9,11 @@ from chitragupta.webapp.agent import harness
 
 
 def _set_up(root, *names):
-    configs = {"claude": Path(".claude", "settings.json"), "codex": Path(".codex", "hooks.json")}
+    configs = {
+        "claude": Path(".claude", "settings.json"),
+        "codex": Path(".codex", "hooks.json"),
+        "opencode": Path(".opencode", "plugins", "chitragupta-gate.js"),
+    }
     for name in names:
         path = root / configs[name]
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -186,6 +190,19 @@ def test_a_shim_only_in_a_relative_path_entry_on_windows_is_not_named(
     monkeypatch.setattr(harness, "WINDOWS", True)
     with pytest.raises(ToolMissing, match="^Codex is not installed"):
         harness.resolve(project, "codex")
+
+
+def test_a_project_set_up_only_for_opencode_is_detected_and_not_available_yet(project, installed):
+    with pytest.raises(UsageRefused, match="OpenCode is not available"):
+        harness.resolve(_set_up(project, "opencode"), ask=_never)
+
+
+def test_an_opencode_project_beside_claude_asks_which(project, installed):
+    seen = []
+    harness.resolve(
+        _set_up(project, "claude", "opencode"), ask=lambda names: seen.append(names) or "claude"
+    )
+    assert seen == [["claude", "opencode"]]
 
 
 def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch):

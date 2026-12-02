@@ -52,3 +52,31 @@ def test_each_present_config_names_its_harness_in_order(tmp_path):
 
 def test_the_configs_are_the_harnesses_configs():
     assert launcher_configs.CONFIGS == tuple(launcher_configs.HARNESSES.values())
+
+
+def test_the_opencode_plugin_names_opencode_after_the_hook_harnesses(tmp_path):
+    plugin = tmp_path / launcher_configs.OPENCODE_PLUGIN
+    plugin.parent.mkdir(parents=True)
+    plugin.write_text("// p", encoding="utf-8")
+    assert launcher_configs.harnesses(tmp_path) == ["opencode"]
+    write(tmp_path, ".claude/settings.json", "python")
+    assert launcher_configs.harnesses(tmp_path) == ["claude", "opencode"]
+
+
+def test_a_bare_opencode_directory_names_no_harness(tmp_path):
+    (tmp_path / ".opencode" / "plugins").mkdir(parents=True)
+    (tmp_path / ".opencode" / "opencode.json").write_text("{}", encoding="utf-8")
+    assert launcher_configs.harnesses(tmp_path) == []
+
+
+def test_a_directory_at_the_plugins_path_names_no_harness(tmp_path):
+    (tmp_path / launcher_configs.OPENCODE_PLUGIN).mkdir(parents=True)
+    assert launcher_configs.harnesses(tmp_path) == []
+
+
+def test_the_opencode_plugin_is_not_a_hooks_config(tmp_path):
+    assert launcher_configs.OPENCODE_PLUGIN not in launcher_configs.CONFIGS
+    plugin = tmp_path / launcher_configs.OPENCODE_PLUGIN
+    plugin.parent.mkdir(parents=True)
+    plugin.write_text("// p", encoding="utf-8")
+    assert launcher_configs.present(tmp_path) == []

@@ -22,7 +22,6 @@ from chitragupta.core import config, events
 from chitragupta.core import hook_launchers, launcher_configs
 
 GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
-PLUGIN = ".opencode/plugins/chitragupta-gate.js"
 RECORD_DIR = ".gate-seen"
 DEAD_LAUNCHER = (
     "WARNING: {fault} This gate ran because something invoked it, but it is "
@@ -58,7 +57,8 @@ def observe(paths: list[str]) -> None:
 
 
 def _harness_configured(root: Path) -> bool:
-    return bool(launcher_configs.present(root)) or (root / PLUGIN).is_file()
+    plugin = root / launcher_configs.OPENCODE_PLUGIN
+    return bool(launcher_configs.present(root)) or plugin.is_file()
 
 
 def _record_name(key: str) -> str:

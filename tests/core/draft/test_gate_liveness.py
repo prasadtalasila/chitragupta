@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from chitragupta.core import launcher_configs
 from chitragupta.core.draft import gate_liveness
 from tests.conftest import content_draft, reported
 from tests.conftest import REPO_ROOT
@@ -88,7 +89,7 @@ def test_an_edit_after_the_hook_warns_again(isolated_config, monkeypatch, emitte
 
 def test_the_opencode_plugin_counts_as_a_configured_harness(isolated_config, emitted):
     root = isolated_config.CONTENT_DIR.parent
-    configure(root, gate_liveness.PLUGIN)
+    configure(root, launcher_configs.OPENCODE_PLUGIN)
     gate_liveness.observe([str(draft_in(isolated_config))])
     assert "no automatic gate has checked" in reported(emitted, "note")
 

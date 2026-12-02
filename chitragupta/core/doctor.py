@@ -146,7 +146,6 @@ def _check_competing_distribution() -> str:
     )
 
 
-OPENCODE_PLUGIN = Path(".opencode") / "plugins" / "chitragupta-gate.js"
 OPENCODE_SKILLS = Path(".opencode") / "skills"
 OPENCODE_CONFIG = Path(".opencode") / "opencode.json"
 OPENCODE_SUFFIX = "-opencode"
@@ -155,9 +154,10 @@ OPENCODE_SUFFIX = "-opencode"
 def _check_launchers(root: Path) -> list[str]:
     """Each harness launcher's faults, or one ok line when there are none."""
     found = [f"[launcher] {fault}" for fault in launcher_configs.faults(root)]
-    if (root / ".opencode").is_dir() and not (root / OPENCODE_PLUGIN).is_file():
+    plugin = launcher_configs.OPENCODE_PLUGIN
+    if (root / ".opencode").is_dir() and not (root / plugin).is_file():
         found.append(
-            f"[launcher] .opencode/ exists but {OPENCODE_PLUGIN.as_posix()} does not, so "
+            f"[launcher] .opencode/ exists but {plugin} does not, so "
             "OpenCode runs no citation gate -- chitragupta init --agent opencode"
         )
     return found or ["[ok] every hook launcher found can start"]
