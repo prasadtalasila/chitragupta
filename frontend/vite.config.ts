@@ -71,7 +71,7 @@ export default defineConfig({
     unstubGlobals: true,
     coverage: {
       provider: "v8",
-      include: ["src/**/*.{ts,vue}"],
+      include: ["src/**/*.{ts,vue}", "scripts/**/*.{ts,mjs}"],
       exclude: ["src/api/generated/**", "src/**/*.d.ts"],
       // SonarQube resolves lcov paths from the repository root.
       reporter: ["text", ["lcov", { projectRoot: ".." }]],

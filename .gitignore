@@ -78,6 +78,8 @@ htmlcov/
 assets/webapp/app/
 frontend/coverage/
 frontend/.cache/
+# frontend/scripts/gen-api.mjs writes this from assets/schemas/ (#1276 Q4).
+frontend/src/api/generated/
 *.egg-info/
 *.log
 *.tmp
