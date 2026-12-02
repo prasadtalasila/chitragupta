@@ -1,0 +1,158 @@
+import json
+
+import pytest
+
+from chitragupta.core.policy import scope
+from chitragupta.core.policy.scope import READ, UNRESTRICTED, Once, Scope
+
+NONCE = "7f3c9a2e41d0b6e8"
+WORDS = ["-m", "chitragupta.draft", "render", "a.md"]
+ONCE = f"once {NONCE} {json.dumps(WORDS)}"
+
+
+def _loaded(path, text):
+    path.write_text(text, encoding="utf-8")
+    return scope.load()
+
+
+def test_unset_is_unrestricted(monkeypatch):
+    monkeypatch.delenv(scope.VARIABLE, raising=False)
+    assert scope.load() == UNRESTRICTED
+    assert scope.load().unrestricted
+
+
+def test_a_missing_file_is_read(scope_file):
+    loaded = scope.load()
+    assert loaded == READ
+    assert not loaded.unrestricted and loaded.once == ()
+
+
+def test_an_unreadable_file_is_read(scope_file):
+    scope_file.mkdir()
+    assert scope.load() == READ
+
+
+def test_a_file_that_is_not_utf8_is_read(scope_file):
+    scope_file.write_bytes(b"\xff\xfe read")
+    assert scope.load() == READ
+
+
+def test_an_empty_variable_is_read(monkeypatch):
+    monkeypatch.setenv(scope.VARIABLE, "")
+    assert scope.load() == READ
+
+
+@pytest.mark.parametrize("text", ["", "\n", "\n\n"])
+def test_an_empty_file_is_read(scope_file, text):
+    assert _loaded(scope_file, text) == READ
+
+
+@pytest.mark.parametrize("text", ["read", "read\n"])
+def test_read_is_read(scope_file, text):
+    loaded = _loaded(scope_file, text)
+    assert loaded == READ and loaded.once == ()
+
+
+@pytest.mark.parametrize(
+    "path", ["content/drafts/rag/survey.md", "content/drafts/a.md", "content/drafts/b/c/d.tex"]
+)
+def test_a_draft_under_content_drafts_is_its_scope(scope_file, path):
+    assert _loaded(scope_file, f"draft:{path}\n") == Scope(draft=path)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Read",
+        " read",
+        "read ",
+        "read\t",
+        "write",
+        "draft",
+        "draft:",
+        "draft content/drafts/a.md",
+        "draft: content/drafts/a.md",
+        "draft:/content/drafts/a.md",
+        "draft:content/x.md",
+        "draft:content/drafts",
+        "draft:content/drafts/",
+        "draft:content/drafts//a.md",
+        "draft:content/drafts/../a.md",
+        "draft:content/drafts/rag/../../../a.md",
+        "draft:./content/drafts/a.md",
+        "draft:content/drafts/./a.md",
+        "draft:content\\drafts\\a.md",
+        "draft:content/drafts/rag\\..\\..\\x",
+        "draft:C:/content/drafts/a.md",
+        "unrestricted",
+    ],
+)
+def test_any_other_first_line_is_read(scope_file, line):
+    loaded = _loaded(scope_file, f"{line}\n{ONCE}\n")
+    assert loaded == READ and loaded.once == ()
+
+
+def test_a_one_shot_entry_is_parsed_with_the_file(scope_file):
+    loaded = _loaded(scope_file, f"read\n{ONCE}\n")
+    assert loaded == READ
+    assert loaded.once == (Once(NONCE, tuple(WORDS)),)
+    assert loaded.file == str(scope_file)
+
+
+def test_several_one_shot_entries_follow_a_draft_scope(scope_file):
+    other = "0123456789abcdef"
+    text = f'draft:content/drafts/a.md\n{ONCE}\nonce {other} ["-m", "x"]\n'
+    loaded = _loaded(scope_file, text)
+    assert loaded == Scope(draft="content/drafts/a.md")
+    assert [entry.nonce for entry in loaded.once] == [NONCE, other]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "once",
+        f"once {NONCE}",
+        f"once {NONCE} ",
+        f"once {NONCE.upper()} {json.dumps(WORDS)}",
+        f"once {NONCE[:-1]} {json.dumps(WORDS)}",
+        f"once {NONCE}0 {json.dumps(WORDS)}",
+        f"once  {NONCE} {json.dumps(WORDS)}",
+        f"twice {NONCE} {json.dumps(WORDS)}",
+        f"once {NONCE} [",
+        f'once {NONCE} ["-m",]',
+        f"once {NONCE} {{}}",
+        f'once {NONCE} "-m"',
+        f"once {NONCE} []",
+        f'once {NONCE} ["-m", 1]',
+        f"once {NONCE} {json.dumps(WORDS)} x",
+        "",
+        "read",
+    ],
+)
+def test_a_bad_later_line_makes_the_file_read_with_no_one_shot_entry(scope_file, line):
+    loaded = _loaded(scope_file, f"draft:content/drafts/a.md\n{ONCE}\n{line}\n")
+    assert loaded == READ and loaded.once == ()
+
+
+def test_the_file_is_read_on_every_call(scope_file):
+    assert _loaded(scope_file, "read\n") == READ
+    assert _loaded(scope_file, "draft:content/drafts/a.md\n") == Scope(draft="content/drafts/a.md")
+    scope_file.unlink()
+    assert scope.load() == READ
+
+
+def test_an_override_wins_over_the_variable_and_ends_with_its_block(scope_file):
+    scope_file.write_text("read\n", encoding="utf-8")
+    with scope.override(UNRESTRICTED):
+        assert scope.load() == UNRESTRICTED
+        with scope.override(READ):
+            assert scope.load() == READ
+        assert scope.load() == UNRESTRICTED
+    assert scope.load() == READ
+
+
+def test_an_override_wins_over_an_unset_variable(monkeypatch):
+    monkeypatch.delenv(scope.VARIABLE, raising=False)
+    with scope.override(READ):
+        assert scope.load() == READ
+    assert scope.load() == UNRESTRICTED

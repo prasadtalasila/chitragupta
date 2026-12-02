@@ -19,6 +19,7 @@ from typing import TypedDict
 
 import chitragupta
 from chitragupta.core.developer_skills import developer_skills, is_developer_only
+from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal
 
 # Not imported from chitragupta.core.config: it raises without a `config.toml`,
@@ -255,4 +256,5 @@ class InitPayload(TypedDict):
 def build_init(
     dest: Path, *, force: bool = False, dry_run: bool = False, agents=DEFAULT_AGENTS
 ) -> InitPayload:
+    guard.refuse_always("init")
     return InitPayload(report=scaffold(dest, force=force, dry_run=dry_run, agents=agents))

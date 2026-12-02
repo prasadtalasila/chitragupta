@@ -730,6 +730,43 @@ run and the docs each touches swept (the shipping cycle's step 4).
   including an abbreviated flag (`--basel`, `--wri`) and the `=` form;
   a census test fails on an unguarded write site"; "A missing,
   unreadable or unparseable scope file is treated as `read`".
+- **Built on 2026-12-02 (7.7.5).** Where it differs from C and D, and
+  what S4 and S5 rely on:
+  - **Two entry sites, not five, plus `webapp`'s.** `corpus sync` and
+    `enrich` are registered builders, so the central check refuses them
+    (tier 3 is never admitted, a one-shot entry included). Only
+    `build_init`, `build_install` and `webapp/serve.py` call
+    `guard.refuse_always`, which refuses unless `load()` is
+    `UNRESTRICTED`: an override set by a route on a person's click
+    passes, a set variable never does.
+  - **`Scope`** gained `unrestricted`, `once` (`Once(nonce, words)`)
+    and `file`; the last two are left out of equality, so a loaded
+    `read` file equals `READ`. `scope.parse(text, file)` is public for
+    S5's tests. The file is read with universal newlines, so a CRLF
+    file parses; S5 should still write `\n`.
+  - **A one-shot entry is used only when a write row needs it.** An
+    always-filing aid's base row runs with filing off and leaves the
+    entry alone. Two entries with the same words admit the command
+    twice. A scope with no `file` (an override) uses no entry.
+  - **The nested mark carries filing.** Inside a run admitted to write,
+    nested builders pass; inside one that files nothing (an aid under
+    `read`), they are checked again, so a nested write is refused.
+  - **The refusal reaches every CLI path.** `cli/_run.run`,
+    `run_lines`, `with_dispatched` and `dispatched` print
+    `WriteScopeRefused` whatever a command's `catch`; `corpus
+    discover`, `draft retrieve` and `draft dossier` catch it too. Text
+    mode prints the sentence with the command's own prefix; `--json`
+    prints a refusal document with `reason: write_scope`.
+  - **The census** maps each function to row numbers or one of
+    `cache`, `gate-seen`, `temp`, `lock` (the runlock holder file) and
+    `guard` (the one-shot marker); the last two are additions. It names
+    the rows a site's builders reach by reading the code, not by a call
+    graph, so a wrong row number is a review matter, not a failure.
+  - **Security fixes to S2's `lines.py`**, found by review: a
+    backslash in a program's name is read both as an escape and as a
+    Windows separator, and a shell's options (`\-c`, `\-u`) are read
+    unescaped, so `..\tools\curl.exe`, `x\chitragupta sync` and
+    `bash \-c 'curl x'` are denied.
 
 ### S4. The Claude Code adapter and the harness choice
 

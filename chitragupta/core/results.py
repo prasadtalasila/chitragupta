@@ -4,11 +4,12 @@ the payload with the envelope and the notes (#1275). Standard library only."""
 import functools
 import inspect
 from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, nullcontext
 from typing import Any, Literal, TypedDict
 
 from chitragupta.core import envelope, events
 from chitragupta.core.invocation import Invocation
+from chitragupta.core.policy import guard, scope
 from chitragupta.core.refusals import Refusal
 
 NOTES = "notes"
@@ -50,6 +51,7 @@ Reason = Literal[
     "no_ledger",
     "stale_ledger",
     "unreadable_ledger",
+    "write_scope",
 ]
 
 
@@ -103,6 +105,10 @@ def _envelope(invocation: Invocation, bound: inspect.BoundArguments) -> envelope
     return envelope.envelope(invocation.verb, invocation.command(bound.arguments))
 
 
+def _scoped(write_scope: scope.Scope | None) -> AbstractContextManager[None]:
+    return nullcontext() if write_scope is None else scope.override(write_scope)
+
+
 def envelope_of(built: Callable[..., Any], *args: Any, **kwargs: Any) -> envelope.Envelope:
     """The envelope `built` gives these arguments, before it runs."""
     verb = next(verb for verb, found in REGISTRY.items() if built in found)
@@ -139,7 +145,12 @@ def command(
     `envelope`), `command` built by `invocation` from the bound arguments,
     and ends with `notes`, each note the caller's sink also receives. A
     refusal raised inside leaves carrying the envelope and the notes.
-    `events` is the union a JSON Lines verb prints a line for."""
+    `events` is the union a JSON Lines verb prints a line for.
+
+    The scope guard admits the bound arguments before the builder runs. The
+    wrapper's keyword-only `write_scope`, which no builder declares, sets
+    the scope for the call: an argument, since a context variable a route
+    sets would not follow the call onto an executor thread."""
     verb = invocation.verb
     if INVOCATIONS.setdefault(verb, invocation) is not invocation:
         raise ValueError(f"{verb!r} already has another invocation.")
@@ -154,14 +165,18 @@ def command(
         )
 
         @functools.wraps(build)
-        def built(*args: Any, **kwargs: Any) -> dict:
-            env = _envelope(invocation, public.bind(*args, **kwargs))
+        def built(*args: Any, write_scope: scope.Scope | None = None, **kwargs: Any) -> dict:
+            bound = public.bind(*args, **kwargs)
+            env = _envelope(invocation, bound)
             notes: list[str] = []
             values = {"envelope": env, "notes": notes}
             args, kwargs = _collecting(notes, public, args, kwargs)
-            with _collecting_sink(notes):
+            with _scoped(write_scope), _collecting_sink(notes):
                 try:
-                    payload = build(*args, **kwargs, **{name: values[name] for name in supplied})
+                    with guard.admit(verb, bound.arguments):
+                        payload = build(
+                            *args, **kwargs, **{name: values[name] for name in supplied}
+                        )
                 except Refusal as exc:
                     exc.envelope, exc.notes = env, tuple(notes)
                     raise

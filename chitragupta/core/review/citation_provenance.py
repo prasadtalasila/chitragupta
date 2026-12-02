@@ -24,6 +24,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.policy import guard
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
 
@@ -177,10 +178,12 @@ def build_provenance(
 ) -> ProvenancePayload:
     draft_path = review.reviewable(draft)
     report = build_report(draft_path)
-    written = write_report(draft_path, list(formats), report)
     payload = review.placed(
         envelope, _citation_provenance_render.provenance_payload(report, envelope["command"])
     )
-    written["json"] = review.write_json(draft_path, "provenance", results.noted(payload, notes))
+    written: dict[str, Path] = {}
+    if guard.files():
+        written = write_report(draft_path, list(formats), report)
+        written["json"] = review.write_json(draft_path, "provenance", results.noted(payload, notes))
     review.show(payload)
     return ProvenancePayload(**payload, written={fmt: str(path) for fmt, path in written.items()})

@@ -28,6 +28,7 @@ from typing import Literal
 from chitragupta.core import events, results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.policy import guard
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.refusals import UsageRefused
@@ -164,6 +165,8 @@ def _file(
     agenda = collect_agenda(draft, refreshed, errors)
     command = env["command"]
     report = review.placed(env, _render.agenda_payload(agenda, command))
+    if not guard.files():
+        return report, {}
     body = _render.render_markdown(agenda, command)
     return report, review.file_report(draft, "agenda", report, body, formats, notes)
 

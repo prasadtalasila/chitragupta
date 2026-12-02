@@ -1,0 +1,288 @@
+import ast
+
+import pytest
+
+from chitragupta.core.policy import rows
+from tests.conftest import REPO_ROOT
+
+CORE = REPO_ROOT / "chitragupta" / "core"
+
+ATTRIBUTES = frozenset(
+    {"write_text", "write_bytes", "unlink", "mkdir", "touch", "rename", "rmdir", "executescript"}
+)
+MODULE_CALLS = frozenset(
+    {
+        ("os", "replace"),
+        ("os", "rename"),
+        ("os", "remove"),
+        ("os", "unlink"),
+        ("os", "makedirs"),
+        ("os", "mkdir"),
+        ("os", "rmdir"),
+        ("os", "open"),
+        ("shutil", "copy"),
+        ("shutil", "copy2"),
+        ("shutil", "copyfile"),
+        ("shutil", "copytree"),
+        ("shutil", "copyfileobj"),
+        ("shutil", "move"),
+        ("shutil", "rmtree"),
+    }
+)
+SQL_WRITES = ("insert", "update", "delete", "create", "drop", "replace", "alter")
+WRITE_MODES = frozenset("wax+")
+
+SYNC = (1, 2, 3)
+REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
+RENDERS = (38, 39, 60, *REPORTS)
+CATEGORIES = frozenset({"cache", "gate-seen", "temp", "lock", "guard"})
+
+REGISTER = {
+    "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95),
+    "corpus/discover/__init__.py::_topic_view": (7,),
+    "corpus/discover/_app.py::write_app_dir": (9,),
+    "corpus/discover/_page.py::write_page": (8,),
+    "corpus/enrich/_docling_cache.py::_save_cache": (86,),
+    "corpus/enrich/_docling_crops.py::_clear_artifacts_dir": (86,),
+    "corpus/enrich/_docling_crops.py::write_picture_crops": (86,),
+    "corpus/enrich/_docling_figures.py::_inject_image_refs": (86,),
+    "corpus/enrich/_docling_figures.py::write_figure_outputs": (86,),
+    "corpus/enrich/_docling_reuse.py::_reuse_corpus_parse": (86,),
+    "corpus/enrich/doc_vectors.py::_save_embed_cache": (86,),
+    "corpus/enrich/docling_parse.py::_write_parse_outputs": (86,),
+    "corpus/enrich/docling_parse.py::parse_doc": (86,),
+    "corpus/enrich/embed_index.py::get_client_and_model": (86,),
+    "corpus/enrich/embed_text.py::get_text": (86,),
+    "corpus/enrich/keyword_extract.py::write_keywords": (86,),
+    "corpus/enrich/topic_converge.py::run_topic_converge": (86,),
+    "corpus/enrich/topic_graph.py::run_topic_graph": (86,),
+    "corpus/enrich/topic_model.py::run_topic_model": (86,),
+    "corpus/enrich/topic_seeding.py::run_topic_seeding": (86,),
+    "corpus/ledger.py::_migrate": SYNC,
+    "corpus/ledger.py::connect": SYNC,
+    "corpus/ledger.py::mark_parse_failed": SYNC,
+    "corpus/ledger.py::prune_missing": (3,),
+    "corpus/ledger_upsert.py::upsert_reference": SYNC,
+    "corpus/logging_setup.py::configure": (*SYNC, 86),
+    "corpus/pdf_text/__init__.py::extract_text": SYNC,
+    "corpus/sync_renames.py::record": SYNC,
+    "draft/_json_cache.py::MemoisedJson.save": "cache",
+    "draft/_passage_sidecar.py::write_sidecar": SYNC,
+    "draft/_passage_sidecar.py::clear_sidecar": SYNC,
+    "draft/dossier/_acronyms.py::apply_suggestions": (27,),
+    "draft/dossier/_archive.py::export": (30,),
+    "draft/dossier/_archive.py::restore": (32,),
+    "draft/dossier/_create.py::init": (11, 12),
+    "draft/dossier/_draft_fingerprint.py::stamp": (18,),
+    "draft/dossier/_language.py::set_language": (25,),
+    "draft/dossier/_prune.py::prune_evidence": (22,),
+    "draft/dossier/_renames.py::_write_all": (15,),
+    "draft/dossier/_renames.py::_log": (15,),
+    "draft/dossier/_retrieval.py::log_retrieval": (34, 36),
+    "draft/dossier/_retrieval.py::mark_revision": (14,),
+    "draft/dossier/_sections.py::_sections_citekeys": (20,),
+    "draft/dossier/_versions.py::_write": (16,),
+    "draft/dossier/_versions.py::take": (16,),
+    "draft/draft_diff/_command.py::_write_report": (59, 60),
+    "draft/draft_diff/_command.py::_redline_pdf": (60,),
+    "draft/draft_diff/_redline.py::_write_diff": (60,),
+    "draft/draft_diff/_redline.py::_compile": (60,),
+    "draft/draft_diff/_redline.py::_bibliography_as_patched": (60,),
+    "draft/draft_diff/_redline.py::redline": (60,),
+    "draft/draft_diff/_sides.py::_write_side": (59, 60),
+    "draft/gate_liveness.py::_write": "gate-seen",
+    "draft/references.py::write_numbered": (39,),
+    "draft/references.py::_apply": (37,),
+    "draft/registry/_index_finish.py::_upmendex": (53,),
+    "draft/registry/_index_finish.py::finish": (53,),
+    "draft/registry/_markdown.py::write": (51, 52),
+    "draft/registry/_pages.py::write": (53,),
+    "draft/render_output/__init__.py::render": RENDERS,
+    "draft/render_output/_assets.py::_copy_beside": RENDERS,
+    "draft/render_output/_assets.py::_copy_book_bibliography": RENDERS,
+    "draft/render_output/_citeproc.py::_safe_render_inputs": "temp",
+    "draft/render_output/_csl.py::_collapsed_csl": "temp",
+    "draft/render_output/_floats.py::preamble_args": RENDERS,
+    "draft/render_output/_unicode.py::_overlay_header": "temp",
+    "draft/render_output/_unicode.py::preamble_files": RENDERS,
+    "draft/spec/_commands.py::build_spec_init": (41,),
+    "draft/spec/_commands.py::build_spec_sign": (43,),
+    "draft/spec/_scaffold.py::_copy_once": (41,),
+    "draft/spec/_scaffold.py::stamp_year": (41,),
+    "draft/spec/_seed.py::_append": (47,),
+    "draft/tldr.py::write": (56,),
+    "draft/unit/_commands.py::build_unit_accept": (49,),
+    "evidence_appendix.py::write": (38,),
+    "figure/_look.py::_failed": (94, 95),
+    "figure/_look.py::_build": (94, 95),
+    "figure/_look_draft.py::_page": (95,),
+    "figure/_look_draft.py::_drop_page": (95,),
+    "figure/_look_draft.py::_page_of": (95,),
+    "figure/_new.py::_copy": (93,),
+    "figure/_new.py::new_figure": (93,),
+    "init.py::_copy": (87,),
+    "init.py::_write_one": (87,),
+    "init.py::_write_empty_dir": (87,),
+    "ledger_paths.py::mark_parsed": SYNC,
+    "ledger_tables.py::replace_collection_names": SYNC,
+    "ledger_tables.py::replace_stale": SYNC,
+    "overlap_index_doc.py::_atomic_write_json": "cache",
+    "overlap_index_doc.py::_atomic_write_bytes": "cache",
+    "policy/guard.py::_use_once": "guard",
+    "review/__init__.py::write_json": REPORTS,
+    "review/__init__.py::write": REPORTS,
+    "review/agenda/_accept.py::write": (83,),
+    "review/agenda/_refresh.py::_restore": (82,),
+    "review/figure_layout/_probe.py::measure": "temp",
+    "runlock.py::pipeline_lock._record_holder": "lock",
+    "runlock.py::pipeline_lock.__enter__": "lock",
+}
+
+
+def _mode(call):
+    for keyword in call.keywords:
+        if keyword.arg == "mode":
+            found = keyword.value
+            return found.value if isinstance(found, ast.Constant) else "w"
+    at = 1 if isinstance(call.func, ast.Name) or _named(call.func, "tarfile") else 0
+    if len(call.args) <= at:
+        return "r"
+    found = call.args[at]
+    return found.value if isinstance(found, ast.Constant) else "w"
+
+
+def _named(node, module):
+    return (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and (node.value.id == module)
+    )
+
+
+def _sql(call):
+    first = call.args[0] if call.args else None
+    if isinstance(first, ast.JoinedStr):
+        first = first.values[0] if first.values else None
+    text = first.value if isinstance(first, ast.Constant) else None
+    if not isinstance(text, str):
+        return False
+    statement = text.strip().lower()
+    return statement.startswith(SQL_WRITES) or (statement.startswith("pragma") and "=" in statement)
+
+
+def _writes(call):
+    func = call.func
+    if isinstance(func, ast.Name):
+        return func.id == "open" and bool(WRITE_MODES & set(str(_mode(call))))
+    if not isinstance(func, ast.Attribute):
+        return False
+    if func.attr in ATTRIBUTES:
+        return True
+    if isinstance(func.value, ast.Name) and (func.value.id, func.attr) in MODULE_CALLS:
+        return True
+    if func.attr in ("execute", "executemany"):
+        return _sql(call)
+    return func.attr == "open" and bool(WRITE_MODES & set(str(_mode(call))))
+
+
+class _Sites(ast.NodeVisitor):
+    def __init__(self):
+        self.scope = []
+        self.found = set()
+
+    def _nested(self, node):
+        self.scope.append(node.name)
+        self.generic_visit(node)
+        self.scope.pop()
+
+    visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _nested
+
+    def visit_Call(self, node):
+        if _writes(node):
+            self.found.add(".".join(self.scope) or "<module>")
+        self.generic_visit(node)
+
+
+def _sites_in(name, source):
+    visitor = _Sites()
+    visitor.visit(ast.parse(source))
+    return {f"{name}::{function}" for function in visitor.found}
+
+
+def _census():
+    found = set()
+    for path in sorted(CORE.rglob("*.py")):
+        name = path.relative_to(CORE).as_posix()
+        found |= _sites_in(name, path.read_text(encoding="utf-8"))
+    return found
+
+
+def test_every_function_holding_a_write_primitive_is_on_the_register():
+    found = _census()
+    assert sorted(found - set(REGISTER)) == []
+    assert sorted(set(REGISTER) - found) == []
+
+
+@pytest.mark.parametrize("site, reached", sorted(REGISTER.items()))
+def test_each_register_line_names_write_rows_or_a_category(site, reached):
+    if isinstance(reached, str):
+        assert reached in CATEGORIES
+        return
+    numbered = {row.number: row for row in rows.ROWS}
+    assert reached and all(numbered[number].tier != 1 for number in reached)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "def f(p):\n    p.write_text('x')\n",
+        "def f(p):\n    p.write_bytes(b'')\n",
+        "def f(p):\n    p.unlink()\n",
+        "def f(p):\n    p.mkdir()\n",
+        "def f(p):\n    p.touch()\n",
+        "def f(p, q):\n    p.rename(q)\n",
+        "def f(p):\n    open(p, 'w')\n",
+        "def f(p):\n    open(p, mode='ab')\n",
+        "def f(p):\n    p.open('r+')\n",
+        "def f(p, q):\n    os.replace(p, q)\n",
+        "def f(p, q):\n    os.rename(p, q)\n",
+        "def f(p):\n    os.remove(p)\n",
+        "def f(p):\n    os.open(p, 1)\n",
+        "def f(p, q):\n    shutil.copyfile(p, q)\n",
+        "def f(p, q):\n    shutil.move(p, q)\n",
+        "def f(p):\n    shutil.rmtree(p)\n",
+        "def f(p):\n    tarfile.open(p, 'w:gz')\n",
+        "def f(c):\n    c.execute('INSERT INTO t VALUES (1)')\n",
+        "def f(c, t):\n    c.execute(f'DELETE FROM {t}')\n",
+        "def f(c, n):\n    c.execute(f'PRAGMA user_version = {n}')\n",
+        "def f(c):\n    c.executescript('x')\n",
+        "def f(p, m):\n    open(p, mode=m)\n",
+        "def f(p, m):\n    p.open(m)\n",
+    ],
+)
+def test_an_unregistered_write_site_fails_the_census(source):
+    assert _sites_in("new.py", source) == {"new.py::f"}
+    assert "new.py::f" not in REGISTER
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "def f(p):\n    open(p)\n",
+        "def f(p):\n    open(p, 'rb')\n",
+        "def f(p):\n    p.open()\n",
+        "def f(p):\n    tarfile.open(p)\n",
+        "def f(c):\n    c.execute('SELECT 1')\n",
+        "def f(c):\n    c.execute('PRAGMA user_version')\n",
+        "def f(c, q):\n    c.execute(q)\n",
+        "def f(p):\n    p.read_text()\n",
+        "def f(s):\n    s.replace('a', 'b')\n",
+    ],
+)
+def test_a_read_is_not_a_write_site(source):
+    assert _sites_in("new.py", source) == set()
+
+
+def test_a_write_at_module_level_and_in_a_method_is_named_by_its_scope():
+    source = "Path('x').mkdir()\nclass A:\n    def m(self, p):\n        p.touch()\n"
+    assert _sites_in("new.py", source) == {"new.py::<module>", "new.py::A.m"}

@@ -139,28 +139,28 @@ def test_a_line_naming_the_scope_directory_in_any_form_denies(layout):
         assert _shape(_line(f"cat {named}", layout)) == ("deny", "scope_file"), named
 
 
-@pytest.mark.parametrize(
-    "line",
-    [
-        "curl https://example.org",
-        "wget x",
-        "ssh host",
-        "scp a host:b",
-        "rsync a host:b",
-        "nc host 80",
-        "/usr/bin/curl x",
-        "cd content && curl x",
-        "ls $(curl x)",
-        "bash -c 'wget x'",
-        "git push",
-        "git fetch origin",
-        "git -C content pull",
-        "git -c a=b clone u",
-        "git --git-dir=x ls-remote u",
-        "git remote update",
-        "git submodule update",
-    ],
-)
+NETWORK_LINES = [
+    "curl https://example.org",
+    "wget x",
+    "ssh host",
+    "scp a host:b",
+    "rsync a host:b",
+    "nc host 80",
+    "/usr/bin/curl x",
+    "cd content && curl x",
+    "ls $(curl x)",
+    "bash -c 'wget x'",
+    "git push",
+    "git fetch origin",
+    "git -C content pull",
+    "git -c a=b clone u",
+    "git --git-dir=x ls-remote u",
+    "git remote update",
+    "git submodule update",
+]
+
+
+@pytest.mark.parametrize("line", NETWORK_LINES)
 def test_network_programs_in_command_position_deny(layout, line):
     assert _shape(_line(line, layout)) == ("deny", "network")
 
@@ -553,3 +553,75 @@ def test_another_chitragupta_module_never_allows(layout, line):
 @pytest.mark.parametrize("line", ["c\\url x", "\\curl x", "w\\get x", "C:\\Tools\\curl.exe x"])
 def test_an_escaped_network_program_denies(layout, line):
     assert _shape(_line(line, layout)) == ("deny", "network")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "..\\tools\\curl.exe x",
+        "tools\\wget x",
+        ".\\curl x",
+        "bin\\ssh h",
+        "tools\\env c\\url x",
+        "bin\\sudo ..\\bin\\curl x",
+        "\\\\server\\share\\rsync a b",
+    ],
+)
+def test_a_relative_windows_path_to_a_network_program_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "network")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "x\\chitragupta sync",
+        "..\\venv\\Scripts\\chitragupta.exe corpus sync",
+        ".\\cg enrich",
+        "bin\\env x\\chitragupta webapp",
+        "chitragupta corpus s\\ync",
+    ],
+)
+def test_a_relative_windows_path_to_chitragupta_with_a_denied_verb_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "always_denied")
+
+
+ESCAPED_OPTION_LINES = [
+    "bash \\-c 'curl x'",
+    'sh \\-c "wget y"',
+    "env \\-i curl x",
+    "sudo \\-u root curl x",
+    "env \\-u X \\-i curl x",
+]
+
+
+@pytest.mark.parametrize("line", ESCAPED_OPTION_LINES)
+def test_an_escaped_option_before_a_network_program_still_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "network")
+
+
+OPTIONED_DENIED_LINES = [
+    *DENIED_SPELLINGS,
+    *NETWORK_LINES,
+    "env -i curl x",
+    "sudo -u root curl x",
+    "env -u X -i curl x",
+    "timeout -s KILL 5 wget x",
+    "nice -n 5 ssh h",
+    "bash -lc 'chitragupta webapp'",
+    "env -i python -m chitragupta.corpus sync",
+]
+
+
+def _escaped_options(line):
+    words = line.split(" ")
+    for at, word in enumerate(words):
+        if word.startswith("-"):
+            yield " ".join([*words[:at], "\\" + word, *words[at + 1 :]])
+
+
+@pytest.mark.parametrize("line", OPTIONED_DENIED_LINES)
+def test_a_backslash_before_any_option_of_a_denied_line_still_denies(layout, line):
+    verdict = _line(line, layout).verdict
+    variants = list(_escaped_options(line))
+    assert verdict == "deny"
+    assert [v for v in variants if _line(v, layout).verdict != "deny"] == []

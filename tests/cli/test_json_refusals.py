@@ -102,7 +102,8 @@ def _every(cls):
 
 
 def _planted():
-    classes = [refusals.Refusal, *_every(refusals.Refusal)]
+    every = [refusals.Refusal, *_every(refusals.Refusal)]
+    classes = [cls for cls in every if cls is not refusals.WriteScopeRefused]
     return [SPECIAL.get(cls.__name__, lambda c: c("planted"))(cls) for cls in classes]
 
 
@@ -201,3 +202,19 @@ def test_a_refusal_under_json_is_one_document_or_leaves_as_in_text_mode(verb, pr
         assert json_out == json.dumps(document, indent=2) + "\n"
         assert json_err == text_out + text_err
     assert bool(printed) == (verb not in CATCHES_NONE)
+
+
+@pytest.mark.parametrize("verb", sorted(ARGV))
+def test_every_verb_prints_the_scope_guards_refusal_in_both_modes(verb, project, capsys):
+    path = ["content/" + a if a.startswith("drafts/") else a for a in ARGV[verb]]
+    argv = [*verb.split(), *path]
+    verb_module(verb)
+    exc = refusals.WriteScopeRefused("planted")
+    with pytest.MonkeyPatch.context() as patch:
+        _plant(patch, verb, exc)
+        text_code, text_out, text_err = _run(argv, capsys)
+        json_code, json_out, json_err = _run([*argv, "--json"], capsys)
+    assert text_code == json_code == 1
+    assert "planted" in text_out + text_err
+    last = json.loads(json_out.splitlines()[-1] if verb in JSON_LINES else json_out)
+    assert last["refusal"]["reason"] == "write_scope"

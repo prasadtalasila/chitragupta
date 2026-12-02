@@ -22,6 +22,7 @@ from typing import Literal, TypedDict
 import chitragupta
 from chitragupta.core import events, programs
 from chitragupta.core.events import OnEvent, ignore
+from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal
 
 PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
@@ -141,6 +142,7 @@ def plan_install(stage: str) -> list[str]:
 def build_install(stage: str, *, on_event: OnEvent = ignore) -> InstallPayload:
     """`install_starting` is emitted before the child starts. The child
     inherits this process's streams: its output is never captured."""
+    guard.refuse_always("install")
     command = plan_install(stage)
     with events.sink(on_event):
         events.emit(InstallStarting(kind="install_starting", stage=stage, command=command))

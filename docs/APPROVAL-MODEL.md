@@ -1,6 +1,8 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
-Status: **design, decided 2026-12-01; not yet implemented.** It is
+Status: **decided 2026-12-01; partly implemented.** `decide`, the scope
+file and the scope guard are in `chitragupta/core/policy/`; the webapp's
+agent session, which writes the scope file, is not yet. It is
 built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
@@ -64,8 +66,9 @@ setting fixed when the agent starts.
 
 ### The scope guard, inside the core
 
-About 22 guard sites in the core re-read the scope file on every
-command:
+One check, which every command's builder passes through before it runs,
+re-reads the scope file on every command; `init`, `install` and
+`webapp`, which have no builder, refuse whenever the variable is set:
 
 - **Under `read`**, every write mode in the tier table refuses with a
   typed refusal before it writes. The three always-filing aids

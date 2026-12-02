@@ -67,7 +67,8 @@ def test_a_line_with_an_operator_substitution_redirect_newline_or_assignment_is_
     [
         ("curl x", [("curl", ["x"])]),
         ("/usr/bin/curl x", [("curl", ["x"])]),
-        ("C:\\Tools\\CURL.EXE x", [("curl", ["x"])]),
+        ("C:\\Tools\\CURL.EXE x", [("c:toolscurl", ["x"]), ("curl", ["x"])]),
+        ("..\\tools\\c\\url x", [("..toolscurl", ["x"]), ("url", ["x"])]),
         ("cd a && wget b", [("cd", ["a"]), ("wget", ["b"])]),
         ("a; b | c", [("a", []), ("b", []), ("c", [])]),
         ("x $(curl y)", [("x", []), ("curl", ["y"])]),
@@ -146,3 +147,18 @@ def test_a_word_abbreviates_an_option_from_two_dashes_and_one_letter_or_with_equ
 )
 def test_entry_matches_a_whole_entry_by_its_words(words, entry):
     assert lines.entry(words) == entry
+
+
+@pytest.mark.parametrize(
+    "word, found",
+    [
+        ("curl", ("curl",)),
+        ("/usr/bin/curl", ("curl",)),
+        ("c\\url", ("curl", "url")),
+        ("\\curl", ("curl",)),
+        ("..\\tools\\curl.exe", ("..toolscurl", "curl")),
+        ("C:\\Tools\\CURL.EXE", ("c:toolscurl", "curl")),
+    ],
+)
+def test_names_reads_a_backslash_as_an_escape_and_as_a_separator(word, found):
+    assert lines.names(word) == found

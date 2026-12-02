@@ -48,7 +48,8 @@
             "command_removed",
             "no_ledger",
             "stale_ledger",
-            "unreadable_ledger"
+            "unreadable_ledger",
+            "write_scope"
           ],
           "type": "string"
         },
