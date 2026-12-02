@@ -1,0 +1,225 @@
+"""Claude Code's stream-json, read into the agent's items, and a tool call
+into the `Action` that `decide` judges. Pure: no I/O, no process."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+
+from chitragupta.core.policy.decide import Action, Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+
+OUTPUT_LIMIT = 16 * 1024
+
+READS = {"Read": "file_path", "Glob": "path", "Grep": "path", "NotebookRead": "notebook_path"}
+WRITES = {
+    "Write": "file_path",
+    "Edit": "file_path",
+    "MultiEdit": "file_path",
+    "NotebookEdit": "notebook_path",
+}
+NETWORK = {"WebFetch": "url", "WebSearch": "query"}
+# The first key present names the call on its card.
+_SUBJECTS = {
+    **{tool: (key,) for tool, key in {**READS, **WRITES, **NETWORK}.items()},
+    "Bash": ("command",),
+    "Glob": ("path", "pattern"),
+    "Grep": ("path", "pattern"),
+    "Skill": ("skill",),
+    "Agent": ("description",),
+}
+
+
+@dataclass(frozen=True)
+class Reply:
+    message: dict
+
+
+def _text(value: object) -> str:
+    return value if isinstance(value, str) else "" if value is None else str(value)
+
+
+def action(tool: str, tool_input: Mapping[str, object]) -> Action:
+    if tool == "Bash":
+        return Command(_text(tool_input.get("command")))
+    if tool in READS:
+        return ReadFile(_text(tool_input.get(READS[tool])))
+    if tool in WRITES:
+        return WriteFile(_text(tool_input.get(WRITES[tool])))
+    if tool in NETWORK:
+        return Network(tool)
+    return Tool(tool)
+
+
+def subject(tool: str, tool_input: Mapping[str, object]) -> str:
+    found = (_text(tool_input.get(key)) for key in _SUBJECTS.get(tool, ()))
+    return next((value for value in found if value), tool)
+
+
+def _event(kind: str, agent: object, **fields: object) -> dict:
+    return {"kind": kind, "seq": 0, "agent": agent if isinstance(agent, str) else None, **fields}
+
+
+def _output(content: object) -> tuple[str, bool]:
+    if isinstance(content, list):
+        content = "\n".join(
+            block["text"]
+            for block in content
+            if isinstance(block, dict) and isinstance(block.get("text"), str)
+        )
+    data = _text(content).encode("utf-8", "surrogatepass")
+    if len(data) <= OUTPUT_LIMIT:
+        return _text(content), False
+    return data[:OUTPUT_LIMIT].decode("utf-8", "ignore"), True
+
+
+def _blocks(message: Mapping) -> list[dict]:
+    content = (message.get("message") or {}).get("content")
+    return (
+        [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+    )
+
+
+def _stop(result: Mapping) -> str:
+    if not result.get("is_error"):
+        return "done"
+    return "interrupted" if _text(result.get("terminal_reason")).startswith("aborted") else "error"
+
+
+@dataclass
+class Reader:
+    session_id: str | None = None
+    running: bool = False
+    pending: dict[str, ApprovalRequest] = field(default_factory=dict)
+
+    def read(self, message: Mapping) -> list[Item | Reply]:
+        handler = getattr(self, "_" + _text(message.get("type")), None)
+        return handler(message) if handler else []
+
+    def lost(self, stop: str) -> list[Item]:
+        """What a process that ended mid-turn leaves: its requests withdrawn,
+        and the turn ended with `stop`."""
+        found: list[Item] = [Withdrawn(request) for request in self.pending]
+        self.pending.clear()
+        if self.running:
+            self.running = False
+            found.append(_event("turn_end", None, stop=stop, session_id=self.session_id))
+        return found
+
+    def _system(self, message: Mapping) -> list[Item | Reply]:
+        if message.get("subtype") == "init":
+            self.session_id = _text(message.get("session_id")) or self.session_id
+            self.running = True
+        return []
+
+    def _stream_event(self, message: Mapping) -> list[Item | Reply]:
+        delta = (message.get("event") or {}).get("delta") or {}
+        if delta.get("type") != "text_delta":
+            return []
+        return [_event("text", message.get("agent_id"), delta=_text(delta.get("text")))]
+
+    def _assistant(self, message: Mapping) -> list[Item | Reply]:
+        agent = message.get("agent_id")
+        found: list[Item | Reply] = []
+        for block in _blocks(message):
+            if block.get("type") == "tool_use":
+                tool, tool_input = _text(block.get("name")), block.get("input") or {}
+                found.append(
+                    _event(
+                        "command",
+                        agent,
+                        call=_text(block.get("id")),
+                        tool=tool,
+                        subject=subject(tool, tool_input),
+                    )
+                )
+            # A subagent's text is never streamed as deltas; the parent's always is.
+            elif block.get("type") == "text" and message.get("parent_tool_use_id"):
+                found.append(_event("text", agent, delta=_text(block.get("text"))))
+        return found
+
+    def _user(self, message: Mapping) -> list[Item | Reply]:
+        found: list[Item | Reply] = []
+        for block in _blocks(message):
+            if block.get("type") == "tool_result":
+                output, truncated = _output(block.get("content"))
+                call, ok = _text(block.get("tool_use_id")), not block.get("is_error")
+                found.append(
+                    _event(
+                        "result",
+                        message.get("agent_id"),
+                        call=call,
+                        ok=ok,
+                        output=output,
+                        truncated=truncated,
+                    )
+                )
+        return found
+
+    def _result(self, message: Mapping) -> list[Item | Reply]:
+        self.running = False
+        self.session_id = _text(message.get("session_id")) or self.session_id
+        return [_event("turn_end", None, stop=_stop(message), session_id=self.session_id)]
+
+    def _control_request(self, message: Mapping) -> list[Item | Reply]:
+        request, body = _text(message.get("request_id")), message.get("request") or {}
+        if body.get("subtype") != "can_use_tool":
+            return _unknown(request, _text(body.get("subtype")))
+        tool, tool_input = _text(body.get("tool_name")), body.get("input") or {}
+        found = ApprovalRequest(
+            request=request,
+            call=body.get("tool_use_id"),
+            agent=body.get("agent_id"),
+            tool=tool,
+            input=tool_input,
+            action=action(tool, tool_input),
+        )
+        self.pending[request] = found
+        return [found]
+
+    def _control_cancel_request(self, message: Mapping) -> list[Item | Reply]:
+        request = _text(message.get("request_id"))
+        return [Withdrawn(request)] if self.pending.pop(request, None) else []
+
+    def _control_response(self, message: Mapping) -> list[Item | Reply]:
+        response = message.get("response") or {}
+        if response.get("subtype") != "error":
+            return []
+        why = _text(response.get("error")) or "no reason given"
+        return [_event("error", None, message=f"Claude Code refused a request: {why}", fatal=False)]
+
+
+def _unknown(request: str, subtype: str) -> list[Item | Reply]:
+    refused = f"the chitragupta webapp does not answer {subtype or 'this'} requests"
+    reply = {
+        "type": "control_response",
+        "response": {"subtype": "error", "request_id": request, "error": refused},
+    }
+    text = f"Claude Code sent a request the webapp does not know ({subtype}); it was refused."
+    return [Reply(reply), _event("error", None, message=text, fatal=False)]
+
+
+def answer(request: ApprovalRequest, allow: bool, message: str) -> dict:
+    if allow:
+        response = {"behavior": "allow", "updatedInput": dict(request.input)}
+    else:
+        response = {"behavior": "deny", "message": message}
+    return {
+        "type": "control_response",
+        "response": {"subtype": "success", "request_id": request.request, "response": response},
+    }
+
+
+def prompt(text: str) -> dict:
+    return {
+        "type": "user",
+        "message": {"role": "user", "content": text},
+        "parent_tool_use_id": None,
+        "session_id": "",
+    }
+
+
+def control(request: str, subtype: str, **fields: object) -> dict:
+    return {
+        "type": "control_request",
+        "request_id": request,
+        "request": {"subtype": subtype, **fields},
+    }
