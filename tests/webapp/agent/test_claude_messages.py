@@ -293,8 +293,8 @@ def test_a_withdrawn_request_is_no_longer_pending():
     [
         ("Bash", {"command": "ls"}, Command("ls")),
         ("Read", {"file_path": "a.md"}, ReadFile("a.md")),
-        ("Glob", {"pattern": "*.md", "path": "content"}, ReadFile("content")),
-        ("Glob", {"pattern": "*.md"}, ReadFile("")),
+        ("Glob", {"pattern": "*.md", "path": "content"}, Tool("Glob")),
+        ("Glob", {"pattern": "*.md"}, Tool("Glob")),
         ("Grep", {"pattern": "x", "path": "content"}, Tool("Grep")),
         ("NotebookRead", {"notebook_path": "n.ipynb"}, ReadFile("n.ipynb")),
         ("Write", {"file_path": "a.md"}, WriteFile("a.md")),
@@ -317,24 +317,20 @@ def test_each_tool_becomes_its_action(tool, tool_input, expected):
 @pytest.mark.parametrize(
     "pattern",
     [
+        "**/*.md",
         "../.claude/settings.json",
         ".webapp/**",
-        "**/.WEBAPP/open.html",
-        "/etc/*",
-        "~/.ssh/*",
-        "C:\\x",
-        "c:/x",
-        "a\\b",
+        ".web{app,x}/**",
+        ".w[e]bapp/**",
+        ".?ebapp/**",
         "{..,x}/*",
-        "/tmp/chitragupta-webapp-1234/scope-*",
+        ".[.]/x",
+        "/etc/*",
+        "C:\\x",
     ],
 )
-def test_a_glob_pattern_that_can_leave_its_root_asks_instead_of_reading(pattern):
+def test_every_glob_asks_since_its_pattern_can_reach_past_its_root(pattern):
     assert cm.action("Glob", {"path": "content", "pattern": pattern}) == Tool("Glob")
-
-
-def test_a_glob_pattern_confined_to_its_root_reads_the_root():
-    assert cm.action("Glob", {"path": "content", "pattern": "**/*.md"}) == ReadFile("content")
 
 
 @pytest.mark.parametrize(
