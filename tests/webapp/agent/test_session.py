@@ -405,3 +405,25 @@ def test_a_request_withdrawn_by_policy_is_refused_with_its_own_message(made):
     assert (answered["kind"], answered["verdict"]) == ("answered", "deny")
     assert (refusal["by"], refusal["message"]) == ("policy", session_module.BY_CHANGED)
     assert adapter.answers == []
+
+
+def test_a_held_grant_never_covers_a_sign_off_joined_to_its_write(made):
+    found, adapter = made
+    sign = Command("python -m chitragupta.draft spec sign dt --by Ann")
+    draft = "content/drafts/a.md"
+    joined = (WriteFile(draft), sign)
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", draft))
+        await _drained(adapter)
+        await found.answer("r1", "conversation")
+        for name, actions in (("r2", joined), ("r3", joined[::-1])):
+            request = ApprovalRequest(name, name, None, "apply_patch", {}, actions[0], actions)
+            adapter.queue.put_nowait(request)
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert [a[:2] for a in adapter.answers] == [("r1", True), ("r2", False), ("r3", False)]
+    assert found.pending == {}
+    assert [e["reason"] for e in found.buffer if e["kind"] == "refusal"] == ["sign_off"] * 2

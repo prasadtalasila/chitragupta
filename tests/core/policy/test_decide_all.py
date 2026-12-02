@@ -97,7 +97,7 @@ def test_every_allow_allows(layout):
 
 
 @pytest.mark.parametrize("scope", SCOPES)
-def test_an_ask_takes_the_first_asking_reason_and_every_asking_grant(layout, scope):
+def test_an_ask_takes_the_strongest_reason_and_every_asking_grant(layout, scope):
     actions = (ReadFile(str(DRAFT)), _write(DRAFT), _write(FIGURE))
     decided = decide_all(actions, scope, layout)
     assert _shape(decided) == ("ask", "outside_scope")
@@ -125,7 +125,7 @@ def test_the_same_grant_twice_is_held_once(layout):
 @pytest.mark.parametrize(
     "actions, reason",
     [
-        ((_write(DRAFT), ReadFile("CLAUDE.md")), "outside_scope"),
+        ((_write(DRAFT), ReadFile("CLAUDE.md")), "read_outside"),
         ((ReadFile("CLAUDE.md"), _write(DRAFT)), "read_outside"),
         ((Tool("Grep"), _write(DRAFT)), "unknown_tool"),
     ],
@@ -176,7 +176,7 @@ def test_a_held_grant_set_is_every_asking_actions_grant(layout):
 
 @pytest.mark.parametrize("action", [ReadFile, WriteFile])
 @pytest.mark.parametrize("scope", SCOPES)
-def test_a_file_in_the_codex_home_denies(layout, action, scope):
+def test_a_file_in_the_codex_dir_denies(layout, action, scope):
     for path in (
         layout.codex_home / "auth.json",
         layout.codex_home,
@@ -186,27 +186,27 @@ def test_a_file_in_the_codex_home_denies(layout, action, scope):
 
 
 @pytest.mark.parametrize("scope", SCOPES)
-def test_a_line_naming_the_codex_home_in_any_form_denies(layout, scope):
+def test_a_line_naming_the_codex_dir_in_any_form_denies(layout, scope):
     home = layout.codex_home
     for named in (str(home), home.as_posix(), home.name, str(home / "auth.json").upper()):
         decision = decide(Command(f"wc -c {named}"), scope, layout)
         assert _shape(decision) == ("deny", "scope_file"), named
 
 
-def test_a_patch_touching_the_codex_home_denies(layout):
+def test_a_patch_touching_the_codex_dir_denies(layout):
     actions = (_write(DRAFT), _write(layout.codex_home / "config.toml"))
     assert _shape(decide_all(actions, READ, layout)) == ("deny", "scope_file")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
-def test_a_file_reached_through_a_link_into_the_codex_home_denies(layout):
+def test_a_file_reached_through_a_link_into_the_codex_dir_denies(layout):
     os.symlink(layout.codex_home, layout.content / "home")
     for action in (ReadFile, WriteFile):
         decided = decide(action(str(Path("content", "home", "auth.json"))), READ, layout)
         assert _shape(decided) == ("deny", "scope_file")
 
 
-def test_with_no_codex_home_its_files_are_ordinary(layout):
+def test_with_no_codex_dir_its_files_are_ordinary(layout):
     layout = replace(layout, codex_home=None)
     decision = decide(ReadFile(str(Path("content", "a.md"))), READ, layout)
     assert _shape(decision) == ("allow", "read_root")
@@ -214,3 +214,44 @@ def test_with_no_codex_home_its_files_are_ordinary(layout):
         "ask",
         "other_program",
     )
+
+
+SIGN = Command("python -m chitragupta.draft spec sign dt --by Ann")
+HUMAN = Command("python -m chitragupta.draft dossier restore a.tar.gz --force")
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_a_sign_off_joined_with_another_call_is_refused_whole(layout, first):
+    actions = (SIGN, _write(DRAFT)) if first else (_write(DRAFT), SIGN)
+    decided = decide_all(actions, READ, layout)
+    assert _shape(decided) == ("deny", "sign_off")
+    assert decided.grants == () and decided.answers == ()
+    assert "on its own" in decided.message
+
+
+def test_a_sign_off_alone_still_asks(layout):
+    assert _shape(decide_all((SIGN,), READ, layout)) == ("ask", "sign_off")
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_every_time_outranks_a_granted_ask_and_carries_no_grant(layout, first):
+    actions = (HUMAN, _write(DRAFT)) if first else (_write(DRAFT), HUMAN)
+    decided = decide_all(actions, READ, layout)
+    assert _shape(decided) == ("ask", "every_time")
+    assert decided.grants == () and decided.answers == ("once", "deny")
+
+
+@pytest.mark.parametrize(
+    "actions, reason",
+    [
+        ((Tool("Grep"), Command("ls | wc")), "unknown_tool"),
+        ((HUMAN, ReadFile("CLAUDE.md")), "every_time"),
+        ((Command("ls | wc"), _write(DRAFT)), "not_plain"),
+    ],
+)
+def test_the_reason_and_answers_do_not_depend_on_the_order(layout, actions, reason):
+    forward = decide_all(actions, READ, layout)
+    backward = decide_all(tuple(reversed(actions)), READ, layout)
+    assert _shape(forward) == _shape(backward) == ("ask", reason)
+    assert forward.answers == backward.answers == ("once", "deny")
+    assert forward.grants == backward.grants == ()
