@@ -1,6 +1,6 @@
 # WA-1.6: the Codex adapter for the webapp's agent session (#1340)
 
-Status: **design; written 2026-12-01, not yet approved**
+Status: **built (S1 to S4, 2026-12-02); written 2026-12-01**
 
 Written on branch `1335-harness-approval-facts` (`e8029791c`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2). It is the sixth of
@@ -176,9 +176,13 @@ keys with the fixed keys, and `approval_policy`, which
 must be null (CX6); the `thread/start` response's `approvalPolicy`,
 `sandbox` and `approvalsReviewer` are compared too, and carry the
 `untrusted` check.
-A mismatch is an `error` event with `fatal: true`, and no prompt is
-sent. A project-level `.codex/config.toml`, which the agent cannot
-write (rule 4), is the case this catches.
+A wrong value, or a missing key outside `[features]`, is an `error`
+event with `fatal: true`, and no prompt is sent. A project-level
+`.codex/config.toml`, which the agent cannot write (rule 4), is the
+case this catches. **Decided (owner, 2026-12-02):** a `[features]` key
+`config/read` does not report at all, one a later Codex dropped or
+renamed, is one non-fatal `error` event naming every such key, and a
+warning in the server log; the session runs on (S4).
 
 **Gate-hook trust is reported.** The adapter sends `hooks/list` once
 and, when the project's `postToolUse` gate hook is listed but not
@@ -473,7 +477,7 @@ started, and the other thread's id for a subagent's (I).
 | `item/started`, `fileChange` | `command` (`tool: "apply_patch"`, `subject`: the paths, relative to the root where inside it) |
 | `item/started`, `collabAgentToolCall` | `command` (`tool`: `Agent` for `spawnAgent`, the owner's one subagent name (#1335, "Harness facts to measure first"), else its `tool`; `subject`: the prompt's first line) |
 | `item/completed`, those three, not `declined` | `result` (`ok`: `completed`, and exit code 0 for a command; `output`: `aggregatedOutput` or the changed paths, at most 16 KiB) |
-| `item/completed`, `declined` | nothing: the server's `refusal` already says it |
+| `item/completed`, `declined` | `result` (`ok: false`, `output`: what the server told the call), as Claude Code's `tool_result` (S4) |
 | a request the server answered | `approval`, `answered` and `refusal` as #1335 G sends them |
 | `turn/completed` | `turn_end` (`stop`: `completed` → `done`, `interrupted` → `interrupted`, `failed` → `error`), then `session` (`state: "idle"`) |
 | `error`, `willRetry: false` | `error` (`message`, `fatal: false`) |
@@ -700,6 +704,62 @@ run and the docs each touches swept.
   pipe, a redirect, an unknown option, no path or a path outside.
 - **Done:** the `decide` half of "A request `decide` denies is
   declined, one it asks about shows the card".
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it).**
+  Where it differs from B and F, and what S3 and S4 rely on:
+  - **`decide_all` is in `core/policy/several.py`,** not `decide.py`,
+    which would pass C2's 250 lines. `decide_all(actions, scope,
+    layout)` raises `ValueError` for no action (the session's "an
+    exception answers *deny*"), and returns `decide`'s own `Decision`
+    for one.
+  - **The grant set is `Decision.grants`.** `grant` keeps one key, so
+    `decide`'s answers are unchanged; a joined ask has `grant` `None`
+    and `grants` the tuple of every asking action's grant (repeats
+    dropped), or `()` when one has none. `Decision.answers` and
+    `cards.answers(grants)` read it. **S3:** the session must test a
+    held grant as "every key of `grants` held, and `grants` not empty",
+    and store every key on *for this conversation*, instead of
+    `decision.grant`.
+  - **No `bind` yet.** `Decision` has no `bind` field until #1339
+    adds it, so `decide_all` joins none and the invariant test waits
+    for it. #1339 adds the join F describes (shared `bind`, else
+    `None`) in `several.py`.
+  - **The card** is `cards.several(why, [(subject, verdict), ...])`:
+    the first asking reason's text, a blank line, and one
+    `` - `<subject>`: allowed|asks `` line per action. A file's subject
+    is its path relative to the root where inside it, else the
+    resolved path; a line's is the line.
+  - **`Layout.codex_home`** is optional (`None` keeps the Claude Code
+    session unchanged); S3 sets it in `sessions.py`. A file in it, by
+    any route (`..`, a link, another case), and a line naming its path
+    or its 16-hex name, deny as `scope_file`. B's "a write to it is
+    already denied by rule 4" did not hold: rule 4's `.codex/` is the
+    project's, and the home is under the person's.
+  - **Shell reads** (`lines.read_line`, then `decide._shell_read`,
+    after the plain test and before rule 5): the allowlist is F's,
+    with each option its own word and every option before the first
+    operand (a BSD `getopt` or `POSIXLY_CORRECT` stops there, GNU
+    permutes), and `-n`, `-C`, `-A`, `-B` and `-m` taking a number.
+    Two differentials found while building it close more than F said:
+    - **Spelling.** Every word is bare (`[A-Za-z0-9._/-]`) or wholly
+      quoted with printable ASCII and no quote, backslash, backtick or
+      `$`; a path also holds no glob, comma or tilde. PowerShell would
+      read a bare comma as an array (`foo,../../x` becomes a second
+      path), and expands globs and `~` even in quotes for `cat`; shlex
+      and the shell disagree on backslashes. So `sed -n 1,200p` asks
+      (`sed -n '1,200p'` allows), and a Windows absolute path never
+      reads.
+    - **Searches never read** (security review, 2026-12-02). `rg -g
+      '**' x content` searched `content/.webapp/` (measured, ripgrep
+      14.1.1), as did any `rg` after a `!.webapp` line in an ignore
+      file; a recursive search also follows links planted under
+      `content/` (`rg -L`, `grep -R`, or the person's
+      `RIPGREP_CONFIG_PATH`). So every `rg` and `rgrep`, a `grep` with
+      a recursive option, and a `grep` naming a directory ask as
+      `read_outside`, once or deny, whatever their paths; `rg` left
+      F's table. `read_outside`'s card text now names a search.
+    A path that resolves into the webapp's files denies; one outside
+    the roots falls through to rule 5 (`other_program`, grant: the
+    line), as before.
 
 ### S3. The adapter, its home, and the harness choice
 
@@ -731,6 +791,149 @@ run and the docs each touches swept.
 - **Done:** "Two prompts in one tab share context through one
   long-running `codex app-server`; replies stream; interrupt works; a
   crashed session resumes", against the fake.
+- **Decided (owner, 2026-12-02), built in S3 in
+  `core/policy/homes.py`** (`decide.py` is near C2's limit), each on
+  every harness and recorded in APPROVAL-MODEL.md's always-denied list:
+  - **Decided (owner, 2026-12-02): a line naming `CODEX_HOME` denies**
+    as `scope_file`, in every spelling the scope variable's rule reads
+    (`$CODEX_HOME`, `${CODEX_HOME}`, quoted, backslash-escaped,
+    `printenv`, `env -u`, `unset`, `export`, PowerShell's `$env:`,
+    cmd's `%...%`, `sh -c`), and, unlike the scope variable, in a
+    leading assignment too.
+  - **Decided (owner, 2026-12-02): all of `~/.codex` denies**, not
+    only this project's webapp home: other projects' homes under
+    `chitragupta-webapp/`, the person's `auth.json` and every other
+    file. `Layout` gains `home` and `codex_dirs` (`~/.codex`, and
+    `$CODEX_HOME` when the server's environment sets it), which
+    `sessions.layout` fills for every harness. A file is matched by
+    resolved, case-folded path, with a leading `~`, `$HOME` or
+    `${HOME}` expanded first, so `..`, a link and another case reach
+    it; a line is denied when a word resolves inside one, when it
+    names `~/.codex` or `$HOME/.codex`, or when a word holding a glob
+    (`*`, `?`, `[`, `{`) could match the directory or a path in it
+    (`~/.c*x`, `~/.*`, `~/**`).
+  - **Decided (owner, 2026-12-02): writes to the root's `AGENTS.md`
+    and `CLAUDE.md` deny as `protected`** under every scope and grant,
+    matched by resolved, case-folded path, so a write through a link to
+    either, or by either to its target, is refused. Reads of
+    `AGENTS.md` stay allowed; files of those names elsewhere keep
+    their rule.
+  - **Decided (owner, 2026-12-02): every `rg` keeps its once-only
+    card;** the owner accepted the cost.
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it).**
+  Where it differs from A to J, and what S4 and #1341 rely on:
+  - **Modules.** `codex.py` (the process and its JSON-RPC),
+    `_codex_messages.py` (pure: notifications, requests, the
+    tripwire), `_codex_calls.py` (each call's verdict, for the
+    tripwire), `_codex_shell.py` (a command request's `Action`),
+    `_codex_checks.py` (pure: the `config/read`, thread and
+    `hooks/list` checks), the last three split out for C2,
+    `codex_home.py`, and
+    `_pipes.py`, the stderr tail, the line write and the escalating
+    stop, now shared by both adapters.
+  - **The goal key is `[features] goals = false`** (0.173.0's
+    `codex features list`); `config/read` reports it, and the
+    stand-in was then offered no goal tool. The adapter checks every
+    fixed key, `check_for_update_on_startup` and
+    `shell_environment_policy.inherit` included, and `approval_policy`
+    unset; then the thread response's `approvalPolicy`,
+    `approvalsReviewer` and `sandbox.type` (`dangerFullAccess`).
+  - **The home** is prepared once in `serve`, before the lock and the
+    bind, so a person's `config.toml` that does not parse refuses
+    there (the model provider must never change silently); each
+    process start reuses it. Only `trust_level` of the project table and
+    `trusted_hash` of each hook state are carried. `auth.json` is linked
+    under a random temporary name; the copy fallback records the
+    person's hash beside it (`.auth.json.sha256`), so a copy Codex
+    refreshed is settled at the next start too, and `Sessions`' new
+    `on_stop` settles it when the server stops. Secrets are written
+    through `mkstemp`, `0600` from creation.
+  - **No `session` events from the adapter.** G's `session` rows are
+    the session's own (#1335 S5): it sends one on every attach and
+    renew, and Claude Code's adapter sends none, so S4's parity test
+    can hold. A process exit is a non-fatal `error` then `turn_end`
+    (`error`), as on Claude Code, rather than G's fatal error.
+  - **Request keys** are `<process generation>.<JSON-RPC id>`, since
+    Codex numbers its requests from 0 in every process.
+  - **The gate-hook notice** is sent when no trusted (or managed),
+    enabled project `postToolUse` hook is listed, which also covers an
+    untrusted project, whose hooks are not listed at all.
+  - **A `patchUpdated` after `item/started`** declines the pending
+    request and yields `Withdrawn(by="policy")`; the session refuses
+    the card with "the call changed while it waited".
+  - **The tripwire** sends an `error` event, declines every pending
+    request, interrupts the turn, and a subagent's turn too when the
+    item was the subagent's. Besides unmapped item types it trips on
+    a command or patch that outputs or completes without a request
+    (security review, below), and on `item/autoApprovalReview/started`.
+  - **The always-style answers** are checked by an `ast` walk of
+    `webapp/agent/` in `test_codex_messages.py`, until #1339's
+    `test_no_always.py` exists to take the four strings.
+  - **The program** is found by `programs.resolve_program`, PATH's
+    absolute entries only and an `.exe` on Windows, so npm's
+    `codex.cmd` shim on Windows is not run (Risks: Windows is not
+    measured).
+  - **Measured against the real 0.173.0** with the stand-in model, a
+    throwaway home and a `/tmp` project, driving `CodexAdapter`
+    itself: two prompts on one thread, a command asked and run, a
+    patch over two files asked with both absolute paths, and a resume
+    after `kill` with the same thread id.
+- **Security review findings, fixed in S3** (each test-first):
+  - **The `~/.codex` deny missed spellings** (`~user`, `"$HOME"`,
+    `$(echo ~)`, `${HOME:-x}`) **and lines that change directory
+    first** (`cd ~ &&`, `env -C`, `git -C`, `pushd`, a subshell). Now
+    any line with a path segment that is `.codex` in any case, or a
+    glob more than wildcards that could match it, denies, whatever
+    spells the directory before it. The project's own `.codex/` is
+    still reached by a file tool, by path (it asks as `read_outside`).
+    The tests whose names held `codex_home` were renamed: their
+    temporary paths named the variable, so every line in them was
+    denied for that alone.
+  - **`decide_all` took the first asking reason**, so a patch joining
+    a write with a sign-off lost the sign-off's card, recheck and
+    once-only answers. Now a request of several calls holding a
+    sign-off is denied (reason `sign_off`, telling the model to make
+    that call alone), and the strongest asking reason names the card
+    whatever the order: `every_time`, then `unknown_tool`,
+    `read_outside`, `not_plain`, then the rest by name.
+  - **`codex_home.py` wrote secrets to a fixed `.tmp` under the umask**
+    and chmodded after, following a link planted there. Now every
+    write goes through `mkstemp` beside its target, `fsync`, rename,
+    and removal on error.
+  - **A call Codex runs without a request never reached `decide`.**
+    Measured (CX9, HARNESS.md; `known_safe.jsonl`,
+    `known_safe_code_mode.jsonl`): under the webapp's home and thread
+    parameters every command asked, fifteen "safe" ones, four
+    `exec_command` variants and five calls from the code-mode `exec`
+    tool, so no setting was needed and Codex stays usable. The
+    adapter still trips on a command or patch that outputs or
+    completes without one, with a refusal (`unasked`) and no result.
+  - **That tripwire failed open four ways** (an id counted as asked
+    when any request named it, empty ids included; a declined call
+    that later ran was not noticed; automatic reviews after the first
+    were deduplicated away; an asked id outlived its process and turn).
+    Now each call's verdict (waiting, accepted, declined) is kept by
+    thread and item id, set only by a command or patch request with a
+    non-empty id and by the answer sent, and forgotten with the
+    process and at its thread's turn end. Output from a call not
+    accepted, or a completion neither accepted nor declined as
+    declined, trips; an empty id always trips; a review trips by its
+    turn and id. Rechecked against the real 0.173.0: no false trip.
+- **Tests never reach the person's Codex home:** `tests/conftest.py`
+  points `CODEX_HOME` at a fresh temporary directory in every test.
+  Before it, a CLI test of `--agent codex` served the webapp with the
+  host's `codex` and built a home under the real `~/.codex`; those
+  directories, made by these test runs only, were removed.
+- **Found while building, for the owner** (not decided here):
+  - **The tools depend on the model's slug** (HARNESS.md). The
+    tripwire test reads `tools_offered.jsonl`, recorded with a slug of
+    the family the CX transcripts imply. A newer slug is driven through
+    a code-mode `exec` tool (its commands still ask, CX9) with a
+    `collaboration` namespace, `clock.sleep` and asynchronous
+    user-message tools; under it the tripwire would stop a turn that
+    spawns a subagent (`subAgentActivity`, Q2) or sleeps.
+  - **Codex's own skills** live in the webapp home's `skills/`, under
+    `~/.codex`, which the agent may no longer read by any route.
 
 ### S4. One event shape, the page, and the docs (closes #1340)
 
@@ -762,6 +965,112 @@ run and the docs each touches swept.
   nothing under `content/` or `papers/` is written without an allow";
   "The page behaves the same as with Claude Code (one event shape),
   shown by a test"; the rest of #1340's checklist.
+- **Decided (owner, 2026-12-02), built in S4:**
+  - **Newer-model tools: the tripwire stays as it is.** The code-mode
+    `exec` tool's `collaboration` namespace, `clock.sleep` and the
+    asynchronous message tools are not mapped; a turn that uses one
+    stops. Recorded in HARNESS.md's maintainer decisions.
+  - **Codex's default-on extras are off in the fixed keys,** each
+    checked through `config/read` at start, a mismatch fatal. Measured
+    with `codex features list` on 0.173.0 under a throwaway home.
+    Narrowed below (a dropped or renamed feature key warns).
+  - **Codex's own skills under the webapp's home stay unreadable**, as
+    the `~/.codex` deny makes them. Intended.
+  - **Windows: `codex.cmd` stays refused**, now with a message that
+    names it and the remedy; Codex on Windows is a known gap.
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it).**
+  Where it differs from the scope above, and what #1341 relies on:
+  - **The extras.** `codex_home.FIXED["features"]` gains `apps`,
+    `image_generation`, `browser_use`, `browser_use_external`,
+    `browser_use_full_cdp_access`, `browser_annotation_api`,
+    `computer_use`, `in_app_browser`, `in_app_local_automation`,
+    `plugins`, `plugin_sharing`, `skill_mcp_dependency_install`,
+    `tool_suggest`, `guardian_approval`, `auth_elicitation`,
+    `daemon_auto_start`, `daemon_updates` and `sleep_tool`, every one
+    `false`: the stable, default-on features that add a tool, a
+    browser, plugins, a model's review of approvals, MCP sign-ins, a
+    background daemon or `sleep`. Left on: what the session needs
+    (`shell_tool`, `unified_exec`, `write_stdin_approval`, `hooks`,
+    `multi_agent`, `skill_search`, `code_mode_host`, which a newer
+    model's commands run through) and internals with no tool (model
+    discovery, MCP connection plumbing with no MCP server, transport).
+    `extras_off.jsonl` is the real 0.173.0's `config/read` under the
+    home `prepare` builds; `test_codex_tools.py` checks it reports
+    every fixed key. `tools_offered.jsonl` was not re-recorded: under
+    the old keys it already offered only the known tools for that slug.
+    A release that drops a key stopped the session at start, under the
+    owner's "mismatch fatal"; narrowed below.
+  - **`resume` is on `turn_end` too, not only `session`.** The page
+    learns the session id from `turn_end` (#1336 S3), so a `resume` on
+    `session` alone would be stale for the whole first conversation.
+    The adapters put `resume: null` on every `turn_end`; the session,
+    which knows the adapter, fills it from `Adapter.resume`, as it does
+    on `session`. `_resume.py` builds `claude --resume <id>` and
+    `CODEX_HOME=<home> codex resume <id>` (`$env:CODEX_HOME='<home>';`
+    on Windows), quoting the home and an odd id for the shell.
+  - **The parity test found two real differences,** both fixed:
+    - a call Codex completed as `declined` gave no `result`, so the
+      page showed it "Running…" for good. `Calls` now keeps what each
+      declined call was told (the session's refusal message, a patch's
+      decline reason, or "Refused: the webapp declined this call." for
+      an interrupt), and its completion gives a failed `result` with
+      it, as Claude Code's `tool_result` does. G's "declined: nothing"
+      row no longer holds;
+    - a file was named absolutely on one harness and from the root on
+      the other. Claude Code's file tools' `command` subject, and every
+      card's and refusal's subject on both, now name a file inside the
+      root from it, as G names a patch's paths.
+  - **What the parity test masks:** ids (`call`, `request`,
+    `session_id`), `harness`, `resume`, `tool` (the page never reads
+    it: `Bash` against `shell`, `Write` against `apply_patch`), the
+    prompt's text (each fake reads its own script) and a successful
+    call's `output` (each fake's own tool output). Everything else,
+    `seq` included, is equal across the five scenarios.
+  - **Not built here: the bind scenario and the gate event.** #1339's
+    draft scope (`bind`, *for this draft*, the `gate` event) is not on
+    `main`, so the parity test's fifth scenario is a write the person
+    denies, and "a bound draft's patch gives one `gate` event" waits
+    for #1339, whose plan names the Codex boundary (H).
+  - **Through the routes** (`test_codex_routes.py`), on a copy of the
+    sample project: two patches and a line the policy denies and a
+    patch and a line the person denies leave `content/` and `papers/`
+    byte for byte; each is a `refusal` and a failed `result`; an ask
+    waits with the clock run ahead; a closed tab declines.
+  - **The e2e test** gains `codex.test.ts` (Chrome and Firefox): the
+    harness's `launch("codex")` puts a `codex` running `fake_codex.py`
+    on `PATH` (the fake now answers `--version`), and every server it
+    starts gets `CODEX_HOME` in its scratch directory.
+  - **Windows:** `harness._shim_only` names a `codex.cmd` on an
+    absolute `PATH` entry when no `codex.exe` is found.
+  - **A manual run of the real `codex` needs `HOME` set too.** 0.173.0
+    will not make its helper links under a temporary `CODEX_HOME` and,
+    with the person's `HOME`, made them in `~/.codex/tmp/arg0-linux/`
+    instead (S4's first `codex features list`). Recorded in HARNESS.md.
+
+- **Decided (owner, 2026-12-02), after S4's build:**
+  - **A dropped or renamed feature key warns; it does not stop the
+    session.** `_codex_checks.unreported` lists each fixed
+    `[features]` key absent from `config/read`; the adapter sends one
+    non-fatal `error` event naming them all (as the gate-hook notice)
+    and logs it as a warning on `chitragupta.webapp.agent.codex`, and
+    `mismatches` skips those keys. A feature reported with the wrong
+    value (`true`, or `null`), a `features` that is not a table, a
+    wrong `approval_policy`, sandbox or reviewer, and any non-feature
+    fixed key missing stay fatal: fail closed, so an unknown state is
+    reported and a known-wrong state never runs. Tests first: a missing
+    feature key warns and the session starts; a wrong value stops it;
+    a missing non-feature key stops it.
+  - **`resume` on `turn_end` as well as `session` is accepted as
+    built.**
+  - **The parity test's masks are accepted as built:** the tool name
+    and a successful call's raw output, with ids, `harness`, `resume`
+    and the prompt's text.
+  - **#1340 closes without the bind and gate parity scenarios.** "A
+    *for this draft* bind from a write" and "a bound draft's patch
+    gives one `gate` event" move to #1339, as a test requirement of
+    the slice that builds bind and gate there
+    ([plans/1339-draft-scope.md](1339-draft-scope.md)), both run
+    through `tests/webapp/agent/test_one_shape.py` for both harnesses.
 
 ## Versioning
 

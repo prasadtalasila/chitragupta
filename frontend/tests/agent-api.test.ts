@@ -15,6 +15,7 @@ const SESSION = {
   scope: "read",
   state: "idle",
   resumed: false,
+  resume: null,
 } as const;
 
 function tokenWindow() {

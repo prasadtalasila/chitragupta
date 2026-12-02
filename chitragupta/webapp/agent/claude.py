@@ -17,6 +17,7 @@ from pathlib import Path
 
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _claude_messages as cm
+from chitragupta.webapp.agent import _pipes, _resume
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 FLAGS = (
@@ -37,7 +38,6 @@ HOOK = Path(__file__).with_name("_ask_hook.py")
 HOOK_TIMEOUT = 10
 STOP_GRACE = 3.0
 LINE_LIMIT = 1 << 26
-STDERR_KEEP = 4096
 
 _END = object()
 
@@ -66,13 +66,6 @@ def _error(message: str, *, fatal: bool = False) -> dict:
     return {"kind": "error", "seq": 0, "agent": None, "message": message, "fatal": fatal}
 
 
-async def _tail(stream: asyncio.StreamReader) -> bytes:
-    kept = b""
-    while chunk := await stream.read(STDERR_KEEP):
-        kept = (kept + chunk)[-STDERR_KEEP:]
-    return kept
-
-
 def _exited(code: int | None, stderr: bytes) -> dict:
     said = stderr.decode("utf-8", "replace").strip()
     return _error(
@@ -90,7 +83,7 @@ class ClaudeAdapter:
     ) -> None:
         self._program = tuple(program)
         self._cwd, self._settings, self._scope_file = cwd, settings, scope_file
-        self._reader = cm.Reader()
+        self._reader = cm.Reader(cwd.resolve())
         self._queue: asyncio.Queue = asyncio.Queue()
         self._ids = itertools.count(1)
         self._process: Process | None = None
@@ -100,6 +93,10 @@ class ClaudeAdapter:
     @property
     def session_id(self) -> str | None:
         return self._reader.session_id
+
+    @property
+    def resume(self) -> str | None:
+        return _resume.claude(self._reader.session_id)
 
     def command(self, resume: str | None = None) -> list[str]:
         found = [*self._program, *FLAGS, "--settings", str(self._settings)]
@@ -123,7 +120,7 @@ class ClaudeAdapter:
             return
         self._process = process
         self._pumping = asyncio.create_task(
-            self._pump(process, asyncio.create_task(_tail(process.stderr)))
+            self._pump(process, asyncio.create_task(_pipes.tail(process.stderr)))
         )
         await self._write(cm.control(f"initialize_{next(self._ids)}", "initialize", hooks=None))
 
@@ -168,26 +165,10 @@ class ClaudeAdapter:
             await self._pumping
 
     async def _write(self, message: dict) -> bool:
-        process = self._process
-        if process is None or process.stdin.is_closing():
-            return False
-        try:
-            process.stdin.write((json.dumps(message) + "\n").encode("utf-8"))
-            await process.stdin.drain()
-        except (BrokenPipeError, ConnectionResetError):
-            return False
-        return True
+        return await _pipes.write(self._process, message)
 
     async def _end(self, process: Process) -> None:
-        steps = [process.stdin.close, process.terminate, process.kill]
-        while True:
-            with contextlib.suppress(ProcessLookupError):
-                steps.pop(0)()
-            try:
-                await asyncio.wait_for(process.wait(), STOP_GRACE if steps else None)
-                return
-            except TimeoutError:
-                pass
+        await _pipes.end(process, STOP_GRACE)
 
     async def _pump(self, process: Process, stderr: asyncio.Task) -> None:
         while True:

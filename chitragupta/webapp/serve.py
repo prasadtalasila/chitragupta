@@ -16,6 +16,7 @@ from chitragupta.webapp.agent import harness
 from chitragupta.core.progname import prog_for_command
 
 if TYPE_CHECKING:
+    from chitragupta.webapp.agent.codex_home import Home
     from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
     from chitragupta.webapp.agent.sessions import Sessions
 
@@ -28,6 +29,7 @@ INSTALL_HINT = "pip install 'chitragupta-cli[webapp]'"
 class Agent:
     root: Path
     harness: harness.Harness
+    codex_home: "Home | None" = None
 
 
 def missing_extra() -> list[str]:
@@ -58,9 +60,16 @@ def serve(
         return _refuse(problem)
     try:
         chosen = harness.resolve(root, agent, ask)
+        home = _codex_home(root) if chosen.name == "codex" else None
     except Refusal as exc:
         return _refuse(str(exc), exc.exit_code)
-    return _run(port, open_browser, app_dir, Agent(root, chosen))
+    return _run(port, open_browser, app_dir, Agent(root, chosen, home))
+
+
+def _codex_home(root: Path) -> "Home":
+    from chitragupta.webapp.agent import codex_home
+
+    return codex_home.prepare(root)
 
 
 def _already_running(directory) -> int:
@@ -137,6 +146,9 @@ def _scope_directory() -> "ScopeDirectory":
 def _agent_sessions(agent: Agent, scopes: "ScopeDirectory") -> "Sessions":
     from chitragupta.webapp.agent import claude, sessions
 
+    if agent.codex_home is not None:
+        return _codex_sessions(agent, agent.codex_home, scopes)
+
     settings = claude.write_settings(scopes.path)
 
     def spawn(scope_file: "ScopeFile") -> claude.ClaudeAdapter:
@@ -145,3 +157,15 @@ def _agent_sessions(agent: Agent, scopes: "ScopeDirectory") -> "Sessions":
         )
 
     return sessions.Sessions(spawn, scopes, sessions.layout(agent.root, scopes.path))
+
+
+def _codex_sessions(agent: Agent, home: "Home", scopes: "ScopeDirectory") -> "Sessions":
+    from chitragupta.webapp.agent import codex, codex_home, sessions
+
+    def spawn(scope_file: "ScopeFile") -> codex.CodexAdapter:
+        return codex.CodexAdapter(
+            agent.harness.program, cwd=agent.root, home=home.path, scope_file=scope_file.path
+        )
+
+    layout = sessions.layout(agent.root, scopes.path, home.path)
+    return sessions.Sessions(spawn, scopes, layout, on_stop=lambda: codex_home.settle(home))

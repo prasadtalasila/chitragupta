@@ -1,3 +1,4 @@
+import asyncio
 import importlib.util
 import socket
 
@@ -7,10 +8,11 @@ from chitragupta.core import config, webapp_build
 from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import _launch, _server, serve
-from chitragupta.webapp.agent import harness
+from chitragupta.webapp.agent import codex, codex_home, harness
 from chitragupta.webapp.agent import sessions as sessions_module
 
 CLAUDE = harness.Harness("claude", "Claude Code", ("claude",))
+CODEX = harness.Harness("codex", "Codex", ("codex",))
 
 
 def test_outside_a_project_refuses(monkeypatch, capsys):
@@ -129,9 +131,45 @@ def test_several_agents_and_no_terminal_refuse_before_binding(agent_project, cap
     assert "--agent claude or --agent codex" in capsys.readouterr().err
 
 
-def test_codex_refuses_as_not_yet_available(agent_project, capsys):
+def test_codex_not_installed_refuses_naming_its_install_command(agent_project, capsys):
     assert serve.serve(port=0, open_browser=False, agent="codex") == serve.EXIT_REFUSED
-    assert "Codex is not available in the webapp yet" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "Codex is not installed" in err and "npm install -g @openai/codex" in err
+
+
+def test_a_codex_config_that_does_not_parse_refuses_before_binding(
+    agent_project, capsys, monkeypatch, tmp_path
+):
+    person = tmp_path / "person-codex"
+    person.mkdir()
+    (person / "config.toml").write_text("model = ", encoding="utf-8")
+    monkeypatch.setenv("CODEX_HOME", str(person))
+    monkeypatch.setattr(harness, "resolve", lambda root, requested=None, ask=None: CODEX)
+    assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
+    assert "could not read the Codex config" in capsys.readouterr().err
+    assert not (agent_project / "content" / ".webapp").exists()
+
+
+def test_codex_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, monkeypatch, tmp_path):
+    person = tmp_path / "person-codex"
+    monkeypatch.setenv("CODEX_HOME", str(person))
+    monkeypatch.setattr(harness, "resolve", lambda root, requested=None, ask=None: CODEX)
+    settled = []
+    monkeypatch.setattr(codex_home, "settle", settled.append)
+    assert serve.serve(port=0, open_browser=False) == 0
+    root = config.discover_project_root()
+    home = codex_home.home_path(root, person)
+    adapter, sessions = served["adapter"], served["sessions"]
+    assert isinstance(adapter, codex.CodexAdapter)
+    assert adapter.command() == ["codex", "app-server"]
+    assert (adapter._cwd, adapter._home) == (root, home)
+    assert adapter._scope_file == served["scope_file"].path
+    assert served["scope_files"] == []
+    assert sessions._layout.codex_home == home
+    assert (home / "config.toml").is_file()
+    assert [found.path for found in settled] == [home]
+    asyncio.run(sessions.stop_all())
+    assert [found.path for found in settled] == [home, home]
 
 
 def test_the_agent_sessions_stop_with_the_server_and_their_directory_goes(served, monkeypatch):

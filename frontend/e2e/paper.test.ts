@@ -63,7 +63,7 @@ describe("the Paper pane, on the sample project's papers", () => {
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch([OVERVIEW, FACTORY, ANOMALY, INTEROP]);
+    app = await launch({ papers: [OVERVIEW, FACTORY, ANOMALY, INTEROP] });
     page = app.page;
     await textOf(page, "header", "Connected");
   });
@@ -229,7 +229,7 @@ describe("the Paper pane, on the longest paper measured", () => {
   let app: App;
 
   beforeAll(async () => {
-    app = await launch(["--long", OVERVIEW]);
+    app = await launch({ papers: ["--long", OVERVIEW] });
     await textOf(app.page, "header", "Connected");
   });
 

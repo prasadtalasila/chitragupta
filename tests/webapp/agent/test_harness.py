@@ -1,4 +1,5 @@
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -81,17 +82,110 @@ def test_none_refuses_naming_the_flag(project, installed):
     assert refused.value.exit_code == 2
 
 
-@pytest.mark.parametrize("name, title", [("codex", "Codex"), ("opencode", "OpenCode")])
-def test_codex_and_opencode_are_not_available_yet(project, installed, name, title):
+def test_opencode_is_not_available_yet(project, installed):
     with pytest.raises(UsageRefused) as refused:
-        harness.resolve(project, name)
-    assert str(refused.value).startswith(f"{title} is not available in the webapp yet")
+        harness.resolve(project, "opencode")
+    assert str(refused.value).startswith("OpenCode is not available in the webapp yet")
     assert refused.value.exit_code == 2
 
 
-def test_a_codex_project_chosen_at_the_prompt_is_not_available_yet(project, installed):
-    with pytest.raises(UsageRefused, match="Codex is not available"):
-        harness.resolve(_set_up(project, "claude", "codex"), ask=lambda names: "codex")
+def _codex(bin_dir, printed):
+    program = bin_dir / "codex"
+    program.write_text(f"#!/bin/sh\necho '{printed}'\n", encoding="utf-8")
+    program.chmod(0o755)
+    return program
+
+
+@pytest.fixture
+def codex_prints(installed, monkeypatch):
+    program = str(installed / "codex")
+    monkeypatch.setattr(harness.programs, "resolve_program", lambda name: program)
+    seen = []
+
+    def printing(printed):
+        def run(argv, **kwargs):
+            seen.append((argv, kwargs))
+            return subprocess.CompletedProcess(argv, 0, printed, "")
+
+        monkeypatch.setattr(harness.subprocess, "run", run)
+        return seen
+
+    return printing
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a shell script stands in for codex")
+def test_a_real_codex_program_is_asked_its_version(project, installed):
+    _codex(installed, "codex-cli 0.173.0")
+    chosen = harness.resolve(_set_up(project, "claude", "codex"), ask=lambda names: "codex")
+    assert (chosen.name, chosen.title) == ("codex", "Codex")
+    assert Path(chosen.program[0]).parent == installed
+
+
+@pytest.mark.parametrize("printed", ["codex-cli 0.173.0", "codex-cli 0.174.2", "codex-cli 1.0.0"])
+def test_codex_at_or_past_the_floor_is_chosen(project, installed, codex_prints, printed):
+    seen = codex_prints(printed)
+    chosen = harness.resolve(project, "codex")
+    assert chosen.program == (str(installed / "codex"),)
+    ((argv, kwargs),) = seen
+    assert argv == [str(installed / "codex"), "--version"]
+    assert kwargs["stdin"] == subprocess.DEVNULL and kwargs["timeout"] == harness.VERSION_TIMEOUT
+
+
+@pytest.mark.parametrize("printed", ["codex-cli 0.172.9", "codex-cli 0.9.0", "no version here"])
+def test_codex_older_than_the_floor_or_unknown_refuses(project, codex_prints, printed):
+    codex_prints(printed)
+    with pytest.raises(ToolMissing) as refused:
+        harness.resolve(project, "codex")
+    message = str(refused.value)
+    assert message.startswith("the webapp needs Codex 0.173.0 or later")
+    assert printed.split()[-1] in message or "found unknown" in message
+    assert refused.value.exit_code == 2
+
+
+def test_a_codex_whose_version_cannot_be_read_refuses(project, codex_prints, monkeypatch):
+    def broken(*_args, **_kwargs):
+        raise OSError("exec format error")
+
+    monkeypatch.setattr(harness.subprocess, "run", broken)
+    with pytest.raises(ToolMissing, match="found unknown"):
+        harness.resolve(project, "codex")
+
+
+def test_codex_missing_from_path_names_its_install_command(project, installed):
+    with pytest.raises(ToolMissing) as refused:
+        harness.resolve(project, "codex")
+    message = str(refused.value)
+    assert message.startswith("Codex is not installed")
+    assert "npm install -g @openai/codex" in message
+
+
+@pytest.mark.parametrize("windows", [True, False])
+def test_codex_only_as_npms_cmd_shim_on_windows_is_refused_by_name(
+    project, installed, monkeypatch, windows
+):
+    (installed / "codex.cmd").write_text("", encoding="utf-8")
+    monkeypatch.setattr(harness, "WINDOWS", windows)
+    with pytest.raises(ToolMissing) as refused:
+        harness.resolve(project, "codex")
+    message = str(refused.value)
+    assert refused.value.exit_code == 2
+    if windows:
+        assert str(installed / "codex.cmd") in message
+        assert "codex.exe" in message and "--agent claude" in message
+    else:
+        assert message.startswith("Codex is not installed")
+
+
+def test_a_shim_only_in_a_relative_path_entry_on_windows_is_not_named(
+    project, installed, tmp_path, monkeypatch
+):
+    (tmp_path / "here").mkdir()
+    (tmp_path / "here" / "codex.cmd").write_text("", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PATH", os.pathsep.join(["here", str(installed)]))
+    monkeypatch.setattr(harness, "WINDOWS", True)
+    with pytest.raises(ToolMissing, match="^Codex is not installed"):
+        harness.resolve(project, "codex")
 
 
 def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch):
@@ -108,7 +202,8 @@ def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch
 
 def test_no_user_facing_text_names_an_issue():
     texts = [*harness.TITLES.values(), harness.NONE, harness.SEVERAL, harness.UNCHOSEN]
-    texts += [harness.UNAVAILABLE, harness.MISSING]
+    texts += [harness.UNAVAILABLE, harness.MISSING, harness.TOO_OLD, harness.SHIM_ONLY]
+    texts += [*harness.INSTALL.values()]
     assert not [text for text in texts if "#" in text]
 
 

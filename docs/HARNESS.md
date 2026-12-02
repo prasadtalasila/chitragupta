@@ -393,11 +393,31 @@ is relied on.
   server.
 - **OpenCode is built alongside Codex**, not after it, since it needs
   no MCP server and reuses the same hook scripts.
+- **The webapp's Codex session** (2026-12-02):
+  - **Newer models' tools are not mapped.** A model Codex drives
+    through its code-mode `exec` tool is also offered a `collaboration`
+    namespace, `clock.sleep` and asynchronous message tools. The
+    adapter maps none of them, and its tripwire is left as it is: a
+    turn that uses one stops, with an error saying which. Commands run
+    from `exec` still ask (CX9).
+  - **Codex's default-on extras are off** in the webapp's home, each
+    checked at start (below, "The webapp session's Codex app-server").
+    A wrong value is fatal. A `[features]` key Codex does not report,
+    one a newer release dropped or renamed, is a non-fatal warning on
+    the page and in the server log, and the session runs on (owner,
+    2026-12-02).
+  - **Codex's own skills stay unreadable.** They live in the webapp's
+    home under the person's Codex home, which the agent may not read by
+    any route. The project's `.agents/skills/` are unaffected.
+  - **Windows: `codex.cmd` stays refused.** The webapp runs Codex only
+    as `codex.exe` on `PATH`; finding only npm's `codex.cmd`, it says
+    so and names the remedy. Codex on Windows is a known gap: not
+    measured.
 
 ## 🛂 Approval channels and per-call checks
 
-Status: **measured; the webapp's Claude Code session relies on the
-Claude Code facts, and the other harnesses' are not yet relied on by
+Status: **measured; the webapp's Claude Code and Codex sessions rely
+on those harnesses' facts, and OpenCode's are not yet relied on by
 code.** These are the facts that the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
@@ -617,6 +637,7 @@ are in `tests/fixtures/harness_payloads/codex_app_server/`.
 | CX6 | The plan's home config takes effect; web search, image viewing and MCP tools are not offered; a carried `hooks.state` runs the project's gate; `auth.json` is written through its link | **Two keys fail.** `approval_policy = "untrusted"` in `config.toml` (or `-c`) stops the server from starting: "is no longer supported; remove this setting"; the same value on `thread/start` is accepted and asks for every call. `tools.view_image` is unknown and ignored with a `configWarning`; `[features] view_image = false` is the key. With those two changed the rest **holds**: `config/read` reports them, `mcp_servers` empty, `approval_policy` null; the tools offered are `exec_command`, `write_stdin`, `request_user_input`, `apply_patch`, `get_goal`, `create_goal`, `update_goal` and `tool_search`, which finds no MCP tool; the gate hook is `trusted` and its reason reached the model; `codex login --with-api-key` under the webapp's home wrote through the link and left it a link |
 | CX7 | With subagents on: which connection, which `threadId`, the variable in the subagent's shell | **holds**: the subagent's items and requests arrive on the same connection, each with the subagent thread's id, and its shell carries the thread's `config` value. The parent's turn ends first |
 | CX8 | What the model receives for a declined command and patch; a declined patch writes nothing | **holds**: `exec_command failed: CreateProcess { message: "Rejected(\"rejected by user\")" }` and `patch rejected by user`; both items complete with `status: "declined"`; nothing was written |
+| CX9 | Under the webapp's own home and thread parameters, does any command run with no approval request? (measured in S3, after a security review asked whether `untrusted` auto-runs "known safe" commands) | **No: every command asked.** Fifteen commands (`cat`, `ls`, `grep -n`, `head -n`, `sed -n`, `git status`, `pwd`, `echo`, `rg`, `wc -l`, `nl`, `find`, a `cat` outside the project, a `cat` of `$CODEX_HOME`), four `exec_command` variants (`login: false`, which wraps with `-c`; `require_escalated`; a `workdir`; `tty`), and five commands from the code-mode `exec` tool of a newer model each raised `item/commandExecution/requestApproval` after `item/started`, and none ran when declined. No setting was needed. The adapter still trips on a command or patch that outputs or completes without a request |
 
 What a driver has to handle, found while measuring:
 
@@ -648,10 +669,45 @@ What a driver has to handle, found while measuring:
   ("Full-history hydration is deprecated for paginated threads; use
   `excludeTurns: true`") and `thread/goal/cleared` on `thread/resume`,
   and `hook/started` and `hook/completed` around a hook.
+- **The tools depend on the model's slug** (S3). Under the webapp's
+  home, a model of the family the CX transcripts imply is offered
+  `exec_command`, `write_stdin`, `request_user_input`, `apply_patch`
+  and `tool_search`, which reveals only the `multi_agent_v1` subagent
+  tools; `[features] goals = false` removes the goal tools. A newer
+  slug is offered none of these directly: one `exec` tool runs
+  JavaScript that calls `exec_command` and `apply_patch` (each still
+  asks, CX9), beside a `collaboration` namespace (the `subAgentActivity`
+  items the adapter does not map), `clock.sleep`,
+  `request_user_input_async` and `send_message_to_user_async`. Under
+  such a model the tripwire would stop a turn that sleeps or spawns a
+  subagent. An unknown slug is offered `exec_command`, `write_stdin`,
+  `request_user_input` and the `multi_agent_v1` tools directly, with no
+  `apply_patch`.
 - **The home fills up.** Besides `config.toml` and `sessions/`, Codex
   writes SQLite state and logs, `installation_id`, `shell_snapshots/`,
   `skills/` and `.tmp/`, and tried to sync remote plugins ("chatgpt
   authentication required for remote plugin catalog").
+- **Many extras are on by default** (S4). `codex features list` on
+  0.173.0 reports `apps`, `image_generation`, `browser_use`,
+  `browser_use_external`, `browser_use_full_cdp_access`,
+  `browser_annotation_api`, `computer_use`, `in_app_browser`,
+  `in_app_local_automation`, `plugins`, `plugin_sharing`,
+  `skill_mcp_dependency_install`, `tool_suggest`, `guardian_approval`
+  (a model's review of approvals), `auth_elicitation` (MCP sign-ins),
+  `daemon_auto_start`, `daemon_updates` and `sleep_tool` as stable and
+  on. The webapp's home sets each to `false` under `[features]`;
+  `config/read` reports each as set (`extras_off.jsonl`), a thread
+  starts, and the adapter checks every one at start. A wrong value
+  stops the session before any prompt; a key a release drops or
+  renames, so that `config/read` no longer reports it, is a warning on
+  the page and in the server log.
+- **A throwaway `CODEX_HOME` under `/tmp` is not enough to keep a run
+  out of `~/.codex`** (S4). 0.173.0 will not make its helper links
+  ("PATH aliases") under a temporary directory; with `HOME` left as the
+  person's, a `codex features list` run under such a home made them in
+  `~/.codex/tmp/arg0-linux/` instead, and removed an older set there.
+  With `HOME` also pointing at a scratch directory under `/tmp`, nothing
+  was written outside it. A manual run sets both.
 
 ### The webapp session's OpenCode serve
 
@@ -721,8 +777,9 @@ What a driver has to handle, found while measuring:
 
 - Codex's sandbox: bubblewrap could not create a namespace in the
   measuring container, so every Codex run used `danger-full-access`.
-- Codex on Windows: its shell wrapper and a symbolic link to
-  `auth.json`.
+- Codex on Windows: its shell wrapper, a symbolic link to `auth.json`,
+  and whether a `codex.exe` npm installs can be put on `PATH` (the
+  webapp refuses `codex.cmd`).
 - Claude Code on Windows: how it runs the webapp's `PreToolUse` hook
   command, which the adapter writes in double quotes, and whether
   `claude.cmd`, the npm shim `PATH` finds, passes the session's flags

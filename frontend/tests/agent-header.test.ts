@@ -35,6 +35,22 @@ describe("the Agent pane's header", () => {
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Copy session id 0123456789abcdef");
   });
 
+  it("copies the resume command when the server sends one, keeping the id's eight characters", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, platform: "", clipboard: { writeText } });
+    const resume = "CODEX_HOME=/home/a/.codex/chitragupta-webapp/0123456789abcdef codex resume 0123456789abcdef";
+    await pane({ session: { ...SESSION, harness: "codex", resume } });
+    const copy = button("Copy resume command for session 01234567");
+    expect(copy.textContent?.trim()).toBe("01234567");
+    copy.click();
+    await settle();
+    expect(writeText).toHaveBeenCalledWith(resume);
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Resume command copied");
+    copy.focus();
+    await settle();
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(`Copy resume command: ${resume}`);
+  });
+
   it("says so when the browser refuses the clipboard", async () => {
     vi.stubGlobal("navigator", { ...navigator, platform: "", clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
     await pane();

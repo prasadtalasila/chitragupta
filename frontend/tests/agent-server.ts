@@ -6,7 +6,7 @@ import { useAgentStore } from "@/stores/agent";
 
 import { sse } from "./helpers";
 
-export const SESSION = { kind: "session", seq: 1, agent: null, session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false };
+export const SESSION = { kind: "session", seq: 1, agent: null, session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null };
 
 export interface Live {
   push(event: object): void;

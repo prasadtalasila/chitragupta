@@ -9,7 +9,7 @@ import { useConnectionStore } from "@/stores/connection";
 
 import { mountWithApp } from "./helpers";
 
-export const SESSION = { kind: "session", seq: 1, agent: null, session_id: "0123456789abcdef", harness: "claude", scope: "read", state: "idle", resumed: false } as const;
+export const SESSION = { kind: "session", seq: 1, agent: null, session_id: "0123456789abcdef", harness: "claude", scope: "read", state: "idle", resumed: false, resume: null } as const;
 
 export async function settle() {
   await flushPromises();

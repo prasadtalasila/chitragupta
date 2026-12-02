@@ -38,7 +38,7 @@ describe("attaching", () => {
   it("resumes the last session id it saw, which it keeps for the tab", async () => {
     const { fake, agent } = await attached();
     fake.latest().push({ kind: "prompt", seq: 2, agent: null, text: "hi", turn: 1 });
-    fake.latest().push({ kind: "turn_end", seq: 3, agent: null, stop: "done", session_id: "s-1" });
+    fake.latest().push({ kind: "turn_end", seq: 3, agent: null, stop: "done", session_id: "s-1", resume: "claude --resume s-1" });
     await settle();
     expect(sessionStorage.getItem(SESSION_KEY)).toBe("s-1");
     expect(agent.view).toBe("conversation");

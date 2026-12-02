@@ -4,13 +4,11 @@ The rules are docs/APPROVAL-MODEL.md's, first match wins. It reads a flag
 only to ask more; the scope guard inside each command stays the last line."""
 
 import re
-import shlex
 from dataclasses import dataclass
-from itertools import takewhile
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import cards, lines, rows
+from chitragupta.core.policy import cards, homes, lines, rows
 from chitragupta.core.policy.scope import VARIABLE, Scope
 
 SCOPE_VARIABLE = VARIABLE
@@ -71,6 +69,13 @@ class Layout:
     ledger: Path
     # mkdtemp's: a line naming it is refused, so its name must be unique.
     scope_dir: Path
+    # The webapp's Codex home, named like the scope directory: its last part
+    # is unique too.
+    codex_home: Path | None = None
+    # The person's home directory, for `~` and `$HOME`, and every Codex home
+    # it holds: each is denied whole, whichever project's it is.
+    home: Path | None = None
+    codex_dirs: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -81,10 +86,19 @@ class Decision:
     card: str | None = None
     grant: tuple[str, ...] | None = None
     row: int | None = None
+    # `decide_all`'s, for several actions: each asking action's grant.
+    joined: tuple[tuple[str, ...], ...] | None = None
+
+    # What *for this conversation* stores; all held, the ask is *allow*.
+    @property
+    def grants(self) -> tuple[tuple[str, ...], ...]:
+        if self.joined is not None:
+            return self.joined
+        return () if self.grant is None else (self.grant,)
 
     @property
     def answers(self) -> tuple[cards.Answer, ...]:
-        return cards.answers(self.grant) if self.verdict == "ask" else ()
+        return cards.answers(self.grants) if self.verdict == "ask" else ()
 
 
 @dataclass(frozen=True)
@@ -122,7 +136,7 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
 
 
 def _resolved(layout: Layout, path: str) -> Path:
-    return (layout.root / path).resolve()
+    return (layout.root / homes.expanded(path, layout.home)).resolve()
 
 
 def _within(path: Path, base: Path) -> bool:
@@ -135,10 +149,17 @@ def _within_folded(path: Path, base: Path) -> bool:
     return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
 
 
+def _private(layout: Layout) -> list[Path]:
+    return [layout.scope_dir] + ([] if layout.codex_home is None else [layout.codex_home])
+
+
+def _owned(layout: Layout) -> list[Path]:
+    return [*_private(layout), layout.content / ".webapp"]
+
+
 def _webapp_owned(path: Path, layout: Layout) -> bool:
-    return _within_folded(path, layout.scope_dir) or _within_folded(
-        path, layout.content / ".webapp"
-    )
+    owned = any(_within_folded(path, directory) for directory in _owned(layout))
+    return owned or homes.in_codex_dirs(path, layout.codex_dirs)
 
 
 def _read(path: Path, layout: Layout) -> Decision:
@@ -160,6 +181,7 @@ def _protected(path: Path, layout: Layout) -> bool:
             and path.name.casefold().startswith(ledger.name.casefold())
         )
         or any(_within_folded(path, layout.root / home) for home in AGENT_HOMES)
+        or homes.root_instructions(path, layout.root)
     )
 
 
@@ -177,29 +199,19 @@ def _tool(name: str) -> Decision:
     return _ask("unknown_tool")
 
 
-def _names_variable(line: str) -> bool:
-    variable = SCOPE_VARIABLE.casefold()
-    named = max(text.casefold().count(variable) for text in lines.spellings(line))
-    if not named:
-        return False
-    try:
-        words = shlex.split(line)
-    except ValueError:
-        return True
-    leading = takewhile(lines.ASSIGNMENT.match, words)
-    assigned = sum(word.casefold().startswith(variable + "=") for word in leading)
-    return named > assigned
-
-
 def _names_webapp_files(line: str, layout: Layout) -> bool:
-    directory = layout.scope_dir
-    forms = {str(directory), directory.as_posix(), str(directory.resolve()), directory.name}
+    forms = {f for d in _private(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)}
     for text in lines.spellings(line):
         if any(form.casefold() in text.casefold() for form in forms):
             return True
         if _WEBAPP_DIRECTORY.search(text.casefold()):
             return True
-    return _names_variable(line)
+    if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
+        return True
+    if homes.names_codex_segment(line):
+        return True
+    dirs = layout.codex_dirs
+    return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)
 
 
 def _git_subcommand(args: list[str]) -> str | None:
@@ -237,6 +249,11 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
+    if lines.searches(words):
+        return _ask("read_outside")
+    read = _shell_read(line, layout)
+    if read is not None:
+        return read
     if words[:2] != ("python", "-m") or not words[2:3] or not words[2].startswith("chitragupta."):
         return _ask("other_program", ("line", line))
     entry = lines.entry(words)
@@ -244,6 +261,23 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
+
+
+def _shell_read(line: str, layout: Layout) -> Decision | None:
+    read = lines.read_line(line)
+    if read is None:
+        return None
+    resolved = [_resolved(layout, path) for path in read[1]]
+    decided = [_read(path, layout) for path in resolved]
+    denied = [decision for decision in decided if decision.verdict == "deny"]
+    if denied:
+        return denied[0]
+    # A `grep` on a directory recurses where GREP_OPTIONS still counts.
+    if read[0] == "grep" and any(path.is_dir() for path in resolved):
+        return _ask("read_outside")
+    if any(decision.verdict != "allow" for decision in decided):
+        return None
+    return _allow("read_root")
 
 
 def _bound(row: rows.Row, call: _Call, bound: str) -> bool:

@@ -3,8 +3,10 @@ into the `Action` that `decide` judges. Pure: no I/O, no process."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from chitragupta.core.policy.decide import Action, Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 OUTPUT_LIMIT = 16 * 1024
@@ -54,9 +56,10 @@ def action(tool: str, tool_input: Mapping[str, object]) -> Action:
     return Tool(tool)
 
 
-def subject(tool: str, tool_input: Mapping[str, object]) -> str:
+def subject(tool: str, tool_input: Mapping[str, object], root: Path | None = None) -> str:
     found = (_text(tool_input.get(key)) for key in _SUBJECTS.get(tool, ()))
-    return next((value for value in found if value), tool)
+    named = next((value for value in found if value), tool)
+    return shown(named, root) if tool in READS or tool in WRITES else named
 
 
 def _event(kind: str, agent: object, **fields: object) -> dict:
@@ -91,6 +94,7 @@ def _stop(result: Mapping) -> str:
 
 @dataclass
 class Reader:
+    root: Path | None = None
     session_id: str | None = None
     running: bool = False
     pending: dict[str, ApprovalRequest] = field(default_factory=dict)
@@ -106,7 +110,9 @@ class Reader:
         self.pending.clear()
         if self.running:
             self.running = False
-            found.append(_event("turn_end", None, stop=stop, session_id=self.session_id))
+            found.append(
+                _event("turn_end", None, stop=stop, session_id=self.session_id, resume=None)
+            )
         return found
 
     def _system(self, message: Mapping) -> list[Item | Reply]:
@@ -133,7 +139,7 @@ class Reader:
                         agent,
                         call=_text(block.get("id")),
                         tool=tool,
-                        subject=subject(tool, tool_input),
+                        subject=subject(tool, tool_input, self.root),
                     )
                 )
             # A subagent's text is never streamed as deltas; the parent's always is.
@@ -162,7 +168,9 @@ class Reader:
     def _result(self, message: Mapping) -> list[Item | Reply]:
         self.running = False
         self.session_id = _text(message.get("session_id")) or self.session_id
-        return [_event("turn_end", None, stop=_stop(message), session_id=self.session_id)]
+        return [
+            _event("turn_end", None, stop=_stop(message), session_id=self.session_id, resume=None)
+        ]
 
     def _control_request(self, message: Mapping) -> list[Item | Reply]:
         request, body = _text(message.get("request_id")), message.get("request") or {}

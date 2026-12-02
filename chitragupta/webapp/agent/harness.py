@@ -1,17 +1,26 @@
 """Which harness `chitragupta webapp` runs, and whether it is installed.
 Both checks run before the server binds."""
 
+import os
+import re
 import shutil
+import subprocess
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core import launcher_configs
+from chitragupta.core import launcher_configs, programs
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 
 NAMES = ("claude", "codex", "opencode")
 TITLES = {"claude": "Claude Code", "codex": "Codex", "opencode": "OpenCode"}
-PROGRAMS = {"claude": "claude"}
+PROGRAMS = {"claude": "claude", "codex": "codex"}
+INSTALL = {"codex": "npm install -g @openai/codex"}
+# The release whose app-server the adapter was measured against.
+FLOORS = {"codex": (0, 173, 0)}
+VERSION_TIMEOUT = 30
+WINDOWS = sys.platform == "win32"
 
 NONE = "this project is set up for no agent; choose one with {flags}"
 SEVERAL = "this project is set up for more than one agent ({names}); choose one with {flags}"
@@ -19,7 +28,13 @@ UNCHOSEN = "no agent was chosen; choose one with {flags}"
 UNAVAILABLE = "{title} is not available in the webapp yet; use --agent claude"
 MISSING = (
     "{title} is not installed: there is no `{program}` on PATH. "
-    "Install it, or add its directory to PATH"
+    "Install it{install}, or add its directory to PATH"
+)
+TOO_OLD = "the webapp needs {title} {floor} or later (found {found})"
+SHIM_ONLY = (
+    "the webapp runs {title} only as `{program}.exe` on PATH, and found only npm's "
+    "`{shim}`, which runs through cmd.exe and is not used; put the directory holding "
+    "{title}'s `{program}.exe` on PATH, or use --agent claude"
 )
 
 Ask = Callable[[Sequence[str]], str | None]
@@ -58,7 +73,51 @@ def resolve(root: Path, requested: str | None = None, ask: Ask | None = None) ->
     title = TITLES[name]
     if name not in PROGRAMS:
         raise UsageRefused(UNAVAILABLE.format(title=title))
+    if name in FLOORS:
+        return Harness(name, title, (_floored(name, title, FLOORS[name]),))
     found = shutil.which(PROGRAMS[name])
     if found is None:
-        raise ToolMissing(MISSING.format(title=title, program=PROGRAMS[name]), exit_code=2)
+        raise _missing(name, title)
     return Harness(name, title, (found,))
+
+
+def _missing(name: str, title: str) -> ToolMissing:
+    install = f" (`{INSTALL[name]}`)" if name in INSTALL else ""
+    message = MISSING.format(title=title, program=PROGRAMS[name], install=install)
+    return ToolMissing(message, exit_code=2)
+
+
+def _shim_only(name: str, title: str) -> ToolMissing | None:
+    if not WINDOWS:
+        return None
+    for directory in os.environ.get("PATH", os.defpath).split(os.pathsep):
+        shim = os.path.join(directory, PROGRAMS[name] + ".cmd")
+        if os.path.isabs(directory) and os.path.isfile(shim):
+            message = SHIM_ONLY.format(title=title, program=PROGRAMS[name], shim=shim)
+            return ToolMissing(message, exit_code=2)
+    return None
+
+
+# PATH's absolute entries only, and on Windows an `.exe`: a `.cmd` shim
+# runs through cmd.exe, which re-parses its arguments.
+def _floored(name: str, title: str, floor: tuple[int, ...]) -> str:
+    program = programs.resolve_program(PROGRAMS[name])
+    if program is None:
+        raise _shim_only(name, title) or _missing(name, title)
+    try:
+        printed = subprocess.run(
+            [program, "--version"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=VERSION_TIMEOUT,
+            check=False,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        printed = ""
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", printed)
+    if match is None or tuple(map(int, match.groups())) < floor:
+        found = match.group(0) if match else "unknown"
+        wanted = ".".join(map(str, floor))
+        raise ToolMissing(TOO_OLD.format(title=title, floor=wanted, found=found), exit_code=2)
+    return program

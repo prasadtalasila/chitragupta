@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Six files, each starting its own `chitragupta webapp` and its own
+Seven files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
@@ -11,15 +11,19 @@ headless browser through `harness.ts`:
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
 | `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
+| `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
-server's `PATH`. A prompt that is a JSON list of steps tells it what to
-do: text in timed chunks, a tool call that asks (with `run` to run the
-approved command), or `together`, a list of calls that all wait for
-their answers at once. No real model runs and nothing is written outside
-a scratch directory.
+server's `PATH`, and in `codex.test.ts` `tests/webapp/agent/fake_codex.py`
+stands in for `codex`. A prompt that is a JSON list of steps tells the
+fake what to do: text in timed chunks, a tool call that asks (with
+`run` to run the approved command), or, for Claude Code, `together`, a
+list of calls that all wait for their answers at once. No real model
+runs and nothing is written outside a scratch directory: the server's
+`CODEX_HOME` points into it, so the webapp's Codex home is never built
+under `~/.codex`.
 
-`paper.test.ts` passes `launch()` the sample keys to seed:
+`paper.test.ts` passes `launch()` the sample keys to seed, as `papers`:
 `tests/webapp/seed_reader_project.py` writes their ledger rows and
 files into the scratch project before the server starts, one paper per
 rung of the passage ladder, and a stand-in `pdftotext` on the server's

@@ -19,6 +19,8 @@ class SessionEvent(TypedDict):
     scope: str
     state: Literal["idle", "running", "stopped"]
     resumed: bool
+    # The terminal command that resumes this conversation, once it has an id.
+    resume: str | None
 
 
 class PromptEvent(TypedDict):
@@ -96,6 +98,7 @@ class TurnEndEvent(TypedDict):
     agent: str | None
     stop: Literal["done", "interrupted", "error"]
     session_id: str | None
+    resume: str | None
 
 
 class ErrorEvent(TypedDict):

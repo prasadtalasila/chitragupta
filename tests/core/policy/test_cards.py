@@ -84,8 +84,14 @@ def test_every_reason_has_its_text():
 
 
 def test_an_ask_with_no_grant_offers_once_or_deny():
-    assert cards.answers(None) == ("once", "deny")
+    assert cards.answers(()) == ("once", "deny")
 
 
-def test_an_ask_with_a_grant_also_offers_the_conversation():
-    assert cards.answers(("line", "ls")) == ("once", "conversation", "deny")
+@pytest.mark.parametrize("grants", [(("line", "ls"),), (("write", "a"), ("write", "b"))])
+def test_an_ask_with_a_grant_also_offers_the_conversation(grants):
+    assert cards.answers(grants) == ("once", "conversation", "deny")
+
+
+def test_the_card_of_several_calls_says_why_then_lists_each_with_its_verdict():
+    card = cards.several("Why.", [("a.md", "allow"), ("b.md", "ask")])
+    assert card == "Why.\n\n- `a.md`: allowed\n- `b.md`: asks"

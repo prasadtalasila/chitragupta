@@ -17,13 +17,21 @@ class ApprovalRequest:
     tool: str
     input: Mapping[str, object]
     action: Action
+    # Every call the request makes, judged together by `decide_all`;
+    # `action` is the first, and alone when this is empty.
+    actions: tuple[Action, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.actions:
+            object.__setattr__(self, "actions", (self.action,))
 
 
 @dataclass(frozen=True)
 class Withdrawn:
     request: str
-    # `interrupt`: the harness cancelled it; `closed`: lost with its process.
-    by: Literal["interrupt", "closed"] = "interrupt"
+    # `interrupt`: the harness cancelled it; `closed`: lost with its process;
+    # `policy`: the call changed while it waited, so the adapter refused it.
+    by: Literal["interrupt", "closed", "policy"] = "interrupt"
 
 
 Item = AgentEvent | ApprovalRequest | Withdrawn
@@ -35,6 +43,10 @@ class Adapter(Protocol):
     @property
     def session_id(self) -> str | None:
         """The harness's conversation id, once it is known."""
+
+    @property
+    def resume(self) -> str | None:
+        """The terminal command that resumes the conversation, once it has an id."""
 
     async def start(self, resume: str | None = None) -> None:
         """Starts the process, resuming conversation `resume` when given."""

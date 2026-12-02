@@ -603,7 +603,13 @@ and the docs each touches swept.
     a second start still finds a running server;
   - `tests/webapp/agent/test_no_always.py` walks
     `chitragupta/webapp/agent/` with `ast` and fails on the string
-    `"always"`, so no adapter, #1341's included, can send it.
+    `"always"`, so no adapter, #1341's included, can send it;
+  - **the two parity scenarios moved from #1340** (owner, 2026-12-02,
+    [plans/1340-codex-adapter.md](1340-codex-adapter.md), S4), each run
+    through `tests/webapp/agent/test_one_shape.py` with `fake_claude.py`
+    and then `fake_codex.py`, the two event streams equal under that
+    test's masks: "a *for this draft* bind from a write", and "a bound
+    draft's patch gives one `gate` event".
 - **Done:** "Only a person's card answer or draft-selector choice binds
   a draft …"; "Binding a draft keeps the same agent session …"; "A
   command or path outside the scope produces an approval card; refusing

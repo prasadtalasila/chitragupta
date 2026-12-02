@@ -4,6 +4,7 @@ and its process stops. Every process stops with the server."""
 
 import asyncio
 import contextlib
+import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
@@ -25,7 +26,10 @@ class Stopping(RuntimeError):
     pass
 
 
-def layout(root: Path, scope_dir: Path) -> Layout:
+def layout(root: Path, scope_dir: Path, codex_home: Path | None = None) -> Layout:
+    home = Path.home()
+    named = os.environ.get("CODEX_HOME")
+    dirs = (home / ".codex", *([Path(named)] if named else []))
     return Layout(
         root=root,
         content=config.CONTENT_DIR,
@@ -33,6 +37,9 @@ def layout(root: Path, scope_dir: Path) -> Layout:
         bib=config.BIB_FILE_PATH,
         ledger=config.LEDGER_PATH,
         scope_dir=scope_dir,
+        codex_home=codex_home,
+        home=home,
+        codex_dirs=tuple(dict.fromkeys(dirs)),
     )
 
 
@@ -45,9 +52,10 @@ class Sessions:
         *,
         grace: float = GRACE,
         sleep: Sleep = asyncio.sleep,
+        on_stop: Callable[[], object] | None = None,
     ) -> None:
         self._spawn, self._directory, self._layout = spawn, directory, layout
-        self._grace, self._sleep = grace, sleep
+        self._grace, self._sleep, self._on_stop = grace, sleep, on_stop
         self._tabs: dict[str, Session] = {}
         self._timers: dict[str, asyncio.Task] = {}
         self._all: list[Session] = []
@@ -104,6 +112,8 @@ class Sessions:
         await asyncio.gather(
             *(self._close(s, "server_stopping") for s in closing), return_exceptions=True
         )
+        if self._on_stop is not None:
+            self._on_stop()
 
     def kill_all(self) -> None:
         for session in self._all:

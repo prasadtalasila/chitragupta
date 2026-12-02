@@ -134,7 +134,10 @@ const HANDLERS: Handlers = {
     closeText(state);
     state.items.push({ ...base(event), kind: "end", stop: event.stop });
     state.running = false;
-    if (state.session && event.session_id) state.session.session_id = event.session_id;
+    if (state.session && event.session_id) {
+      state.session.session_id = event.session_id;
+      state.session.resume = event.resume;
+    }
   },
   error(state, event) {
     state.items.push({ ...base(event), kind: "error", message: event.message });

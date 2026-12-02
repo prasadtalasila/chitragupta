@@ -11,7 +11,7 @@ it("sets the theme and takes the token before routing, then mounts the shell on 
   document.body.innerHTML = '<div id="app"></div>';
   localStorage.setItem(THEME_KEY, "dark");
   window.location.hash = "#token=abc";
-  const session = { kind: "session", seq: 1, agent: null, session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false };
+  const session = { kind: "session", seq: 1, agent: null, session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null };
   const fetcher = vi.fn<(path: string, init?: RequestInit) => Promise<unknown>>(async (path) =>
     path === "/api/status"
       ? { ok: true, status: 200, json: () => Promise.resolve({ project: "demo", version: "7.0.0" }) }

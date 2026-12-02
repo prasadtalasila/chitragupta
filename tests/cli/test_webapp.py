@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from chitragupta.cli import webapp
+from chitragupta.cli import command_help, webapp
 from chitragupta.core import config, webapp_build
 from tests.conftest import run_python
 
@@ -59,6 +59,9 @@ def project(tmp_path, monkeypatch):
     app = tmp_path / "app"
     app.mkdir()
     (app / "index.html").write_text("<!doctype html>\n", encoding="utf-8")
+    empty = tmp_path / "empty-path"
+    empty.mkdir()
+    monkeypatch.setenv("PATH", str(empty))
     monkeypatch.setattr(config, "discover_project_root", lambda: root)
     monkeypatch.setattr(webapp_build, "APP_DIR", app)
     return root
@@ -72,7 +75,7 @@ def _set_up_two(root):
 
 def test_the_agent_flag_is_handed_to_the_webapp(project, capsys):
     assert webapp.main(["--agent", "codex", "--no-browser"]) == 2
-    assert "Codex is not available in the webapp yet" in capsys.readouterr().err
+    assert "Codex is not installed" in capsys.readouterr().err
 
 
 def test_with_no_terminal_the_webapp_does_not_ask(project, monkeypatch, capsys):
@@ -88,7 +91,7 @@ def test_on_a_terminal_the_webapp_asks(project, monkeypatch, capsys):
     monkeypatch.setattr(sys, "stdin", Terminal(True))
     monkeypatch.setattr("builtins.input", lambda prompt: "codex")
     assert webapp.main([]) == 2
-    assert "Codex is not available in the webapp yet" in capsys.readouterr().err
+    assert "Codex is not installed" in capsys.readouterr().err
 
 
 def test_the_agent_flag_takes_only_a_known_harness(capsys):
@@ -96,6 +99,13 @@ def test_the_agent_flag_takes_only_a_known_harness(capsys):
         webapp.build_parser().parse_args(["--agent", "gpt"])
     assert stopped.value.code == 2
     assert "claude" in capsys.readouterr().err
+
+
+def test_the_help_names_the_two_harnesses_the_webapp_runs():
+    flag = next(a for a in webapp.build_parser()._actions if "--agent" in a.option_strings)
+    for text in (flag.help, command_help.HELP["webapp"][0]):
+        assert "Claude Code" in text and "Codex" in text
+        assert "#" not in text
 
 
 def test_the_cli_offers_the_three_harnesses():

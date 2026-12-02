@@ -4,11 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import decide as decide_module
-from chitragupta.core.policy.decide import Command, Layout, ReadFile
+from chitragupta.core.policy import several
+from chitragupta.core.policy.decide import Command, Layout, ReadFile, WriteFile
 from chitragupta.webapp.agent import _approval
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import session as session_module
+from chitragupta.webapp.agent import sessions as sessions_module
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
@@ -17,7 +18,7 @@ from tests.webapp.agent.agent_app import eventually
 
 STREAMS = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "claude_stream"
 PROJECT = Path("/project")
-LS = Command("ls content")
+LS = Command("ls papers")
 
 
 class Scripted:
@@ -27,6 +28,7 @@ class Scripted:
         self.queue = asyncio.Queue()
         self.answers = []
         self.session_id = None
+        self.resume = None
         self.stops = 0
 
     async def start(self, resume=None):
@@ -99,11 +101,11 @@ def _replayed(name):
 def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
     judged = []
 
-    def recording(action, scope, layout):
-        judged.append(action)
-        return decide_module.decide(action, scope, layout)
+    def recording(actions, scope, layout):
+        judged.append(actions)
+        return several.decide_all(actions, scope, layout)
 
-    monkeypatch.setattr(session_module, "decide", recording)
+    monkeypatch.setattr(session_module, "decide_all", recording)
     items = _replayed(name)
     requests = [item for item in items if isinstance(item, ApprovalRequest)]
     scopes = ScopeDirectory(tmp_path)
@@ -118,7 +120,7 @@ def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
         return found
 
     found = asyncio.run(body())
-    assert judged == [request.action for request in requests]
+    assert judged == [request.actions for request in requests]
     settled = {answer[0] for answer in adapter.answers} | set(found.pending)
     assert settled == {request.request for request in requests}
     if name == "settings_hook_trusted.jsonl":
@@ -242,7 +244,7 @@ def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(mad
 
 @pytest.mark.parametrize(
     "line",
-    ["ls content", "python -m json.tool x", "python -m", "python3 -m chitragupta.draft x"],
+    ["ls papers", "python -m json.tool x", "python -m", "python3 -m chitragupta.draft x"],
 )
 def test_only_a_plain_chitragupta_line_gets_a_one_shot_entry(line):
     assert _approval.once_words(_request("r", Command(line))) is None
@@ -328,3 +330,153 @@ def test_a_scope_file_that_cannot_be_deleted_does_not_stop_the_close(made, monke
 
     asyncio.run(body())
     assert found.stopped and adapter.stops == 1
+
+
+def test_the_layout_denies_every_codex_home_of_the_person(tmp_path, monkeypatch):
+    home = tmp_path / "person"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes")
+    assert (found.home, found.codex_dirs, found.codex_home) == (home, (home / ".codex",), None)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "elsewhere"))
+    webapp_home = tmp_path / "elsewhere" / "chitragupta-webapp" / "0123456789abcdef"
+    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes", webapp_home)
+    assert found.codex_dirs == (home / ".codex", tmp_path / "elsewhere")
+    assert found.codex_home == webapp_home
+
+
+def _patch(request, *paths):
+    actions = tuple(WriteFile(path) for path in paths)
+    return ApprovalRequest(request, f"call-{request}", None, "apply_patch", {}, actions[0], actions)
+
+
+def test_a_request_with_one_action_carries_it_as_its_actions():
+    assert _request("r1").actions == (LS,)
+
+
+def test_a_patch_over_two_files_asks_once_and_a_conversation_answer_holds_both(made):
+    found, adapter = made
+    first, second = "content/drafts/a.md", "content/drafts/b.md"
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", first, second))
+        await _drained(adapter)
+        card = found.buffer[-1]
+        assert await found.answer("r1", "conversation") == "allow"
+        adapter.queue.put_nowait(_patch("r2", second, first))
+        adapter.queue.put_nowait(_patch("r3", second))
+        adapter.queue.put_nowait(_patch("r4", first, "content/drafts/c.md"))
+        await _drained(adapter)
+        return card
+
+    card = asyncio.run(body())
+    assert card["subject"] == f"{first}, {second}"
+    assert card["answers"] == ["once", "conversation", "deny"]
+    assert "content/drafts/a.md" in card["card"] and "content/drafts/b.md" in card["card"]
+    assert [a[:2] for a in adapter.answers] == [("r1", True), ("r2", True), ("r3", True)]
+    assert list(found.pending) == ["r4"]
+
+
+def test_a_patch_with_one_denied_file_is_refused_whole(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md", "papers/x.pdf"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert adapter.answers[0][:2] == ("r1", False)
+    assert found.buffer[-1]["reason"] == "protected"
+
+
+def test_a_request_withdrawn_by_policy_is_refused_with_its_own_message(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md"))
+        await _drained(adapter)
+        adapter.queue.put_nowait(Withdrawn("r1", "policy"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    answered, refusal = found.buffer[-2:]
+    assert (answered["kind"], answered["verdict"]) == ("answered", "deny")
+    assert (refusal["by"], refusal["message"]) == ("policy", session_module.BY_CHANGED)
+    assert adapter.answers == []
+
+
+def test_a_held_grant_never_covers_a_sign_off_joined_to_its_write(made):
+    found, adapter = made
+    sign = Command("python -m chitragupta.draft spec sign dt --by Ann")
+    draft = "content/drafts/a.md"
+    joined = (WriteFile(draft), sign)
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", draft))
+        await _drained(adapter)
+        await found.answer("r1", "conversation")
+        for name, actions in (("r2", joined), ("r3", joined[::-1])):
+            request = ApprovalRequest(name, name, None, "apply_patch", {}, actions[0], actions)
+            adapter.queue.put_nowait(request)
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert [a[:2] for a in adapter.answers] == [("r1", True), ("r2", False), ("r3", False)]
+    assert found.pending == {}
+    assert [e["reason"] for e in found.buffer if e["kind"] == "refusal"] == ["sign_off"] * 2
+
+
+def test_the_session_event_and_each_turn_end_carry_the_resume_command(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        before = found.session_event()
+        adapter.session_id, adapter.resume = "abc", "claude --resume abc"
+        end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "done", "session_id": "abc"}
+        adapter.queue.put_nowait(end)
+        await _drained(adapter)
+        return before, found.session_event()
+
+    before, after = asyncio.run(body())
+    assert before["resume"] is None
+    assert after["resume"] == "claude --resume abc"
+    assert found.buffer[-1]["resume"] == "claude --resume abc"
+
+
+def test_a_file_inside_the_root_is_named_from_it_on_the_card_and_the_refusal(made, tmp_path):
+    found, adapter = made
+    root = tmp_path / "project"
+    inside, outside = root / "content" / "drafts" / "a.md", tmp_path / "elsewhere.md"
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", str(inside), str(outside)))
+        await _drained(adapter)
+        card = found.buffer[-1]
+        await found.answer("r1", "deny")
+        return card, found.buffer[-1]
+
+    card, refused = asyncio.run(body())
+    assert card["subject"] == f"content/drafts/a.md, {outside}"
+    assert refused["kind"] == "refusal" and refused["subject"] == card["subject"]
+
+
+def test_a_fatal_error_ends_the_turn_without_a_resume_command(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        found.running = True
+        adapter.resume = "claude --resume abc"
+        fatal = {"kind": "error", "seq": 0, "agent": None, "message": "gone", "fatal": True}
+        adapter.queue.put_nowait(fatal)
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert found.running is False
+    assert "resume" not in found.buffer[-1]

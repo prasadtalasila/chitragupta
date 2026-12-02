@@ -148,8 +148,37 @@ OpenCode's) are *deny*. Any other read asks.
 | Harness | What counts as a read |
 | --- | --- |
 | Claude Code | the `Read` and `NotebookRead` tools. `Glob` and `Grep` always ask, for one call only: a pattern can reach past the root it names, and `Grep` reads hidden files |
-| Codex | it has no read tool: a plain read command line (`cat`, `sed -n`, `head`, `tail`, `rg`, `grep` or `ls`, with no pipe or redirect) whose paths all fall inside the roots |
+| Codex | it has no read tool: a plain read command line whose paths all fall inside the roots (below) |
 | OpenCode | the `read`, `glob` and `grep` tools |
+
+**A plain read line** is one plain command (no pipe, redirect,
+substitution or assignment) whose program and options are in this
+table, with the options first, each its own word, and at least one
+path after them:
+
+| Program | Options |
+| --- | --- |
+| `cat` | none |
+| `head`, `tail` | `-n <number>` |
+| `ls` | `-l`, `-a`, `-1` |
+| `sed` | `-n`, then one script `<n>p` or `<n>,<m>p` |
+| `grep` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`, `-e <pattern>`, `-C`, `-A`, `-B` and `-m` with a number; the pattern first unless `-e` gives it; files only |
+
+Every word is spelled so that a POSIX shell, zsh and PowerShell read it
+alike: bare, from letters, digits, `.`, `_`, `/` and `-`, or wholly in
+single or double quotes holding printable ASCII with no quote,
+backslash, backtick or `$`. A path holds no glob character, comma,
+tilde or non-ASCII letter, quoted or not; an absolute Windows path
+never counts. Anything else (`sed -i`, `ls -R`, `wc`, an option after a
+path, a combined `-in`, no path) is another program's line and asks.
+
+**A search never reads as a read.** Every `rg`, `rgrep`, a `grep` with
+a recursive option (`-r`, `-R`, `-d`, `--recursive` and their
+spellings), and a `grep` naming a directory ask for one call only, *once*
+or *deny*, like a read outside the roots: a recursive search can follow
+a link planted under `content/`, and a glob, an ignore file or the
+person's ripgrep configuration can take it into a hidden directory such
+as `content/.webapp/`.
 
 The same plain read line run through Claude Code's `Bash` or
 OpenCode's `bash` is a read too, since `decide` sees only the line.
@@ -195,10 +224,22 @@ These are refused whatever is clicked or granted:
 - network access from the agent's shell;
 - any read, write or command line naming `content/.webapp/`, the scope
   file's directory or the webapp's harness homes;
+- any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
+  `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
+  `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
+  for the scope variable;
+- any read, write or command line reaching the person's Codex home
+  (`~/.codex`, and `$CODEX_HOME` where the server's environment sets
+  it), whichever project's webapp home it holds: matched by resolved,
+  case-folded path through `..`, a link, `~`, `$HOME` and the expanded
+  home directory, and a glob that could match inside it;
 - writes to `.bib`, `papers/`, the ledger, the scope file, `.claude/`,
-  `.codex/`, `.agents/`, `.opencode/`, and the root's `opencode.json`
-  and `opencode.jsonc`. These last hold the hooks, plugins, skills and
-  agent configuration, and an edit there would make an attack persist.
+  `.codex/`, `.agents/`, `.opencode/`, the root's `AGENTS.md` and
+  `CLAUDE.md` (resolved and case-folded, so through a link too; reads of
+  `AGENTS.md` stay allowed), and the root's `opencode.json` and
+  `opencode.jsonc`. These hold the hooks, plugins, skills, instructions
+  and agent configuration, and an edit there would make an attack
+  persist.
 
 A person runs these themselves, in a terminal or through a webapp
 button.
@@ -223,6 +264,17 @@ write to a path. These ask for one call only, *once* or *deny*:
 - an unknown or MCP tool, Claude Code's `Glob` and `Grep` included;
 - a line that is not one plain command;
 - a sign-off, and a mode that asks every time.
+
+A request that makes several calls, such as a Codex patch over several
+files, gets one answer from `decide_all`: any *deny* denies, every
+*allow* allows, and otherwise its card lists each path with its
+verdict, and offers *for this conversation* only when every asking call
+has a grant. The card's reason is the strongest asking one, whatever
+the order of the calls: a mode that asks every time, then an unknown
+tool, a read outside the read roots and a line that is not plain, then
+the rest. A sign-off is never joined: a request of several calls that
+holds one is refused, and the model is told to make the sign-off call
+on its own.
 
 Every grant ends with the conversation. A new conversation starts at
 `read`.
@@ -261,7 +313,7 @@ How each harness is made to send every call to the webapp:
 | | Every call reaches the webapp through | The webapp answers |
 | --- | --- | --- |
 | Claude Code | `--permission-prompt-tool stdio`, plus a `PreToolUse` hook that answers *ask* for every call, so that auto-allowed reads and saved allow rules are covered too | `can_use_tool`: `allow` or `deny` |
-| Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch | `accept` or `decline` |
+| Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch, and a Codex home of the webapp's own with web search, image viewing and MCP servers off, since their calls never ask | `accept` or `decline` |
 | OpenCode | `opencode serve` with `"permission": "ask"` | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
 
 ### In the terminal

@@ -1,11 +1,16 @@
 import asyncio
 import contextlib
+import shutil
 
 import pytest
 
+from chitragupta.core import config
 from chitragupta.webapp.agent import claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions, layout
+from tests.conftest import REPO_ROOT
+
+SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 
 INDEX = (
     '<!doctype html>\n<meta charset="utf-8">\n'
@@ -22,6 +27,15 @@ def make_app_dir(directory):
 @pytest.fixture
 def app_dir(tmp_path):
     return make_app_dir(tmp_path / "app")
+
+
+@pytest.fixture
+def sample_root(tmp_path, monkeypatch):
+    found = tmp_path / "sample"
+    shutil.copytree(SAMPLE, found)
+    monkeypatch.setattr(config, "DRAFTS_DIR", found / "content" / "drafts")
+    monkeypatch.setattr(config, "SPECS_DIR", found / "content" / "specs")
+    return found
 
 
 def _no_spawn(scope_file):

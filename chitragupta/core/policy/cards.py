@@ -39,24 +39,32 @@ WHY: dict[str, str] = {
     "every_time": "Only a person decides this: it asks every time, and no answer covers "
     "the next one.",
     "sign_off": "It records a sign-off in your name.",
-    "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`.",
+    "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`, "
+    "or searches a directory, which can reach past them.",
     "unknown_tool": "It uses a tool the approval policy does not know.",
 }
 
 MESSAGES: dict[str, str] = {
-    "scope_file": "Refused: the webapp's own files and its scope variable are not the "
-    "agent's to read, name or change.",
+    "scope_file": "Refused: the webapp's own files, its scope variable, `CODEX_HOME` and "
+    "the person's Codex home are not the agent's to read, name or change.",
     "network": "Refused: the agent has no network access.",
     "always_denied": "Refused: the agent never runs this command. The person runs it "
     "themselves, in a terminal or from the webapp.",
-    "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger "
-    "or the agent configuration directories.",
+    "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger, "
+    "the agent configuration directories or the root's `AGENTS.md` and `CLAUDE.md`.",
 }
 
 
 # With no grant, *for this conversation* would have nothing to store.
-def answers(grant: tuple[str, ...] | None) -> tuple[Answer, ...]:
-    return ("once", "deny") if grant is None else ("once", "conversation", "deny")
+def answers(grants: tuple[tuple[str, ...], ...]) -> tuple[Answer, ...]:
+    return ("once", "conversation", "deny") if grants else ("once", "deny")
+
+
+def several(why: str, verdicts: list[tuple[str, str]]) -> str:
+    """The card of one request that makes several calls: why it asks, then
+    each call's subject and verdict."""
+    listed = (f"- `{subject}`: {'allowed' if v == 'allow' else 'asks'}" for subject, v in verdicts)
+    return "\n".join([why, "", *listed])
 
 
 @dataclass(frozen=True)
