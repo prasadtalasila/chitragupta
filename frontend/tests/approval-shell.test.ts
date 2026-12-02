@@ -23,6 +23,7 @@ const CARD: ApprovalEvent = {
   card: "",
   answers: ["once", "conversation", "deny"],
   draft: null,
+  bind: null,
   last_lines: [],
 };
 

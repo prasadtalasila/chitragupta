@@ -21,6 +21,7 @@ function approval(seq: number, request: string, fields: Record<string, unknown> 
     card: "This records that YOU approved outline x at digest d1.",
     answers: ["once", "deny"],
     draft: null,
+    bind: null,
     last_lines: [],
     ...fields,
   };

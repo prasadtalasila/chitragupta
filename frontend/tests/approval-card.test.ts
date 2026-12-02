@@ -20,6 +20,7 @@ function approval(request: string, fields: Partial<ApprovalEvent> = {}): Approva
     card: "It runs a program other than `python -m chitragupta.<layer>`.",
     answers: ["once", "conversation", "deny"],
     draft: null,
+    bind: null,
     last_lines: ["Let me list the drafts.", "Running ls."],
     ...fields,
   };

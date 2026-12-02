@@ -17,6 +17,7 @@ const SESSION = {
   resumed: false,
   resume: null,
 } as const;
+  binding: null,
 
 function tokenWindow() {
   return {
