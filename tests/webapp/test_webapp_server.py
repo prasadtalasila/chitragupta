@@ -1,4 +1,6 @@
+import asyncio
 import http.client
+import json
 import os
 import shutil
 import signal
@@ -7,13 +9,16 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
+import httpx
 import pytest
 
 from chitragupta.webapp import _server
 from chitragupta.webapp._app import build_app
 from tests.conftest import REPO_ROOT
-from tests.webapp.conftest import make_app_dir
+from tests.webapp.agent.streaming import Events
+from tests.webapp.conftest import idle_sessions, make_app_dir
 
 TOKEN = "t" * 43
 
@@ -56,10 +61,12 @@ def _get(port, host, token=None):
     return status
 
 
-def test_real_uvicorn_round_trip(app_dir):
+def test_real_uvicorn_round_trip(app_dir, sessions):
     sock = _server.bind_socket(0)
     port = sock.getsockname()[1]
-    server = _server.make_server(build_app(port=port, token=TOKEN, static_dir=app_dir))
+    server = _server.make_server(
+        build_app(port=port, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    )
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     try:
@@ -83,7 +90,7 @@ def test_serve_runs_the_server_on_the_given_socket(monkeypatch):
         def run(self, sockets):
             seen["sockets"] = sockets
 
-    monkeypatch.setattr(_server, "make_server", lambda app: FakeServer())
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
     _server.serve("app", "sock")
     assert seen == {"sockets": ["sock"]}
 
@@ -148,8 +155,9 @@ def test_terminate_becomes_an_interrupt():
         signal.signal(signal.SIGTERM, previous)
 
 
-def test_the_server_pins_its_parser_and_trusts_no_proxy(app_dir):
-    config = _server.make_server(build_app(port=1, token=TOKEN, static_dir=app_dir)).config
+def test_the_server_pins_its_parser_and_trusts_no_proxy(app_dir, sessions):
+    app = build_app(port=1, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    config = _server.make_server(app).config
     assert config.http == "h11"
     assert config.ws == "none"
     assert config.proxy_headers is False
@@ -171,7 +179,7 @@ def test_on_started_runs_while_the_server_is_serving(monkeypatch):
                 time.sleep(0.01)
             seen.append("run returned")
 
-    monkeypatch.setattr(_server, "make_server", lambda app: FakeServer())
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
     _server.serve("app", "sock", on_started=lambda: seen.append("opened"))
     assert seen == ["opened", "run returned"]
 
@@ -186,7 +194,7 @@ def test_on_started_is_skipped_when_the_server_never_starts(monkeypatch):
         def run(self, sockets):
             time.sleep(0.2)
 
-    monkeypatch.setattr(_server, "make_server", lambda app: FakeServer())
+    monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
     _server.serve("app", "sock", on_started=lambda: seen.append("opened"))
     time.sleep(0.2)
     assert seen == []
@@ -197,7 +205,10 @@ def live(tmp_path_factory):
     sock = _server.bind_socket(0)
     port = sock.getsockname()[1]
     app_dir = make_app_dir(tmp_path_factory.mktemp("app"))
-    server = _server.make_server(build_app(port=port, token=TOKEN, static_dir=app_dir))
+    sessions = idle_sessions(tmp_path_factory.mktemp("scopes"))
+    server = _server.make_server(
+        build_app(port=port, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    )
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     deadline = time.monotonic() + 10
@@ -284,3 +295,140 @@ def test_chunked_cannot_carry_a_body_past_the_limit(live):
         "Connection: close\n"
     )
     assert _raw(live, head, b"5\r\nhello\r\n0\r\n\r\n") == 400
+
+
+def test_stopping_callbacks_run_together_and_a_failure_or_overrun_stops_none(caplog):
+    seen = []
+
+    async def failing():
+        seen.append("failing")
+        raise RuntimeError("boom")
+
+    async def slow():
+        seen.append("slow")
+        await asyncio.sleep(10)
+
+    async def quick():
+        seen.append("quick")
+
+    async def body():
+        started = time.monotonic()
+        await _server.run_stopping([failing, slow, quick], bound=0.2)
+        return time.monotonic() - started
+
+    assert asyncio.run(body()) < 5
+    assert sorted(seen) == ["failing", "quick", "slow"]
+    assert "on_stopping callback failed" in caplog.text
+    assert "did not finish within 0.2 s" in caplog.text
+
+
+def test_the_server_runs_its_stopping_callbacks_before_uvicorns_shutdown(
+    app_dir, sessions, monkeypatch
+):
+    import uvicorn
+
+    seen = []
+
+    async def parent(self, sockets=None):
+        seen.append(("uvicorn", sockets))
+
+    async def callback():
+        seen.append("callback")
+
+    monkeypatch.setattr(uvicorn.Server, "shutdown", parent)
+    app = build_app(port=1, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    server = _server.make_server(app, [callback])
+    assert server.config.lifespan == "on"
+    server.on_stopping.append(callback)
+    asyncio.run(server.shutdown(["sock"]))
+    assert seen == ["callback", "callback", ("uvicorn", ["sock"])]
+
+
+def test_serve_hands_its_stopping_callbacks_to_the_server(monkeypatch):
+    seen = {}
+
+    class FakeServer:
+        def run(self, sockets):
+            pass
+
+    def made(app, on_stopping=()):
+        seen["on_stopping"] = on_stopping
+        return FakeServer()
+
+    monkeypatch.setattr(_server, "make_server", made)
+    _server.serve("app", "sock", on_stopping=["stop"])
+    assert seen == {"on_stopping": ["stop"]}
+
+
+def _stand_in_claude(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake = REPO_ROOT / "tests" / "webapp" / "agent" / "fake_claude.py"
+    script = bin_dir / "claude"
+    script.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{fake}" "$@"\n', encoding="utf-8")
+    script.chmod(0o755)
+    return bin_dir
+
+
+async def _sigint_with_a_card_pending(child, url):
+    port = int(url.split("127.0.0.1:", 1)[1].split("/", 1)[0])
+    token = url.split("#token=", 1)[1]
+    headers = {"Authorization": f"Bearer {token}", "Origin": f"http://127.0.0.1:{port}"}
+    base = f"http://127.0.0.1:{port}"
+    async with httpx.AsyncClient(base_url=base, headers=headers, timeout=30) as client:
+        async with client.stream("POST", "/api/agent/session", json={"tab": "t"}) as response:
+            stream = Events(response)
+            await stream.next()
+            step = {"tool": "Bash", "input": {"command": "ls content"}}
+            await client.post("/api/agent/prompt", json={"tab": "t", "text": json.dumps([step])})
+            await stream.kind("approval")
+            started = time.monotonic()
+            child.send_signal(signal.SIGINT)
+            closed = await stream.kind("closed")
+            rest = await stream.rest()
+            return stream.seen, closed, rest, started
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGINT cannot be sent to a child on Windows")
+def test_sigint_ends_the_agent_streams_and_denies_the_card_through_on_stopping(tmp_path, app_dir):
+    shutil.copy(REPO_ROOT / "config.toml.example", tmp_path / "config.toml")
+    state = tmp_path / "state"
+    state.mkdir()
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(REPO_ROOT),
+        "CHITRAGUPTA_PROJECT": str(tmp_path),
+        "FAKE_CLAUDE_STATE": str(state),
+        "PATH": str(_stand_in_claude(tmp_path)) + os.pathsep + os.environ["PATH"],
+    }
+    code = (
+        "import sys\nfrom pathlib import Path\nfrom chitragupta.core import webapp_build\n"
+        f"webapp_build.APP_DIR = Path({str(app_dir)!r})\n"
+        "from chitragupta.__main__ import main\n"
+        "sys.exit(main(['webapp', '--no-browser', '--agent', 'claude']))\n"
+    )
+    child = subprocess.Popen(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        url = child.stdout.readline()
+        seen, closed, rest, started = asyncio.run(_sigint_with_a_card_pending(child, url.strip()))
+        assert child.wait(timeout=_server.STOPPING_BOUND + 10) == 0
+        elapsed = time.monotonic() - started
+    finally:
+        child.kill()
+        child.communicate()
+    assert closed["why"] == "server_stopping"
+    assert rest == []
+    kinds = [event["kind"] for event in seen]
+    assert kinds.index("answered") < kinds.index("refusal") < kinds.index("closed")
+    refusal = next(event for event in seen if event["kind"] == "refusal")
+    assert refusal["by"] == "closed"
+    assert elapsed < _server.STOPPING_BOUND
+    (run,) = [json.loads(line) for line in (state / "runs.jsonl").read_text().splitlines()]
+    assert not Path(run["scope"]).parent.exists()

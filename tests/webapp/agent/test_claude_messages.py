@@ -283,7 +283,7 @@ def test_a_subagent_request_carries_its_agent_and_tool_use_id():
 def test_a_withdrawn_request_is_no_longer_pending():
     reader, items, _ = _convert("interrupt_approval.jsonl")
     (withdrawn,) = [item for item in items if isinstance(item, Withdrawn)]
-    assert withdrawn.request == "518ac767-4948-4294-9578-8904c31f6e8b"
+    assert withdrawn == Withdrawn("518ac767-4948-4294-9578-8904c31f6e8b", "interrupt")
     assert withdrawn.request not in reader.pending
     assert reader.read({"type": "control_cancel_request", "request_id": withdrawn.request}) == []
 
@@ -463,7 +463,7 @@ def test_a_lost_process_withdraws_every_pending_request_and_ends_a_running_turn(
         _request("can_use_tool", tool_name="Bash", input={"command": "ls"}, tool_use_id="t")
     )
     withdrawn, end = reader.lost("error")
-    assert withdrawn == Withdrawn("r1")
+    assert withdrawn == Withdrawn("r1", "closed")
     assert (end["stop"], end["session_id"]) == ("error", "s")
     assert reader.lost("error") == []
 

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/agent-approval",
+  "title": "ApprovalAnswered",
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "enum": [
+        "allow",
+        "deny"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "verdict"
+  ],
+  "additionalProperties": false
+}

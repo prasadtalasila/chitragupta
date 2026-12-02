@@ -267,9 +267,11 @@ class TestRender:
                 gen_schemas.SUFFIX
             )
 
-    def test_it_holds_every_verb_the_refusal_the_status_route_and_the_agent_event(self, loaded):
+    def test_it_holds_every_verb_the_refusal_the_routes_and_the_agent_event(self, loaded):
         rendered = gen_schemas.render()
-        assert len(rendered) == len(results.REGISTRY) + 3
+        assert len(rendered) == len(results.REGISTRY) + 5
+        assert "api/agent-prompt.schema.json" in rendered
+        assert "api/agent-approval.schema.json" in rendered
         assert "refusal.schema.json" in rendered
         assert "api/status.schema.json" in rendered
         assert "webapp/agent-event.schema.json" in rendered

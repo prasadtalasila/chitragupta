@@ -1,10 +1,12 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
-Status: **decided 2026-12-01; partly implemented.** `decide`, the scope
-file and the scope guard are in `chitragupta/core/policy/`, and the
-Claude Code adapter and its ask hook in `chitragupta/webapp/agent/`; the
-webapp's agent session, which writes the scope file, is not yet. It is
-built by the webapp agent session
+Status: **decided 2026-12-01; implemented for the webapp's Claude Code
+session.** `decide`, the scope file and the scope guard are in
+`chitragupta/core/policy/`; the Claude Code adapter, its ask hook and
+the webapp's agent session, which writes the scope file and answers
+every call with `decide`, are in `chitragupta/webapp/agent/`. The
+*for this draft* answer, the other harnesses and the terminal are not
+yet. It is built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))

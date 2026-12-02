@@ -312,9 +312,9 @@ itself.
 ### Local webapp
 
 `chitragupta webapp` (#1262, from the optional `webapp` extra) serves the
-webapp, a page built from `frontend/` into `assets/webapp/app/`, which
-will later run the project's coding agent
-(WA-1, #1261). Anyone who can send it an authenticated request could prompt
+webapp, a page built from `frontend/` into `assets/webapp/app/`, and
+runs the project's coding agent, one Claude Code process per browser
+tab (WA-1, #1261). Anyone who can send it an authenticated request could prompt
 that agent, so the server is built to be reachable only from the
 author's own browser, on the author's own machine, with a secret it
 printed for them:
@@ -393,12 +393,49 @@ printed for them:
   would have to become mandatory for upgrades. A frame parser would also
   run inside uvicorn before the middleware sees anything, and the 1 MiB
   `Content-Length` limit does not bound its messages. Streamed replies
-  need none of this: they are ordinary `GET` responses read with
-  `fetch`, which carries the bearer header and passes every check.
+  need none of this: they are ordinary HTTP responses read with
+  `fetch` (the agent's stream answers a `POST`), which carries the
+  bearer header and passes every check.
   `EventSource` is not used, for the same header reason.
 - **One server per project.** A lock in `content/.webapp/` refuses a
   second start. It is not the corpus writer lock, so `corpus sync` keeps
   working alongside.
+- **The server judges every tool call the agent makes.** Each tab's
+  Claude Code process runs in the project root with
+  `--permission-prompt-tool stdio` and a `PreToolUse` hook that answers
+  *ask* for every call, so every call reaches the server as an approval
+  request, an auto-allowed read and a subagent's call included, and
+  `decide` answers it ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). *allow*
+  and *deny* are answered at once; *ask* waits for the person with no
+  timeout. An error while judging a call, a crash, an interrupt, a
+  closed tab and the server stopping each answer *deny*. Nothing passes
+  `--dangerously-skip-permissions` or `--allowedTools`. The residual
+  case: a hook that cannot start at all fails open for a call Claude
+  Code would allow by itself, a read inside the project (measured); the
+  hook's own errors and its deadline exit 2, which blocks the call.
+- **The scope file is the server's alone.** At start the server makes
+  a private directory with `tempfile.mkdtemp` (mode 0700 on POSIX,
+  under the user's profile on Windows). Each session's scope file is
+  written in it with mode 0600 through a temporary file, and the
+  agent's environment holds only its path. The directory and
+  everything in it are removed when the server stops. Permissions
+  cannot stop an agent that runs as the same user, so `decide` refuses
+  any call that names the directory or the variable. No route lets the
+  agent change the file: only a person's *once* adds a one-shot entry,
+  for exactly one plain `python -m chitragupta.<layer>` command, and
+  the server removes it when the call ends.
+- **An answer must name a request this tab's session is waiting on**,
+  with an answer that request offers; anything else is refused (404 or
+  422) and changes nothing. A sign-off, a read outside the read roots
+  and an unknown tool offer only *once* or *deny*. A conversation id to
+  resume must start with a letter or a digit, so it can never be read
+  as an option on Claude Code's command line.
+- **A closed tab stops its agent.** The tab's event stream is the
+  signal: if it closes and the tab does not re-attach within 30
+  seconds, the session's pending approvals are denied, its process
+  stops and its scope file is deleted. Stopping the server ends every
+  stream with `closed`, denies every pending approval and stops every
+  process, before uvicorn waits for open connections to finish.
 
 ### One writer at a time
 

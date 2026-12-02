@@ -3,7 +3,7 @@ besides events."""
 
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from chitragupta.core.policy.decide import Action
 from chitragupta.webapp.agent.events import AgentEvent, Harness
@@ -22,6 +22,8 @@ class ApprovalRequest:
 @dataclass(frozen=True)
 class Withdrawn:
     request: str
+    # `interrupt`: the harness cancelled it; `closed`: lost with its process.
+    by: Literal["interrupt", "closed"] = "interrupt"
 
 
 Item = AgentEvent | ApprovalRequest | Withdrawn
@@ -53,3 +55,6 @@ class Adapter(Protocol):
 
     async def stop(self) -> None:
         """Closes stdin, waits, terminates, kills; then ends `messages`."""
+
+    def kill(self) -> None:
+        """Kills the process at once, with no event loop needed."""

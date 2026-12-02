@@ -1,0 +1,110 @@
+"""Every tab's session. A tab's stream closing starts a grace period: a
+reload re-attaches within it and keeps the process, a closed tab does not
+and its process stops. Every process stops with the server."""
+
+import asyncio
+import contextlib
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+
+from chitragupta.core import config
+from chitragupta.core.policy.decide import Layout
+from chitragupta.webapp.agent.scope_files import ScopeDirectory
+from chitragupta.webapp.agent.session import Session, Spawn, Subscriber
+
+GRACE = 30.0
+
+Sleep = Callable[[float], Awaitable[object]]
+
+
+class NoSession(LookupError):
+    pass
+
+
+class Stopping(RuntimeError):
+    pass
+
+
+def layout(root: Path, scope_dir: Path) -> Layout:
+    return Layout(
+        root=root,
+        content=config.CONTENT_DIR,
+        papers=root / "papers",
+        bib=config.BIB_FILE_PATH,
+        ledger=config.LEDGER_PATH,
+        scope_dir=scope_dir,
+    )
+
+
+class Sessions:
+    def __init__(
+        self,
+        spawn: Spawn,
+        directory: ScopeDirectory,
+        layout: Layout,
+        *,
+        grace: float = GRACE,
+        sleep: Sleep = asyncio.sleep,
+    ) -> None:
+        self._spawn, self._directory, self._layout = spawn, directory, layout
+        self._grace, self._sleep = grace, sleep
+        self._tabs: dict[str, Session] = {}
+        self._timers: dict[str, asyncio.Task] = {}
+        self._all: list[Session] = []
+        self.stopping = False
+
+    async def attach(self, tab: str, resume: str | None = None) -> Subscriber:
+        if self.stopping:
+            raise Stopping
+        timer = self._timers.pop(tab, None)
+        if timer is not None:
+            timer.cancel()
+        session = self._tabs.get(tab)
+        if session is None:
+            session = Session(self._spawn, self._directory.new_file(), self._layout)
+            self._tabs[tab] = session
+            self._all.append(session)
+            await session.start(resume)
+        return session.attach()
+
+    def session(self, tab: str) -> Session:
+        found = self._tabs.get(tab)
+        if found is None:
+            raise NoSession(tab)
+        return found
+
+    def detached(self, tab: str, subscriber: Subscriber) -> None:
+        session = self._tabs.get(tab)
+        if self.stopping or session is None or session.subscriber is not subscriber:
+            return
+        session.subscriber = None
+        self._timers[tab] = asyncio.create_task(self._expire(tab, session))
+
+    async def _expire(self, tab: str, session: Session) -> None:
+        await self._sleep(self._grace)
+        self._timers.pop(tab, None)
+        if self._tabs.get(tab) is session:
+            del self._tabs[tab]
+        await self._close(session)
+
+    async def _close(self, session: Session, why: str | None = None) -> None:
+        await session.close(why)
+        with contextlib.suppress(ValueError):
+            self._all.remove(session)
+
+    async def stop_all(self) -> None:
+        """The server's `on_stopping` callback: every stream gets `closed`,
+        every pending approval is denied, every process stops."""
+        self.stopping = True
+        for timer in self._timers.values():
+            timer.cancel()
+        self._timers.clear()
+        closing = [*self._all]
+        self._tabs.clear()
+        await asyncio.gather(
+            *(self._close(s, "server_stopping") for s in closing), return_exceptions=True
+        )
+
+    def kill_all(self) -> None:
+        for session in self._all:
+            session.adapter.kill()

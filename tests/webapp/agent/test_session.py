@@ -1,0 +1,330 @@
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+
+from chitragupta.core.policy import decide as decide_module
+from chitragupta.core.policy.decide import Command, Layout, ReadFile
+from chitragupta.webapp.agent import _approval
+from chitragupta.webapp.agent import _claude_messages as cm
+from chitragupta.webapp.agent import session as session_module
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+from chitragupta.webapp.agent.scope_files import ScopeDirectory
+from chitragupta.webapp.agent.session import Session
+from chitragupta.webapp.agent.sessions import Sessions
+from tests.webapp.agent.agent_app import eventually
+
+STREAMS = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "claude_stream"
+PROJECT = Path("/project")
+LS = Command("ls content")
+
+
+class Scripted:
+    harness = "claude"
+
+    def __init__(self):
+        self.queue = asyncio.Queue()
+        self.answers = []
+        self.session_id = None
+        self.stops = 0
+
+    async def start(self, resume=None):
+        self.session_id = resume
+
+    async def send(self, text):
+        pass
+
+    async def messages(self):
+        while (item := await self.queue.get()) is not None:
+            if isinstance(item, Exception):
+                raise item
+            yield item
+
+    async def answer(self, request, allow, message=""):
+        self.answers.append((request.request, allow, message))
+
+    async def interrupt(self):
+        pass
+
+    async def stop(self):
+        self.stops += 1
+        self.queue.put_nowait(None)
+
+    def kill(self):
+        pass
+
+
+def _request(request, action=LS, tool="Bash", call=None, agent=None):
+    return ApprovalRequest(request, call or f"call-{request}", agent, tool, {}, action)
+
+
+def _layout(tmp_path, scopes, root=None):
+    root = root or tmp_path / "project"
+    return Layout(
+        root=root,
+        content=root / "content",
+        papers=root / "papers",
+        bib=root / "papers" / "bibliography.bib",
+        ledger=root / "content" / "ledger.sqlite",
+        scope_dir=scopes.path,
+    )
+
+
+@pytest.fixture
+def made(tmp_path):
+    scopes = ScopeDirectory(tmp_path)
+    adapter = Scripted()
+    found = Session(lambda _file: adapter, scopes.new_file(), _layout(tmp_path, scopes))
+    return found, adapter
+
+
+async def _drained(adapter):
+    await eventually(adapter.queue.empty)
+    await asyncio.sleep(0.05)
+
+
+def _replayed(name):
+    reader, items = cm.Reader(), []
+    for line in (STREAMS / name).read_text(encoding="utf-8").splitlines():
+        record = json.loads(line)
+        if record["dir"] == "recv" and isinstance(record["msg"], dict):
+            items += [i for i in reader.read(record["msg"]) if not isinstance(i, cm.Reply)]
+    return items
+
+
+@pytest.mark.parametrize(
+    "name", ["settings_hook_trusted.jsonl", "subagent_edit.jsonl", "command_line_and_env.jsonl"]
+)
+def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
+    judged = []
+
+    def recording(action, scope, layout):
+        judged.append(action)
+        return decide_module.decide(action, scope, layout)
+
+    monkeypatch.setattr(session_module, "decide", recording)
+    items = _replayed(name)
+    requests = [item for item in items if isinstance(item, ApprovalRequest)]
+    scopes = ScopeDirectory(tmp_path)
+    adapter = Scripted()
+
+    async def body():
+        found = Session(lambda _f: adapter, scopes.new_file(), _layout(tmp_path, scopes, PROJECT))
+        await found.start()
+        for item in items:
+            adapter.queue.put_nowait(item)
+        await _drained(adapter)
+        return found
+
+    found = asyncio.run(body())
+    assert judged == [request.action for request in requests]
+    settled = {answer[0] for answer in adapter.answers} | set(found.pending)
+    assert settled == {request.request for request in requests}
+    if name == "settings_hook_trusted.jsonl":
+        read = next(r for r in requests if r.tool == "Read")
+        assert (read.request, True, "") in adapter.answers
+    assert any(request.agent for request in requests)
+
+
+def test_a_failing_reader_reports_refuses_what_is_pending_and_waits_for_a_new_conversation(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_request("r1"))
+        await _drained(adapter)
+        adapter.queue.put_nowait(RuntimeError("protocol"))
+        await found._reading
+        failed, stops = list(found.buffer), adapter.stops
+        with pytest.raises(session_module.Busy):
+            await found.prompt("again")
+        found._closing = True
+        with pytest.raises(session_module.Busy):
+            await found.renew()
+        found._closing = False
+        await found.renew()
+        return failed, stops
+
+    failed, stops = asyncio.run(body())
+    assert stops == 1
+    assert [event["kind"] for event in failed] == ["approval", "error", "answered", "refusal"]
+    assert failed[1]["fatal"] is True
+    assert failed[3]["by"] == "closed"
+    assert adapter.answers == [("r1", False, session_module.BY_CLOSED)]
+    assert found._broken is False
+
+
+def test_a_one_shot_entry_that_cannot_be_written_refuses(made, monkeypatch):
+    found, adapter = made
+    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+
+    def refuse(_words):
+        raise PermissionError("no")
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_request("r1", line))
+        await _drained(adapter)
+        monkeypatch.setattr(found.scope_file, "add_once", refuse)
+        return await found.answer("r1", "once")
+
+    assert asyncio.run(body()) == "deny"
+    refusal = found.buffer[-1]
+    assert (refusal["kind"], refusal["reason"], refusal["by"]) == ("refusal", "error", "policy")
+    assert adapter.answers == [("r1", False, session_module.UNJUDGED)]
+
+
+def test_a_call_arriving_while_the_session_closes_is_refused(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        found._closing = True
+        adapter.queue.put_nowait(_request("r1", ReadFile("content/a.md"), "Read"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert adapter.answers == [("r1", False, session_module.BY_CLOSED)]
+    assert found.buffer[-1]["by"] == "closed"
+
+
+def test_a_withdrawn_request_that_is_not_pending_is_ignored(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(Withdrawn("nobody"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert found.buffer == []
+
+
+def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(made):
+    found, adapter = made
+    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+
+    async def body():
+        found.attach()
+        await found.start()
+        adapter.queue.put_nowait(_request("r1", line))
+        await _drained(adapter)
+        await found.answer("r1", "once")
+        entries = list(found.scope_file.scope.once)
+        await asyncio.gather(found.close("server_stopping"), found.close())
+        return entries
+
+    entries = asyncio.run(body())
+    assert len(entries) == 1
+    assert adapter.stops == 1
+    assert found._once == {}
+    assert not found.scope_file.path.exists()
+
+
+def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(made):
+    found, adapter = made
+    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_request("r1", line))
+        await _drained(adapter)
+        await found.answer("r1", "conversation")
+        adapter.queue.put_nowait(_request("r2", line))
+        await _drained(adapter)
+        return len(found.scope_file.scope.once)
+
+    assert asyncio.run(body()) == 2
+    assert [answer[:2] for answer in adapter.answers] == [("r1", True), ("r2", True)]
+    assert [event["kind"] for event in found.buffer] == ["approval", "answered"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["ls content", "python -m json.tool x", "python -m", "python3 -m chitragupta.draft x"],
+)
+def test_only_a_plain_chitragupta_line_gets_a_one_shot_entry(line):
+    assert _approval.once_words(_request("r", Command(line))) is None
+
+
+def test_the_expiry_of_a_replaced_session_leaves_the_new_one(tmp_path):
+    scopes = ScopeDirectory(tmp_path)
+    adapters = []
+
+    def spawn(_file):
+        adapters.append(Scripted())
+        return adapters[-1]
+
+    async def body():
+        gate = asyncio.Event()
+
+        async def sleep(_seconds):
+            await gate.wait()
+
+        sessions = Sessions(spawn, scopes, _layout(tmp_path, scopes), sleep=sleep)
+        first = await sessions.attach("t")
+        sessions.detached("t", first)
+        await asyncio.sleep(0)
+        old = sessions.session("t")
+        sessions._tabs["t"] = replacement = Session(spawn, scopes.new_file(), old.layout)
+        gate.set()
+        await eventually(lambda: old.stopped)
+        sessions.kill_all()
+        return sessions, replacement
+
+    sessions, replacement = asyncio.run(body())
+    assert sessions.session("t") is replacement
+
+
+def test_a_turn_end_removes_every_one_shot_entry_left(made):
+    found, adapter = made
+    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_request("r1", line))
+        await _drained(adapter)
+        await found.answer("r1", "once")
+        before = len(found.scope_file.scope.once)
+        end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "done", "session_id": None}
+        adapter.queue.put_nowait(end)
+        await _drained(adapter)
+        return before
+
+    assert asyncio.run(body()) == 1
+    assert found.scope_file.text == "read\n"
+
+
+def test_kill_all_kills_every_process_the_sessions_started(tmp_path):
+    scopes = ScopeDirectory(tmp_path)
+    killed = []
+
+    class Killable(Scripted):
+        def kill(self):
+            killed.append(self)
+
+    async def body():
+        sessions = Sessions(lambda _f: Killable(), scopes, _layout(tmp_path, scopes))
+        await sessions.attach("a")
+        await sessions.attach("b")
+        sessions.kill_all()
+        await sessions.stop_all()
+
+    asyncio.run(body())
+    assert len(killed) == 2
+
+
+def test_a_scope_file_that_cannot_be_deleted_does_not_stop_the_close(made, monkeypatch):
+    found, adapter = made
+
+    def refuse():
+        raise PermissionError("held open")
+
+    async def body():
+        await found.start()
+        monkeypatch.setattr(found.scope_file, "delete", refuse)
+        await found.close()
+
+    asyncio.run(body())
+    assert found.stopped and adapter.stops == 1
