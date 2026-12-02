@@ -62,9 +62,13 @@ def _elsewhere(row: rows.Row, name: str, value: object, draft: str) -> WriteScop
     )
 
 
+# Not a draft-scope row, or no draft paths to hold it to: `_outside`'s refusal.
+_UNPLACED = ("", None)
+
+
 def _stray(row: rows.Row, arguments: Mapping[str, object], paths) -> tuple[str, object] | None:
     if paths is None or row.number not in binding.ROLES:
-        return ("", None)
+        return _UNPLACED
     return binding.unbound(row.number, arguments, paths)
 
 
@@ -100,8 +104,8 @@ def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> 
         return bool(writes) and not left
     if _use_once(current):
         return True
-    name, value = strays[needed[0].number]  # type: ignore[misc]
-    if name and current.draft:
+    name, value = strays[needed[0].number] or _UNPLACED
+    if current.draft and name:
         raise _elsewhere(needed[0], name, value, current.draft)
     raise _outside(needed[0], current)
 
