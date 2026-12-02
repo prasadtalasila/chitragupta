@@ -57,6 +57,7 @@ def write_settings(directory: Path) -> Path:
     path = directory / SETTINGS_NAME
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    os.chmod(temporary, 0o600)
     os.replace(temporary, path)
     return path
 
@@ -153,6 +154,11 @@ class ClaudeAdapter:
             await self._end(self._process)
             await self._finished()
         self._queue.put_nowait(_END)
+
+    def kill(self) -> None:
+        if self._process is not None:
+            with contextlib.suppress(ProcessLookupError):
+                self._process.kill()
 
     def _alive(self) -> bool:
         return self._process is not None and self._process.returncode is None

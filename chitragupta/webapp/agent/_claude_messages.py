@@ -102,7 +102,7 @@ class Reader:
     def lost(self, stop: str) -> list[Item]:
         """What a process that ended mid-turn leaves: its requests withdrawn,
         and the turn ended with `stop`."""
-        found: list[Item] = [Withdrawn(request) for request in self.pending]
+        found: list[Item] = [Withdrawn(request, "closed") for request in self.pending]
         self.pending.clear()
         if self.running:
             self.running = False

@@ -240,7 +240,7 @@ def test_a_crash_with_an_approval_pending_withdraws_it(tmp_path, state):
         return request, items
 
     request, items = asyncio.run(body())
-    assert items[0] == Withdrawn(request.request)
+    assert items[0] == Withdrawn(request.request, "closed")
     assert _kinds(items) == ["Withdrawn", "error", "turn_end"]
 
 
@@ -420,7 +420,7 @@ def test_stop_mid_turn_withdraws_and_interrupts_without_an_error(tmp_path, state
         return request, rest
 
     request, rest = asyncio.run(body())
-    assert rest[0] == Withdrawn(request.request)
+    assert rest[0] == Withdrawn(request.request, "closed")
     assert _kinds(rest) == ["Withdrawn", "turn_end"]
     assert rest[1]["stop"] == "interrupted"
 
@@ -460,3 +460,7 @@ def test_the_hook_command_runs_the_hook_isolated(monkeypatch, platform):
     assert claude.HOOK.name == "_ask_hook.py"
     assert claude.HOOK.is_file()
     assert VARIABLE == "CHITRAGUPTA_WRITE_SCOPE_FILE"
+
+
+def test_kill_before_start_does_nothing(tmp_path):
+    _adapter(tmp_path).kill()
