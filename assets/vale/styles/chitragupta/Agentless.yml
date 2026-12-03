@@ -1,0 +1,9 @@
+extends: existence
+message: "'%s' hides who acted: name them (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+tokens:
+  - a decision was made
+  - mistakes were made
+  - it was decided

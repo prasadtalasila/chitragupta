@@ -1,0 +1,16 @@
+extends: existence
+message: "'%s' is a double negative: say the positive, unless the negation is the claim (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+nonword: true
+# Only prefixed words with an adjective ending, so "not include" and
+# "not under" stay out; "not independent" is reported, as it may be a
+# real statistical claim a person must keep. Words whose "un" or "in" is
+# not a negation ("universal", "internal", "initial") are left out.
+tokens:
+  - \bnot (?!uni(?:vers|form|que|t|on)|in(?:ter|tegr|itial|dex|put|stant|dustr|cremental|herent|tuitive))(?:un|in|non-?)\w*(?:able|ible|al|ent|ant|ar|ive|ful|ous|ic|ike|mon|ite|ary)\b
+  - \bnot without\b
+  - \bnot fail to\b
+tests:
+  - input: The result is not unlike the last.

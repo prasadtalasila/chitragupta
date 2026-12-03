@@ -1,0 +1,11 @@
+extends: existence
+message: "'%s' at the end of the sentence weakens it after the fact: move it to the front, or drop it if the claim holds (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+ignorecase: true
+nonword: true
+tokens:
+  - ',\s(?:it would seem|at least|however)(?=\.?\s*$)'
+tests:
+  - input: The bound holds, however.

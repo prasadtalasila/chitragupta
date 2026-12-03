@@ -324,9 +324,31 @@ four is `review`.
 | A decade without an apostrophe: "the 1990s" | §4 | yes, after "the", "early", "mid" or "late" | `DecadeApostrophe`: yes |
 | "Comprises", not "is comprised of" | §4 | yes | `ComprisedOf`: yes |
 | No colon between a verb and the list it already introduces, on one line | §4 | yes, after "include(s)", "such as", "consists of", and after "is" or "are" before an article or a number | `InlineListColon`: yes, delete it. A colon before a displayed list is not matched |
+| A colon after "are", "is" or "include(s)" before a displayed list | §4 | detectable | `BlockListColon`: no (`review`): the repair is "the following" or a new lead-in |
+| No size word in place of the number: "substantially", "dramatically", "highly", "considerably", "markedly" | §4 | detectable; "highly conserved" and "highly parallel" are terms | `Amplifiers`: no (`review`): the repair is the number, from the evidence |
+| No qualifier that weakens a claim for no reason: "somewhat", "kind of", "more or less", "in a sense", "arguably", "surprisingly", "decidedly" | §4 | detectable | `Qualifiers`: no (`review`): deleting one strengthens the claim |
+| No unattributed "It has been shown that" or "there is evidence that" | §4 | detectable | `AttributedMetadiscourse`: no (`review`): the repair is a citation |
+| No generic opening: "in recent years", "nowadays", "has received considerable attention", "this chapter discusses" | §4 | detectable | `GenericOpening`: no (`review`): the repair is a new first sentence |
+| No opinion marker opening a sentence: "In my opinion", "I think that" | §4 | detectable | `OpinionMarkers`: no (`review`) |
+| Ordered by the reader's logic, not the order the work was done: "First, we searched ... Then we ..." | §4 | detectable across two sentences; tutorials exempt | `ResearchNarrative`: no (`review`) |
+| At most one pair of dashes in a sentence | §4 | yes | `DashOveruse`: no (`review`): which pair changes is a choice |
+| No verb hidden in a noun, generically: "conducted an analysis of", "is capable of" | §4 | detectable | `LightVerbsGeneric`: no (`review`): the verb's form and spelling depend on the sentence |
+| The short word where it means the same: assistance, remainder, utilization, numerous, facilitate | §4 | detectable; "remainder" is a term in division | `LongWord`: no (`review`) |
+| The actor named: "a decision was made", "mistakes were made", "it was decided" | §4 | detectable | `Agentless`: no (`review`) |
+| No hedge tacked on the end: ", however.", ", it would seem.", ", at least." | §4 | detectable | `TrailingHedge`: no (`review`) |
+| No double negative: "not unlike", "not without", "not fail to" | §4 | detectable; "not independent" may be the claim | `DoubleNegative`: no (`review`) |
+| The new information at the end, not "was observed." | §4 | detectable | `ObservedAtEnd`: no (`review`) |
+| No chained "which" clauses | §4 | detectable | `ChainedWhich`: no (`review`) |
+| No sentence opening with a numeral | §4 | yes | `SentenceNumeral`: no (`review`): the repair is a recast |
+| A table or figure referred to by id, not by position ("the table below") | §4 | detectable | `PositionalRef`: no (`review`): the repair needs the id |
+| No exclamation mark in prose | §4 | yes | `Exclamation`: no (`review`) |
 | A number reported as measured: exact p-values, one case for *p*, units spaced and in symbols, "et al." | §4 | yes | `Journals.PValueZero`, `PValueCase`, `UnitSpacing`, `UnitSymbols`, `EtAl`, `PLOS.PValues`: no (`review`) |
 | Habits of machine-written prose | §4 | detectable for fixed phrases; the split contrast, the repeated closer and the forced triad are not | ai-tells' formula rules and `chitragupta.RunUp`, `Strawman`, `DeepSaying`, `Inflated`, `BorrowedAuthority`: no (`review`) |
 | A claim no stronger than its evidence, and no placeholder for a gap | §7 | detectable for fixed words | `Journals.Prove`, `Significant`, `Placeholder`, `chitragupta.KnowledgeLimit`: no (`review`) |
+| A significant result with its effect size, and a null result with its power | §7 | detectable: "significant" with only a p-value beside it, "no significant difference" | `EffectSize`: no (`review`): the repair is evidence. Where `Journals.Significant` reports the same word, that finding is kept |
+| A gap names what is unknown: not "little is known", "remains poorly understood" | §7 | detectable | `VagueGap`: no (`review`) |
+| The draft ends on a concrete next question, not "more research is needed" | §7 | detectable in the last section | `WeakEnding`: no (`review`) |
+| Sources are not the subjects of a paragraph's sentences | §11 | detectable: two or more sentences in a paragraph opening with a citation | `CitationAsSubject`: no (`review`): a two-author contrast is legitimate |
 | Main clause early | §4 | **no: length is a score** | not checked |
 | Citekeys per unit, and how many units rest on one source | §11 | yes | `review synthesis` counts it; never acted on, because a thin corpus legitimately produces single-source units |
 | Whether a sentence carries a citation at all | §11 | yes, per sentence; *whether it needs one* is not | `review uncited` surfaces it; never acted on, because the fix is evidence, not wording |

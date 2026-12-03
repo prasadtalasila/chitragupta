@@ -1,0 +1,14 @@
+extends: existence
+message: "'%s' names a gap without naming what is unknown: say which question is open (WRITING-STANDARDS.md §7)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - \blittle is known\b
+  - \bremains? poorly understood\b
+  - \bha(?:s|ve) not been well studied\b
+  - (?<!\ba )\bfew studies have\b
+tests:
+  - input: Little is known about drift.
+  - input: Drift remains poorly understood.

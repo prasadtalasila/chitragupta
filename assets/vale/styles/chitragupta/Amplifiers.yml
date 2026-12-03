@@ -1,0 +1,14 @@
+extends: existence
+message: "'%s' asserts a size the sentence does not give: state the number, or drop the word (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+nonword: true
+# "highly" names a property, not a size, in a few technical terms; those
+# are left out. Any other is a false positive to record, not to repair.
+tokens:
+  - \b(?:substantially|dramatically|considerably|markedly)\b
+  - \bhighly\b(?! (?:conserved|parallel|parallelizable|parallelisable|correlated|nonlinear|non-linear|skewed|sparse|available|composite|oscillatory)\b)
+tests:
+  - input: Accuracy rose substantially.
+  - input: The model is highly accurate.

@@ -1,0 +1,19 @@
+extends: existence
+message: "'%s' weakens the claim: keep it only if the evidence is that weak (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+nonword: true
+# "kind of" and "sort of" are nouns after a determiner ("a kind of
+# cache", "what sort of run"); only the hedging adverb is matched.
+tokens:
+  - (?<!\b(?:a|an|the|this|that|these|those|what|which|any|each|every|one|some|same|another|new|other|different|particular|certain|its|their|our|his|her|my|your|right|wrong|first|second|last|only) )\b(?:sort|kind) of\b
+  - \bsomewhat\b
+  - \bmore or less\b
+  - \bin a sense\b
+  - \barguably\b
+  - \bsurprisingly\b
+  - \bdecidedly\b
+tests:
+  - input: It is somewhat faster.
+  - input: It is kind of slow.

@@ -1,0 +1,9 @@
+extends: existence
+message: "A colon straight after '%s' before a displayed list: lead in with 'the following' or rewrite the lead-in (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+nonword: true
+# The displayed-list twin of InlineListColon: only before a line break,
+# and not after "what", "here" or a similar opener, nor before a question.
+tokens:
+  - '(?<!\b(?:[Ww]hat|[Ww]here|[Ww]hen|[Hh]ow|[Ww]hy|[Hh]ere|[Tt]here)\b[^.!?:\n]*)(?<=\b(?:are|is|includes?)):(?=[ \t]*(?:\n|$))'

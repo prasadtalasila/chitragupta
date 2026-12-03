@@ -1,0 +1,11 @@
+extends: existence
+message: "Two 'which' clauses in a row: split the sentence (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+ignorecase: true
+nonword: true
+tokens:
+  - ',\swhich\b[^.;]*,\swhich\b'
+tests:
+  - input: The cache, which grows, holds a map, which leaks.

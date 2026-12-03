@@ -84,6 +84,11 @@ SHADOWED_BY = {
         "ai-tells.ContrastiveFormulas",
         "chitragupta.DeepSaying",
     ),
+    "chitragupta.EffectSize": ("Journals.Significant",),
+    "chitragupta.LightVerbsGeneric": ("Microsoft.Wordiness",),
+    "chitragupta.Amplifiers": ("chitragupta.AdverbHyphen",),
+    "chitragupta.Exclamation": ("proselint.Hyperbole",),
+    "chitragupta.LongWord": ("chitragupta.LightVerbs", "proselint.Cliches"),
 }
 
 

@@ -1,0 +1,13 @@
+extends: existence
+message: "'%s' frames the claim as belief: state it, and give the reason it holds (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+nonword: true
+# Case-sensitive and sentence-initial only.
+tokens:
+  - ^In (?:my|our) opinion\b
+  - ^I (?:think|believe|feel) that\b
+tests:
+  - input: In my opinion, the bound holds.
+  - input: I think that the bound holds.

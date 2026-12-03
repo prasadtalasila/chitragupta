@@ -1,0 +1,12 @@
+extends: existence
+message: "'%s' hides the action in a noun: use its verb, in this sentence's tense and spelling (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - \b(?:conduct\w*|perform\w*|carr(?:y|ies|ied|ying) out|undertak\w*) (?:a|an|the) \w+(?:tion|ment|sis|ance) (?:of|on|into)\b
+  - \bis capable of\b
+tests:
+  - input: We conducted an analysis of the logs.
+  - input: The tool is capable of parsing PDFs.

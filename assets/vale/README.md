@@ -58,6 +58,25 @@ whose rules differ between two clones is not a check.
 | `DecadeApostrophe.yml` | §4 -- "the 1990's"; the apostrophe dropped | warning |
 | `ComprisedOf.yml` | §4 -- "is comprised of"; "comprises" | warning |
 | `InlineListColon.yml` | §4 -- "are: a, b" on one line; the colon deleted | warning |
+| `Amplifiers.yml` | §4 -- "substantially", "dramatically", "highly" and two more, where the number belongs | suggestion |
+| `Qualifiers.yml` | §4 -- "somewhat", "kind of" as a hedge, "arguably", "surprisingly" and four more | suggestion |
+| `AttributedMetadiscourse.yml` | §4 -- "It has been shown that" opening a sentence, "there is evidence that", with no citation in the sentence | suggestion |
+| `GenericOpening.yml` | §4 -- "in recent years", "has received considerable attention", "this chapter discusses" and more | suggestion |
+| `OpinionMarkers.yml` | §4 -- "In my opinion", "I think that" opening a sentence | suggestion |
+| `EffectSize.yml` | §7 -- "significant" with a p-value but no other number; "no significant difference" | suggestion |
+| `DashOveruse.yml` | §4 -- three or more em dashes in one sentence | suggestion |
+| `BlockListColon.yml` | §4 -- "are:" before a displayed list | suggestion |
+| `VagueGap.yml` | §7 -- "little is known", "remains poorly understood" and two more | suggestion |
+| `LightVerbsGeneric.yml` | §4 -- "conducted an analysis of" and its kin, "is capable of" | suggestion |
+| `LongWord.yml` | §4 -- assistance, remainder, utilization, numerous, facilitate | suggestion |
+| `Agentless.yml` | §4 -- "a decision was made", "mistakes were made", "it was decided" | suggestion |
+| `TrailingHedge.yml` | §4 -- ", however." and two more ending a sentence | suggestion |
+| `DoubleNegative.yml` | §4 -- "not unlike", "not insignificant", "not without", "not fail to" | suggestion |
+| `ObservedAtEnd.yml` | §4 -- "was observed." ending a sentence | suggestion |
+| `ChainedWhich.yml` | §4 -- ", which ..., which" in one sentence | suggestion |
+| `SentenceNumeral.yml` | §4 -- a sentence opening with a numeral | suggestion |
+| `PositionalRef.yml` | §4 -- "the table below", "shown above", "see above" | suggestion |
+| `Exclamation.yml` | §4 -- "!" in prose | suggestion |
 
 `Just.yml` is separate from the other markers because
 [§9](../../docs/WRITING-STANDARDS.md) says it is: the adverb ("just add
@@ -92,6 +111,27 @@ vendored rule reports the same words, `chitragupta/core/draft/style_vendored.py`
 records which finding is kept: `WordyPhrases` over `Microsoft.Wordiness`,
 and every existing rule over `EmptyAmplifiers`, so a "certainly" that
 `ai-tells.SycophancyMarkers` reports stays `review`.
+
+The nineteen rules from `Amplifiers` to `Exclamation` report a phrase
+the four references condemn whose repair needs a person: a number from
+the evidence, a citation, a reordered sentence, or a judgement that the
+phrase is a term here ("highly conserved", "the remainder" in division,
+"not independent" as a statistical claim). Each is in `_ALWAYS_REVIEW`
+and has no `action`. Three more need more than a line pattern and live
+in `chitragupta/core/draft/style_rules.py`'s Python checks
+(`style_argument.py`): `ResearchNarrative` ("First, we searched ...
+Then we ...", silent in a tutorial), `CitationAsSubject` (two or more
+sentences in one paragraph opening with a citation) and `WeakEnding`
+("more research is needed" in the last section only). Where they meet
+an existing rule on the same words, the existing rule's finding is
+kept: `Journals.Significant` over `EffectSize`, `Microsoft.Wordiness`
+over `LightVerbsGeneric`, `AdverbHyphen` over `Amplifiers` ("highly-cited"),
+`proselint.Hyperbole` over `Exclamation` ("!!"), and `LightVerbs` and
+`proselint.Cliches` over `LongWord`. `EffectSize` is not a duplicate of
+`Journals.Significant`, so it is kept: that rule asks for the test where
+the sentence has none, and this one fires only where a p-value is the
+sentence's sole number ("significant (p < 0.01)"), which the vendored
+rule passes.
 
 **The dialect rules are mutually exclusive.** `chitragupta/core/draft/style_check.py` enables
 exactly one set per draft, chosen from the `language:` line in the draft's

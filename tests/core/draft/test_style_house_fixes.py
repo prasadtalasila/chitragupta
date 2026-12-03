@@ -1,14 +1,11 @@
-import json
 import re
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config
 from chitragupta.core.draft import style_rules
-from chitragupta.core.draft.style_language import rule_filter
+from tests.conftest import vale_json
 
 HOUSE = "chitragupta"
 
@@ -29,23 +26,6 @@ def repair(text: str, alert: dict) -> str:
     return left + right
 
 
-def run_vale(paths: list) -> dict:
-    result = subprocess.run(
-        [
-            "vale",
-            f"--config={config.VALE_CONFIG_PATH}",
-            "--output=JSON",
-            "--no-exit",
-            f"--filter={rule_filter(None)}",
-            *map(str, paths),
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return json.loads(result.stdout or "{}")
-
-
 @pytest.fixture(scope="module")
 def checked(tmp_path_factory):
     texts = sorted({t for _, b, a in CASES for t in (b, a)} | {t for _, t in EXCLUDED})
@@ -54,7 +34,7 @@ def checked(tmp_path_factory):
     for number, text in enumerate(texts):
         paths[text] = folder / f"{number}.md"
         paths[text].write_text(text + "\n", encoding="utf-8")
-    found = {Path(name).name: alerts for name, alerts in run_vale(list(paths.values())).items()}
+    found = {Path(name).name: alerts for name, alerts in vale_json(list(paths.values())).items()}
     return {text: found.get(path.name, []) for text, path in paths.items()}
 
 
@@ -64,7 +44,7 @@ def vale(checked, tmp_path, text: str, rule: str) -> list[dict]:
     else:
         path = tmp_path / "t.md"
         path.write_text(text + "\n", encoding="utf-8")
-        alerts = [a for found in run_vale([path]).values() for a in found]
+        alerts = [a for found in vale_json([path]).values() for a in found]
     return [a for a in alerts if a["Check"] == f"{HOUSE}.{rule}"]
 
 

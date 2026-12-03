@@ -1,0 +1,10 @@
+extends: existence
+message: "The sentence opens with the numeral '%s': recast it so a word comes first (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+nonword: true
+tokens:
+  - ^\d[\d.,]*
+tests:
+  - input: It ran. 2024 saw the release.

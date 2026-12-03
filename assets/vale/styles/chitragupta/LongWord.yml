@@ -1,0 +1,15 @@
+extends: existence
+message: "'%s' has a shorter word, unless it is a technical term here (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+tokens:
+  - assistance
+  - remainder
+  - utilization
+  - utilisation
+  - numerous
+  - facilitate
+  - facilitates
+  - facilitated
+  - facilitating
