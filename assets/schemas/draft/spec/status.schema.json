@@ -1,75 +1,87 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:chitragupta:schema:draft/spec/status",
-  "title": "SpecStatusPayload",
-  "type": "object",
-  "properties": {
-    "verb": {
-      "const": "draft spec status",
-      "type": "string"
+  "title": "SpecStatusDocument",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/SpecStatusPayload"
     },
-    "command": {
-      "type": "string"
+    {
+      "$ref": "#/$defs/SpecPipelinePayload"
     },
-    "version": {
-      "type": "string"
-    },
-    "spec": {
-      "type": "string"
-    },
-    "title": {
-      "type": "string"
-    },
-    "breakdown": {
+    {
+      "$ref": "#/$defs/SpecBooksPayload"
+    }
+  ],
+  "$defs": {
+    "BookEntry": {
+      "title": "BookEntry",
       "type": "object",
-      "additionalProperties": {
-        "type": "integer"
-      }
-    },
-    "recorded": {
-      "anyOf": [
-        {
+      "properties": {
+        "book": {
           "type": "string"
         },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "digest": {
-      "type": "string"
-    },
-    "chapters": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/MovedChapters"
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
-        {
-          "type": "null"
+        "state": {
+          "enum": [
+            "signed",
+            "unsigned",
+            "changed",
+            "problems"
+          ],
+          "type": "string"
         }
-      ]
+      },
+      "required": [
+        "book",
+        "title",
+        "state"
+      ],
+      "additionalProperties": false
     },
-    "notes": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    }
-  },
-  "required": [
-    "verb",
-    "command",
-    "version",
-    "spec",
-    "title",
-    "breakdown",
-    "recorded",
-    "digest",
-    "chapters",
-    "notes"
-  ],
-  "additionalProperties": false,
-  "$defs": {
+    "ChapterRow": {
+      "title": "ChapterRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "accepted",
+            "stale",
+            "unwritten",
+            "drafted"
+          ],
+          "type": "string"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "state",
+        "units"
+      ],
+      "additionalProperties": false
+    },
     "MovedChapters": {
       "title": "MovedChapters",
       "type": "object",
@@ -90,6 +102,440 @@
       "required": [
         "moved",
         "gone"
+      ],
+      "additionalProperties": false
+    },
+    "PipelineStop": {
+      "title": "PipelineStop",
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "spec",
+            "signoff_1",
+            "chapters",
+            "assemble",
+            "signoff_2"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "done",
+            "problems",
+            "pending",
+            "changed",
+            "current",
+            "blocked",
+            "ready",
+            "assembled",
+            "stale",
+            "unrecorded"
+          ],
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "state",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "SpecBooksPayload": {
+      "title": "SpecBooksPayload",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "draft spec status",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "books",
+          "type": "string"
+        },
+        "books": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BookEntry"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "books",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "SpecPipelinePayload": {
+      "title": "SpecPipelinePayload",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "draft spec status",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "pipeline",
+          "type": "string"
+        },
+        "book": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spec": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpecStatusPart"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "units": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitStatusPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PipelineStop"
+          }
+        },
+        "current": {
+          "enum": [
+            "spec",
+            "signoff_1",
+            "chapters",
+            "assemble",
+            "signoff_2"
+          ],
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "book",
+        "title",
+        "spec",
+        "units",
+        "stops",
+        "current",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "SpecStatusPart": {
+      "title": "SpecStatusPart",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "view": {
+          "const": "status",
+          "type": "string"
+        },
+        "spec": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "breakdown": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "recorded": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "type": "string"
+        },
+        "chapters": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MovedChapters"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "signed",
+            "unsigned",
+            "changed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "notes",
+        "view",
+        "spec",
+        "title",
+        "breakdown",
+        "recorded",
+        "digest",
+        "chapters",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "SpecStatusPayload": {
+      "title": "SpecStatusPayload",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "draft spec status",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "status",
+          "type": "string"
+        },
+        "spec": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "breakdown": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "recorded": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "type": "string"
+        },
+        "chapters": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MovedChapters"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "signed",
+            "unsigned",
+            "changed"
+          ],
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "spec",
+        "title",
+        "breakdown",
+        "recorded",
+        "digest",
+        "chapters",
+        "state",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "UnitRow": {
+      "title": "UnitRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "chapter": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "fingerprint",
+        "title",
+        "chapter",
+        "draft"
+      ],
+      "additionalProperties": false
+    },
+    "UnitStatusPayload": {
+      "title": "UnitStatusPayload",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnitRow"
+          }
+        },
+        "accepted": {
+          "type": "integer"
+        },
+        "orphaned": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChapterRow"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "notes",
+        "units",
+        "accepted",
+        "orphaned",
+        "chapters"
       ],
       "additionalProperties": false
     }

@@ -4,6 +4,8 @@ export const useShellStore = defineStore("shell", {
   state: () => ({
     // The medium tier's sheet holding a screen's third pane: the Corpus, the results list or the details.
     corpusDrawerOpen: false,
+    // The Outline step's Corpus list, in a drawer at the medium tier.
+    outlineCorpusOpen: false,
     menuOpen: false,
     newConversationOpen: false,
     rollbackOpen: false,
@@ -19,6 +21,6 @@ export const useShellStore = defineStore("shell", {
   }),
   getters: {
     anyOpen: (state): boolean =>
-      state.corpusDrawerOpen || state.menuOpen || state.newConversationOpen || state.rollbackOpen || state.shortcutsOpen,
+      state.corpusDrawerOpen || state.outlineCorpusOpen || state.menuOpen || state.newConversationOpen || state.rollbackOpen || state.shortcutsOpen,
   },
 });

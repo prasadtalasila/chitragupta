@@ -10,7 +10,7 @@ import { useSearchStore } from "@/stores/search";
 import { useShellStore } from "@/stores/shell";
 
 import { explorerServer } from "./explorer-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
 import { key, settle } from "./paper-dom";
 
 const OVERVIEW = "sample_dt_overview_2024";
@@ -200,7 +200,7 @@ describe("restoring the explorer", () => {
 
   async function restored(path: string, saved: number | null, rows: number) {
     const mounted = await at("/corpus");
-    await mounted.router.push("/workspace");
+    await mounted.router.push(OUTLINE);
     await rested();
     if (saved !== null) useExplorerStore().scrollTop[useExplorerStore().key] = saved;
     height = rows;
@@ -223,7 +223,7 @@ describe("restoring the explorer", () => {
 
   it("keeps no scroll made before the restore", async () => {
     const { router } = await at("/corpus");
-    await router.push("/workspace");
+    await router.push(OUTLINE);
     await rested();
     const restore = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 0);
     await router.push(`/corpus?sel=${SYNC}`);

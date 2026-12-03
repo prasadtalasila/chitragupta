@@ -111,11 +111,11 @@ describe("marks, counts and stepping, on the sample project's papers", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  it("puts the counts on the three tabs at 375px", async () => {
+  it("puts the Agent's count on its tab at 375px", async () => {
     await atWidth(page, 375, "narrow");
-    await page.waitForFunction(() => document.querySelectorAll('[role="tab"] [data-count-badge]').length === 3);
+    await page.waitForFunction(() => document.querySelectorAll('[role="tab"] [data-count-badge]').length === 1);
     const names = await page.$$eval('[role="tab"]', (tabs) => tabs.map((tab) => tab.querySelector(".sr-only")?.textContent ?? ""));
-    expect(names).toEqual([", 1 paper matches", `, ${paperMarks} matches`, ", 4 matches"]);
+    expect(names).toEqual(["", ", 4 matches"]);
     expect(await hasHorizontalScroll(page)).toBe(false);
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 1440, "wide");

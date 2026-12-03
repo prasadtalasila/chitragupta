@@ -166,7 +166,7 @@ shown as `<slug>`.
 | 10 | `draft gate` | 1 | D (one or more), L | nothing [m]; with `CHITRAGUPTA_GATE_CALLER=hook` set, a digest per draft under `content/.gate-seen/` [code: `gate_liveness.observe`] | yes | yes | `Bash(python -m chitragupta.draft gate:*)` | #1269 |
 | 11 | `draft dossier init` (`--genre`) | 4 | D | S: `README.md`, `evidence.md`, `rejected.md`, `retrieval.md`, `revisions.md`, `scope.md`, `sections.md`, `steering.md` [m] | no | yes (#1339), bound draft | `Bash(python -m chitragupta.draft dossier init content/drafts/<slug>:*)` | #1272 |
 | 12 | `draft dossier init --outline` | 4 | D | as init, plus `outline.md` [m] | no | yes, bound draft | same entry as init | #1272 |
-| 13 | `draft dossier status` (`--all`, `--json`) | 1 | S, D, L, the retrieval index read-only | nothing [m, also with no index: `read_only_index`] | yes | yes | `Bash(python -m chitragupta.draft dossier status:*)` | #1269 |
+| 13 | `draft dossier status` (`--all`, `--steps`, `--json`) | 1 | S, D, L, the retrieval index read-only | nothing [m, also with no index: `read_only_index`] | yes | yes | `Bash(python -m chitragupta.draft dossier status:*)` | #1269 |
 | 14 | `draft dossier mark-revision` (`--label`) | 4 | D, S | S `versions/NNN/` (manifest and draft copy); a row in S `retrieval.md` [m] | no | yes (#1339), bound | `Bash(python -m chitragupta.draft dossier mark-revision content/drafts/<slug>:*)` | #1272 |
 | 15 | `draft dossier apply-renames` (`--json`) | 4 | D, S, L's renames | rewrites renamed citekeys in D and S, appends S `revisions.md` [code: `_renames.py`]; nothing when no rename is recorded [m] | no | yes (Q4), bound | `Bash(python -m chitragupta.draft dossier apply-renames content/drafts/<slug>:*)` | #1272 |
 | 16 | `draft dossier snapshot` (`--label`) | 4 | D, S | S `versions/NNN-<label>/` [m] | no | yes (#1339), bound | `Bash(python -m chitragupta.draft dossier snapshot content/drafts/<slug>:*)` | #1272 |
@@ -197,7 +197,7 @@ shown as `<slug>`.
 | 41 | `draft spec init` (`--title`, `--author`) | 4 | the book directory | B `spec.md`, `index.toml`, `copyright.tex`; `content/drafts/<book>/preface.md` [m] | no | no (book track, R5) | none | #1272 |
 | 42 | `draft spec show` (`--unit`) | 1 | B | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec show:*)` | #1269 |
 | 43 | `draft spec sign` (`--by`) | 4 | B | B `signoff.md` [m]: a human sign-off | no | no (#1339: human click) | none | #1272 |
-| 44 | `draft spec status` | 1 | B | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec status:*)` | #1269 |
+| 44 | `draft spec status` (`--pipeline`, `--all`, `--json`) | 1 | B | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec status:*)` | #1269 |
 | 45 | `draft spec align` (`--json`) | 1 | B, the book's drafts | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec align:*)` | #1269 |
 | 46 | `draft spec seed --dry-run` (`--genre`) | 1 | B | nothing [m] | no: preview of a tier-4 write (R3) | no | none | no page (R3; E) |
 | 47 | `draft spec seed` (`--genre`) | 4 | B | one dossier per unit under `content/dossiers/<book>/` (18 files on the sample) [m] | no | no (R5) | none | #1272 |

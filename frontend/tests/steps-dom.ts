@@ -1,0 +1,26 @@
+import AppShell from "@/shell/AppShell.vue";
+
+import { vi } from "vitest";
+
+import { mountWithApp, stubResizeObserver } from "./helpers";
+import { settle } from "./landing-dom";
+import { DRAFT, stepsServer, type StepsPlan } from "./steps-data";
+
+export async function stepsAt(observer: ReturnType<typeof stubResizeObserver>, width = 1440, plan: StepsPlan = {}, query = "") {
+  const fetcher = stepsServer(plan);
+  const mounted = await mountWithApp(AppShell, {}, `/draft/${DRAFT}${query}`);
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+  await vi.dynamicImportSettled();
+  await settle();
+  await vi.dynamicImportSettled();
+  await settle();
+  return { ...mounted, fetcher };
+}
+
+export function stages(): string[] {
+  return [...document.querySelectorAll('nav[aria-label="Draft steps"] [data-stage]')].map((found) => found.textContent!.replace(/\s+/g, " ").trim());
+}
+
+export function calls(fetcher: { mock: { calls: unknown[][] } }, part: string): number {
+  return fetcher.mock.calls.filter(([path]) => String(path).includes(part)).length;
+}

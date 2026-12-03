@@ -1,8 +1,8 @@
 import type { SidePane } from "@/layout/sizes";
 
-export type Screen = "landing" | "explorer" | "reader" | "workspace";
+export type Screen = "landing" | "explorer" | "reader" | "draft" | "book";
 
-export type Tab = "home" | "corpus" | "paper" | "agent";
+export type Tab = "home" | "corpus" | "paper" | "steps" | "book" | "agent";
 
 export interface ScreenSpec {
   // The pane that absorbs window changes; it never collapses.
@@ -14,18 +14,33 @@ export interface ScreenSpec {
   // The pane Ctrl+Shift+1/2 focus; null where the screen has no such pane.
   first: string;
   middle: string | null;
+  // Whether the side pane sits left of the flexible one, and yields to its icon form before a tier drops.
+  before?: boolean;
+  yields?: boolean;
+  // The panes Ctrl+Shift+1/2 focus from 900px while a second side pane is drawn, as on the Outline step.
+  inner?: { first: string; middle: string };
 }
 
 export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
   landing: { flex: "main", side: null, tabs: ["home", "corpus", "agent"], first: "main", middle: null },
   explorer: { flex: "table", side: "detail", tabs: ["home", "corpus", "agent"], first: "table", middle: "detail" },
-  reader: { flex: "reader", side: "list", tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
-  workspace: { flex: "paper", side: "corpus", tabs: ["corpus", "paper", "agent"], first: "corpus", middle: "paper" },
+  reader: { flex: "reader", side: "list", before: true, tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
+  draft: {
+    flex: "step",
+    side: "rail",
+    tabs: ["steps", "agent"],
+    first: "rail",
+    middle: "step",
+    before: true,
+    yields: true,
+    inner: { first: "corpus", middle: "paper" },
+  },
+  book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", before: true, yields: true },
 };
 
-export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", paper: "Paper", agent: "Agent" };
+export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", paper: "Paper", steps: "Steps", book: "Book", agent: "Agent" };
 
 export function screenOf(meta: unknown): Screen {
   const named = (meta as { screen?: unknown } | null)?.screen;
-  return (Object.keys(SCREENS) as Screen[]).find((screen) => screen === named) ?? "workspace";
+  return (Object.keys(SCREENS) as Screen[]).find((screen) => screen === named) ?? "landing";
 }

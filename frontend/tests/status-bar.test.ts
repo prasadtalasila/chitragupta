@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { summary } from "./corpus-data";
-import { unmountAll, stubResizeObserver } from "./helpers";
+import { OUTLINE, unmountAll, stubResizeObserver } from "./helpers";
 import { ABSENT, DRIFT, driftAnswer, SYNC } from "./landing-data";
 import { button, expectNoNumberedReference, landingAt, settle, stubLanding } from "./landing-dom";
 
@@ -90,7 +90,7 @@ describe("the status bar", () => {
 
   it("is on every screen", async () => {
     const { router } = await landing();
-    for (const path of ["/corpus", `/paper/${SYNC}`, "/workspace"]) {
+    for (const path of ["/corpus", `/paper/${SYNC}`, OUTLINE]) {
       await router.push(path);
       await settle();
       expect(document.querySelectorAll("[data-status-bar]")).toHaveLength(1);

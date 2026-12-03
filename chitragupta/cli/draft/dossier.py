@@ -40,6 +40,11 @@ def _add_status_parser(sub) -> None:
         "--all", action="store_true", help="One drift report over every dossier instead"
     )
     p_status.add_argument(
+        "--steps",
+        action="store_true",
+        help="The draft's genre steps as a checklist, each task done, pending or not used",
+    )
+    p_status.add_argument(
         "--json", action="store_true", help="Machine-readable drift report (for draft-reviser)"
     )
 

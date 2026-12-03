@@ -27,6 +27,9 @@
           },
           {
             "$ref": "#/$defs/StatusEntry"
+          },
+          {
+            "$ref": "#/$defs/StepsEntry"
           }
         ]
       }
@@ -47,6 +50,81 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "AgendaEntry": {
+      "title": "AgendaEntry",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "filed_at": {
+          "type": "string"
+        },
+        "older_than_draft": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AgendaItemEntry"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "filed_at",
+        "older_than_draft",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "AgendaItemEntry": {
+      "title": "AgendaItemEntry",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citekey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unattended": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "section",
+        "citekey",
+        "unattended",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
     "CandidateEntry": {
       "title": "CandidateEntry",
       "type": "object",
@@ -467,6 +545,73 @@
       ],
       "additionalProperties": false
     },
+    "GateFile": {
+      "title": "GateFile",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "citations": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateKey"
+          }
+        },
+        "outside": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "ok",
+        "citations",
+        "unknown",
+        "outside"
+      ],
+      "additionalProperties": false
+    },
+    "GateKey": {
+      "title": "GateKey",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "citekey",
+        "status"
+      ],
+      "additionalProperties": false
+    },
     "OutlineEntry": {
       "title": "OutlineEntry",
       "type": "object",
@@ -734,6 +879,209 @@
         "drifted",
         "unconsidered",
         "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "StepStage": {
+      "title": "StepStage",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "done",
+            "current",
+            "pending",
+            "not_used"
+          ],
+          "type": "string"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "findings": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepTask"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "state",
+        "commands",
+        "findings",
+        "tasks"
+      ],
+      "additionalProperties": false
+    },
+    "StepTask": {
+      "title": "StepTask",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "done",
+            "pending",
+            "not_used",
+            "unrecorded",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skill_steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "state",
+        "commands",
+        "skill_steps",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "StepsEntry": {
+      "title": "StepsEntry",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dossier": {
+          "type": "string"
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "known": {
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepStage"
+          }
+        },
+        "current": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "drifted": {
+          "type": "boolean"
+        },
+        "gate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GateFile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gate_problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agenda": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgendaEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "dossier",
+        "genre",
+        "known",
+        "reason",
+        "stages",
+        "current",
+        "drifted",
+        "gate",
+        "gate_problem",
+        "agenda"
       ],
       "additionalProperties": false
     },

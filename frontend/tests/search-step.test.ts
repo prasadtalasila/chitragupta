@@ -11,7 +11,7 @@ import { useSearchStore } from "@/stores/search";
 
 import { SESSION } from "./agent-dom";
 import { answer, HITS, ledgerAnswer } from "./corpus-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
 import { articles, OVERVIEW, scroll, served, settle, stubPage } from "./paper-dom";
 
 const ITEMS = [
@@ -73,7 +73,7 @@ async function shellAt(width: number, min = 0) {
   useAgentStore().$patch({ session: { ...SESSION }, items: ITEMS });
   useConnectionStore().link = "connected";
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
-  await mounted.router.push(`/workspace/${OVERVIEW}`);
+  await mounted.router.push(`${OUTLINE}&paper=${OVERVIEW}`);
   await frame();
   await vi.dynamicImportSettled();
   await frame();
@@ -122,14 +122,14 @@ describe("marks and counts", () => {
     expect(said()).toBe("");
   });
 
-  it("puts the counts on the tabs below 900px, each named with its count", async () => {
+  it("puts the Agent's count on its tab below 900px, named with its count", async () => {
     await shellAt(375);
     useSearchStore().type("asset");
     await vi.advanceTimersByTimeAsync(DELAY);
     await frame();
     const tabs = [...document.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((tab) => tab.querySelector("[data-count-badge]")?.textContent)).toEqual(["2", "2", "3"]);
-    expect(tabs.map(nameOf)).toEqual(["Corpus, 2 papers match", "Paper, 2 matches", "Agent, 3 matches"]);
+    expect(tabs.map((tab) => tab.querySelector("[data-count-badge]")?.textContent)).toEqual([undefined, "3"]);
+    expect(tabs.map(nameOf)).toEqual(["Steps", "Agent, 3 matches"]);
   });
 
   it("puts the Corpus count on the drawer's button on a medium screen", async () => {
@@ -236,7 +236,7 @@ describe("stepping", () => {
     await press({ key: "F3" });
     expect(useCorpusStore().active).toBe(1);
     expect(pane("corpus").querySelector('[role="listbox"]')?.getAttribute("aria-activedescendant")).toBe("corpus-row-1");
-    expect(router.currentRoute.value.params.citekey).toBe(OVERVIEW);
+    expect(router.currentRoute.value.query.paper).toBe(OVERVIEW);
     expect(said()).toBe("Match 2 of 2 in the list");
   });
 

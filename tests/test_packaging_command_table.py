@@ -7,7 +7,7 @@ PACKAGING_TEXT = (REPO_ROOT / "docs" / "PACKAGING.md").read_text(encoding="utf-8
 
 CHOICES_RE = re.compile(r"\{([a-z0-9,_-]+)\}")
 
-TOP_LEVEL = {"corpus", "draft", "review", "enrich", "init", "doctor", "install", "figure"}
+TOP_LEVEL = {"corpus", "draft", "review", "enrich", "init", "doctor", "install", "figure", "webapp"}
 
 PACKAGE_COMMANDS = {"init", "doctor", "install", "figure"}
 FIGURE_VERBS = {"sync", "check", "new", "look"}

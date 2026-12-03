@@ -2,6 +2,8 @@
 
 from typing import Literal, TypedDict
 
+from chitragupta.core.draft.citation_gate import GateFile
+
 from chitragupta.core.draft.dossier._drift import DriftEntry
 from chitragupta.core.draft.dossier._versions import VersionsSummary
 
@@ -51,3 +53,62 @@ class DriftStatusEntry(DriftEntry):
     revisions: list[RevisionEntry]
     outline: OutlineEntry | None
     fingerprint: FingerprintEntry | None
+
+
+TaskState = Literal["done", "pending", "not_used", "unrecorded", "unknown"]
+StageState = Literal["done", "current", "pending", "not_used"]
+
+
+class StepTask(TypedDict):
+    id: str
+    label: str
+    state: TaskState
+    commands: list[str]
+    skill_steps: list[str]
+    evidence: str
+
+
+class StepStage(TypedDict):
+    id: str
+    label: str
+    state: StageState
+    commands: list[str]
+    findings: int | None
+    tasks: list[StepTask]
+
+
+# The keys of a filed `review agenda` item the steps view carries, copied
+# unchanged; tests/core/draft/test_dossier_steps.py pins them to the review
+# layer's `AgendaItem`, which this layer may not import.
+AgendaItemEntry = TypedDict(
+    "AgendaItemEntry",
+    {
+        "id": str,
+        "class": str,
+        "section": str | None,
+        "citekey": str | None,
+        "unattended": bool,
+        "summary": str,
+    },
+)
+
+
+class AgendaEntry(TypedDict):
+    path: str
+    filed_at: str
+    older_than_draft: bool
+    items: list[AgendaItemEntry]
+
+
+class StepsEntry(TypedDict):
+    draft: str | None
+    dossier: str
+    genre: str | None
+    known: bool
+    reason: str | None
+    stages: list[StepStage]
+    current: str | None
+    drifted: bool
+    gate: GateFile | None
+    gate_problem: str | None
+    agenda: AgendaEntry | None

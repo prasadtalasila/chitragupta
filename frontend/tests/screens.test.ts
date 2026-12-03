@@ -7,7 +7,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
 
 const OVERVIEW = "sample_dt_overview_2024";
 
@@ -71,7 +71,7 @@ describe("the screens", () => {
   it("moves one Agent pane between every screen and tier without remounting it", async () => {
     const { router } = await shellAt(1440);
     const agent = pane("agent");
-    for (const path of ["/corpus", `/paper/${OVERVIEW}`, "/workspace", "/"]) {
+    for (const path of ["/corpus", `/paper/${OVERVIEW}`, OUTLINE, "/"]) {
       for (const width of [1440, 1024, 375]) {
         await visit(router, path);
         observer.resize(shellRoot(), width);

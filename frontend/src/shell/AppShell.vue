@@ -18,7 +18,7 @@ import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { hostId } from "./panes";
+import { agentHost } from "./agentHost";
 import { SCREENS, screenOf } from "./screens";
 import StatusBar from "./StatusBar.vue";
 import TopBar from "./TopBar.vue";
@@ -51,26 +51,19 @@ const screen = computed(() => screenOf(route.meta));
 // Synchronously, so the screen's panes and the Agent's host are laid out for it in the same render.
 watch(screen, (next) => layout.setScreen(next), { immediate: true, flush: "sync" });
 
-// After the DOM update, so the new screen or tier has rendered the host before the pane moves into it:
-// the host is a child's, which renders after this shell's own update.
-const agentHost = ref<string | null>(null);
-watch(
-  () => (route.matched.length ? `#${hostId(screen.value, layout.tier, "agent")}` : null),
-  (target) => (agentHost.value = target),
-  { flush: "post", immediate: true },
-);
-
 useShellWidth(root, (width) => layout.setWidth(width));
 // On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
 watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
 // The drawer leaves with its tier, and the menu belongs to the narrow one.
 watch(
   () => layout.tier,
-  () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
+  () => shell.$patch({ corpusDrawerOpen: false, outlineCorpusOpen: false, menuOpen: false }),
 );
 
 function paneFor(action: Action): string | null | undefined {
-  const spec = SCREENS[screen.value];
+  const screenSpec = SCREENS[screen.value];
+  // Below 900px the shortcuts choose the screen's own tab, as on every other step.
+  const spec = layout.inner && layout.tier !== "narrow" ? screenSpec.inner! : screenSpec;
   if (action === "focus-corpus") return spec.first;
   if (action === "focus-paper") return spec.middle;
   return action === "focus-agent" ? "agent" : undefined;
@@ -152,7 +145,7 @@ onBeforeUnmount(() => {
     <HelpSheet v-if="helpLoaded" />
     <ShortcutDialog v-if="shortcutsLoaded" />
     <!-- Rendered once and moved between the screens' hosts, so the conversation is never remounted. -->
-    <Teleport v-if="agentHost" defer :to="agentHost">
+    <Teleport v-if="agentHost" :to="agentHost">
       <AgentPane />
     </Teleport>
   </div>

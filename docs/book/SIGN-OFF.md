@@ -51,6 +51,15 @@ three states apart:
 That non-zero exit is not a new gate
 ([what it is](DESIGN-NOTES.md#-what-statuss-exit-code-is-and-is-not)).
 
+`status --pipeline` prints the whole book as five stops: the outline,
+this sign-off, the chapters, assembly, and your final read of the
+assembled book. That last one always reads `unrecorded`: reading the
+book is your own judgement, and no command records it.
+
+```bash
+chitragupta draft spec status content/drafts/twins --pipeline
+```
+
 It records **one digest per chapter as well**, and `status` names the
 chapters that moved. After a reword of `ch-cost`'s brief:
 

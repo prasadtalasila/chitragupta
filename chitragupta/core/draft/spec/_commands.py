@@ -2,8 +2,9 @@
 `cli/draft/spec.py` prints it."""
 
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
 from chitragupta.core import events, results
 from chitragupta.core.draft.spec import (
@@ -18,10 +19,16 @@ from chitragupta.core.draft.spec import (
 )
 from chitragupta.core.draft.spec import _scaffold
 from chitragupta.core.draft.spec._read import read_parsed
+from chitragupta.core.draft.spec._status_types import (
+    MovedChapters,
+    SpecBooksPayload,
+    SpecPipelinePayload,
+    SpecStatusPayload,
+)
 from chitragupta.core.draft.spec._template import TEMPLATE
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Option, Positional
-from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
 # Each leaves before the next write, so a write that fails still has the
 # lines before it printed.
@@ -63,20 +70,6 @@ class SpecSignPayload(Envelope, results.Noted):
     digest: str
     path: str
     stamped: Annotated[str, results.PRE_RENDERED] | None
-
-
-class MovedChapters(TypedDict):
-    moved: list[str]
-    gone: list[str]
-
-
-class SpecStatusPayload(Envelope, results.Noted):
-    spec: str
-    title: str
-    breakdown: dict[str, int]
-    recorded: str | None
-    digest: str
-    chapters: MovedChapters | None
 
 
 INIT = Invocation(
@@ -211,23 +204,47 @@ def _moved_chapters(book: str, text: str) -> MovedChapters | None:
     )
 
 
-STATUS = Invocation("draft spec status", Positional("book", kind="path"))
+STATUS = Invocation(
+    "draft spec status",
+    Positional("book", kind="path"),
+    Flag("pipeline", "--pipeline"),
+    Flag("all_books", "--all"),
+)
 
 
 @results.command(STATUS)
-def build_spec_status(book: str) -> SpecStatusPayload:
+def build_spec_status(
+    book: str | None = None, *, pipeline: bool = False, all_books: bool = False
+) -> SpecStatusPayload | SpecPipelinePayload | SpecBooksPayload:
+    # Deferred: `_pipeline` reads each book through this builder.
+    from chitragupta.core.draft.spec import _pipeline
+
+    if all_books and pipeline:
+        raise UsageRefused("--pipeline reads one book, not --all.")
+    if all_books and book:
+        raise UsageRefused("Give a book path or --all, not both.")
+    if all_books:
+        return _pipeline.books()
+    if not book:
+        raise UsageRefused("Give a book path, or --all for every book.")
+    if pipeline:
+        return _pipeline.pipeline(book)
     text, parsed = read_parsed(book)
     recorded, current = recorded_digest(book), digest(text)
     changed = recorded is not None and recorded != current
     return SpecStatusPayload(
+        view="status",
         spec=str(spec_path(book)),
         title=parsed["title"],
         breakdown=breakdown(parsed),
         recorded=recorded,
         digest=current,
         chapters=_moved_chapters(book, text) if changed else None,
+        state="unsigned" if recorded is None else "changed" if changed else "signed",
     )
 
 
-def spec_status_verdict(payload: SpecStatusPayload) -> int:
+def spec_status_verdict(payload: Mapping[str, Any]) -> int:
+    if "recorded" not in payload:
+        return 0
     return 0 if payload["recorded"] == payload["digest"] else 1

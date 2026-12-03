@@ -6,10 +6,10 @@ import { delimiter, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
-import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
+import puppeteer, { type Browser, type Page } from "puppeteer-core";
 import { scratchXdg } from "./xdg";
 
-import { asked, goToStart, recordConsole } from "./page-checks";
+import { goToStart, reportInText, watchProblems } from "./page-checks";
 
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
@@ -72,13 +72,13 @@ function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly strin
 
 export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
 
-// The three-pane screen of the Corpus, Paper and Agent panes, which the earlier tests drive.
-export const WORKSPACE = "#/workspace";
+// A draft's Outline step: the Corpus, Paper and Agent panes side by side, which the earlier tests drive.
+export const OUTLINE = "#/draft/content/drafts/notes.md?step=outline";
 
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
 // one per rung of the passage ladder; none are seeded without it. `sample`: start from a copy of the sample
 // project, its drafts, dossiers and config included. `start`: the route the first page goes to once the token
-// has left the URL, the workspace by default; empty stays on the landing.
+// has left the URL, a draft's Outline step by default; empty stays on the landing.
 export interface ServerOptions {
   agent?: Agent;
   papers?: readonly string[];
@@ -136,51 +136,8 @@ export function startServer(
 export async function watchedPage(browser: Browser, problems: string[], expected: readonly string[] = []): Promise<Page> {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
-  await page.evaluateOnNewDocument(() => {
-    document.addEventListener("securitypolicyviolation", (event) => {
-      console.error(`CSP refused ${event.blockedURI} (${event.violatedDirective})`);
-    });
-  });
-  page.on("console", (message) => {
-    // Chrome also logs an error status as a console error, naming the URL as its location.
-    const status = /status of (\d+)/.exec(message.text())?.[1];
-    if (message.type() === "error" && !asked(expected, status, message.location().url)) recordConsole(message, problems);
-  });
-  page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
-  // Firefox aborts what a document still has in flight as a navigation leaves it, and reports those aborts
-  // either side of the navigation's own request. One reported after it is the navigation's when its request
-  // began in the document left behind; one reported before it is withdrawn only when nothing but other
-  // aborts comes between them.
-  let documents = 0;
-  const startedIn = new WeakMap<HTTPRequest, number>();
-  let leaving: string[] = [];
-  page.on("request", (request) => {
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
-      documents += 1;
-      for (const problem of leaving) {
-        const at = problems.lastIndexOf(problem);
-        if (at >= 0) problems.splice(at, 1);
-      }
-    }
-    startedIn.set(request, documents);
-    leaving = [];
-  });
-  page.on("requestfinished", () => (leaving = []));
-  page.on("requestfailed", (request) => {
-    // A reload or a closed page ends the agent's stream on purpose; Chrome and Firefox name it differently.
-    const reason = request.failure()?.errorText ?? "";
-    const aborted = ["net::ERR_ABORTED", "NS_BINDING_ABORTED"].includes(reason);
-    if (aborted && request.url().endsWith("/api/agent/session")) return;
-    if (aborted && (startedIn.get(request) ?? documents) < documents) return;
-    const problem = `failed (${reason}): ${request.url()}`;
-    problems.push(problem);
-    leaving = aborted ? [...leaving, problem] : [];
-  });
-  page.on("response", (response) => {
-    leaving = [];
-    const status = response.status();
-    if (status >= 400 && !asked(expected, status, response.url())) problems.push(`${status}: ${response.url()}`);
-  });
+  await reportInText(page);
+  watchProblems(page, problems, expected);
   return page;
 }
 
@@ -294,7 +251,7 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   const page = await watchedPage(browser, problems, expected);
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(url);
-  await goToStart(page, options.start ?? WORKSPACE);
+  await goToStart(page, options.start ?? OUTLINE);
   const close = async () => {
     await browser.close();
     await stop(started.server);

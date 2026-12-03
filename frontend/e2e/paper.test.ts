@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, PAGES, seriousViolations, stop, textOf, widthOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, PAGES, seriousViolations, stop, textOf, widthOf } from "./harness";
 import { lineLengths, longestText, overlaps, PANE } from "./paper-measure";
 
 const BOX = "#agent-prompt";
@@ -12,7 +12,7 @@ const INTEROP = "sample_std_interop_2021";
 const SYNC = "sample_dt_sync_2023";
 
 async function open(page: Page, citekey: string, query = ""): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `#/workspace/${citekey}${query}`);
+  await page.evaluate((hash) => (location.hash = hash), `${OUTLINE}&paper=${citekey}${query}`);
 }
 
 async function focusedName(page: Page): Promise<string | null> {
@@ -152,6 +152,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(narrow.width).toBeLessThan(narrow.measure);
     expect(narrow.right).toBeLessThanOrEqual(await widthOf(page, PANE));
     await atWidth(page, 3840, "wide");
+    await page.waitForSelector('nav[aria-label="Draft steps"]', { visible: true });
     const wide = await longestText(page);
     expect(wide.width).toBeCloseTo(wide.measure, 0);
     expect(wide.room).toBeGreaterThan(wide.measure);
@@ -168,7 +169,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
     await atWidth(page, width, tier);
-    await open(page, OVERVIEW, "?pane=paper");
+    await open(page, OVERVIEW);
     await textOf(page, PANE, "docling · 4 passages");
     await page.click(`${PANE} article[data-passage]`);
     expect(await seriousViolations(page)).toEqual([]);

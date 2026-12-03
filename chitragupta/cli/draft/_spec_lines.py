@@ -9,9 +9,13 @@ from chitragupta.core.draft.spec._commands import (
     SpecInitPayload,
     SpecShowPayload,
     SpecSignPayload,
-    SpecStatusPayload,
 )
 from chitragupta.core.draft.spec._seed import SpecSeedPayload
+from chitragupta.core.draft.spec._status_types import (
+    SpecBooksPayload,
+    SpecPipelinePayload,
+    SpecStatusPayload,
+)
 
 
 def _plural(count: int, word: str) -> str:
@@ -102,8 +106,37 @@ def _moved_lines(payload: SpecStatusPayload) -> Iterator[Line]:
         yield out("  no chapter changed: the edit is outside every chapter's span.\n")
 
 
-def render_status(payload: SpecStatusPayload) -> str:
-    return stdout_of(status_lines(payload))
+_STOP_MARKS = {"done": "[x]", "assembled": "[x]", "unrecorded": "[~]", "problems": "[!]"}
+
+
+def pipeline_lines(payload: SpecPipelinePayload) -> Iterator[Line]:
+    yield out(f"{payload['book']}: {payload['title'] or 'an outline that does not parse'}\n")
+    for stop in payload["stops"]:
+        mark = "[>]" if stop["id"] == payload["current"] else _STOP_MARKS.get(stop["state"], "[ ]")
+        detail = f" -- {stop['detail']}" if stop["detail"] else ""
+        yield out(f"{mark} {stop['label']}, {stop['state']}{detail}\n")
+
+
+def books_lines(payload: SpecBooksPayload) -> Iterator[Line]:
+    if not payload["books"]:
+        yield out("No book has a spec yet.\n")
+    for book in payload["books"]:
+        yield out(f"{book['book']}: {book['title'] or 'does not parse'} ({book['state']})\n")
+
+
+def status_view_lines(
+    payload: SpecStatusPayload | SpecPipelinePayload | SpecBooksPayload,
+) -> Iterator[Line]:
+    view = payload.get("view")
+    if view == "pipeline":
+        return pipeline_lines(payload)
+    if view == "books":
+        return books_lines(payload)
+    return status_lines(payload)
+
+
+def render_status_view(payload: SpecStatusPayload | SpecPipelinePayload | SpecBooksPayload) -> str:
+    return stdout_of(status_view_lines(payload))
 
 
 def _chapter_lines(report: Mapping[str, Any]) -> Iterator[Line]:

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import * as client from "@/api/client";
-import { focusPane, isTextEntry, paneOf } from "@/shell/panes";
+import { focusPane, isTextEntry } from "@/shell/panes";
 import AppShell from "@/shell/AppShell.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -64,7 +64,7 @@ describe("the layouts", () => {
     await settle();
     expect(layout.collapsed[pane]).toBe(true);
     expect(document.querySelector(`[aria-label="${strip}"]`)).not.toBeNull();
-    expect(document.getElementById(`host-workspace-wide-${pane}`)?.hidden).toBe(true);
+    expect(document.querySelector(`[data-pane="${pane}"]`)?.closest("[hidden]")).not.toBeNull();
     enter(handle(name));
     await settle();
     expect(layout.collapsed[pane]).toBe(false);
@@ -78,7 +78,7 @@ describe("the layouts", () => {
   });
 
   it("restores a pane from its strip's button", async () => {
-    localStorage.setItem("chitragupta.layout.workspace.agent.collapsed", "true");
+    localStorage.setItem("chitragupta.layout.draft.agent.collapsed", "true");
     await shellAt(1440);
     (document.querySelector('[aria-label="Show the Agent pane"]') as HTMLButtonElement).click();
     await settle();
@@ -88,13 +88,34 @@ describe("the layouts", () => {
   it.each([["Resize Corpus pane", "corpus", 260], ["Resize Agent pane", "agent", 380]] as const)(
     "resets %s to its default on a double-click",
     async (name, pane, px) => {
-      localStorage.setItem(pane === "agent" ? "chitragupta.layout.agent" : "chitragupta.layout.workspace.corpus", "300");
+      localStorage.setItem(pane === "agent" ? "chitragupta.layout.agent" : "chitragupta.layout.draft.corpus", "300");
       await shellAt(1440);
       handle(name).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
       await settle();
       expect(useLayoutStore().widths[pane]).toBe(px);
     },
   );
+
+  it("saves no width or collapse when a narrower window refits the panes before the shell's tier follows", async () => {
+    await shellAt(1440);
+    const saved = JSON.stringify(localStorage);
+    for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) {
+      observer.resize(group, 375);
+    }
+    await settle();
+    expect(JSON.stringify(localStorage)).toBe(saved);
+    expect(useLayoutStore().collapsed).toMatchObject({ rail: false, corpus: false, agent: false });
+  });
+
+  it.each(["keyup", "blur"])("counts a handle as in use from a key down until its %s", async (type) => {
+    await shellAt(1440);
+    const layout = useLayoutStore();
+    const target = handle("Resize Agent pane");
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(layout.handling).toBe(true);
+    target.dispatchEvent(type === "blur" ? new FocusEvent("blur") : new KeyboardEvent("keyup", { key: "ArrowLeft", bubbles: true }));
+    expect(layout.handling).toBe(false);
+  });
 
   it("resets the Agent on a medium screen too", async () => {
     localStorage.setItem("chitragupta.layout.agent", "300");
@@ -109,40 +130,35 @@ describe("the layouts", () => {
     const open = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Corpus");
     open?.click();
     await settle();
-    expect(useShellStore().corpusDrawerOpen).toBe(true);
+    expect(useShellStore().outlineCorpusOpen).toBe(true);
     expect(document.activeElement?.getAttribute("data-pane")).toBe("corpus");
   });
 
   it("shows the Corpus side panel from its shortcut on a wide screen, however wide the saved panes", async () => {
-    localStorage.setItem("chitragupta.layout.workspace.corpus", "700");
+    localStorage.setItem("chitragupta.layout.draft.corpus", "700");
     localStorage.setItem("chitragupta.layout.agent", "700");
-    localStorage.setItem("chitragupta.layout.workspace.corpus.collapsed", "true");
+    localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "true");
     await shellAt(1440);
     const layout = useLayoutStore();
     document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit1", key: "!", ctrlKey: true, shiftKey: true, bubbles: true }));
     await settle();
     expect(layout.tier).toBe("wide");
     expect(layout.collapsed.corpus).toBe(false);
+    expect(useShellStore().outlineCorpusOpen).toBe(false);
     expect(useShellStore().corpusDrawerOpen).toBe(false);
-    expect(document.getElementById("host-workspace-wide-corpus")?.hidden).toBe(false);
+    expect(document.querySelector('[data-pane="corpus"]')?.closest("[hidden]")).toBeNull();
   });
 
-  it("switches panes with the bottom tabs on a narrow screen", async () => {
+  it("switches to the Agent with the bottom tabs on a narrow screen", async () => {
     const { router } = await shellAt(375);
-    const tab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Corpus") as HTMLElement;
+    const tab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Agent") as HTMLElement;
     tab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
     await settle();
-    expect(router.currentRoute.value.query.pane).toBe("corpus");
+    expect(router.currentRoute.value.query.pane).toBe("agent");
   });
 });
 
 describe("panes", () => {
-  it("reads the narrow tab from the route, defaulting to the Agent", () => {
-    expect(paneOf("paper")).toBe("paper");
-    expect(paneOf("nonsense")).toBe("agent");
-    expect(paneOf(undefined)).toBe("agent");
-  });
-
   it("knows a text box", () => {
     const editable = document.createElement("div");
     editable.contentEditable = "true";

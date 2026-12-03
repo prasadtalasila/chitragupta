@@ -15,11 +15,7 @@ import {
   visiblePanes,
   widthOf,
 } from "./harness";
-
-async function threePanes(page: Page): Promise<void> {
-  await page.waitForFunction(() => [...document.querySelectorAll("[data-pane]")].filter((pane) => pane.checkVisibility()).length === 3);
-  expect(await visiblePanes(page)).toEqual(["corpus", "paper", "agent"]);
-}
+import { panesShown } from "./page-checks";
 
 describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   let app: App;
@@ -33,10 +29,10 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   afterAll(() => app?.close());
 
   it.each([
-    [1440, "wide", ["corpus", "paper", "agent"]],
-    [1024, "medium", ["paper", "agent"]],
-    [768, "narrow", ["agent"]],
-    [375, "narrow", ["agent"]],
+    [1440, "wide", ["rail", "corpus", "step", "paper", "agent"]],
+    [1024, "medium", ["step", "paper", "agent"]],
+    [768, "narrow", ["step", "corpus"]],
+    [375, "narrow", ["step", "corpus"]],
   ])("at %ipx lays out the %s tier with no horizontal scroll", async (width, tier, panes) => {
     const agent = await page.$('[data-pane="agent"]');
     await atWidth(page, width, tier);
@@ -60,7 +56,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
       panes: [...document.querySelectorAll("[data-pane-body]")].map((body) => getComputedStyle(body).overflowY),
     }));
     await page.$eval("#filler", (filler) => filler.remove());
-    expect(scroll).toEqual({ page: false, paper: true, panes: ["auto", "auto", "auto"] });
+    expect(scroll).toEqual({ page: false, paper: true, panes: ["auto", "auto", "auto", "auto", "auto"] });
   });
 
   it("opens the Corpus drawer on a medium screen and closes it with Esc", async () => {
@@ -74,10 +70,12 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
 
   it("switches the bottom tabs on a narrow screen, by the route's pane", async () => {
     await atWidth(page, 375, "narrow");
-    await page.locator('[role="tab"]::-p-text(Paper)').click();
-    await page.waitForFunction(() => location.hash.includes("pane=paper"));
-    expect(await visiblePanes(page)).toEqual(["paper"]);
-    expect(await page.$eval('[role="tablist"]', (list) => list.getAttribute("aria-label"))).toBe("Panes");
+    await page.locator('[role="tab"]::-p-text(Agent)').click();
+    await page.waitForFunction(() => location.hash.includes("pane=agent"));
+    expect(await visiblePanes(page)).toEqual(["agent"]);
+    expect(await page.$eval('[role="tablist"]', (list) => list.getAttribute("aria-label"))).toBe("Screens");
+    await page.locator('[role="tab"]::-p-text(Steps)').click();
+    await page.waitForFunction(() => !location.hash.includes("pane=agent"));
   });
 
   it("focuses each pane with Ctrl+Shift+1/2/3 from inside a text box, and leaves the box with Esc", async () => {
@@ -216,42 +214,49 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  it("keeps three panes when a drag stops at the Paper's minimum, and after a reload", async () => {
+  it("keeps the Outline step wide when a drag stops at the step's minimum, the rail in its icon form, and after a reload", async () => {
+    const four = ["rail", "corpus", "step", "paper", "agent"];
     await page.evaluate(() => {
-      localStorage.setItem("chitragupta.layout.workspace.corpus", "260");
-      localStorage.setItem("chitragupta.layout.workspace.corpus.collapsed", "false");
+      localStorage.setItem("chitragupta.layout.draft.corpus", "260");
+      localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "false");
       localStorage.setItem("chitragupta.layout.agent", "380");
     });
     await page.reload();
     await atWidth(page, 1440, "wide");
-    await threePanes(page);
-    const paper = await widthOf(page, "#paper");
+    expect(await panesShown(page, four.length)).toEqual(four);
+    const step = await widthOf(page, "#step");
     const box = await page.$eval('[aria-label="Resize Agent pane"]', (handle) => {
       const rect = handle.getBoundingClientRect();
       return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     });
     await page.mouse.move(box.x, box.y);
     await page.mouse.down();
-    await page.mouse.move(box.x - (paper - 380) - 3, box.y, { steps: 10 });
+    await page.mouse.move(box.x - (step - 380) - 3, box.y, { steps: 10 });
     await page.mouse.up();
     await page.mouse.move(box.x, box.y + 300);
+    await page.waitForFunction(
+      () => (document.querySelector("#step")?.getBoundingClientRect().width ?? 0) > 379.5 && document.querySelector('[data-pane="agent"]')?.checkVisibility(),
+    );
     expect(await page.$eval("body [data-tier]", (shell) => shell.getAttribute("data-tier"))).toBe("wide");
-    expect(await widthOf(page, "#paper")).toBeGreaterThan(379.5);
+    expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
     await page.reload();
     await page.waitForSelector('body [data-tier="wide"]');
-    await threePanes(page);
+    expect(await panesShown(page, 4)).toEqual(["corpus", "step", "paper", "agent"]);
+    expect(await page.$('nav[aria-label="Draft steps, icons"]')).not.toBeNull();
+    expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
   });
 
-  it("fits saved widths too wide for the window into three panes", async () => {
+  it("fits saved widths too wide for the window beside the step, the rail in its icon form", async () => {
     await page.evaluate(() => {
-      localStorage.setItem("chitragupta.layout.workspace.corpus", "700");
+      localStorage.setItem("chitragupta.layout.draft.corpus", "700");
       localStorage.setItem("chitragupta.layout.agent", "700");
-      localStorage.setItem("chitragupta.layout.workspace.corpus.collapsed", "false");
+      localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "false");
     });
     await page.reload();
     await atWidth(page, 1440, "wide");
-    await threePanes(page);
-    expect(await widthOf(page, "#paper")).toBeGreaterThan(379.5);
+    expect(await panesShown(page, 4)).toEqual(["corpus", "step", "paper", "agent"]);
+    expect(await page.$('nav[aria-label="Draft steps, icons"]')).not.toBeNull();
+    expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 

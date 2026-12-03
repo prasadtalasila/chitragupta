@@ -469,6 +469,18 @@ printed for them:
   /api/draft/figures` answer with what `dossier status --json`, `tldr
   show --json` and `figures --json` print, run under the read-only
   scope, and a test compares the whole project tree before and after.
+- **The draft-steps and book routes write nothing.** `GET
+  /api/draft/dossier/status?steps=true`, `GET /api/draft/dossier/outline`,
+  `GET /api/draft/gate`, `GET /api/review/synthesis`, `GET
+  /api/draft/spec/status`, `GET /api/draft/spec/show` and `GET
+  /api/draft/unit/status` answer with what those commands print under
+  `--json`, under the read-only scope. Each checks its path before the
+  core runs (a draft as the agent's scope does, a book under
+  `content/drafts/` with no `..`) and refuses, with `422`, a query
+  parameter it does not declare, so `write` and `formats` never reach
+  `review synthesis`. The gate runs with no `CHITRAGUPTA_GATE_CALLER`,
+  so it records nothing, and a test compares the whole project tree
+  before and after every input.
 - **One server per project.** A lock in the project's runtime folder
   refuses a second start. A start that finds a live server says so,
   with its port, before it resolves an agent or asks for one. It is not

@@ -8,7 +8,7 @@ from chitragupta.cli.draft import registry as registry_cli
 from chitragupta.cli.draft import spec as spec_cli
 from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core import events
-from chitragupta.core.draft import spec
+from chitragupta.core.draft import dossier, spec
 from chitragupta.core.draft.registry import _commands
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
@@ -63,6 +63,8 @@ CASES = [
     ("spec", ["show", "{b}", "--unit", "sec-model-what"]),
     ("spec", ["sign", "{b}", "--by", "A. Reviewer"]),
     ("spec", ["status", "{b}"]),
+    ("spec", ["status", "{b}", "--pipeline"]),
+    ("spec", ["status", "--all"]),
     ("spec", ["align", "{b}"]),
     ("spec", ["seed", "{b}", "--genre", "textbook-chapter", "--dry-run"]),
     ("spec", ["seed", "{b}", "--genre", "textbook-chapter"]),
@@ -77,7 +79,7 @@ CASES = [
 
 
 def _ids(case):
-    return " ".join([case[0], *case[1][:2]])
+    return " ".join([case[0], *case[1][:2], *case[1][2:3]])
 
 
 class TestStdoutIsWhatThePayloadRenders:
@@ -298,3 +300,55 @@ class TestRefusals:
         capsys.readouterr()
         assert registry_cli.main(["check", str(book)]) == 0
         assert capsys.readouterr().err == "a note\n"
+
+
+class TestSpecStatusViews:
+    def test_the_pipeline_prints_a_line_per_stop(self, book, capsys):
+        assert spec_cli.main(["status", str(book), "--pipeline"]) == 0
+        assert capsys.readouterr().out.splitlines() == [
+            f"{dossier.draft_relpath(book)}: Composable Digital Twins",
+            "[x] Spec, done",
+            f"[x] Sign-off 1, done -- Signed at digest {spec.recorded_digest(book)}.",
+            "[>] Chapters, current -- 1 / 2",
+            "[ ] Assemble, blocked -- Waits for a signed outline and every unit accepted.",
+            "[~] Sign-off 2, unrecorded -- Not recorded: reading the assembled book is your "
+            "own judgement, and no command records it.",
+        ]
+
+    def test_a_pipeline_that_does_not_parse_marks_its_spec(self, book, capsys):
+        spec.spec_path(book).write_text("# Book\n\n## Part I\n", encoding="utf-8")
+        spec_cli.main(["status", str(book), "--pipeline"])
+        out = capsys.readouterr().out.splitlines()
+        assert out[0] == f"{dossier.draft_relpath(book)}: an outline that does not parse"
+        assert out[1].startswith("[>] Spec, problems -- [spec] ")
+
+    def test_all_lists_every_book(self, book, capsys):
+        assert spec_cli.main(["status", "--all"]) == 0
+        assert capsys.readouterr().out == (
+            f"{dossier.draft_relpath(book)}: Composable Digital Twins (signed)\n"
+        )
+
+    def test_all_with_no_book_says_so(self, isolated_config, capsys):
+        assert spec_cli.main(["status", "--all"]) == 0
+        assert capsys.readouterr().out == "No book has a spec yet.\n"
+
+    @pytest.mark.parametrize(
+        "argv, message",
+        [
+            (["status"], "Give a book path, or --all for every book."),
+            (["status", "x", "--all"], "Give a book path or --all, not both."),
+            (["status", "--all", "--pipeline"], "--pipeline reads one book, not --all."),
+        ],
+    )
+    def test_neither_or_both_is_refused(self, isolated_config, argv, message, capsys):
+        assert spec_cli.main(argv) == 2
+        assert capsys.readouterr().err == f"[error] {message}\n"
+
+    def test_the_pipeline_json_is_its_payload(self, book, capsys):
+        assert spec_cli.main(["status", str(book), "--pipeline", "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert document["view"] == "pipeline"
+        assert spec_cli.main(["status", str(book), "--json"]) == 0
+        assert document["spec"] == json.loads(capsys.readouterr().out)
+        assert unit_cli.main(["status", str(book), "--json"]) == 1
+        assert document["units"] == json.loads(capsys.readouterr().out)

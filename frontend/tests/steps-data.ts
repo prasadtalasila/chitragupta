@@ -1,0 +1,109 @@
+import { vi } from "vitest";
+
+import type { DossierStatusPayload, StepsEntry, StepStage, StepTask } from "@/api/generated/draft/dossier/status";
+
+import { answer, ledgerAnswer } from "./corpus-data";
+import { served } from "./paper-dom";
+
+export const DRAFT = "content/drafts/dt-overview/survey.md";
+export const KEY = "sample_dt_sync_2023";
+
+function task(id: string, state: StepTask["state"], commands: string[] = []): StepTask {
+  return { id, label: `Task ${id}`, state, commands, skill_steps: ["1"], evidence: `Evidence for ${id}.` };
+}
+
+function stage(id: string, label: string, state: StepStage["state"], tasks: StepTask[], findings: number | null = null): StepStage {
+  return { id, label, state, commands: [...new Set(tasks.flatMap((found) => found.commands))], findings, tasks };
+}
+
+export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
+  return {
+    draft: DRAFT,
+    dossier: "content/dossiers/dt-overview/survey",
+    genre: "survey",
+    known: true,
+    reason: null,
+    stages: [
+      stage("scope", "Scope", "done", [task("open", "done", ["draft dossier init"])]),
+      stage("evidence", "Evidence", "done", [task("retrieve", "done", ["draft retrieve search"]), task("cluster", "unrecorded")]),
+      stage("outline", "Outline", "not_used", [task("queries", "not_used", ["draft dossier outline", "draft retrieve search"])]),
+      stage("draft", "Draft", "current", [task("write", "pending")]),
+      stage("check", "Check", "pending", [task("gate", "unknown", ["draft gate"]), task("agenda", "done", ["review agenda"])], 2),
+      stage("output", "Output", "pending", [task("stamp", "pending", ["draft dossier stamp"])]),
+    ],
+    current: "draft",
+    drifted: false,
+    gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null },
+    gate_problem: null,
+    agenda: {
+      path: "content/review/dt-overview/survey.agenda.json",
+      filed_at: "2026-12-01T10:00:00",
+      older_than_draft: true,
+      items: [
+        { id: "a", class: "missing-citekey", section: "1. One", citekey: KEY, unattended: true, summary: "A missing citekey" },
+        { id: "b", class: "prose", section: null, citekey: null, unattended: false, summary: "A prose finding" },
+      ],
+    },
+    ...fields,
+  };
+}
+
+export function stepsAnswer(entry: StepsEntry = stepsEntry()): DossierStatusPayload {
+  const command = `python -m chitragupta.draft dossier status ${DRAFT} --steps --json`;
+  return { verb: "draft dossier status", command, version: "7.7.9", dossiers: [entry], notes: [] };
+}
+
+const ENVELOPE = { command: "c", version: "7.7.9", notes: [] };
+
+export const OUTLINE = { ...ENVELOPE, verb: "draft dossier outline", outline: "content/dossiers/x/outline.md", check: true, sections: [], problems: [{ heading: "One", problem: "no queries" }] };
+export const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: true, citations: 4, unknown: [], outside: null }] };
+export const SYNTHESIS = {
+  ...ENVELOPE,
+  notice: "n",
+  aid: "synthesis",
+  verb: "review synthesis",
+  draft: DRAFT,
+  genre: "survey",
+  unit: "paragraph",
+  unit_source: "scope.md",
+  units_total: 5,
+  uncited: 1,
+  single_source: 2,
+  multi_source: 2,
+  declared: 0,
+  undeclared: 0,
+  single_source_pct: 40,
+  findings: [{ id: "f", kind: "single_key_run", line: 7, unit: "paragraph", citekeys: [KEY], declared: null, longest_run: 3 }],
+  written: {},
+};
+
+export interface StepsPlan {
+  steps?: unknown;
+  outline?: unknown;
+  gate?: unknown;
+  synthesis?: unknown;
+  scope?: { status: number; body: unknown };
+}
+
+function pick(value: unknown, fallback: unknown) {
+  if (value === "never") return new Promise(() => undefined);
+  if (value === "offline") return Promise.reject(new TypeError("network"));
+  if (typeof value === "number") return answer({ detail: "boom" }, value);
+  return answer(value ?? fallback);
+}
+
+export function stepsServer(plan: StepsPlan = {}) {
+  const fetcher = vi.fn((path: string) => {
+    if (path.startsWith("/api/corpus/")) return answer(ledgerAnswer(path));
+    if (path.startsWith("/api/paper")) return served(path);
+    if (path.includes("steps=true")) return pick(plan.steps, stepsAnswer());
+    if (path.startsWith("/api/draft/dossier/status")) return answer({ ...stepsAnswer(), dossiers: [] });
+    if (path.startsWith("/api/draft/dossier/outline")) return pick(plan.outline, OUTLINE);
+    if (path.startsWith("/api/draft/gate")) return pick(plan.gate, GATE);
+    if (path.startsWith("/api/review/synthesis")) return pick(plan.synthesis, SYNTHESIS);
+    if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
+    return new Promise(() => undefined);
+  });
+  vi.stubGlobal("fetch", fetcher);
+  return fetcher;
+}

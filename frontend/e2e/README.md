@@ -6,7 +6,7 @@ headless browser through `harness.ts`:
 | File | What it drives |
 | --- | --- |
 | `app.test.ts` | the top bar, the token, the licence notices, the style nonce, `axe-core` finding a seeded violation |
-| `shell.test.ts` | the four widths, the panes, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles, three panes kept after a drag to the Paper's minimum and with saved widths too wide for the window, landmarks, 44px targets, reduced motion, `axe-core` in both themes |
+| `shell.test.ts` | the four widths, the panes, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles, the Outline step's four panels kept after a drag to the step's minimum, and its saved widths too wide for the window fitted beside the step with the rail in its icon form, landmarks, 44px targets, reduced motion, `axe-core` in both themes |
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
@@ -20,10 +20,13 @@ headless browser through `harness.ts`:
 | `explorer.test.ts` | the corpus explorer and quick-find on the sample project's papers: a search in each field, a sort by a header and its reverse with `aria-sort`, thirty held `↓` asking for one paper's details, `Enter` opening R1 and Back returning, `Ctrl+K` and a title opening R1, an author's papers, the details in a sheet at 1024px and full screen at 375px with Back, `axe-core` on the grid and the popup in both themes |
 | `landing.test.ts` | the landing on a copy of the sample project: its three layouts at 1440, 1024 and 375px, the status bar's last sync and drift count against the routes' payloads on all four screens (along the bottom, and above the tabs at 375px), Health, Sync and Book disabled with the same words, the Survey card binding a new draft and filling the prompt box without sending, `axe-core` in both themes |
 | `reader.test.ts` | R1 on the sample project's papers: search, filter, sort by year, scroll, select and open with `Enter`, two moves in the list, then each way back (← Results, ⤢ Table, the breadcrumb, Back, `Esc`) restoring the query, filter, sort, scroll and the last paper opened, with focus on the table; thirty held `↓` in the list loading one paper; a reload keeping the list; the drawer with Prev and Next at 1024px; the full-screen reader and ← at 375px; `axe-core` in both themes |
-| `screens.test.ts` | the four screens (landing, explorer, reader, workspace): each screen's resize handles by keyboard, the Agent one width on every screen after a resize and after a reload, no horizontal scroll at 375px, and a drag past a neighbour's minimum taking nothing from the pane beyond it |
+| `book.test.ts` | the book on a copy of the sample project's `twin-basics`: its three layouts at 1440, 1024 and 375px, each stop and chapter drawn as `spec status --pipeline --json` and `unit status --json` report them, Sign-off 2 not recorded, Spec status and Show outline answering from the core, Sign the outline disabled, a stop's panel in a bottom sheet at 375px with 44px targets, `axe-core` at the three widths in both themes and on the sheet, and the project unchanged after the session |
+| `steps.test.ts` | the draft steps on a copy of the sample project's survey: its three layouts at 1440, 1024 and 375px, each stage and task drawn as `dossier status --steps --json` reports it, Gate and Check outline answering with the CLI's verdicts, every write focusable, named and described as not yet available, focus back on the icon strip when the rail's sheet closes, 44px targets at 375px, `axe-core` at the three widths and on the rail's sheet in both themes, and the project unchanged after the session |
+| `screens.test.ts` | the landing, explorer, reader and a draft's Outline step: each screen's resize handles by keyboard, the Agent one width on every screen after a resize and after a reload, no horizontal scroll at 375px, a drag past a neighbour's minimum taking nothing from the pane beyond it, and the same with the Outline step's four panels and three handles |
 
-The first page goes to `#/workspace`, the three-pane screen the
-earlier files drive, once the router has finished its first navigation
+The first page goes to `#/draft/content/drafts/notes.md?step=outline`,
+the Outline step whose Corpus, Paper and Agent panes the earlier files
+drive (the retired `#/workspace` now redirects), once the router has finished its first navigation
 (it ignores a changed fragment before then); `launch({ start: "" })`
 stays on the landing, as `app.test.ts` and `screens.test.ts` do.
 
@@ -219,7 +222,8 @@ the Safari version (Safari, About Safari) in the PR.
 6. Stop the server. From the checkout, seed one paper into the scratch
    project with `CHITRAGUPTA_PROJECT=<scratch project>
    python3 -m tests.webapp.seed_reader_project sample_dt_overview_2024`,
-   start the server again and open `#/workspace/sample_dt_overview_2024`
+   start the server again and open
+   `#/draft/content/drafts/notes.md?step=outline&paper=sample_dt_overview_2024`
    after the token in the address. At about 1440 and 375px:
    - `Tab` to the list of passages and `↓` to the third; `Cmd+Enter`
      puts "From sample_dt_overview_2024, page 2 (passage 3 of 4,
@@ -247,6 +251,14 @@ the Safari version (Safari, About Safari) in the PR.
      leaves the box;
    - `Cmd+K`, type `fac`, `↓` and `Enter` open the factory paper; with
      the popup open the first `Esc` closes it and leaves the text.
+8. Open `#/draft/content/drafts/notes.md?step=outline` at about 1440
+   and 1024px: `Ctrl+Shift+1` focuses the Corpus list (at 1024px in its
+   drawer), `Ctrl+Shift+2` the Paper pane and `Ctrl+Shift+3` the Agent;
+   on `?step=scope`, `Ctrl+Shift+1` and `2` focus the rail (at 1024px in
+   its sheet) and the step. Open the rail's sheet from the icon strip
+   at 1024px and close it with `Esc`: focus is back on the strip (Y5).
+   At 375px, `↑ ↓ Home End` move along the rail and the book's
+   subway.
 
 Record each step as holds or fails, with the Safari version.
 
@@ -267,3 +279,15 @@ chrome-headless-shell 158.0.8127.88 and Firefox 161.0.1:
 | X7 | the initial JS after S4 | 106,652 bytes gzipped, with the status bar every screen shows, its two stores and the drift report's validator; the landing loads on first visit (3.3 KB) and the new-draft dialog on first open | |
 | X7 | the initial JS after S5 | 109,023 bytes gzipped, with quick-find on the top-bar box; the explorer loads on first visit (9.9 KB) | |
 | X7 | the initial JS after S6 | 109,791 bytes gzipped, with R1's way back and the guard that selects the last paper opened; R1 loads on first visit | |
+
+The draft steps' and book's facts (Y1 to Y5 of
+`plans/1343-steps-rail-subway.md`), measured on 2026-12-03 with the
+same two browsers:
+
+| # | Fact | Chrome | Firefox |
+| --- | --- | --- | --- |
+| Y1 | `--steps` with the gate, and `--pipeline` on a 15-chapter book | on a copy of the sample project, synced, the builders timed in-process over ten runs: 4.2 ms for the survey's steps with its gate, and 4.0 ms for the pipeline of a signed fifteen-chapter outline. The owner's largest dossier and book are not on this host, so the budgets of 500 ms and 1 s are not yet tested at their size; the gate stays in `--steps` | |
+| Y2 | Reka's Splitter with four panels and three handles keeps X1's neighbours rule | it does: four `→` on the Outline step's Corpus handle at 1440px widened the Corpus list by what the step lost, with the rail and the Agent unchanged (`screens`). Widened further, the rail yields to its icon form before the step would reach its minimum, so Reka never takes from a third panel there | holds (`screens`) |
+| Y3 | `axe-core` on the nested rail, both icon forms, the rail's sheet and the book's bottom sheet | no serious violation at 1440, 1024 and 375px in either theme (`steps`, `book`) | holds (`steps`, `book`) |
+| Y4 | the initial JS with the two screens lazy | 113,294 bytes gzipped after the draft steps, with the steps store the breadcrumb reads, and 113,599 after the book, whose store loads its validators on first use; both screens and their read validators load on first visit | |
+| Y5 | focus back on the icon strip when the rail's sheet closes | holds (`steps`) | holds (`steps`); Safari in the written check |

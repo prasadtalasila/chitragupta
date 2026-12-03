@@ -23,7 +23,7 @@ from chitragupta.core.draft.spec._commands import (
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.draft.spec._seed import build_spec_seed
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
 _BOOK_HELP = "The book's directory under content/drafts/ (it need not exist yet)"
 _JSON_HELP = "Machine-readable, for a skill to read"
@@ -41,7 +41,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "init": lines.render_init,
     "show": lines.render_show,
     "sign": lines.render_sign,
-    "status": lines.render_status,
+    "status": lines.render_status_view,
     "align": lines.render_align,
     "seed": lines.render_seed,
 }
@@ -69,7 +69,9 @@ MODES = {
         progress={SIGNED: lines.signed_lines},
     ),
     "status": Mode(
-        build=lambda a: build_spec_status(a.book), lines=lines.status_lines, refusals=_PROBLEMS
+        build=lambda a: build_spec_status(a.book, pipeline=a.pipeline, all_books=a.all),
+        lines=lines.status_view_lines,
+        refusals={**_PROBLEMS, UsageRefused: _ERROR},
     ),
     "align": Mode(
         build=lambda a: build_spec_align(a.book),
@@ -112,7 +114,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_sign.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_status = sub.add_parser("status", help="What the outline holds, and whether it is signed off")
-    p_status.add_argument("book", help=_BOOK_HELP)
+    p_status.add_argument("book", nargs="?", help=_BOOK_HELP)
+    p_status.add_argument(
+        "--pipeline",
+        action="store_true",
+        help="The book's stops: spec, both sign-offs, chapters and assembly, with their state",
+    )
+    p_status.add_argument("--all", action="store_true", help="Every book a spec describes")
     p_status.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     p_align = sub.add_parser(

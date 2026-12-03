@@ -1,0 +1,62 @@
+"""`GET /api/draft/spec/status`, `/api/draft/spec/show` and
+`/api/draft/unit/status`: what `spec status`, `spec show` and `unit
+status` print under `--json`, for the book screen. Read-only."""
+
+from typing import Annotated
+
+from fastapi import FastAPI, Query, Request
+from fastapi.responses import JSONResponse
+
+from chitragupta.core.draft.spec._commands import build_spec_show, build_spec_status
+from chitragupta.core.draft.unit._commands import build_unit_status
+from chitragupta.core.policy.scope import READ
+from chitragupta.webapp import _executor
+from chitragupta.webapp._paths import MAX_PATH, refused
+
+Book = Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
+Maybe = Annotated[str | None, Query(min_length=1, max_length=MAX_PATH)]
+
+
+async def spec_status(
+    request: Request,
+    book: Maybe = None,
+    pipeline: bool = False,
+    all_books: Annotated[bool, Query(alias="all")] = False,
+) -> JSONResponse:
+    refusal = refused(request, ("book", "pipeline", "all"), book=book)
+    if refusal:
+        return refusal
+    payload = await _executor.call(
+        request,
+        build_spec_status,
+        book,
+        pipeline=pipeline,
+        all_books=all_books,
+        write_scope=READ,
+    )
+    return JSONResponse(payload)
+
+
+async def spec_show(request: Request, book: Book, unit: Maybe = None) -> JSONResponse:
+    refusal = refused(request, ("book", "unit"), book=book)
+    if refusal:
+        return refusal
+    payload = await _executor.call(request, build_spec_show, book, unit=unit, write_scope=READ)
+    return JSONResponse(payload)
+
+
+async def unit_status(request: Request, book: Book) -> JSONResponse:
+    refusal = refused(request, ("book",), book=book)
+    if refusal:
+        return refusal
+    payload = await _executor.call(request, build_unit_status, book, write_scope=READ)
+    return JSONResponse(payload)
+
+
+def add(app: FastAPI) -> None:
+    for path, endpoint in (
+        ("/api/draft/spec/status", spec_status),
+        ("/api/draft/spec/show", spec_show),
+        ("/api/draft/unit/status", unit_status),
+    ):
+        app.add_api_route(path, endpoint, methods=["GET"], response_model=None)

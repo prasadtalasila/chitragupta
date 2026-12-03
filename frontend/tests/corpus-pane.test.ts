@@ -1,9 +1,11 @@
 import { mount } from "@vue/test-utils";
+import { defineComponent, h } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CorpusRow from "@/corpus/CorpusRow.vue";
 import { fromHit } from "@/corpus/rows";
 import CorpusPane from "@/panes/CorpusPane.vue";
+import { useOutlinePaper } from "@/steps/useOutlinePaper";
 import { useConnectionStore } from "@/stores/connection";
 import { useCorpusStore } from "@/stores/corpus";
 
@@ -13,10 +15,17 @@ import { key, settle, stubPage, text } from "./paper-dom";
 
 const LEDGER = "/api/corpus/ledger";
 
+const OutlineCorpus = defineComponent({
+  setup() {
+    const { paper, openPaper } = useOutlinePaper();
+    return () => h(CorpusPane, { openPaper, openKey: paper.value });
+  },
+});
+
 async function pane(corpus: Corpus = {}) {
   const fetcher = serving(corpus);
   vi.stubGlobal("fetch", fetcher);
-  const mounted = await mountWithApp(CorpusPane);
+  const mounted = await mountWithApp(OutlineCorpus);
   await settle();
   await vi.dynamicImportSettled();
   await settle();
@@ -75,7 +84,7 @@ describe("the Corpus pane's list", () => {
       expect(options()[landed]?.getAttribute("aria-selected")).toBe("true");
     }
     expect(options().filter((o) => o.getAttribute("aria-selected") === "true")).toHaveLength(1);
-    expect(router.currentRoute.value.path).toBe("/workspace");
+    expect(router.currentRoute.value.query.paper).toBeUndefined();
   });
 
   it("leaves other keys and modified keys alone", async () => {
@@ -87,15 +96,15 @@ describe("the Corpus pane's list", () => {
 
   it("opens the active row's paper with Enter and a clicked row's with a click, keeping the pane query", async () => {
     const { router } = await pane();
-    await router.replace("/?pane=corpus");
+    await router.replace({ path: router.currentRoute.value.path, query: { step: "outline", pane: "corpus" } });
     key(listbox(), { key: "ArrowDown" });
     key(listbox(), { key: "Enter" });
     await settle();
-    expect(router.currentRoute.value.fullPath).toBe(`/workspace/sample_dt_sync_2023?pane=corpus`);
+    expect(router.currentRoute.value.query).toEqual({ step: "outline", pane: "corpus", paper: "sample_dt_sync_2023" });
     expect(options()[1]?.getAttribute("aria-current")).toBe("true");
     options()[4]?.click();
     await settle();
-    expect(router.currentRoute.value.params.citekey).toBe(INTEROP);
+    expect(router.currentRoute.value.query.paper).toBe(INTEROP);
     expect(listbox().getAttribute("aria-activedescendant")).toBe("corpus-row-4");
     expect(options().filter((o) => o.hasAttribute("aria-current"))).toEqual([options()[4]]);
   });
@@ -168,7 +177,7 @@ describe("the filters", () => {
 describe("the Corpus pane's states", () => {
   it("says it is loading while nothing has come", async () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
-    await mountWithApp(CorpusPane);
+    await mountWithApp(OutlineCorpus);
     await settle();
     expect(text()).toContain("Loading the corpus…");
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -190,7 +199,7 @@ describe("the Corpus pane's states", () => {
   it("shows a refusal's words, and Try again loads the list", async () => {
     const body = { verb: "corpus ledger", command: "c", version: "v", notes: [], refusal: { reason: "unreadable_ledger", message: "the ledger cannot be read", exit_code: 3 } };
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve(body) })));
-    await mountWithApp(CorpusPane);
+    await mountWithApp(OutlineCorpus);
     await settle();
     expect(text()).toContain("the ledger cannot be read");
     vi.stubGlobal("fetch", serving());
@@ -201,7 +210,7 @@ describe("the Corpus pane's states", () => {
 
   it("says it cannot load while the server is not answering, and loads when the server answers again", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("network"))));
-    await mountWithApp(CorpusPane);
+    await mountWithApp(OutlineCorpus);
     await settle();
     expect(text()).toContain("The corpus cannot load while the server is not answering.");
     expect(buttonNamed("Try again")).toBeDefined();

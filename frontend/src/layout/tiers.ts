@@ -1,4 +1,3 @@
-
 export type Tier = "wide" | "medium" | "narrow";
 
 export const PAPER_MIN = 380;
@@ -15,4 +14,11 @@ export function fit(width: number, side: number, agentPx: number): Tier {
 
 export function tierFor(width: number, corpusPx: number, agentPx: number): Tier {
   return fit(width, corpusPx, agentPx);
+}
+
+// Whether a side pane that yields is drawn in its icon form, for this layout only and never saved: always in the
+// middle tier, and in the wide tier while `taken`, the other panes' widths and handles, leaves the flexible pane
+// less than its minimum. It yields before any saved width is shrunk to fit.
+export function yieldsAt(tier: Tier, width: number, taken: number): boolean {
+  return tier === "medium" || (tier === "wide" && width - taken < PAPER_MIN);
 }
