@@ -687,20 +687,21 @@ Before saying so, run, in this repo:
   The webapp that `chitragupta webapp` serves, built from `frontend/`,
   has its own end-to-end test in `frontend/e2e/`: `app.test.ts`,
   `shell.test.ts`, `agent.test.ts`, `card.test.ts`, `help.test.ts`,
-  `paper.test.ts` and `codex.test.ts`, each starting its own server and
-  browser through `harness.ts`, with `tests/webapp/agent/fake_claude.py`
-  standing in for `claude` on the server's `PATH` (`fake_codex.py` for
-  `codex` in the last), and `CODEX_HOME` in the scratch directory;
-  `paper.test.ts` also seeds the sample project's papers with
-  `tests/webapp/seed_reader_project.py` and puts a stand-in `pdftotext`
-  there. CI's `e2e` job runs
+  `paper.test.ts`, `corpus.test.ts`, `search.test.ts`, `marks.test.ts`
+  and `codex.test.ts`, each starting its own server and browser through
+  `harness.ts`, with `tests/webapp/agent/fake_claude.py` standing in for
+  `claude` on the server's `PATH` (`fake_codex.py` for `codex` in the
+  last), and `CODEX_HOME` in the scratch directory; `paper.test.ts`,
+  `corpus.test.ts`, `search.test.ts` and `marks.test.ts` also seed the
+  sample project's papers with `tests/webapp/seed_reader_project.py`
+  and put a stand-in `pdftotext` there. CI's `e2e` job runs
   it in Chrome and then in Firefox, and `check_local.sh` does not.
   To run it locally, from `frontend/`: `npm run build`,
   `npm run e2e:browser` once (it installs the chrome-headless-shell
   build `e2e/chrome-version` pins into the gitignored `.cache/`), then
   `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`; for
   Firefox, `npm run e2e:firefox:browser` once (the build
-  `e2e/firefox-version` pins) and `npm run e2e:firefox`, the same seven
+  `e2e/firefox-version` pins) and `npm run e2e:firefox`, the same ten
   files over WebDriver BiDi. `CHROME_PATH` and `FIREFOX_PATH` override
   the pinned browsers, and a missing build or browser fails the run
   rather than skipping it. Safari is checked by hand on a Mac, following

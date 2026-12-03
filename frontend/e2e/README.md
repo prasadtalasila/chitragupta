@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Eight files, each starting its own `chitragupta webapp` and its own
+Nine files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
@@ -12,6 +12,7 @@ headless browser through `harness.ts`:
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
 | `corpus.test.ts` | the Corpus pane on the sample project's papers: the five rows, the status and collection filters and the count, the empty list and Clear filters, opening a paper with `Enter` or a click at 1440, 1024 and 375px, the loading, unreadable, no-ledger and offline states, `axe-core` on the list in both themes and at 375px |
 | `search.test.ts` | the top-bar search on the sample project's papers: the list narrowed to the hits with their snippets and count, the status held at Parsed, `Esc` restoring the five rows, their scroll and active row, `Ctrl+K` from the prompt box, `Esc` leaving the prompt box before clearing, no match, the core's note, a refused search and Try again, `axe-core` with a search active at 1440 and 375px |
+| `marks.test.ts` | the search's marks on the sample project's papers: a paper open and a reply streamed, the marks and counts in all three panes at 1440px and on the three tabs at 375px, `F3`, `Shift+F3` and `Enter` in the box stepping through the Paper's marks and the live region naming each, `Esc` removing every mark and count, `axe-core` with a search active in both themes |
 | `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
 | `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's menu (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the menu sheet at 375px |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
@@ -33,7 +34,8 @@ rung of the passage ladder, and a stand-in `pdftotext` on the server's
 `PATH` prints 800 short pages for the paper on the last rung, so the
 test reads the same on every host and has a long list to scroll.
 `sample_dt_sync_2023` is left out, so asking for it is the error state.
-`corpus.test.ts` and `search.test.ts` seed all five, and the seed
+`corpus.test.ts`, `search.test.ts` and `marks.test.ts` seed all five,
+and the seed
 files three of them in two collections, `twins` and
 `twins.operations`, for the collection filter.
 A test that asks for an error status on purpose adds it to
@@ -122,6 +124,16 @@ with the same builds:
 | C5 | `Esc` in an `<input type="search">` does not clear it natively before the chain runs: the first `Esc` clears the search with focus left in the box, the second leaves it | holds (`search`) | holds (`search`) |
 | C7 | the initial JS after S4 | 114,583 bytes gzipped, with the search box, its store and the search's validator | |
 
+The marks' facts (C3, C4, C6 and C7 for S5), measured on 2026-12-03
+with the same builds:
+
+| # | Fact | Chrome | Firefox |
+| --- | --- | --- | --- |
+| C3 | marking time, in vitest (`search-matches.test.ts`), best of three: the largest paper's size (20,297 passages, 3.1 million characters) for three terms; one streamed delta in a 200-item conversation | 6.6 ms and 0.07 ms in node, 10.3 ms and 0.10 ms under coverage; budgets 50 ms and 2 ms. The paper is matched with a realistic density (a term in one passage of ten); six marks in every passage took 58 ms, all of it in recording the marks | |
+| C4 | `F3` and `Shift+F3` reach the capture listener with focus in the search box, and `preventDefault` stops the browser's own find-next | holds (`marks`) | holds (`marks`) |
+| C6 | `axe-core` on the marks and the current mark (`--mark`, `--mark-current`), in both themes and at 375px | holds (`marks`) | holds (`marks`) |
+| C7 | the initial JS after S5 | 117,107 bytes gzipped, with the marks, the counts and stepping | |
+
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
 Sans). The token is set to the value that held 76 there, and the test
@@ -194,5 +206,10 @@ the Safari version (Safari, About Safari) in the PR.
      after a blank line, and `Cmd+Enter` in the prompt box sends both;
    - with VoiceOver on, each ask is announced as "Passage added to the
      prompt".
+   - click a passage, then type `asset` in the search box: `F3` (with
+     `fn` on a laptop keyboard) and `Enter` go to the next of the
+     paper's seven marks, `Shift+F3` and `Shift+Enter` to the previous
+     one, with focus left in the box and Safari's own find-next not
+     opening; `Esc` removes every mark and count.
 
 Record each step as holds or fails, with the Safari version.

@@ -111,7 +111,8 @@ describe("the webapp's Help sheet and shortcut list", () => {
     await page.keyboard.up("Control");
     const list = await textOf(page, '[role="dialog"]', "Keyboard shortcuts");
     expect(list).toContain("Ctrl+Shift+3");
-    expect(list).toContain("Not yet available in the webapp");
+    expect(list).toContain("F3 / Shift+F3");
+    expect(list).not.toContain("Not yet available in the webapp");
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
