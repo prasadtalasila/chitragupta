@@ -3,7 +3,17 @@ import pytest
 from chitragupta.cli import main as entry
 
 ORDER = {
-    "chitragupta": ["corpus", "draft", "review", "enrich", "init", "doctor", "install", "figure", "webapp"],
+    "chitragupta": [
+        "corpus",
+        "draft",
+        "review",
+        "enrich",
+        "init",
+        "doctor",
+        "install",
+        "figure",
+        "webapp",
+    ],
     "corpus": ["sync", "ledger", "topics", "discover"],
     "draft": [
         "gate",
