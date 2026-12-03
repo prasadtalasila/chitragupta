@@ -9,6 +9,8 @@ export const useConnectionStore = defineStore("connection", {
   state: () => ({
     project: "",
     version: "",
+    // The Paper pane's display floor from config.toml; null until the status answers, and nothing is hidden.
+    minPassageChars: null as number | null,
     link: "connecting" as Link,
   }),
   actions: {
@@ -17,6 +19,7 @@ export const useConnectionStore = defineStore("connection", {
         const status = await getStatus();
         this.project = status.project;
         this.version = status.version;
+        this.minPassageChars = status.min_passage_chars;
       } catch {
         return;
       }

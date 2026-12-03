@@ -19,7 +19,7 @@ beforeEach(() => {
   sessionStorage.setItem("chitragupta.token", "t");
   client.adoptToken(window);
   observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
 });
 
 afterEach(() => {

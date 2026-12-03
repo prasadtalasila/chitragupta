@@ -25,7 +25,7 @@ function button(name: string): HTMLButtonElement | undefined {
 async function bar(width = 1440) {
   const fetcher = serving({ hits: { synchronisation: HITS } });
   vi.stubGlobal("fetch", fetcher);
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   const mounted = await mountWithApp(TopBar);
   useLayoutStore().setWidth(width);
   await settle();

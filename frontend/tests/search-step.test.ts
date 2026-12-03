@@ -58,9 +58,9 @@ async function frame() {
   await settle();
 }
 
-async function shellAt(width: number) {
+async function shellAt(width: number, min = 0) {
   const observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: min });
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) => {
@@ -188,6 +188,22 @@ describe("stepping", () => {
     useSearchStore().type("asset");
     expect((await press({ key: "F3" })).defaultPrevented).toBe(true);
     expect([said(), currentMark("paper")]).toEqual(["", null]);
+  });
+
+  it("counts the marks in hidden short passages and shows each passage a step lands in", async () => {
+    await shellAt(1440, 60);
+    expect(articles().map((article) => article.dataset.index)).toEqual(["0"]);
+    expect(pane("paper").textContent).toContain("2 short passages hidden");
+    await searchFor("asset");
+    expect(said()).toBe("2 papers match. 2 matches in the paper. 3 matches in the conversation.");
+    await press({ key: "F3" });
+    expect(currentMark("paper")?.closest("[data-index]")?.getAttribute("data-index")).toBe("1");
+    expect(pane("paper").textContent).toContain("1 short passage hidden");
+    articles()[1]?.focus();
+    await press({ key: "F3" });
+    expect(document.activeElement).toBe(articles()[2]);
+    expect(currentMark("paper")?.closest("[data-index]")?.getAttribute("data-index")).toBe("2");
+    expect(pane("paper").textContent).not.toContain("hidden");
   });
 
   it("focuses the passage of the match when F3 is pressed inside the Paper pane", async () => {

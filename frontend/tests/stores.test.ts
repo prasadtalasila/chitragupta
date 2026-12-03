@@ -47,19 +47,20 @@ describe("theme", () => {
 });
 
 describe("connection", () => {
-  it("holds the project and version from the status, and leaves the link to the agent's stream", async () => {
-    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.0.0" });
+  it("holds the project, version and minimum passage length from the status, and leaves the link to the agent's stream", async () => {
+    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.0.0", min_passage_chars: 60 });
     const connection = useConnectionStore();
     expect(connection.link).toBe("connecting");
+    expect(connection.minPassageChars).toBeNull();
     await connection.loadStatus();
-    expect(connection.$state).toEqual({ project: "demo", version: "7.0.0", link: "connecting" });
+    expect(connection.$state).toEqual({ project: "demo", version: "7.0.0", minPassageChars: 60, link: "connecting" });
   });
 
   it("keeps its state when the status is refused", async () => {
     vi.spyOn(client, "getStatus").mockRejectedValue(new client.Refusal("no token"));
     const connection = useConnectionStore();
     await connection.loadStatus();
-    expect(connection.$state).toEqual({ project: "", version: "", link: "connecting" });
+    expect(connection.$state).toEqual({ project: "", version: "", minPassageChars: null, link: "connecting" });
   });
 });
 

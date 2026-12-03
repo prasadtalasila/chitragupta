@@ -29,7 +29,11 @@ NONCE_SLOT = "__CSP_NONCE__"
 
 
 def status_payload() -> StatusPayload:
-    return StatusPayload(project=config.PROJECT_ROOT.name, version=installed_version())
+    return StatusPayload(
+        project=config.PROJECT_ROOT.name,
+        version=installed_version(),
+        min_passage_chars=config.WEBAPP_MIN_PASSAGE_CHARS,
+    )
 
 
 def _page(index: Path) -> Callable[[Request], HTMLResponse]:

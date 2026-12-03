@@ -24,7 +24,7 @@ function focusedPane(): string | null {
 
 async function shellAt(width: number, start = "/workspace") {
   const observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) => {

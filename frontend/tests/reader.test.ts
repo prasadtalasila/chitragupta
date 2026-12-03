@@ -28,7 +28,7 @@ beforeEach(() => {
   client.adoptToken(window);
   observer = stubResizeObserver();
   height = 600;
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => height });
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });

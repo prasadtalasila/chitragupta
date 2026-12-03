@@ -121,7 +121,7 @@ describe("agentKey", () => {
 describe("the Agent pane in the shell", () => {
   async function shell() {
     const observer = stubResizeObserver();
-    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
     const mounted = await mountWithApp(AppShell);
     const agent = useAgentStore();
     const detach = vi.spyOn(agent, "detach");

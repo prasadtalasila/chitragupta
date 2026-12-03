@@ -30,7 +30,7 @@ describe("the layouts", () => {
   beforeEach(() => {
     localStorage.clear();
     observer = stubResizeObserver();
-    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "1" });
+    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "1", min_passage_chars: 0 });
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1440, height: 800 } as DOMRect);
   });
 

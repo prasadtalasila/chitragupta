@@ -46,7 +46,7 @@ export function stubLanding(): ReturnType<typeof stubResizeObserver> {
   localStorage.clear();
   sessionStorage.setItem("chitragupta.token", "t");
   client.adoptToken(window);
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   return stubResizeObserver();
 }
 

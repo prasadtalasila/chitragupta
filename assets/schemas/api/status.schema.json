@@ -9,11 +9,15 @@
     },
     "version": {
       "type": "string"
+    },
+    "min_passage_chars": {
+      "type": "integer"
     }
   },
   "required": [
     "project",
-    "version"
+    "version",
+    "min_passage_chars"
   ],
   "additionalProperties": false
 }

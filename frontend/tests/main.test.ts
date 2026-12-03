@@ -14,7 +14,7 @@ it("sets the theme and takes the token before routing, then mounts the shell on 
   const session = { kind: "session", seq: 1, agent: null, session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null, binding: null };
   const fetcher = vi.fn<(path: string, init?: RequestInit) => Promise<unknown>>(async (path) =>
     path === "/api/status"
-      ? { ok: true, status: 200, json: () => Promise.resolve({ project: "demo", version: "7.0.0" }) }
+      ? { ok: true, status: 200, json: () => Promise.resolve({ project: "demo", version: "7.0.0", min_passage_chars: 0 }) }
       : { ok: true, status: 200, body: new ReadableStream({ start: (open) => open.enqueue(new TextEncoder().encode(sse(session))) }) },
   );
   vi.stubGlobal("fetch", fetcher);

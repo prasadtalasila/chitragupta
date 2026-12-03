@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, PAGES, seriousViolations, stop, textOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, PAGES, seriousViolations, stop, textOf, widthOf } from "./harness";
 
 const PANE = '[data-pane="paper"]';
 const BOX = "#agent-prompt";
@@ -17,6 +17,11 @@ async function open(page: Page, citekey: string, query = ""): Promise<void> {
 
 async function focusedName(page: Page): Promise<string | null> {
   return page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null);
+}
+
+async function showShort(page: Page): Promise<void> {
+  await page.click(`${PANE} button[aria-label="Show short passages"]`);
+  await page.waitForFunction((pane) => document.querySelectorAll(`${pane} article[data-passage]`).length === 4, {}, PANE);
 }
 
 async function prompted(page: Page, text: string): Promise<void> {
@@ -60,6 +65,18 @@ function lineLengths(page: Page): Promise<number[]> {
   });
 }
 
+function longestText(page: Page): Promise<{ width: number; room: number; measure: number; right: number }> {
+  return page.$$eval(`${PANE} article[data-passage] p:last-child`, (texts) => {
+    const text = texts.reduce((a, b) => ((b.textContent ?? "").length > (a.textContent ?? "").length ? b : a));
+    const article = text.closest("article") as HTMLElement;
+    const style = getComputedStyle(article);
+    const room = article.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const box = text.getBoundingClientRect();
+    const pane = (text.closest("[data-pane]") as HTMLElement).getBoundingClientRect();
+    return { width: box.width, room, measure: parseFloat(getComputedStyle(text).maxWidth), right: box.right - pane.left };
+  });
+}
+
 describe("the Paper pane, on the sample project's papers", () => {
   let app: App;
   let page: Page;
@@ -77,9 +94,19 @@ describe("the Paper pane, on the sample project's papers", () => {
     const text = await textOf(page, PANE, "docling · 4 passages");
     expect(text).toContain("Digital Twins: Definitions, Distinctions, and a Short Taxonomy");
     expect(text).toContain("Page 1 · Heading");
-    expect(text).toContain("Page 2 · Table");
+    await showShort(page);
+    expect(await textOf(page, PANE, "Page 2 · Table")).toContain("2 short passages shown");
     const table = await page.$$eval(`${PANE} article p:last-child`, (texts) => texts[2]?.textContent);
     expect(table).toBe("| kind | scope |\n| - | - |\n| model | asset |");
+    await page.click(`${PANE} button[aria-label="Hide short passages"]`);
+    await textOf(page, PANE, "2 short passages hidden");
+  });
+
+  it("hides the short passages under config.toml's default minimum, but not a heading", async () => {
+    await open(page, OVERVIEW);
+    await textOf(page, PANE, "2 short passages hidden");
+    const shown = await page.$$eval(`${PANE} article[data-passage]`, (articles) => articles.map((a) => a.getAttribute("aria-label")));
+    expect(shown).toEqual(["Passage 1 of 4, page 1", "Passage 4 of 4, page 2"]);
   });
 
   it("shows a paper read from its parsed pages, each a whole page that is not quotable", async () => {
@@ -152,16 +179,22 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(await overlaps(page)).toBe(0);
   });
 
-  it.each(["light", "dark"])("keeps a passage's lines between 65 and 85 characters in the %s theme", async (theme) => {
+  it.each(["light", "dark"])("fills the pane with a passage's lines, up to the measure, in the %s theme", async (theme) => {
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
     await atWidth(page, 1440, "wide");
     await open(page, OVERVIEW);
     await textOf(page, PANE, "docling · 4 passages");
-    const lengths = await lineLengths(page);
-    expect(lengths.length).toBeGreaterThan(2);
-    expect(Math.max(...lengths)).toBeLessThanOrEqual(85);
-    expect(Math.max(...lengths)).toBeGreaterThanOrEqual(65);
+    const narrow = await longestText(page);
+    expect(narrow.width).toBeCloseTo(narrow.room, 0);
+    expect(narrow.width).toBeLessThan(narrow.measure);
+    expect(narrow.right).toBeLessThanOrEqual(await widthOf(page, PANE));
+    await atWidth(page, 3840, "wide");
+    const wide = await longestText(page);
+    expect(wide.width).toBeCloseTo(wide.measure, 0);
+    expect(wide.room).toBeGreaterThan(wide.measure);
+    expect(Math.max(...(await lineLengths(page)))).toBeGreaterThan(150);
+    await atWidth(page, 1440, "wide");
   });
 
   it.each([
@@ -188,6 +221,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     await atWidth(page, 1440, "wide");
     await open(page, OVERVIEW);
     await textOf(page, PANE, "docling · 4 passages");
+    await showShort(page);
     const passages = await page.$$(`${PANE} article[data-passage]`);
     await passages[1]?.click();
     await page.waitForSelector(`${PANE} article[aria-current="true"] button`);
@@ -214,7 +248,7 @@ describe("the Paper pane, on the sample project's papers", () => {
   it("keeps a loaded paper's text when the server stops, and cannot load another", async () => {
     await atWidth(page, 1440, "wide");
     await open(page, OVERVIEW);
-    await textOf(page, PANE, "docling · 4 passages");
+    await textOf(page, PANE, "2 short passages shown");
     await stop(app.server);
     expect(await textOf(page, PANE, "loaded earlier")).toContain("The server is not answering; this text was loaded earlier.");
     expect(await page.$$(`${PANE} article[data-passage]`)).toHaveLength(4);

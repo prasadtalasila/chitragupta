@@ -113,7 +113,7 @@ measured on the same builds:
 | --- | --- | --- | --- |
 | P1 | `@tanstack/vue-virtual` sets each passage's position through Vue's `:style`, which raises no `securitypolicyviolation` | holds (`paper`) | holds (`paper`) |
 | P2 | the longest paper's cost: 20,300 passages, 3.1 million characters (`seed_reader_project.py --long`) | 4,197,954 bytes in one answer, 256 ms to answer, 434 ms to the first passage painted; budget 5,000,000 bytes, 2 s and 4 s | 4,197,954 bytes, 249 ms, 441 ms |
-| P3 | characters on the longest rendered line of a passage, at 1440px in both themes | 76 at `--reader-measure: 62ch`; 82 at `64ch` and 101 at `80ch` | 76 at `62ch` |
+| P3 | characters on the longest rendered line of a passage, in both themes, at `--reader-measure: 160ch` (76 at the earlier `62ch`) | 121 at 1440px, where the pane is narrower than the measure; 198 at 3840px, where the measure (1,281px) binds | 121 at 1440px; 197 at 3840px (1,280px) |
 | P4 | rendered passages never overlap after 1440 → 1024px and a handle drag | holds (`paper`) | holds (`paper`) |
 | P5 | the focused passage survives fifty screens of scrolling, and `↓` continues from it | holds (`paper`) | holds (`paper`) |
 | P6 | the initial JS | 103,785 bytes gzipped with Ask agent; the reader and its list load on first open (15.5 KB) | |
@@ -157,12 +157,13 @@ with the same builds:
 | C7 | the initial JS after S5 | 117,133 bytes gzipped, with the marks, the counts and stepping | |
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
-narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
-Sans). The token is set to the value that held 76 there, and the test
-accepts 65 to 85 characters, so a host whose default sans-serif is
-wider or narrower, such as a CI runner's, still passes. A font far
-wider than Noto Sans (DejaVu Sans is the likely one) would fail the
-lower bound first.
+narrower, so `160ch` holds about 198 characters in the host's
+sans-serif (Noto Sans), as `80ch` held 101. The token is a cap, not a
+width: at 1440px the pane is narrower than it, so the line fills the
+pane. The test therefore checks widths, not characters: at 1440px the
+text fills the room its passage gives it and stays inside the pane, and
+at 3840px its width is the measure. A host whose default sans-serif is
+wider or narrower, such as a CI runner's, passes the same way.
 **A known gap in `Ctrl+/`.** The shortcut matches the key `/`. On a
 layout where `/` needs `Shift` (German, French and others), the keys
 pressed send another character with `Shift` held, so the list does not

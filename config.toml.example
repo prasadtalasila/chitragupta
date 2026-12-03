@@ -830,3 +830,15 @@ topic_graph_neighbors = 5
 # is what will tune it.
 #                                                           Default: 0.35
 min_similarity = 0.35
+
+[webapp]
+# What `chitragupta webapp` shows. Display only: the parse, the ledger and
+# retrieval never read anything here.
+
+# The Paper pane hides a passage shorter than this many characters, which
+# is how a parse's author lists, affiliations and page furniture look.
+# Headings are never hidden, the pane says how many it hid and can show
+# them all, and a search match in a hidden passage shows it. 0 shows
+# every passage.
+#                                                             Default: 60
+min_passage_chars = 60

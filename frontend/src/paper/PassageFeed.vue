@@ -9,32 +9,37 @@ import { estimate } from "./estimate";
 import { ASK_EVENT } from "./keys";
 import { nameOf } from "./labels";
 import PassageBlock from "./PassageBlock.vue";
+import { rowOf } from "./short";
 import { keep, step } from "@/lib/roving";
 import { STEP_EVENT, type StepDetail } from "@/search/focus";
 
-const props = defineProps<{ citekey: string; payload: PaperPayload }>();
+// `rows` are the passages shown, by index into the payload; every index here is a passage's, never a row's.
+const props = defineProps<{ citekey: string; payload: PaperPayload; rows: readonly number[] }>();
 const emit = defineEmits<{ ask: [index: number] }>();
 const paper = usePaperStore();
 const scroller = ref<HTMLElement | null>(null);
 const count = computed(() => props.payload.passages.length);
 const selected = computed<number | null>(() => paper.selected[props.citekey] ?? null);
 const active = ref(selected.value ?? 0);
+const activeRow = computed(() => rowOf(props.rows, active.value));
 
 const virtualizer = useVirtualizer(
   computed(() => {
     // Read here, so a change makes a new extractor and the list re-ranges.
-    const kept = [active.value, selected.value];
+    const kept = [activeRow.value, selected.value === null ? null : props.rows.indexOf(selected.value)];
+    const shown = props.rows;
     return {
-      count: count.value,
+      count: shown.length,
       getScrollElement: () => scroller.value,
-      estimateSize: (index: number) => estimate(props.payload.passages[index]!),
+      estimateSize: (row: number) => estimate(props.payload.passages[shown[row]!]!),
       overscan: 6,
       initialOffset: () => paper.scrollTop[props.citekey] ?? 0,
-      rangeExtractor: (range: Range) => keep(defaultRangeExtractor(range), kept, count.value),
+      rangeExtractor: (range: Range) => keep(defaultRangeExtractor(range), kept, shown.length),
+      indexAttribute: "data-row",
     };
   }),
 );
-const rows = computed(() => virtualizer.value.getVirtualItems());
+const items = computed(() => virtualizer.value.getVirtualItems().map((item) => ({ ...item, passage: props.rows[item.index]! })));
 
 function measure(found: Element | ComponentPublicInstance | null): void {
   const element = found && "$el" in found ? (found.$el as Element) : found;
@@ -43,19 +48,22 @@ function measure(found: Element | ComponentPublicInstance | null): void {
 
 async function focusPassage(index: number): Promise<void> {
   active.value = index;
-  virtualizer.value.scrollToIndex(index);
+  virtualizer.value.scrollToIndex(rowOf(props.rows, index));
   await nextTick();
   scroller.value?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.focus({ preventScroll: true });
 }
 
 function scrollToPassage(index: number): void {
-  virtualizer.value.scrollToIndex(index);
+  virtualizer.value.scrollToIndex(rowOf(props.rows, index));
 }
 
-// A search match in a passage: from the search box the passage scrolls into view, from inside the pane it takes focus.
-function onStep(event: Event): void {
+// A search match in a passage: from the search box the passage scrolls into view, from inside the pane it takes
+// focus. A match in a hidden passage shows it.
+async function onStep(event: Event): Promise<void> {
   const { index, focus } = (event as CustomEvent<StepDetail>).detail;
-  if (focus) void focusPassage(index);
+  paper.reveal(props.citekey, index);
+  await nextTick();
+  if (focus) await focusPassage(index);
   else scrollToPassage(index);
 }
 
@@ -67,8 +75,9 @@ function choose(index: number): void {
 function onKey(event: KeyboardEvent): void {
   const onPassage = (event.target as Element).matches("[data-passage]");
   if (!onPassage || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-  const next = event.key === "Enter" ? active.value : step(event.key, active.value, count.value);
-  if (next === null) return;
+  const row = event.key === "Enter" ? activeRow.value : step(event.key, activeRow.value, props.rows.length);
+  if (row === null) return;
+  const next = props.rows[row]!;
   event.preventDefault();
   if (event.key === "Enter") choose(next);
   else void focusPassage(next);
@@ -120,22 +129,23 @@ defineExpose({ focusPassage, scrollToPassage });
       @[STEP_EVENT]="onStep"
     >
       <PassageBlock
-        v-for="row in rows"
-        :key="row.index"
+        v-for="row in items"
+        :key="row.passage"
         :ref="measure"
-        :data-index="row.index"
-        :index="row.index"
-        :passage="payload.passages[row.index]!"
-        :name="nameOf(payload.passages[row.index]!, row.index, count, payload.source)"
+        :data-row="row.index"
+        :data-index="row.passage"
+        :index="row.passage"
+        :passage="payload.passages[row.passage]!"
+        :name="nameOf(payload.passages[row.passage]!, row.passage, count, payload.source)"
         :whole="payload.source === 'pages'"
-        :selected="row.index === selected"
-        :tabindex="row.index === active ? 0 : -1"
-        :aria-posinset="row.index + 1"
+        :selected="row.passage === selected"
+        :tabindex="row.index === activeRow ? 0 : -1"
+        :aria-posinset="row.passage + 1"
         :aria-setsize="count"
         class="absolute top-0 left-0 w-full"
         :style="{ transform: `translateY(${row.start}px)` }"
-        @click="onClick(row.index)"
-        @ask="ask(row.index)"
+        @click="onClick(row.passage)"
+        @ask="ask(row.passage)"
       />
     </div>
   </div>
