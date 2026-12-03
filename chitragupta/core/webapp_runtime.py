@@ -76,7 +76,7 @@ def read_server(found: Path) -> Server | None:
     if not isinstance(data, dict):
         return None
     port, pid = data.get("port"), data.get("pid")
-    if any(type(value) is not int for value in (port, pid)):
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in (port, pid)):
         return None
     return Server(port=port, pid=pid)
 

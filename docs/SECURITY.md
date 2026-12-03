@@ -353,10 +353,10 @@ author's own machine, with a secret it printed for them:
   server stops. A start deletes what an older version left in
   `content/.webapp/` (`open.html`, `server.json` and the lock's two
   files, each only when it is a regular file, never through a symlink),
-  then that directory if it is empty. `chitragupta webapp --json` prints the folder and
-  each file's path, and whether a server runs, with its port and its
-  URL without the token. An agent's read, write or command line naming any
-  project's folder there is refused
+  then that directory if it is empty. `chitragupta webapp --json`
+  prints the folder and each file's path, and whether a server runs,
+  with its port and its URL without the token. An agent's read, write
+  or command line naming any project's folder there is refused
   ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)), and a recursive search of
   the project meets no token.
 - **The page treats every served string as untrusted.** Every response
