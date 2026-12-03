@@ -5,10 +5,12 @@ import { type App, atWidth, launch, sendSteps, seriousViolations, shortcut, text
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const PANE = '[data-pane="agent"]';
-const SELECTOR = 'header button[aria-haspopup="menu"]';
+const SELECTOR = 'header button[aria-haspopup="dialog"]';
+const POPOVER = '[data-slot="popover-content"]';
 const NAME = 'header a[aria-label="chitragupta, Home"]';
 const CRUMB_HOME = 'nav[aria-label="Breadcrumb"] a::-p-text(Home)';
 const DRAFT = "content/drafts/dt-overview/staleness-tutorial.md";
+const TITLE = "Detect a Stale Digital Twin in Twenty Minutes";
 const REPLY = "A reply that outlives the trip home.";
 
 type Way = (page: Page) => Promise<void>;
@@ -52,8 +54,8 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     page = app.page;
     await textOf(page, PANE, "asks you before");
     await page.locator(SELECTOR).click();
-    await page.locator(`[role="menu"] ::-p-text(${DRAFT})`).click();
-    await page.waitForFunction(() => !document.querySelector('[role="menu"]'));
+    await page.locator(`${POPOVER} [role="treeitem"][title="${DRAFT}"]`).click();
+    await page.waitForFunction((popover) => !document.querySelector(popover), {}, POPOVER);
     await textOf(page, PANE, `You let the agent write ${DRAFT}`);
     await sendSteps(page, [{ text: REPLY }]);
     await textOf(page, PANE, REPLY);
@@ -67,7 +69,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     await way(page);
     await landed(page);
     await kept(page);
-    expect(await textOf(page, SELECTOR, DRAFT)).toContain(DRAFT);
+    expect(await textOf(page, SELECTOR, TITLE)).toContain(TITLE);
   });
 
   it("starts every breadcrumb with Home", async () => {
