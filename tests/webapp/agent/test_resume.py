@@ -42,7 +42,7 @@ def test_an_odd_id_is_quoted_on_both(odd):
 
 
 def test_opencode_names_the_webapps_data_directory_on_posix():
-    data = Path("/home/a user/.local/share/opencode/chitragupta-webapp/data")
+    data = PurePosixPath("/home/a user/.local/share/opencode/chitragupta-webapp/data")
     found = _resume.opencode(data, ID, windows=False)
     assert found == f"XDG_DATA_HOME='{data}' opencode --session {ID}"
     assert _resume.opencode(data, None) is None
