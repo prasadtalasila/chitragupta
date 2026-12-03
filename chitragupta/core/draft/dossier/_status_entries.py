@@ -102,10 +102,12 @@ class AgendaEntry(TypedDict):
 
 class StepsEntry(TypedDict):
     draft: str | None
+    title: str | None
     dossier: str
     genre: str | None
     known: bool
     reason: str | None
+    dossier_missing: bool
     stages: list[StepStage]
     current: str | None
     drifted: bool

@@ -215,6 +215,8 @@ class TestBuildDossierList:
                 "draft": dossier.draft_relpath(draft),
                 "genre": "survey",
                 "modified": "2026-01-01T00:00:00Z",
+                "folders": ["dt-for-engineers"],
+                "title": "A survey",
             },
             {
                 "name": "gone",
@@ -222,6 +224,8 @@ class TestBuildDossierList:
                 "draft": None,
                 "genre": "survey",
                 "modified": None,
+                "folders": [],
+                "title": None,
             },
         ]
 
@@ -242,6 +246,17 @@ class TestBuildDossierList:
         assert entry["draft"] == "content/drafts/thesis/background.tex"
         assert entry["genre"] == "thesis-chapter"
         assert entry["modified"].endswith("Z")
+        assert entry["folders"] == ["thesis"]
+        assert entry["title"] == "Background"
+
+    def test_a_nested_dossier_has_every_folder_above_it(self, isolated_config):
+        nested = config.DRAFTS_DIR / "dt-book" / "part-1" / "ch-01.md"
+        nested.parent.mkdir(parents=True)
+        nested.write_text("no heading\n", encoding="utf-8")
+        dossier.init(nested, "textbook-chapter")
+        (entry,) = dossier.build_dossier_list()["dossiers"]
+        assert entry["folders"] == ["dt-book", "part-1"]
+        assert entry["title"] == "ch-01"
 
 
 class TestBuildDossierExport:

@@ -4,6 +4,8 @@ import re
 from itertools import islice
 from pathlib import Path
 
+from chitragupta.core.draft.citation_gate import is_latex
+
 HEAD_LINES = 200
 
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
@@ -61,5 +63,5 @@ def _latex_title(lines: list[str]) -> str | None:
 
 def draft_title(path: Path) -> str:
     lines = _head(path)
-    title = _latex_title(lines) if path.suffix == ".tex" else _markdown_title(lines)
+    title = _latex_title(lines) if is_latex(path) else _markdown_title(lines)
     return title or path.stem
