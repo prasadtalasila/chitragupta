@@ -32,6 +32,12 @@ bash scripts/install_full_pipeline.sh dev-deps
     --cov-fail-under=0
 ```
 
+A test that runs past `pyproject.toml`'s `timeout` (60 s, pytest-timeout)
+fails with its stack. On Windows, where the plugin can only end the whole
+worker, `tests/timeouts.py` interrupts the test and skips it, naming it in
+the skip reason; one it cannot interrupt still ends the worker. CI lists
+every such skip as a warning.
+
 `tests/` covers both the corpus layer and `chitragupta/core/corpus/enrich/*`.
 The enrich group's dependencies (docling, chromadb, bertopic,
 sentence-transformers) are mocked via `sys.modules` for fast, deterministic unit

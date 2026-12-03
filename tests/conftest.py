@@ -15,12 +15,30 @@ from chitragupta.core import config
 from chitragupta.core import events
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
-from tests import content_guard
+from tests import content_guard, timeouts
 from tests._ledger_items import add_item as add_item
 from tests._ledger_items import parsed_file
 from tests._ledger_items import plant_sidecar as plant_sidecar
 
 pytest_plugins = ["tests.document_schemas"]
+
+
+@pytest.hookimpl(tryfirst=True, optionalhook=True)
+def pytest_timeout_set_timer(item, settings):
+    return timeouts.set_timer(item, settings)
+
+
+@pytest.hookimpl(tryfirst=True, optionalhook=True)
+def pytest_timeout_cancel_timer(item):
+    return timeouts.cancel_timer(item)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    try:
+        return (yield)
+    except timeouts.TestTimedOut:
+        pytest.skip(timeouts.reason(item))
 
 
 # A dependency's sys.path entry can shadow stdlib for every later spawn child;

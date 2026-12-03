@@ -86,8 +86,9 @@ jobs:
       # `--no-sync` keeps the cpu-torch swap; marking more tests `slow` fails the 100% floor.
       # `-v` names each test as it finishes, so a cancelled or hung job's log still says
       # which tests failed. pytest-timeout ends a test past pyproject.toml's `timeout`:
-      # on Linux it fails with its stack; on Windows it dumps stacks and ends the
-      # worker, which xdist reports by test name.
+      # on Linux it fails with its stack; on Windows tests/conftest.py skips it, or, if it
+      # cannot be interrupted, the plugin dumps stacks and ends the worker, which xdist
+      # reports by test name. `-rfs` lists those skips' reasons for the step below.
       - name: Run test suite with coverage
         shell: bash
         env:
@@ -96,7 +97,7 @@ jobs:
           export VIRTUAL_ENV="$PWD/.venv-full"
           set -o pipefail
           uv run --active --no-sync python -m pytest -n auto -m "not slow" --cov --cov-report=term-missing \
-            --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rf -v \
+            --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rfs -v \
             | tee pytest-output.txt
 
       - name: Report which tests failed
@@ -112,6 +113,25 @@ jobs:
           grep -E '^(FAILED|ERROR) ' pytest-output.txt | while read -r line; do
             echo "::error::${{ matrix.os }}: ${line}"
           done
+
+      # A skip hides a hang, so every test skipped for its timeout is named, pass or fail.
+      - name: Report tests skipped because they timed out
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          { tr -d '\r' < pytest-output.txt | grep -oE 'timed out after [0-9.]+ s on Windows: .*' || true; } \
+            | sort -u > timed-out.txt
+          if [ -s timed-out.txt ]; then
+            {
+              echo "### Tests skipped because they timed out on ${{ matrix.os }}"
+              echo '```'
+              cat timed-out.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            while read -r line; do
+              echo "::warning::${{ matrix.os }}: skipped, ${line}"
+            done < timed-out.txt
+          fi
 
       - name: Upload coverage.xml for the SonarQube job
         if: ${{ !cancelled() && runner.os == 'Linux' }}
