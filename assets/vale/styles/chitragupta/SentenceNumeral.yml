@@ -2,9 +2,14 @@ extends: existence
 message: "The sentence opens with the numeral '%s': recast it so a word comes first (WRITING-STANDARDS.md §4)."
 link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
 level: suggestion
-scope: sentence & ~heading & ~table.cell
+scope: paragraph
 nonword: true
+# Paragraph scope, so a list item, a heading or a table cell is never
+# read, and a line wrapped before a numeral does not start a sentence. A
+# sentence starts the paragraph or follows ". ", but not an
+# abbreviation ("Fig. 4", "vol. 37"), and "3." alone is an enumerator.
 tokens:
-  - ^\d[\d.,]*
+  - '(?:\A|(?<=[.!?]["'')\]]?\s))(?<!\b(?:Fig|Figs|Eq|Eqs|Tab|Sec|Ch|Chap|Vol|vol|Vols|vols|No|no|Nos|nos|pp|p|Rev|Ref|Refs|al|cf|vs|e\.g|i\.e|approx|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s)\d+(?:[.,:]\d+)*(?![.)]\s|\.?\s*\z)'
+
 tests:
   - input: It ran. 2024 saw the release.

@@ -52,8 +52,6 @@ CASES = [
     ("DefectMarkers", "The bound undoubtedly holds.", "The bound holds."),
     ("DefectMarkers", "There is no question that the bound holds.", "The bound holds."),
     ("DefectMarkers", "Thus there is no question that it holds.", "Thus it holds."),
-    ("EmptyAmplifiers", "The bound really holds.", "The bound holds."),
-    ("EmptyAmplifiers", "It is really slow.", "It is slow."),
     ("Metadiscourse", "It is important to note that the bound holds.", "The bound holds."),
     (
         "Metadiscourse",
@@ -111,14 +109,6 @@ CASES = [
     ("ComprisedOf", "The sets are comprised of two parts.", "The sets comprise two parts."),
     ("ComprisedOf", "The set was comprised of two parts.", "The set comprised two parts."),
     ("ComprisedOf", "The sets were comprised of two parts.", "The sets comprised two parts."),
-    ("InlineListColon", "The parts are: a head and a tail.", "The parts are a head and a tail."),
-    (
-        "InlineListColon",
-        "The kit includes: a head and a tail.",
-        "The kit includes a head and a tail.",
-    ),
-    ("InlineListColon", "It consists of: a head and a tail.", "It consists of a head and a tail."),
-    ("InlineListColon", "The answer is: 42.", "The answer is 42."),
 ]
 
 EXCLUDED = [
@@ -126,8 +116,6 @@ EXCLUDED = [
     ("Metadiscourse", "We note that x is even."),
     ("EvaluativeOpener", "Surprisingly, the bound holds."),
     ("EvaluativeOpener", "The bound notably holds."),
-    ("EmptyAmplifiers", "It is not really a cache."),
-    ("EmptyAmplifiers", "It almost certainly holds."),
     ("Redundancy", "We set up the run."),
     ("Redundancy", "We separate out the runs."),
     ("AdverbHyphen", "It forks an only-child process."),
@@ -138,8 +126,6 @@ EXCLUDED = [
     ("AdverbHyphen", "A supply-chain model."),
     ("RangeWords", "Latency was 45-50 ms."),
     ("RangeWords", "It was between 45-50 and 60-70 ms."),
-    ("InlineListColon", "The parts are:\n\n- a head\n- a tail"),
-    ("InlineListColon", "The question is: does it scale?"),
     ("WordyPhrases", "The remainder is zero."),
     ("DecadeApostrophe", "The 2021's results stand."),
     ("EtcAfterExample", "We ran grep, sed, etc. on it."),
@@ -150,10 +136,6 @@ EXCLUDED = [
     ("Redundancy", "The period of time-varying signals."),
     ("Redundancy", "The loop's end results in a crash."),
     ("WordyPhrases", "We log it in the event that triggered the alarm."),
-    ("InlineListColon", "What it is: a cache."),
-    ("InlineListColon", "The rule is: never mix."),
-    ("EmptyAmplifiers", "A really-fast path."),
-    ("EmptyAmplifiers", "It is really, really slow."),
     ("DecadeApostrophe", "The 1990 budget."),
     ("LightVerbs", "Heat has an effect on the order of 5%."),
     ("LightVerbs", "Heat had an effect on the order of 5%."),
@@ -164,6 +146,12 @@ EXCLUDED = [
     ("WordyPhrases", "We place a horseshoe prior to the weights."),
     ("EtcAfterExample", "Tools including grep, sed, etc., are fast."),
     ("Metadiscourse", "It is worth noting that, unlike SGD, it converges."),
+    ("AdverbHyphen", "It works incidentally-we checked it."),
+    ("AdverbHyphen", "It runs periodically-with a lock."),
+    ("AdverbHyphen", "It is tested separately-such runs are slow."),
+    ("AdverbHyphen", "Set the userfriendly-name field."),
+    ("RangeWords", "The program ran from 2011-19 in all."),
+    ("RangeWords", "Counts between 1990-1994, 1995-1999 rose."),
 ]
 
 RULES = sorted({rule for rule, _, _ in CASES})

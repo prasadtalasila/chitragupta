@@ -7,9 +7,10 @@ nonword: true
 # Only prefixed words with an adjective ending, so "not include" and
 # "not under" stay out; "not independent" is reported, as it may be a
 # real statistical claim a person must keep. Words whose "un" or "in" is
-# not a negation ("universal", "internal", "initial") are left out.
+# not a negation ("universal", "internal", "initial", "understandable",
+# "individual", "invertible") are left out.
 tokens:
-  - \bnot (?!uni(?:vers|form|que|t|on)|in(?:ter|tegr|itial|dex|put|stant|dustr|cremental|herent|tuitive))(?:un|in|non-?)\w*(?:able|ible|al|ent|ant|ar|ive|ful|ous|ic|ike|mon|ite|ary)\b
+  - \bnot (?!under|uni(?:vers|form|que|t|on)|in(?:ter|tegr|itial|dex|put|stant|dustr|cremental|herent|tuitive|divid|vent|vert|vest|form(?!al)|fect|tellig))(?:un|in|non-?)\w*(?:able|ible|al|ent|ant|ar|ive|ful|ous|ic|ike|mon|ite|ary)\b
   - \bnot without\b
   - \bnot fail to\b
 tests:

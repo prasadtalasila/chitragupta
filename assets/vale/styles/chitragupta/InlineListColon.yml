@@ -1,10 +1,10 @@
 extends: existence
-message: "'%s' after a verb that already introduces the list: delete it (WRITING-STANDARDS.md §4)."
+message: "'%s' after a verb that already introduces the list: delete it, unless it opens a clause rather than a list (WRITING-STANDARDS.md §4)."
 link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
-level: warning
+level: suggestion
 nonword: true
-action:
-  name: remove
+# A person decides: after "is" or "are" an article can open a clause as
+# well as a list ("the results are: the first run failed").
 # Only where the list continues on the same line; a colon before a line
 # break introduces a displayed list. Not before a question. After "is"
 # or "are" the colon may introduce a clause ("The rule is: never mix") or

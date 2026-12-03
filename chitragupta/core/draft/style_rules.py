@@ -50,8 +50,10 @@ _ALL_DIALECT_RULES = (_DIALECT_GB, _DIALECT_US, _DIALECT_IN)
 _AUTHOR_SOURCES = ("scope.md", "--language")
 
 # Rules whose every finding needs a reader: `Just` cannot tell the filler
-# adverb from the adjective, and the others' repairs rewrite a sentence
-# around its claim or need the evidence (WRITING-STANDARDS.md §4, §7).
+# adverb from the adjective, `EmptyAmplifiers` the emphatic "really" from
+# "in fact", `InlineListColon` a list from a clause, and the others'
+# repairs rewrite a sentence around its claim or need the evidence
+# (WRITING-STANDARDS.md §4, §7).
 _ALWAYS_REVIEW = (
     "chitragupta.Just",
     "chitragupta.BorrowedAuthority",
@@ -80,6 +82,8 @@ _ALWAYS_REVIEW = (
     "chitragupta.SentenceNumeral",
     "chitragupta.PositionalRef",
     "chitragupta.Exclamation",
+    "chitragupta.EmptyAmplifiers",
+    "chitragupta.InlineListColon",
 )
 
 

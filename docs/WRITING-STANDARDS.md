@@ -312,7 +312,7 @@ four is `review`.
 | A paragraph's point in its first or last sentence | §4 | heuristic only | not checked |
 | Hedging that carries no information | §4 | detectable for fixed phrases only | `proselint.Hedging` (three fixed phrases, "so to speak") and `ai-tells.StackedHedges` (a doubled hedge, "could potentially"): no (`review`). A single modal is never flagged, since a research claim uses one deliberately |
 | No emphasis or length that adds nothing: "very", clichés, hype, stock phrases with a shorter form, needless variants, malapropisms, non-words | §4 | yes, for a fixed list | proselint, `Journals.Hype`, `Microsoft.Wordiness`, `Plurals`, `Uppercase`, `chitragupta.PlainVerbs` (listed in `assets/vale/README.md`): no (`review`) |
-| No word that adds only emphasis: "really", "certainly" | §4 | yes, outside "not really", "almost certainly" and the like | `EmptyAmplifiers`: yes, delete it. A "certainly" `ai-tells.SycophancyMarkers` also reports is left to it, and so is `review` |
+| No word that adds only emphasis: "really", "certainly" | §4 | detectable, outside "not really", "almost certainly" and the like; "really" also means "in fact" | `EmptyAmplifiers`: no (`review`): where "really" means "in fact" ("the gauge really reads 5, not the 6 we logged"), deleting it drops a contrast the claim needs. A "certainly" `ai-tells.SycophancyMarkers` also reports is left to it |
 | No announcement of the point: "it is worth noting that", "it should be noted that", ", I might add," | §4 | yes, for the forms ending in "that"; "note that" alone is never matched | `Metadiscourse`: yes, delete it and capitalise what opens the sentence; not before a comma ("it is worth noting that, unlike ...") |
 | No evaluative opener: "Interestingly,", "Importantly,", "Notably," opening a sentence | §4 | yes, capitalised and with its comma | `EvaluativeOpener`: yes, delete it and capitalise the next word. "Surprisingly" is not matched: it asserts an expectation |
 | No redundant pair: "each and every", "period of time", "end result", "revert back", "combine together" and a few more | §4 | yes, for a fixed list | `Redundancy`: yes, the one word that carries the meaning |
@@ -323,7 +323,7 @@ four is `review`.
 | No hyphen after an -ly adverb: "highly cited", not "highly-cited" | §4 | yes, outside a list of -ly words that are not adverbs ("family", "early", "only", "friendly", "supply") | `AdverbHyphen`: yes; a term in `content/style_exceptions.toml` is never reported |
 | A decade without an apostrophe: "the 1990s" | §4 | yes, after "the", "early", "mid" or "late" | `DecadeApostrophe`: yes |
 | "Comprises", not "is comprised of" | §4 | yes | `ComprisedOf`: yes |
-| No colon between a verb and the list it already introduces, on one line | §4 | yes, after "include(s)", "such as", "consists of", and after "is" or "are" before an article or a number | `InlineListColon`: yes, delete it. A colon before a displayed list is not matched |
+| No colon between a verb and the list it already introduces, on one line | §4 | detectable, after "include(s)", "such as", "consists of", and after "is" or "are" before an article or a number; there an article can open a clause instead | `InlineListColon`: no (`review`): the colon goes only if a list follows. A colon before a displayed list is not matched |
 | A colon after "are", "is" or "include(s)" before a displayed list | §4 | detectable | `BlockListColon`: no (`review`): the repair is "the following" or a new lead-in |
 | No size word in place of the number: "substantially", "dramatically", "highly", "considerably", "markedly" | §4 | detectable; "highly conserved" and "highly parallel" are terms | `Amplifiers`: no (`review`): the repair is the number, from the evidence |
 | No qualifier that weakens a claim for no reason: "somewhat", "kind of", "more or less", "in a sense", "arguably", "surprisingly", "decidedly" | §4 | detectable | `Qualifiers`: no (`review`): deleting one strengthens the claim |
@@ -339,7 +339,7 @@ four is `review`.
 | No double negative: "not unlike", "not without", "not fail to" | §4 | detectable; "not independent" may be the claim | `DoubleNegative`: no (`review`) |
 | The new information at the end, not "was observed." | §4 | detectable | `ObservedAtEnd`: no (`review`) |
 | No chained "which" clauses | §4 | detectable | `ChainedWhich`: no (`review`) |
-| No sentence opening with a numeral | §4 | yes | `SentenceNumeral`: no (`review`): the repair is a recast |
+| No sentence opening with a numeral | §4 | yes; a list item, a wrapped line, "Fig. 4" and an enumerator ("3.") are not sentences | `SentenceNumeral`: no (`review`): the repair is a recast |
 | A table or figure referred to by id, not by position ("the table below") | §4 | detectable | `PositionalRef`: no (`review`): the repair needs the id |
 | No exclamation mark in prose | §4 | yes | `Exclamation`: no (`review`) |
 | A number reported as measured: exact p-values, one case for *p*, units spaced and in symbols, "et al." | §4 | yes | `Journals.PValueZero`, `PValueCase`, `UnitSpacing`, `UnitSymbols`, `EtAl`, `PLOS.PValues`: no (`review`) |

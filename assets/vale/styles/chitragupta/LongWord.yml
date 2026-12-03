@@ -3,11 +3,12 @@ message: "'%s' has a shorter word, unless it is a technical term here (WRITING-S
 link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
 level: suggestion
 ignorecase: true
+# Not as the second half of a compound ("driver-assistance"), and not
+# "utilization" as a measured quantity ("resource utilization").
 tokens:
-  - assistance
+  - (?<!-)assistance
   - remainder
-  - utilization
-  - utilisation
+  - (?<!-)(?<!\b(?:resource|cpu|gpu|bandwidth|memory|server|link|channel|capacity|equipment|machine|processor|core|network|disk|storage) )utili[sz]ation
   - numerous
   - facilitate
   - facilitates

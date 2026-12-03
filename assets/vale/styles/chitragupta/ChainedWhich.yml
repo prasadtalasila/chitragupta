@@ -5,7 +5,9 @@ level: suggestion
 scope: sentence & ~heading & ~table.cell
 ignorecase: true
 nonword: true
+# Not two parallel clauses on nouns joined by "and", "or" or "while"
+# ("sensors, which sense, and actuators, which act").
 tokens:
-  - ',\swhich\b[^.;]*,\swhich\b'
+  - ',\swhich\b[^.;]*(?<!\b(?:and|or|while|whereas)\s+(?:(?:the|a|an)\s+)?[\w-]+(?:\s+[\w-]+){0,2}),\swhich\b'
 tests:
   - input: The cache, which grows, holds a map, which leaks.

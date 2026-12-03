@@ -46,7 +46,6 @@ whose rules differ between two clones is not a check.
 | `PlainVerbs.yml` | §4 -- "serves as" or "stands as" where "is" will do | suggestion |
 | `RunUp.yml` | §4 -- a run-up before the point ("here's the thing") | suggestion |
 | `Strawman.yml` | §4 -- an answer to an objection nobody raised ("this is not to say") | suggestion |
-| `EmptyAmplifiers.yml` | §4 -- "really", "certainly"; deleted | warning |
 | `Metadiscourse.yml` | §4 -- "it is worth noting that" and four more forms ending in "that", ", I might add,"; deleted | warning |
 | `EvaluativeOpener.yml` | §4 -- "Interestingly,", "Importantly,", "Notably," opening a sentence; deleted | warning |
 | `Redundancy.yml` | §4 -- "each and every", "end result", "revert back" and five more; the one word kept | warning |
@@ -57,7 +56,6 @@ whose rules differ between two clones is not a check.
 | `AdverbHyphen.yml` | §4 -- "highly-cited"; the hyphen becomes a space | warning |
 | `DecadeApostrophe.yml` | §4 -- "the 1990's"; the apostrophe dropped | warning |
 | `ComprisedOf.yml` | §4 -- "is comprised of"; "comprises" | warning |
-| `InlineListColon.yml` | §4 -- "are: a, b" on one line; the colon deleted | warning |
 | `Amplifiers.yml` | §4 -- "substantially", "dramatically", "highly" and two more, where the number belongs | suggestion |
 | `Qualifiers.yml` | §4 -- "somewhat", "kind of" as a hedge, "arguably", "surprisingly" and four more | suggestion |
 | `AttributedMetadiscourse.yml` | §4 -- "It has been shown that" opening a sentence, "there is evidence that", with no citation in the sentence | suggestion |
@@ -77,6 +75,8 @@ whose rules differ between two clones is not a check.
 | `SentenceNumeral.yml` | §4 -- a sentence opening with a numeral | suggestion |
 | `PositionalRef.yml` | §4 -- "the table below", "shown above", "see above" | suggestion |
 | `Exclamation.yml` | §4 -- "!" in prose | suggestion |
+| `EmptyAmplifiers.yml` | §4 -- "really", "certainly", unless it means "in fact" | suggestion |
+| `InlineListColon.yml` | §4 -- "are: a, b" on one line, unless the colon opens a clause | suggestion |
 
 `Just.yml` is separate from the other markers because
 [§9](../../docs/WRITING-STANDARDS.md) says it is: the adverb ("just add
@@ -95,25 +95,22 @@ sentence. Phrases that `ai-tells.PromotionalPuffery` or
 `Microsoft.Wordiness` already lists were removed from `Inflated.yml`,
 so no two files carry the same phrase.
 
-The twelve rules from `EmptyAmplifiers` to `InlineListColon` are the
+The ten rules from `Metadiscourse` to `ComprisedOf` are the
 opposite case: each has one fixed rewrite that cannot change what the
 sentence claims, so each is `edit` and declares it as a Vale `action`
 (`remove`, or `replace` with the one suggestion). Their patterns are
 narrower than the phrase alone, and each exclusion is commented in its
-file: "not really" and "almost certainly" are not amplifiers, "the
-event that triggered it" is a relative clause, "make a decision tree"
-and "period of time series" are compounds, "an effect on the order of
-5%" is a size, and "The rule is: never mix" introduces a clause rather
-than a list. "prior to" is not in `WordyPhrases` at all: "prior" is
-also a noun ("a horseshoe prior to the weights"), and distribution
-names are an open class. Where a
-vendored rule reports the same words, `chitragupta/core/draft/style_vendored.py`
+file: "the event that triggered it" is a relative clause, "make a
+decision tree" and "period of time series" are compounds, "an effect on
+the order of 5%" is a size, and "from 2011-19" is a year range written
+short. "prior to" is not in `WordyPhrases` at all: "prior" is also a
+noun ("a horseshoe prior to the weights"), and distribution names are
+an open class. Where a vendored rule reports the same words, `chitragupta/core/draft/style_vendored.py`
 records which finding is kept: `WordyPhrases` over `Microsoft.Wordiness`,
-and every existing rule over `EmptyAmplifiers`, so a "certainly" that
-`ai-tells.SycophancyMarkers` reports stays `review`.
+and every existing rule over `EmptyAmplifiers`.
 
-The nineteen rules from `Amplifiers` to `Exclamation` report a phrase
-the four references condemn whose repair needs a person: a number from
+The twenty-one rules from `Amplifiers` to `InlineListColon` report a
+phrase the four references condemn whose repair needs a person: a number from
 the evidence, a citation, a reordered sentence, or a judgement that the
 phrase is a term here ("highly conserved", "the remainder" in division,
 "not independent" as a statistical claim). Each is in `_ALWAYS_REVIEW`
@@ -142,6 +139,62 @@ dialect gets none of them and is told so.
 and Oxford `-ize`, so `DialectGB` cannot flag `-ize` without reporting
 correct prose; Indian English prefers `-ise`, and `DialectIN` is that one
 extra check layered on `DialectGB`.
+
+### Calibration (2026-12)
+
+Each rule added for issue 1393 was run over parsed corpus text, where
+the patterns occur, and over the owner's drafts: 638 parsed papers
+(about 9.18 million words) and 28 drafts (about 297,000 words). The
+script read private paths and is not committed, and no text from
+either is quoted here. It ran Vale on the raw files, without
+`draft style`'s quotation exemption or LaTeX blanking, so a draft hit
+inside a quotation is counted although `draft style` drops it. About 30
+hits per rule were read (all of them where there were fewer) and their
+false positives sorted into classes. A class that an exclusion removes
+was excluded, with a leave case in the rule's test. An `edit` rule left
+with a class no exclusion removes moved to `review`, as
+[§9](../../docs/WRITING-STANDARDS.md) requires. Rates are hits per
+100,000 words after the change, with the rate before it in brackets
+where it moved. "Corpus only" marks a class from PDF parsing that a
+draft written by this pipeline cannot contain.
+
+| Rule | Tier | Corpus | Drafts | False-positive classes | Action |
+|---|---|---|---|---|---|
+| `DefectMarkers` (the two new phrases) | edit | 0.5 | 0.0 | none found | kept |
+| `Metadiscourse` | edit | 3.3 | 0.0 | none found | kept |
+| `EvaluativeOpener` | edit | 3.0 | 0.7 | none found | kept |
+| `Redundancy` | edit | 1.8 | 0.7 | none found; "period" alone read as the duration in every hit read | kept |
+| `WordyPhrases` | edit | 1.9 | 0.3 | none found | kept |
+| `LightVerbs` | edit | 0.2 | 0.0 | none found | kept |
+| `RangeWords` | edit | 0.3 (0.4) | 0.0 | a year range written short; the first of a series of ranges; corpus only: an exponent lost in parsing | the first two excluded |
+| `EtcAfterExample` | edit | 8.8 | 0.3 | none found | kept |
+| `AdverbHyphen` | edit | 3.0 (3.2) | 2.0 | a hyphen standing for a lost dash before a function word; a run-together "-friendly" name; corpus only: a lost dash before a content word | the first two excluded |
+| `DecadeApostrophe` | edit | 0.3 | 0.0 | none found | kept |
+| `ComprisedOf` | edit | 0.5 | 0.3 | none found (the draft hit is a quotation) | kept |
+| `EmptyAmplifiers` | review (was edit) | 2.6 | 5.7 | "really" meaning "in fact", set against an estimate or a belief, in 5 of the 13 draft hits; "certainly" as a graded answer beside "probably" | moved to `review`: no pattern separates the senses |
+| `InlineListColon` | review (was edit) | 2.0 | 0.3 | after "is" or "are", an article opening a clause rather than a list; the same after a reference marker comment | moved to `review`: no pattern separates a clause from a list |
+| `Amplifiers` | review | 18.7 | 6.4 | none: "highly likely" is a hedge the rule rightly asks about | none |
+| `Qualifiers` | review | 2.9 | 1.3 | a survey's scale labels; "kind of" after an adjective naming a category | none |
+| `AttributedMetadiscourse` | review | 0.1 | 0.0 | corpus only: a numbered citation | none |
+| `GenericOpening` | review | 7.8 | 4.4 | none found | none |
+| `OpinionMarkers` | review | 0.1 | 0.0 | interview transcripts, which a draft quotes | none |
+| `EffectSize` | review | 0.1 (30.2) | 0.0 (2.7) | "significant" in a sentence with no p-value, which `Journals.Significant` already reports | a p-value in the sentence required |
+| `DashOveruse` | review | 0.0 | 0.3 | none found (the draft hit is a quotation) | none |
+| `BlockListColon` | review | 5.3 | 1.0 | none found | none |
+| `VagueGap` | review | 0.1 | 0.0 | none found | none |
+| `LightVerbsGeneric` | review | 1.8 | 0.0 | none found | none |
+| `LongWord` | review | 41.1 (43.7) | 3.4 | the second half of a compound; "utilization" as a measured quantity; a life-cycle stage's name | the first two excluded |
+| `Agentless` | review | 0.1 | 0.0 | none found | none |
+| `TrailingHedge` | review | 0.0 | 0.7 | none found | none |
+| `DoubleNegative` | review | 0.6 (0.8) | 1.0 | an "un" or "in" that is not a negating prefix ("under", "individual", "invertible") | excluded for the words found |
+| `ObservedAtEnd` | review | 0.1 (0.2) | 0.0 | the verb ending a subordinate clause, not the sentence's news | excluded after "when", "where" and similar |
+| `ChainedWhich` | review | 1.1 (1.7) | 2.7 (3.4) | two parallel clauses on nouns joined by "and" or "or"; an interrogative "which" before a noun; a parallel pair joined by "with" | the first excluded |
+| `SentenceNumeral` | review | 121.7 (455.2) | 0.7 (26.9) | list items; lines wrapped before a numeral; an abbreviation's full stop ("Fig. 4"); a bold enumerated label; a line after a leading marker comment, which CommonMark starts as a new block; corpus only: page numbers, footnote and affiliation markers, section numbers | paragraph scope; abbreviations and enumerators excluded |
+| `PositionalRef` | review | 1.2 | 0.7 | none found | none |
+| `Exclamation` | review | 2.1 | 0.0 | corpus only: chat transcripts, a product name, an arrow lost in parsing | none |
+| `ResearchNarrative` | review | 0.0 | 0.0 | no hits | none |
+| `CitationAsSubject` | review | 0.7 | 1.0 | none found | none |
+| `WeakEnding` | review | 0.0 | 0.0 | no hits; a paper whose last `##` section is an appendix or acknowledgements hides its conclusion (a missed finding, not a false one) | none |
 
 ### The `Acronyms` exceptions, and why they are grouped
 

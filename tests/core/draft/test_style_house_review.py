@@ -29,6 +29,8 @@ SECTIONS = {
     "SentenceNumeral": 4,
     "PositionalRef": 4,
     "Exclamation": 4,
+    "EmptyAmplifiers": 4,
+    "InlineListColon": 4,
 }
 
 REPORTS = [
@@ -76,15 +78,24 @@ REPORTS = [
     ("DoubleNegative", "The cost is not insignificant."),
     ("DoubleNegative", "It is not without cost."),
     ("DoubleNegative", "It does not fail to converge."),
+    ("DoubleNegative", "The tone is not informal."),
     ("ObservedAtEnd", "A sharp peak at 5 K was observed."),
     ("ObservedAtEnd", "Two faults were detected."),
     ("ChainedWhich", "The cache, which grows, holds a map, which leaks."),
+    ("ChainedWhich", "The cache, which grows and shrinks, holds a map, which leaks."),
     ("SentenceNumeral", "It ran. 2024 saw the release."),
     ("SentenceNumeral", "5 ms passed."),
     ("PositionalRef", "The table below lists the runs."),
     ("PositionalRef", "The setup is shown above."),
     ("PositionalRef", "For the setup, see above."),
     ("Exclamation", "The run works!"),
+    ("EmptyAmplifiers", "The bound really holds."),
+    ("EmptyAmplifiers", "It is really slow."),
+    ("InlineListColon", "The parts are: a head and a tail."),
+    ("InlineListColon", "The kit includes: a head and a tail."),
+    ("InlineListColon", "It consists of: a head and a tail."),
+    ("InlineListColon", "The answer is: 42."),
+    ("SentenceNumeral", "It ran.\n1970 was the epoch."),
 ]
 
 LEAVES = [
@@ -125,6 +136,29 @@ LEAVES = [
     ("Exclamation", "We compute `x != y` here."),
     ("Exclamation", "![A plot](plot.png)"),
     ("Exclamation", "The count $n!$ grows."),
+    ("EmptyAmplifiers", "It is not really a cache."),
+    ("EmptyAmplifiers", "It almost certainly holds."),
+    ("EmptyAmplifiers", "A really-fast path."),
+    ("EmptyAmplifiers", "It is really, really slow."),
+    ("InlineListColon", "The parts are:\n\n- a head\n- a tail"),
+    ("InlineListColon", "The question is: does it scale?"),
+    ("InlineListColon", "What it is: a cache."),
+    ("InlineListColon", "The rule is: never mix."),
+    ("SentenceNumeral", "As Fig. 4 shows, the rate grows."),
+    ("SentenceNumeral", "The volume is vol. 37 of the series."),
+    ("SentenceNumeral", "The rig from Chapter\n2 holds a pump."),
+    ("SentenceNumeral", "- 2 weak runs\n- 3 strong runs"),
+    ("SentenceNumeral", "**3. People.** A review found it."),
+    ("EffectSize", "The cost of the rewrite is significant."),
+    ("LongWord", "It ships driver-assistance systems."),
+    ("LongWord", "Resource utilization stayed flat."),
+    ("DoubleNegative", "The text is not understandable."),
+    ("DoubleNegative", "The matrix is not invertible."),
+    ("DoubleNegative", "The parts are not individual."),
+    ("DoubleNegative", "They need not invent a language."),
+    ("ChainedWhich", "It has sensors, which sense, and actuators, which act."),
+    ("ObservedAtEnd", "It stopped where the fault was detected."),
+    ("ObservedAtEnd", "It stopped when two faults were found."),
 ]
 
 
