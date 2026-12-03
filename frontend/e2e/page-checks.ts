@@ -14,8 +14,13 @@ export async function reportInText(page: Page): Promise<void> {
       console.error(`CSP refused ${event.blockedURI} (${event.violatedDirective})`);
     });
     const logged = console.error.bind(console);
-    console.error = (...args: unknown[]) =>
+    let leaving = false;
+    addEventListener("beforeunload", () => (leaving = true));
+    console.error = (...args: unknown[]) => {
+      // A module a reload abandons fails to load in Firefox: like an abandoned request, it is nothing wrong.
+      if (leaving && args.some((arg) => arg instanceof TypeError && arg.message.includes("dynamically imported module"))) return;
       logged(...args.map((arg) => (arg instanceof Error ? `${arg.name}: ${arg.message}\n${arg.stack ?? ""}` : arg)));
+    };
   });
 }
 
