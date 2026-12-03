@@ -296,7 +296,7 @@ Install everything with:
 
 ```bash
 bash scripts/install_full_pipeline.sh              # Python deps only (default) -- what every host needs regardless of OS packages
-bash scripts/install_full_pipeline.sh os-deps      # apt-get: TeX Live, Pandoc, poppler-utils, OpenCV runtime, zip/unzip -- needs root, opt-in
+bash scripts/install_full_pipeline.sh os-deps      # apt-get: TeX Live, Pandoc, poppler-utils, ripgrep, OpenCV runtime, zip/unzip -- needs root, opt-in
 bash scripts/install_full_pipeline.sh dev-deps     # pytest/pytest-cov, to run the test suite -- opt-in
 bash scripts/install_full_pipeline.sh all          # os-deps + python-deps
 bash scripts/install_full_pipeline.sh cpu-torch    # swap torch to the cpu-only wheel index -- opt-in
@@ -304,6 +304,7 @@ bash scripts/install_full_pipeline.sh gpu-torch    # match torch to this host's 
 bash scripts/install_full_pipeline.sh vale         # the Vale prose linter alone -- opt-in
 bash scripts/install_full_pipeline.sh actionlint   # the workflow linter alone -- opt-in
 bash scripts/install_full_pipeline.sh stix-two     # the STIX Two font alone -- opt-in
+bash scripts/install_full_pipeline.sh ripgrep      # ripgrep alone, which `chitragupta webapp --agent opencode` needs -- opt-in
 bash scripts/install_full_pipeline.sh frontend-deps # nvm, Node (the frontend/.nvmrc major) and both npm manifests -- opt-in
 ```
 
@@ -697,7 +698,9 @@ Before saying so, run, in this repo:
   `corpus.test.ts`, `search.test.ts` and `marks.test.ts` also seed the
   sample project's papers with `tests/webapp/seed_reader_project.py`
   and put a stand-in `pdftotext` there, and `draft.test.ts` runs on a
-  copy of the sample project. CI's `e2e` job runs
+  copy of the sample project. `opencode.test.ts` needs a real `rg` on
+  `PATH` (`bash scripts/install_full_pipeline.sh ripgrep`), since the
+  webapp chooses OpenCode only with one. CI's `e2e` job runs
   it in Chrome and then in Firefox, and `check_local.sh` does not.
   To run it locally, from `frontend/`: `npm run build`,
   `npm run e2e:browser` once (it installs the chrome-headless-shell

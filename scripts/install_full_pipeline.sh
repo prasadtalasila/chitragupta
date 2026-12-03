@@ -18,7 +18,8 @@
 #                prints that command, rather than running it a second way).
 #   os-deps      -- apt-get the system packages the full pipeline needs
 #                (TeX Live with LuaLaTeX, the fonts a pdf render uses,
-#                Pandoc, poppler-utils, git/curl/unzip,
+#                Pandoc, poppler-utils, git/curl/unzip, ripgrep (which
+#                OpenCode in the webapp needs),
 #                OpenCV's runtime libraries, and python-is-python3 -- the
 #                name `python`, which the Claude Code hooks are launched
 #                by), plus the STIX Two font, fetched pinned and
@@ -37,6 +38,9 @@
 #   actionlint   -- the workflow linter alone, without the venv dev-deps
 #                also builds. CI's lint job wants exactly this, the same
 #                reason `vale` is a stage of its own.
+#   ripgrep      -- ripgrep alone, from apt: `chitragupta webapp --agent
+#                opencode` needs `rg` on PATH, and nothing else does.
+#                os-deps installs it too.
 #   stix-two     -- the STIX Two font alone (#996), pinned and
 #                checksum-verified; os-deps runs it too.
 #   frontend-deps -- nvm (pinned, its installer checksum-verified, on
@@ -135,7 +139,7 @@ apt_has_candidate() {
 }
 
 install_os_deps() {
-    echo "Installing OS packages (TeX Live, Pandoc, poppler-utils, OpenCV runtime,"
+    echo "Installing OS packages (TeX Live, Pandoc, poppler-utils, ripgrep, OpenCV runtime,"
     echo "the python-is-python3 launcher name) ..."
     sudo_if_needed apt-get update
     # GLib's package was renamed in the 64-bit-time_t transition
@@ -175,6 +179,7 @@ install_os_deps() {
         poppler-utils \
         git curl ca-certificates unzip zip \
         pandoc \
+        ripgrep \
         texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended latexmk \
         lmodern texlive-pictures \
         texlive-binaries texlive-publishers \
@@ -351,6 +356,15 @@ NVM_SH_SHA256="e7ffd3d192735da61e5eb04e68f1aca4a293af4cd0000864568d6de7aa8f6fc4"
 
 VALE_VERSION="3.26.0"
 VALE_SHA256="22aa69a556558e4a9dfc63c17030777383d8d3c48dcdfad655fa98e839d666ed"
+
+install_ripgrep() {
+    if command -v rg >/dev/null 2>&1; then
+        echo "ripgrep already installed: $(rg --version | head -n 1)"
+        return 0
+    fi
+    sudo_if_needed apt-get update
+    sudo_if_needed apt-get install -y --no-install-recommends ripgrep
+}
 
 install_vale() {
     # Skipped only at the pinned version. An older Vale this script put in
@@ -1116,6 +1130,9 @@ for stage in "${STAGES[@]}"; do
         # whose TeX Live and Noto fonts came from somewhere else can get the
         # one font os-deps fetches by hand without re-running apt.
         stix-two) install_stix_two ;;
+        # ripgrep alone, for the reason `vale` is a stage: CI's e2e job
+        # wants `rg` for OpenCode in the webapp, and not TeX Live.
+        ripgrep) install_ripgrep ;;
         # Never part of dev-deps: the Python test job installs no Node.
         frontend-deps) install_frontend_deps ;;
         # `chitragupta install gpu-torch` (#265) reaches ensure_gpu_torch
@@ -1138,7 +1155,7 @@ for stage in "${STAGES[@]}"; do
         all) install_os_deps; install_python_deps ;;
         *)
             echo "Unknown stage: $stage" >&2
-            echo "Expected one of: os-deps, python-deps, dev-deps, cpu-torch, vale, actionlint, stix-two, frontend-deps, gpu-torch, all" >&2
+            echo "Expected one of: os-deps, python-deps, dev-deps, cpu-torch, vale, actionlint, stix-two, ripgrep, frontend-deps, gpu-torch, all" >&2
             exit 1
             ;;
     esac

@@ -127,7 +127,10 @@ def test_opencode_without_ripgrep_refuses_naming_it(project, opencode_prints):
         harness.resolve(project, "opencode")
     message = str(refused.value)
     assert message.startswith("OpenCode needs ripgrep (`rg`) on PATH")
-    assert "Install it, or add its directory to PATH" in message
+    assert "`sudo apt-get install ripgrep`" in message
+    assert "`brew install ripgrep`" in message
+    assert "`winget install BurntSushi.ripgrep.MSVC`" in message
+    assert message.endswith("or add its directory to PATH")
     assert refused.value.exit_code == 2
 
 

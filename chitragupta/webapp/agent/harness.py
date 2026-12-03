@@ -27,7 +27,8 @@ SEVERAL = "this project is set up for more than one agent ({names}); choose one 
 UNCHOSEN = "no agent was chosen; choose one with {flags}"
 RIPGREP = (
     "OpenCode needs ripgrep (`rg`) on PATH for its glob, grep and skill tools. "
-    "Install it, or add its directory to PATH"
+    "Install the `ripgrep` package (`sudo apt-get install ripgrep`, `brew install ripgrep` "
+    "or `winget install BurntSushi.ripgrep.MSVC`), or add its directory to PATH"
 )
 MISSING = (
     "{title} is not installed: there is no `{program}` on PATH. "

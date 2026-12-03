@@ -5,7 +5,8 @@ status word and a detail per line; only a `PATH` probe can say
 `missing-binary`. Checks, none fatal:
 
 1. OS binaries pip cannot supply, once up front rather than at the first
-   render; pdflatex is listed as `[optional]` for thesis templates (#1037).
+   render; pdflatex is listed as `[optional]` for thesis templates (#1037),
+   and `rg` for OpenCode in the webapp (#1341).
 2. Is every module of the `enrich` extra importable, without importing
    `chitragupta.enrich`?
 3. Does torch see this host's GPU? `pip install` on CUDA lands a CPU
@@ -71,6 +72,18 @@ def _check_optional_pdflatex() -> str:
     return (
         "[optional] pdflatex not found on PATH -- only needed if your thesis "
         "template forces pdflatex; the pipeline itself uses lualatex"
+    )
+
+
+def _check_optional_ripgrep() -> str:
+    path = programs.resolve_program("rg")
+    if path:
+        return (
+            f"[ok] rg found: {path} (optional: only `chitragupta webapp --agent opencode` uses it)"
+        )
+    return (
+        "[optional] rg not found on PATH -- only `chitragupta webapp --agent opencode` "
+        "needs it; install the `ripgrep` package"
     )
 
 
@@ -254,6 +267,7 @@ def build_doctor(root: Path) -> DoctorPayload:
     lines = [
         *_check_binaries(),
         _check_optional_pdflatex(),
+        _check_optional_ripgrep(),
         _check_enrich_extra(),
         _check_gpu_torch(),
         _check_competing_distribution(),
