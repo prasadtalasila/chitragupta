@@ -257,6 +257,7 @@ class TestTheReferenceRangesAreMeasured:
         assert _extent_mismatch(row._replace(slack=row.slack + 0.1)) is not None
 
     @pytest.mark.slow
+    @pytest.mark.timeout(240)
     @needs_tikz
     def test_extents_match_the_probe(self):
         assert [m for m in map(_extent_mismatch, _all_range_rows()) if m] == []

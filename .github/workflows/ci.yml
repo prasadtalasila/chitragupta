@@ -23,6 +23,7 @@ jobs:
       matrix:
         os: [ubuntu-26.04, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -84,8 +85,9 @@ jobs:
 
       # `--no-sync` keeps the cpu-torch swap; marking more tests `slow` fails the 100% floor.
       # `-v` names each test as it finishes, so a cancelled or hung job's log still says
-      # which tests failed; `faulthandler_timeout` dumps every thread's stack when one
-      # test runs past 300 s, so a hang shows where it is stuck.
+      # which tests failed. pytest-timeout ends a test past pyproject.toml's `timeout`:
+      # on Linux it fails with its stack; on Windows it dumps stacks and ends the
+      # worker, which xdist reports by test name.
       - name: Run test suite with coverage
         shell: bash
         env:
@@ -95,7 +97,7 @@ jobs:
           set -o pipefail
           uv run --active --no-sync python -m pytest -n auto -m "not slow" --cov --cov-report=term-missing \
             --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rf -v \
-            -o faulthandler_timeout=300 | tee pytest-output.txt
+            | tee pytest-output.txt
 
       - name: Report which tests failed
         if: failure()
@@ -141,6 +143,7 @@ jobs:
       matrix:
         os: [ubuntu-26.04, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -154,6 +157,7 @@ jobs:
 
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -237,6 +241,7 @@ jobs:
   frontend:
     name: Frontend
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -273,6 +278,7 @@ jobs:
   e2e:
     name: Webapp end-to-end
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -335,6 +341,7 @@ jobs:
   docker-build:
     name: Docker build
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -346,6 +353,7 @@ jobs:
     # One job only: a second scan of the same projectKey overwrites the first.
     needs: [test, frontend]
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
