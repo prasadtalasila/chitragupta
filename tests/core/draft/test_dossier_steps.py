@@ -60,6 +60,13 @@ class TestTaskRules:
         assert entry["genre"] is None
         assert entry["stages"] == []
         assert entry["current"] is None
+        assert entry["reason"] == "No dossier for this draft."
+
+    def test_a_scope_with_no_genre_says_so(self, draft):
+        dossier.init(draft, "survey")
+        scope = dossier.dossier_dir(draft) / "scope.md"
+        scope.write_text(scope.read_text("utf-8").replace("- genre: survey", ""), "utf-8")
+        entry = entry_of(draft)
         assert entry["reason"] == "scope.md records no genre, so this draft's steps are not known."
 
     def test_the_research_paper_has_no_table(self, draft):

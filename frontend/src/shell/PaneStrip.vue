@@ -7,7 +7,14 @@ import { useLayoutStore } from "@/stores/layout";
 
 import IconButton from "./IconButton.vue";
 
-const NAMES: Readonly<Record<SidePane, string>> = { corpus: "Corpus pane", list: "results list", detail: "details", agent: "Agent pane" };
+const NAMES: Readonly<Record<SidePane, string>> = {
+  corpus: "Corpus pane",
+  list: "results list",
+  detail: "details",
+  rail: "draft steps",
+  subway: "book pipeline",
+  agent: "Agent pane",
+};
 
 defineProps<{ pane: SidePane }>();
 const layout = useLayoutStore();

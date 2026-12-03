@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 
 import { ResizablePanel } from "@/components/ui/resizable";
-import { DEFAULTS, MINIMUMS, type SidePane, STRIP } from "@/layout/sizes";
+import { DEFAULTS, foldedWidth, MINIMUMS, type SidePane } from "@/layout/sizes";
 import { useLayoutStore } from "@/stores/layout";
 
 import PaneStrip from "./PaneStrip.vue";
@@ -12,9 +12,11 @@ interface PanelApi {
   resize(size: number): void;
 }
 
-const props = defineProps<{ pane: SidePane; order: number; host?: string }>();
+// `yielded`: drawn in its icon form for this layout only, so it does not resize until the room returns.
+const props = defineProps<{ pane: SidePane; order: number; host?: string; yielded?: boolean }>();
 const layout = useLayoutStore();
 const panel = ref<PanelApi | null>(null);
+const folded = computed(() => props.yielded || layout.collapsed[props.pane]);
 
 // The store is the truth: Reka's resize events write it, and this applies a change made anywhere
 // else (a handle's Enter, the strip's button, a pane shortcut). Restoring goes to the saved width.
@@ -32,14 +34,17 @@ defineExpose({ reset: () => panel.value!.resize(DEFAULTS[props.pane]) });
     ref="panel"
     :order="order"
     size-unit="px"
-    :default-size="layout.px[pane]"
+    :default-size="yielded ? foldedWidth(pane) : layout.px[pane]"
     :min-size="layout.pins[pane] ?? MINIMUMS[pane]"
+    :max-size="yielded ? foldedWidth(pane) : undefined"
     collapsible
-    :collapsed-size="STRIP"
-    @resize="(px: number) => layout.resize(pane, px)"
+    :collapsed-size="foldedWidth(pane)"
+    @resize="(px: number) => yielded || layout.resize(pane, px)"
   >
-    <PaneStrip v-if="layout.collapsed[pane]" :pane="pane" />
-    <div v-if="host" :id="host" class="h-full" :hidden="layout.collapsed[pane]" />
-    <div v-else class="h-full" :hidden="layout.collapsed[pane]"><slot /></div>
+    <template v-if="folded">
+      <slot name="strip"><PaneStrip :pane="pane" /></slot>
+    </template>
+    <div v-if="host" :id="host" class="h-full" :hidden="folded" />
+    <div v-else class="h-full" :hidden="folded"><slot /></div>
   </ResizablePanel>
 </template>

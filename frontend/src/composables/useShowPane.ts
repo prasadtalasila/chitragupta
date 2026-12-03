@@ -23,7 +23,7 @@ export function useShowPane(): (pane: string) => Promise<void> {
   const route = useRoute();
   const router = useRouter();
   return async (pane) => {
-    if (layout.tier === "narrow") await router.replace({ query: { ...route.query, pane: tabOf(layout.screen, pane) } });
+    if (layout.tier === "narrow") await router.replace({ path: route.path, query: { ...route.query, pane: tabOf(layout.screen, pane) } });
     else if (pane === SCREENS[layout.screen].side && layout.tier === "medium") shell.corpusDrawerOpen = true;
     else if (isSide(pane)) layout.setCollapsed(pane, false);
     // A frame, not a tick: Reka shows a tab or a sheet some ticks after its state changes.

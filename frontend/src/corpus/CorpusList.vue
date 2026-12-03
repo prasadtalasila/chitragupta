@@ -15,7 +15,8 @@ import CorpusRow from "./CorpusRow.vue";
 import { estimate } from "./estimate";
 import type { DisplayRow } from "./rows";
 
-const props = defineProps<{ rows: readonly DisplayRow[] }>();
+// `openPaper`: where a row opens, in place of the workspace, with `openKey` the paper it shows.
+const props = defineProps<{ rows: readonly DisplayRow[]; openPaper?: (citekey: string) => void; openKey?: string | null }>();
 const corpus = useCorpusStore();
 const layout = useLayoutStore();
 const shell = useShellStore();
@@ -26,7 +27,10 @@ const router = useRouter();
 const showPane = useShowPane();
 const scroller = ref<HTMLElement | null>(null);
 const count = computed(() => props.rows.length);
-const openKey = computed(() => (typeof route.params.citekey === "string" ? route.params.citekey : null));
+const openKey = computed(() => {
+  if (props.openPaper) return props.openKey ?? null;
+  return typeof route.params.citekey === "string" ? route.params.citekey : null;
+});
 const openIndex = computed(() => props.rows.findIndex((row) => row.citekey === openKey.value));
 
 const virtualizer = useVirtualizer(
@@ -66,6 +70,7 @@ function move(index: number): void {
 // Never on a move of the active row: each open asks the one core executor for up to 3 MB.
 async function open(index: number): Promise<void> {
   corpus.activate(index);
+  if (props.openPaper) return props.openPaper(props.rows[index]!.citekey);
   await router.push({ name: "workspace", params: { citekey: props.rows[index]!.citekey }, query: route.query });
   if (layout.tier === "wide") return;
   shell.corpusDrawerOpen = false;

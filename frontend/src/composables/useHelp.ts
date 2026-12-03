@@ -11,7 +11,7 @@ export function useHelp() {
     const value = route.query.help;
     return typeof value === "string" ? value : "";
   });
-  const show = (page = slug.value ?? "") => router.replace({ query: { ...route.query, help: page } });
-  const hide = () => router.replace({ query: Object.fromEntries(Object.entries(route.query).filter(([name]) => name !== "help")) });
+  const show = (page = slug.value ?? "") => router.replace({ path: route.path, query: { ...route.query, help: page } });
+  const hide = () => router.replace({ path: route.path, query: Object.fromEntries(Object.entries(route.query).filter(([name]) => name !== "help")) });
   return { slug, show, hide };
 }

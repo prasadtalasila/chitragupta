@@ -15,7 +15,7 @@ const emit = defineEmits<{ continue: [draft: string] }>();
       <span class="truncate font-medium">{{ entry.name }}</span>
       <span class="text-muted-foreground text-xs">{{ genreLabel(entry.genre) }} · edited {{ ageOf(entry.modified) }}</span>
     </div>
-    <Button variant="outline" size="sm" :aria-label="`Continue ${entry.draft}: let the agent write it`" @click="emit('continue', entry.draft)">
+    <Button variant="outline" size="sm" :aria-label="`Continue ${entry.draft}`" @click="emit('continue', entry.draft)">
       Continue
     </Button>
   </li>

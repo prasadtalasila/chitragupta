@@ -81,6 +81,7 @@ export function landingServer(plan: Plan = {}) {
   };
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/corpus/ledger")) return pick(plan.ledger, { ...summary(), last_synced: TWO_DAYS_AGO });
+    if (path.includes("steps=true")) return new Promise(() => undefined);
     if (path.startsWith("/api/draft/dossier/status")) return pick(plan.drift, driftAnswer());
     if (path.startsWith("/api/draft/dossier/list")) return pick(plan.list, LIST);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);

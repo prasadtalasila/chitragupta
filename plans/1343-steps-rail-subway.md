@@ -350,6 +350,15 @@ the clamped form is used and never saved. Three handles at ≥1200px on
 the four-pane step, two on the others' three panes, one at 900–1199px
 (between the body and the Agent), none below.
 
+*Reconciled with #1390 (#1385):* the tier comes from the panes'
+minimums, a yielding pane's minimum being its icon form, so no saved
+width drops a tier. At 1200px and up a yielding pane takes its icon
+form while the clamped widths leave the flexible pane less than its
+minimum; only then are the other panes' saved widths shrunk to fit, in
+proportion, as #1390 does. The yield comes first because it changes no
+width the person chose. At 900–1199px a yielding pane is always its
+icon form.
+
 ## F. The A3 rail and the step bodies
 
 | Path (`frontend/src/`) | Holds |

@@ -30,7 +30,7 @@ describe("the landing at 1440px", () => {
     expect(text()).toContain("Tutorial · edited 2d ago");
     expect(text()).toContain("No genre recorded · edited 2d ago");
     expect(text()).not.toContain("gone");
-    expect(button(`Continue ${PASSING}: let the agent write it`)).toBeDefined();
+    expect(button(`Continue ${PASSING}`)).toBeDefined();
     expectNoNumberedReference();
   });
 
@@ -47,13 +47,28 @@ describe("the landing at 1440px", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus"));
   });
 
-  it("binds a draft from Continue, as the draft selector does", async () => {
-    const { fetcher } = await landing();
-    button(`Continue ${FAILING}: let the agent write it`).click();
+  it("opens a draft from Continue, binding it only when the person chooses to", async () => {
+    const { fetcher, router } = await landing();
+    button(`Continue ${FAILING}`).click();
     await settle();
+    button(`Let the agent write ${FAILING}`).click();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${FAILING}`));
     const posted = (fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope");
     expect(posted).toHaveLength(1);
     expect(JSON.parse((posted[0]![1] as RequestInit).body as string)).toMatchObject({ draft: FAILING });
+  });
+
+  it("opens a draft read-only from Continue, and keeps the dialog open on a refused bind", async () => {
+    const { fetcher, router } = await landing(1440, { scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
+    button(`Continue ${PASSING}`).click();
+    await settle();
+    button(`Let the agent write ${PASSING}`).click();
+    await settle();
+    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain("another tab");
+    expect(router.currentRoute.value.path).toBe("/");
+    button("Open read-only").click();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${PASSING}`));
+    expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(1);
   });
 
   it("lists each dossier's drift, a missing draft and an unreadable corpus", async () => {

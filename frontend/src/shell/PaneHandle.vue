@@ -13,6 +13,8 @@ const NAMES: Readonly<Record<SidePane, string>> = {
   corpus: "Resize Corpus pane",
   list: "Resize results list",
   detail: "Resize details",
+  rail: "Resize draft steps",
+  subway: "Resize book pipeline",
   agent: "Resize Agent pane",
 };
 

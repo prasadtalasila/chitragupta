@@ -267,7 +267,9 @@ def _stages(table: tuple[TaskSpec, ...], facts: _Facts) -> list[StepStage]:
     return stages
 
 
-def _reason(genre: str | None) -> str | None:
+def _reason(dossier: Path, genre: str | None) -> str | None:
+    if not dossier.is_dir():
+        return "No dossier for this draft."
     if genre is None:
         return "scope.md records no genre, so this draft's steps are not known."
     if genre not in TABLES:
@@ -281,7 +283,7 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
     gate, gate_problem = _gate(report.draft)
     facts = _Facts(report, draft, gate, gate_problem, _agenda(draft))
     genre = recorded_genre(report.dossier)
-    reason = _reason(genre)
+    reason = _reason(report.dossier, genre)
     stages = [] if reason else _stages(TABLES[genre], facts)
     return StepsEntry(
         draft=draft_relpath(report.draft) if report.draft else None,

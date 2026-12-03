@@ -18,6 +18,7 @@ const CorpusList = defineAsyncComponent(() => import("@/corpus/CorpusList.vue"))
 
 const SYNC = "python -m chitragupta.corpus sync";
 
+defineProps<{ openPaper?: (citekey: string) => void; openKey?: string | null }>();
 const corpus = useCorpusStore();
 const connection = useConnectionStore();
 const search = useSearchStore();
@@ -102,7 +103,7 @@ watch(
       <Button v-if="!found && view === 'empty_list'" variant="outline" size="sm" class="mt-2 self-start" @click="corpus.clearFilters()">
         Clear filters
       </Button>
-      <CorpusList v-if="found === 'hits' || (!found && view === 'ready')" :rows="rows" />
+      <CorpusList v-if="found === 'hits' || (!found && view === 'ready')" :rows="rows" :open-paper="openPaper" :open-key="openKey" />
     </div>
   </PaneSection>
 </template>

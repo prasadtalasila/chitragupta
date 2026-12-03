@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAgentStore } from "@/stores/agent";
+import ConfirmBind from "@/steps/ConfirmBind.vue";
 import { useLandingStore } from "@/stores/landing";
 import { useStatusStore } from "@/stores/status";
 
@@ -15,7 +15,14 @@ const OFFLINE = "This cannot load while the server is not answering.";
 
 const landing = useLandingStore();
 const status = useStatusStore();
-const agent = useAgentStore();
+const chosen = ref("");
+const confirming = ref(false);
+
+// Continue opens the draft's steps; whether the agent may write it is the person's choice in the dialog.
+function confirm(draft: string): void {
+  chosen.value = draft;
+  confirming.value = true;
+}
 
 onMounted(() => void landing.load());
 </script>
@@ -38,7 +45,7 @@ onMounted(() => void landing.load());
         </div>
         <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="mt-2" @click="landing.load()">Try again</Button>
         <ul v-if="landing.drafts.length" aria-label="Drafts">
-          <DraftRow v-for="entry in landing.drafts" :key="entry.name" :entry="entry as typeof entry & { draft: string }" @continue="agent.bind" />
+          <DraftRow v-for="entry in landing.drafts" :key="entry.name" :entry="entry as typeof entry & { draft: string }" @continue="confirm" />
         </ul>
       </TabsContent>
       <TabsContent value="dossiers">
@@ -57,5 +64,6 @@ onMounted(() => void landing.load());
         <p>{{ UNAVAILABLE }}</p>
       </TabsContent>
     </Tabs>
+    <ConfirmBind v-if="chosen" v-model:open="confirming" :draft="chosen" />
   </section>
 </template>
