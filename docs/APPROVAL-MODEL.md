@@ -58,10 +58,14 @@ setting fixed when the agent starts.
 - It lives outside every path the agent may write (not under
   `content/`), in a private per-user runtime directory the server makes
   in the operating system's temporary directory (`0700`, each file
-  `0600`). The webapp's launch file, `open.html`, which holds the bearer
-  token, lives there too, so the token is never in the project tree. A
-  missing, unreadable or unparseable file means `read`, never
-  "anything".
+  `0600`). The webapp's other runtime files, `server.json`, its lock and
+  the launch file `open.html`, which holds the bearer token, live in a
+  per-user folder outside the project,
+  `$XDG_STATE_HOME/chitragupta/<hash>/` or
+  `~/.local/state/chitragupta/<hash>/` (`%LOCALAPPDATA%\chitragupta\<hash>\`
+  on Windows; `0700`, each file `0600`), so nothing private is in the
+  project tree. `chitragupta webapp --json` prints its paths. A missing,
+  unreadable or unparseable file means `read`, never "anything".
 - **Only a person changes it**: by answering a card with *for this
   draft*, or by choosing a draft in the top bar's draft selector. The
   server rewrites the file, and the same agent session carries on.
@@ -151,8 +155,8 @@ path it names resolves inside:
   and `.opencode/skills/`;
 - `AGENTS.md` at the project root.
 
-Inside those roots, reads of `content/.webapp/`, of the scope file and
-its directory, and of the webapp's own harness homes (Codex's and
+Nothing the webapp keeps private is inside those roots. Reads of its
+runtime folder, of the scope file and its directory, and of the webapp's own harness homes (Codex's and
 OpenCode's) are *deny*. Any other read asks.
 
 | Harness | What counts as a read |
@@ -186,9 +190,9 @@ path, a combined `-in`, no path) is another program's line and asks.
 a recursive option (`-r`, `-R`, `-d`, `--recursive` and their
 spellings), and a `grep` naming a directory ask for one call only, *once*
 or *deny*, like a read outside the roots: a recursive search can follow
-a link planted under `content/`, and a glob, an ignore file or the
-person's ripgrep configuration can take it into a hidden directory such
-as `content/.webapp/`.
+a link planted under `content/` to files outside it. Nothing private
+is under `content/` (the webapp's runtime files are in its per-user
+folder), so a search there meets nothing of the webapp's.
 
 The same plain read line run through Claude Code's `Bash` or
 OpenCode's `bash` is a read too, since `decide` sees only the line.
@@ -265,8 +269,10 @@ These are refused whatever is clicked or granted:
 - the `outline.md` generator, `draft dossier skeleton` (tier-table
   row 98);
 - network access from the agent's shell;
-- any read, write or command line naming `content/.webapp/`, the scope
-  file's directory or the webapp's harness homes;
+- any read, write or command line naming the webapp's runtime folder,
+  or reaching any project's beside it under `<state>/chitragupta/`
+  (matched like the Codex home below), the scope file's directory or the
+  webapp's harness homes;
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as

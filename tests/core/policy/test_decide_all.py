@@ -36,7 +36,7 @@ def layout(tmp_path):
         dossiers=content / "dossiers",
         rendered=content / "rendered",
         review=content / "review",
-        runtime=content / ".webapp",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         codex_home=codex_home,
     )
 
@@ -80,7 +80,7 @@ def test_any_deny_wins_and_the_first_in_order_is_given(layout, scope):
     actions = (
         _write(DRAFT),
         _write(Path("papers", "a.pdf")),
-        _write(layout.content / ".webapp" / "x"),
+        _write(layout.runtime_dir / "x"),
     )
     decided = decide_all(actions, scope, layout)
     assert decided == decide(actions[1], scope, layout)

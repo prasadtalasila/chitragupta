@@ -3,7 +3,6 @@
 The rules are docs/APPROVAL-MODEL.md's, first match wins. It reads a flag
 only to ask more; the scope guard inside each command stays the last line."""
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,8 +34,6 @@ DENIED_LEAVES = frozenset(tuple(row.verb.split()) for row in rows.ROWS if row.re
 KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill"})
 AGENT_HOMES = (".claude", ".codex", ".agents", ".opencode")
 SKILL_HOMES = (".claude", ".agents", ".opencode")
-
-_WEBAPP_DIRECTORY = re.compile(r"(?:^|[\s/\\'\"=])\.webapp(?:[\s/\\'\"]|$)")
 
 
 @dataclass(frozen=True)
@@ -94,16 +91,19 @@ def _within_folded(path: Path, base: Path) -> bool:
 
 
 def _private(layout: Layout) -> list[Path]:
-    return [layout.scope_dir] + ([] if layout.codex_home is None else [layout.codex_home])
+    codex = [] if layout.codex_home is None else [layout.codex_home]
+    return [layout.scope_dir, layout.runtime_dir, *codex]
 
 
-def _owned(layout: Layout) -> list[Path]:
-    return [*_private(layout), layout.runtime]
+# Denied whole, whichever project's: the person's Codex homes and the
+# per-user folder holding every project's webapp runtime folder.
+def _homes(layout: Layout) -> tuple[Path, ...]:
+    return (*layout.codex_dirs, layout.runtime_dir.parent)
 
 
 def _webapp_owned(path: Path, layout: Layout) -> bool:
-    owned = any(_within_folded(path, directory) for directory in _owned(layout))
-    return owned or homes.in_codex_dirs(path, layout.codex_dirs)
+    owned = any(_within_folded(path, directory) for directory in _private(layout))
+    return owned or homes.in_codex_dirs(path, _homes(layout))
 
 
 def _read(path: Path, layout: Layout) -> Decision:
@@ -150,19 +150,14 @@ def _tool(name: str) -> Decision:
 
 def _names_webapp_files(line: str, layout: Layout) -> bool:
     forms = {f for d in _private(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)}
-    runtime = layout.runtime
-    forms |= {str(runtime), runtime.as_posix(), str(runtime.resolve())}
     for text in lines.spellings(line):
         if any(form.casefold() in text.casefold() for form in forms):
-            return True
-        if _WEBAPP_DIRECTORY.search(text.casefold()):
             return True
     if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
         return True
     if homes.names_codex_segment(line):
         return True
-    dirs = layout.codex_dirs
-    return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)
+    return homes.names_codex_dirs(line, layout.root, layout.home, _homes(layout))
 
 
 def _git_subcommand(args: list[str]) -> str | None:

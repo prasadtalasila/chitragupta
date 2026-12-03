@@ -7,6 +7,7 @@ from pathlib import Path
 
 import httpx
 
+from chitragupta.core import webapp_runtime
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp.agent import claude, codex, codex_home
@@ -84,7 +85,7 @@ def make_agent(tmp_path, root, app_dir, monkeypatch, *, program=None, harness="c
         dossiers=root / "content" / "dossiers",
         rendered=root / "content" / "rendered",
         review=root / "content" / "review",
-        runtime=root / "content" / ".webapp",
+        runtime_dir=webapp_runtime.folder(root),
         codex_home=home,
     )
     clock = Clock()

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import chitragupta.core
-from chitragupta.core import envelope, events, results, review
+from chitragupta.core import envelope, events, results, review, webapp_runtime
 from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent.events import AgentEvent
@@ -42,6 +42,7 @@ AGENT_SCOPE = "api/agent-scope"
 AGENT_ROLLBACK = "api/agent-rollback"
 PAPER = "api/paper"
 ROUTE_REFUSAL = "api/refusal"
+WEBAPP = webapp_runtime.VERB
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -229,6 +230,12 @@ def plain(path: str, cls: Any) -> dict:
     return assemble(path, cls.__name__, walker.object(cls), walker)
 
 
+def unregistered(verb: str, cls: Any) -> dict:
+    """A `--json` document whose verb `results.REGISTRY` does not hold."""
+    walker = Walker(strict=True)
+    return assemble(verb, cls.__name__, walker.object(cls, verb=verb), walker)
+
+
 def union(path: str, title: str, hint: Any) -> dict:
     walker = Walker(strict=True)
     refs = [walker.define(cls) for cls in typing.get_args(hint)]
@@ -247,6 +254,7 @@ def render() -> dict[str, str]:
     found[AGENT_ROLLBACK] = plain(AGENT_ROLLBACK, RolledBack)
     found[PAPER] = plain(PAPER, PaperPayload)
     found[ROUTE_REFUSAL] = plain(ROUTE_REFUSAL, results.RouteRefusal)
+    found[WEBAPP] = unregistered(WEBAPP, webapp_runtime.WebappPayload)
     return {
         path + SUFFIX: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
         for path, schema in sorted(found.items())

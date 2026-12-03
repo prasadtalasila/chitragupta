@@ -19,7 +19,7 @@ def layout(tmp_path):
     root = tmp_path / "project"
     content = root / "content"
     (content / "drafts" / "rag" / "figures").mkdir(parents=True)
-    (content / ".webapp").mkdir()
+    (tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8").mkdir(parents=True)
     (root / "papers").mkdir()
     scope_dir = tmp_path / "chitragupta-webapp-k3j9x2"
     scope_dir.mkdir()
@@ -36,7 +36,7 @@ def layout(tmp_path):
         dossiers=content / "dossiers",
         rendered=content / "rendered",
         review=content / "review",
-        runtime=content / ".webapp",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         codex_home=codex_home,
     )
 
@@ -213,16 +213,22 @@ def _named_home(layout):
 @pytest.mark.parametrize(
     "line",
     [
-        "cat content/.webapp/open.html",
-        "cat content/drafts/../.webapp/open.html",
-        "cat content/.WEBAPP/open.html",
-        "ls content/.webapp",
-        "grep -e x content/.webapp/server.json",
-        "cat content/a.md content/.webapp/server.json",
+        "cat ../state/chitragupta/5f0c2a9e41b7d3a8/open.html",
+        "cat content/drafts/../../../state/chitragupta/5f0c2a9e41b7d3a8/open.html",
+        "cat ../STATE/chitragupta/5f0c2a9e41b7d3a8/open.html",
+        "ls ../state/chitragupta",
+        "grep -e x ../state/chitragupta/5f0c2a9e41b7d3a8/server.json",
+        "cat content/a.md ../state/chitragupta/5f0c2a9e41b7d3a8/server.json",
     ],
 )
 def test_a_read_line_naming_the_webapps_files_denies(layout, line):
     assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+def test_a_read_line_in_contents_old_webapp_directory_is_a_read_like_any_other(layout):
+    (layout.content / ".webapp").mkdir()
+    decision = _line("cat content/.webapp/server.json", layout)
+    assert decision.reason != "scope_file" and decision.verdict != "deny"
 
 
 def test_a_read_line_naming_the_scope_directory_or_the_codex_dir_denies(layout):
@@ -240,7 +246,7 @@ def _link(target, link):
 @pytest.mark.parametrize("target", ["webapp", "scope", "codex"])
 def test_a_read_line_through_a_link_into_the_webapps_files_denies(layout, target):
     owned = {
-        "webapp": layout.content / ".webapp",
+        "webapp": layout.runtime_dir,
         "scope": layout.scope_dir,
         "codex": layout.codex_home,
     }[target]
@@ -285,7 +291,7 @@ def test_a_search_of_a_directory_or_any_rg_asks_for_one_call_only(layout, scope,
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
 def test_a_search_through_a_link_planted_under_content_never_allows(layout):
-    os.symlink(layout.content / ".webapp", layout.content / "drafts" / "up")
+    os.symlink(layout.runtime_dir, layout.content / "drafts" / "up")
     for line in ("rg x content/drafts", "grep -r x content/drafts", "grep x content/drafts/up"):
         assert _line(line, layout).verdict != "allow", line
 

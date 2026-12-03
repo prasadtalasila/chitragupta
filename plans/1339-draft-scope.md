@@ -91,8 +91,8 @@ part is `figures`. A file that fails is unparseable, so `read`.
 | `review` | `<review>/<the draft's directory below drafts>/` | `_review_dir`, `draft_diff/_command.py:62` |
 
 `core/policy/` may not import `core/config.py` (#1335 A), so `Layout`
-gains `drafts`, `dossiers`, `rendered`, `review` and `runtime`
-(`content/.webapp/`), filled by the caller, and a test compares
+gains `drafts`, `dossiers`, `rendered`, `review` and `runtime_dir`
+(the webapp's per-user runtime folder, B), filled by the caller, and a test compares
 `draft_paths` with those functions for a top-level draft, a topic
 draft, a `.tex` draft and a book unit.
 
@@ -124,30 +124,34 @@ the draft's own, so the scope covers it whole; Risks records the cost.
 
 Three of #1335's rules (its E) change; the rest stand.
 
-**Rule 1** also covers `Layout.runtime`. Today
-`content/.webapp/open.html` holds the bearer token
-(`webapp/_launch.py:31`, `:51`), and #1335's rule 4 allows reads inside
-`content/`. A non-browser client can send any `Origin`
-(`_guards.py:55`), so the token is the only check (`_guards.py:66`),
-and a program the person allowed once could post to the scope route
-with it. A read, a write or a line naming the directory is *deny*:
-the exception APPROVAL-MODEL.md's read rule names (Q1, decided (c)).
+**Rule 1** also covers `Layout.runtime_dir`. Until #1339,
+`content/.webapp/open.html` held the bearer token, and #1335's rule 4
+allows reads inside `content/`. A non-browser client can send any
+`Origin` (`_guards.py:55`), so the token is the only check
+(`_guards.py:66`), and a program the person allowed once could post to
+the scope route with it. A read, a write or a line naming the runtime
+folder, or reaching any project's folder beside it, is *deny*: the
+exception APPROVAL-MODEL.md's read rule names (Q1, decided (c)).
 
-**The token leaves the project tree** (Q1's other half). S3 moves
-`open.html` into #1335's private runtime directory, the one that holds
-the scope files: `tempfile.mkdtemp(prefix="chitragupta-webapp-")` in
-the operating system's temporary directory (`tempfile.gettempdir()`,
-which honours `TMPDIR`; under the user's profile on Windows), `0700`,
-each file `0600`, removed when the server stops (#1335 C). Options
-considered: `$XDG_RUNTIME_DIR` (Linux only, and absent in some
-containers) and a fixed per-user path (it outlives a crash with the
-token in it). `open.html` is the only runtime file holding the token;
-`server.json` (port and pid) and `server.lock` hold no secret and stay
-in `content/.webapp/`, where a second start finds them. So
-`_launch.write_open_file` takes the private directory, `serve.py`
-creates that directory before it writes the page, and
-`remove_runtime_files` no longer removes `open.html` from
-`content/.webapp/`. A once-approved script that searches the project
+**Every runtime file leaves the project tree** (Q1's other half, as the
+owner decided on 2026-12-02/03, replacing (b)'s move of `open.html`
+alone into a temporary directory). `server.json`, its lock and
+`open.html` live in a per-user folder, `core/webapp_runtime.py`'s
+`folder(root)`: `$XDG_STATE_HOME/chitragupta/<hash>/` when
+`XDG_STATE_HOME` is an absolute path, else
+`~/.local/state/chitragupta/<hash>/`, and
+`%LOCALAPPDATA%\chitragupta\<hash>\` on Windows. `<hash>` is the
+first 16 hex digits of the SHA-256 of `os.path.normcase` of the
+project's resolved root, so one project always finds its own server.
+The folder is `0700`; `server.json` and `open.html` are written `0600`
+from the first byte, and the lock and its holder file are created
+`0600` before sqlite opens them. `open.html` and `server.json` are
+removed when the server stops; a second start finds `server.json` and
+the lock there. A start deletes the `content/.webapp/open.html` an
+older version left, and leaves that directory's `server.json` and lock,
+which hold no secret, alone. `chitragupta webapp --json` prints the
+folder and each file's path (`assets/schemas/webapp.schema.json`) and
+exits without serving. A once-approved script that searches the project
 for the token finds nothing, which rule 1 alone could not promise.
 
 **Rule 4, files.** Under `draft:<path>`, a write whose resolved path is
@@ -184,7 +188,7 @@ answer *allow*; a test checks that for every case that sets it.
 asks with `bind` for another, in every spelling (relative, `./`,
 absolute, a topic directory); file writes to the draft, `steering.md`
 and a figure allow, and to `outline.md`, `versions/`, a mirror and a
-sibling draft ask; `content/.webapp/open.html` denies for `Read`,
+sibling draft ask; the runtime folder's `open.html` denies for `Read`,
 `Write` and `cat`; the always-denied list, sign-offs and G4's rows
 answer the same under both scopes; `bind` implies *allow*.
 
@@ -290,7 +294,7 @@ the session object survives (#1335 F).
 
 **Only a person binds.** Both routes need the token (the route census,
 `tests/webapp/test_webapp_app.py:83`); `decide` denies any call naming
-the scope directory or `content/.webapp/`; nothing the adapter yields
+the scope directory or the runtime folder; nothing the adapter yields
 reaches the scope writer except an answer posted by the page. A test
 drives the fake Claude Code through a `Write` to the scope file, an
 `echo draft:... >` into it and a `python -c` opening it, and finds each
@@ -540,8 +544,8 @@ and the docs each touches swept.
 - **Scope and files:** A to C: `core/policy/draft_paths.py`,
   `binding.py` (new); `scope.py`, `decide.py`, `cards.py`, `guard.py`;
   `core/results.py`; APPROVAL-MODEL.md, "The scope guard" and "The
-  draft scope's rows" (the paths; the read rule already names
-  `content/.webapp/`).
+  draft scope's rows" (the paths; the read rule names the runtime
+  folder).
 - **Tests first:** B's and C's lists; `test_lightness.py` still finds
   no `config`.
 - **Done:** "B4's rows for the bound draft run without a card and
@@ -597,10 +601,10 @@ and the docs each touches swept.
     while the fake's background subagent runs (a non-empty
     `background_tasks_changed`, then an empty one lets it through) and
     for a new binding;
-  - `open.html` is written in the private directory (`0700`, the file
-    `0600` on POSIX), never under `content/`, and is gone after
-    shutdown; `server.json` and the lock stay in `content/.webapp/`;
-    a second start still finds a running server;
+  - every runtime file is written in the per-user runtime folder
+    (`0700`, each file `0600` on POSIX), never under `content/`;
+    `open.html` is gone after shutdown; a second start still finds a
+    running server;
   - `tests/webapp/agent/test_no_always.py` walks
     `chitragupta/webapp/agent/` with `ast` and fails on the string
     `"always"`, so no adapter, #1341's included, can send it;
@@ -743,6 +747,12 @@ write or command line naming `content/.webapp/` (B, rule 1; S1). And
 out of the project tree into a private per-user runtime directory,
 `0700` with its files `0600`: #1335's `tempfile.mkdtemp` directory in
 the operating system's temporary directory (B; S3).
+
+**Revised (owner, 2026-12-02/03):** every runtime file, not only
+`open.html`, leaves `content/.webapp/` for the per-user folder
+`~/.local/state/chitragupta/<hash>/` (`$XDG_STATE_HOME` when set), and
+rule 1 denies that folder, and any project's beside it, in place of
+`content/.webapp/` (B). Nothing private stays under `content/`.
 
 ### Q2. Rollback for a draft that did not exist at the bind
 

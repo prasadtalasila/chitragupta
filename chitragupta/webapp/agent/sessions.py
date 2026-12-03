@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from chitragupta.core import config
+from chitragupta.core import config, webapp_runtime
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
 from chitragupta.webapp.agent.draft_watch import DraftWatch
@@ -45,7 +45,7 @@ def layout(root: Path, scope_dir: Path, codex_home: Path | None = None) -> Layou
         dossiers=config.DOSSIERS_DIR,
         rendered=config.RENDERED_DIR,
         review=config.REVIEW_DIR,
-        runtime=config.CONTENT_DIR / ".webapp",
+        runtime_dir=webapp_runtime.folder(root),
         codex_home=codex_home,
         home=home,
         codex_dirs=tuple(dict.fromkeys(dirs)),

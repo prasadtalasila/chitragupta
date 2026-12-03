@@ -107,6 +107,8 @@ export function startServer(
     PYTHONPATH: ROOT,
     CHITRAGUPTA_PROJECT: project,
     CODEX_HOME: codexHome,
+    // The webapp keeps its runtime files under XDG_STATE_HOME: never the person's own ~/.local/state.
+    XDG_STATE_HOME: join(scratch, "state"),
   };
   if (papers) {
     standInPdftotext(bin);

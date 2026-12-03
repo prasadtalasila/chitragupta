@@ -126,7 +126,7 @@ def test_a_human_only_mode_on_a_draft_asks_every_time_and_binds_nothing(layout, 
         f"{PY}.corpus sync",
         f"{PY}.enrich",
         "curl https://example.org",
-        "cat content/.webapp/open.html",
+        "cat ../state/chitragupta/5f0c2a9e41b7d3a8/open.html",
     ],
 )
 def test_the_denied_and_human_rows_answer_alike_under_both_scopes(layout, line):
@@ -196,21 +196,37 @@ def test_a_draft_scope_the_layout_cannot_place_allows_no_file_write(layout, tmp_
 @pytest.mark.parametrize("action", [ReadFile, WriteFile])
 @pytest.mark.parametrize("scope", [READ, SCOPE])
 def test_the_runtime_directory_denies_every_file_tool(layout, action, scope):
-    for path in (layout.runtime / "open.html", layout.runtime, "content/.webapp/open.html"):
+    runtime = layout.runtime_dir
+    for path in (runtime / "open.html", runtime, runtime / "server.json", runtime / "server.lock"):
         assert _shape(decide(action(str(path)), scope, layout)) == ("deny", "scope_file")
 
 
 @pytest.mark.parametrize("scope", [READ, SCOPE])
 def test_a_line_naming_the_runtime_directory_denies(layout, scope):
-    for line in ("cat content/.webapp/open.html", f"cat {layout.runtime / 'open.html'}"):
-        assert _shape(decide(Command(line), scope, layout)) == ("deny", "scope_file")
+    runtime = layout.runtime_dir
+    for line in (
+        f"cat {runtime / 'open.html'}",
+        f"cat {runtime.as_posix()}/server.json",
+        f"ls {runtime.parent}",
+        f"cat {runtime.parent}/*/open.html",
+    ):
+        assert _shape(decide(Command(line), scope, layout)) == ("deny", "scope_file"), line
 
 
 def test_a_runtime_directory_of_another_name_is_still_named_by_a_line(layout):
-    moved = type(layout)(**{**layout.__dict__, "runtime": layout.root / "run" / "state"})
-    line = f"cat {moved.runtime.as_posix()}/open.html"
+    moved = type(layout)(**{**layout.__dict__, "runtime_dir": layout.root.parent / "run" / "abc"})
+    line = f"cat {moved.runtime_dir.as_posix()}/open.html"
     assert _shape(decide(Command(line), READ, moved)) == ("deny", "scope_file")
-    assert _shape(decide(ReadFile(str(moved.runtime / "x")), READ, moved)) == ("deny", "scope_file")
+    found = decide(ReadFile(str(moved.runtime_dir / "x")), READ, moved)
+    assert _shape(found) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize("scope", [READ, SCOPE])
+def test_nothing_under_content_is_the_webapps_any_more(layout, scope):
+    (layout.content / ".webapp").mkdir(parents=True)
+    for path in ("content/.webapp/server.json", "content/.webapp/open.html"):
+        assert _shape(decide(ReadFile(path), scope, layout)) == ("allow", "read_root")
+    assert decide(Command("cat content/.webapp/server.json"), scope, layout).reason != "scope_file"
 
 
 def _bound_cases(layout):

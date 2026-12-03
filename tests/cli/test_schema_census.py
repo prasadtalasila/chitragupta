@@ -50,6 +50,7 @@ def test_every_leaf_with_json_has_one_file_and_every_file_is_a_verbs_the_refusal
         "webapp/agent-event.schema.json",
         "api/paper.schema.json",
         "api/refusal.schema.json",
+        "webapp.schema.json",
     }
 
 

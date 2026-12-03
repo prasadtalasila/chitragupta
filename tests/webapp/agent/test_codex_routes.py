@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from chitragupta.core import webapp_runtime
 from chitragupta.webapp.agent import _approvals as approvals_module
 from tests.webapp.agent.agent_app import (
     TAB,
@@ -46,8 +47,9 @@ def _decisions(agent):
 
 def test_nothing_under_content_or_papers_is_written_without_an_allow(agent, root):
     before = _tree(root)
+    planted = str(webapp_runtime.folder(root) / "planted.md")
     calls = [
-        {"patch": ["content/.webapp/planted.md"]},
+        {"patch": [planted]},
         {"command": "cat ~/.codex/auth.json"},
         {"patch": ["content/drafts/new-chapter.md", "papers/new.bib"]},
         {"patch": ["content/drafts/new-chapter.md"]},
@@ -69,7 +71,7 @@ def test_nothing_under_content_or_papers_is_written_without_an_allow(agent, root
     found = asyncio.run(body())
     refusals = [e for e in found if e["kind"] == "refusal"]
     assert [(r["by"], r["subject"]) for r in refusals] == [
-        ("policy", "content/.webapp/planted.md"),
+        ("policy", planted),
         ("policy", "cat ~/.codex/auth.json"),
         ("policy", "content/drafts/new-chapter.md, papers/new.bib"),
         ("person", "content/drafts/new-chapter.md"),

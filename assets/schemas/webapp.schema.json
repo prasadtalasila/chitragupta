@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:webapp",
+  "title": "WebappPayload",
+  "type": "object",
+  "description": "The webapp's private runtime folder for this project, and each file the server keeps in it while it runs.",
+  "properties": {
+    "verb": {
+      "const": "webapp",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "project": {
+      "type": "string"
+    },
+    "folder": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RuntimeFile"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "project",
+    "folder",
+    "files",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RuntimeFile": {
+      "title": "RuntimeFile",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "exists": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "exists"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

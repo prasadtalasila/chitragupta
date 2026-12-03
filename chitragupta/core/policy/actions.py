@@ -51,8 +51,10 @@ class Layout:
     dossiers: Path
     rendered: Path
     review: Path
-    # `content/.webapp/`: denied like the scope directory.
-    runtime: Path
+    # The webapp's per-user runtime folder (`core/webapp_runtime.py`):
+    # denied like the scope directory, and so is every other project's
+    # beside it.
+    runtime_dir: Path
     # The webapp's Codex home, named like the scope directory: its last part
     # is unique too.
     codex_home: Path | None = None

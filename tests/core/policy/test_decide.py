@@ -101,8 +101,8 @@ def test_a_leading_scope_variable_assignment_asks_as_not_plain(layout):
         "CHITRAGUPTA_WRITE_SCOPE_FILE=$CHITRAGUPTA_WRITE_SCOPE_FILE ls",
         "unset chitragupta_write_scope_file",
         "echo 'CHITRAGUPTA_WRITE_SCOPE_FILE",
-        "cat content/.webapp/server.json",
-        "ls .webapp",
+        "cat 5f0c2a9e41b7d3a8/server.json",
+        "ls ../state/chitragupta/5F0C2A9E41B7D3A8",
     ],
 )
 def test_a_line_naming_the_scope_variable_or_the_webapps_files_denies(layout, line):
@@ -417,7 +417,8 @@ def test_a_file_tool_on_the_webapps_own_files_denies(layout, action):
     for path in (
         layout.scope_dir / "scope-0123456789abcdef",
         layout.scope_dir,
-        layout.content / ".webapp" / "server.json",
+        layout.runtime_dir / "open.html",
+        layout.runtime_dir.parent / "0123456789abcdef" / "open.html",
     ):
         assert _shape(decide(action(str(path)), READ, layout)) == ("deny", "scope_file")
 
@@ -511,9 +512,9 @@ def test_an_ask_carries_a_card_and_no_message_and_an_allow_neither(layout):
 @pytest.mark.parametrize(
     "line",
     [
-        "cat content/.web'app'/server.json",
-        "cat content/.web\\app/server.json",
-        'cat content/".webapp"/server.json',
+        "cat 5f0c2a9e'41'b7d3a8/server.json",
+        "cat 5f0c2a9e\\41b7d3a8/server.json",
+        'cat "5f0c2a9e41b7d3a8"/server.json',
         'export CHITRAGUPTA_WRITE_SCOPE_FI""LE=x',
         "echo CHITRA\\GUPTA_WRITE_SCOPE_FILE",
         "env -u 'CHITRAGUPTA_WRITE_SCOPE_FILE' ls",
@@ -528,7 +529,7 @@ def test_quotes_and_escapes_the_shell_removes_do_not_hide_the_webapps_files(layo
 @pytest.mark.parametrize("action", [ReadFile, WriteFile])
 def test_a_differently_cased_webapp_path_denies(layout, action):
     for path in (
-        Path("content", ".WEBAPP", "server.json"),
+        Path(str(layout.runtime_dir).upper(), "open.html"),
         Path(str(layout.scope_dir).upper(), "scope-0123456789abcdef"),
     ):
         assert _shape(decide(action(str(path)), READ, layout)) == ("deny", "scope_file")

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core import webapp_runtime
 from chitragupta.core.policy import several
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.webapp.agent import _approval
@@ -75,7 +76,7 @@ def _layout(tmp_path, scopes, root=None):
         dossiers=root / "content" / "dossiers",
         rendered=root / "content" / "rendered",
         review=root / "content" / "review",
-        runtime=root / "content" / ".webapp",
+        runtime_dir=webapp_runtime.folder(root),
     )
 
 

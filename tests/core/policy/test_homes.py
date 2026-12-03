@@ -37,7 +37,7 @@ def layout(tmp_path):
         dossiers=content / "dossiers",
         rendered=content / "rendered",
         review=content / "review",
-        runtime=content / ".webapp",
+        runtime_dir=home / ".local" / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         codex_home=codex / "chitragupta-webapp" / "0123456789abcdef",
         home=home,
         codex_dirs=(codex,),
@@ -107,6 +107,28 @@ def test_a_file_anywhere_in_the_persons_codex_dir_denies(layout, action, scope):
 def test_a_file_named_from_the_home_directory_denies(layout, action):
     for path in ("~/.codex/auth.json", "~/.codex", "$HOME/.codex/auth.json", "${HOME}/.codex/x"):
         assert _shape(decide(action(path), READ, layout)) == ("deny", "scope_file"), path
+
+
+STATE_SPELLINGS = (
+    "~/.local/state/chitragupta/5f0c2a9e41b7d3a8/open.html",
+    "$HOME/.local/state/chitragupta/0123456789abcdef/server.json",
+    "${HOME}/.local/state/chitragupta",
+)
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+@pytest.mark.parametrize("scope", SCOPES)
+def test_any_projects_runtime_folder_named_from_home_denies(layout, action, scope):
+    for path in STATE_SPELLINGS:
+        assert _shape(decide(action(path), scope, layout)) == ("deny", "scope_file"), path
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_line_reaching_any_projects_runtime_folder_denies(layout, scope):
+    lines = [f"cat {path}" for path in STATE_SPELLINGS]
+    lines += ["cat ~/.local/state/chitragupta/*/open.html", "cat ~/.local/sta*/chitragupta/x"]
+    for line in lines:
+        assert _shape(_line(line, layout, scope)) == ("deny", "scope_file"), line
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")

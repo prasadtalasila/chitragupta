@@ -250,7 +250,7 @@ shown as `<slug>`.
 | 94 | `figure look` (`--output-dir`) | 2 | the figure | N `figures/<name>.look.json`, `.pdf`, `.png` [m] | no | yes (Q4), bound | `Bash(python -m chitragupta.figure look content/drafts/<slug>/figures:*)` | #1270 |
 | 95 | `figure look --draft DRAFT` | 2 | the figure, DRAFT | as look, and re-renders DRAFT's N `.pdf` [m] | no | yes (Q4), bound | same entry as look | #1270 |
 | 96 | `figure check` (`--page`, `--width`, `--layout`, `--json`) | 1 | the figure | nothing [m] | yes | yes | `Bash(python -m chitragupta.figure check:*)` | #1269 |
-| 97 | `webapp` (`--port`, `--no-browser`) | X | config | `open.html` (0600, holding the token) in a private per-user runtime directory outside the project, and `content/.webapp/server.json` and its lock, while it runs [code: `webapp/_launch.py`; `open.html` moved by #1339, H] | no | no | none | none: CLI only (#1273: it is the server) |
+| 97 | `webapp` (`--port`, `--no-browser`) | X | config | `server.json`, its lock and `open.html` (holding the token), each 0600, in the project's private per-user runtime folder outside the project, `$XDG_STATE_HOME/chitragupta/<hash>/` or `~/.local/state/chitragupta/<hash>/` (0700), while it runs; `--json` prints their paths [code: `core/webapp_runtime.py`, `webapp/_launch.py`; moved out of `content/.webapp/` by #1339, H] | no | no | none | none: CLI only (#1273: it is the server) |
 | 98 | `draft dossier skeleton` (new, #1272; H) | 4 | D | S `outline.md`: the draft's title and headings only; refused when `outline.md` exists [#1272 plan, B] | no | no: always denied, the `outline.md` generator | none | #1272 |
 
 ### B1. Counts
@@ -811,14 +811,16 @@ otherwise, this section holds.
 - **H3. One read rule.** Decision 4's `Read(./content/**)` widens to
   reads inside `content/`, `.claude/skills/`, `.agents/skills/`,
   `.opencode/skills/` and of `AGENTS.md`, for every harness, with
-  reads of `content/.webapp/`, the scope file and the harness homes
-  refused; for Codex, a plain read line (`cat`, `sed -n`, `head`,
+  reads of the webapp's runtime folder, the scope file and the harness
+  homes refused; for Codex, a plain read line (`cat`, `sed -n`, `head`,
   `tail`, `rg`, `grep`, `ls`) inside those roots counts as a read
   (APPROVAL-MODEL.md, "The read rule").
 - **H4. Rows 21, 31 and 46 have no page.** The main table said #1269
   for them while E said they need no page; the main table now says "no
   page", as E does (#1269 read-views plan, Q1).
-- **H5. Row 97's token leaves the project.** `open.html` moves into a
-  private per-user runtime directory (#1339's plan, B), and the root's
+- **H5. Row 97's files leave the project.** `server.json`, its lock and
+  `open.html` move out of `content/.webapp/` into a per-user runtime
+  folder, `~/.local/state/chitragupta/<hash>/` (#1339's plan, B, as the
+  owner decided on 2026-12-03), and the root's
   `opencode.json` and `opencode.jsonc` join G4's always-denied writes
   (#1341's plan, Q1).
