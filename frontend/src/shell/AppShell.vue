@@ -19,6 +19,7 @@ import { useShellStore } from "@/stores/shell";
 
 import { hostId } from "./panes";
 import { SCREENS, screenOf } from "./screens";
+import StatusBar from "./StatusBar.vue";
 import TopBar from "./TopBar.vue";
 
 // Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
@@ -132,6 +133,8 @@ onBeforeUnmount(() => {
     <main class="min-h-0 flex-1">
       <RouterView />
     </main>
+    <!-- Below 900px the tabs draw it, above themselves. -->
+    <StatusBar v-if="layout.tier !== 'narrow'" />
     <HelpSheet v-if="helpLoaded" />
     <ShortcutDialog v-if="shortcutsLoaded" />
     <!-- Rendered once and moved between the screens' hosts, so the conversation is never remounted. -->

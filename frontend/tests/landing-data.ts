@@ -1,0 +1,93 @@
+import { vi } from "vitest";
+
+import type { DossierStatusPayload, DriftEntry } from "@/api/generated/draft/dossier/status";
+
+import { ABSENT, answer, summary } from "./corpus-data";
+import { FAILING, PASSING } from "./draft-dom";
+
+export const OVERVIEW = "sample_dt_overview_2024";
+export const SYNC = "sample_dt_sync_2023";
+
+export function drift(name: string, fields: Partial<DriftEntry> = {}): DriftEntry {
+  return {
+    name,
+    dossier: `content/dossiers/${name}`,
+    draft: `content/drafts/${name}.md`,
+    corpus_available: true,
+    recorded: [5, "abc"],
+    current: [5, "abc"],
+    drifted: false,
+    clean: true,
+    missing: {},
+    unresolved_collections: [],
+    renamed: {},
+    candidates: [],
+    reconsider: [],
+    unconsidered: 0,
+    ...fields,
+  };
+}
+
+export const DRIFT: readonly DriftEntry[] = [
+  drift("ch-staleness", { draft: PASSING }),
+  drift("survey", {
+    draft: FAILING,
+    clean: false,
+    missing: { [SYNC]: ["1. One"] },
+    renamed: { [OVERVIEW]: { new: OVERVIEW, same_pdf: true, sections: [] } },
+    unresolved_collections: ["twins"],
+    candidates: [{ citekey: OVERVIEW, title: "Digital Twins", queries: ["twin"] }, { citekey: SYNC, title: "", queries: ["twin"] }],
+  }),
+  drift("gone", { draft: null, clean: false, missing: { [SYNC]: [] } }),
+  drift("offline", { corpus_available: false, clean: false, missing: { [SYNC]: [] } }),
+];
+
+export function driftAnswer(entries: readonly DriftEntry[] = DRIFT): DossierStatusPayload {
+  return { verb: "draft dossier status", command: "python -m chitragupta.draft dossier status --all --json", version: "7.7.9", dossiers: [...entries], notes: [] };
+}
+
+export const TWO_DAYS_AGO = new Date(Date.now() - 2 * 86_400_000 - 60_000).toISOString();
+
+export const LIST = {
+  verb: "draft dossier list",
+  command: "python -m chitragupta.draft dossier list --json",
+  version: "7.7.9",
+  dossiers_dir: "content/dossiers",
+  relpath: "content/dossiers",
+  dossiers: [
+    { name: "ch-staleness", draft_missing: false, draft: PASSING, genre: "tutorial", modified: TWO_DAYS_AGO },
+    { name: "survey", draft_missing: false, draft: FAILING, genre: null, modified: TWO_DAYS_AGO },
+    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null },
+  ],
+  notes: [],
+};
+
+export interface Plan {
+  ledger?: unknown;
+  drift?: unknown;
+  list?: unknown;
+  scope?: { status: number; body: unknown };
+}
+
+type Held = Promise<never>;
+
+// Each route as the server answers it; a value of `never` holds the request, a number answers with that status.
+export function landingServer(plan: Plan = {}) {
+  const pick = (value: unknown, fallback: unknown) => {
+    if (value === "never") return new Promise(() => undefined) as Held;
+    if (value === "offline") return Promise.reject(new TypeError("network"));
+    if (typeof value === "number") return answer({ detail: "boom" }, value);
+    return answer(value ?? fallback);
+  };
+  const fetcher = vi.fn((path: string) => {
+    if (path.startsWith("/api/corpus/ledger")) return pick(plan.ledger, { ...summary(), last_synced: TWO_DAYS_AGO });
+    if (path.startsWith("/api/draft/dossier/status")) return pick(plan.drift, driftAnswer());
+    if (path.startsWith("/api/draft/dossier/list")) return pick(plan.list, LIST);
+    if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
+    return new Promise(() => undefined);
+  });
+  vi.stubGlobal("fetch", fetcher);
+  return fetcher;
+}
+
+export { ABSENT };

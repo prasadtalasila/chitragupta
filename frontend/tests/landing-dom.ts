@@ -1,0 +1,59 @@
+import { flushPromises } from "@vue/test-utils";
+import { expect, vi } from "vitest";
+import { nextTick } from "vue";
+
+import * as client from "@/api/client";
+import AppShell from "@/shell/AppShell.vue";
+
+import { mountWithApp, stubResizeObserver } from "./helpers";
+import { landingServer } from "./landing-data";
+
+const FORBIDDEN = /#\d|\bissue\b|\bPR\b|pull request/i;
+
+export async function settle() {
+  await flushPromises();
+  await nextTick();
+  await new Promise((done) => requestAnimationFrame(done));
+  await flushPromises();
+}
+
+export function text(): string {
+  return document.body.textContent?.replace(/\s+/g, " ") ?? "";
+}
+
+function named(): string[] {
+  return [...document.querySelectorAll("[aria-label], [title]")].flatMap((found) => [found.getAttribute("aria-label") ?? "", found.getAttribute("title") ?? ""]);
+}
+
+export function expectNoNumberedReference(): void {
+  for (const said of [text(), ...named()]) expect(said).not.toMatch(FORBIDDEN);
+}
+
+export function button(name: string): HTMLButtonElement {
+  return [...document.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name || found.getAttribute("aria-label") === name) as HTMLButtonElement;
+}
+
+export function tab(name: string): HTMLElement {
+  return [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((found) => found.textContent?.trim() === name) as HTMLElement;
+}
+
+export async function choose(name: string) {
+  tab(name).dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  await settle();
+}
+
+export function stubLanding(): ReturnType<typeof stubResizeObserver> {
+  localStorage.clear();
+  sessionStorage.setItem("chitragupta.token", "t");
+  client.adoptToken(window);
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  return stubResizeObserver();
+}
+
+export async function landingAt(observer: ReturnType<typeof stubResizeObserver>, width = 1440, plan: Parameters<typeof landingServer>[0] = {}) {
+  const fetcher = landingServer(plan);
+  const mounted = await mountWithApp(AppShell, {}, "/");
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+  await settle();
+  return { ...mounted, fetcher };
+}

@@ -25,11 +25,11 @@ function handles(): string[] {
 }
 
 function tabs(): string[] {
-  return [...document.querySelectorAll('[role="tab"]')].map((found) => found.textContent?.trim() as string);
+  return [...document.querySelectorAll('[aria-label="Screens"] [role="tab"]')].map((found) => found.textContent?.trim() as string);
 }
 
 function tab(name: string): HTMLElement {
-  return [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((found) => found.textContent?.trim().startsWith(name)) as HTMLElement;
+  return [...document.querySelectorAll<HTMLElement>('[aria-label="Screens"] [role="tab"]')].find((found) => found.textContent?.trim().startsWith(name)) as HTMLElement;
 }
 
 function key(init: KeyboardEventInit, target: EventTarget = document.body): KeyboardEvent {

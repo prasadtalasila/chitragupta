@@ -1,0 +1,8 @@
+[
+  { "id": "survey", "label": "Survey", "hint": "A literature survey with a comparison table and a gap analysis", "suffix": ".md", "skill": "survey-writer" },
+  { "id": "thesis-chapter", "label": "Thesis chapter", "hint": "A chapter framed by a research question, in LaTeX", "suffix": ".tex", "skill": "thesis-chapter-writer" },
+  { "id": "textbook-chapter", "label": "Textbook chapter", "hint": "Learning objectives, worked examples and exercises", "suffix": ".md", "skill": "textbook-chapter-writer" },
+  { "id": "tutorial", "label": "Tutorial", "hint": "A hands-on lesson followed at a keyboard", "suffix": ".md", "skill": "tutorial-writer" },
+  { "id": "deep-research", "label": "Deep research", "hint": "A multi-perspective report from the corpus", "suffix": ".md", "skill": "deep-research" },
+  { "id": "digest", "label": "Digest", "hint": "Study notes in the papers' own words", "suffix": ".md", "skill": "review-digest" }
+]

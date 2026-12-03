@@ -8,6 +8,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
 import { hostId } from "./panes";
+import StatusBar from "./StatusBar.vue";
 import { type Screen, type Tab, TAB_TITLES } from "./screens";
 
 const props = defineProps<{ screen: Screen }>();
@@ -39,6 +40,7 @@ const tab = computed({
     <TabsContent value="agent" class="min-h-0">
       <div :id="hostId(screen, layout.tier, 'agent')" class="h-full" />
     </TabsContent>
+    <StatusBar />
     <TabsList aria-label="Screens" class="h-auto w-full shrink-0 rounded-none border-t">
       <TabsTrigger v-for="name in (['home', 'corpus', 'agent'] as const)" :key="name" :value="name">{{ TAB_TITLES[name] }}<template v-if="name === 'agent' && agent.waiting">
         <span data-waiting-dot aria-hidden="true" class="bg-foreground size-2 rounded-full" />
