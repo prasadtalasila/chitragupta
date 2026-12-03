@@ -36,6 +36,32 @@ paragraph ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §11): a
 body paragraph closes on two or more citekeys wherever the evidence
 allows, organised around what its sources agree and disagree about.
 
+## 🧱 The argument's shape
+
+Parallel writers each see one section, so the report's argument has to
+be fixed before they start and visible in the lead and the ending,
+which the assembly writes.
+
+- **Open in four moves.** The lead starts from what the reader already
+  accepts, turns to what that leaves unsettled, states the problem as a
+  condition and what it costs, and then gives the report's claim.
+- **The question comes before the objectives.** State the one question
+  the report answers before what it set out to do, and order the
+  sub-questions by importance to it, not by the order the perspectives
+  were interviewed.
+- **State the gap as a specific unknown.** The blind spot is named as
+  the case, quantity or setting no source measured, not as "few studies
+  have looked at this" ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md)
+  §7).
+- **Put the limitations early.** The sub-questions the corpus could not
+  answer sit in the lead beside the scope
+  ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §3), not only in
+  the scorecard.
+- **End on the opening's problem.** The closing returns to the
+  question with a sharper answer than the lead could give, says why it
+  matters to the reader, and names a concrete next question. It
+  introduces no finding the sections did not report.
+
 ## 📐 No figures, by design
 
 Every other genre calibrates how freely it uses
@@ -83,4 +109,6 @@ make. Parallel writers leave specific, predictable seams; check for:
 - a term defined independently in two sections;
 - notation that shifts between sections;
 - the same finding stated at different strengths in two places;
-- a claim one section assumes but only a later section establishes.
+- a claim one section assumes but only a later section establishes;
+- a key point that the lead's opening and turn and the closing, read
+  without the sections, do not carry.

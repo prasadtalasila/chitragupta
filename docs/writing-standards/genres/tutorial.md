@@ -45,6 +45,20 @@ the deliverable.
 In a lesson the cost is sharper than anywhere else: when the step is not
 simple, the learner concludes the failure is theirs.
 
+## 🪜 Teaching order
+
+The single path is also an order: each step should need only what an
+earlier step built.
+
+- **Start from the one thing everything else needs.** The first steps
+  produce the smallest result the rest of the lesson depends on, so the
+  learner sees something work before anything widens.
+- **Gather more examples than the lesson needs, then keep the best.**
+  Try several candidate projects and inputs, and keep the one whose
+  steps teach the most with the fewest surprises; the first one that
+  came to mind is rarely that one. Only the kept one appears: no
+  alternatives reach the learner.
+
 ## 📚 Citations: only in "Where to go next"
 
 **Citations are rare in this genre and belong only in the closing

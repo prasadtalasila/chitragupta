@@ -109,7 +109,10 @@ choose, use it verbatim everywhere below: every `--log`, each subagent's
 python -m chitragupta.draft dossier init content/drafts/deep-research-<slug>.md --genre deep-research
 ```
 
-Then check for an `outline.md`:
+Then read the author's argument fields in `scope.md`'s header:
+`problem.condition:`, `problem.consequence:`, `question:`, `key_terms:`,
+`objections:`. Skip each empty one; never write one. Then check for an
+`outline.md`:
 
 ```bash
 python -m chitragupta.draft dossier outline content/drafts/deep-research-<slug>.md --check
@@ -127,7 +130,8 @@ the personas from 1-2 broad retrieval calls on the topic.
 
 Always add the **Basic fact writer**, and state the final persona list
 before dispatching. Done when `scope.md` records the reader, the scope
-and `language:`, and the persona list is stated.
+and `language:`, each filled argument field is read, and the persona
+list is stated.
 
 ## Phase 2 -- Multi-perspective grounded interviews (parallel)
 
@@ -187,15 +191,22 @@ would otherwise get wrong: **the reader**, one concrete sentence
 (`docs/WRITING-STANDARDS.md` §1), and **the glossary**, each recurring
 term with the one definition every writer uses. Write both into
 `scope.md` over Phase 1's versions; the writers get the glossary from
-that file.
+that file. Where `question:` is filled, the outline answers it, and
+each `objections:` entry has the section it names.
+
+**Then write the arc.** Read
+`.claude/skills-common/references/genre-steps.md` §8 and write `## Arc`
+into `scope.md`, before `## Glossary`: **Opening.**, **Challenge.**,
+**Action.**, **Resolution.**
 
 **Then write the plan into `sections.md`**: one row per outline section,
 with the kept citekeys it will stand on. `dossier brief --section`
 resolves a section through these rows, so a section with no evidence yet
 gets a row with an empty citekey cell, never no row: an empty cell is a
 gap to fill, a missing row reads as a mistyped section name. Phase 7(e)
-replaces this plan with what the report cites. Done when `scope.md` and
-`sections.md` hold the reader, the glossary and a row per section.
+replaces this plan with what the report cites. Done when `scope.md`
+holds the reader, the glossary and the arc, and `sections.md` a row per
+section.
 
 ## Phase 5 -- Cited section writing (parallel)
 
@@ -213,7 +224,8 @@ ungrounded section that reads exactly like a grounded one.
 
 For `standard`/`deep`, dispatch `deep-research-writer` subagents **in
 parallel** (one per section), each given `TOPIC`, `READER`, `GLOSSARY`,
-its section outline fragment, and the one line that stands in for the
+its section outline fragment, any `objections:` entry naming its
+section, and the one line that stands in for the
 evidence:
 
 ```bash
@@ -242,12 +254,16 @@ every section is written and every block is transcribed.
 
 **(a) Lead:** `## Summary`, <=4 cited paragraphs, opening with a scope
 statement: what this report covers, what it doesn't, and which
-sub-questions the corpus couldn't answer. Remove repetition across
+sub-questions the corpus couldn't answer. Frame the problem from
+`problem.condition:` and `problem.consequence:`, and state `question:`
+before the objectives. Remove repetition across
 sections.
 
 **(a2) Reconcile across sections.** Fix the seams parallel writers leave
 (`docs/writing-standards/genres/deep-research.md`, "The reread"), then
-read the assembled draft once as the Phase 4 reader. Collect every
+read the assembled draft once as the Phase 4 reader, checking that the
+arc's Opening, Challenge and Resolution alone carry the key points
+(`.claude/skills-common/references/genre-steps.md` §8). Collect every
 writer's `math.md` rows into one, `## Symbols` included, and check table
 and equation ids for collisions; number an equation only here, adding
 `<!-- equation: <id> -->` and `<!-- equationref: <id> -->`. A body

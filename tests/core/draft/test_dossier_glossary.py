@@ -239,3 +239,27 @@ def test_a_bullet_not_written_with_a_hyphen_says_so(draft, marker):
 def test_a_draft_outside_content_drafts_still_raises_for_the_acronym_checks(tmp_path):
     with pytest.raises(dossier.DossierError):
         dossier.glossary_terms(tmp_path / "stray.md")
+
+
+def test_an_arc_section_before_the_glossary_leaves_the_glossary_and_stamp_intact(draft):
+    write_glossary(draft, "- **Sensor** -- a component.\n- **Baseline** -- the measured value.")
+    scope = dossier.dossier_dir(draft) / "scope.md"
+    arc = (
+        "## Arc\n\n"
+        "**Opening.** Sensors report a value.\n\n"
+        "**Challenge.** The value drifts, so the baseline is wrong.\n\n"
+        "**Action.** The chapter compares two corrections.\n\n"
+        "**Resolution.** Recalibration keeps the baseline within bounds.\n\n"
+    )
+    scope.write_text(
+        scope.read_text(encoding="utf-8").replace("## Glossary", arc + "## Glossary", 1),
+        encoding="utf-8",
+    )
+    _draft_fingerprint.stamp(draft)
+    text = scope.read_text(encoding="utf-8")
+    assert text.index("## Arc") < text.index("## Glossary")
+    assert "- draft digest: `" in text.split("## Arc")[0]
+    assert "draft digest" not in text.split("## Arc")[1]
+    assert "**Opening.** Sensors report a value." in text
+    assert [entry.term for entry in _glossary.glossary_entries(draft)] == ["Sensor", "Baseline"]
+    assert _glossary.glossary_problems(draft) == []

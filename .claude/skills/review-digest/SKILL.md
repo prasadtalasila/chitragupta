@@ -108,6 +108,8 @@ A paragraph that is wholly yours, such as the framing or the gap analysis.
 skill has no 2a); step 16 replaces its verbatim scan, step 17 is this
 skill's own, and step 18 is its step 17. Where a survey step exists to
 keep source wording out of the draft, this one says what replaces it.
+A digest writes no `## Arc` and takes no survey framing from the
+argument fields, so those parts of steps 0, 4, 6 and 14 do not apply.
 
 0. **Name the reader and the scope, and open the dossier.** Before
    creating it, read `.claude/skills-common/references/genre-steps.md`
