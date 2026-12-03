@@ -120,7 +120,7 @@ with the same builds:
 | C2 | search time cold and warm, and bytes, with `k` = every parsed paper and `chars=300` | on the sample project only (four parsed papers), the builder timed in-process: 5.1 ms cold, 1.1 ms warm at the 90th percentile of ten queries run three times, at most 1,485 bytes. The owner's corpus is not on this host, so the 1 s budget is not yet tested at 638 rows | |
 | C4 | `Ctrl+K` reaches the capture listener in a focused `<textarea>`, and `preventDefault` stops the browser's own action | holds (`search`) | holds (`search`) |
 | C5 | `Esc` in an `<input type="search">` does not clear it natively before the chain runs: the first `Esc` clears the search with focus left in the box, the second leaves it | holds (`search`) | holds (`search`) |
-| C7 | the initial JS after S4 | 114,562 bytes gzipped, with the search box, its store and the search's validator | |
+| C7 | the initial JS after S4 | 114,583 bytes gzipped, with the search box, its store and the search's validator | |
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto

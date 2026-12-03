@@ -777,7 +777,8 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
     route's own bound, so a corpus past it is not refused with a 422.
   - **`search/schedule.ts`** is generic: `schedule(run, deliver,
     current)`. It debounces 250 ms, keeps one request in flight, sends
-    only the latest waiting query, and delivers an outcome (a value or
+    only the latest waiting query (never one equal to the query that
+    just returned), and delivers an outcome (a value or
     an error) only while its query is still the box's text. `cancel()`
     drops the timer and the waiting query; the running call's result is
     then dropped because the text changed.
@@ -824,12 +825,13 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
     six cases (2 and 5 both clear). Leaving an empty box goes back to
     the element that lost focus to it (`relatedTarget` on its `focus`,
     kept in `search/focus.ts` as a plain element, so a click counts as
-    well as `Ctrl+K`), or to the Paper pane, which stands in for the
+    well as `Ctrl+K`; an element inside the search landmark does not
+    count), or to the Paper pane, which stands in for the
     step pane until S5 adds it.
   - **C2, C4 and C5** are in `frontend/e2e/README.md`. C2 was measured on
     the sample project only (5.1 ms cold, 1.1 ms warm); the 1 s budget
     on the owner's corpus is still owed. C4 and C5 hold in Chrome and
-    Firefox. C7: 114,562 bytes gzipped, up 1,377. The Safari steps gain
+    Firefox. C7: 114,583 bytes gzipped, up 1,398. The Safari steps gain
     `Cmd+K`; S5 adds `F3`.
   - **For S5:** the step pane does not exist yet: `leaveSearch()` falls
     back to the Paper pane, and should use `stepPane`. `search.terms` is
