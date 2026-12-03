@@ -98,11 +98,37 @@ describe("AppShell", () => {
     expect(document.activeElement).toBe(pane("agent"));
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
+    expect(document.activeElement).toBe(pane("paper"));
+    key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(document.activeElement).toBe(pane("corpus"));
+  });
+
+  it("focuses the rail and the step with Ctrl+Shift+1/2 on a step other than the Outline", async () => {
+    const { router } = await shellAt(1440);
+    await router.replace({ path: router.currentRoute.value.path, query: { step: "scope" } });
+    await settle();
+    key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(document.activeElement).toBe(pane("rail"));
+    key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
+    await settle();
     expect(document.activeElement).toBe(pane("step"));
   });
 
-  it("opens the rail's sheet for Ctrl+Shift+1 on a medium screen, and focuses the rail", async () => {
+  it("opens the Corpus drawer for Ctrl+Shift+1 on the Outline step at a medium width, and focuses the list", async () => {
     await shellAt(1024);
+    key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(useShellStore().outlineCorpusOpen).toBe(true);
+    expect(useShellStore().corpusDrawerOpen).toBe(false);
+    expect(document.activeElement).toBe(pane("corpus"));
+  });
+
+  it("opens the rail's sheet for Ctrl+Shift+1 on another step at a medium width, and focuses the rail", async () => {
+    const { router } = await shellAt(1024);
+    await router.replace({ path: router.currentRoute.value.path, query: { step: "scope" } });
+    await settle();
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
@@ -110,11 +136,11 @@ describe("AppShell", () => {
   });
 
   it("expands a collapsed pane it is asked to focus", async () => {
-    localStorage.setItem("chitragupta.layout.draft.rail.collapsed", "true");
+    localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "true");
     await shellAt(1440);
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(useLayoutStore().collapsed.rail).toBe(false);
+    expect(useLayoutStore().collapsed.corpus).toBe(false);
   });
 
   it("switches to the screen's own tab on a narrow screen, through the route", async () => {

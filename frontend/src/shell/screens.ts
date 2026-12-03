@@ -17,13 +17,24 @@ export interface ScreenSpec {
   // Whether the side pane sits left of the flexible one, and yields to its icon form before a tier drops.
   before?: boolean;
   yields?: boolean;
+  // The panes Ctrl+Shift+1/2 focus from 900px while a second side pane is drawn, as on the Outline step.
+  inner?: { first: string; middle: string };
 }
 
 export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
   landing: { flex: "main", side: null, tabs: ["home", "corpus", "agent"], first: "main", middle: null },
   explorer: { flex: "table", side: "detail", tabs: ["home", "corpus", "agent"], first: "table", middle: "detail" },
   reader: { flex: "reader", side: "list", before: true, tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
-  draft: { flex: "step", side: "rail", tabs: ["steps", "agent"], first: "rail", middle: "step", before: true, yields: true },
+  draft: {
+    flex: "step",
+    side: "rail",
+    tabs: ["steps", "agent"],
+    first: "rail",
+    middle: "step",
+    before: true,
+    yields: true,
+    inner: { first: "corpus", middle: "paper" },
+  },
   book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", before: true, yields: true },
 };
 

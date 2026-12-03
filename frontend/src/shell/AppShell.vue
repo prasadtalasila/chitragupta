@@ -70,7 +70,9 @@ watch(
 );
 
 function paneFor(action: Action): string | null | undefined {
-  const spec = SCREENS[screen.value];
+  const screenSpec = SCREENS[screen.value];
+  // Below 900px the shortcuts choose the screen's own tab, as on every other step.
+  const spec = layout.inner && layout.tier !== "narrow" ? screenSpec.inner! : screenSpec;
   if (action === "focus-corpus") return spec.first;
   if (action === "focus-paper") return spec.middle;
   return action === "focus-agent" ? "agent" : undefined;

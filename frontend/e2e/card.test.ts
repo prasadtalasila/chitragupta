@@ -141,7 +141,7 @@ describe("the approval card, asked by a stand-in Claude Code through the server"
     await send(page, [{ text: "Thinking it over first.", chunks: 6, delay: 0.25 }, bash("ls")]);
     await shortcut(page, "2");
     await page.waitForSelector(CARD);
-    expect(await page.evaluate(() => document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane"))).toBe("step");
+    expect(await page.evaluate(() => document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane"))).toBe("paper");
     expect(await textOf(page, `${PANE} [aria-live="assertive"]`, "waiting")).toBe(
       "The agent is waiting for your answer: Allow this command? Press Ctrl+Shift+3 to answer.",
     );

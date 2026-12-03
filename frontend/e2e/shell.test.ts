@@ -85,7 +85,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
       box.id = "probe";
       document.querySelector('[data-pane="paper"]')?.append(box);
     });
-    for (const [digit, pane] of [["1", "rail"], ["3", "agent"], ["2", "step"]]) {
+    for (const [digit, pane] of [["1", "corpus"], ["3", "agent"], ["2", "paper"]]) {
       await page.focus("#probe");
       await shortcut(page, digit as string);
       await paneFocused(page, pane as string);

@@ -251,6 +251,14 @@ the Safari version (Safari, About Safari) in the PR.
      leaves the box;
    - `Cmd+K`, type `fac`, `↓` and `Enter` open the factory paper; with
      the popup open the first `Esc` closes it and leaves the text.
+8. Open `#/draft/content/drafts/notes.md?step=outline` at about 1440
+   and 1024px: `Ctrl+Shift+1` focuses the Corpus list (at 1024px in its
+   drawer), `Ctrl+Shift+2` the Paper pane and `Ctrl+Shift+3` the Agent;
+   on `?step=scope`, `Ctrl+Shift+1` and `2` focus the rail (at 1024px in
+   its sheet) and the step. Open the rail's sheet from the icon strip
+   at 1024px and close it with `Esc`: focus is back on the strip (Y5).
+   At 375px, `↑ ↓ Home End` move along the rail and the book's
+   subway.
 
 Record each step as holds or fails, with the Safari version.
 
