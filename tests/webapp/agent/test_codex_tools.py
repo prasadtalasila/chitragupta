@@ -185,3 +185,56 @@ def test_a_rules_directory_that_cannot_be_read_is_found(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "iterdir", unreadable)
     assert checks.rules(tmp_path) == [rules]
+
+
+def _read(name):
+    for line in (CODEX / name).read_text(encoding="utf-8").splitlines():
+        result = json.loads(line)["msg"].get("result") or {}
+        if "config" in result:
+            return result
+    raise AssertionError(f"{name} has no config/read answer")
+
+
+def _home(read):
+    origin = next(iter(read["origins"].values()))
+    return Path(origin["name"]["file"]).parent
+
+
+def test_every_key_of_the_webapps_own_config_comes_from_its_home():
+    read = _read("extras_off.jsonl")
+    assert checks.foreign(read, _home(read)) == []
+
+
+def test_keys_a_trusted_projects_config_sets_are_foreign():
+    read = _read("project_layer_keys.jsonl")
+    found = checks.foreign(read, _home(read))
+    assert found == [
+        "sandbox_mode comes from /project/.codex",
+        "shell_environment_policy.set.CHITRAGUPTA_WRITE_SCOPE_FILE comes from /project/.codex",
+    ]
+    read = _read("project_layer_trusted.jsonl")
+    assert checks.foreign(read, _home(read))[0].startswith("mcp_servers.projfake.")
+
+
+def test_a_key_from_another_file_or_an_unnamed_layer_is_foreign(tmp_path):
+    origins = {
+        "a": {"name": {"type": "user", "file": str(tmp_path / "config.toml")}},
+        "b": {"name": {"type": "user", "file": str(tmp_path / "other" / "config.toml")}},
+        "c": {"name": {"type": "system", "file": "/etc/codex/config.toml"}},
+        "d": {"name": {"type": "sessionFlags"}},
+        "e": {},
+    }
+    found = checks.foreign({"origins": origins}, tmp_path)
+    assert found == [
+        f"b comes from {tmp_path / 'other' / 'config.toml'}",
+        "c comes from /etc/codex/config.toml",
+        "d comes from the sessionFlags layer",
+        "e comes from the None layer",
+    ]
+
+
+@pytest.mark.parametrize("origins", [None, [], "x"])
+def test_unreported_origins_are_refused(origins, tmp_path):
+    assert checks.foreign({"origins": origins}, tmp_path) == [
+        "config/read did not report where its keys come from"
+    ]

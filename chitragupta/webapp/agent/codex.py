@@ -106,7 +106,7 @@ class CodexAdapter:
         await self._call("initialize", {"clientInfo": client})
         await self._write({"jsonrpc": "2.0", "method": "initialized"})
         config = await self._call("config/read", {"cwd": str(self._cwd)})
-        checks.check(checks.mismatches(config.get("config") or {}))
+        checks.check(checks.mismatches(config.get("config") or {}) + self._foreign(config))
         checks.check_rules(self._cwd)
         if warned := checks.warn_unreported(config.get("config") or {}):
             self._queue.put_nowait(_error(warned))
@@ -123,8 +123,12 @@ class CodexAdapter:
             started = await self._call("thread/start", {**params, "ephemeral": False})
         # A thread can change what Codex loads (CX11): check it as it now is.
         config = await self._call("config/read", {"cwd": str(self._cwd)})
-        checks.check(checks.mismatches(config.get("config") or {}, started))
+        found = checks.mismatches(config.get("config") or {}, started) + self._foreign(config)
+        checks.check(found)
         self._reader.thread_id = cx.as_text((started.get("thread") or {}).get("id")) or resume
+
+    def _foreign(self, config: dict) -> list[str]:
+        return checks.foreign(config, self._home)
 
     async def _probed(self) -> None:
         async with probe.standin() as port:

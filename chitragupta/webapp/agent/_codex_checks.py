@@ -5,6 +5,7 @@ project's command rules and its gate hook. Pure, but for the warning
 
 import json
 import logging
+import os
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -105,6 +106,32 @@ def mismatches(config: Mapping, thread: Mapping | None = None) -> list[str]:
         for key, got, want in found
         if got != want
     ]
+
+
+UNORIGINED = "config/read did not report where its keys come from"
+
+
+def foreign(read: Mapping, home: Path) -> list[str]:
+    """Each key `config/read` reports as set anywhere but the webapp home's
+    own `config.toml`: a project's or system layer may set any key, so an
+    allowlist of origins, not of keys, is what holds (CX11)."""
+    origins = read.get("origins")
+    if not isinstance(origins, Mapping) or not origins:
+        return [UNORIGINED]
+    own = os.path.realpath(home / "config.toml")
+    found = []
+    for key, origin in origins.items():
+        name = _mapping(_mapping(origin).get("name"))
+        file = name.get("file")
+        if name.get("type") == "user" and isinstance(file, str) and os.path.realpath(file) == own:
+            continue
+        where = name.get("dotCodexFolder") or file or f"the {name.get('type')} layer"
+        found.append(f"{key} comes from {where}")
+    return sorted(found)
+
+
+def _mapping(value: object) -> Mapping:
+    return value if isinstance(value, Mapping) else {}
 
 
 def _holds(folder: Path) -> bool:

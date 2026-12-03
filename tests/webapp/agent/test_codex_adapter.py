@@ -355,6 +355,15 @@ def test_a_subagents_tool_that_never_asks_stops_its_turn_too(tmp_path, root, sta
         ({"config": {"profile": "project"}}, "profile"),
         ({"drop": ["mcp_servers"]}, "mcp_servers is not reported"),
         ({"started": {"mcp_servers.project": {"command": "x"}}}, "mcp_servers"),
+        (
+            {"origins": {"sandbox_mode": {"name": {"type": "project", "dotCodexFolder": "/p"}}}},
+            "sandbox_mode comes from /p",
+        ),
+        (
+            {"origins": {"model_provider": {"name": {"type": "project", "dotCodexFolder": "/p"}}}},
+            "model_provider comes from /p",
+        ),
+        ({"origins": None}, checks.UNORIGINED),
     ],
 )
 def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
@@ -562,13 +571,13 @@ def test_a_program_that_exits_at_once_refuses_the_start(tmp_path, root, state):
 
 
 def test_lines_it_cannot_read_are_reported_and_skipped(tmp_path, root, state, monkeypatch):
-    monkeypatch.setattr(codex, "LINE_LIMIT", 4096)
+    monkeypatch.setattr(codex, "LINE_LIMIT", 16384)
     odd = [
         {"raw": "not json"},
         {"raw": "[1, 2]"},
         {"raw": json.dumps({"id": 999, "result": {}})},
         {"raw": json.dumps({"method": "turn/started", "params": "odd"})},
-        {"raw": "x" * 10000},
+        {"raw": "x" * 40000},
         {"text": "still here"},
     ]
 

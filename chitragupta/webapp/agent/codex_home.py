@@ -69,6 +69,7 @@ FIXED: dict[str, object] = {
         "sleep_tool": False,
     },
 }
+TRUST = ("trusted", "untrusted")
 AUTH = "auth.json"
 BASE = ".auth.json.sha256"
 
@@ -110,9 +111,11 @@ def _mapping(value: object) -> Mapping:
     return value if isinstance(value, Mapping) else {}
 
 
+# Only an exact match of real paths, folded only where the OS folds case,
+# so no other spelling of a folder lends this root its decision.
 def _same(key: str, wanted: Path) -> bool:
-    with contextlib.suppress(OSError, ValueError):
-        return str(Path(key).resolve()).casefold() == str(wanted).casefold()
+    with contextlib.suppress(OSError, ValueError, TypeError):
+        return os.path.normcase(os.path.realpath(key)) == os.path.normcase(str(wanted))
     return False
 
 
@@ -123,16 +126,19 @@ def repository(root: Path) -> Path | None:
 
 
 # Codex 0.173.0 trusts an undecided project at its first full-access thread
-# and loads its `.codex/` layer (CX11): writing "untrusted" keeps that
-# layer off unless the person trusted the project themselves.
+# and loads its `.codex/` layer (CX11): every key Codex may look up gets a
+# value, "untrusted" unless the person decided that very folder.
+def _decision(projects: Mapping, path: Path) -> str:
+    for key, table in projects.items():
+        level = _mapping(table).get("trust_level")
+        if level in TRUST and _same(key, path):
+            return level
+    return "untrusted"
+
+
 def _trust(projects: Mapping, root: Path) -> dict:
-    keys = list(dict.fromkeys(path for path in (root, repository(root)) if path is not None))
-    decided = {
-        key: {"trust_level": table["trust_level"]}
-        for key, table in projects.items()
-        if any(_same(key, path) for path in keys) and "trust_level" in _mapping(table)
-    }
-    return decided or {str(path): {"trust_level": "untrusted"} for path in keys}
+    keys = dict.fromkeys(path for path in (root, repository(root)) if path is not None)
+    return {str(path): {"trust_level": _decision(projects, path)} for path in keys}
 
 
 def config(person: Mapping, root: Path) -> dict:

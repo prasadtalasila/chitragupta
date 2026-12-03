@@ -284,16 +284,43 @@ def test_an_undecided_project_and_its_repository_are_written_untrusted(tmp_path)
 
 @pytest.mark.parametrize("decided", ["root", "repository"])
 @pytest.mark.parametrize("level", ["trusted", "untrusted"])
-def test_the_persons_decision_for_the_root_or_its_repository_is_carried_alone(
-    tmp_path, decided, level
-):
+def test_every_spelling_is_written_the_persons_decision_or_untrusted(tmp_path, decided, level):
     repository = tmp_path / "repository"
     root = repository / "project"
     root.mkdir(parents=True)
     (repository / ".git").write_text("gitdir: elsewhere\n")
-    key = str((root if decided == "root" else repository).resolve())
-    person = {"projects": {key: {"trust_level": level}}}
-    assert codex_home.config(person, root)["projects"] == {key: {"trust_level": level}}
+    keys = {"root": str(root.resolve()), "repository": str(repository.resolve())}
+    person = {"projects": {keys[decided]: {"trust_level": level}}}
+    written = codex_home.config(person, root)["projects"]
+    assert written == {
+        key: {"trust_level": level if name == decided else "untrusted"}
+        for name, key in keys.items()
+    }
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows paths ignore case")
+def test_a_decision_under_another_case_is_ignored(tmp_path):
+    root = tmp_path / "Project"
+    root.mkdir()
+    person = {"projects": {str(root.resolve()).swapcase(): {"trust_level": "trusted"}}}
+    written = codex_home.config(person, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "untrusted"}}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_decision_is_taken_only_where_its_real_path_is_the_roots(tmp_path):
+    root, elsewhere = tmp_path / "project", tmp_path / "elsewhere"
+    root.mkdir()
+    elsewhere.mkdir()
+    (tmp_path / "to-elsewhere").symlink_to(elsewhere)
+    (tmp_path / "to-root").symlink_to(root)
+    misleading = {str(tmp_path / "to-elsewhere"): {"trust_level": "trusted"}}
+    written = codex_home.config({"projects": misleading}, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "untrusted"}}
+    linked = {str(tmp_path / "to-root"): {"trust_level": "trusted"}}
+    written = codex_home.config({"projects": linked}, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "trusted"}}
+    assert str(tmp_path / "to-root") not in written
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX modes")

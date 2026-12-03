@@ -79,6 +79,23 @@ def config():
     return table
 
 
+def flat(table, prefix=""):
+    found = []
+    for key, value in table.items():
+        found += flat(value, f"{prefix}{key}.") if isinstance(value, dict) else [prefix + key]
+    return found
+
+
+def origins():
+    path = Path(os.environ.get("CODEX_HOME", ".")) / "config.toml"
+    table = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    user = {"name": {"type": "user", "file": str(path), "profile": None}}
+    found = {key: user for key in flat(table)}
+    if "origins" not in SETUP:
+        return found
+    return None if SETUP["origins"] is None else found | SETUP["origins"]
+
+
 def hooks(cwd):
     trust = SETUP.get("hooks", "trusted")
     found = [
@@ -398,7 +415,7 @@ def answer(message, thread):
     if method == "initialize":
         emit({"id": rpc, "result": {"userAgent": "fake"}})
     elif method == "config/read":
-        emit({"id": rpc, "result": {"config": config()}})
+        emit({"id": rpc, "result": {"config": config(), "origins": origins()}})
     elif method == "hooks/list":
         emit({"id": rpc, "result": hooks(params.get("cwds", [""])[0])})
     elif method in ("thread/start", "thread/resume"):
