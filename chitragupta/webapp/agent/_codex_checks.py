@@ -108,6 +108,10 @@ def mismatches(config: Mapping, thread: Mapping | None = None) -> list[str]:
     ]
 
 
+def found(read: Mapping, home: Path, thread: Mapping | None = None) -> list[str]:
+    return mismatches(read.get("config") or {}, thread) + foreign(read, home)
+
+
 UNORIGINED = "config/read did not report where its keys come from"
 
 

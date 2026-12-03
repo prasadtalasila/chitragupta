@@ -13,12 +13,11 @@ from asyncio.subprocess import PIPE, Process
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
-from chitragupta.core.version import installed_version
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_probe as probe
-from chitragupta.webapp.agent import _pipes, _resume
+from chitragupta.webapp.agent import _codex_start, _pipes, _resume
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 STOP_GRACE = 3.0
@@ -56,7 +55,7 @@ class CodexAdapter:
         self._pumping: asyncio.Task | None = None
         self._stopping = self._starting = False
         self._refused: str | None = None
-        self._probe: probe.Probe | None = None
+        self._probe = probe.Probe("")
 
     @property
     def session_id(self) -> str | None:
@@ -102,44 +101,23 @@ class CodexAdapter:
             self._starting = False
 
     async def _handshake(self, resume: str | None) -> None:
-        client = {"name": "chitragupta-webapp", "version": installed_version()}
-        await self._call("initialize", {"clientInfo": client})
-        await self._write({"jsonrpc": "2.0", "method": "initialized"})
-        config = await self._call("config/read", {"cwd": str(self._cwd)})
-        checks.check(checks.mismatches(config.get("config") or {}) + self._foreign(config))
-        checks.check_rules(self._cwd)
-        if warned := checks.warn_unreported(config.get("config") or {}):
-            self._queue.put_nowait(_error(warned))
-        if checks.gate_untrusted(await self._call("hooks/list", {"cwds": [str(self._cwd)]})):
-            self._queue.put_nowait(_error(checks.GATE_UNTRUSTED))
-        await self._probed()
-        scope = {f"shell_environment_policy.set.{VARIABLE}": str(self._scope_file)}
-        params = {"cwd": str(self._cwd), **checks.THREAD, "config": scope}
-        if resume:
-            started = await self._call(
-                "thread/resume", {"threadId": resume, "excludeTurns": True, **params}
-            )
-        else:
-            started = await self._call("thread/start", {**params, "ephemeral": False})
-        # A thread can change what Codex loads (CX11): check it as it now is.
-        config = await self._call("config/read", {"cwd": str(self._cwd)})
-        found = checks.mismatches(config.get("config") or {}, started) + self._foreign(config)
-        checks.check(found)
+        start = _codex_start.Start(
+            self._call,
+            self._write,
+            self._notice,
+            self._keep,
+            self._cwd,
+            self._home,
+            self._scope_file,
+        )
+        started = await _codex_start.handshake(start, resume)
         self._reader.thread_id = cx.as_text((started.get("thread") or {}).get("id")) or resume
 
-    def _foreign(self, config: dict) -> list[str]:
-        return checks.foreign(config, self._home)
+    def _notice(self, message: str) -> None:
+        self._queue.put_nowait(_error(message))
 
-    async def _probed(self) -> None:
-        async with probe.standin() as port:
-            started = await self._call("thread/start", probe.params(self._cwd, port))
-            self._probe = probe.Probe(cx.as_text((started.get("thread") or {}).get("id")))
-            if self._probe.thread:
-                await self._call("turn/start", probe.turn(self._probe.thread))
-                with contextlib.suppress(TimeoutError):
-                    await asyncio.wait_for(self._probe.ended.wait(), probe.TIMEOUT)
-        if said := self._probe.verdict():
-            raise checks.Refused(said)
+    def _keep(self, found: probe.Probe) -> None:
+        self._probe = found
 
     async def send(self, text: str) -> None:
         if self._refused is not None:
@@ -253,8 +231,7 @@ class CodexAdapter:
                 break
             await self._line(line)
         said, code = await stderr, await process.wait()
-        if self._probe is not None:
-            self._probe.ended.set()
+        self._probe.ended.set()
         for waiting in self._calls.values():
             with contextlib.suppress(asyncio.InvalidStateError):
                 waiting.set_exception(checks.Refused(f"Codex exited (exit code {code})."))
@@ -292,7 +269,7 @@ class CodexAdapter:
             if waiting is not None and not waiting.done():
                 waiting.set_result(message)
             return []
-        if self._probe is not None and self._probe.owns(message):
+        if self._probe.owns(message):
             return [cx.Reply(reply) for reply in self._probe.read(message)]
         if "id" in message:
             return self._reader.request(message)

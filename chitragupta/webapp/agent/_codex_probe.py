@@ -6,7 +6,7 @@ off Codex's own list of safe commands, so this is how it is pinned."""
 import asyncio
 import contextlib
 import json
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -144,3 +144,21 @@ async def standin() -> AsyncIterator[int]:
     finally:
         server.close()
         await server.wait_closed()
+
+
+async def run(
+    call: Callable[[str, dict], Awaitable[dict]], root: Path, keep: Callable[[Probe], None]
+) -> None:
+    """Probes through `call`, handing the probe to `keep` before its turn
+    starts, so the turn's messages reach it; raises `Refused` unless Codex
+    asked."""
+    async with standin() as port:
+        started = await call("thread/start", params(root, port))
+        found = Probe(str((started.get("thread") or {}).get("id") or ""))
+        keep(found)
+        if found.thread:
+            await call("turn/start", turn(found.thread))
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(found.ended.wait(), TIMEOUT)
+    if said := found.verdict():
+        raise checks.Refused(said)
