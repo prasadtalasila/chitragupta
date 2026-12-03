@@ -20,7 +20,7 @@ versions"); rebased onto #1396 before the PR.
 ## Tasks
 
 1. **Core title.** A new `chitragupta/core/draft/draft_title.py`:
-   `draft_title(path)` reads the first 200 lines; Markdown's first `# `
+   `draft_title(path)` reads the first 200 lines; Markdown's first level-one `#`
    heading after YAML front matter and outside fences, LaTeX's first
    `\chapter`/`\section` (starred, `[short]`, nested braces), else the
    stem. Check: `tests/core/draft/test_draft_title.py`.
