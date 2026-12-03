@@ -1,10 +1,12 @@
 """Whether a `codex app-server` runs under the webapp's policy: the home's
-fixed keys as `config/read` reports them, the thread's own policy, and the
-project's gate hook. Pure, but for the warning `warn_unreported` logs."""
+fixed keys as `config/read` reports them, the thread's own policy, the
+project's command rules and its gate hook. Pure, but for the warning
+`warn_unreported` logs and the folders `rules` lists."""
 
 import json
 import logging
 from collections.abc import Mapping
+from pathlib import Path
 
 from chitragupta.webapp.agent import codex_home
 
@@ -16,6 +18,20 @@ THREAD = {
     "sandbox": "danger-full-access",
 }
 SANDBOX = "dangerFullAccess"
+# Set by no layer the webapp writes: a trusted project's `.codex/config.toml`
+# adds an MCP server here (CX11), so each must be reported and empty.
+EMPTY: dict[str, object] = {
+    "approval_policy": None,
+    "mcp_servers": {},
+    "profiles": {},
+    "profile": None,
+}
+RULES = (
+    "This project holds Codex command rules ({paths}). Once the project is "
+    "trusted, Codex runs a command they allow without asking, so the webapp "
+    "will not send it a prompt. Move the rules out of the project to use "
+    "Codex in the webapp."
+)
 GATE_UNTRUSTED = (
     "Codex will not run this project's gate hook until you trust it in Codex; "
     "the webapp still gates the bound draft."
@@ -78,16 +94,36 @@ def mismatches(config: Mapping, thread: Mapping | None = None) -> list[str]:
     """Each fixed key Codex does not report as written, but for an
     unreported feature, `approval_policy` unset, and the thread's own policy."""
     absent = set(unreported(config))
-    wanted = _flat(codex_home.FIXED) | {"approval_policy": None}
+    missing = [f"{key} is not reported" for key in EMPTY if key not in config]
+    wanted = _flat(codex_home.FIXED) | {k: v for k, v in EMPTY.items() if k in config}
     found = [(key, _dug(config, key), value) for key, value in wanted.items() if key not in absent]
     if thread is not None:
         found += [(key, thread.get(key), want) for key, want in THREAD.items() if key != "sandbox"]
         found += [("sandbox", _dug(thread, "sandbox.type"), SANDBOX)]
-    return [
+    return missing + [
         f"{key} is {json.dumps(got)}, not {json.dumps(want)}"
         for key, got, want in found
         if got != want
     ]
+
+
+def _holds(folder: Path) -> bool:
+    try:
+        return any(folder.iterdir())
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+
+
+def rules(root: Path) -> list[Path]:
+    """Each `.codex/rules` folder holding anything that Codex reads for a
+    trusted project at `root`: the root's, and those up to its repository's
+    root (CX11). `config/read` does not report them; unreadable counts."""
+    root, top = root.resolve(), codex_home.repository(root)
+    chain = [root, *root.parents]
+    folders = [folder / ".codex" / "rules" for folder in chain[: chain.index(top or root) + 1]]
+    return [folder for folder in folders if _holds(folder)]
 
 
 def gate_untrusted(listed: Mapping) -> bool:
@@ -99,6 +135,11 @@ def gate_untrusted(listed: Mapping) -> bool:
         and hook.get("trustStatus") in ("trusted", "managed")
         for hook in hooks
     )
+
+
+def check_rules(root: Path) -> None:
+    if found := rules(root):
+        raise Refused(RULES.format(paths=", ".join(str(path) for path in found)))
 
 
 def check(found: list[str]) -> None:

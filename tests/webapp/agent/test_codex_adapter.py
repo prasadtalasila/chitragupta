@@ -350,6 +350,10 @@ def test_a_subagents_tool_that_never_asks_stops_its_turn_too(tmp_path, root, sta
         ({"drop": ["approvals_reviewer"]}, "approvals_reviewer"),
         ({"drop": ["shell_environment_policy.inherit"]}, "shell_environment_policy.inherit"),
         ({"drop": ["features.apps"], "config": {"features.goals": True}}, "features.goals"),
+        ({"config": {"mcp_servers.project": {"command": "x"}}}, "mcp_servers"),
+        ({"config": {"profile": "project"}}, "profile"),
+        ({"drop": ["mcp_servers"]}, "mcp_servers is not reported"),
+        ({"started": {"mcp_servers.project": {"command": "x"}}}, "mcp_servers"),
     ],
 )
 def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
@@ -371,6 +375,27 @@ def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
     assert first["fatal"] is True and named in first["message"]
     assert second == first
     assert _sent(state, "turn/start") == []
+
+
+@pytest.mark.parametrize("ruled", ["project", "repository"])
+def test_command_rules_in_the_project_are_fatal_and_no_prompt_is_sent(tmp_path, root, state, ruled):
+    (tmp_path / ".git").mkdir()
+    rules = (root if ruled == "project" else tmp_path) / ".codex" / "rules"
+    rules.mkdir(parents=True)
+    (rules / "allow.rules").write_text('prefix_rule(pattern=["touch"], decision="allow")\n')
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        first = await asyncio.wait_for(anext(stream), WAIT)
+        await adapter.send("hello")
+        await adapter.stop()
+        return first
+
+    first = _run(body)
+    assert first["fatal"] is True and str(rules.resolve()) in first["message"]
+    assert _sent(state, "thread/start") == [] and _sent(state, "turn/start") == []
 
 
 def test_a_feature_codex_does_not_report_warns_and_the_session_starts(

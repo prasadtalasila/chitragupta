@@ -116,6 +116,25 @@ def _same(key: str, wanted: Path) -> bool:
     return False
 
 
+def repository(root: Path) -> Path | None:
+    """The repository holding `root`: Codex keys a project's trust by it."""
+    root = root.resolve()
+    return next((folder for folder in (root, *root.parents) if (folder / ".git").exists()), None)
+
+
+# Codex 0.173.0 trusts an undecided project at its first full-access thread
+# and loads its `.codex/` layer (CX11): writing "untrusted" keeps that
+# layer off unless the person trusted the project themselves.
+def _trust(projects: Mapping, root: Path) -> dict:
+    keys = list(dict.fromkeys(path for path in (root, repository(root)) if path is not None))
+    decided = {
+        key: {"trust_level": table["trust_level"]}
+        for key, table in projects.items()
+        if any(_same(key, path) for path in keys) and "trust_level" in _mapping(table)
+    }
+    return decided or {str(path): {"trust_level": "untrusted"} for path in keys}
+
+
 def config(person: Mapping, root: Path) -> dict:
     """The webapp home's `config.toml`, as a TOML document's table."""
     profile = _mapping(_mapping(person.get("profiles")).get(person.get("profile")))
@@ -125,18 +144,14 @@ def config(person: Mapping, root: Path) -> dict:
             if key in source:
                 found[key] = source[key]
     root = root.resolve()
-    projects = {
-        key: {"trust_level": table["trust_level"]}
-        for key, table in _mapping(person.get("projects")).items()
-        if _same(key, root) and "trust_level" in _mapping(table)
-    }
+    projects = _trust(_mapping(person.get("projects")), root)
     prefix = f"{root / '.codex' / 'hooks.json'}:"
     state = {
         key: {"trusted_hash": table["trusted_hash"]}
         for key, table in _mapping(_mapping(person.get("hooks")).get("state")).items()
         if key.startswith(prefix) and "trusted_hash" in _mapping(table)
     }
-    found |= {"projects": projects} if projects else {}
+    found |= {"projects": projects}
     found |= {"hooks": {"state": state}} if state else {}
     return found | FIXED
 

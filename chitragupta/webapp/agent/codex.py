@@ -105,6 +105,7 @@ class CodexAdapter:
         await self._write({"jsonrpc": "2.0", "method": "initialized"})
         config = await self._call("config/read", {"cwd": str(self._cwd)})
         checks.check(checks.mismatches(config.get("config") or {}))
+        checks.check_rules(self._cwd)
         if warned := checks.warn_unreported(config.get("config") or {}):
             self._queue.put_nowait(_error(warned))
         if checks.gate_untrusted(await self._call("hooks/list", {"cwds": [str(self._cwd)]})):
@@ -117,6 +118,8 @@ class CodexAdapter:
             )
         else:
             started = await self._call("thread/start", {**params, "ephemeral": False})
+        # A thread can change what Codex loads (CX11): check it as it now is.
+        config = await self._call("config/read", {"cwd": str(self._cwd)})
         checks.check(checks.mismatches(config.get("config") or {}, started))
         self._reader.thread_id = cx.as_text((started.get("thread") or {}).get("id")) or resume
 

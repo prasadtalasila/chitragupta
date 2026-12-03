@@ -15,6 +15,7 @@ STATE = os.environ.get("FAKE_CODEX_STATE")
 SETUP = json.loads(os.environ.get("FAKE_CODEX_SETUP") or "{}")
 
 inbox = queue.Queue()
+threads = []
 held = []
 requests = itertools.count(0)
 
@@ -62,7 +63,9 @@ def merged(table, overrides):
 def config():
     path = Path(os.environ.get("CODEX_HOME", ".")) / "config.toml"
     table = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    table = merged({"approval_policy": None, **table}, SETUP.get("config", {}))
+    empty = {"approval_policy": None, "mcp_servers": {}, "profiles": {}, "profile": None}
+    table = merged({**empty, **table}, SETUP.get("config", {}))
+    table = merged(table, SETUP.get("started", {}) if threads else {})
     for dotted in SETUP.get("drop", []):
         *parents, last = dotted.split(".")
         here = table
@@ -300,6 +303,7 @@ class Thread:
 
 def started(params, resumed):
     thread = Thread(params, resumed)
+    threads.append(thread.id)
     note("runs.jsonl", {"thread": params, "resumed": resumed})
     sandbox = {"danger-full-access": "dangerFullAccess"}.get(params.get("sandbox"), "readOnly")
     result = {

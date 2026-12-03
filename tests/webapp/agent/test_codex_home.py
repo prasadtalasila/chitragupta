@@ -158,7 +158,8 @@ def test_only_this_roots_trust_and_hook_state_are_carried(person, root):
 def test_a_person_with_no_config_gets_only_the_fixed_keys(tmp_path, root, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "empty"))
     written = _written(codex_home.prepare(root))
-    assert set(written) == set(codex_home.FIXED)
+    assert set(written) == set(codex_home.FIXED) | {"projects"}
+    assert written["projects"] == {str(root): {"trust_level": "untrusted"}}
 
 
 def test_a_config_that_does_not_parse_refuses(person, root):
@@ -264,7 +265,35 @@ def test_no_user_facing_text_names_an_issue():
 
 def test_a_project_key_that_is_not_a_path_is_not_carried(root):
     person = {"projects": {"bad\x00key": {"trust_level": "trusted"}}}
-    assert "projects" not in codex_home.config(person, root)
+    assert codex_home.config(person, root)["projects"] == {str(root): {"trust_level": "untrusted"}}
+
+
+def test_an_undecided_project_and_its_repository_are_written_untrusted(tmp_path):
+    repository = tmp_path / "repository"
+    root = repository / "a" / "project"
+    root.mkdir(parents=True)
+    (repository / ".git").mkdir()
+    person = {"projects": {str(tmp_path): {"trust_level": "trusted"}}}
+    assert codex_home.config(person, root)["projects"] == {
+        str(root.resolve()): {"trust_level": "untrusted"},
+        str(repository.resolve()): {"trust_level": "untrusted"},
+    }
+    assert codex_home.repository(root) == repository.resolve()
+    assert codex_home.repository(tmp_path) is None
+
+
+@pytest.mark.parametrize("decided", ["root", "repository"])
+@pytest.mark.parametrize("level", ["trusted", "untrusted"])
+def test_the_persons_decision_for_the_root_or_its_repository_is_carried_alone(
+    tmp_path, decided, level
+):
+    repository = tmp_path / "repository"
+    root = repository / "project"
+    root.mkdir(parents=True)
+    (repository / ".git").write_text("gitdir: elsewhere\n")
+    key = str((root if decided == "root" else repository).resolve())
+    person = {"projects": {key: {"trust_level": level}}}
+    assert codex_home.config(person, root)["projects"] == {key: {"trust_level": level}}
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX modes")
