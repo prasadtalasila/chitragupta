@@ -96,6 +96,27 @@ describe("the layouts", () => {
     },
   );
 
+  it("saves no width or collapse when a narrower window refits the panes before the shell's tier follows", async () => {
+    await shellAt(1440);
+    const saved = JSON.stringify(localStorage);
+    for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) {
+      observer.resize(group, 375);
+    }
+    await settle();
+    expect(JSON.stringify(localStorage)).toBe(saved);
+    expect(useLayoutStore().collapsed).toMatchObject({ rail: false, corpus: false, agent: false });
+  });
+
+  it.each(["keyup", "blur"])("counts a handle as in use from a key down until its %s", async (type) => {
+    await shellAt(1440);
+    const layout = useLayoutStore();
+    const target = handle("Resize Agent pane");
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(layout.handling).toBe(true);
+    target.dispatchEvent(type === "blur" ? new FocusEvent("blur") : new KeyboardEvent("keyup", { key: "ArrowLeft", bubbles: true }));
+    expect(layout.handling).toBe(false);
+  });
+
   it("resets the Agent on a medium screen too", async () => {
     localStorage.setItem("chitragupta.layout.agent", "300");
     await shellAt(1024);

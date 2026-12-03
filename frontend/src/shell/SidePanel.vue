@@ -19,14 +19,20 @@ const layout = useLayoutStore();
 const panel = ref<PanelApi | null>(null);
 const folded = computed(() => props.yielded || layout.collapsed[props.pane]);
 
-// The store is the truth: Reka's resize events write it, and this applies a change made anywhere
+// The store is the truth: Reka's report of a person's resize writes it, and this applies a change made anywhere
 // else (a handle's Enter, the strip's button, a pane shortcut). Restoring goes to the saved width.
 watch(
   () => layout.collapsed[props.pane],
   (collapsed) => (collapsed ? panel.value!.collapse() : panel.value!.resize(layout.px[props.pane])),
 );
 
-defineExpose({ reset: () => panel.value!.resize(DEFAULTS[props.pane]) });
+function reset(): void {
+  layout.handle(true);
+  panel.value!.resize(DEFAULTS[props.pane]);
+  layout.handle(false);
+}
+
+defineExpose({ reset });
 </script>
 
 <template>
@@ -40,7 +46,7 @@ defineExpose({ reset: () => panel.value!.resize(DEFAULTS[props.pane]) });
     :max-size="yielded ? foldedWidth(pane) : undefined"
     collapsible
     :collapsed-size="foldedWidth(pane)"
-    @resize="(px: number) => yielded || layout.resize(pane, px)"
+    @resize="(px: number) => yielded || !layout.handling || layout.resize(pane, px)"
   >
     <template v-if="folded">
       <slot name="strip"><PaneStrip :pane="pane" /></slot>

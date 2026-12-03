@@ -21,7 +21,11 @@ const NAMES: Readonly<Record<SidePane, string>> = {
 // Keyboard only: Reka 2.12 lays the whole group out afresh on any change of a panel's minimum, which would
 // drop a pointer drag in progress, so a drag keeps Reka's own behaviour.
 let pointing = false;
-useEventListener(window, "pointerup", () => (pointing = false));
+function release(): void {
+  pointing = false;
+  layout.handle(false);
+}
+useEventListener(window, ["pointerup", "pointercancel"], release);
 // Released when focus moves on, not on blur: Firefox blurs on a reload, and the release lays the group out afresh
 // as the page unloads, writing over the widths it saved.
 useEventListener(document, "focusin", (event) => {
@@ -43,6 +47,7 @@ function pinFar(event: Event): void {
 // Reka's own Enter collapses the panel before the handle, which for the Agent's handle is the
 // flexible pane. This listener runs first and stops Reka's, so Enter toggles the side pane.
 function onKeydown(event: KeyboardEvent): void {
+  layout.handle(true);
   if (event.key !== "Enter") return;
   event.preventDefault();
   layout.setCollapsed(props.pane, !layout.collapsed[props.pane]);
@@ -55,7 +60,12 @@ function onKeydown(event: KeyboardEvent): void {
     :aria-label="NAMES[pane]"
     @keydown="onKeydown"
     @dblclick="emit('reset')"
-    @pointerdown="pointing = true"
+    @keyup="layout.handle(false)"
+    @blur="layout.handle(false)"
+    @pointerdown="
+      pointing = true;
+      layout.handle(true);
+    "
     @focus="pinFar"
   />
 </template>

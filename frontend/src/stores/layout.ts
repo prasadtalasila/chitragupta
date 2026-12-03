@@ -48,6 +48,9 @@ export const useLayoutStore = defineStore("layout", {
     folds: savedFolds(),
     // Px minimums held while a handle is in use, so a drag moves only the handle's two neighbours.
     pins: {} as Record<string, number>,
+    // Set while a person works a handle. Reka also reports the layout it refits to a group whose width changed
+    // before the shell's, collapsing panes on the way to another tier; only a person's resize is saved.
+    handling: false,
     // A second side pane inside the first, as the Outline step's Corpus list beside the rail.
     inner: null as SidePane | null,
   }),
@@ -110,6 +113,9 @@ export const useLayoutStore = defineStore("layout", {
       if (collapsed) return;
       this.widths[pane] = Math.round(px);
       writeItem(local(), paneKey(pane), String(this.widths[pane]));
+    },
+    handle(handling: boolean): void {
+      this.handling = handling;
     },
     pin(pins: Record<string, number>): void {
       this.pins = pins;
