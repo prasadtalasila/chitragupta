@@ -91,6 +91,11 @@ describe("initialExpanded", () => {
     expect(keys).toEqual(expect.arrayContaining(tree[0]!.children!.filter((node) => node.children).map((node) => node.key)));
   });
 
+  it("opens every folder below 900px, whatever genre it sits in", () => {
+    const tree = buildTree(ENTRIES, BOOKS);
+    expect(initialExpanded(tree, true)).toContain(tree[1]!.children![0]!.key);
+  });
+
   it("opens nothing below 900px when there is no draft", () => {
     expect(initialExpanded(buildTree([], BOOKS), true)).toEqual([]);
   });

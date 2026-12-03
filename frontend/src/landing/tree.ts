@@ -77,10 +77,10 @@ function drafts(node: TreeNode): TreeNode[] {
   return node.children ? node.children.flatMap(drafts) : node.kind === "draft" ? [node] : [];
 }
 
-// Below 900px only the group holding the most recently modified draft starts open.
+// Below 900px only the genre holding the most recently modified draft starts open; folders always do.
 export function initialExpanded(tree: readonly TreeNode[], narrow: boolean): string[] {
-  if (!narrow) return groups(tree).map((node) => node.key);
+  const open = groups(tree).filter((node) => !narrow || node.kind === "folder");
   const newest = tree.flatMap(drafts).sort(newestFirst)[0];
-  const home = tree.find((genre) => newest && drafts(genre).includes(newest));
-  return home ? groups([home]).map((node) => node.key) : [];
+  const home = tree.find((genre) => narrow && newest && drafts(genre).includes(newest));
+  return [...(home ? [home.key] : []), ...open.map((node) => node.key)];
 }

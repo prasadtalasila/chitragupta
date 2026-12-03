@@ -43,7 +43,7 @@ describe("the landing, on a copy of the sample project", () => {
 
   it.each([
     [1440, "wide", true],
-    [1024, "medium", true],
+    [1024, "medium", false],
     [375, "narrow", false],
   ] as const)("lays the landing out at %ipx", async (width, tier, cards) => {
     await atWidth(page, width, tier);
@@ -101,18 +101,26 @@ describe("the landing, on a copy of the sample project", () => {
     await page.waitForFunction((file) => (document.querySelector('[role="dialog"] input') as HTMLInputElement).value === file, {}, FILE);
     await page.locator('[role="dialog"] button::-p-text(Start)').click();
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
-    await textOf(page, 'header button[aria-haspopup="menu"]', FILE);
+    await textOf(page, 'header button[aria-haspopup="dialog"]', FILE.split("/").pop()!.replace(/\.md$/, ""));
     const prompt = await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value);
     expect(prompt).toBe(`Start a Survey in ${FILE} with the survey-writer skill. Topic: ${TOPIC}.`);
     expect(await page.$$eval('[data-pane="agent"] [data-item="prompt"]', (found) => found.length)).toBe(0);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("agent-prompt");
   });
 
+  it("sends a document with no dossier from the draft screen to the landing, saying why", async () => {
+    await page.evaluate(() => (location.hash = "#/draft/content/drafts/no-dossier.md"));
+    await page.waitForFunction(() => location.hash === "#/");
+    expect(await textOf(page, '[role="alert"]', "no-dossier.md")).toBe("no-dossier.md is not a draft: it has no dossier. Start it from a card to create one.");
+    await page.locator("button::-p-text(Dismiss)").click();
+    await page.waitForFunction(() => !document.querySelector('[role="alert"]'));
+  });
+
   it.each(["light", "dark"])("has no serious or critical axe-core violation in the %s theme", async (theme) => {
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
     await visit(page, "#/", "landing");
-    await page.waitForSelector('[aria-label="Drafts"] li');
+    await page.waitForSelector('[aria-label="Drafts"] [role="treeitem"]');
     await barSays(page, 0);
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 375, "narrow");

@@ -11,7 +11,8 @@ def write(tmp_path, name, text):
 
 class TestMarkdown:
     def test_the_first_level_one_heading(self, tmp_path):
-        path = write(tmp_path, "survey.md", "intro\n## Not this\n#  A survey of twins  \n# Second\n")
+        text = "intro\n## Not this\n#  A survey of twins  \n# Second\n"
+        path = write(tmp_path, "survey.md", text)
         assert draft_title(path) == "A survey of twins"
 
     def test_front_matter_is_skipped(self, tmp_path):
