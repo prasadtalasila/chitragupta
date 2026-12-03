@@ -1349,6 +1349,15 @@ run and the docs each touches swept.
     before each new line; `cp` inside `content/drafts`, `grep -n x
     content/a.md` and `tar -czf` inside `content/drafts` keep their
     answers.
+  - **A value or move later in a short-option cluster was missed.**
+    Only the first two suffixes of an option word were read, so `tar
+    -xzvC/abs/dir` passed. Every suffix from the second character on is
+    now read. The move tests read a `C` or `D` anywhere in a cluster:
+    `_DIRECTORY_FLAG` and `_MOVING` match `-[A-Za-z]*[CD]`, case
+    sensitive, and the search rule's `_MOVE_SHORT` matches
+    `-[a-z]*[cd]` in any case, as it did for the first letter. `grep
+    -rn x` stays denied, and `ls -la content` and `grep -n x
+    content/a.md` keep their answers.
 
 ## Versioning
 

@@ -58,7 +58,9 @@ def names_person_dirs(line: str, layout) -> bool:
 
 _FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"})
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
-_DIRECTORY_FLAG = re.compile(r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-C|--directory(?:[\s=]|$))")
+_DIRECTORY_FLAG = re.compile(
+    r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-[A-Za-z]*[CD]|--directory(?:[\s=]|$))"
+)
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
 _PATTERNED = _GREPS | {"rg", "rgrep", "ag", "ack", "fd", "fdfind"}
 _WALKERS = frozenset({"find", "tree", "du"})
@@ -66,7 +68,7 @@ _WRAPPERS = frozenset(
     {"env", "sudo", "doas", "nice", "timeout", "nohup", "stdbuf", "xargs", "busybox"}
     | {"command", "builtin"}
 )
-_MOVE_SHORT = re.compile(r"-[cd].*", re.IGNORECASE)
+_MOVE_SHORT = re.compile(r"-[a-z]*[cd].*", re.IGNORECASE)
 _DURATION = re.compile(r"[0-9.]+[smhd]?")
 
 
@@ -238,7 +240,9 @@ def root_config(path: Path, root: Path) -> bool:
 _GLOB = frozenset("*?[{")
 _WORDS = re.compile(r"[\s;&|()<>`]+")
 _UNSAFE_WORD = re.compile(r"^[/\\]|^[A-Za-z]:|[$~\\{}]|(?:^|/)\.\.(?:/|$)")
-_MOVING = re.compile(r"[$`()]|(?:^|[\s;&|'\"\\])(?:-[CD]|--directory\b|(?i:cd|pushd|popd|exec)\b)")
+_MOVING = re.compile(
+    r"[$`()]|(?:^|[\s;&|'\"\\])(?:-[A-Za-z]*[CD]|--directory\b|(?i:cd|pushd|popd|exec)\b)"
+)
 EXPANSION_LIMIT = 10_000
 
 

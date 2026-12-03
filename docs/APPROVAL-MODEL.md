@@ -364,8 +364,9 @@ These are refused whatever is clicked or granted:
   the person's Codex home and OpenCode directories): `~`, `$HOME`,
   `~/.local/share`, `~/.config`, `/`, the directory holding the scope
   directory, or `..` from the root. An option's value counts as a
-  word (`--directory=~`, and `-C~` or `-b~` with one or two characters
-  dropped), and a word that cannot be resolved, or that still holds a
+  word (`--directory=~`, and every suffix of a short-option cluster,
+  so `-C~`, `-b~` and `-xzvC~/.local/share`), and a word that cannot
+  be resolved, or that still holds a
   `$`, backtick, brace or `~` once a leading home is replaced
   (`$XDG_DATA_HOME`, `${HOME:-x}`, `$(echo ~)`, `~name`), counts as
   one. What the

@@ -1113,3 +1113,40 @@ def test_an_ordinary_option_keeps_its_answer(person, line, expected):
 def test_an_expansion_the_policy_cannot_read_denies(layout, line):
     shown = line.format(parent=layout.opencode_home.parent.as_posix())
     assert _shape(_line(shown, layout)) == ("deny", "scope_file"), shown
+
+
+_CLUSTERED = [
+    "tar -xzvC~/.local/share",
+    "tar -czvf /tmp/x -C~",
+    "tar -czf/tmp/x.tgz ~/.codex",
+    "sudo -uroot -D~ cat x",
+    "tar -xzvC{home} -f x",
+    "tar -xzvC content -f x *.md",
+]
+
+
+@pytest.mark.parametrize("line", _CLUSTERED)
+def test_a_value_or_move_anywhere_in_a_short_option_cluster_denies(person, line):
+    layout, (shown,) = _above_lines(person, [line])
+    assert _shape(_line(shown, layout))[0] == "deny", shown
+
+
+@pytest.mark.parametrize("prefix", _PREFIXES)
+def test_no_wrapper_or_move_turns_a_clustered_option_into_an_answer(person, prefix):
+    layout, shown = _above_lines(person, _CLUSTERED)
+    for line in shown:
+        assert _shape(_line(prefix + line, layout))[0] == "deny", prefix + line
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("grep -rn x", ("deny", "scope_file")),
+        ("ls -la content", ("ask", "other_program")),
+        ("grep -n x content/a.md", ("allow", "read_root")),
+        ("ls -la content/*.md", ("ask", "not_plain")),
+    ],
+)
+def test_an_ordinary_option_cluster_keeps_its_answer(person, line, expected):
+    (person.content / "a.md").write_text("x", encoding="utf-8")
+    assert _shape(_line(line, person)) == expected, line
