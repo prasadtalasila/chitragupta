@@ -83,6 +83,9 @@ jobs:
           key: ${{ steps.venv-cache.outputs.cache-primary-key }}
 
       # `--no-sync` keeps the cpu-torch swap; marking more tests `slow` fails the 100% floor.
+      # `-v` names each test as it finishes, so a cancelled or hung job's log still says
+      # which tests failed; `faulthandler_timeout` dumps every thread's stack when one
+      # test runs past 300 s, so a hang shows where it is stuck.
       - name: Run test suite with coverage
         shell: bash
         env:
@@ -91,7 +94,8 @@ jobs:
           export VIRTUAL_ENV="$PWD/.venv-full"
           set -o pipefail
           uv run --active --no-sync python -m pytest -n auto -m "not slow" --cov --cov-report=term-missing \
-            --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rf | tee pytest-output.txt
+            --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rf -v \
+            -o faulthandler_timeout=300 | tee pytest-output.txt
 
       - name: Report which tests failed
         if: failure()
