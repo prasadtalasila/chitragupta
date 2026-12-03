@@ -105,11 +105,12 @@ def test_the_agent_flag_takes_only_a_known_harness(capsys):
     assert "claude" in capsys.readouterr().err
 
 
-def test_the_help_names_the_two_harnesses_the_webapp_runs():
+def test_the_help_names_the_three_harnesses_the_webapp_runs():
     flag = next(a for a in webapp.build_parser()._actions if "--agent" in a.option_strings)
     for text in (flag.help, command_help.HELP["webapp"][0]):
-        assert "Claude Code" in text and "Codex" in text
-        assert "#" not in text
+        assert "Claude Code" in text and "Codex" in text and "OpenCode" in text
+        assert "#" not in text and "not available" not in text
+    assert "opencode (OpenCode 1.19.6 or later, with ripgrep)" in flag.help
 
 
 def test_the_cli_offers_the_three_harnesses():

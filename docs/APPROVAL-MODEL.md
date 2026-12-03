@@ -1,14 +1,14 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
-Status: **decided 2026-12-01; implemented for the webapp's Claude Code
-session.** `decide`, the scope file and the scope guard are in
-`chitragupta/core/policy/`; the Claude Code adapter, its ask hook and
-the webapp's agent session, which writes the scope file and answers
-every call with `decide`, are in `chitragupta/webapp/agent/`, with
-the *for this draft* answer, the draft selector's binding, the bind
-snapshot, the gate after every edit and the
-[rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session). The other
-harnesses and the terminal are not yet. It is built by the webapp agent session
+Status: **decided 2026-12-01; implemented for the webapp's Claude Code,
+Codex and OpenCode sessions.** `decide`, the scope file and the scope
+guard are in `chitragupta/core/policy/`; the three adapters, Claude
+Code's ask hook, OpenCode's gate plugin and the webapp's agent session,
+which writes the scope file and answers every call with `decide`, are
+in `chitragupta/webapp/agent/`, with the *for this draft* answer, the
+draft selector's binding, the bind snapshot, the gate after every edit
+and the [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
+The terminal is not yet. It is built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
@@ -374,6 +374,40 @@ These are refused whatever is clicked or granted:
 
 A person runs these themselves, in a terminal or through a webapp
 button.
+
+### What these rules refuse that is harmless
+
+Some of the rules above refuse lines that would have done no harm. This
+is accepted by the owner's decision: each rule fails closed, and the
+agent has another way to do the same work.
+
+- **Every recursive search but one.** `content/.webapp/`, the webapp's
+  own runtime files, is under the project root, and a recursive search
+  counts the working directory among its starts. So `grep -r`, `rg`,
+  `find`, `fd`, `ag`, `ack`, `tree`, `du` and `git grep` are refused
+  wherever they point, `rg x content/drafts` and `grep -r x
+  content/drafts` included. `ls -R content/drafts` still asks, and a
+  `grep` naming one directory or named files is still a read or a
+  once-only card. OpenCode's own `grep` and `glob` tools, which name
+  their base, still ask for `content/drafts` and narrower.
+- **A line that names a search program it cannot place.** `which rg`,
+  `echo find` and `man rg` are refused, with the reason
+  `unplaced_search`.
+- **A draft file named like a search program.** Because a word is
+  matched with its path and extension dropped, `cat
+  content/drafts/tree.md` or `sed -n 1p content/drafts/find.md` is
+  refused. The agent's own file tools (Claude Code's `Read` and
+  `Edit`, OpenCode's `read`, `edit` and `write`, Codex's patches) still
+  read and change such a file.
+- **The glob rule** refuses a quoted `grep` pattern holding `*` and a
+  `$` or a parenthesis, `ls ~/*.txt` and `ls /*`, as above.
+
+When the webapp's runtime files move out of the project, to
+`~/.local/state` (planned with the *for this draft* answer), nothing
+private is left under the root. A recursive search of `content/` or
+`content/drafts` then returns to the once-only card, as a `grep` naming
+a directory has now. The `unplaced_search` rule and the glob rule do
+not change with that move.
 
 ### Answers to a card
 
