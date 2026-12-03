@@ -58,6 +58,8 @@ describe("the search box", () => {
     expect(box()?.getAttribute("aria-label")).toBe("Search the corpus");
     expect(box()?.getAttribute("aria-keyshortcuts")).toBe("Control+K");
     expect(landmark.querySelector("kbd")?.textContent).toBe("Ctrl K");
+    await vi.dynamicImportSettled();
+    await settle();
     const header = (document.querySelector("header") as HTMLElement).textContent as string;
     expect(header.indexOf("demo")).toBeLessThan(header.indexOf("Ctrl K"));
     expect(header.indexOf("Ctrl K")).toBeLessThan(header.indexOf("No draft"));
