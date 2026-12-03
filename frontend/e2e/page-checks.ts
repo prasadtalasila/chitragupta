@@ -1,4 +1,4 @@
-import type { ConsoleMessage } from "puppeteer-core";
+import type { ConsoleMessage, Page } from "puppeteer-core";
 
 // Whether a test said it expects this status from this path and query.
 export function asked(expected: readonly string[], status: string | number | undefined, at: string | undefined): boolean {
@@ -15,4 +15,13 @@ export function recordConsole(message: ConsoleMessage, problems: string[]): void
     (texts) => (problems[at] = `console: ${texts.join(" ")} at ${message.location().url ?? ""}`),
     () => undefined,
   );
+}
+
+// The router listens for a changed fragment only once its first navigation has finished, and the new screen's
+// heading takes focus a tick after the route changes: a test must not race it for focus.
+export async function goToStart(page: Page, start: string): Promise<void> {
+  await page.waitForSelector("[data-screen-heading]");
+  if (start === "") return;
+  await page.evaluate((hash) => (location.hash = hash), start);
+  await page.waitForFunction(() => document.activeElement?.matches("[data-screen-heading]"));
 }

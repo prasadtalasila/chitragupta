@@ -9,7 +9,7 @@ import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browse
 import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
 import { scratchXdg } from "./xdg";
 
-import { asked, recordConsole } from "./console-text";
+import { asked, goToStart, recordConsole } from "./page-checks";
 
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
@@ -294,10 +294,7 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   const page = await watchedPage(browser, problems, expected);
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(url);
-  // The router listens for a changed fragment only once its first navigation has finished.
-  await page.waitForSelector("[data-screen-heading]");
-  // The new screen's heading takes focus a tick after the route changes; a test must not race it for focus.
-  if (options.start !== "") await page.evaluate((hash) => (location.hash = hash), options.start ?? WORKSPACE).then(() => page.waitForFunction(() => document.activeElement?.matches("[data-screen-heading]")));
+  await goToStart(page, options.start ?? WORKSPACE);
   const close = async () => {
     await browser.close();
     await stop(started.server);
