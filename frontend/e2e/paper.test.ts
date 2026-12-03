@@ -2,8 +2,8 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, PAGES, seriousViolations, stop, textOf, widthOf } from "./harness";
+import { lineLengths, longestText, overlaps, PANE } from "./paper-measure";
 
-const PANE = '[data-pane="paper"]';
 const BOX = "#agent-prompt";
 const OVERVIEW = "sample_dt_overview_2024";
 const FACTORY = "sample_dt_factory_2022";
@@ -37,44 +37,6 @@ async function primaryEnter(page: Page): Promise<void> {
   await page.keyboard.down("Control");
   await page.keyboard.press("Enter");
   await page.keyboard.up("Control");
-}
-
-function overlaps(page: Page): Promise<number> {
-  return page.$$eval(`${PANE} article[data-passage]`, (articles) => {
-    const boxes = articles.map((article) => article.getBoundingClientRect()).sort((a, b) => a.top - b.top);
-    return boxes.slice(1).filter((box, index) => box.top < (boxes[index] as DOMRect).bottom - 0.5).length;
-  });
-}
-
-// Characters per rendered line of the longest passage: one rect per character, grouped by its top.
-function lineLengths(page: Page): Promise<number[]> {
-  return page.$$eval(`${PANE} article[data-passage] p:last-child`, (texts) => {
-    const longest = texts.reduce((a, b) => ((b.textContent ?? "").length > (a.textContent ?? "").length ? b : a));
-    const walker = document.createTreeWalker(longest, NodeFilter.SHOW_TEXT);
-    const lines = new Map<number, number>();
-    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-      for (let at = 0; at < node.length; at += 1) {
-        const range = document.createRange();
-        range.setStart(node, at);
-        range.setEnd(node, at + 1);
-        const top = Math.round(range.getBoundingClientRect().top);
-        lines.set(top, (lines.get(top) ?? 0) + 1);
-      }
-    }
-    return [...lines.values()];
-  });
-}
-
-function longestText(page: Page): Promise<{ width: number; room: number; measure: number; right: number }> {
-  return page.$$eval(`${PANE} article[data-passage] p:last-child`, (texts) => {
-    const text = texts.reduce((a, b) => ((b.textContent ?? "").length > (a.textContent ?? "").length ? b : a));
-    const article = text.closest("article") as HTMLElement;
-    const style = getComputedStyle(article);
-    const room = article.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const box = text.getBoundingClientRect();
-    const pane = (text.closest("[data-pane]") as HTMLElement).getBoundingClientRect();
-    return { width: box.width, room, measure: parseFloat(getComputedStyle(text).maxWidth), right: box.right - pane.left };
-  });
 }
 
 describe("the Paper pane, on the sample project's papers", () => {
