@@ -354,6 +354,8 @@ four is `review`.
 | Citekeys per unit, and how many units rest on one source | §11 | yes | `review synthesis` counts it; never acted on, because a thin corpus legitimately produces single-source units |
 | Whether a sentence carries a citation at all | §11 | yes, per sentence; *whether it needs one* is not | `review uncited` surfaces it; never acted on, because the fix is evidence, not wording |
 | A table has a caption and an id, and every reference resolves | §13 | yes | `TableNoCaption`, `TableNoId`, `TableMalformedId`, `TableDuplicateId`, `TableUnknownRef`, `TableRefOutsideSection`: yes |
+| A sentence that refers to a table states only numbers the table holds | §13 | detectable: each numeral compared, normalised, with the table's cells; years and `§N` skipped | `TableNumberAbsent`: no (`review`): the number may be derived from the cells |
+| A caption describes what the figure or table holds and leaves the interpretation to the prose | §10, §13 | detectable for fixed words ("shows that", "demonstrates", "outperforms", "better", "clearly", "significant") | `CaptionInterprets`: no (`review`) |
 | Some sentence refers to each table | §13 | yes; **whether that sentence explains the table is not** | `TableUnreferenced`: yes, for the reference only |
 | A captioned figure's id is unique and kebab-case, and every `figureref` resolves | §10 | yes | `FigureNoCaption`, `FigureMalformedId`, `FigureDuplicateId`, `FigureUnknownRef`, `FigureRefOutsideSection`: yes |
 | Some sentence refers to each captioned figure | §10 | yes; whether that sentence explains the figure is not | `FigureUnreferenced`: yes, for the reference only |

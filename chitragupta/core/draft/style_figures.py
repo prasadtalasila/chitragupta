@@ -13,7 +13,7 @@ are `style_elements.py`'s.
 
 from pathlib import Path
 
-from chitragupta.core.draft import citation_gate, style_elements
+from chitragupta.core.draft import citation_gate, style_captions, style_elements
 from chitragupta.core.draft.render_output import _figure_captions, _figures, _paths, _tables
 
 RULES = {
@@ -23,6 +23,7 @@ RULES = {
     "unreferenced": "chitragupta.FigureUnreferenced",
     "unknown-ref": "chitragupta.FigureUnknownRef",
     "ref-outside-section": "chitragupta.FigureRefOutsideSection",
+    "caption-interprets": "chitragupta.CaptionInterprets",
 }
 
 
@@ -77,6 +78,9 @@ def findings(draft: Path) -> "list[dict]":
             _figure_captions.references(text),
             "figure",
             "docs/writing-standards/figures.md §10",
+        )
+        + style_captions.caption_problems(
+            RULES, figures, "figure", "docs/writing-standards/figures.md §10"
         )
     )
     return sorted(found, key=lambda finding: (finding["line"], finding["rule"]))
