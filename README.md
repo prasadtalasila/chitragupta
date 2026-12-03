@@ -88,7 +88,7 @@ Not yet selected: drawn 2026-12-03 for discussion on the issues. Numbered orange
 
 ![#1397 drafts tree](wireframes/proposals/drafts-tree-1397.png)
 
-#1397: the landing's Drafts tab as genre ▸ folder ▸ draft, each draft by name with its file and age as secondary text. Books sit in a Book group; drafts with no recorded genre in "No genre recorded". At 900–1199px the genre cards give way to a "+ New" button, as on a phone, which opens the same New draft sheet.
+#1397: the landing's Drafts tab as genre ▸ folder ▸ draft, each draft by its title with its file and age as secondary text, and no step chip; a book shows its state. Books sit in a Book group; drafts with no recorded genre in "No genre recorded". At 900–1199px the genre cards give way to a "+ New" button, as on a phone, which opens the same New draft sheet.
 
 ![#1397 draft selector](wireframes/proposals/draft-selector-1397.png)
 
