@@ -152,6 +152,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(narrow.width).toBeLessThan(narrow.measure);
     expect(narrow.right).toBeLessThanOrEqual(await widthOf(page, PANE));
     await atWidth(page, 3840, "wide");
+    await page.waitForSelector('nav[aria-label="Draft steps"]', { visible: true });
     const wide = await longestText(page);
     expect(wide.width).toBeCloseTo(wide.measure, 0);
     expect(wide.room).toBeGreaterThan(wide.measure);
