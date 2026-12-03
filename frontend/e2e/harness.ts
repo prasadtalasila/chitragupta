@@ -9,6 +9,8 @@ import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browse
 import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
 import { scratchXdg } from "./xdg";
 
+import { asked, recordConsole } from "./console-text";
+
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
 export const BUILT_INDEX = join(ROOT, "assets", "webapp", "app", "index.html");
@@ -139,14 +141,10 @@ export async function watchedPage(browser: Browser, problems: string[], expected
       console.error(`CSP refused ${event.blockedURI} (${event.violatedDirective})`);
     });
   });
-  const asked = (status: string | number | undefined, at: string | undefined) => {
-    const url = at ? new URL(at) : null;
-    return url !== null && expected.includes(`${status} ${url.pathname}${url.search}`);
-  };
   page.on("console", (message) => {
     // Chrome also logs an error status as a console error, naming the URL as its location.
     const status = /status of (\d+)/.exec(message.text())?.[1];
-    if (message.type() === "error" && !asked(status, message.location().url)) problems.push(`console: ${message.text()}`);
+    if (message.type() === "error" && !asked(expected, status, message.location().url)) recordConsole(message, problems);
   });
   page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
   // Firefox aborts what a document still has in flight as a navigation leaves it, and reports those aborts
@@ -181,7 +179,7 @@ export async function watchedPage(browser: Browser, problems: string[], expected
   page.on("response", (response) => {
     leaving = [];
     const status = response.status();
-    if (status >= 400 && !asked(status, response.url())) problems.push(`${status}: ${response.url()}`);
+    if (status >= 400 && !asked(expected, status, response.url())) problems.push(`${status}: ${response.url()}`);
   });
   return page;
 }
