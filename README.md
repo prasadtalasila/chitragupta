@@ -92,7 +92,7 @@ Not yet selected: drawn 2026-12-03 for discussion on the issues. Numbered orange
 
 ![#1397 draft selector](wireframes/proposals/draft-selector-1397.png)
 
-#1397: the top-bar selector lists the same tree and shows the bound draft by name. A URL naming a file with no dossier goes to Home with a notice.
+#1397: the top-bar selector lists the same tree and shows the bound draft by title; the draft breadcrumb reads Home ▸ genre ▸ draft title. A URL naming a file with no dossier goes to Home with a notice.
 
 ![#1397 the draft's name](wireframes/proposals/draft-name-1397.png)
 
