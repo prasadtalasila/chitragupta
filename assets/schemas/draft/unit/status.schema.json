@@ -29,6 +29,12 @@
         "type": "string"
       }
     },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ChapterRow"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -43,10 +49,45 @@
     "units",
     "accepted",
     "orphaned",
+    "chapters",
     "notes"
   ],
   "additionalProperties": false,
   "$defs": {
+    "ChapterRow": {
+      "title": "ChapterRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "accepted",
+            "stale",
+            "unwritten",
+            "drafted"
+          ],
+          "type": "string"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "state",
+        "units"
+      ],
+      "additionalProperties": false
+    },
     "UnitRow": {
       "title": "UnitRow",
       "type": "object",
@@ -59,12 +100,24 @@
         },
         "fingerprint": {
           "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "chapter": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
         }
       },
       "required": [
         "id",
         "state",
-        "fingerprint"
+        "fingerprint",
+        "title",
+        "chapter",
+        "draft"
       ],
       "additionalProperties": false
     }

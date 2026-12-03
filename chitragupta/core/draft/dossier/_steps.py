@@ -186,9 +186,10 @@ def _rendered(facts: _Facts) -> tuple[TaskState, str]:
     if facts.report.draft is None or not pdf.is_file():
         return "pending", f"No {name}."
     made, edited = pdf.stat().st_mtime, facts.draft.stat().st_mtime
+    times = f"({_local_time(made)}) is {{}} than the draft ({_local_time(edited)})"
     if made >= edited:
-        return "done", f"{name} ({_local_time(made)}) is newer than the draft ({_local_time(edited)})."
-    return "pending", f"{name} ({_local_time(made)}) is older than the draft ({_local_time(edited)})."
+        return "done", f"{name} {times.format('newer')}."
+    return "pending", f"{name} {times.format('older')}."
 
 
 def _stamped(facts: _Facts) -> tuple[TaskState, str]:

@@ -1392,6 +1392,8 @@ chitragupta draft spec show content/drafts/<book> [--json]
 chitragupta draft spec show content/drafts/<book> --unit sec-1
 chitragupta draft spec sign content/drafts/<book> --by "<name>"
 chitragupta draft spec status content/drafts/<book> [--json]
+chitragupta draft spec status content/drafts/<book> --pipeline [--json]
+chitragupta draft spec status --all [--json]
 chitragupta draft spec align  content/drafts/<book> [--json]
 chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
 ```
@@ -1401,7 +1403,7 @@ chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
 | `init` | write an outline skeleton with front and back matter, a preface template (`content/drafts/<book>/preface.md`), a copyright page template (`content/specs/<book>/copyright.tex`) and the index's exceptions (`content/specs/<book>/index.toml`); `--author` writes the outline's `- author:` line. Never overwrites the three templates | 1 if a spec is already there |
 | `show` | the outline as a tree, under its title and `author:` line, or `--unit <id>` for one unit's slice | 1 on an unknown unit or a spec that does not parse |
 | `sign` | record that a human approved this outline, by whole-file digest and one per chapter; and, while `copyright.tex` still holds its `<year>` placeholder, write the current year over it (in practice once, at the first sign-off) | 1 on a spec that does not parse |
-| `status` | what the outline holds, whether it is signed off, and which chapters moved | 1 when unsigned or changed since sign-off |
+| `status` | what the outline holds, whether it is signed off, and which chapters moved; `--pipeline` the book's five stops instead, `--all` every book a spec describes | 1 when unsigned or changed since sign-off; `--pipeline` and `--all` exit 0 |
 | `align` | whether each authored chapter still matches the sections the outline declares | 1 on any finding, or on a chapter file symlinked out of its book |
 | `seed` | write each chapter's declared sections into its dossier `outline.md`, as bare headings | 1 on an unsigned or unparseable outline, or on a chapter file symlinked out of its book |
 
@@ -1411,8 +1413,23 @@ header line as two keys: `spec`, the outline's path, and `title`, the
 book's title. `show --json` and `status --json` keep their keys in the
 order the text reads them, since `status`'s `breakdown` is in outline
 order: `show` prints `view` (`tree` or `unit`), `title`, `author`,
-`units`, `unit` and `signed_off`; `status` prints `spec`, `title`,
-`breakdown`, `recorded`, `digest` and `chapters`.
+`units`, `unit` and `signed_off`; `status` prints `view` (`status`),
+`spec`, `title`, `breakdown`, `recorded`, `digest`, `chapters` and
+`state` (`signed`, `unsigned` or `changed`).
+
+`status --pipeline` is one document holding the other two whole:
+`spec`, as `spec status --json` prints it, and `units`, as `unit status
+--json` prints it, both `null` when the outline does not parse; then
+`stops`, the five stops (`spec`, `signoff_1`, `chapters`, `assemble`,
+`signoff_2`), each with its `label`, `state` and `detail`, and
+`current`, the first stop not yet done. `assemble` is `blocked` until
+the outline is signed and every unit accepted, then `ready`,
+`assembled` or `stale` by `content/rendered/<book>/book.tex`'s age
+against each unit and its acceptance record; `signoff_2` is always
+`unrecorded`, since no command records it. `status --all` lists every
+`spec.md` under `content/specs/` as `books`, each with its `book` path,
+its `title` and its `state`, `problems` for one that does not parse. A
+book path and `--all` together, or neither, is refused.
 
 Four heading levels: `#` the book, `##` a part, `###` a chapter, `####`
 a section, each with an explicit `{#id}`, because a derived id changes
@@ -1461,6 +1478,11 @@ gate, it does not replace it**: nothing here is a second gate.
 record) and `gate`, the gate's report on the unit (`path`, `ok`,
 `citations`, `unknown`, `outside`); the gate's lines, which text mode
 prints first, go to stderr, and the record is the same, byte for byte.
+`status --json` gives each unit its `title`, its `chapter` and the
+`draft` path its prose lives at, and adds `chapters`, one per chapter
+in outline order with its `title`, its `units` and its `state`:
+`accepted` when every unit is, `stale` when any is, `unwritten` when
+every unit is, `drafted` otherwise.
 
 ### 📇 `chitragupta draft registry`
 

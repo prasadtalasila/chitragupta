@@ -1,0 +1,124 @@
+"""`spec status --pipeline` and `--all`: a book's five stops, and every
+book a spec describes, each stop's state the core's to decide."""
+
+from pathlib import Path
+
+from chitragupta.core import config
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.spec import SPEC_MD, spec_path
+from chitragupta.core.draft.spec._commands import build_spec_status
+from chitragupta.core.draft.spec._read import SpecProblems
+from chitragupta.core.draft.unit import UNITS_DIRNAME, draft_path
+from chitragupta.core.draft.spec._status_types import (
+    BookEntry,
+    PipelineStop,
+    SpecBooksPayload,
+    SpecPipelinePayload,
+    SpecStatusPayload,
+    StopId,
+    StopState,
+)
+from chitragupta.core.draft.unit._commands import UnitStatusPayload, build_unit_status
+
+LABELS: dict[StopId, str] = {
+    "spec": "Spec",
+    "signoff_1": "Sign-off 1",
+    "chapters": "Chapters",
+    "assemble": "Assemble",
+    "signoff_2": "Sign-off 2",
+}
+SIGNOFF_2 = (
+    "Not recorded: reading the assembled book is your own judgement, and no command records it."
+)
+
+
+def _stop(stop_id: StopId, state: StopState, detail: str | None = None) -> PipelineStop:
+    return PipelineStop(id=stop_id, label=LABELS[stop_id], state=state, detail=detail)
+
+
+def _signoff(spec: SpecStatusPayload) -> PipelineStop:
+    if spec["state"] == "signed":
+        return _stop("signoff_1", "done", f"Signed at digest {spec['recorded']}.")
+    if spec["state"] == "unsigned":
+        return _stop("signoff_1", "pending", "Nobody has signed this outline.")
+    moved = spec["chapters"]["moved"] if spec["chapters"] else []
+    named = f": {', '.join(moved)}" if moved else ""
+    return _stop("signoff_1", "changed", f"Changed since sign-off{named}.")
+
+
+def _book_tex(book: Path) -> Path:
+    mirrored = config.mirrored_dir(book / "book.tex", config.DRAFTS_DIR, config.RENDERED_DIR)
+    return (mirrored or config.RENDERED_DIR) / "book.tex"
+
+
+def _assemble(book: Path, units: UnitStatusPayload, signed: bool) -> PipelineStop:
+    if not signed or units["accepted"] < len(units["units"]) or not units["units"]:
+        return _stop("assemble", "blocked", "Waits for a signed outline and every unit accepted.")
+    tex = _book_tex(book)
+    name = draft_relpath(tex)
+    if not tex.is_file():
+        return _stop("assemble", "ready", f"No {name} yet.")
+    inputs = [draft_path(book, row["id"]) for row in units["units"]]
+    records = spec_path(book).parent / UNITS_DIRNAME
+    inputs += [records / f"{row['id']}.json" for row in units["units"]]
+    newer = [path for path in inputs if path.stat().st_mtime > tex.stat().st_mtime]
+    if newer:
+        return _stop("assemble", "stale", f"{name} is older than {draft_relpath(newer[0])}.")
+    return _stop("assemble", "assembled", f"{name} is newer than every unit.")
+
+
+def _stops(
+    book: Path, spec: SpecStatusPayload | None, units: UnitStatusPayload | None
+) -> list[PipelineStop]:
+    if spec is None or units is None:
+        return [
+            _stop("signoff_1", "pending", "The outline does not parse."),
+            _stop("chapters", "pending", "0 / 0"),
+            _stop("assemble", "blocked", "Waits for an outline that parses."),
+        ]
+    signed = spec["state"] == "signed"
+    total, accepted = len(units["units"]), units["accepted"]
+    chapters = "done" if total and accepted == total else "current" if signed else "pending"
+    return [
+        _signoff(spec),
+        _stop("chapters", chapters, f"{accepted} / {total}"),
+        _assemble(book, units, signed),
+    ]
+
+
+def pipeline(book: str) -> SpecPipelinePayload:
+    try:
+        spec, problem = build_spec_status(book), None
+        units = build_unit_status(book)
+    except SpecProblems as exc:
+        spec, units, problem = None, None, str(exc)
+    stops = [
+        _stop("spec", "problems", problem) if problem else _stop("spec", "done"),
+        *_stops(Path(book), spec, units),
+        _stop("signoff_2", "unrecorded", SIGNOFF_2),
+    ]
+    return SpecPipelinePayload(
+        view="pipeline",
+        book=draft_relpath(Path(book)),
+        title=spec["title"] if spec else None,
+        spec=spec,
+        units=units,
+        stops=stops,
+        current=next(
+            (s["id"] for s in stops if s["state"] not in ("done", "assembled")), "signoff_2"
+        ),
+    )
+
+
+def _entry(spec_file: Path) -> BookEntry:
+    book = config.DRAFTS_DIR / spec_file.parent.relative_to(config.SPECS_DIR)
+    try:
+        spec = build_spec_status(str(book))
+    except SpecProblems:
+        return BookEntry(book=draft_relpath(book), title=None, state="problems")
+    return BookEntry(book=draft_relpath(book), title=spec["title"], state=spec["state"])
+
+
+def books() -> SpecBooksPayload:
+    found = sorted(config.SPECS_DIR.rglob(SPEC_MD)) if config.SPECS_DIR.is_dir() else []
+    return SpecBooksPayload(view="books", books=[_entry(path) for path in found])

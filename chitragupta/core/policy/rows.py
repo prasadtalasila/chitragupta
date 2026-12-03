@@ -201,6 +201,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft spec init": "title author",
         "draft spec seed": "genre",
         "draft spec show": "unit",
+        "draft spec status": "pipeline all_books",
         "draft spec sign": "by",
         "draft style": "language",
         "draft unit accept": "sources",

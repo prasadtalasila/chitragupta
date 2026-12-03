@@ -2,13 +2,13 @@
 `cli/draft/unit.py` prints it."""
 
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, spec
 from chitragupta.core.draft.citation_gate import CHECKED, GateChecked, GateFile
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
 from chitragupta.core.draft.spec._align import align
 from chitragupta.core.envelope import Envelope
@@ -21,6 +21,7 @@ from chitragupta.core.draft.unit import (
     contract,
     draft_path,
     input_digest,
+    outline,
     record_path,
     record_text,
     state,
@@ -53,12 +54,26 @@ class UnitRow(TypedDict):
     id: str
     state: str
     fingerprint: str
+    title: str
+    chapter: str
+    draft: str
+
+
+ChapterState = Literal["accepted", "stale", "unwritten", "drafted"]
+
+
+class ChapterRow(TypedDict):
+    id: str
+    title: str
+    state: ChapterState
+    units: list[str]
 
 
 class UnitStatusPayload(Envelope, results.Noted):
     units: list[UnitRow]
     accepted: int
     orphaned: list[str]
+    chapters: list[ChapterRow]
 
 
 CONTRACT = Invocation(
@@ -204,20 +219,51 @@ def _orphaned(book, found: list[dict]) -> list[str]:
     return sorted(path.stem for path in units.glob("*.json") if path.stem not in held)
 
 
+def chapter_state(states: list[str]) -> ChapterState:
+    if all(found == "accepted" for found in states):
+        return "accepted"
+    if any(found.startswith("stale") for found in states):
+        return "stale"
+    if all(found == "unwritten" for found in states):
+        return "unwritten"
+    return "drafted"
+
+
+def _chapters(rows: list[UnitRow], titles: dict[str, str]) -> list[ChapterRow]:
+    grouped: dict[str, list[UnitRow]] = {}
+    for row in rows:
+        grouped.setdefault(row["chapter"], []).append(row)
+    return [
+        ChapterRow(
+            id=chapter,
+            title=titles[chapter],
+            state=chapter_state([row["state"] for row in held]),
+            units=[row["id"] for row in held],
+        )
+        for chapter, held in grouped.items()
+    ]
+
+
 @results.command(STATUS)
 def build_unit_status(book: str) -> UnitStatusPayload:
     found = acceptance_units(book)
     orphaned = _orphaned(book, found)
+    titles = {entry["id"]: entry["title"] for entry in outline(book)}
     rows = [
         UnitRow(
             id=entry["id"],
             state=state(book, entry["id"]),
             fingerprint=_fingerprint(book, entry["id"]),
+            title=entry["title"],
+            chapter=chapter_of(entry),
+            draft=draft_relpath(draft_path(book, entry["id"])),
         )
         for entry in found
     ]
     accepted = sum(1 for row in rows if row["state"] == "accepted")
-    return UnitStatusPayload(units=rows, accepted=accepted, orphaned=orphaned)
+    return UnitStatusPayload(
+        units=rows, accepted=accepted, orphaned=orphaned, chapters=_chapters(rows, titles)
+    )
 
 
 def unit_status_verdict(payload: UnitStatusPayload) -> int:

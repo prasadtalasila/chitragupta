@@ -197,7 +197,7 @@ shown as `<slug>`.
 | 41 | `draft spec init` (`--title`, `--author`) | 4 | the book directory | B `spec.md`, `index.toml`, `copyright.tex`; `content/drafts/<book>/preface.md` [m] | no | no (book track, R5) | none | #1272 |
 | 42 | `draft spec show` (`--unit`) | 1 | B | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec show:*)` | #1269 |
 | 43 | `draft spec sign` (`--by`) | 4 | B | B `signoff.md` [m]: a human sign-off | no | no (#1339: human click) | none | #1272 |
-| 44 | `draft spec status` | 1 | B | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec status:*)` | #1269 |
+| 44 | `draft spec status` (`--pipeline`, `--all`, `--json`) | 1 | B | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec status:*)` | #1269 |
 | 45 | `draft spec align` (`--json`) | 1 | B, the book's drafts | nothing [m] | yes | yes | `Bash(python -m chitragupta.draft spec align:*)` | #1269 |
 | 46 | `draft spec seed --dry-run` (`--genre`) | 1 | B | nothing [m] | no: preview of a tier-4 write (R3) | no | none | no page (R3; E) |
 | 47 | `draft spec seed` (`--genre`) | 4 | B | one dossier per unit under `content/dossiers/<book>/` (18 files on the sample) [m] | no | no (R5) | none | #1272 |
