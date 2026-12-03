@@ -147,11 +147,16 @@ The folder is `0700`; `server.json` and `open.html` are written `0600`
 from the first byte, and the lock and its holder file are created
 `0600` before sqlite opens them. `open.html` and `server.json` are
 removed when the server stops; a second start finds `server.json` and
-the lock there. A start deletes the `content/.webapp/open.html` an
-older version left, and leaves that directory's `server.json` and lock,
-which hold no secret, alone. `chitragupta webapp --json` prints the
-folder and each file's path (`assets/schemas/webapp.schema.json`) and
-exits without serving. A once-approved script that searches the project
+the lock there. A start deletes what an older version left in
+`content/.webapp/`: `open.html`, `server.json`, `server.lock` and
+`server.lock.holder`, each only when it is a regular file, and then the
+directory if that leaves it empty; a symlink is never followed and a
+non-empty directory is kept (the owner, 2026-12-03). `chitragupta
+webapp --json` prints the folder and each file's path
+(`assets/schemas/webapp.schema.json`), and whether a server runs, with
+its port and URL, never the token: `server.json` names a live process
+and the lock is held (the owner, 2026-12-03). It exits without
+serving. A once-approved script that searches the project
 for the token finds nothing, which rule 1 alone could not promise.
 
 **Rule 4, files.** Under `draft:<path>`, a write whose resolved path is

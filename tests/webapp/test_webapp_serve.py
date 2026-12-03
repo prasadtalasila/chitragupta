@@ -332,10 +332,11 @@ def test_every_runtime_file_is_outside_the_project_and_a_second_start_finds_the_
         assert set(found["modes"].values()) == {0o600}
 
 
-def test_a_start_deletes_an_older_versions_launch_file_under_content(served):
+def test_a_start_deletes_an_older_versions_runtime_files_and_folder_under_content(served):
     legacy = config.CONTENT_DIR / ".webapp"
     legacy.mkdir(parents=True)
     (legacy / "open.html").write_text("#token=old", encoding="utf-8")
-    (legacy / "server.json").write_text("{}", encoding="utf-8")
+    for name in ("server.json", "server.lock", "server.lock.holder"):
+        (legacy / name).write_text("{}", encoding="utf-8")
     assert serve.serve(port=0, open_browser=False) == 0
-    assert sorted(path.name for path in legacy.iterdir()) == ["server.json"]
+    assert not legacy.exists()

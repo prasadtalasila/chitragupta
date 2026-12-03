@@ -6,10 +6,12 @@ is in the per-user folder `core/webapp_runtime.py` names, never under
 the project, where an agent could read it.
 """
 
+import contextlib
 import html
 import json
 import os
 import secrets
+import stat
 import webbrowser
 from collections.abc import Callable
 from pathlib import Path
@@ -47,9 +49,25 @@ def private_lock(directory: Path) -> Path:
     return directory / webapp_runtime.LOCK_FILE
 
 
-def remove_legacy_open_file(content: Path) -> None:
-    """An older version's launch file, which holds its token, under `content/`."""
-    (content / LEGACY_DIR / OPEN_FILE).unlink(missing_ok=True)
+def remove_legacy_files(content: Path) -> None:
+    """An older version's runtime files under `content/`, its token's launch
+    file among them, then their folder if that leaves it empty."""
+    legacy = content / LEGACY_DIR
+    # lstat, never stat: a symlinked folder or file is left, never followed.
+    if not _is(legacy, stat.S_ISDIR):
+        return
+    for name in webapp_runtime.FILES:
+        if _is(legacy / name, stat.S_ISREG):
+            (legacy / name).unlink()
+    with contextlib.suppress(OSError):
+        legacy.rmdir()
+
+
+def _is(path: Path, kind: Callable[[int], bool]) -> bool:
+    try:
+        return kind(path.lstat().st_mode)
+    except OSError:
+        return False
 
 
 def _write_private(path: Path, text: str) -> Path:

@@ -83,7 +83,7 @@ def _already_running(directory) -> int:
 
 def _run(port, open_browser, app_dir, agent: Agent) -> int:
     # Its own lock, never the corpus writer lock, so `corpus sync` still runs.
-    _launch.remove_legacy_open_file(config.CONTENT_DIR)
+    _launch.remove_legacy_files(config.CONTENT_DIR)
     directory = _launch.runtime_dir(agent.root)
     try:
         with pipeline_lock(_launch.private_lock(directory)):

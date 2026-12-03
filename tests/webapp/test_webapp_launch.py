@@ -47,14 +47,57 @@ def test_the_lock_and_its_holder_are_created_private(isolated_config):
     assert set(modes.values()) == {0o600}
 
 
-def test_a_legacy_launch_file_under_content_is_removed_and_nothing_else(isolated_config):
+LEGACY = ("open.html", "server.json", "server.lock", "server.lock.holder")
+
+
+def test_every_legacy_runtime_file_and_then_its_empty_folder_are_removed(isolated_config):
     legacy = isolated_config.CONTENT_DIR / ".webapp"
     legacy.mkdir(parents=True)
-    for name in ("open.html", "server.json"):
+    for name in LEGACY:
         (legacy / name).write_text("x", encoding="utf-8")
-    _launch.remove_legacy_open_file(isolated_config.CONTENT_DIR)
-    _launch.remove_legacy_open_file(isolated_config.CONTENT_DIR)
-    assert sorted(path.name for path in legacy.iterdir()) == ["server.json"]
+    _launch.remove_legacy_files(isolated_config.CONTENT_DIR)
+    _launch.remove_legacy_files(isolated_config.CONTENT_DIR)
+    assert not legacy.exists()
+    assert isolated_config.CONTENT_DIR.is_dir()
+
+
+def test_a_legacy_folder_holding_anything_else_is_kept_with_it(isolated_config):
+    legacy = isolated_config.CONTENT_DIR / ".webapp"
+    (legacy / "server.json").mkdir(parents=True)
+    (legacy / "notes.txt").write_text("mine", encoding="utf-8")
+    (legacy / "open.html").write_text("x", encoding="utf-8")
+    _launch.remove_legacy_files(isolated_config.CONTENT_DIR)
+    assert sorted(path.name for path in legacy.iterdir()) == ["notes.txt", "server.json"]
+
+
+@POSIX_ONLY
+def test_a_legacy_name_that_is_a_symlink_is_left_and_its_target_kept(isolated_config, tmp_path):
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("keep", encoding="utf-8")
+    legacy = isolated_config.CONTENT_DIR / ".webapp"
+    legacy.mkdir(parents=True)
+    (legacy / "server.json").symlink_to(target)
+    _launch.remove_legacy_files(isolated_config.CONTENT_DIR)
+    assert (legacy / "server.json").is_symlink()
+    assert target.read_text(encoding="utf-8") == "keep"
+
+
+@POSIX_ONLY
+def test_a_legacy_folder_that_is_a_symlink_is_never_followed(isolated_config, tmp_path):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    for name in LEGACY:
+        (elsewhere / name).write_text("keep", encoding="utf-8")
+    isolated_config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+    (isolated_config.CONTENT_DIR / ".webapp").symlink_to(elsewhere, target_is_directory=True)
+    _launch.remove_legacy_files(isolated_config.CONTENT_DIR)
+    assert sorted(path.name for path in elsewhere.iterdir()) == sorted(LEGACY)
+    assert (isolated_config.CONTENT_DIR / ".webapp").is_symlink()
+
+
+def test_no_legacy_folder_is_nothing_to_remove(isolated_config):
+    _launch.remove_legacy_files(isolated_config.CONTENT_DIR)
+    assert not (isolated_config.CONTENT_DIR / ".webapp").exists()
 
 
 @POSIX_ONLY

@@ -350,8 +350,10 @@ author's own machine, with a secret it printed for them:
   first 16 hex digits of the SHA-256 of the project's resolved root
   (case-folded on Windows), so each project finds its own server. The
   folder is `0700` and each file `0600`; `open.html` is removed when the
-  server stops, and a start deletes the `content/.webapp/open.html` an
-  older version left. `chitragupta webapp --json` prints the folder and
+  server stops. A start deletes what an older version left in
+  `content/.webapp/` (`open.html`, `server.json` and the lock's two
+  files, each only when it is a regular file, never through a symlink),
+  then that directory if it is empty. `chitragupta webapp --json` prints the folder and
   each file's path, and whether a server runs, with its port and its
   URL without the token. An agent's read, write or command line naming any
   project's folder there is refused
