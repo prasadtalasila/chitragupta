@@ -757,6 +757,89 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   a refused search; C2 and C5 recorded; C4 for `Ctrl+K`.
 - **Done:** "One search bar filters the Corpus list … `Esc` clears it
   and restores the list".
+- **Built on 2026-12-03**, on the issue branch (no version bump).
+  Where it differs from C, D, E and G, and what S5 relies on:
+  - **An owner decision came first** (2026-12-03), its own commit:
+    `draft retrieve evidence` is wrapped in `ledger.unreadable_refused()`
+    too, so it exits 3 on an unreadable ledger, a damaged page
+    included, as `search` and `corpus ledger` do; `docs/CLI.md` says each
+    used to exit 1. `retrieve.py` made room by turning `evidence()`'s
+    docstring into the comment lines that bind it, the move
+    DEVELOPER-AGENTS.md sanctions; it is at 246 code lines. No skill or
+    other doc named the old code.
+  - **`stores/search.ts` is a setup store**, so each Pinia owns its own
+    `schedule`: `query`, `state` (idle, loading, ready, error, offline),
+    `problem`, `payload`, and the getters `active` (the box holds more
+    than spaces), `busy`, `terms` and `count` ("1 paper matches", "12
+    papers match"). `type(text)`, `clear()`, `refresh()` (the collection
+    changed; nothing while no search is active) and `retry()`.
+  - **`k` is `counts.parsed`, at least 1 and at most 10,000**, the
+    route's own bound, so a corpus past it is not refused with a 422.
+  - **`search/schedule.ts`** is generic: `schedule(run, deliver,
+    current)`. It debounces 250 ms, keeps one request in flight, sends
+    only the latest waiting query, and delivers an outcome (a value or
+    an error) only while its query is still the box's text. `cancel()`
+    drops the timer and the waiting query; the running call's result is
+    then dropped because the text changed.
+  - **The snapshot** is the corpus store's `snapshot`, taken by
+    `snapshotList()` on the first character. The list moves to the top
+    (`top()`) only when a result arrives, so a search cleared before
+    any result changes nothing. `restoreList()` puts back the active row
+    and `scrollTop`. A filter change under a search (the collection)
+    resets the snapshot's place to the top, since the list it described
+    is gone.
+  - **The list keeps two measurement caches.** `CorpusList` keys a hit
+    as `hit-<index>` in the virtualizer and a ledger row by its index.
+    With one cache, the ledger row 0 kept the hit's taller height, and
+    when it shrank on `Esc` TanStack moved the scroll by the difference
+    (148 px restored as 114 in Chrome). `CorpusList` also scrolls to the
+    store's `scrollTop` whenever its rows change, after the render.
+  - **The status filter while searching** is an `UnavailableButton`
+    reading Parsed, labelled by "Status", with the tooltip "Search
+    covers parsed papers only", the pattern the collection control uses
+    when none is recorded, rather than a native `<select>` with
+    `aria-disabled`, which a person could still change.
+  - **The notes and the `missing_parsed` line** show in the Corpus
+    pane's status region, under the filters, not in the one-line pane
+    header beside the count, so they are announced with the result. The
+    core's notes are shown trimmed, `[note]` prefix kept.
+  - **A refused search** replaces the list with `refusal.message` and
+    Try again (`search.retry()`); offline keeps the last result, and the
+    box says "Search needs the server" (also when the connection is
+    down before any search). `SearchBox` retries an offline search when
+    `connection.link` returns to `connected`.
+  - **`shell/SearchBox.vue`** is an `<input type="search">` labelled
+    "Search the corpus" in a `role="search"` element, with
+    `aria-keyshortcuts` and a `Ctrl K` / `⌘ K` hint hidden while it
+    holds text. On narrow it is the Search button; `shell.searchOpen`
+    expands it over the top bar with a Close search button (clears and
+    collapses); it folds away when focus leaves it empty.
+  - **`Ctrl+K`** is the `search` action (`key: "k"`, primary). The
+    handler is `composables/useSearchKeys.ts`: it does nothing (and lets
+    the key through) while the menu, the new-conversation dialog, the
+    shortcut list or Help is open; otherwise it expands the box on
+    narrow, closes the Corpus drawer, waits a frame and focuses it. The
+    `Esc` row's words now say it also clears the search.
+  - **`Esc`** is `keys/escape.ts`'s `escapeStep`, five outcomes for the
+    six cases (2 and 5 both clear). Leaving an empty box goes back to
+    the element that lost focus to it (`relatedTarget` on its `focus`,
+    kept in `search/focus.ts` as a plain element, so a click counts as
+    well as `Ctrl+K`), or to the Paper pane, which stands in for the
+    step pane until S5 adds it.
+  - **C2, C4 and C5** are in `frontend/e2e/README.md`. C2 was measured on
+    the sample project only (5.1 ms cold, 1.1 ms warm); the 1 s budget
+    on the owner's corpus is still owed. C4 and C5 hold in Chrome and
+    Firefox. C7: 114,562 bytes gzipped, up 1,377. The Safari steps gain
+    `Cmd+K`; S5 adds `F3`.
+  - **For S5:** the step pane does not exist yet: `leaveSearch()` falls
+    back to the Paper pane, and should use `stepPane`. `search.terms` is
+    the payload's `terms`, `[]` when no result is shown. The pane's
+    count is `CorpusHeader`'s; S5 moves the other counts beside it.
+    `search/` holds `schedule.ts` and `focus.ts`; `matches.ts` and
+    `MarkedText.vue` go there. A known race, not this slice's: the
+    Paper pane's "says it again" test in `paper-ask-shell.test.ts`
+    failed once in six coverage runs, reading the live region between a
+    `settle()` and the `requestAnimationFrame` that fills it.
 
 ### S5. Marks, counts and stepping (closes #1338)
 
