@@ -11,6 +11,7 @@ headless browser through `harness.ts`:
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
 | `corpus.test.ts` | the Corpus pane on the sample project's papers: the five rows, the status and collection filters and the count, the empty list and Clear filters, opening a paper with `Enter` or a click at 1440, 1024 and 375px, the loading, unreadable, no-ledger and offline states, `axe-core` on the list in both themes and at 375px |
+| `search.test.ts` | the top-bar search on the sample project's papers: the list narrowed to the hits with their snippets and count, the status held at Parsed, `Esc` restoring the five rows, their scroll and active row, `Ctrl+K` from the prompt box, `Esc` leaving the prompt box before clearing, no match, the core's note, a refused search and Try again, `axe-core` with a search active at 1440 and 375px |
 | `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
 | `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's menu (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the menu sheet at 375px |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
@@ -32,9 +33,9 @@ rung of the passage ladder, and a stand-in `pdftotext` on the server's
 `PATH` prints 800 short pages for the paper on the last rung, so the
 test reads the same on every host and has a long list to scroll.
 `sample_dt_sync_2023` is left out, so asking for it is the error state.
-`corpus.test.ts` seeds all five, and the seed files three of them in
-two collections, `twins` and `twins.operations`, for the collection
-filter.
+`corpus.test.ts` and `search.test.ts` seed all five, and the seed
+files three of them in two collections, `twins` and
+`twins.operations`, for the collection filter.
 A test that asks for an error status on purpose adds it to
 `app.expected`, and the harness does not report it.
 
@@ -111,6 +112,16 @@ C7 for S3):
 | C6 | `axe-core` on the listbox with `aria-activedescendant`, in both themes | holds (`corpus`) | holds (`corpus`) |
 | C7 | the initial JS after S3 | 113,185 bytes gzipped; the list and the collection combobox load once there is a list to show | |
 
+The search's facts (C2, C4, C5 and C7 for S4), measured on 2026-12-03
+with the same builds:
+
+| # | Fact | Chrome | Firefox |
+| --- | --- | --- | --- |
+| C2 | search time cold and warm, and bytes, with `k` = every parsed paper and `chars=300` | on the sample project only (four parsed papers), the builder timed in-process: 5.1 ms cold, 1.1 ms warm at the 90th percentile of ten queries run three times, at most 1,485 bytes. The owner's corpus is not on this host, so the 1 s budget is not yet tested at 638 rows | |
+| C4 | `Ctrl+K` reaches the capture listener in a focused `<textarea>`, and `preventDefault` stops the browser's own action | holds (`search`) | holds (`search`) |
+| C5 | `Esc` in an `<input type="search">` does not clear it natively before the chain runs: the first `Esc` clears the search with focus left in the box, the second leaves it | holds (`search`) | holds (`search`) |
+| C7 | the initial JS after S4 | 114,562 bytes gzipped, with the search box, its store and the search's validator | |
+
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
 Sans). The token is set to the value that held 76 there, and the test
@@ -156,6 +167,10 @@ the Safari version (Safari, About Safari) in the PR.
    - `F1` (with `fn` on a laptop keyboard) opens Help, and `Esc` closes
      it with focus back in the prompt box.
    - `Cmd+/` opens the shortcut list, which names `Cmd`, not `Ctrl`.
+   - `Cmd+K` focuses the search box, expanding it over the top bar
+     below 900px; Safari's own action for it does not run. With text
+     typed, `Esc` clears the search and keeps focus in the box, and a
+     second `Esc` returns focus to the prompt box.
 4. Paste `[{"text": "A reply slow enough to press keys during it.",
    "chunks": 40, "delay": 0.2}]` into the prompt box and send it with
    `Cmd+Enter`. While it streams, press `Esc`, then `Cmd+.`:
