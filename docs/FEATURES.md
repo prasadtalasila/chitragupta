@@ -342,7 +342,7 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review synthesis` | how many sources each unit rests on, at the unit its genre binds at |
 | `review figure` | what a TikZ figure's geometry and source say: overlapping nodes, protrusion, overlong labels, stranded arrowheads, a hand-loaded TikZ library |
 | `review uncited` | which sentences carry no citation at all. The one aid that reads no corpus |
-| `review quotation` | is each quoted span in the dossier really in the source it is attributed to? The one aid whose answer is binary |
+| `review quotation` | is each quoted span, in the dossier or in the draft's own prose, really in the source it is attributed to? The one aid whose answer is binary |
 | `review agenda` | merges the eight draft-level aids' reports into one ranked, deduplicated worklist |
 | `review support` | does the cited source actually entail this claim, scored by a real NLI entailment model |
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book rather than a draft |

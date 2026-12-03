@@ -46,8 +46,6 @@ SECTIONS = {
     "Microsoft.Wordiness": 4,
 }
 
-# Rule -> the message shown in place of Vale's own, for the three
-# habits that are faults of frequency, not bans (the section follows).
 MESSAGES = {
     "ai-tells.NegatedPair": (
         "A negated pair is fine once; repeated in a passage it is a habit. "

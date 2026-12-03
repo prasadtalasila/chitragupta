@@ -142,10 +142,10 @@ If asked what bears on a survey, read
    conflict is noted for the draft.
 6. **Draft**, in Markdown, citing as `[@citekey]` or `[@key1; @key2]`
    only from `evidence.md`: a framing paragraph, one subsection per
-   theme, a comparison table and a gap-analysis paragraph. Frame the
-   problem from `problem.condition:` and `problem.consequence:`, state
-   `question:` before what the survey covers, and answer each
-   `objections:` entry in the section it names. Before the
+   theme, a comparison table and a gap-analysis paragraph. Where
+   filled, frame the problem from `problem.condition:` and
+   `problem.consequence:`, state `question:` before what the survey
+   covers, and answer each `objections:` entry in the section it names. Before the
    table, read `.claude/skills/survey-writer/references/survey.md` §2.
    The table carries a caption and an id
    (`docs/writing-standards/tables.md` §13):

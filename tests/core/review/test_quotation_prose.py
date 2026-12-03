@@ -136,7 +136,7 @@ class TestProseQuotes:
         report = quotation.build_report(draft)
         assert (report.checked, report.prose_universe) == ([], "digest")
 
-    def test_a_drafted_asout_a_dossier_still_checks_prose(self, isolated_config):
+    def test_a_draft_without_a_dossier_still_checks_prose(self, isolated_config):
         draft = drafted_as(f'They say "the coupled model is stable under load" [@{KEY}].\n')
         a_source(KEY, (3, "We find the coupled model is not stable under load."))
         payload = payload_of(draft)

@@ -38,7 +38,7 @@ def caption_problems(
                 "caption-interprets",
                 phrase,
                 element.line,
-                f"this {noun}'s caption says \"{phrase}\", which is an "
+                f'this {noun}\'s caption says "{phrase}", which is an '
                 f"interpretation. Describe what the {noun} holds and put "
                 f"what it means in the sentence that introduces it "
                 f"({standards_anchor}).",

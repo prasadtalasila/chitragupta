@@ -139,10 +139,10 @@ If asked what bears on a thesis chapter, read
    **Challenge.**, **Action.**, **Resolution.** Then draft as a LaTeX
    fragment, with no `\documentclass` and no `\begin{document}`,
    citing as `\citep{key}` or `\citet{key}` only from `evidence.md`, in
-   sections that build an argument toward the research question. Frame
-   the problem from `problem.condition:` and `problem.consequence:`,
-   state `question:` before the objectives, and answer each
-   `objections:` entry in the section it names. A body paragraph closes
+   sections that build an argument toward the research question. Where
+   filled, frame the problem from `problem.condition:` and
+   `problem.consequence:`, state `question:` before the objectives, and
+   answer each `objections:` entry in the section it names. A body paragraph closes
    on two or more citekeys wherever the evidence allows, or carries
    `% single-source: why` on the line above or below it, with no blank
    line between

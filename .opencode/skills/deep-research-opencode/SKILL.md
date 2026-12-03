@@ -255,9 +255,9 @@ every section is written and every block is transcribed.
 
 **(a) Lead:** `## Summary`, <=4 cited paragraphs, opening with a scope
 statement: what this report covers, what it doesn't, and which
-sub-questions the corpus couldn't answer. Frame the problem from
-`problem.condition:` and `problem.consequence:`, and state `question:`
-before the objectives. Remove repetition across
+sub-questions the corpus couldn't answer. Where filled, frame the
+problem from `problem.condition:` and `problem.consequence:`, and state
+`question:` before the objectives. Remove repetition across
 sections.
 
 **(a2) Reconcile across sections.** Fix the seams parallel writers leave
