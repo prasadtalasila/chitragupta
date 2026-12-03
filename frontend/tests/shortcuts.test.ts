@@ -38,16 +38,15 @@ describe("SHORTCUTS", () => {
       "help",
       "shortcuts",
       "escape",
+      "step",
       "send",
       "stop",
       "recall",
     ]);
-    expect(SHORTCUTS.filter((row) => row.pending).map((row) => row.keys)).toEqual(["F3 / Shift+F3"]);
     for (const row of SHORTCUTS) {
       expect(row.keys).toBeTruthy();
       expect(row.description).toBeTruthy();
       expect(row.key === undefined || row.key.length > 1 || row.ctrl || row.primary).toBe(true);
-      expect(row.pending && row.action).toBeFalsy();
     }
   });
 
@@ -135,11 +134,17 @@ describe("match", () => {
     expect(match(press({ key: "k" }), "other")).toBeNull();
   });
 
-  it("matches nothing for an unbound key, or for a row listed but not yet bound", () => {
+  it("matches nothing for an unbound key, or for a row listed only", () => {
     expect(match(press({ key: "j", code: "KeyJ", ctrlKey: true }), "other")).toBeNull();
-    expect(match(press({ key: "F3", code: "F3" }), "other")).toBeNull();
-    const listed: Shortcut[] = [{ keys: "Ctrl+K", description: "d", key: "k", primary: true, pending: true }];
+    const listed: Shortcut[] = [{ keys: "Ctrl+K", description: "d", key: "k", primary: true }];
     expect(match(press({ key: "k", ctrlKey: true }), "other", listed)).toBeNull();
+  });
+
+  it("steps with F3 and Shift+F3 alike, and with no other modifier", () => {
+    expect(match(press({ key: "F3", code: "F3" }), "other")).toBe("step");
+    expect(match(press({ key: "F3", code: "F3", shiftKey: true }), "mac")).toBe("step");
+    expect(match(press({ key: "F3", code: "F3", ctrlKey: true }), "other")).toBeNull();
+    expect(match(press({ key: "F3", code: "F3", altKey: true }), "other")).toBeNull();
   });
 
   it("puts Cmd in place of Ctrl on macOS for a primary-modifier row", () => {

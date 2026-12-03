@@ -6,6 +6,8 @@ import type { RetrieveSearchPayload } from "@/api/generated/draft/retrieve/searc
 import { loadProblem } from "@/api/problems";
 import { matchLine } from "@/corpus/labels";
 import { type Outcome, schedule } from "@/search/schedule";
+import { useMarks } from "@/search/useMarks";
+import { summaryLine } from "@/search/words";
 import { useCorpusStore } from "@/stores/corpus";
 
 export const SNIPPET_CHARS = 300;
@@ -29,6 +31,9 @@ export const useSearchStore = defineStore("search", () => {
   const busy = computed(() => state.value === "loading");
   const terms = computed(() => payload.value?.terms ?? []);
   const count = computed(() => (payload.value ? matchLine(payload.value.results.length) : ""));
+  const marks = useMarks(payload, terms);
+  // The search landmark's polite live region: a summary after each result, then each step.
+  const said = ref("");
 
   function run(text: string): Promise<RetrieveSearchPayload> {
     state.value = "loading";
@@ -42,6 +47,8 @@ export const useSearchStore = defineStore("search", () => {
       problem.value = null;
       state.value = "ready";
       corpus.top();
+      marks.forget();
+      said.value = summaryLine(marks.counts.value);
       return;
     }
     problem.value = loadProblem(outcome.error, "list");
@@ -56,6 +63,8 @@ export const useSearchStore = defineStore("search", () => {
     payload.value = null;
     problem.value = null;
     state.value = "idle";
+    said.value = "";
+    marks.forget();
     corpus.restoreList();
   }
 
@@ -71,5 +80,5 @@ export const useSearchStore = defineStore("search", () => {
     if (active.value) typed.type(query.value);
   }
 
-  return { query, state, problem, payload, active, busy, terms, count, type, clear, refresh, retry: refresh };
+  return { query, state, problem, payload, active, busy, terms, count, said, ...marks, type, clear, refresh, retry: refresh };
 });

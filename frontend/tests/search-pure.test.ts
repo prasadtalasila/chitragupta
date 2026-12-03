@@ -149,14 +149,14 @@ describe("escapeStep", () => {
 describe("leaving the search box", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
-  it("goes back to the element focus came from, or to the Paper pane when that was inside the search", () => {
-    document.body.innerHTML = '<section data-pane="paper" tabindex="-1"></section><textarea></textarea><div role="search"><button>Close search</button></div>';
+  it("goes back to the element focus came from, or to the step pane when that was inside the search", () => {
+    document.body.innerHTML = '<section data-pane="paper" tabindex="-1"></section><section data-pane="agent" tabindex="-1"></section><textarea></textarea><div role="search"><button>Close search</button></div>';
     const prompt = document.querySelector("textarea") as HTMLTextAreaElement;
     cameFrom(prompt);
-    leaveSearch();
+    leaveSearch("paper");
     expect(document.activeElement).toBe(prompt);
     cameFrom(document.querySelector("button"));
-    leaveSearch();
-    expect(document.activeElement).toBe(document.querySelector('[data-pane="paper"]'));
+    leaveSearch("agent");
+    expect(document.activeElement).toBe(document.querySelector('[data-pane="agent"]'));
   });
 });

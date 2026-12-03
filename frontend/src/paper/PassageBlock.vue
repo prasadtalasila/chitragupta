@@ -6,7 +6,7 @@ import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { lineOf } from "./labels";
 import PassageText from "./PassageText.vue";
 
-defineProps<{ passage: PaperPassage; name: string; whole: boolean; selected: boolean }>();
+defineProps<{ passage: PaperPassage; index: number; name: string; whole: boolean; selected: boolean }>();
 defineEmits<{ ask: [] }>();
 </script>
 
@@ -21,7 +21,7 @@ defineEmits<{ ask: [] }>();
     <p class="text-muted-foreground mb-1 text-xs">
       {{ lineOf(passage) }}<template v-if="whole"> · Whole page; not quotable</template>
     </p>
-    <PassageText :text="passage.text" />
+    <PassageText :text="passage.text" :index="index" />
     <div v-if="selected" class="mt-2 flex gap-2">
       <Button variant="outline" size="sm" @click="$emit('ask')">Ask agent</Button>
       <UnavailableButton>Pick</UnavailableButton>

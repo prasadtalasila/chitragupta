@@ -10,6 +10,7 @@ import { ASK_EVENT } from "./keys";
 import { nameOf } from "./labels";
 import PassageBlock from "./PassageBlock.vue";
 import { keep, step } from "@/lib/roving";
+import { STEP_EVENT, type StepDetail } from "@/search/focus";
 
 const props = defineProps<{ citekey: string; payload: PaperPayload }>();
 const emit = defineEmits<{ ask: [index: number] }>();
@@ -49,6 +50,13 @@ async function focusPassage(index: number): Promise<void> {
 
 function scrollToPassage(index: number): void {
   virtualizer.value.scrollToIndex(index);
+}
+
+// A search match in a passage: from the search box the passage scrolls into view, from inside the pane it takes focus.
+function onStep(event: Event): void {
+  const { index, focus } = (event as CustomEvent<StepDetail>).detail;
+  if (focus) void focusPassage(index);
+  else scrollToPassage(index);
 }
 
 function choose(index: number): void {
@@ -109,12 +117,14 @@ defineExpose({ focusPassage, scrollToPassage });
       @keydown="onKey"
       @focusin="onFocus"
       @[ASK_EVENT]="onAsk"
+      @[STEP_EVENT]="onStep"
     >
       <PassageBlock
         v-for="row in rows"
         :key="row.index"
         :ref="measure"
         :data-index="row.index"
+        :index="row.index"
         :passage="payload.passages[row.index]!"
         :name="nameOf(payload.passages[row.index]!, row.index, count, payload.source)"
         :whole="payload.source === 'pages'"

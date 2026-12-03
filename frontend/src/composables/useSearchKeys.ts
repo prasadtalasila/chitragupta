@@ -36,7 +36,7 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
       searching: search.active,
     });
     if (step === "clear") search.clear();
-    else if (step === "leave-search") leaveSearch();
+    else if (step === "leave-search") leaveSearch(search.stepPane);
     else if (step === "leave") (active as HTMLElement).closest<HTMLElement>("[data-pane]")?.focus();
     return step !== "dialog" && step !== "none";
   }

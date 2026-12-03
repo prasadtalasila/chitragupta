@@ -46,15 +46,13 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe("ShortcutDialog", () => {
-  it("lists every row of the table, marking those not yet available", async () => {
+  it("lists every row of the table, each available", async () => {
     await mountWithApp(ShortcutDialog);
     useShellStore().shortcutsOpen = true;
     await settle();
     const rows = [...(dialog() as HTMLElement).querySelectorAll("tbody tr")];
     expect(rows.map((row) => row.querySelector("kbd")?.textContent)).toEqual(SHORTCUTS.map((row) => row.keys));
-    expect(rows.map((row) => row.textContent?.includes("Not yet available in the webapp"))).toEqual(
-      SHORTCUTS.map((row) => Boolean(row.pending)),
-    );
+    expect(rows.some((row) => row.textContent?.includes("Not yet available"))).toBe(false);
     const passages = rows.find((row) => row.querySelector("kbd")?.textContent === "↑ ↓ Home End Enter");
     expect(passages?.textContent).toContain("Move between the Paper pane's passages, and select the focused one");
     expect(passages?.textContent).not.toContain("Not yet available");

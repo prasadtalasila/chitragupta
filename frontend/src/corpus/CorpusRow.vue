@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import MarkedText from "@/search/MarkedText.vue";
+import { matches } from "@/search/matches";
+import { useSearchStore } from "@/stores/search";
+
 import { statusWord } from "./labels";
 import { type DisplayRow, headingOf } from "./rows";
 
 defineProps<{ row: DisplayRow; active: boolean; open: boolean }>();
+const search = useSearchStore();
 </script>
 
 <!-- An option holds no control, which a listbox option may not. One line from 320px of list, two below. -->
@@ -29,6 +34,6 @@ defineProps<{ row: DisplayRow; active: boolean; open: boolean }>();
         :class="row.status === 'parse_failed' && 'border-destructive'"
       >{{ statusWord(row.status) }}</span>
     </div>
-    <p v-if="row.snippet !== null" class="text-muted-foreground mt-1 line-clamp-3 text-xs">{{ row.snippet }}</p>
+    <p v-if="row.snippet !== null" class="text-muted-foreground mt-1 line-clamp-3 text-xs"><MarkedText :text="row.snippet" :spans="matches(row.snippet, search.terms)" /></p>
   </div>
 </template>

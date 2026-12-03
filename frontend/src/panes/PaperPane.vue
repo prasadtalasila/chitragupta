@@ -4,6 +4,7 @@ import { computed, defineAsyncComponent } from "vue";
 import { useRoute } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import CountBadge from "@/search/CountBadge.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
@@ -28,7 +29,7 @@ const citekey = computed(() => (typeof route.params.citekey === "string" ? route
         @click="shell.corpusDrawerOpen = true"
       >
         <PanelLeftOpen aria-hidden="true" />
-        Corpus
+        Corpus<CountBadge pane="corpus" />
       </Button>
     </template>
     <PaperReader v-if="citekey" :citekey="citekey" />

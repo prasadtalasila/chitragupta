@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { useShowPane } from "@/composables/useShowPane";
 import { keep, step } from "@/lib/roving";
+import { STEP_EVENT, type StepDetail } from "@/search/focus";
 import { useCorpusStore } from "@/stores/corpus";
 import { useLayoutStore } from "@/stores/layout";
 import { useSearchStore } from "@/stores/search";
@@ -71,6 +72,11 @@ async function open(index: number): Promise<void> {
   await showPane("paper");
 }
 
+// A search match: the active row moves to it, and the paper does not open.
+function onStep(event: Event): void {
+  move((event as CustomEvent<StepDetail>).detail.index);
+}
+
 function onKey(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   const active = Math.min(corpus.active, count.value - 1);
@@ -106,6 +112,7 @@ watch(
       :class="busy && 'opacity-60'"
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
       @keydown="onKey"
+      @[STEP_EVENT]="onStep"
     >
       <CorpusRow
         v-for="item in items"

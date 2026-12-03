@@ -7,6 +7,7 @@ import { useSearchKeys } from "@/composables/useSearchKeys";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useShowPane } from "@/composables/useShowPane";
+import { useStepping } from "@/composables/useStepping";
 import type { Action } from "@/keys/shortcuts";
 import type { Tier } from "@/layout/tiers";
 import AgentPane from "@/panes/AgentPane.vue";
@@ -44,6 +45,7 @@ const agent = useAgentStore();
 const showPane = useShowPane();
 const help = useHelp();
 const searchKeys = useSearchKeys();
+const stepping = useStepping();
 const helpLoaded = ref(false);
 const shortcutsLoaded = ref(false);
 watchEffect(() => {
@@ -60,7 +62,7 @@ watch(
   () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
 
-useShortcuts((action) => {
+useShortcuts((action, event) => {
   const pane = PANE_OF[action];
   if (pane !== undefined) {
     void showPane(pane);
@@ -68,6 +70,7 @@ useShortcuts((action) => {
   }
   if (action === "escape") return searchKeys.escape();
   if (action === "search") return searchKeys.find();
+  if (action === "step") return stepping(event.shiftKey ? -1 : 1);
   if (action === "help") {
     shell.shortcutsOpen = false;
     void help.show();

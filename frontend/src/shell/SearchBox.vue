@@ -2,6 +2,7 @@
 import { Search, X } from "lucide-vue-next";
 import { computed, nextTick, ref, watch } from "vue";
 
+import { useStepping } from "@/composables/useStepping";
 import { platformOf } from "@/keys/shortcuts";
 import { cameFrom, leaveSearch, SEARCH_BOX } from "@/search/focus";
 import { useConnectionStore } from "@/stores/connection";
@@ -17,6 +18,7 @@ const shell = useShellStore();
 const connection = useConnectionStore();
 const mac = platformOf(navigator) === "mac";
 const box = ref<HTMLInputElement | null>(null);
+const stepping = useStepping();
 const narrow = computed(() => layout.tier === "narrow");
 const shown = computed(() => !narrow.value || shell.searchOpen || search.active);
 const offline = computed(() => search.state === "offline" || connection.link === "offline");
@@ -35,7 +37,13 @@ function folded(event: FocusEvent): void {
 function close(): void {
   search.clear();
   shell.searchOpen = false;
-  leaveSearch();
+  leaveSearch(search.stepPane);
+}
+
+// Enter and Shift+Enter step through the step pane's matches, keeping focus here for the next one.
+function onKey(event: KeyboardEvent): void {
+  if (event.key !== "Enter" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (stepping(event.shiftKey ? -1 : 1)) event.preventDefault();
 }
 
 // No timer of its own: a search the server did not answer is sent again when it answers.
@@ -72,6 +80,7 @@ watch(
         class="border-input bg-background h-8 w-full rounded-md border px-2 text-sm"
         @input="search.type(($event.target as HTMLInputElement).value)"
         @focus="cameFrom($event.relatedTarget)"
+        @keydown="onKey"
       >
       <kbd
         v-if="!narrow && !search.query"
@@ -79,6 +88,7 @@ watch(
         class="text-muted-foreground pointer-events-none absolute inset-y-0 right-2 flex items-center font-mono text-xs"
       >{{ mac ? "⌘ K" : "Ctrl K" }}</kbd>
     </div>
+    <p aria-live="polite" data-search-said class="sr-only">{{ search.said }}</p>
     <span v-if="offline" id="search-offline" class="text-muted-foreground shrink-0 text-xs">Search needs the server</span>
     <IconButton v-if="narrow" label="Close search" @click="close">
       <X aria-hidden="true" />

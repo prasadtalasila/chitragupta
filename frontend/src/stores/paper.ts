@@ -33,6 +33,8 @@ export const usePaperStore = defineStore("paper", {
     order: [] as string[],
     selected: {} as Record<string, number>,
     scrollTop: {} as Record<string, number>,
+    // The paper the reader shows, whose passages a search marks.
+    shown: null as string | null,
   }),
   actions: {
     touch(citekey: string): void {
@@ -44,6 +46,7 @@ export const usePaperStore = defineStore("paper", {
       }
     },
     async open(citekey: string): Promise<void> {
+      this.shown = citekey;
       const state = this.entries[citekey]?.state;
       if (state === "ready" || state === "loading") return this.touch(citekey);
       await this.retry(citekey);
@@ -61,6 +64,9 @@ export const usePaperStore = defineStore("paper", {
         next = { state: problem === null ? "offline" : "error", payload: earlier?.payload ?? null, problem };
       }
       if (this.entries[citekey]) this.entries[citekey] = next;
+    },
+    close(citekey: string): void {
+      if (this.shown === citekey) this.shown = null;
     },
     select(citekey: string, index: number): void {
       this.selected[citekey] = index;
