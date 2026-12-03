@@ -84,7 +84,7 @@ def _stream(tmp_path, app_dir, monkeypatch, harness, scenario):
                 if event["kind"] == "turn_end":
                     return found, left
 
-    found, left = asyncio.run(body())
+    found, left = asyncio.run(asyncio.wait_for(body(), 60))
     assert left == []
     first = found[0]["seq"]
     assert not (root / "content" / "drafts" / "new-chapter.md").exists()
@@ -162,7 +162,7 @@ def _bound_stream(tmp_path, app_dir, monkeypatch, harness, scenario, isolated):
             found += await collect(stream, lambda more: done(found + more))
         return found, left
 
-    found, left = asyncio.run(body())
+    found, left = asyncio.run(asyncio.wait_for(body(), 60))
     assert left == []
     assert (root / PASSING).read_text(encoding="utf-8") == "patched\n"
     assert {f["path"] for e in found for f in e.get("files", [])} == {PASSING}

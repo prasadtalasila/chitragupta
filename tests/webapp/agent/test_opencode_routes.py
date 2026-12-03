@@ -82,7 +82,7 @@ def test_nothing_under_content_or_papers_is_written_without_an_allow(agent, root
                     await answer(client, found[-1]["request"], "deny")
         return found
 
-    found = asyncio.run(body())
+    found = asyncio.run(asyncio.wait_for(body(), 60))
     refusals = [e for e in found if e["kind"] == "refusal"]
     assert [(r["by"], r["subject"]) for r in refusals] == [
         ("policy", str(planted)),
@@ -115,7 +115,7 @@ def test_an_ask_shows_its_card_and_waits_however_far_the_clock_runs(agent):
             rest = await stream.until(turn_end)
         return asked, waiting, rest
 
-    asked, waiting, rest = asyncio.run(body())
+    asked, waiting, rest = asyncio.run(asyncio.wait_for(body(), 60))
     assert (asked["subject"], asked["reason"]) == ("ls papers", "other_program")
     assert asked["answers"] == ["once", "conversation", "deny"] and asked["card"]
     assert waiting == [asked["request"]]
@@ -137,7 +137,7 @@ def test_a_closed_tab_rejects_its_pending_request_after_the_grace(agent):
             await eventually(lambda: _replies(agent))
         return tab
 
-    tab = asyncio.run(body())
+    tab = asyncio.run(asyncio.wait_for(body(), 60))
     refusal = next(event for event in tab.buffer if event["kind"] == "refusal")
     assert (refusal["by"], refusal["reason"]) == ("closed", "other_program")
     assert [e["verdict"] for e in tab.buffer if e["kind"] == "answered"] == ["deny"]

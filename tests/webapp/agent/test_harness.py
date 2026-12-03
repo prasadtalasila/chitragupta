@@ -90,7 +90,7 @@ def test_none_refuses_naming_the_flag(project, installed):
 def opencode_prints(installed, monkeypatch):
     program = str(installed / "opencode")
     monkeypatch.setattr(harness.programs, "resolve_program", lambda name: program)
-    rg = installed / "rg"
+    rg = installed / ("rg.exe" if os.name == "nt" else "rg")
     rg.write_text("", encoding="utf-8")
     rg.chmod(0o755)
 
