@@ -50,6 +50,13 @@ class TestGenreOf:
     def test_a_draft_outside_content_has_no_genre(self, isolated_config, tmp_path):
         assert _units.genre_of(tmp_path / "loose.md") is None
 
+    def test_the_line_is_read_by_the_drafting_layer(self, isolated_config, monkeypatch):
+        draft = draft_at()
+        seen = []
+        monkeypatch.setattr(dossier, "recorded_genre", lambda found: seen.append(found) or "x")
+        assert _units.genre_of(draft) == "x"
+        assert seen == [dossier.dossier_dir(draft)]
+
 
 class TestResolveUnit:
     def test_every_genre_resolves_its_own_unit(self, isolated_config):

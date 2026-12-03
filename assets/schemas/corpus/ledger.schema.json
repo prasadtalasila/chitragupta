@@ -13,6 +13,9 @@
       "$ref": "#/$defs/LedgerItems"
     },
     {
+      "$ref": "#/$defs/LedgerFound"
+    },
+    {
       "$ref": "#/$defs/LedgerCollections"
     },
     {
@@ -38,6 +41,44 @@
         "slug",
         "display",
         "papers"
+      ],
+      "additionalProperties": false
+    },
+    "FoundAuthor": {
+      "title": "FoundAuthor",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "papers": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "papers"
+      ],
+      "additionalProperties": false
+    },
+    "FoundCounts": {
+      "title": "FoundCounts",
+      "type": "object",
+      "properties": {
+        "citekeys": {
+          "type": "integer"
+        },
+        "authors": {
+          "type": "integer"
+        },
+        "titles": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "citekeys",
+        "authors",
+        "titles"
       ],
       "additionalProperties": false
     },
@@ -145,6 +186,73 @@
       ],
       "additionalProperties": false
     },
+    "LedgerFound": {
+      "title": "LedgerFound",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus ledger",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "found",
+          "type": "string"
+        },
+        "find": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LedgerRow"
+          }
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FoundAuthor"
+          }
+        },
+        "titles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LedgerRow"
+          }
+        },
+        "counts": {
+          "$ref": "#/$defs/FoundCounts"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "find",
+        "limit",
+        "citekeys",
+        "authors",
+        "titles",
+        "counts",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
     "LedgerItem": {
       "title": "LedgerItem",
       "type": "object",
@@ -232,6 +340,35 @@
             }
           ]
         },
+        "find": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "field": {
+          "type": "string"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sort": {
+          "type": "string"
+        },
+        "desc": {
+          "type": "boolean"
+        },
         "rows": {
           "type": "array",
           "items": {
@@ -252,6 +389,11 @@
         "view",
         "status",
         "collection",
+        "find",
+        "field",
+        "author",
+        "sort",
+        "desc",
         "rows",
         "notes"
       ],
@@ -273,6 +415,12 @@
               "type": "null"
             }
           ]
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "status": {
           "type": "string"
@@ -364,6 +512,7 @@
       "required": [
         "citekey",
         "title",
+        "authors",
         "status",
         "failure_kind",
         "item_type",
@@ -412,6 +561,16 @@
         "failures": {
           "$ref": "#/$defs/LedgerFailures"
         },
+        "last_synced": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "notes": {
           "type": "array",
           "items": {
@@ -429,6 +588,7 @@
         "total",
         "counts",
         "failures",
+        "last_synced",
         "notes"
       ],
       "additionalProperties": false

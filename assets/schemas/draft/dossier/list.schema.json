@@ -64,12 +64,34 @@
               "type": "null"
             }
           ]
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "name",
         "draft_missing",
-        "draft"
+        "draft",
+        "genre",
+        "modified"
       ],
       "additionalProperties": false
     }

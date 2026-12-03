@@ -147,6 +147,14 @@ class TestIsClean:
         dossier.init(draft, "survey")
         report = dossier.drift(dossier.dossier_dir(draft))
         assert report.clean is _drift.is_clean(report.as_dict()) is True
+        assert report.as_dict()["clean"] is True
+
+    def test_the_dict_carries_the_verdict_of_a_drifted_dossier(self, draft):
+        dossier.init(draft, "survey")
+        report = dossier.drift(dossier.dossier_dir(draft))
+        report.missing = {"1. First": ["sample_dt_sync_2023"]}
+        entry = report.as_dict()
+        assert entry["clean"] is report.clean is _drift.is_clean(entry) is False
 
     @pytest.mark.parametrize(
         "field", ["missing", "candidates", "unresolved_collections", "renamed"]

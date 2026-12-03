@@ -127,15 +127,8 @@ def listed(problems: dict[str, int]) -> str:
 
 
 def _parse_authors(author_field: str) -> list[tuple[str, str]]:
-    # Split on a zero-width "and" between whitespace: bibtexparser keeps
-    # line wraps, and a naive " and " split merges wrapped authors.
-    authors = []
-    for name in re.split(r"(?<=\s)and(?=\s)", author_field):
-        name = name.strip()
-        if not name:
-            continue
-        authors.append(bib_names.split_name(name))
-    return authors
+    names, _truncated = bib_names.split_authors(author_field)
+    return [bib_names.split_name(name) for name in names]
 
 
 def _attachment_pdf(

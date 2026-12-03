@@ -5,11 +5,13 @@ lock: inspecting must not interfere with a running sync. Standard
 library only, so the command keeps its bare-python3 rung.
 """
 
+import json
 import sqlite3
+from dataclasses import dataclass
 from typing import Annotated, Literal, TypedDict
 
 from chitragupta.core import collection_filter, config, ledger_tables, results
-from chitragupta.core.corpus import bib_collections, ledger
+from chitragupta.core.corpus import bib_collections, bib_names, ledger, ledger_find
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option
 from chitragupta.core.refusals import UsageRefused
@@ -41,11 +43,13 @@ class LedgerSummary(Envelope, results.Noted):
     total: int
     counts: dict[str, int]
     failures: LedgerFailures
+    last_synced: str | None
 
 
 class LedgerRow(TypedDict):
     citekey: str
     title: str | None
+    authors: list[str]
     status: str
     failure_kind: str | None
     item_type: str | None
@@ -67,7 +71,22 @@ class LedgerItems(Envelope, results.Noted):
     view: Literal["items"]
     status: str | None
     collection: str | None
+    find: str | None
+    field: str
+    author: str | None
+    sort: str
+    desc: bool
     rows: list[LedgerRow]
+
+
+class LedgerFound(Envelope, results.Noted):
+    view: Literal["found"]
+    find: str
+    limit: int
+    citekeys: list[LedgerRow]
+    authors: list[ledger_find.FoundAuthor]
+    titles: list[LedgerRow]
+    counts: ledger_find.FoundCounts
 
 
 class LedgerCollections(Envelope, results.Noted):
@@ -81,7 +100,9 @@ class LedgerAbsent(Envelope, results.Noted):
     message: str
 
 
-LedgerPayload = LedgerSummary | LedgerItem | LedgerItems | LedgerCollections | LedgerAbsent
+LedgerPayload = (
+    LedgerSummary | LedgerItem | LedgerItems | LedgerFound | LedgerCollections | LedgerAbsent
+)
 
 INVOCATION = Invocation(
     "corpus ledger",
@@ -90,22 +111,39 @@ INVOCATION = Invocation(
     Option("citekey", "--citekey"),
     Option("collection", "--collection"),
     Flag("collections", "--collections"),
+    Option("find", "--find"),
+    Option("field", "--in", default="all"),
+    Option("author", "--author"),
+    Option("sort", "--sort"),
+    Flag("desc", "--desc"),
+    Flag("grouped", "--grouped"),
+    Option("limit", "--limit", kind="int", default=ledger_find.DEFAULT_LIMIT),
 )
 
 
 @results.command(INVOCATION)
-def build_ledger(
+def build_ledger(  # pylint: disable=too-many-arguments
     *,
     citekey: str | None = None,
     status: str | None = None,
     collection: str | None = None,
     list_all: bool = False,
     collections: bool = False,
+    find: str | None = None,
+    field: str = "all",
+    author: str | None = None,
+    sort: str | None = None,
+    desc: bool = False,
+    grouped: bool = False,
+    limit: int = ledger_find.DEFAULT_LIMIT,
 ) -> LedgerPayload:
     """Raises UnreadableLedger (exit 3) and UsageRefused (a `collection`
-    naming none or several, exit 2). No ledger, or one needing a sync, is
-    the `no_ledger` view: a stage, not a fault, and the session-start
-    hook reads a non-zero exit as "will not start"."""
+    naming none or several, or a search option out of bounds, exit 2). No
+    ledger, or one needing a sync, is the `no_ledger` view: a stage, not a
+    fault, and the session-start hook reads a non-zero exit as "will not
+    start"."""
+    search = _Search(find, field, author, sort, desc, grouped, limit)
+    search.check()
     try:
         con = ledger.read_connection()
     except ledger.UnreadableLedger as exc:
@@ -121,8 +159,8 @@ def build_ledger(
                 return _collections(con)
             if citekey:
                 return _item(con, citekey)
-            if status or list_all or collection:
-                return _items(con, status, collection)
+            if status or list_all or collection or search.lists():
+                return _items(con, status, collection, search)
             return _summary(con)
     finally:
         con.close()
@@ -133,10 +171,16 @@ def ledger_verdict(payload: LedgerPayload) -> int:
     return 1 if payload["view"] == "item" and payload["row"] is None else 0
 
 
+def _authors(row: sqlite3.Row) -> list[str]:
+    fields = row["bib_fields"] if "bib_fields" in row.keys() else None
+    names, _truncated = bib_names.split_authors(json.loads(fields or "{}").get("author", ""))
+    return [bib_names.full_name(name) for name in names]
+
+
 def _row(row: sqlite3.Row) -> LedgerRow:
     present = row.keys()
     found = {field: row[field] if field in present else None for field in ROW_FIELDS}
-    return {"citekey": row["citekey"], "title": row["title"], **found}
+    return {"citekey": row["citekey"], "title": row["title"], "authors": _authors(row), **found}
 
 
 def _item(con: sqlite3.Connection, citekey: str) -> LedgerItem:
@@ -144,7 +188,41 @@ def _item(con: sqlite3.Connection, citekey: str) -> LedgerItem:
     return {"view": "item", "citekey": citekey, "row": None if row is None else _row(row)}
 
 
-def _items(con: sqlite3.Connection, status: str | None, collection: str | None) -> LedgerItems:
+@dataclass(frozen=True)
+class _Search:  # pylint: disable=too-many-instance-attributes
+    find: str | None
+    field: str
+    author: str | None
+    sort: str | None
+    desc: bool
+    grouped: bool
+    limit: int
+
+    def check(self) -> None:
+        if self.field not in ledger_find.FIELDS:
+            raise UsageRefused(f"--in must be one of {', '.join(ledger_find.FIELDS)}.")
+        if self.sort is not None and self.sort not in ledger_find.SORTS:
+            raise UsageRefused(f"--sort must be one of {', '.join(ledger_find.SORTS)}.")
+        if self.grouped and self.find is None:
+            raise UsageRefused("--grouped needs --find.")
+        if self.limit < 1:
+            raise UsageRefused("--limit must be 1 or more.")
+
+    def lists(self) -> bool:
+        return any(v is not None for v in (self.find, self.author, self.sort)) or self.desc
+
+    def apply(self, rows: list[LedgerRow]) -> list[LedgerRow]:
+        if self.author is not None:
+            rows = ledger_find.by_author(rows, self.author)
+        if self.find is not None:
+            rows = ledger_find.find(rows, self.find, self.field)
+        sort = ledger_find.resolved_sort(self.sort, self.find)
+        return ledger_find.ordered(rows, sort, self.desc, self.find)
+
+
+def _filtered(
+    con: sqlite3.Connection, status: str | None, collection: str | None
+) -> tuple[list[sqlite3.Row], str | None]:
     """The collection filter runs in Python: a value resolves through the
     name table, then matches a subtree. It resolves even when no row
     matched, since the empty view names the resolved slug."""
@@ -152,18 +230,34 @@ def _items(con: sqlite3.Connection, status: str | None, collection: str | None) 
         "SELECT * FROM items WHERE (? IS NULL OR status = ?) ORDER BY citekey",
         (status, status),
     ).fetchall()
-    if collection is not None:
-        try:
-            collection = collection_filter.slug_for(con, collection)
-        except (bib_collections.UnknownCollection, bib_collections.AmbiguousCollection) as exc:
-            raise UsageRefused("\n".join(collection_filter.refusal(exc))) from exc
-        members = collection_filter.members(con, rows, collection)
-        rows = [r for r in rows if r["citekey"] in members]
+    if collection is None:
+        return rows, None
+    try:
+        collection = collection_filter.slug_for(con, collection)
+    except (bib_collections.UnknownCollection, bib_collections.AmbiguousCollection) as exc:
+        raise UsageRefused("\n".join(collection_filter.refusal(exc))) from exc
+    members = collection_filter.members(con, rows, collection)
+    return [r for r in rows if r["citekey"] in members], collection
+
+
+def _items(
+    con: sqlite3.Connection, status: str | None, collection: str | None, search: _Search
+) -> LedgerItems | LedgerFound:
+    found, collection = _filtered(con, status, collection)
+    rows = [_row(row) for row in found]
+    if search.grouped:
+        groups = ledger_find.grouped(rows, search.find, search.limit)
+        return {"view": "found", "find": search.find, "limit": search.limit, **groups}
     return {
         "view": "items",
         "status": status,
         "collection": collection,
-        "rows": [_row(row) for row in rows],
+        "find": search.find,
+        "field": search.field,
+        "author": search.author,
+        "sort": ledger_find.resolved_sort(search.sort, search.find),
+        "desc": search.desc,
+        "rows": search.apply(rows),
     }
 
 
@@ -184,6 +278,7 @@ def _summary(con: sqlite3.Connection) -> LedgerSummary:
         except sqlite3.OperationalError:
             # Predates failure_kind; read-only, so sync migrates it.
             pass
+    (last_synced,) = con.execute("SELECT MAX(last_synced) FROM items").fetchone()
     return {
         "view": "summary",
         "ledger": str(config.LEDGER_PATH),
@@ -191,4 +286,5 @@ def _summary(con: sqlite3.Connection) -> LedgerSummary:
         "total": total,
         "counts": {status: counts.get(status, 0) for status in STATUSES},
         "failures": failures,
+        "last_synced": last_synced,
     }

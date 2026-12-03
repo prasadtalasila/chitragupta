@@ -298,11 +298,17 @@ status` and `draft tldr show`. Six have more to say:
   shape: `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`,
   `clusters`, `path`, `compare`, or `written` for `--html` and `--app`.
 - **`corpus ledger`** opens its own keys with `view` too: `summary`,
-  `item`, `items`, `collections`, or `no_ledger`, which holds the
-  instruction text mode prints and exits 0. Each row carries the
-  paper's `title`, `null` when it has none, and `collections` lists each
+  `item`, `items`, `found`, `collections`, or `no_ledger`, which holds
+  the instruction text mode prints and exits 0. Each row carries the
+  paper's `title`, `null` when it has none, and its `authors`, each
+  "Given Family", `[]` when the bib gave none; `collections` lists each
   collection as data, `slug`, `display` and `papers`, beside the
-  `lines` text mode prints.
+  `lines` text mode prints. The summary carries `last_synced`, the
+  latest row's, `null` for an empty ledger. `items` echoes `find`,
+  `field`, `author`, `sort` (the one applied) and `desc`; `found`, the
+  `--grouped` view, holds `citekeys` and `titles` (rows), `authors`
+  (`name`, `papers`), each cut to `limit`, and `counts`, each group's
+  full size.
 - **`draft gate`** prints one entry per file in `files` and, when no
   key is citable, why in `problem`. `--json` may come anywhere among
   the files, and replaces the report lines rather than following them.
@@ -769,6 +775,13 @@ a sync is running. With no flags it prints a summary.
 | `--citekey CITEKEY` | -- | Show one item in full |
 | `--collections` | off | List every collection the corpus holds, with its slug path, display path and paper count, and stop |
 | `--collection PATH` | -- | List only items in this collection or one beneath it: a slug path or a `/` display path. An unknown or ambiguous one exits 2 |
+| `--find TEXT` | -- | List only items where every word of TEXT is in the field `--in` names, ignoring case and braces |
+| `--in FIELD` | `all` | What `--find` searches: `citekey`, `author` (one author's name), `title`, or `all`, where each word may match any of the three |
+| `--author NAME` | -- | List only this author's items, by the exact "Given Family" name a row's `authors` holds |
+| `--sort COLUMN` | `match` with `--find`, else `citekey` | Order the list by `match`, `citekey`, `title`, `authors`, `year` or `status`; ties fall to the citekey and a missing value sorts last |
+| `--desc` | off | Reverse the order |
+| `--grouped` | off | With `--find`: the matching citekeys, authors and titles as three groups, each counted, the `found` view |
+| `--limit N` | 5 | With `--grouped`: show at most N of each group |
 | `--json` | off | Machine-readable output, with `view` naming its shape ([Structured output](#-structured-output---json)) |
 
 ```bash
@@ -779,7 +792,14 @@ chitragupta corpus ledger
 # chitragupta corpus ledger --citekey talasila_composable_2025
 # chitragupta corpus ledger --collections
 # chitragupta corpus ledger --collection digital-twin
+# chitragupta corpus ledger --find "digital twin" --in title --sort year --desc
+# chitragupta corpus ledger --find synchron --grouped
 ```
+
+`--find`, `--author` and `--sort` combine with `--status` and
+`--collection`, which narrow the rows first. `match` ranks a citekey
+equal to the query first, then one starting with it, then a title
+holding the whole query, then an author's name holding it.
 
 Exits `0` with no ledger yet, or one that needs a sync to migrate it,
 printing the instruction (under `--json`, the `no_ledger` view). Exits
@@ -1071,7 +1091,12 @@ a dossier yet" in both modes. Until 7.4.4, `--json` exited 0 with no
 dossier. `status --all` always exits 0, because drift is the
 normal state of a live corpus; it reports `missing` citekeys,
 `candidates` and `reconsider`
-([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-drift-across-every-dossier)).
+([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-drift-across-every-dossier)),
+and under `--json` each entry's `clean`, true when the text would say
+"no drift" (`reconsider` alone leaves it clean). `list --json` gives
+each dossier its `genre`, the `- genre:` line of `scope.md`, and
+`modified`, the draft's modification time in ISO 8601 UTC, both `null`
+when absent.
 `brief` exits 1 when it printed no block (no dossier, unknown section,
 a row with no citekeys, nothing transcribed), with everything but the
 blocks on stderr

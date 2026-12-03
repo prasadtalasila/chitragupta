@@ -18,10 +18,19 @@ export const INTEROP = "sample_std_interop_2021";
 
 const ENVELOPE = { verb: "corpus ledger" as const, command: "corpus ledger --json", version: "7.7.9", notes: [] as string[] };
 
+const AUTHORS: Readonly<Record<string, string[]>> = {
+  [OVERVIEW]: ["A. Author", "B. Builder"],
+  [SYNC]: ["C. Chen", "D. Devi"],
+  [FACTORY]: ["E. Eriksen"],
+  [ANOMALY]: ["F. Farah", "G. Gupta"],
+  [INTEROP]: ["H. Havel", "I. Ismail"],
+};
+
 function row(citekey: string, title: string | null, status: string, year: number): LedgerRow {
   return {
     citekey,
     title,
+    authors: AUTHORS[citekey] ?? [],
     status,
     failure_kind: status === "parse_failed" ? "deterministic" : null,
     item_type: "article",
@@ -63,6 +72,7 @@ export function summary(rows: readonly LedgerRow[] = ROWS): LedgerSummary {
     total: rows.length,
     counts,
     failures: { deterministic: 0, transient: 0 },
+    last_synced: null,
   };
 }
 
@@ -70,7 +80,7 @@ export function items(status: string | null, collection: string | null, rows: re
   const kept = rows.filter(
     (found) => (status === null || found.status === status) && (collection === null || MEMBERS[collection]?.includes(found.citekey)),
   );
-  return { ...ENVELOPE, view: "items", status, collection, rows: kept };
+  return { ...ENVELOPE, view: "items", status, collection, find: null, field: "all", author: null, sort: "citekey", desc: false, rows: kept };
 }
 
 export function collections(entries: readonly CollectionEntry[] = COLLECTIONS): LedgerCollections {

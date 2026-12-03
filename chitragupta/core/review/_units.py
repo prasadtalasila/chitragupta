@@ -94,16 +94,10 @@ def genre_of(draft: Path) -> str | None:
     fallback and named. Mirrors `style_language.language_of`.
     """
     try:
-        scope = dossier.dossier_dir(Path(draft)) / dossier.SCOPE_MD
+        found = dossier.dossier_dir(Path(draft))
     except dossier.DossierError:
         return None  # a draft outside content/drafts/ has no dossier path
-    if not scope.is_file():
-        return None
-    for line in scope.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith("- genre:"):
-            return stripped.split(":", 1)[1].strip() or None
-    return None
+    return dossier.recorded_genre(found)
 
 
 def resolve_unit(draft: Path, override: str | None = None) -> tuple[str, str]:

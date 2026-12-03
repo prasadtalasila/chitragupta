@@ -20,7 +20,8 @@ def _group(command: str) -> ModuleType:
 
 
 def run(args: argparse.Namespace) -> int:
-    from chitragupta.cli._run import dispatched, notices, print_dispatched, print_refusal, printed
+    from chitragupta.cli._run import dispatched, notices, print_dispatched, print_refusal
+    from chitragupta.core.results import printed
     from chitragupta.core.refusals import Refusal, WriteScopeRefused
     from chitragupta.core.verdicts import exit_code
 

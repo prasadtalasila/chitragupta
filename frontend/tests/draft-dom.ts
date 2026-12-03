@@ -18,9 +18,9 @@ const LIST = {
   dossiers_dir: "content/dossiers",
   relpath: "content/dossiers",
   dossiers: [
-    { name: "ch-staleness", draft_missing: false, draft: PASSING },
-    { name: "survey", draft_missing: false, draft: FAILING },
-    { name: "gone", draft_missing: true, draft: null },
+    { name: "ch-staleness", draft_missing: false, draft: PASSING, genre: "survey", modified: "2026-12-01T00:00:00Z" },
+    { name: "survey", draft_missing: false, draft: FAILING, genre: "survey", modified: "2026-12-01T00:00:00Z" },
+    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null },
   ],
   notes: [],
 };
