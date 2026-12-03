@@ -531,6 +531,10 @@ there because a terminal hook can fail open (next section).
   timeout, and answers *deny* on either. Claude Code's hook answers by
   exiting 2, which blocks the call, a read it would auto-allow included
   (measured). An OpenCode plugin that throws blocks the call.
+- **A request with nothing to judge is refused.** OpenCode can ask
+  before its call's input arrives; the webapp holds the request, and
+  refuses it, with a message saying why, when the call's `running`
+  part brings no input or the input has not come within 5 seconds.
 - **The guard refuses on a bad scope file.** Missing, unreadable or
   unparseable means `read`, and so does anything but a regular file (a
   FIFO, a directory or a device), which is never opened for a blocking

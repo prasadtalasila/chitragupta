@@ -1315,6 +1315,13 @@ run and the docs each touches swept.
     is (`reach.private_path`, which `decide` reads for every
     `ReadFile` and `WriteFile`). A property test puts every wrapper and
     move prefix before each such line.
+  - **A held request hung the turn when its call's `running` part
+    had no input.** `_release` built the request from an input that was
+    never recorded and raised `KeyError`, so the request was never
+    answered until an interrupt. A `running` part with an empty or
+    non-object input now refuses each request held for it as the hold
+    limit does (`NO_INPUT`, a `reject` and a non-fatal `error`), and
+    the call's later failure carries that message.
 
 ## Versioning
 

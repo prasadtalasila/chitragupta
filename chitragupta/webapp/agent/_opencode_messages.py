@@ -139,8 +139,11 @@ class Reader:
         shown, self.announced = key in self.announced, self.announced - {key}
         return [event("result", self._agent(key[0]), call=key[1], **told)] if shown else []
 
+    # A running part with no input releases nothing to judge: refused, never raised.
     def _release(self, key: Key) -> list:
         waiting = [request for request, props in self.held.items() if _call(props) == key]
+        if key not in self.inputs:
+            return [item for request in waiting for item in self.expire(request)]
         return [item for request in waiting for item in self._build(self.held.pop(request))]
 
     def _permission_asked(self, props: Mapping) -> list:
@@ -266,9 +269,8 @@ class Reader:
         """What a server that ended leaves: its requests withdrawn, and a
         running turn ended with `stop`."""
         found: list[Item] = [Withdrawn(request, "closed") for request in self.pending]
-        self.pending.clear()
-        self.held.clear()
-        self.inputs.clear()
+        for table in (self.pending, self.held, self.inputs):
+            table.clear()
         self.calls.forget()
         self.rejected.clear()
         self.aborting = self.failed = False

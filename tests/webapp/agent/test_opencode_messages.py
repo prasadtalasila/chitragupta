@@ -265,6 +265,21 @@ def test_a_request_whose_input_never_comes_is_refused_at_the_limit():
     assert (result["call"], result["ok"], result["output"]) == ("c1", False, oi.NO_INPUT)
 
 
+@pytest.mark.parametrize("args", [None, "not an object"])
+def test_a_held_request_whose_running_part_has_no_input_is_refused_not_raised(args):
+    reader = _reader()
+    reader.read(_part("c1", "bash", "pending"))
+    assert reader.read(_asked("p1", "c1")) == [oi.Held("p1")]
+    command, reply, error = reader.read(_part("c1", "bash", "running", args))
+    assert command["kind"] == "command"
+    assert reply == oi.Reply("p1", "reject", oi.NO_INPUT)
+    assert error["kind"] == "error" and error["message"] == oi.NO_INPUT
+    assert reader.held == {} and reader.pending == {}
+    assert reader.expire("p1") == []
+    (result,) = reader.read(_part("c1", "bash", "error", error="x"))
+    assert (result["call"], result["ok"], result["output"]) == ("c1", False, oi.NO_INPUT)
+
+
 def test_a_held_request_is_refused_by_an_interrupt():
     reader = _reader()
     reader.read(_part("c1", "bash", "pending"))
