@@ -1,6 +1,6 @@
 # #1393: the structure and sentence rules of four scientific-writing standards
 
-Status: **design; written 2026-12-03, not yet approved**
+Status: **design; written 2026-12-03, approved by the owner on 2026-12-03**
 
 Branch `1393-writing-standards`, from `origin/main` at `35e40c804`.
 Written for whoever implements #1393 and for the owner. The issue body
