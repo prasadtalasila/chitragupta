@@ -15,11 +15,7 @@ import {
   visiblePanes,
   widthOf,
 } from "./harness";
-
-async function threePanes(page: Page): Promise<void> {
-  await page.waitForFunction(() => [...document.querySelectorAll("[data-pane]")].filter((pane) => pane.checkVisibility()).length === 3);
-  expect(await visiblePanes(page)).toEqual(["corpus", "paper", "agent"]);
-}
+import { expectFarKept, expectOwnCollapse, resetWidePanes, threePanes } from "./pane-drag";
 
 describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   let app: App;
@@ -253,6 +249,18 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     await threePanes(page);
     expect(await widthOf(page, "#paper")).toBeGreaterThan(379.5);
     expect(await hasHorizontalScroll(page)).toBe(false);
+  });
+
+  it.each([
+    ["Resize Agent pane", -1, "#corpus", "chitragupta.layout.workspace.corpus", "chitragupta.layout.workspace.corpus.collapsed", 260, "Show the Corpus pane"],
+    ["Resize Corpus pane", 1, "#agent", "chitragupta.layout.agent", "chitragupta.layout.workspace.agent.collapsed", 380, "Show the Agent pane"],
+  ] as const)("keeps the far pane unchanged when dragging %s past the Paper's minimum", (handle, sign, far, key, collapsedKey, expected, strip) =>
+    expectFarKept(page, handle, sign, far, key, collapsedKey, expected, strip));
+
+  it("collapses a pane when its own handle is dragged to its outer edge", async () => {
+    await resetWidePanes(page);
+    await expectOwnCollapse(page, "Resize Corpus pane", -240, "#corpus", "Show the Corpus pane");
+    await expectOwnCollapse(page, "Resize Agent pane", 360, "#agent", "Show the Agent pane");
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

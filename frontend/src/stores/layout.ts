@@ -58,11 +58,15 @@ export const useLayoutStore = defineStore("layout", {
       if (this.tier === "narrow") return [];
       return this.tier === "wide" && side !== null ? [side, "agent"] : ["agent"];
     },
+    // The width left for the side panes in this tier's group beside the flexible pane's minimum.
+    room(state): number {
+      return state.width - this.beside.length * HANDLE - PAPER_MIN;
+    },
     // Clamped to each minimum and to what the flexible pane's minimum leaves, for the layout only: the saved
     // width stays what the person chose.
     px(state): Record<SidePane, number> {
       const px = Object.fromEntries(SIDES.map((pane) => [pane, clamped(pane, state.widths[pane], this.collapsed[pane])]));
-      return fitted(px as Record<SidePane, number>, this.beside, state.width - this.beside.length * HANDLE - PAPER_MIN);
+      return fitted(px as Record<SidePane, number>, this.beside, this.room);
     },
     // A flexible pane's minimum, as Reka's percentage of the group, whose width leaves out the handles.
     flexMin(state): (id: string) => number {

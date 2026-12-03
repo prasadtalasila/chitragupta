@@ -1,7 +1,7 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { vi } from "vitest";
-import { type Component, h } from "vue";
+import { type Component, h, nextTick } from "vue";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createAppRouter } from "@/router";
@@ -95,4 +95,25 @@ export function stubIntersectionObserver() {
       for (const callback of callbacks) callback([], {} as IntersectionObserver);
     },
   };
+}
+
+export async function pointerDrag(name: string, farId: string, before: number, after: number, onMid?: () => void): Promise<void> {
+  const target = document.querySelector(`[aria-label="${name}"]`) as HTMLElement;
+  const widths = new Map<Element | null, number>([[document.getElementById(farId), before]]);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.hasAttribute("data-resize-handle")) {
+      const left = this === target ? 0 : 5000;
+      return { left, right: left + 1, top: 0, bottom: 800, width: 1, height: 800 } as DOMRect;
+    }
+    const width = widths.get(this) ?? 1440;
+    return { left: 0, right: width, top: 0, bottom: 800, width, height: 800 } as DOMRect;
+  });
+  document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX: 0, clientY: 100 }));
+  widths.set(document.getElementById(farId), after);
+  onMid?.();
+  window.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+  await flushPromises();
+  await nextTick();
+  await new Promise((done) => requestAnimationFrame(done));
+  await flushPromises();
 }

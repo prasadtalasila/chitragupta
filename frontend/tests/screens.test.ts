@@ -7,7 +7,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, pointerDrag, stubResizeObserver, unmountAll } from "./helpers";
 
 const OVERVIEW = "sample_dt_overview_2024";
 
@@ -58,12 +58,14 @@ afterEach(unmountAll);
 async function shellAt(width: number, at = "/") {
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(shellRoot(), width);
+  for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) observer.resize(group, width);
   await settle();
   return mounted;
 }
 
 async function visit(router: Awaited<ReturnType<typeof shellAt>>["router"], path: string) {
   await router.push(path);
+  for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) observer.resize(group, 1440);
   await settle();
 }
 
@@ -118,8 +120,6 @@ describe("the screens", () => {
     localStorage.setItem(side === "agent" ? "chitragupta.layout.agent" : `chitragupta.layout.${side === "list" ? "reader" : "explorer"}.${side}`, "300");
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1440, height: 800 } as DOMRect);
     await shellAt(1440, path);
-    for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) observer.resize(group, 1440);
-    await settle();
     document.querySelector(`[aria-label="${name}"]`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await settle();
     expect(useLayoutStore().widths[side]).toBe(px);
@@ -155,6 +155,21 @@ describe("the screens", () => {
     await shellAt(1440, "/corpus");
     document.querySelector('[aria-label="Resize Agent pane"]')?.dispatchEvent(new FocusEvent("focus"));
     expect(useLayoutStore().pins).toEqual({});
+  });
+
+  it("restores the far panel after a pointer drag on reader and explorer", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1440, height: 800 } as DOMRect);
+    const { router } = await shellAt(1440, `/paper/${OVERVIEW}`);
+    const layout = useLayoutStore();
+    await pointerDrag("Resize results list", "agent", 380, 40, () => layout.resize("list", 1018));
+    expect(layout.widths).toMatchObject({ agent: 380, list: 678 });
+    document.querySelector('[aria-label="Resize results list"]')?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await settle();
+    await pointerDrag("Resize Agent pane", "list", 260, 40, () => layout.resize("agent", 500));
+    expect(layout.widths.list).toBe(260);
+    await visit(router, "/corpus");
+    await pointerDrag("Resize Agent pane", "table", 738, 420, () => layout.resize("agent", 978));
+    expect(layout.widths.agent).toBeLessThan(978);
   });
 
   it("holds the results list in a left sheet on a medium screen", async () => {

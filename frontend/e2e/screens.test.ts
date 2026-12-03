@@ -2,6 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, widthOf } from "./harness";
+import { dragHandle } from "./pane-drag";
 
 const OVERVIEW = "sample_dt_overview_2024";
 const SCREENS = ["#/", "#/corpus", `#/paper/${OVERVIEW}`, "#/workspace"];
@@ -94,5 +95,35 @@ describe("the four screens and their pane widths", () => {
     expect(Math.abs(after.table! - before.table!)).toBeLessThan(3);
     expect(after.agent).toBeGreaterThan(before.agent! + 200);
     await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
+  });
+
+  it("keeps the far pane unchanged when a mouse drag crosses a neighbour's minimum on explorer and reader", async () => {
+    await visit(page, "#/corpus");
+    if (await page.$('[aria-label="Show the details"]')) {
+      await page.locator('[aria-label="Show the details"]').click();
+    }
+    await page.waitForFunction(() => document.querySelector('[data-pane="detail"]')?.checkVisibility());
+    await page.click('[data-screen="explorer"] [data-screen-heading]');
+    const explorerBefore = await widths(page);
+    await dragHandle(page, "Resize Agent pane", -450);
+    const afterAgentDrag = await widths(page);
+    expect(Math.abs(afterAgentDrag.table! - explorerBefore.table!)).toBeLessThan(2);
+    await page.locator('[aria-label="Show the details"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-pane="detail"]')?.checkVisibility());
+    await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
+    await page.click('[data-screen="explorer"] [data-screen-heading]');
+    const beforeDetailDrag = await widths(page);
+    await dragHandle(page, "Resize details", 500);
+    const afterDetailDrag = await widths(page);
+    expect(Math.abs(afterDetailDrag.agent! - beforeDetailDrag.agent!)).toBeLessThan(2);
+    await page.locator('[aria-label="Show the details"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-pane="detail"]')?.checkVisibility());
+
+    await visit(page, `#/paper/${OVERVIEW}`);
+    await page.waitForFunction(() => document.querySelector('[data-pane="list"]')?.checkVisibility());
+    const readerBefore = await widths(page);
+    await dragHandle(page, "Resize Agent pane", -700);
+    const readerAfter = await widths(page);
+    expect(Math.abs(readerAfter.list! - readerBefore.list!)).toBeLessThan(2);
   });
 });

@@ -8,7 +8,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, pointerDrag, stubResizeObserver, unmountAll } from "./helpers";
 
 async function settle() {
   await flushPromises();
@@ -133,6 +133,20 @@ describe("the layouts", () => {
     tab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("corpus");
+  });
+
+  it("restores a far side pane changed during a pointer drag and ignores unchanged or collapsed ones", async () => {
+    await shellAt(1440);
+    const layout = useLayoutStore();
+    await pointerDrag("Resize Agent pane", "corpus", 260, 40, () => layout.resize("agent", 1018));
+    expect(layout.widths).toMatchObject({ corpus: 260, agent: 798 });
+    handle("Resize Agent pane").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await settle();
+    await pointerDrag("Resize Corpus pane", "agent", 380, 40, () => layout.resize("corpus", 1018));
+    expect(layout.widths).toMatchObject({ agent: 380, corpus: 678 });
+    await pointerDrag("Resize Agent pane", "corpus", 260, 260);
+    await pointerDrag("Resize Agent pane", "corpus", 40, 40);
+    expect(layout.widths.corpus).toBe(678);
   });
 });
 

@@ -23,7 +23,10 @@ watch(
   (collapsed) => (collapsed ? panel.value!.collapse() : panel.value!.resize(layout.px[props.pane])),
 );
 
-defineExpose({ reset: () => panel.value!.resize(DEFAULTS[props.pane]) });
+defineExpose({
+  reset: () => panel.value!.resize(DEFAULTS[props.pane]),
+  resize: (px: number) => panel.value!.resize(px),
+});
 </script>
 
 <template>

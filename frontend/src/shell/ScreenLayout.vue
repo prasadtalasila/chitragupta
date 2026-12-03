@@ -12,6 +12,10 @@ import { hostId } from "./panes";
 import { type Screen, SCREENS } from "./screens";
 import SidePanel from "./SidePanel.vue";
 
+interface PanelApi {
+  resize(size: number): void;
+}
+
 const props = defineProps<{ screen: Screen; sideTitle?: string }>();
 const layout = useLayoutStore();
 const shell = useShellStore();
@@ -19,24 +23,38 @@ const spec = computed(() => SCREENS[props.screen]);
 // The results list sits left of the reader; the details sit right of the table.
 const before = computed(() => spec.value.side === "list");
 const side = ref<InstanceType<typeof SidePanel> | null>(null);
+const flex = ref<PanelApi | null>(null);
 const agent = ref<InstanceType<typeof SidePanel> | null>(null);
 const threePanes = computed(() => layout.tier === "wide" && spec.value.side !== null);
+
+function fitSide(px: number): void {
+  side.value!.resize(px);
+}
+
+function restoreAgent(px: number): void {
+  agent.value!.resize(px);
+}
+
+function restoreFromAgent(px: number, percent: number): void {
+  if (before.value) side.value!.resize(px);
+  else flex.value!.resize(percent);
+}
 </script>
 
 <template>
   <ResizablePanelGroup v-if="layout.tier !== 'narrow'" :key="layout.tier" direction="horizontal" :keyboard-resize-by="2">
     <template v-if="threePanes && before">
       <SidePanel ref="side" :pane="spec.side!" :order="1"><slot name="side" /></SidePanel>
-      <PaneHandle :pane="spec.side!" @reset="side!.reset()" />
+      <PaneHandle :pane="spec.side!" @reset="side!.reset()" @fit="fitSide" @restore="restoreAgent" />
     </template>
-    <ResizablePanel :id="spec.flex" :order="2" :min-size="layout.flexMin(spec.flex)">
+    <ResizablePanel ref="flex" :id="spec.flex" :order="2" :min-size="layout.flexMin(spec.flex)">
       <slot name="flex" />
     </ResizablePanel>
     <template v-if="threePanes && !before">
-      <PaneHandle :pane="spec.side!" @reset="side!.reset()" />
+      <PaneHandle :pane="spec.side!" @reset="side!.reset()" @fit="fitSide" @restore="restoreAgent" />
       <SidePanel ref="side" :pane="spec.side!" :order="3"><slot name="side" /></SidePanel>
     </template>
-    <PaneHandle pane="agent" @reset="agent!.reset()" />
+    <PaneHandle pane="agent" @reset="agent!.reset()" @fit="restoreAgent" @restore="restoreFromAgent" />
     <SidePanel ref="agent" pane="agent" :host="hostId(screen, layout.tier, 'agent')" :order="4" />
   </ResizablePanelGroup>
   <NarrowTabs v-else :screen="screen">
