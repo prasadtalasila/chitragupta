@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 
-import { clamped, DEFAULTS, MINIMUMS, parseWidth, type SidePane, STRIP, toPercent } from "@/layout/sizes";
-import { fit, PAPER_MIN, type Tier } from "@/layout/tiers";
+import { clamped, DEFAULTS, fitted, MINIMUMS, parseWidth, type SidePane, STRIP, toPercent } from "@/layout/sizes";
+import { fit, HANDLE, PAPER_MIN, type Tier } from "@/layout/tiers";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
 import { type Screen, SCREENS } from "@/shell/screens";
 
@@ -47,17 +47,26 @@ export const useLayoutStore = defineStore("layout", {
     collapsed(state): Record<SidePane, boolean> {
       return Object.fromEntries(SIDES.map((pane) => [pane, Boolean(state.folds[collapsedKey(pane, state.screen)])])) as Record<SidePane, boolean>;
     },
-    // Clamped to each minimum for the layout only: the saved width stays what the person chose.
-    px(): Record<SidePane, number> {
-      return Object.fromEntries(SIDES.map((pane) => [pane, clamped(pane, this.widths[pane], this.collapsed[pane])])) as Record<SidePane, number>;
-    },
-    // A flexible pane's minimum, as Reka's percentage of the shell.
-    flexMin(state): (id: string) => number {
-      return (id) => toPercent(state.pins[id] ?? PAPER_MIN, state.width);
-    },
+    // From the minimums alone, so no saved width can put a pane in the drawer.
     tier(state): Tier {
       const side = SCREENS[state.screen].side;
-      return fit(state.width, side === null ? 0 : this.px[side], this.px.agent);
+      return fit(state.width, side === null ? 0 : MINIMUMS[side], MINIMUMS.agent);
+    },
+    // The side panes in this tier's group, each with its handle.
+    beside(state): SidePane[] {
+      const side = SCREENS[state.screen].side;
+      if (this.tier === "narrow") return [];
+      return this.tier === "wide" && side !== null ? [side, "agent"] : ["agent"];
+    },
+    // Clamped to each minimum and to what the flexible pane's minimum leaves, for the layout only: the saved
+    // width stays what the person chose.
+    px(state): Record<SidePane, number> {
+      const px = Object.fromEntries(SIDES.map((pane) => [pane, clamped(pane, state.widths[pane], this.collapsed[pane])]));
+      return fitted(px as Record<SidePane, number>, this.beside, state.width - this.beside.length * HANDLE - PAPER_MIN);
+    },
+    // A flexible pane's minimum, as Reka's percentage of the group, whose width leaves out the handles.
+    flexMin(state): (id: string) => number {
+      return (id) => toPercent(state.pins[id] ?? PAPER_MIN, state.width - this.beside.length * HANDLE);
     },
   },
   actions: {

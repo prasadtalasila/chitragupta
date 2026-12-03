@@ -246,6 +246,10 @@ minimum, and then the screen moves to the next tier"). With the
 defaults (Corpus 260px, Agent 380px) the thresholds govern; a person
 who widens the Agent to 700px drops to two panes at 1340px.
 
+*Superseded by #1385:* the tier is chosen from the panes' minimums, and
+saved widths that do not fit beside the Paper's minimum are shrunk to
+fit, so no saved width moves a pane into the drawer.
+
 The width is the shell's own, from a `ResizeObserver` on `AppShell`'s
 root, not a media query, as decision 3 asks. The tier is written as
 `data-tier` on the shell, which the 44px rule and the tab bar's CSS

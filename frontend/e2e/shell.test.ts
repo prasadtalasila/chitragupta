@@ -16,6 +16,11 @@ import {
   widthOf,
 } from "./harness";
 
+async function threePanes(page: Page): Promise<void> {
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-pane]")].filter((pane) => pane.checkVisibility()).length === 3);
+  expect(await visiblePanes(page)).toEqual(["corpus", "paper", "agent"]);
+}
+
 describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   let app: App;
   let page: Page;
@@ -209,6 +214,45 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     await textOf(page, "header", "Connected");
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
     expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  it("keeps three panes when a drag stops at the Paper's minimum, and after a reload", async () => {
+    await page.evaluate(() => {
+      localStorage.setItem("chitragupta.layout.workspace.corpus", "260");
+      localStorage.setItem("chitragupta.layout.workspace.corpus.collapsed", "false");
+      localStorage.setItem("chitragupta.layout.agent", "380");
+    });
+    await page.reload();
+    await atWidth(page, 1440, "wide");
+    await threePanes(page);
+    const paper = await widthOf(page, "#paper");
+    const box = await page.$eval('[aria-label="Resize Agent pane"]', (handle) => {
+      const rect = handle.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    });
+    await page.mouse.move(box.x, box.y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - (paper - 380) - 3, box.y, { steps: 10 });
+    await page.mouse.up();
+    await page.mouse.move(box.x, box.y + 300);
+    expect(await page.$eval("body [data-tier]", (shell) => shell.getAttribute("data-tier"))).toBe("wide");
+    expect(await widthOf(page, "#paper")).toBeGreaterThan(379.5);
+    await page.reload();
+    await page.waitForSelector('body [data-tier="wide"]');
+    await threePanes(page);
+  });
+
+  it("fits saved widths too wide for the window into three panes", async () => {
+    await page.evaluate(() => {
+      localStorage.setItem("chitragupta.layout.workspace.corpus", "700");
+      localStorage.setItem("chitragupta.layout.agent", "700");
+      localStorage.setItem("chitragupta.layout.workspace.corpus.collapsed", "false");
+    });
+    await page.reload();
+    await atWidth(page, 1440, "wide");
+    await threePanes(page);
+    expect(await widthOf(page, "#paper")).toBeGreaterThan(379.5);
+    expect(await hasHorizontalScroll(page)).toBe(false);
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

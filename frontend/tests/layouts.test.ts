@@ -113,6 +113,20 @@ describe("the layouts", () => {
     expect(document.activeElement?.getAttribute("data-pane")).toBe("corpus");
   });
 
+  it("shows the Corpus side panel from its shortcut on a wide screen, however wide the saved panes", async () => {
+    localStorage.setItem("chitragupta.layout.workspace.corpus", "700");
+    localStorage.setItem("chitragupta.layout.agent", "700");
+    localStorage.setItem("chitragupta.layout.workspace.corpus.collapsed", "true");
+    await shellAt(1440);
+    const layout = useLayoutStore();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit1", key: "!", ctrlKey: true, shiftKey: true, bubbles: true }));
+    await settle();
+    expect(layout.tier).toBe("wide");
+    expect(layout.collapsed.corpus).toBe(false);
+    expect(useShellStore().corpusDrawerOpen).toBe(false);
+    expect(document.getElementById("host-workspace-wide-corpus")?.hidden).toBe(false);
+  });
+
   it("switches panes with the bottom tabs on a narrow screen", async () => {
     const { router } = await shellAt(375);
     const tab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Corpus") as HTMLElement;

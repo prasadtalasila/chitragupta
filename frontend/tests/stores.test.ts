@@ -2,6 +2,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
+import { STRIP } from "@/layout/sizes";
+import { HANDLE, PAPER_MIN } from "@/layout/tiers";
 import { AGENT_KEY, collapsedKey, paneKey, useLayoutStore } from "@/stores/layout";
 import { useConnectionStore } from "@/stores/connection";
 import { useShellStore } from "@/stores/shell";
@@ -134,31 +136,48 @@ describe("layout", () => {
     expect(layout.tier).toBe(tier);
   });
 
-  it("drops each screen a tier when a 700px Agent leaves the flexible pane too little", () => {
+  it("keeps the wide tier when a drag stops at the Paper's minimum", () => {
+    const layout = useLayoutStore();
+    layout.setWidth(1440);
+    const group = 1440 - 2 * HANDLE;
+    const paper = (layout.flexMin("paper") / 100) * group;
+    layout.resize("corpus", 260);
+    layout.resize("agent", group - 260 - paper);
+    expect(layout.tier).toBe("wide");
+    expect(paper).toBeCloseTo(PAPER_MIN);
+  });
+
+  it("chooses the tier from the minimums and fits saved widths beside the flexible pane", () => {
+    localStorage.setItem(paneKey("corpus"), "700");
     localStorage.setItem(AGENT_KEY, "700");
     const layout = useLayoutStore();
     layout.setWidth(1440);
     expect(layout.tier).toBe("wide");
-    layout.setWidth(1300);
-    expect(layout.tier).toBe("medium");
-    layout.setScreen("explorer");
-    expect(layout.tier).toBe("medium");
-    layout.setScreen("landing");
+    expect(layout.px).toMatchObject({ corpus: 514, agent: 543 });
+    expect(layout.widths).toMatchObject({ corpus: 700, agent: 700 });
+    layout.setWidth(1200);
     expect(layout.tier).toBe("wide");
+    expect(layout.px.corpus + layout.px.agent + 2 * HANDLE + PAPER_MIN).toBeLessThanOrEqual(1200);
     layout.setWidth(1024);
+    expect(layout.tier).toBe("medium");
+    expect(layout.px).toMatchObject({ corpus: 700, agent: 1024 - HANDLE - PAPER_MIN });
+    layout.setWidth(899);
     expect(layout.tier).toBe("narrow");
+    expect(layout.px).toMatchObject({ corpus: 700, agent: 700 });
   });
 
-  it("takes its tier from the width, counting a collapsed pane as its strip", () => {
+  it("leaves widths that fit as they are, and shrinks only a pane above its minimum", () => {
     const layout = useLayoutStore();
     layout.setWidth(1440);
-    expect(layout.tier).toBe("wide");
-    layout.resize("agent", 900);
-    expect(layout.tier).toBe("medium");
-    layout.setCollapsed("agent", true);
-    expect(layout.tier).toBe("wide");
-    layout.setWidth(375);
-    expect(layout.tier).toBe("narrow");
+    expect(layout.px).toEqual(layout.widths);
+    layout.resize("agent", 1200);
+    layout.setCollapsed("corpus", true);
+    expect(layout.px).toMatchObject({ corpus: STRIP, agent: 1440 - STRIP - 2 * HANDLE - PAPER_MIN });
+    layout.setCollapsed("corpus", false);
+    layout.resize("corpus", 200);
+    expect(layout.px).toMatchObject({ corpus: 200, agent: 1440 - 200 - 2 * HANDLE - PAPER_MIN });
+    layout.setScreen("landing");
+    expect(layout.px.agent).toBe(1440 - HANDLE - PAPER_MIN);
   });
 
   it("saves a resize in whole px, and reads a size below halfway to the minimum as the strip", () => {

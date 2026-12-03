@@ -132,7 +132,7 @@ describe("the screens", () => {
     const agentHandle = document.querySelector('[aria-label="Resize Agent pane"]') as HTMLElement;
     agentHandle.dispatchEvent(new FocusEvent("focus"));
     expect(layout.pins).toEqual({ table: 299 });
-    expect(layout.flexMin("table")).toBeCloseTo((299 / 1440) * 100);
+    expect(layout.flexMin("table")).toBeCloseTo((299 / 1438) * 100);
     document.body.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(layout.pins).toEqual({});
     agentHandle.dispatchEvent(new FocusEvent("focus"));
