@@ -1112,6 +1112,16 @@ CX11; transcripts `probe_*.jsonl` and `project_layer_*.jsonl`).
   not report rules, so a `.codex/rules/` holding anything in the root or
   up to its repository's root refuses the start, trusted or not. A
   trusted project's gate hook still runs.
+- **Two later review rounds, the same day.** A wrapper's program is
+  matched literally, never resolved, so a link the agent made to
+  `/bin/bash` is not trusted; every trust key gets a value, and a
+  folder is trusted only when each of the person's keys whose real path
+  is exactly it says so; and the project-layer denylist became the
+  allowlist of origins above.
+- **A split the fix forced:** the start sequence (handshake, checks,
+  probe, the session's thread) moved from `codex.py`, which had reached
+  272 code lines, to `_codex_start.py`, and the probe's run to
+  `_codex_probe.py`.
 - **Found, for the owner:** a project the person keeps untrusted but
   whose `.codex/rules/` holds files is refused too, since the check
   does not ask Codex about trust; and the probe adds about a tenth of a
