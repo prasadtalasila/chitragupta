@@ -26,7 +26,7 @@ const announcement = useCardFocus(agent);
       <p v-if="agent.notice" role="alert">{{ agent.notice }}</p>
       <Button variant="outline" size="sm" @click="agent.tryAgain()">Try again</Button>
     </div>
-    <p v-else-if="agent.view === 'loading'" role="status">Starting the agent…</p>
+    <p v-else-if="agent.view === 'loading'" role="status">{{ agent.session?.note ?? "Starting the agent…" }}</p>
     <div v-else-if="agent.view === 'empty'" class="text-muted-foreground flex flex-col gap-2">
       <p>Ask the agent about your corpus and drafts, or to run a step of the pipeline.</p>
       <p>It asks you before it writes anything.</p>
