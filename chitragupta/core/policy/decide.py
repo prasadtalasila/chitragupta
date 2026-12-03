@@ -3,10 +3,11 @@
 The rules are docs/APPROVAL-MODEL.md's, first match wins. It reads a flag
 only to ask more; the scope guard inside each command stays the last line."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from chitragupta.core.policy import (
+    binding,
     cards,
     draft_paths,
     homes,
@@ -260,11 +261,17 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
     return first.is_relative_to(draft.parent / "figures")
 
 
-# The draft a row's first word names, which *for this draft* would bind.
+# The draft a row's first word names, which *for this draft* would bind,
+# offered only when the call, judged under it, writes nowhere else.
 def _named(row: rows.Row, call: _Call) -> str | None:
     if row.draft_arg != rows.DRAFT or not call.rest:
         return None
-    return draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
+    bind = draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
+    paths = bind and draft_paths.of(call.layout.roots, bind)
+    if not paths or not binding.words_kept(paths, call.layout.root, call.rest[1:]):
+        return None
+    under = replace(call, scope=Scope(bind))
+    return bind if _listed(row, under) and not _flagged(under) else None
 
 
 def _listed(row: rows.Row, call: _Call) -> bool:
@@ -291,16 +298,20 @@ def _carried(row: rows.Row, call: _Call) -> str | None:
     )
 
 
+def _flagged(call: _Call) -> list[tuple[rows.Row, str]]:
+    return [
+        (row, option)
+        for row in rows.rows_of(call.verb)
+        if row.flags and not _listed(row, call) and (option := _carried(row, call))
+    ]
+
+
 # Rule 7, on an ask with a grant too: a grant held for the base row must
 # never cover a write mode the scope does not list.
 def _write_flags(decided: Decision, call: _Call) -> Decision:
     if decided.verdict == "ask" and decided.grant is None:
         return decided
-    flagged = [
-        (row, option)
-        for row in rows.rows_of(call.verb)
-        if row.flags and not _listed(row, call) and (option := _carried(row, call))
-    ]
+    flagged = _flagged(call)
     if not flagged:
         return decided
     human = next((row for row, _ in flagged if row.every_time), None)

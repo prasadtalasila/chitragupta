@@ -196,9 +196,9 @@ class Turn:
         if order == "request_first":
             self.wait(step.get("gap", 0.1))
             self.tool_part(call, tool, "running", args)
-        self.finish(call, tool, args, request)
+        self.finish(call, tool, args, request, step.get("apply"))
 
-    def finish(self, call, tool, args, request):
+    def finish(self, call, tool, args, request, apply=False):
         try:
             body = self.answered(request)
         except Aborted:
@@ -208,6 +208,8 @@ class Turn:
             self.tool_part(call, tool, "error", args, error=body.get("message", "rejected"))
             return
         listed.pop(request, None)
+        if apply:
+            Path(args["filePath"]).write_text(args["content"], encoding="utf-8")
         self.tool_part(call, tool, "completed", args, output=f"ran {json.dumps(args)}")
 
     def do_unasked(self, step):

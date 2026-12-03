@@ -1374,6 +1374,36 @@ run and the docs each touches swept.
     well under half a second; the longest clusters within the bounds
     still deny on their last letter's value; the cluster lines and
     `ls -la content` and `grep -n x content/a.md` keep their answers.
+- **Rebased onto #1339's merge (2026-12-03, `main` at 7.7.16).** Each
+  commit was kept. `decide`'s types moved to `core/policy/actions.py`,
+  with `opencode_home` and `opencode_dirs` added to `Layout`, and the
+  hook's layout document carries `Layout`'s new paths. The runtime
+  folder joined the one private list: `private.named` holds
+  `runtime_dir`, `private.person` the folder holding every project's
+  runtime folder, and `content/.webapp` left it, so `decide`'s own
+  `_private`, `_homes` and `_webapp_owned` went and every resolved check
+  (`reach.private_path`, `reach.names_above`, the glob, search and
+  person-directory rules) reads `private.owned`. `state_home.py` stays
+  the lexical rule for any project's runtime folder (the state
+  variables and `state/chitragupta` in any spelling), as
+  `homes.names_codex_segment` is for `.codex`. The session's refusals
+  were already in `_session_kit.py` on `main`, so `_refused.py` went;
+  `_codex_checks.py` reads mappings with `adapter.mapping`.
+- **Decided (owner, 2026-12-03), applied after the rebase:** a recursive
+  search whose starts are all in the project asks once only
+  (`read_outside`, no grant), the implicit `.` and no path included; one
+  that reaches a private directory, cannot be resolved, or runs on a
+  line that moves still denies, and so does `unplaced_search`, now
+  whenever a line names a recursive search more often than it runs one.
+  OpenCode's `glob` and `grep` may search the root and `content/`.
+- **Security review finding on #1339's merged code (2026-12-03), fixed
+  test-first in its own commit:** *for this draft* could run a call
+  that wrote beyond the draft it named, recorded in
+  [plans/1339-draft-scope.md](1339-draft-scope.md), S3. The answer
+  writes no one-shot entry now, and the bind is offered only when the
+  call keeps to the candidate draft's paths. The two bind and gate
+  parity scenarios run with the fake OpenCode too; the fake applies a
+  `write` that carries `apply`.
 
 ## Versioning
 
