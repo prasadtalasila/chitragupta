@@ -43,7 +43,7 @@ export const useAgentStore = defineStore("agent", {
       if (this.superseded) return "superseded";
       if (this.problem) return "error";
       if (useConnectionStore().link === "offline") return "offline";
-      if (!this.session) return "loading";
+      if (!this.session || this.session.state === "starting") return "loading";
       return this.items.length ? "conversation" : "empty";
     },
     waiting(): boolean {

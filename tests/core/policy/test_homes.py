@@ -163,6 +163,7 @@ def _named_lines(layout):
         "cat ~/.{codex,x}/auth.json",
         "ls ~/.*",
         "grep -r key ~/**/auth.json",
+        "cat ~/**/auth.json",
         f"cat {home.parent.as_posix()}/*/.codex/auth.json",
         "cd ~ && cat .codex/auth.json && echo ~/.codex",
     ]
@@ -178,12 +179,9 @@ def test_a_line_naming_or_globbing_the_persons_codex_dir_denies(layout):
     "line",
     [
         "cat ~/.config/x",
-        "ls ~/*.txt",
         "cat content/.codexrc",
         "cat ~/.codexrc",
-        "echo $HOME",
         "cat ~/notes/.codex-old",
-        "ls /*",
     ],
 )
 def test_a_line_near_but_not_in_the_codex_dir_is_not_denied_for_it(layout, line):
@@ -309,3 +307,8 @@ def test_the_projects_own_codex_directory_is_still_read_by_path_only(layout):
         "ask",
         "read_outside",
     )
+
+
+@pytest.mark.parametrize("line", ["ls ~/*.txt", "ls /*"])
+def test_a_glob_that_is_not_plain_and_relative_denies_under_every_harness(layout, line):
+    assert _line(line, layout).verdict == "deny"

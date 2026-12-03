@@ -70,6 +70,17 @@ describe("prompting", () => {
     expect(agent.canSend).toBe(false);
   });
 
+  it("sends nothing while the agent is starting", async () => {
+    const { fake, agent } = await attached();
+    fake.latest().push({ kind: "session", seq: 2, agent: null, session_id: null, harness: "opencode", scope: "read", state: "starting", resumed: false, resume: null, binding: null, note: "Starting OpenCode." });
+    await settle();
+    agent.draftText = "x";
+    expect(agent.view).toBe("loading");
+    expect(agent.canSend).toBe(false);
+    await agent.send();
+    expect(fake.bodies["/api/agent/prompt"]).toBeUndefined();
+  });
+
   it("re-attaches and sends once more when the server has no session for the tab", async () => {
     const { fake, agent } = await attached();
     fake.plan("/api/agent/prompt", { status: 404, body: { detail: "this tab has no agent session; open one first" } });

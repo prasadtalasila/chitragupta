@@ -4,7 +4,7 @@ import { nextTick } from "vue";
 import { PROMPT_ID } from "@/agent/keys";
 import type { Item } from "@/agent/reduce";
 
-import { button, pane, paneText, promptBox } from "./agent-dom";
+import { button, pane, paneText, promptBox, SESSION } from "./agent-dom";
 import { stubIntersectionObserver, stubResizeObserver, unmountAll } from "./helpers";
 
 let scrollTo: ReturnType<typeof vi.fn>;
@@ -24,6 +24,24 @@ describe("the Agent pane's states", () => {
     await pane({ session: null }, "connecting");
     expect(paneText()).toContain("Starting the agent…");
     expect(promptBox()).not.toBeNull();
+  });
+
+  it("shows the agent's note while it starts, and Send stays disabled", async () => {
+    const note = "Starting OpenCode. It can take a few minutes.";
+    const { agent } = await pane({ session: { ...SESSION, session_id: null, state: "starting", note }, draftText: "hi" });
+    expect([...document.querySelectorAll('[role="status"]')].map((found) => found.textContent)).toContain(note);
+    expect(paneText()).not.toContain("Starting the agent…");
+    expect(agent.view).toBe("loading");
+    expect(button("Send").disabled).toBe(true);
+    agent.session = { ...SESSION };
+    await nextTick();
+    expect(paneText()).not.toContain(note);
+    expect(button("Send").disabled).toBe(false);
+  });
+
+  it("says the agent is starting when the starting session has no note", async () => {
+    await pane({ session: { ...SESSION, state: "starting" } });
+    expect(paneText()).toContain("Starting the agent…");
   });
 
   it("is empty, saying what the agent can do and that it asks before writing", async () => {

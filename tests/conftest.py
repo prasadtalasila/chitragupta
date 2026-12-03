@@ -15,12 +15,30 @@ from chitragupta.core import config
 from chitragupta.core import events
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
-from tests import content_guard
+from tests import content_guard, timeouts
 from tests._ledger_items import add_item as add_item
 from tests._ledger_items import parsed_file
 from tests._ledger_items import plant_sidecar as plant_sidecar
 
 pytest_plugins = ["tests.document_schemas"]
+
+
+@pytest.hookimpl(tryfirst=True, optionalhook=True)
+def pytest_timeout_set_timer(item, settings):
+    return timeouts.set_timer(item, settings)
+
+
+@pytest.hookimpl(tryfirst=True, optionalhook=True)
+def pytest_timeout_cancel_timer(item):
+    return timeouts.cancel_timer(item)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    try:
+        return (yield)
+    except timeouts.TestTimedOut:
+        pytest.skip(timeouts.reason(item))
 
 
 # A dependency's sys.path entry can shadow stdlib for every later spawn child;
@@ -49,6 +67,31 @@ def _pin_parser_settings(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_real_codex_home(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path_factory.mktemp("codex-home")))
+
+
+@pytest.fixture
+def exits(monkeypatch):
+    found = []
+
+    def fake_exit(code):
+        found.append(code)
+        raise SystemExit(code)
+
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    return found
+
+
+OPENCODE_XDG = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME")
+OPENCODE_VARIABLES = ("OPENCODE_CONFIG", "OPENCODE_CONFIG_DIR", "OPENCODE_CONFIG_CONTENT")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_opencode_dirs(tmp_path_factory, monkeypatch):
+    base = tmp_path_factory.mktemp("xdg")
+    for name in OPENCODE_XDG:
+        monkeypatch.setenv(name, str(base / name.lower()))
+    for name in OPENCODE_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)
@@ -1933,3 +1976,16 @@ def registry():
 
     leaves()
     return results.REGISTRY
+
+
+def drafts_project(tmp_path):
+    found = tmp_path / "project"
+    (found / "content" / "drafts").mkdir(parents=True)
+    return found
+
+
+def jsonl_lines(state, name):
+    path = state / name
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]

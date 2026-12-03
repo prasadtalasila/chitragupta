@@ -144,7 +144,11 @@
             "every_time",
             "sign_off",
             "read_outside",
-            "unknown_tool"
+            "unknown_tool",
+            "environment",
+            "unplaced_search",
+            "search_action",
+            "too_long"
           ],
           "type": "string"
         },
@@ -761,6 +765,7 @@
         },
         "state": {
           "enum": [
+            "starting",
             "idle",
             "running",
             "stopped"
@@ -789,6 +794,9 @@
               "type": "null"
             }
           ]
+        },
+        "note": {
+          "type": "string"
         }
       },
       "required": [

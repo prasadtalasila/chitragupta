@@ -47,9 +47,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--agent",
         choices=AGENTS,
-        help="The agent harness the webapp runs: claude (Claude Code) or codex (Codex "
-        "0.173.0 or later); opencode is not available yet. Without it, the one this "
-        "project is set up for; with more than one, it asks on a terminal.",
+        help="The agent harness the webapp runs: claude (Claude Code), codex (Codex "
+        "0.173.0 or later) or opencode (OpenCode 1.19.6 or later, with ripgrep). "
+        "Without it, the one this project is set up for; with more than one, it asks "
+        "on a terminal.",
     )
     parser.add_argument(
         "--json",

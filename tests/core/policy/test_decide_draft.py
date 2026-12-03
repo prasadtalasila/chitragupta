@@ -270,3 +270,49 @@ def test_the_card_names_the_draft_to_bind_and_the_one_left(layout):
     other = decide(WriteFile(OTHER), SCOPE, layout)
     assert f"Outside the bound draft, `{BOUND}`" in other.card
     assert f"moves the conversation to `{OTHER}`" in other.card
+
+
+ESCAPING = [
+    f"{PY}.draft dossier init {TOPIC} {OTHER}",
+    f"{PY}.draft dossier init {TOPIC} papers/x",
+    f"{PY}.draft render {TOPIC} --output-dir ../x",
+    f"{PY}.draft render {TOPIC} --out ../x",
+    f"{PY}.draft render {TOPIC} --ou papers/x",
+    f"{PY}.draft render {TOPIC} --output-dir=content/rendered",
+    f"{PY}.draft render {TOPIC} -o../x",
+    f"{PY}.draft dossier init {TOPIC} --ou ../outline.md",
+    f"{PY}.review coverage {TOPIC} --wri papers/x",
+    f"{PY}.review coverage {TOPIC} --wri {OTHER}",
+    f"{PY}.draft render {TOPIC} --output-dir ~/x",
+    f"{PY}.draft render {TOPIC} --output-dir $HOME",
+    f"{PY}.draft render {TOPIC} --output-dir x",
+    f"{PY}.draft render {TOPIC} -o x",
+    f"{PY}.draft dossier snapshot {TOPIC} --label ../x",
+]
+
+
+@pytest.mark.parametrize("line", ESCAPING)
+@pytest.mark.parametrize("scope", [READ, SCOPE])
+def test_a_command_writing_beyond_the_draft_it_names_is_offered_no_bind(layout, line, scope):
+    decision = decide(Command(line), scope, layout)
+    assert decision.bind is None, line
+    assert "draft" not in decision.answers
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.draft render {TOPIC}",
+        f"{PY}.draft render {TOPIC} --output-dir content/rendered/agents",
+        f"{PY}.draft dossier init {TOPIC} --outline content/dossiers/agents/chapter/outline.md",
+        f"{PY}.review coverage {TOPIC} --write",
+        f"{PY}.draft dossier snapshot {TOPIC}",
+        f"{PY}.draft dossier snapshot {TOPIC} --label probe",
+        f"{PY}.draft dossier snapshot {TOPIC} --label=probe",
+    ],
+)
+def test_a_command_kept_to_the_draft_it_names_is_offered_the_bind(layout, line):
+    decision = decide(Command(line), READ, layout)
+    assert decision.bind == TOPIC, line
+    assert "draft" in decision.answers
+    assert decide(Command(line), Scope(TOPIC), layout).verdict == "allow"

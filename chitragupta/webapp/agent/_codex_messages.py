@@ -10,7 +10,7 @@ from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent._codex_calls import Calls, Key
 from chitragupta.webapp.agent._codex_children import Children
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn, event
 
 OUTPUT_LIMIT = 16 * 1024
 # Items that run nothing. Every other type that is not a call below ran
@@ -57,12 +57,8 @@ def as_text(value: object) -> str:
     return value if isinstance(value, str) else "" if value is None else str(value)
 
 
-def _event(kind: str, agent: str | None, **fields: object) -> dict:
-    return {"kind": kind, "seq": 0, "agent": agent, **fields}
-
-
 def _error(message: str, agent: str | None = None) -> dict:
-    return _event("error", agent, message=message, fatal=False)
+    return event("error", agent, message=message, fatal=False)
 
 
 def reply(rpc: object, result: object) -> dict:
@@ -73,7 +69,7 @@ def answer(rpc: object, allow: bool) -> dict:
     return reply(rpc, {"decision": "accept" if allow else "decline"})
 
 
-def _clipped(text: str) -> tuple[str, bool]:
+def clipped(text: str) -> tuple[str, bool]:
     data = text.encode("utf-8", "surrogatepass")
     if len(data) <= OUTPUT_LIMIT:
         return text, False
@@ -128,9 +124,7 @@ class Reader:
         self.calls.forget()
         if self.running:
             self.running = False
-            found.append(
-                _event("turn_end", None, stop=stop, session_id=self.thread_id, resume=None)
-            )
+            found.append(event("turn_end", None, stop=stop, session_id=self.thread_id, resume=None))
         return found
 
     def _turn_started(self, params: Mapping) -> list:
@@ -145,11 +139,11 @@ class Reader:
             return []
         self.running, self.turn_id = False, None
         stop = STOPS.get(as_text((params.get("turn") or {}).get("status")), "error")
-        return [_event("turn_end", None, stop=stop, session_id=self.thread_id, resume=None)]
+        return [event("turn_end", None, stop=stop, session_id=self.thread_id, resume=None)]
 
     def _text_delta(self, params: Mapping) -> list:
         self.streamed.add(as_text(params.get("itemId")))
-        return [_event("text", self._agent(params), delta=as_text(params.get("delta")))]
+        return [event("text", self._agent(params), delta=as_text(params.get("delta")))]
 
     def _error(self, params: Mapping) -> list:
         if params.get("willRetry"):
@@ -166,7 +160,7 @@ class Reader:
     def _unasked(self, kind: str, call: str, params: Mapping) -> list:
         if _key(params, call) in self.calls.tripped:
             return []
-        refused = _event(
+        refused = event(
             "refusal",
             self._agent(params),
             call=call,
@@ -202,16 +196,16 @@ class Reader:
         kind, call = as_text(item.get("type")), as_text(item.get("id"))
         if kind == "commandExecution":
             subject = shell.unwrap(as_text(item.get("command")))
-            return [_event("command", agent, call=call, tool="shell", subject=subject)]
+            return [event("command", agent, call=call, tool="shell", subject=subject)]
         if kind == "fileChange":
             self.changes[call] = list(item.get("changes") or [])
             subject = ", ".join(shown(p, self.root) for p in _paths(self.changes[call]))
-            return [_event("command", agent, call=call, tool="apply_patch", subject=subject)]
+            return [event("command", agent, call=call, tool="apply_patch", subject=subject)]
         if kind == "collabAgentToolCall":
             tool = as_text(item.get("tool"))
             subject = (as_text(item.get("prompt")).splitlines() or [""])[0]
             tool = "Agent" if tool == "spawnAgent" else tool
-            return [_event("command", agent, call=call, tool=tool, subject=subject)]
+            return [event("command", agent, call=call, tool=tool, subject=subject)]
         return [] if kind in QUIET else self._trip(item, params)
 
     def _item_completed(self, params: Mapping) -> list:
@@ -221,7 +215,7 @@ class Reader:
             whole = as_text(item.get("text"))
             seen = call in self.streamed
             self.streamed.discard(call)
-            return [] if seen or not whole else [_event("text", agent, delta=whole)]
+            return [] if seen or not whole else [event("text", agent, delta=whole)]
         if kind not in CALLS:
             return [] if kind in QUIET else self._trip(item, params)
         key = _key(params, call)
@@ -233,11 +227,11 @@ class Reader:
         if status == "declined":
             said = self.calls.refusal(key)
             failed = {"call": call, "ok": False, "output": said, "truncated": False}
-            return [] if said is None else [_event("result", agent, **failed)]
+            return [] if said is None else [event("result", agent, **failed)]
         ok = status == "completed" and (kind != "commandExecution" or item.get("exitCode") == 0)
         paths = "\n".join(shown(p, self.root) for p in _paths(changes))
-        output, cut = _clipped(as_text(item.get("aggregatedOutput")) if not changes else paths)
-        return [_event("result", agent, call=call, ok=ok, output=output, truncated=cut)]
+        output, cut = clipped(as_text(item.get("aggregatedOutput")) if not changes else paths)
+        return [event("result", agent, call=call, ok=ok, output=output, truncated=cut)]
 
     def _patch_updated(self, params: Mapping) -> list:
         item = as_text(params.get("itemId"))
@@ -258,7 +252,7 @@ class Reader:
             return self._asked(key, rpc, params, "shell", (shell.action(params, self.root),))
         if method == "item/fileChange/requestApproval":
             return self._patch(key, rpc, params)
-        refused = _event(
+        refused = event(
             "refusal",
             self._agent(params),
             call=params.get("itemId"),

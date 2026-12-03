@@ -1,14 +1,14 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
-Status: **decided 2026-12-01; implemented for the webapp's Claude Code
-session.** `decide`, the scope file and the scope guard are in
-`chitragupta/core/policy/`; the Claude Code adapter, its ask hook and
-the webapp's agent session, which writes the scope file and answers
-every call with `decide`, are in `chitragupta/webapp/agent/`, with
-the *for this draft* answer, the draft selector's binding, the bind
-snapshot, the gate after every edit and the
-[rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session). The other
-harnesses and the terminal are not yet. It is built by the webapp agent session
+Status: **decided 2026-12-01; implemented for the webapp's Claude Code,
+Codex and OpenCode sessions.** `decide`, the scope file and the scope
+guard are in `chitragupta/core/policy/`; the three adapters, Claude
+Code's ask hook, OpenCode's gate plugin and the webapp's agent session,
+which writes the scope file and answers every call with `decide`, are
+in `chitragupta/webapp/agent/`, with the *for this draft* answer, the
+draft selector's binding, the bind snapshot, the gate after every edit
+and the [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
+The terminal is not yet. It is built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
@@ -281,15 +281,138 @@ These are refused whatever is clicked or granted:
   through quotes and escapes), wherever the line runs from. Another
   application's folder beside it, such as `~/.local/state/<other>`,
   stays an ordinary read;
+- under every harness, any line with a glob (`*`, `?`, `[`,
+  `{`) unless every glob word is relative, with no `..`, `$`, `~`,
+  backslash, brace or drive letter, the line changes no directory
+  (`cd`, `pushd`, `popd`, `-C`, `-D`, `--chdir`, `--directory`, a
+  subshell, `exec`) and
+  names no variable, and each glob, expanded from the root when the
+  call is decided with every match resolved through its links, reaches
+  nothing in the webapp's homes, its scope directory, its runtime
+  folders, the person's Codex home and OpenCode directories or any `.codex`
+  directory (at most 10,000 matches). A glob that passes keeps its
+  usual rule. This over-denies (a quoted `grep` pattern with `*` and a
+  `$` is a glob to it), and fails closed;
+- any line that changes directory where the rule cannot follow (`cd`
+  or `pushd` with no target, `-`, a variable, a glob, `~` or a path
+  outside the project root; `popd`; `exec`; a subshell; `-C` or
+  `--directory` for `env`, `git`, `make` or `tar`; any `..`) and names a
+  relative path with a separator, or a word that is the last part of a
+  private or person directory (`opencode`, `.codex`,
+  `chitragupta-webapp`, the runtime folder's `chitragupta` and its
+  hash);
+- a recursive search (`grep -r`, `rg`, `find`, `fd`, `ag`, `ack`, `tree`,
+  `du`, `git grep`, `ls -R`) one of whose starts is at, above or inside a
+  private directory (the webapp's homes, scope directory and runtime
+  folder, the folder holding every project's runtime folder, the person's
+  Codex home and OpenCode directories), still holds a `$`, backtick, brace
+  or `~` once a leading home is replaced, or whose tree reaches one
+  through a link or holds more than 10,000 entries. Every word that is not
+  an option counts as a start, the pattern included, and so does the
+  working directory for every search but `ls -R` naming a path: which word
+  is the pattern, and whether one is a path, depends on options the rule
+  does not parse (`grep -r -e x` searches `.`). Nothing private is under
+  the project root, so a search whose starts are all inside it (`rg x
+  content`, `grep -r x content/drafts`, `find content -name '*.md'`, `rg
+  x` from the root) asks for one call only, *once* or *deny*, like a read
+  outside the roots, but only when every option on it is on its program's
+  list of read-only options (`core/policy/search_options.py`). An option
+  that runs a program, writes a file or is not listed (`find -delete`,
+  `-exec`, `-execdir`, `-ok`, `-okdir`, `-fprint`, `-fprintf`, `-fls`; `fd
+  -x`, `-X`, `--exec-batch`; `rg --pre`, `--pre-glob`, `-z`; `ag` and
+  `ack` `--pager`; `tree -o`; `git grep -O`) asks as another program's
+  line, with no answer for the conversation, and is refused with the
+  reason `search_action` when a word of that search, or an option's value,
+  names a path outside the project (`find content -fprint ~/x`). A long
+  option counts only when named in full, so an abbreviation such as `grep
+  --rec` asks the same way. `git grep` and `ack` always ask that way,
+  since a repository's `.git/config`, `git`'s own options and an `.ackrc`
+  can set a pager or options the line does not show; so does a search on a
+  line with an environment assignment (`X=y rg`, `env X=y rg`) or naming a
+  variable a search program reads its options or a pager from
+  (`RIPGREP_CONFIG_PATH`, `ACK_OPTIONS`, `ACKRC`, `GREP_OPTIONS`,
+  `GREP_COLORS`, `FD_*`, `GIT_*`, `PAGER`, `LESSOPEN`), which is refused
+  as `search_action` when a value names a path outside the project. A
+  recursive search on a line that changes directory in any way (`cd`,
+  `pushd`, `popd`, `exec`, a subshell, any `..`, any `-C`, `-D`, `--chdir`
+  or `--directory`, attached or separate and in any case, or any option to
+  `env`, `sudo`, `doas`, `nice`, `timeout`, `nohup`, `stdbuf`, `xargs`,
+  `busybox`, `command` or `builtin`) is refused. Every path rule reads its
+  private directories from one list (`core/policy/private.py`);
+- any line with a word anywhere that names a search program the
+  approval policy cannot place: one behind a runner it does not read
+  (`ionice`, `setsid`, `watch`, `strace`, `flock`, `parallel`, `su -c`,
+  `script -c`, `xargs -P 4`, `env -S`, `sudo -p p`), inside a quoted
+  string, or in a `git` alias. Each such word (`rg`, `find`, `fd`,
+  `ag`, `ack`, `tree`, `du`, `rgrep`, `git` before a search program,
+  and `grep`, `egrep`, `fgrep` or `ls` with a recursive option among
+  the words after it) is read as a recursive search over every word
+  after it and the working directory, and the search rule above is
+  applied to it. A line naming such a search more often than it runs
+  one is refused wherever the search would start (`watch rg x
+  content/drafts` included). The name is matched in any case,
+  with its path and extension and a leading `!`, quote or backslash
+  dropped (`/usr/bin/RG.exe` is `rg`). This fails closed, by the
+  owner's decision: `which rg`, `echo find` and `cat
+  content/drafts/tree.md` are refused too, with a message naming the
+  reason. `grep` without a recursive option on named files is still a
+  read;
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
   for the scope variable;
+- any command line longer than 16 KiB (16,384 characters), or with a
+  word, split at whitespace, longer than 4 KiB (4,096 characters, a
+  Linux path's limit), with the reason `too_long`, before any other rule
+  reads it. No ordinary command comes near either bound; past them the
+  line is refused unread, so no rule's work grows with what the agent
+  sends;
+- any command line naming `OPENCODE_SERVER_PASSWORD`, in any quoting,
+  escape or case. A line that could print the environment without
+  naming it (`env` alone, `printenv`, `set`, `export -p`, `declare -x`,
+  `compgen`, `ps e`, `/proc/<pid>/environ`, `os.environ`,
+  `process.env`, PowerShell's `env:`) asks every time, with no answer
+  for the conversation;
 - any read, write or command line reaching the person's Codex home
   (`~/.codex`, and `$CODEX_HOME` where the server's environment sets
   it), whichever project's webapp home it holds: matched by resolved,
   case-folded path through `..`, a link, `~`, `$HOME` and the expanded
   home directory, and a glob that could match inside it;
+- the same for the person's OpenCode data and config directories
+  (`$XDG_DATA_HOME/opencode`, `$XDG_CONFIG_HOME/opencode`, by default
+  `~/.local/share/opencode` and `~/.config/opencode`), whatever the
+  harness, and also any line with a path segment that is, or could
+  glob to, `opencode`, and any line naming `XDG_DATA_HOME` or
+  `XDG_CONFIG_HOME`; and a read or write by the agent's file tools of
+  any path with an `opencode` segment and an `auth.json` after it,
+  wherever it is;
+- under every harness, any line with a word, in any position and after
+  any program, that resolves to a directory at or above a private
+  directory (the webapp's homes, scope directory and runtime folder, the
+  folder holding every project's runtime folder, the person's Codex home
+  and OpenCode directories): `~`, `$HOME`,
+  `~/.local/share`, `~/.config`, `/`, the directory holding the scope
+  directory, or `..` from the root. An option's value counts as a
+  word (`--directory=~`, and what follows each letter of a
+  short-option cluster, so `-C~`, `-b~` and `-xzvC~/.local/share`),
+  and a word that cannot
+  be resolved, or that still holds a
+  `$`, backtick, brace or `~` once a leading home is replaced
+  (`$XDG_DATA_HOME`, `${HOME:-x}`, `$(echo ~)`, `~name`), counts as
+  one. What the
+  program does with the word (copies, archives, lists or walks it) is
+  not parsed, so `tar czf x ~/.local/share`, `cp -r ~/.config x`, `zip
+  -r x ~` and `du -a ~` are refused alike. The project root and its
+  read roots (`content/` and the skills directories) keep their own
+  rules, so `ls content` is still a read;
+- an OpenCode `glob` or `grep` call whose search root is at, above or
+  inside a private location (the webapp's homes, the scope directory,
+  the runtime folders, the person's Codex home and OpenCode directories,
+  any `.codex` directory), so `~` and `/` among them, or whose tree,
+  walked with hidden names and links, reaches one (or holds more than
+  10,000 entries); and a `glob` pattern, or a `grep` `include`, with
+  braces, `$`, `~`, a backslash, a drive or absolute start, or a `..`
+  segment, or whose expansion reaches one;
 - writes to `.bib`, `papers/`, the ledger, the scope file, `.claude/`,
   `.codex/`, `.agents/`, `.opencode/`, the root's `AGENTS.md` and
   `CLAUDE.md` (resolved and case-folded, so through a link too; reads of
@@ -300,6 +423,45 @@ These are refused whatever is clicked or granted:
 
 A person runs these themselves, in a terminal or through a webapp
 button.
+
+### What these rules refuse that is harmless
+
+Some of the rules above refuse lines that would have done no harm. This
+is accepted by the owner's decision: each rule fails closed, and the
+agent has another way to do the same work.
+
+- **A recursive search on a line that moves.** `cd content && rg x`,
+  and any `-C`, `-D`, `--chdir` or `--directory` on a line with a
+  recursive search (`grep -d recurse x content` among them, as `-d`
+  reads like sudo's `-D`), are refused, since the rule does not follow
+  the working directory. Without the move the same search asks once.
+- **A line that names a search program it cannot place.** `which rg`,
+  `echo find`, `man rg`, `watch rg x content/drafts` and `rg find
+  content` (the pattern names `find`) are refused, with the reason
+  `unplaced_search`.
+- **A draft file named like a search program.** Because a word is
+  matched with its path and extension dropped, `cat
+  content/drafts/tree.md` or `sed -n 1p content/drafts/find.md` is
+  refused. The agent's own file tools (Claude Code's `Read` and
+  `Edit`, OpenCode's `read`, `edit` and `write`, Codex's patches) still
+  read and change such a file.
+- **The glob rule** refuses a quoted `grep` pattern holding `*` and a
+  `$` or a parenthesis, `ls ~/*.txt` and `ls /*`, as above.
+- **A word at or above a private directory.** `echo $HOME`, `ls ~`,
+  `ls /`, `ls ~/.local/state` and a listing of the temporary directory
+  that holds the scope directory are refused, since each is above the
+  person's Codex home, their OpenCode directories, the runtime folders
+  or the scope directory, whatever the program does with the
+  word. So is any line with a variable other than a leading `$HOME`, a
+  command substitution or ANSI-C quoting in a word (`echo $PATH`,
+  `python -m chitragupta.draft gate $(ls)`, `cat $'content/a.md'`), or
+  a `~` inside a quoted path (`cat 'content/~/a.md'`).
+
+The webapp's runtime files moved out of the project with the *for this
+draft* answer (#1339), so nothing private is left under the root, and a
+recursive search of the project returned to the once-only card (owner,
+2026-12-03). The `unplaced_search` rule, the glob rule and the move rule
+did not change with that move.
 
 ### Answers to a card
 
@@ -371,7 +533,7 @@ How each harness is made to send every call to the webapp:
 | --- | --- | --- |
 | Claude Code | `--permission-prompt-tool stdio`, plus a `PreToolUse` hook that answers *ask* for every call, so that auto-allowed reads and saved allow rules are covered too | `can_use_tool`: `allow` or `deny` |
 | Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch, and a Codex home of the webapp's own with web search, image viewing and MCP servers off, since their calls never ask | `accept` or `decline` |
-| OpenCode | `opencode serve` with `"permission": "ask"` | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
+| OpenCode | `opencode serve` with `"permission": "ask"`, behind a password of its own that every shell the agent runs sees empty, and a webapp plugin whose `tool.execute.before` refuses every call `decide` denies, even one that never asks | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
 
 ### In the terminal
 
@@ -405,6 +567,14 @@ there because a terminal hook can fail open (next section).
   timeout, and answers *deny* on either. Claude Code's hook answers by
   exiting 2, which blocks the call, a read it would auto-allow included
   (measured). An OpenCode plugin that throws blocks the call.
+- **A request with nothing to judge is refused.** OpenCode can ask
+  before its call's input arrives; the webapp holds the request, and
+  refuses it, with a message saying why, when the call's `running`
+  part brings no input or the input has not come within 5 seconds.
+- **A server is ended even while it launches.** The OpenCode adapter
+  tracks `opencode serve` as soon as it is spawned, so the webapp's
+  last-resort kill at server stop ends one that has not yet said its
+  port.
 - **The guard refuses on a bad scope file.** Missing, unreadable or
   unparseable means `read`, and so does anything but a regular file (a
   FIFO, a directory or a device), which is never opened for a blocking

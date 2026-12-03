@@ -641,6 +641,24 @@ and the docs each touches swept.
   item; "The server never sends OpenCode's `always` reply"; "Harness
   facts relied on are recorded in `docs/HARNESS.md`", met for D1 to D3
   before S3 began.
+- **Security review finding after merge (2026-12-03), fixed test-first
+  on #1341's branch, since this plan's session had ended:**
+  - **[MEDIUM] *For this draft* could run a call that wrote beyond the
+    draft it named.** `_named` offered the bind on the row's first word
+    alone, and the answer also wrote a one-shot entry for the exact
+    command, so a call naming draft A and also writing draft B, `papers/`,
+    `--output-dir ../x` or through an abbreviated write option ran once
+    under the new binding with the guard waived. Now a *for this draft*
+    answer never writes a one-shot entry: it binds, and the guard judges
+    the call under the new draft scope through `binding.unbound` and the
+    write rows. And `decide` offers the bind only when the call, judged
+    under the candidate draft, is listed with no write flag outside it,
+    and every word after the draft keeps to its paths
+    (`binding.words_kept`, failing closed: a word is held as a path
+    unless it is an option's name, or a value without a path character
+    after an option that names no write argument). Otherwise the card
+    is the ordinary one, with no *for this draft*. The bind and gate
+    parity scenarios run with all three fakes.
 
 ### S4. The page (closes #1339)
 

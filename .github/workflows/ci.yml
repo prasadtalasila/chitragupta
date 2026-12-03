@@ -23,6 +23,7 @@ jobs:
       matrix:
         os: [ubuntu-26.04, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -83,6 +84,11 @@ jobs:
           key: ${{ steps.venv-cache.outputs.cache-primary-key }}
 
       # `--no-sync` keeps the cpu-torch swap; marking more tests `slow` fails the 100% floor.
+      # `-v` names each test as it finishes, so a cancelled or hung job's log still says
+      # which tests failed. pytest-timeout ends a test past pyproject.toml's `timeout`:
+      # on Linux it fails with its stack; on Windows tests/conftest.py skips it, or, if it
+      # cannot be interrupted, the plugin dumps stacks and ends the worker, which xdist
+      # reports by test name. `-rfs` lists those skips' reasons for the step below.
       - name: Run test suite with coverage
         shell: bash
         env:
@@ -91,7 +97,8 @@ jobs:
           export VIRTUAL_ENV="$PWD/.venv-full"
           set -o pipefail
           uv run --active --no-sync python -m pytest -n auto -m "not slow" --cov --cov-report=term-missing \
-            --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rf | tee pytest-output.txt
+            --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rfs -v \
+            | tee pytest-output.txt
 
       - name: Report which tests failed
         if: failure()
@@ -106,6 +113,25 @@ jobs:
           grep -E '^(FAILED|ERROR) ' pytest-output.txt | while read -r line; do
             echo "::error::${{ matrix.os }}: ${line}"
           done
+
+      # A skip hides a hang, so every test skipped for its timeout is named, pass or fail.
+      - name: Report tests skipped because they timed out
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          { tr -d '\r' < pytest-output.txt | grep -oE 'timed out after [0-9.]+ s on Windows: .*' || true; } \
+            | sort -u > timed-out.txt
+          if [ -s timed-out.txt ]; then
+            {
+              echo "### Tests skipped because they timed out on ${{ matrix.os }}"
+              echo '```'
+              cat timed-out.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            while read -r line; do
+              echo "::warning::${{ matrix.os }}: skipped, ${line}"
+            done < timed-out.txt
+          fi
 
       - name: Upload coverage.xml for the SonarQube job
         if: ${{ !cancelled() && runner.os == 'Linux' }}
@@ -137,6 +163,7 @@ jobs:
       matrix:
         os: [ubuntu-26.04, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -150,6 +177,7 @@ jobs:
 
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -216,8 +244,12 @@ jobs:
           --test-coverage-lines=100
           tests/topic_app/*.test.js
 
-      - name: Test the OpenCode plugin helpers
-        run: node --test tests/opencode/*.test.mjs
+      - name: Test the OpenCode plugins
+        run: >-
+          node --test --experimental-test-coverage
+          --test-coverage-include="chitragupta/webapp/agent/opencode_plugin.js"
+          --test-coverage-lines=100
+          tests/opencode/*.test.mjs
 
       - name: Install Vale
         run: bash scripts/install_full_pipeline.sh vale
@@ -229,6 +261,7 @@ jobs:
   frontend:
     name: Frontend
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -265,6 +298,7 @@ jobs:
   e2e:
     name: Webapp end-to-end
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -287,6 +321,10 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm --prefix frontend ci --ignore-scripts
+
+      # `opencode.test.ts`: the webapp chooses OpenCode only with `rg` on PATH.
+      - name: Install ripgrep
+        run: bash scripts/install_full_pipeline.sh ripgrep
 
       - name: Build the frontend
         run: npm --prefix frontend run build
@@ -323,6 +361,7 @@ jobs:
   docker-build:
     name: Docker build
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -334,6 +373,7 @@ jobs:
     # One job only: a second scan of the same projectKey overwrites the first.
     needs: [test, frontend]
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

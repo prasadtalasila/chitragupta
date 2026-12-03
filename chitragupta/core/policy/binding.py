@@ -2,10 +2,12 @@
 guard holds it to the bound draft's paths after argparse. A table and not
 every path argument, since some path arguments are read (`--baseline`)."""
 
+import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Literal
 
+from chitragupta.core.policy import lines
 from chitragupta.core.policy.draft_paths import DraftPaths, real
 
 # `draft`: the draft or its dossier directory; `draft_if_set`: that, or
@@ -71,3 +73,44 @@ def unbound(
             if not _single(role, item, paths):
                 return name, item
     return None
+
+
+# An option name alone: a value attached any other way (`-o../x`) is a path.
+_OPTION = re.compile(r"-[A-Za-z]|--[A-Za-z][A-Za-z0-9-]*")
+_PATHLIKE = re.compile(r"[/\\~$]|^\.")
+WRITE_OPTIONS = frozenset(
+    "--" + name.replace("_", "-")
+    for roles in ROLES.values()
+    for name, role in roles.items()
+    if role != "read"
+)
+
+
+def _inside(paths: DraftPaths, found) -> bool:
+    kept = (paths.dossier, paths.figures, paths.rendered, paths.review)
+    return found == paths.draft or any(found.is_relative_to(d) for d in kept)
+
+
+# No write argument has a short form; one would be read as a write.
+def _writes(option: str) -> bool:
+    return len(option) == 2 or any(lines.abbreviates(option, name) for name in WRITE_OPTIONS)
+
+
+# Fails closed: argparse is not imported here, so a word is held to the
+# draft's paths unless it is an option's name, or a value with no path
+# character after an option that names no write.
+def words_kept(paths: DraftPaths, root, words: tuple[str, ...]) -> bool:
+    """Whether a command's words after its draft keep to the draft's paths."""
+    after = ""
+    for word in words:
+        name, equals, value = word.partition("=")
+        option = _OPTION.fullmatch(name)
+        if option and not equals:
+            after = name
+            continue
+        held, after = (value, name) if option else (word, after)
+        loose = after and not _writes(after) and not _PATHLIKE.search(held)
+        if not loose and not _inside(paths, real(root / held)):
+            return False
+        after = ""
+    return True

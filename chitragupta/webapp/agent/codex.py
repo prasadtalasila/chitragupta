@@ -43,6 +43,7 @@ def _exited(code: int | None, stderr: bytes) -> dict:
 
 class CodexAdapter:
     harness = "codex"
+    note = None
 
     def __init__(self, program: Sequence[str], *, cwd: Path, home: Path, scope_file: Path) -> None:
         self._program = tuple(program)
@@ -138,16 +139,8 @@ class CodexAdapter:
         except checks.Refused as exc:
             self._reader.running = False
             self._queue.put_nowait(_error(str(exc)))
-            self._queue.put_nowait(
-                {
-                    "kind": "turn_end",
-                    "seq": 0,
-                    "agent": None,
-                    "stop": "error",
-                    "session_id": self._reader.thread_id,
-                    "resume": None,
-                }
-            )
+            end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "error"}
+            self._queue.put_nowait({**end, "session_id": self._reader.thread_id, "resume": None})
             return
         self._reader.turn_id = cx.as_text((started.get("turn") or {}).get("id")) or None
 

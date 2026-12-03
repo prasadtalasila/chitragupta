@@ -53,7 +53,7 @@ class Approvals:
             await self._refuse(found.request, found.decision.reason, BY_PERSON, "person", found)
             return "deny"
         try:
-            await self._allow(found.request, found, answer == "conversation")
+            await self._allow(found.request, found, answer == "conversation", answer != "draft")
         except OSError:
             log.exception("could not write the one-shot entry")
             await self._refuse(found.request, "error", UNJUDGED, "policy", found)
@@ -98,8 +98,12 @@ class Approvals:
             found.event = self._publish({**found.event, "card": card})
             raise CardMoved(found.request.request)
 
-    async def _allow(self, request: ApprovalRequest, found: Pending | None, keep: bool) -> None:
-        words = _approval.once_words(request)
+    # A *for this draft* answer changes the scope and adds no one-shot entry:
+    # the guard then holds the call to the bound draft's paths.
+    async def _allow(
+        self, request: ApprovalRequest, found: Pending | None, keep: bool, once: bool = True
+    ) -> None:
+        words = _approval.once_words(request) if once else None
         if words is not None:
             self._once[request.call or request.request] = self.scope_file.add_once(words)
         if keep and found is not None:

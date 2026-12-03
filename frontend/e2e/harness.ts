@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
 import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
+import { scratchXdg } from "./xdg";
 
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
@@ -40,10 +41,10 @@ function quoted(word: string): string {
   return `'${word.replaceAll("'", "'\\''")}'`;
 }
 
-export type Agent = "claude" | "codex";
+export type Agent = "claude" | "codex" | "opencode";
 
-// A stand-in `claude` or `codex` first on PATH: the fake the Python tests use, which replies to a
-// prompt that is a JSON list of steps (text in timed chunks, tool calls) and echoes any other text.
+// A stand-in agent first on PATH: the fake the Python tests use, which replies to a prompt that
+// is a JSON list of steps (text in timed chunks, tool calls) and echoes any other text.
 function standInAgent(bin: string, python: string, agent: Agent): void {
   mkdirSync(bin);
   const fake = join(ROOT, "tests", "webapp", "agent", `fake_${agent}.py`);
@@ -92,14 +93,18 @@ export function startServer(
   const named = process.env.CHITRAGUPTA_PYTHON ?? "python3";
   const python = named.includes(sep) ? resolve(FRONTEND, named) : named;
   standInAgent(bin, python, agent);
+  const fakeState = join(scratch, "fake-state");
+  mkdirSync(fakeState);
   const env = {
     ...process.env,
     PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
     PYTHONPATH: ROOT,
     CHITRAGUPTA_PROJECT: project,
     CODEX_HOME: codexHome,
-    // The webapp keeps its runtime files under XDG_STATE_HOME: never the person's own ~/.local/state.
-    XDG_STATE_HOME: join(scratch, "state"),
+    // Every XDG directory in the scratch one: the webapp's runtime files go under XDG_STATE_HOME,
+    // never the person's own ~/.local/state, and OpenCode's data and config never reach theirs.
+    ...scratchXdg(scratch),
+    FAKE_OPENCODE_STATE: fakeState,
   };
   if (papers) {
     standInPdftotext(bin);

@@ -3,7 +3,7 @@ encoder. The schema generator reads `AgentEvent`, so this module imports
 nothing of the webapp's dependencies."""
 
 import json
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft.citation_gate import GateFile
 from chitragupta.core.policy.cards import Answer, Reason
@@ -26,11 +26,13 @@ class SessionEvent(TypedDict):
     session_id: str | None
     harness: Harness
     scope: str
-    state: Literal["idle", "running", "stopped"]
+    state: Literal["starting", "idle", "running", "stopped"]
     resumed: bool
     # The terminal command that resumes this conversation, once it has an id.
     resume: str | None
     binding: Binding | None
+    # While `starting`, what the page shows.
+    note: NotRequired[str]
 
 
 class PromptEvent(TypedDict):

@@ -102,6 +102,9 @@ def test_the_refusal_names_the_argument_and_the_draft_to_choose(project):
         ("content/rendered/dt-overview", True),
         ("content/rendered", False),
         ("x", False),
+        ("../x", False),
+        ("papers/x", False),
+        ("content/rendered/twin-basics", False),
     ],
 )
 def test_an_output_directory_must_be_the_rendered_mirror(project, output_dir, admitted):
@@ -214,3 +217,10 @@ def test_a_one_shot_entry_still_admits_its_exact_words_for_another_draft(
     with guard.admit("draft render", {"input_path": B}, _roots):
         assert guard.files()
     assert Path(f"{scope_file}.used-{NONCE}").is_file()
+
+
+@pytest.mark.parametrize("arguments", [{"input_path": B}, {"input_path": "papers/x.md"}])
+def test_under_a_bound_draft_a_render_of_anything_else_is_refused(project, arguments):
+    with pytest.raises(WriteScopeRefused):
+        with scope.override(BOUND), guard.admit("draft render", arguments, _roots):
+            pass

@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Nine files, each starting its own `chitragupta webapp` and its own
+Twelve files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
@@ -16,16 +16,22 @@ headless browser through `harness.ts`:
 | `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
 | `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's menu (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the menu sheet at 375px |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
+| `opencode.test.ts` | the same with `--agent opencode` |
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
-server's `PATH`, and in `codex.test.ts` `tests/webapp/agent/fake_codex.py`
-stands in for `codex`. A prompt that is a JSON list of steps tells the
-fake what to do: text in timed chunks, a tool call that asks (with
+server's `PATH`; in `codex.test.ts` `tests/webapp/agent/fake_codex.py`
+stands in for `codex`, and in `opencode.test.ts`
+`tests/webapp/agent/fake_opencode.py` stands in for `opencode serve`.
+The webapp chooses OpenCode only with a real `rg` on `PATH`
+(`bash scripts/install_full_pipeline.sh ripgrep`, or the `ripgrep`
+package), though the fake never runs it. A prompt that is a JSON list
+of steps tells the fake what to do: text in timed chunks, a tool call that asks (with
 `run` to run the approved command), or, for Claude Code, `together`, a
 list of calls that all wait for their answers at once. No real model
 runs and nothing is written outside a scratch directory: the server's
-`CODEX_HOME` points into it, so the webapp's Codex home is never built
-under `~/.codex`.
+`CODEX_HOME` and its four XDG directories point into it, so the
+webapp's Codex and OpenCode homes are never built under `~/.codex` or
+`~/.local/share/opencode`.
 
 `paper.test.ts` passes `launch()` the sample keys to seed, as `papers`:
 `tests/webapp/seed_reader_project.py` writes their ledger rows and

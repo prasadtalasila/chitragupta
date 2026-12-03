@@ -427,9 +427,9 @@ is relied on.
 
 ## 🛂 Approval channels and per-call checks
 
-Status: **measured; the webapp's Claude Code and Codex sessions rely
-on those harnesses' facts, and OpenCode's are not yet relied on by
-code.** These are the facts that the webapp agent session
+Status: **measured; the webapp's Claude Code, Codex and OpenCode
+sessions rely on those harnesses' facts.** These are the facts that the
+webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
@@ -780,6 +780,10 @@ What a driver has to handle, found while measuring:
   the `running` part, or read the request's own `patterns` and
   `metadata`.
 - **`prompt_async` answers `204`** at once; the turn is the events.
+- **An aborted call fails after the turn has ended.** Its `error` part
+  ("Tool execution aborted") comes after `session.idle`
+  (`interrupt_approval.jsonl`). The webapp's adapter sends that call's
+  failed result at the interrupt, so the page never shows it running.
 - **`GET /config` shows secrets resolved**: an `{env:...}` key reads as
   its value, so its body is not for a log.
 - **A refusal by rule names every rule.** A denied call's error lists

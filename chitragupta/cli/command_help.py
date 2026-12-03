@@ -98,8 +98,8 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         },
     ),
     "webapp": (
-        "serve the webapp on 127.0.0.1 only, behind a printed token, with Claude Code or "
-        "Codex as its agent",
+        "serve the webapp on 127.0.0.1 only, behind a printed token, with Claude Code, "
+        "Codex or OpenCode as its agent",
         {},
     ),
 }

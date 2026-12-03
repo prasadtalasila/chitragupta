@@ -1,7 +1,6 @@
 import ast
 import io
 import json
-import os
 import sys
 import time
 
@@ -66,18 +65,6 @@ def test_the_hook_imports_only_what_it_needs():
     }
     assert imported == {"json", "os", "sys", "threading"}
     assert not [node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
-
-
-@pytest.fixture
-def exits(monkeypatch):
-    found = []
-
-    def fake_exit(code):
-        found.append(code)
-        raise SystemExit(code)
-
-    monkeypatch.setattr(os, "_exit", fake_exit)
-    return found
 
 
 def test_in_process_the_hook_writes_ask(monkeypatch, exits):

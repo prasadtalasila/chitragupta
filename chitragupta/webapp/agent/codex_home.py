@@ -9,15 +9,14 @@ import hashlib
 import json
 import math
 import os
-import secrets
-import sys
-import tempfile
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.refusals import UsageRefused
+from chitragupta.webapp.agent import _auth_link
+from chitragupta.webapp.agent.adapter import mapping
 
 DIRECTORY = "chitragupta-webapp"
 COPIED = (
@@ -69,15 +68,9 @@ FIXED: dict[str, object] = {
         "sleep_tool": False,
     },
 }
-AUTH = "auth.json"
-BASE = ".auth.json.sha256"
 
 UNREADABLE = "could not read the Codex config {path}: {why}"
 UNWRITABLE = "could not write the webapp's Codex config: {why}"
-KEPT = (
-    "chitragupta webapp: kept your Codex login: it changed in your Codex home and in "
-    "the webapp's copy {path}, which was not copied back."
-)
 
 
 @dataclass(frozen=True)
@@ -106,10 +99,6 @@ def _read_person(person: Path) -> dict:
         raise UsageRefused(UNREADABLE.format(path=path, why=exc)) from None
 
 
-def _mapping(value: object) -> Mapping:
-    return value if isinstance(value, Mapping) else {}
-
-
 # Only an exact match of real paths, folded only where the OS folds case,
 # so no other spelling of a folder lends this root its decision.
 def _same(key: str, wanted: Path) -> bool:
@@ -129,9 +118,9 @@ def repository(root: Path) -> Path | None:
 # value, "untrusted" unless the person decided that very folder.
 def _decision(projects: Mapping, path: Path) -> str:
     levels = {
-        _mapping(table).get("trust_level")
+        mapping(table).get("trust_level")
         for key, table in projects.items()
-        if "trust_level" in _mapping(table) and _same(key, path)
+        if "trust_level" in mapping(table) and _same(key, path)
     }
     return "trusted" if levels == {"trusted"} else "untrusted"
 
@@ -143,19 +132,19 @@ def _trust(projects: Mapping, root: Path) -> dict:
 
 def config(person: Mapping, root: Path) -> dict:
     """The webapp home's `config.toml`, as a TOML document's table."""
-    profile = _mapping(_mapping(person.get("profiles")).get(person.get("profile")))
+    profile = mapping(mapping(person.get("profiles")).get(person.get("profile")))
     found: dict[str, object] = {}
     for key in COPIED:
         for source in (person, profile):
             if key in source:
                 found[key] = source[key]
     root = root.resolve()
-    projects = _trust(_mapping(person.get("projects")), root)
+    projects = _trust(mapping(person.get("projects")), root)
     prefix = f"{root / '.codex' / 'hooks.json'}:"
     state = {
         key: {"trusted_hash": table["trusted_hash"]}
-        for key, table in _mapping(_mapping(person.get("hooks")).get("state")).items()
-        if key.startswith(prefix) and "trusted_hash" in _mapping(table)
+        for key, table in mapping(mapping(person.get("hooks")).get("state")).items()
+        if key.startswith(prefix) and "trusted_hash" in mapping(table)
     }
     found |= {"projects": projects}
     found |= {"hooks": {"state": state}} if state else {}
@@ -189,67 +178,10 @@ def dumps(table: Mapping) -> str:
     return "".join(f"{_string(str(key))} = {_value(value)}\n" for key, value in table.items())
 
 
-# `mkstemp` makes the file `0600` and new, never through a link; it is
-# renamed over the target only once whole.
-def _replace(path: Path, data: bytes) -> None:
-    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
-    try:
-        view = memoryview(data)
-        while view:
-            view = view[os.write(descriptor, view) :]
-        os.fsync(descriptor)
-        os.close(descriptor)
-        descriptor = -1
-        os.replace(temporary, path)
-    except BaseException:
-        if descriptor >= 0:
-            os.close(descriptor)
-        with contextlib.suppress(OSError):
-            os.unlink(temporary)
-        raise
-
-
-def _digest(path: Path) -> str:
-    try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    except FileNotFoundError:
-        return ""
-
-
 def settle(home: Home) -> str | None:
     """Copies a changed copy of the login back, unless the person's changed
     too since it was copied in; then keeps the person's and warns."""
-    copy, theirs = home.path / AUTH, home.person / AUTH
-    if copy.is_symlink() or not copy.exists():
-        return None
-    base = (home.path / BASE).read_text(encoding="utf-8") if (home.path / BASE).exists() else ""
-    if _digest(copy) == base:
-        return None
-    if _digest(theirs) != base:
-        message = KEPT.format(path=copy)
-        sys.stderr.write(message + "\n")
-        sys.stderr.flush()
-        return message
-    _replace(theirs, copy.read_bytes())
-    _replace(home.path / BASE, _digest(theirs).encode("utf-8"))
-    return None
-
-
-def _link(home: Home) -> None:
-    target, theirs = home.path / AUTH, home.person / AUTH
-    _replace(home.path / BASE, _digest(theirs).encode("utf-8"))
-    temporary = target.with_name(f"{AUTH}.{secrets.token_hex(8)}.link")
-    try:
-        os.symlink(theirs, temporary)
-    except OSError:
-        if theirs.exists():
-            _replace(target, theirs.read_bytes())
-        return
-    try:
-        os.replace(temporary, target)
-    except OSError:
-        temporary.unlink()
-        raise
+    return _auth_link.settle(home.path, home.person, "Codex")
 
 
 def prepare(root: Path) -> Home:
@@ -261,7 +193,7 @@ def prepare(root: Path) -> Home:
     text = dumps(table)
     home.path.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(home.path, 0o700)
-    _replace(home.path / "config.toml", text.encode("utf-8"))
+    _auth_link.replace(home.path / "config.toml", text.encode("utf-8"))
     settle(home)
-    _link(home)
+    _auth_link.link(home.path, home.person)
     return home

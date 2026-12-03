@@ -810,6 +810,47 @@ run and the docs each touches swept.
   liveness check behave as before.
 - **Done:** the `decide` half of "A request `decide` denies is
   rejected".
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it),**
+  on #1340 S2 (`4ba0e49b0`). Where it differs from B, C and Q1, and
+  what S3 to S5 rely on:
+  - **The OpenCode rules are in `core/policy/opencode.py`,** not
+    `decide.py`, which is at 249 of C2's 250 lines; the next rule there
+    must move code out first. It holds `PASSWORD`
+    (`OPENCODE_SERVER_PASSWORD`, which S3's plugin settings and S4's
+    process environment import rather than spell), `ROOT_CONFIGS`,
+    `names_password(line)` and `root_config(path, root)`. `decide.py`
+    gains `Layout.opencode_home` and one call to each.
+  - **`Layout.opencode_home`** is optional, as `codex_home` is; S4 sets
+    it in `sessions.py`, and S3's hook reads it from `layout.json`. A
+    file in it by any route (`..`, a link, another case) and a line
+    naming its path in any form deny as `scope_file`. Its last part,
+    `chitragupta-webapp`, is not unique like the Codex home's, but a
+    line naming it denies too, so `cd <data>/opencode && cat
+    chitragupta-webapp/...` is caught; no allowed line holds it. A glob
+    that could match it (`chitragupta-web*`) asks once as `not_plain`,
+    and a recursive search that could reach it asks once as
+    `read_outside`, as #1340 S2 decided for every search.
+  - **The password** denies as `scope_file` in any spelling the shell
+    or `shlex` reads (`$X`, `${X}`, quoted, `\$X`, split by quotes or
+    a backslash), in any case (`printenv x`, PowerShell's `$env:X`,
+    cmd's `%X%`), as an assignment, under `env -u`, `unset`, `sh -c`
+    and inside `python -c`, whether or not the layout has an OpenCode
+    home. Unlike the scope variable, a leading assignment denies too.
+    A line that prints the environment without naming it (`env`,
+    `printenv`, `set`, `export -p`, `cat /proc/self/environ`) asks:
+    plain ones as `other_program`, whose grant is the exact line.
+  - **Q1:** `root_config` compares the resolved path, case-folded, with
+    the resolved `<root>/opencode.json` and `<root>/opencode.jsonc`, so
+    a write through a link to either, and a write to the file either
+    links to, deny as `protected` too. A file of that name anywhere
+    else asks as before. The `protected` and `scope_file` messages now
+    name the config files and the password.
+  - **Detection:** `launcher_configs.OPENCODE_PLUGIN` is a POSIX string,
+    like `CONFIGS`; `harnesses()` appends `opencode` after the hook
+    harnesses when the plugin is a file. An OpenCode-only project now
+    resolves to OpenCode and is refused as "not available in the
+    webapp yet" (S4 makes it available), and one with Claude Code too
+    asks or refuses as several do.
 
 ### S3. The second line: actions, the hook and the plugin
 
@@ -838,6 +879,91 @@ run and the docs each touches swept.
     `python -m chitragupta.draft gate <draft>`.
 - **Done:** the plugin half of "A request `decide` denies is rejected";
   "the server never replies `always`" for the plugin's file.
+- **Decided (owner, 2026-12-02), built in S3 in `core/policy/opencode.py`:**
+  - **A line that could print the environment asks once only:** reason
+    `environment`, no grant, so the card offers *once* and *deny*.
+    `env` alone (or behind `sudo`, `nohup`), `printenv`, `set`,
+    `export`, `declare`, `typeset`, `readonly`, `compgen`, `ps` with
+    BSD's `e` or `-E`, and any line naming `/proc/`, `environ`,
+    `process.env`, `%ENV`, `getenv` or PowerShell's `env:`. `env` before
+    a command keeps its rule. The ask replaces only a verdict that is
+    not *deny*, after every other rule (security review, below).
+  - **A glob that could match the OpenCode home denies** (below for
+    the rule as built).
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it),**
+  rebased onto #1340 S3 (`homes.py`; both sides' rules kept in
+  `decide`, `cards.MESSAGES` and the docs). Where it differs from F and
+  G, and what S4 and S5 rely on:
+  - **`_opencode_actions.actions(tool, args, root, patterns=())`**
+    returns the actions or a `Refused(message)`, which the hook denies
+    and S4 must answer `reject` with that message, without `decide`:
+    `task` (Q3; F's `Tool("task")` row is gone), the skill
+    `customize-opencode` in any case (Q5), and a patch with no readable
+    header (`UnreadablePatch`). A `glob` pattern that leaves its
+    directory (`..`, an absolute path) adds a `ReadFile` of where it
+    goes. `patterns` (S4 passes the request's) add a `WriteFile` to a
+    write only. A field that is not text reads as empty.
+  - **The settings files are per session**, not per scope directory,
+    since two tabs share it: `<scope file>.opencode-plugin.json`,
+    `<scope file>.layout.json` and the plugin's
+    `<scope file>.opencode-plugin.ready`, all in
+    `_opencode_plugin_files.py` (`write`, `ready`, `remove`). S4 calls
+    `write` at each process start, checks `ready` (D's step 4) and
+    `remove` when the session ends. The settings carry `python`,
+    `hook`, `pythonpath` (the directory holding the `chitragupta`
+    package) and `xdg`.
+  - **The hook runs under `python -I`, not `-P`** (OCR review, below):
+    the plugin runs `python -I -c <boot> <pythonpath> <hook>`, whose
+    boot appends the package's directory to `sys.path` and runs the
+    hook. `-I` ignores `PYTHONPATH` and every `PYTHON*` variable and
+    keeps the hook's and the working directories off `sys.path`; the
+    appended directory comes after the standard library, so a file
+    there (the project root, in a development checkout) cannot shadow
+    it. A test plants `json.py` on `PYTHONPATH` and in the project.
+  - **The known tools are fixed in the plugin**, not read from the
+    settings: no file can widen them.
+  - **The plugin exports one function**, `ChitraguptaWebapp(context,
+    deps)`; OpenCode loads every export of a plugin file as a plugin.
+    Tests inject `deps` (`env`, `read`, `write`, `spawn`).
+  - **Mirrored from #1340 S3's tripwire:** the plugin refuses a call
+    whose `sessionID` or `callID` is missing or empty. The per-call
+    verdict (keyed by session and call id, set only by a real request
+    with a non-empty id and by the answer sent, forgotten at process
+    and turn end, an empty id always tripping) is S4's, in the adapter;
+    the plugin is stateless.
+  - **`tests/conftest.py`** points `XDG_CONFIG_HOME`, `XDG_DATA_HOME`
+    and `XDG_STATE_HOME` at a fresh temporary directory in every test
+    and unsets `OPENCODE_CONFIG`, `OPENCODE_CONFIG_DIR` and
+    `OPENCODE_CONFIG_CONTENT`, so no test reaches the person's
+    `~/.config/opencode` or `~/.local/share/opencode`. The cache stays
+    the person's; no test runs the real `opencode`.
+  - **`decide.py` is at C2's 250 lines.** The next rule there must move
+    code out first.
+- **Security review findings, fixed in S3** (each test-first):
+  - **An environment dump turned a deny into an ask:** the check ran
+    before the shell-read rule, so `cat /proc/self/environ <a link into
+    a home>` asked. It now runs last and never replaces a *deny*; a
+    test prepends and appends `env`, `printenv` and `set` to every kind
+    of denied line.
+  - **The glob rule was lexical, and three routes got past it:** a
+    variable in the middle of a word standing for any number of
+    segments; a glob used as the working directory (`cd chitra*; cat
+    */x`); a link or `..` inside what the glob expands to. It now fails
+    closed while the layout has an OpenCode home: a line with a glob
+    (`*`, `?`, `[`, `{`) denies as `scope_file` unless every glob word
+    is relative with no `..`, `$`, `~`, backslash, brace or drive
+    letter, and the line changes no directory (`cd`, `pushd`, `popd`,
+    `-C`, `--directory`, a subshell, `exec`) and names no variable;
+    then each glob is expanded from the root when the call is decided,
+    hidden names included and each match resolved, and one reaching a
+    webapp home, the scope directory, `content/.webapp/` or any `.codex`
+    directory, or more than 10,000 matches, denies. A glob that passes
+    keeps its usual rule (`ls content/*.md` still asks once).
+- **OCR delegate review, fixed in S3:** with `-P` and the package's
+  directory on `PYTHONPATH`, a module the agent was allowed to write
+  into a development checkout's root (`json.py`) would have shadowed
+  the standard library inside the hook, and the person's `PYTHONPATH`
+  reached it too. The hook now runs under `-I` as above.
 
 ### S4. The adapter, its home, and the harness choice
 
@@ -877,6 +1003,183 @@ run and the docs each touches swept.
 - **Done:** "Two prompts in one tab share context through one
   long-running OpenCode server; replies stream; interrupt works; a
   crashed session resumes", against the fake.
+- **Decided (owner, 2026-12-02), built in S4:** OpenCode's `glob` and
+  `grep` map to a directory read, and a search rooted at, above or
+  inside a private location is refused, the same as the shell glob
+  rule; the glob rule's over-denial and the hook importing an installed
+  chitragupta first are accepted as built.
+- **Built on 2026-12-02 (no version bump; the issue's PR bumps it).**
+  Where it differs from A to K, and what S5 relies on:
+  - **Modules.** Beside A's: `_opencode_items.py` (the reader's
+    directives `Reply`, `Held`, `RejectQuestion`, `Tripped`, and the
+    event builders), `_opencode_checks.py` (C's ruleset, D's config
+    check, the echo check), `_opencode_server.py` (the process, its
+    password and port, D's start-up checks) and `_refused.py` (the
+    session's refusals, re-exported by `session.py`, which the
+    `starting` state pushed past 250 lines). The per-call verdicts reuse
+    `_codex_calls.Calls`. `_auth_link.py` is moved out of
+    `codex_home.py`; its tests stayed in `test_codex_home.py`, which
+    still reaches it, and `test_opencode_home.py` covers the OpenCode
+    use.
+  - **`GET /event` waits for the project too.** A smoke run of the
+    real 1.19.6 binary (throwaway `HOME` and XDG directories, a stand-in
+    model, a dummy key) found it answers only once the project has
+    loaded, so it opens with the 300 s readiness limit and fails with
+    the same remedy. The run then streamed a reply and asked, ran and
+    returned a `bash` call; the real plugin wrote its ready file.
+  - **The start is in the background.** `start()` returns at once with
+    the adapter's `note` set; the session reports `starting` with it
+    and the prompt route answers `409` (`Starting`, a kind of `Busy`).
+    When ready, or failed, the adapter yields a `{"kind": "session"}`
+    item and the session sends a fresh, whole `session` event. A
+    failed start is a fatal `error`, repeated by every later prompt,
+    until New conversation (as Codex). The `note` field and the
+    `starting` state are in the regenerated agent-event schema already;
+    the page (S5) has to show them.
+  - **H's shape follows Codex, not the table, for parity.** No
+    `session` event on `session.status busy` or after `turn_end`; an
+    unexpected exit or the stream ending is a non-fatal `error` ("The
+    next prompt resumes the conversation"), after the `Withdrawn`
+    items and before `turn_end` (`error`), not `fatal: true`. A refusal
+    the adapter makes itself (`Refused`, Q4, a held request, a question)
+    is a `refusal` event with reason `refused`, `interrupted` or
+    `unsupported`; an `invalid` tool call is a failed `result`.
+  - **Held requests:** 5 s (OC1's largest gap was 1 ms). An interrupt
+    sends its `Withdrawn` items before its `reject` replies, since a
+    reply can end the turn before it returns, and aborts when a turn was
+    running at the interrupt.
+  - **The tripwire** is #1340's per-(session, call id) verdict: a call
+    that completes without the webapp's `once`, a tool outside the
+    known set past `pending` (a pending part can still turn
+    `invalid`), and any part with an empty call id trip, with an
+    `error` and an interrupt. A call the webapp rejected says nothing
+    more when it fails, even after the idle.
+  - **The server's environment** drops every inherited `OPENCODE_*`
+    variable, so the person's `OPENCODE_CONFIG` or inline config cannot
+    reach it. The home is prepared once by `serve` and again at each
+    process start.
+  - **The searches (owner's decision above)** are refused before
+    `decide`, in `_opencode_actions.actions(..., layout=)`, which the
+    hook passes too: `opencode.search_reaches` refuses a root at,
+    above or inside a private location, one inside a `.codex`
+    directory, or one whose tree, walked with hidden names and links,
+    reaches one or holds over 10,000 entries. Since `content/.webapp/`
+    is private, a search of the project root or of `content/` is
+    refused; `content/drafts` passes.
+  - **S5:** the fake (`tests/webapp/agent/fake_opencode.py`) takes JSON
+    steps as the prompt (`text`, `whole`, `recall`, `tool` with
+    `order`, `external`, `as`, `patterns`, `no_tool` and
+    `exit_while_asking`, `unasked`, `unknown`, `question`, `error`,
+    `raw`, `end_stream`, `exit`, `wait`), `FAKE_OPENCODE_SETUP` for the
+    server's (`config`, `saved`, `slow`, `slow_events`, `no_ready`,
+    `silent`, `exit_at_start`, `tool_ids`, `mcp`, `patch_wrong`,
+    `post_echo_extra`), records to `FAKE_OPENCODE_STATE`, and answers
+    `--version` with 1.19.6 for the smoke test. `harness.resolve` also
+    needs `rg` on `PATH`. The help text still names no `opencode`.
+- **Security review findings, fixed in S4** (each test-first):
+  - **The search gate read only a glob's literal prefix,** so `..`, an
+    absolute path, `~` or `$` after a wildcard or inside braces passed
+    (`*/../../.codex/**`). `opencode.pattern_reaches` applies the shell
+    glob rule in every position to `glob`'s `pattern` and `grep`'s
+    `include` (not `grep`'s `pattern`, a regular expression over
+    contents), then expands what passes under the resolved root.
+  - **The person's own OpenCode directories were reachable with a
+    card.** `Layout.opencode_dirs` (`$XDG_DATA_HOME/opencode` and
+    `$XDG_CONFIG_HOME/opencode`) is set for every harness and denied
+    whole, as `codex_dirs` is, and `opencode.names_person_dirs` fails
+    closed on any `opencode` path segment or glob of one, any spelling
+    of the two XDG variables, and a line that changes directory or
+    globs while naming a directory above them.
+  - **A line that moved where the rule could not follow** (a bare `cd`,
+    `cd -`, `cd $X`, `pushd ~`, `popd`, `exec`, a subshell, `-C`, any
+    `..`) could then name the person's directories in parts. It now
+    denies when such a line names any relative path with a separator,
+    or the last part of a private or person directory; a recursive
+    search from at or above the person's directories goes through
+    `search_reaches` and denies.
+  - **The glob expansion check ran only under OpenCode,** so under
+    Claude Code or Codex a glob reaching the scope directory,
+    `content/.webapp/`, `~/.codex` or the person's OpenCode directories
+    only asked. `decide` now runs it under every harness; the owner's
+    accepted over-denial of the glob rule widens with it (a quoted
+    `grep` pattern holding `*` and a `$` or a parenthesis, `ls ~/*.txt`
+    and `ls /*` now deny), recorded in APPROVAL-MODEL.md.
+  - **A recursive search with no path after a move, and the search
+    rule's private set.** A recursive search on a line that moved where
+    the rule cannot follow now denies; one with no path starts at the
+    project root. The search rule checked only the person's
+    directories: every path rule now reads `core/policy/private.py`'s
+    `owned` (the webapp's homes and scope directory, `content/.webapp/`,
+    the person's Codex and OpenCode directories), and a test adds a
+    directory to it and checks every rule refuses it. A consequence,
+    applied as the safest reading of the owner's rules and open for the
+    owner: `grep -r x content`, `rg x content`, `rg x` at the root and
+    `find content` now deny under every harness, as `content/.webapp/`
+    is beneath them; `content/drafts` and narrower still ask once.
+  - **The search rule dropped an operand and followed the root, not
+    the working directory.** It took the first operand as the pattern
+    unless it saw `-e` or `-f` alone, so `grep -re secret ~` and
+    `rg -esecret ~` dropped the real root; and it resolved starts from
+    the root after a `cd`. Every word that is not an option is now a
+    start (with the root added when a pattern-first search names one
+    word or none, or `find` names none), and a recursive search on a
+    line that changes directory in any way denies; the cwd is not
+    tracked.
+  - **A patterned search could still search the cwd unchecked.** The
+    root was added only when a pattern-first search named one word or
+    none, but `grep -r -e x -e y` and `rg -e x -- foo` search `.` with
+    two words, and which word is the pattern depends on options the
+    rule does not parse. Every patterned search and walker (and `git
+    grep`, or `git` naming any search program, for an alias) now
+    counts the cwd among its starts, so each one is refused, as
+    `content/.webapp/` is beneath the root; `ls -R` naming a path is
+    the one recursive search that can still ask. A consequence for the
+    owner: `rg x content/drafts` and `grep -r x content/drafts`, which
+    asked, now deny under every harness. The unreachable
+    `lines.searches` ask in `decide` and the `rg` branch of
+    `lines.searches` went with it.
+  - **A fail-closed branch was dropped.** S4's last fix replaced "a
+    recursive search on a line that `_moves` and `_moved_away`" with
+    `_changes_directory`, which does not read a `..`; both apply again.
+    A start that still holds a `$`, backtick, brace or `~` once a
+    leading home is replaced (`homes.unexpanded`: `~nobody`, `{~,/}`,
+    `content/$X`) now reaches everything; a `~` inside the resolved
+    home (`RUNNER~1`) does not count.
+  - **Directory changes the move test missed:** `--chdir`, sudo's
+    `-D`, a clustered `env -iC`, `-C<dir>` and `--directory=` attached,
+    `--chd` abbreviated, and a wrapper before `env -C`. On a line with
+    a recursive search, any `-C`, `-D`, `--chdir` or `--directory`
+    (attached or separate, any case, abbreviated) and any option to
+    `env`, `sudo`, `doas`, `nice`, `timeout`, `nohup`, `stdbuf`,
+    `xargs`, `busybox`, `command` or `builtin` is a move. This
+    over-denies, by design: `ls -R -c content/drafts` and `sh -c '...'`
+    with a search read as moves. `lines` now skips `busybox` as a
+    prefix and reads `-D` and `--chdir` as valued, so `busybox grep -r
+    x ~` and `sudo -D ~ grep -r x` show their program. A property test
+    prefixes every denied search in the tables with each wrapper and
+    move form and checks it still denies.
+  - **A search behind a runner `lines._head` does not know asked.**
+    `_head` stops at the first word it cannot read, so `xargs -P 4
+    grep -r x ~`, `sudo -p p grep -r x ~`, `env -S 'grep -r x ~'`,
+    `ionice`, `setsid`, `chroot /`, `watch`, `strace -f`, `flock`,
+    `parallel`, `su -c`, `script -c` and `git -c alias.x='!rg ...'`
+    were never seen as searches and asked with a card. **Decided
+    (owner, 2026-12-03): fail closed.** `opencode.unplaced_search`
+    reads every word of every spelling of the line, any case, its path
+    and extension and a leading `!`, quote or backslash dropped
+    (`/usr/bin/RG.exe` is `rg`); a word naming a search program (`rg`,
+    `find`, `fd`, `ag`, `ack`, `tree`, `du`, `rgrep`, `git` before one,
+    and `grep`, `egrep`, `fgrep` or `ls` with a recursive option after
+    it) is a recursive search over the words after it and the cwd, and
+    the search rule's private-reach checks run on it. `decide` refuses
+    it with its own reason, `unplaced_search`, whose message says the
+    line names a search program the policy cannot place and how to
+    rephrase. The owner accepted the over-denial: `which rg`, `echo
+    find` and a draft named `tree.md` are refused too. `grep` without a
+    recursive option on named files is still a read, and `ls -R
+    content/drafts` still asks. A property test wraps every
+    always-recursive program in each of twelve unknown runners, bare
+    and quoted, and checks it denies.
 
 ### S5. One event shape, the page, and the docs (closes #1341)
 
@@ -910,6 +1213,226 @@ run and the docs each touches swept.
   written without an allow"; "The page behaves the same as with Claude
   Code and Codex (one event shape), shown by a test"; the rest of
   \#1341's checklist, item by item in the PR body.
+- **Decided (owner, 2026-12-03), applied in S5:** "a bound draft's edit
+  gives one `gate` event" needs #1339's draft scope, which is not on
+  `main`; it moves to #1339's S3 beside #1340's two bind and gate
+  scenarios ([plans/1339-draft-scope.md](1339-draft-scope.md)). The
+  over-denials (every recursive search, `unplaced_search`, a draft
+  named like a search program) are accepted and said plainly in
+  SECURITY.md and APPROVAL-MODEL.md, with the return of recursive
+  `content/` searches to the once-only card when #1339 moves the
+  webapp's runtime files to `~/.local/state`.
+- **Built on 2026-12-03 (no version bump; the issue's PR bumps it).**
+  Where it differs from the scope above:
+  - **The parity test found one real difference, fixed.** A call the
+    webapp rejected (by policy, by the person, at the hold limit or at
+    an interrupt) gave no `result`, so the page showed it "Running…"
+    for good, the gap #1340 S4 closed for Codex. The reader now answers
+    a rejected call's `error` part with a failed `result` carrying what
+    the webapp told it (the refusal's message, "Refused by the person."
+    or the interrupt's), as Claude Code's `tool_result` and Codex's
+    declined completion do; a call never announced (held, then
+    refused) still says nothing. On an interrupt the result goes out
+    with the `Withdrawn` items, since OpenCode sends the aborted part
+    only after `session.idle` (recorded in HARNESS.md's driver notes);
+    that later part says nothing more.
+  - **What the parity test masks for OpenCode:** the same as for
+    Codex (ids, `harness`, `resume`, `tool`, the prompt's text, a
+    successful call's output), plus the opening `starting` event,
+    dropped, and `seq`, renumbered from the first `idle` session event.
+    All five scenarios are equal across the three fakes.
+  - **`agent_app.make_agent(..., harness="opencode")`** builds the
+    adapter on the fake with the layout's `opencode_home` and
+    `opencode_dirs`, as `serve` does; each harness is now one spawn
+    helper.
+  - **Through the routes** (`test_opencode_routes.py`), on a copy of
+    the sample project: a write under `content/.webapp/`, a `cat
+    ~/.codex/auth.json` and a write to the root's `opencode.json`
+    (policy), and a write and a `touch` the person denies leave
+    `content/` and `papers/` byte for byte; each is a `refusal` and a
+    failed `result` with the same message, and every reply the fake
+    records is `reject`. An ask waits with the clock run ahead and,
+    answered *once*, gives a `result` and a `once` reply; a closed tab
+    rejects its pending request and stops the server.
+  - **The page.** The store's `view` is `loading` while the session
+    event's `state` is `starting`, so Send is disabled through
+    `canSend`; the pane's status line shows the event's `note`, else
+    "Starting the agent…".
+  - **The smoke test** is `frontend/e2e/opencode.test.ts` (Chrome and
+    Firefox): `launch({agent: "opencode"})` puts an `opencode` running
+    `fake_opencode.py` on `PATH`, and every server the harness starts
+    gets the four XDG directories and `FAKE_OPENCODE_STATE` in its
+    scratch directory. `harness.resolve` requires `rg`, which the fake
+    never runs: the run needs the real one (owner, 2026-12-03, below).
+  - **The help text** names OpenCode (`--agent opencode`, 1.19.6 or
+    later, with ripgrep); `chitragupta webapp` stays hidden from
+    `--help`.
+  - **No real-binary run in S5**: the fakes cover every scenario, and
+    S4's smoke run of 1.19.6 stands.
+- **OCR delegate review after the rebase onto #1340's merge
+  (2026-12-03), fixed test-first:**
+  - **The move test missed `-D` and `--chdir`.** The glob rule and the
+    person's directories rule share a move test that read `-C` and
+    `--directory` but not sudo's `-D` or `--chdir`, which S4 added for
+    searches only; so `sudo -D content cat *.md` and `env --chdir
+    ~/.local/share tar czf x .` asked with a card. It now reads both,
+    attached or abbreviated, and they deny.
+  - **A stop during the start left the server running.** The process
+    was not yet the adapter's while it launched, so a stop then ended
+    nothing and the start went on to open a session. The start now
+    checks for a stop after each stage and ends the server.
+  - **An answer of an unexpected shape failed the start uncleanly.** A
+    `GET /config`, saved-permissions or session answer that was not an
+    object raised outside the caught failures: the process was left
+    running and every later prompt was busy. Any failure in the start
+    now ends the process and refuses; each answer is read as a mapping
+    first, and a saved-permissions answer that is not one refuses,
+    since a grant left in place would let a call run unasked.
+  - **Two helpers were duplicated:** `mapping` and `event` are now one
+    each, in `adapter.py`.
+- **Decided (owner, 2026-12-03): install the real ripgrep.** The e2e
+  harness's stand-in `rg` is gone. The install script installs ripgrep
+  in `os-deps` and in a `ripgrep` stage of its own, which CI's e2e job
+  runs; `chitragupta doctor` lists `rg` as optional, for `--agent
+  opencode` only, and the harness's refusal names how to install it.
+  The failed `result` a rejected call gets at an interrupt stays.
+- **Security review after S5 (2026-12-03), fixed test-first:**
+  - **"At or above a private directory" applied only to lines that
+    moved or globbed.** A line that did neither but named a directory
+    above one (`tar czf x ~/.local/share`, `cp -r ~/.config x`, `zip -r
+    x ~`, `du -a ~`) asked with a card. `core/policy/reach.py`'s
+    `names_above` now reads every word of every spelling of every line,
+    under every harness and after `unplaced_search`: a word that
+    resolves to a directory at or above any of `private.owned`, that
+    cannot resolve, or that names another user's home (`~name`) denies
+    as `scope_file`, unless it is the project root or one of its read
+    roots, which keep their rules (`ls content` is still a read). Glob
+    words stay the glob rule's. `names_person_dirs` lost its narrower
+    move-or-glob check. A consequence, recorded in APPROVAL-MODEL.md:
+    `echo $HOME`, `ls ~`, `ls /` and a listing of the directory holding
+    the scope directory deny. The agent's file tools also deny a path
+    with an `opencode` segment and an `auth.json` after it, wherever it
+    is (`reach.private_path`, which `decide` reads for every
+    `ReadFile` and `WriteFile`). A property test puts every wrapper and
+    move prefix before each such line.
+  - **A held request hung the turn when its call's `running` part
+    had no input.** `_release` built the request from an input that was
+    never recorded and raised `KeyError`, so the request was never
+    answered until an interrupt. A `running` part with an empty or
+    non-object input now refuses each request held for it as the hold
+    limit does (`NO_INPUT`, a `reject` and a non-fatal `error`), and
+    the call's later failure carries that message.
+  - **`kill()` missed a server still launching.** The adapter took the
+    process only once `launch` returned, so `sessions.kill_all` at
+    server stop could leave a spawned `opencode serve` running.
+    `_opencode_server.launch` now hands the `Server` to a callback as
+    soon as the process exists, and the adapter tracks it there; a
+    test kills during a slowed launch and sees the process end.
+- **Security review findings on `reach.py` (2026-12-03), fixed
+  test-first:**
+  - **`names_above` failed open on unexpanded words.** A word still
+    holding a `$`, backtick, `$(`, brace or inner `~` once a leading
+    home is replaced (`$XDG_DATA_HOME`, `${HOME:-x}`, `$(echo ~)/.local`)
+    resolved as a literal relative path and reached nothing. It now
+    reaches, as a search start does (`homes.unexpanded`). The check runs
+    after the network and always-denied rules, so those lines keep
+    their own reasons. Over-denial, recorded in APPROVAL-MODEL.md: `echo
+    $PATH`, `python -m chitragupta.draft gate $(ls)`, `cat
+    $'content/a.md'` and `cat 'content/~/a.md'` deny, and the two
+    expansion lines that asked once in the glob table now deny.
+  - **A path attached to an option was skipped.** `tar -C~`, `zip -b~`
+    and the like resolved as a literal word under the root. Every
+    option word now also contributes its value with one and with two
+    characters after the dash dropped (`--name=value` was already split
+    at the `=`), and `_DIRECTORY_FLAG` reads `-C` with a value attached
+    as a move. A property test puts every wrapper and move prefix
+    before each new line; `cp` inside `content/drafts`, `grep -n x
+    content/a.md` and `tar -czf` inside `content/drafts` keep their
+    answers.
+  - **A value or move later in a short-option cluster was missed.**
+    Only the first two suffixes of an option word were read, so `tar
+    -xzvC/abs/dir` passed. Every suffix from the second character on is
+    now read. The move tests read a `C` or `D` anywhere in a cluster:
+    `_DIRECTORY_FLAG` and `_MOVING` match `-[A-Za-z]*[CD]`, case
+    sensitive, and the search rule's `_MOVE_SHORT` matches
+    `-[a-z]*[cd]` in any case, as it did for the first letter. `grep
+    -rn x` stays denied, and `ls -la content` and `grep -n x
+    content/a.md` keep their answers.
+  - **The cluster rule's work was quadratic (denial of service).**
+    Reading every suffix of every option word made a single
+    100,000-character word allocate about 5 GB inside the hook or the
+    decide path. `decide` now refuses, before any other rule, a line
+    longer than 16 KiB or a word (split at whitespace) longer than
+    4 KiB, with a new reason, `too_long`; `names_above` refuses the same
+    itself; the agent-event schema is regenerated. Both bounds are far
+    above any command in the tests or skills (the longest is about 100
+    characters) and the word bound is a Linux path's limit. A value is
+    now read only after each letter of the leading
+    `-[A-Za-z0-9]+` run, so a word gives as many candidates as its run
+    has letters, and the candidates are read lazily, stopping at the
+    first deny. A 100,000-character option word and a 1 MB line deny in
+    well under half a second; the longest clusters within the bounds
+    still deny on their last letter's value; the cluster lines and
+    `ls -la content` and `grep -n x content/a.md` keep their answers.
+- **Rebased onto #1339's merge (2026-12-03, `main` at 7.7.16).** Each
+  commit was kept. `decide`'s types moved to `core/policy/actions.py`,
+  with `opencode_home` and `opencode_dirs` added to `Layout`, and the
+  hook's layout document carries `Layout`'s new paths. The runtime
+  folder joined the one private list: `private.named` holds
+  `runtime_dir`, `private.person` the folder holding every project's
+  runtime folder, and `content/.webapp` left it, so `decide`'s own
+  `_private`, `_homes` and `_webapp_owned` went and every resolved check
+  (`reach.private_path`, `reach.names_above`, the glob, search and
+  person-directory rules) reads `private.owned`. `state_home.py` stays
+  the lexical rule for any project's runtime folder (the state
+  variables and `state/chitragupta` in any spelling), as
+  `homes.names_codex_segment` is for `.codex`. The session's refusals
+  were already in `_session_kit.py` on `main`, so `_refused.py` went;
+  `_codex_checks.py` reads mappings with `adapter.mapping`.
+- **Decided (owner, 2026-12-03), applied after the rebase:** a recursive
+  search whose starts are all in the project asks once only
+  (`read_outside`, no grant), the implicit `.` and no path included; one
+  that reaches a private directory, cannot be resolved, or runs on a
+  line that moves still denies, and so does `unplaced_search`, now
+  whenever a line names a recursive search more often than it runs one.
+  OpenCode's `glob` and `grep` may search the root and `content/`.
+- **Security review finding on #1339's merged code (2026-12-03), fixed
+  test-first in its own commit:** *for this draft* could run a call
+  that wrote beyond the draft it named, recorded in
+  [plans/1339-draft-scope.md](1339-draft-scope.md), S3. The answer
+  writes no one-shot entry now, and the bind is offered only when the
+  call keeps to the candidate draft's paths. The two bind and gate
+  parity scenarios run with the fake OpenCode too; the fake applies a
+  `write` that carries `apply`.
+- **Security review finding on the once-only search card (2026-12-03),
+  fixed test-first:** **[MEDIUM] a search that runs or writes was
+  carded as a read.** Every recursive search that passed the deny rules
+  asked as `read_outside`, so `find content -delete`, `find -exec`,
+  `fd -x`, `rg --pre` or `ack --pager` would have been approved as "a
+  read". `core/policy/search_options.py` now holds a list of read-only
+  options per program (`grep` and its kin, `rg`, `find`, `fd`, `ag`,
+  `ack`, `tree`, `du`, `ls -R`, `git grep`); a long option counts only
+  when named in full, and a short cluster only when every letter is
+  listed, a valued letter ending it. A search with any other option
+  asks as `other_program` with no grant, and denies with a new reason,
+  `search_action`, when a word of that search or an option's value
+  names a path outside the project root; the agent-event schema is
+  regenerated.
+- **Security review findings on `search_options.py` (2026-12-03),
+  fixed test-first:**
+  - **[MEDIUM] `git`'s global options were skipped.** Only the words
+    after `grep` were read, so `git -c core.pager=x grep y`, `git
+    --git-dir=/x grep y` or `git -P grep x` carded as a read. `git` is
+    now never a read (`git grep` included, since a repository's
+    `.git/config` can set its pager or options), and a value outside the
+    project denies as `search_action`.
+  - **[MEDIUM] Options from config or the environment.** An environment
+    assignment on the line, or a variable a search program reads options
+    or a pager from (`RIPGREP_CONFIG_PATH`, `ACK_OPTIONS`, `ACKRC`,
+    `GREP_OPTIONS`, `GREP_COLORS`, `FD_*`, `GIT_*`, `PAGER`, `LESSOPEN`),
+    now makes the search another program's line, and denies when a value
+    names a path outside the project. `ack` is never a read either,
+    since an `.ackrc` in the project or the home can set `--pager`.
 
 ## Versioning
 

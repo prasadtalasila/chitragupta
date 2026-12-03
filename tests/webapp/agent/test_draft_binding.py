@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from chitragupta.core.policy.actions import WriteFile
+from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.webapp.agent import draft_binding, scope_files
 from chitragupta.webapp.agent.adapter import Withdrawn
 from chitragupta.webapp.agent.draft_binding import Binder, DraftHeld, Locks
@@ -139,6 +139,31 @@ def test_a_card_withdrawn_while_its_draft_binds_is_not_answered_again(made):
     assert [answer for answer in adapter.answers if answer[0] == "r1"] == []
 
 
+def test_a_for_this_draft_answer_binds_and_writes_no_one_shot_entry(made):
+    scopes, layout = made
+    adapter = Scripted()
+    line = f"python -m chitragupta.draft dossier snapshot {DRAFT}"
+    request = _request("r1", Command(line))
+
+    async def body():
+        found = Session(lambda _f: adapter, scopes.new_file(), layout)
+        await found.start()
+        found.binder._watch_of = Watch
+        found.binder._snapshots[DRAFT] = (None, None)
+        adapter.queue.put_nowait(request)
+        await _drained(adapter)
+        assert "draft" in found.pending["r1"].decision.answers
+        assert await found.answer("r1", "draft") == "allow"
+        text = found.scope_file.path.read_text(encoding="utf-8")
+        await found.close()
+        return found, text
+
+    found, text = asyncio.run(body())
+    assert text == f"draft:{DRAFT}\n"
+    assert found._once == {}
+    assert ("r1", True) in [answer[:2] for answer in adapter.answers]
+
+
 def test_a_failed_rebind_of_the_bound_draft_keeps_its_lock(made, monkeypatch):
     scopes, layout = made
     locks = Locks()
@@ -150,7 +175,7 @@ def test_a_failed_rebind_of_the_bound_draft_keeps_its_lock(made, monkeypatch):
         binder = Binder(scopes.new_file(), layout, locks, watch=Watch)
         binder._snapshots[DRAFT] = (None, None)
         await binder.bind(DRAFT)
-        monkeypatch.setattr(scope_files, "_write_private", refuse)
+        monkeypatch.setattr(scope_files, "write_private", refuse)
         with pytest.raises(PermissionError):
             await binder.bind(DRAFT)
         return binder.state()

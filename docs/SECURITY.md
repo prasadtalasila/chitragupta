@@ -313,11 +313,12 @@ itself.
 
 `chitragupta webapp` (#1262, from the optional `webapp` extra) serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
-runs the project's coding agent, one Claude Code process or one
-`codex app-server` per browser tab (WA-1, #1261). Anyone who can send
-it an authenticated request could prompt that agent, so the server is
-built to be reachable only from the author's own browser, on the
-author's own machine, with a secret it printed for them:
+runs the project's coding agent, one Claude Code process, one
+`codex app-server` or one `opencode serve` per browser tab
+(WA-1, #1261). Anyone who can send it an authenticated request could
+prompt that agent, so the server is built to be reachable only from
+the author's own browser, on the author's own machine, with a secret it
+printed for them:
 
 - **Loopback only, with no override.** `chitragupta/webapp/_server.py`
   binds the constant `127.0.0.1` itself and refuses to serve if the
@@ -420,8 +421,9 @@ author's own machine, with a secret it printed for them:
   the app, starts `python -m chitragupta webapp --no-browser --agent
   claude` on it, with a stand-in `claude` on `PATH` (the fake Claude
   Code of the Python tests, which runs no model), and once more with
-  `--agent codex` and a stand-in `codex`, with `CODEX_HOME` in a
-  scratch directory, and
+  `--agent codex` and a stand-in `codex`, and with `--agent opencode`
+  and a stand-in `opencode`, with `CODEX_HOME` and the XDG directories
+  in a scratch directory, and
   drives it in headless Chrome and Firefox at four widths, resizing and collapsing
   the panes, opening their sheets, streaming the agent's replies,
   answering its approval cards and reading the sample project's
@@ -539,6 +541,67 @@ author's own machine, with a secret it printed for them:
   person's Codex home or `$CODEX_HOME` may be read, named or written by
   the agent by any route, which also leaves Codex's own skills in that
   home unreadable to it; the project's `.agents/skills/` still load.
+- **OpenCode asks the server about every call.** With `--agent
+  opencode`, each tab's session runs with a session rule of `ask` for
+  every tool, so every call reaches the server as a `permission.asked`
+  event, judged by the same `decide`; the server replies `once` or
+  `reject`, never `always`, which in OpenCode grants a wider pattern
+  and overrides a configured deny (measured). A request that arrives
+  before its call's input is held for up to 5 seconds, then rejected,
+  never decided on an empty input. OpenCode's `task` (subagents) and
+  its own `customize-opencode` skill are denied by rule, and questions
+  are rejected. A call that runs without the webapp's `once` (a tool a
+  later release adds, a part with no call id) trips a tripwire: an
+  error on the page and the turn is stopped. At start the server's
+  config is checked, every tool it lists that the webapp does not run
+  is denied by rule, and the session's rules are read back; a mismatch
+  stops the session before any prompt. OpenCode
+  1.19.6 or later and `rg` on `PATH` are required.
+- **OpenCode runs in a home of the webapp's own.** The webapp builds
+  `chitragupta-webapp/` under the person's OpenCode data directory
+  (`$XDG_DATA_HOME/opencode`, by default `~/.local/share/opencode`),
+  mode 0700, and keeps it after the server stops: it holds the
+  conversations, which the header's resume command reopens, and it
+  grows with them. The server runs with its config, data and state
+  directories there and with every inherited `OPENCODE_*` variable
+  dropped, so the person's own config, inline config, plugins, MCP
+  servers, permission rules and instructions never reach it. Its
+  `opencode.json` is rewritten at each start from the person's model
+  and provider keys only, plus fixed keys: `ask` for every tool, web
+  fetch and search denied, sharing, auto-update, snapshots, formatters,
+  LSP and MCP off. The login is linked to, or copied from, the
+  person's, as for Codex. The agent may not read, name or write the
+  person's OpenCode data or config directories by any route, under any
+  harness.
+- **The OpenCode server has a password of its own.** Each server
+  listens on `127.0.0.1` on a port the system picks, never with
+  `--mdns` or `--cors`, and requires HTTP basic auth with a password
+  from `secrets.token_urlsafe`, new for every process and passed in its
+  environment only. The agent's shell does not get it: the webapp's
+  plugin removes it from `shell.env`, and `decide` refuses any line
+  naming `OPENCODE_SERVER_PASSWORD`. A line that could print the
+  environment without naming it asks every time. A program running as
+  the same user can still read the process's environment, the same
+  residual case as the scope file.
+- **A plugin is OpenCode's second line.** The webapp's plugin, in its
+  OpenCode home, runs the Python policy hook in `tool.execute.before`
+  for every call and throws on a deny or on a tool the webapp does not
+  run, so a call the approval channel never carried is still refused;
+  it fails closed when the hook cannot run, times out or gives an
+  answer it cannot read. It writes a ready file
+  when it loads, and the server sends no prompt until it has. The
+  plugin and the server both refuse writes to the root's
+  `opencode.json` and `opencode.jsonc`, whatever is answered.
+- **Some harmless searches are refused.** A recursive search inside
+  the project (`rg x content`, `grep -r x content/drafts`, `find
+  content`) asks for one call only, since nothing private is under the
+  root. The approval policy still refuses a recursive search on a line
+  that changes directory, any line naming a search program it cannot
+  place (`which rg`, `watch rg x content/drafts`), and a shell line
+  naming a draft file named like one (`cat content/drafts/tree.md`),
+  under every harness. This over-denial is accepted by the owner's
+  decision: it fails closed, and the agent's file tools still read
+  those files. [APPROVAL-MODEL.md](APPROVAL-MODEL.md) lists them.
 - **The scope file is the server's alone.** At start the server makes
   a private directory with `tempfile.mkdtemp` (mode 0700 on POSIX,
   under the user's profile on Windows). Each session's scope file is
@@ -745,6 +808,8 @@ who cannot read your files. They do not stop:
   the server. Codex on Windows is not measured, and the webapp runs it
   only as `codex.exe` on `PATH`: npm's `codex.cmd` goes through
   `cmd.exe`, which re-reads its arguments, so it is refused by name.
+  OpenCode on Windows is not measured either: its XDG directories, the
+  login link and the plugin's `shell.env` there are untested.
 
 ### Optional external AI sessions may create egress
 

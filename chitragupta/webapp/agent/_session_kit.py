@@ -20,6 +20,10 @@ class CardMoved(RuntimeError):
     pass
 
 
+class Starting(Busy):
+    pass
+
+
 class Working(RuntimeError):
     pass
 

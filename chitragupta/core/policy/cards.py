@@ -4,7 +4,7 @@ the model gets on *deny*, and the subject of a sign-off's card."""
 from dataclasses import dataclass
 from typing import Literal
 
-from chitragupta.core.policy import lines, rows
+from chitragupta.core.policy import lines, reach, rows
 
 Reason = Literal[
     "listed",
@@ -25,6 +25,10 @@ Reason = Literal[
     "sign_off",
     "read_outside",
     "unknown_tool",
+    "environment",
+    "unplaced_search",
+    "search_action",
+    "too_long",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -49,16 +53,33 @@ WHY: dict[str, str] = {
     "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`, "
     "or searches a directory, which can reach past them.",
     "unknown_tool": "It uses a tool the approval policy does not know.",
+    "environment": "It can print the environment, which holds secrets such as the OpenCode "
+    "server's password. It asks every time.",
 }
 
 MESSAGES: dict[str, str] = {
-    "scope_file": "Refused: the webapp's own files, its scope variable, `CODEX_HOME` and "
-    "the person's Codex home are not the agent's to read, name or change.",
+    "scope_file": "Refused: the webapp's own files, its scope variable, `CODEX_HOME`, "
+    "the person's Codex home, the person's OpenCode data and config, and the OpenCode "
+    "server's password are not the agent's to read, name or change.",
     "network": "Refused: the agent has no network access.",
     "always_denied": "Refused: the agent never runs this command. The person runs it "
     "themselves, in a terminal or from the webapp.",
+    "unplaced_search": "Refused: the line names a search program (`rg`, `grep -r`, `find`, "
+    "`fd`, `ag`, `ack`, `tree`, `du`, `git grep`, `ls -R`) where the approval policy cannot "
+    "place it: after a program it does not know, inside a quoted string, or as a word "
+    "another program reads, as in `which rg`. A search it cannot place is refused wherever "
+    "it would start. Name no search program in the line, or run `grep` without `-r` on "
+    "named files.",
+    "search_action": "Refused: this search has an option that runs a program or writes a "
+    "file (such as `find -exec`, `-delete` or `-fprint`, `fd -x`, `rg --pre`), and it names "
+    "a path outside the project. Search with read-only options only.",
+    "too_long": f"Refused: the line is longer than {reach.MAX_LINE // 1024} KiB, or holds a "
+    f"word longer than {reach.MAX_WORD // 1024} KiB, which is more than the approval "
+    "policy reads. Split it into shorter commands, and write long text to a file with "
+    "the file tool.",
     "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger, "
-    "the agent configuration directories or the root's `AGENTS.md` and `CLAUDE.md`.",
+    "the agent configuration directories, the root's `AGENTS.md` and `CLAUDE.md`, or its "
+    "`opencode.json` and `opencode.jsonc`.",
 }
 
 

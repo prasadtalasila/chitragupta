@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import lines, reach
 from chitragupta.core.policy.actions import Command, Layout
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
@@ -76,7 +76,6 @@ ALLOWED = [
     "grep -l -c -w -F 'a b, c' content/a.md",
     "grep -C 3 -A 2 -B 1 -m 5 x content/a.md",
     "grep -e -n content/a.md",
-    'grep "a|b(c)*" content/a.md',
     "grep -i -e 'a;b' content/a.md .agents/skills/x/SKILL.md",
 ]
 
@@ -141,13 +140,11 @@ OTHER_PROGRAM = [
     "tail -f content/a.md",
     "head -n x content/a.md",
     "head -n5 content/a.md",
-    "ls -R content",
     "ls -la content",
     "ls --color content",
     "wc -l content/a.md",
     "nl content/a.md",
     "less content/a.md",
-    "find content -name x",
     "awk 1 content/a.md",
     "CAT content/a.md",
     "Cat content/a.md",
@@ -165,7 +162,6 @@ OTHER_PROGRAM = [
     "cat 'content/*.md'",
     "cat 'content/a?.md'",
     "cat 'content/[ab].md'",
-    "cat 'content/~/a.md'",
     "cat content/ä.md",
     "cat 'content/ä.md'",
     "cat\u00a0content/a.md",
@@ -191,11 +187,8 @@ def test_a_read_line_the_rule_cannot_read_asks_as_another_program(layout, line):
         "cat content/a.md > content/b.md",
         "cat content/a.md; ls",
         "cat content/*.md",
-        "cat ~/notes.md",
-        "cat $HOME/x",
-        "cat $'content/a.md'",
         "grep x content/a.md && ls",
-        "RIPGREP_CONFIG_PATH=content/a.md rg x content/drafts",
+        "RIPGREP_CONFIG_PATH=content/a.md grep x content/drafts",
         "LC_ALL=C cat content/a.md",
     ],
 )
@@ -255,38 +248,38 @@ def test_a_read_line_through_a_link_into_the_webapps_files_denies(layout, target
         assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
 
 
-SEARCHES = [
+SEARCHES = ["grep -n x content/drafts", "grep -e x content/a.md content"]
+RECURSIVE = [
     "rg x content/drafts",
     "rg -n -e x content/drafts/rag/survey.md",
-    "rg x content",
-    "rg -L x content",
     "rg --follow x content/drafts",
-    "rg -g '**' x content",
     "/usr/bin/rg x content/a.md",
     "rg.exe x content/a.md",
-    "grep -r x content",
-    "grep -R x content",
     "grep -rn x content/drafts",
     "grep -nR x content/drafts",
-    "grep --recursive x content",
-    "grep --rec x content",
-    "grep --dereference-recursive x content",
-    "grep -d recurse x content",
-    "grep --directories=recurse x content",
-    "egrep -r x content",
     "rgrep x content/a.md",
-    "grep -n x content/drafts",
-    "grep -e x content/a.md content",
 ]
 
 
 @pytest.mark.parametrize("scope", SCOPES)
 @pytest.mark.parametrize("line", SEARCHES)
-def test_a_search_of_a_directory_or_any_rg_asks_for_one_call_only(layout, scope, line):
+def test_a_search_of_a_directory_asks_for_one_call_only(layout, scope, line):
     decision = _line(line, layout, scope)
     assert _shape(decision) == ("ask", "read_outside")
     assert decision.grant is None
     assert decision.answers == ("once", "deny")
+
+
+def _once_only(decision):
+    return _shape(decision) == ("ask", "read_outside") and decision.answers == ("once", "deny")
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("line", RECURSIVE)
+def test_a_recursive_search_inside_the_root_asks_for_one_call_only(layout, scope, line):
+    decision = _line(line, layout, scope)
+    assert _once_only(decision)
+    assert decision.grant is None
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -335,3 +328,191 @@ def test_read_line_gives_the_program_and_its_paths(line, read):
 )
 def test_read_line_reads_nothing_it_cannot_spell(line):
     assert lines.read_line(line) is None
+
+
+def test_a_glob_the_rule_cannot_follow_denies_under_every_harness(layout):
+    assert decide(Command('grep "a|b(c)*" content/a.md'), READ, layout).verdict == "deny"
+
+
+def test_a_search_glob_that_reaches_nothing_private_asks_for_one_call_only(layout):
+    assert _once_only(decide(Command("rg -g '**' x content"), READ, layout))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg x content",
+        "rg -L x content",
+        "grep -r x content",
+        "grep -R x content",
+        "grep --recursive x content",
+        "grep --dereference-recursive x content",
+        "grep --directories=recurse x content",
+        "egrep -r x content",
+        "ls -R content",
+        "find content -name x",
+        "find content -name '*.md'",
+        "grep -r x content/drafts",
+        "rg x",
+        "rg x .",
+        "grep -r x",
+        "find",
+        "fd x content",
+        "tree content",
+        "du -a content",
+    ],
+)
+def test_a_recursive_search_over_the_project_asks_for_one_call_only(layout, line):
+    assert _once_only(_line(line, layout))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg x ~",
+        "grep -r x ..",
+        "cd content && rg x",
+        "cd content; grep -r x .",
+        "find ~ -name x",
+        "rg x content ~",
+        "rg x $HOME",
+        "rg x content/$X",
+        "rg --ignore-file=~/.x x content",
+        "grep -d recurse x content",
+    ],
+)
+def test_a_recursive_search_that_may_leave_the_project_or_move_denies(layout, line):
+    assert _line(line, layout).verdict == "deny", line
+
+
+@pytest.mark.parametrize(
+    "line", ["cat ~/notes.md", "cat $HOME/x", "cat $'content/a.md'", "cat 'content/~/a.md'"]
+)
+def test_a_read_line_holding_an_expansion_it_cannot_read_denies(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "find content -delete",
+        "find content -exec rm {} +",
+        "find content -execdir rm {} +",
+        "find content -ok rm {} ;",
+        "find content -okdir rm {} ;",
+        "find content -fprint /tmp/x",
+        "find content -fprint0 x",
+        "find content -fprintf x %p",
+        "find content -fls x",
+        "fd x -x sh -c y",
+        "fd x -X rm",
+        "fd x --exec rm",
+        "fd x --exec-batch rm",
+        "rg --pre ./script x content",
+        "rg --pre=./script x content",
+        "rg --pre-glob '*.gz' x content",
+        "rg --search-zip x content",
+        "rg -z x content",
+        "rg -nz x content",
+        "rg --line x content",
+        "ack --pager less x content",
+        "ack --pager=less x content",
+        "ag --pager less x content",
+        "tree -o out content",
+        "git grep -O x",
+        "git grep --open-files-in-pager x",
+        "grep -r --unknown x content",
+        "grep --rec x content",
+    ],
+)
+def test_a_search_with_an_option_that_is_not_a_listed_read_is_not_read(layout, line):
+    decision = _line(line, layout)
+    assert decision.reason != "read_outside", line
+    assert _shape(decision) in {("ask", "other_program"), ("ask", "not_plain")} or (
+        decision.verdict == "deny"
+    ), line
+    assert decision.grant is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "find content -fprint ~/x",
+        "find content -fprint /tmp/x",
+        "find content -fprintf ../x %p",
+        "find content -exec cp {} /tmp/x ;",
+        "rg --pre=/usr/bin/x x content",
+    ],
+)
+def test_a_search_option_that_runs_or_writes_outside_the_project_denies(layout, line):
+    assert _line(line, layout).verdict == "deny", line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg -n x content",
+        "grep -rn x content/drafts",
+        "find content -name '*.md' -type f",
+        "fd -e md x content",
+        "rg -i -g '*.md' --hidden x content",
+        "grep -r --include=a.md x content",
+        "ls -Rla content/drafts",
+        "tree -L 2 content",
+        "du -sh content",
+        "ag -i x content",
+    ],
+)
+def test_a_search_with_only_listed_read_options_asks_once_only(layout, line):
+    assert _once_only(_line(line, layout)), line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "git -c core.pager=x grep y",
+        "git --git-dir=/x grep y",
+        "git -C ~ grep x",
+        "git --no-pager grep x",
+        "git -P grep x",
+        "git --exec-path=/x grep y",
+        "git log -p",
+        "git grep x",
+        "git grep -n x content",
+        "ack x content",
+        "RIPGREP_CONFIG_PATH=x rg y content",
+        "env RIPGREP_CONFIG_PATH=x rg y content",
+        "env ACK_OPTIONS=--pager=x ack y content",
+        "env GREP_OPTIONS=-r grep -r x content",
+        "env FD_X=1 fd x content",
+        "env GIT_PAGER=x git grep y",
+        "env PAGER=x rg y content",
+        "env LESSOPEN=x rg y content",
+        "env X=y rg y content",
+    ],
+)
+def test_a_search_that_config_or_the_environment_could_steer_is_not_read(layout, line):
+    assert _line(line, layout).reason != "read_outside", line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "env RIPGREP_CONFIG_PATH=/tmp/x rg y content",
+        "git --git-dir=/tmp/x grep y",
+        "git --exec-path=/tmp grep y",
+    ],
+)
+def test_a_steered_search_naming_a_path_outside_the_project_denies(layout, line):
+    assert _line(line, layout).verdict == "deny", line
+
+
+@pytest.mark.parametrize(
+    "line", ["rg -n x content", "find content -name '*.md'", "rg -- -x content"]
+)
+def test_an_unsteered_search_still_asks_once_only(layout, line):
+    assert _once_only(_line(line, layout)), line
+
+
+def test_names_above_denies_a_word_that_cannot_resolve(layout):
+    assert reach.names_above("cat 'a\x00b'", layout)

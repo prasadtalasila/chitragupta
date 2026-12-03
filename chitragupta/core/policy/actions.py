@@ -62,6 +62,11 @@ class Layout:
     # it holds: each is denied whole, whichever project's it is.
     home: Path | None = None
     codex_dirs: tuple[Path, ...] = ()
+    # The webapp's OpenCode home, one for every project: a line naming its
+    # last part is refused too.
+    opencode_home: Path | None = None
+    # The person's OpenCode data and config directories, denied whole.
+    opencode_dirs: tuple[Path, ...] = ()
 
     @property
     def roots(self) -> draft_paths.Roots:

@@ -164,7 +164,6 @@ def test_network_tools_deny(layout, tool):
         f"{PY}.draft gate a.md && ls",
         f"{PY}.draft gate a.md; ls",
         f"{PY}.draft gate a.md > out.txt",
-        f"{PY}.draft gate $(ls)",
         f"{PY}.draft gate `ls`",
         f"{PY}.draft gate a.md\nls",
         f"{PY}.draft gate 'a.md",
@@ -644,3 +643,7 @@ def test_a_backslash_before_any_option_of_a_denied_line_still_denies(layout, lin
     variants = list(_escaped_options(line))
     assert verdict == "deny"
     assert [v for v in variants if _line(v, layout).verdict != "deny"] == []
+
+
+def test_a_line_holding_a_command_substitution_denies(layout):
+    assert _shape(_line(f"{PY}.draft gate $(ls)", layout)) == ("deny", "scope_file")

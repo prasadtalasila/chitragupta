@@ -112,7 +112,7 @@ def test_a_bind_that_cannot_be_written_changes_nothing(directory, monkeypatch):
     def refuse(_path, _text):
         raise PermissionError("no")
 
-    monkeypatch.setattr(scope_files, "_write_private", refuse)
+    monkeypatch.setattr(scope_files, "write_private", refuse)
     with pytest.raises(PermissionError):
         scope_file.bind("content/drafts/a.md")
     assert scope_file.first == "read"

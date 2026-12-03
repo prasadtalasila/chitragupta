@@ -18,13 +18,17 @@ MASKED = ("call", "request", "session_id", "resume", "harness", "tool")
 def _line(harness, line):
     if harness == "claude":
         return {"tool": "Bash", "input": {"command": line, "description": "d"}}
+    if harness == "opencode":
+        return {"tool": "bash", "input": {"command": line, "description": "d"}}
     return {"command": line}
 
 
 def _write(harness, root, relative):
+    path = str(root / relative)
     if harness == "claude":
-        path = str(root / relative)
         return {"tool": "Write", "input": {"file_path": path, "content": "patched\n"}}
+    if harness == "opencode":
+        return {"tool": "write", "input": {"filePath": path, "content": "patched\n"}}
     return {"patch": [relative]}
 
 
@@ -68,6 +72,8 @@ def _stream(tmp_path, app_dir, monkeypatch, harness, scenario):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             found = [await stream.next()]
+            if found[0]["state"] == "starting":
+                found = [await stream.next()]
             await prompt(client, steps(*made(harness, root)))
             left = list(answers)
             while True:
@@ -78,28 +84,33 @@ def _stream(tmp_path, app_dir, monkeypatch, harness, scenario):
                 if event["kind"] == "turn_end":
                     return found, left
 
-    found, left = asyncio.run(body())
+    found, left = asyncio.run(asyncio.wait_for(body(), 60))
     assert left == []
+    first = found[0]["seq"]
     assert not (root / "content" / "drafts" / "new-chapter.md").exists()
-    return found
+    return [{**event, "seq": event["seq"] - first + 1} for event in found]
 
 
 @pytest.mark.parametrize("scenario", sorted(SCENARIOS))
-def test_claude_code_and_codex_give_the_page_one_event_stream(
+def test_claude_code_codex_and_opencode_give_the_page_one_event_stream(
     tmp_path, app_dir, monkeypatch, scenario
 ):
     claude = _stream(tmp_path, app_dir, monkeypatch, "claude", scenario)
     codex = _stream(tmp_path, app_dir, monkeypatch, "codex", scenario)
+    opencode = _stream(tmp_path, app_dir, monkeypatch, "opencode", scenario)
     assert [_masked(e) for e in codex] == [_masked(e) for e in claude]
-    assert {e["harness"] for e in claude if e["kind"] == "session"} == {"claude"}
-    assert {e["harness"] for e in codex if e["kind"] == "session"} == {"codex"}
+    assert [_masked(e) for e in opencode] == [_masked(e) for e in claude]
+    for name, found in (("claude", claude), ("codex", codex), ("opencode", opencode)):
+        assert {e["harness"] for e in found if e["kind"] == "session"} == {name}
     assert claude[-1]["resume"].startswith("claude --resume ")
     assert " codex resume " in codex[-1]["resume"]
+    assert " opencode --session " in opencode[-1]["resume"]
 
 
 def _draft_write(harness, root):
     written = _write(harness, root, PASSING)
-    return [{**written, "apply": True} if harness == "claude" else written, {"text": "written"}]
+    applied = {**written, "apply": True} if harness != "codex" else written
+    return [applied, {"text": "written"}]
 
 
 def _bind_from_a_write(harness, root):
@@ -135,6 +146,8 @@ def _bound_stream(tmp_path, app_dir, monkeypatch, harness, scenario, isolated):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             found = [await stream.next()]
+            if found[0]["state"] == "starting":
+                found = [await stream.next()]
             if bound_first:
                 await choose(client, PASSING)
                 found += await collect(stream, seen(("gate", 1)))
@@ -149,26 +162,30 @@ def _bound_stream(tmp_path, app_dir, monkeypatch, harness, scenario, isolated):
             found += await collect(stream, lambda more: done(found + more))
         return found, left
 
-    found, left = asyncio.run(body())
+    found, left = asyncio.run(asyncio.wait_for(body(), 60))
     assert left == []
     assert (root / PASSING).read_text(encoding="utf-8") == "patched\n"
     assert {f["path"] for e in found for f in e.get("files", [])} == {PASSING}
-    return found
+    first = found[0]["seq"]
+    return [{**event, "seq": event["seq"] - first + 1} for event in found]
 
 
 @pytest.mark.parametrize("scenario", sorted(DRAFT_SCENARIOS))
-def test_both_harnesses_give_the_bound_draft_one_event_stream(
+def test_every_harness_gives_the_bound_draft_one_event_stream(
     isolated_config, tmp_path, app_dir, monkeypatch, scenario
 ):
     isolated = _isolated(tmp_path)
     claude = _bound_stream(tmp_path, app_dir, monkeypatch, "claude", scenario, isolated)
     codex = _bound_stream(tmp_path, app_dir, monkeypatch, "codex", scenario, isolated)
+    opencode = _bound_stream(tmp_path, app_dir, monkeypatch, "opencode", scenario, isolated)
 
     def shown(events, gates):
         return [_masked(e) for e in events if (e["kind"] == "gate") == gates]
 
     assert shown(codex, False) == shown(claude, False)
     assert shown(codex, True) == shown(claude, True)
+    assert shown(opencode, False) == shown(claude, False)
+    assert shown(opencode, True) == shown(claude, True)
     gates = [(e["trigger"], e["ok"]) for e in claude if e["kind"] == "gate"]
     approvals = [e for e in claude if e["kind"] == "approval"]
     if approvals:

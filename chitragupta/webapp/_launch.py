@@ -70,7 +70,7 @@ def _is(path: Path, kind: Callable[[int], bool]) -> bool:
         return False
 
 
-def _write_private(path: Path, text: str) -> Path:
+def write_private(path: Path, text: str) -> Path:
     # 0600 from the first byte, then moved into place whole.
     tmp = temp_sibling(path)
     try:
@@ -91,11 +91,11 @@ def write_open_file(directory: Path, url: str) -> Path:
         f'<meta http-equiv="refresh" content="0;url={safe}">\n'
         f'<p><a href="{safe}">Open the chitragupta webapp</a></p>\n'
     )
-    return _write_private(directory / OPEN_FILE, page)
+    return write_private(directory / OPEN_FILE, page)
 
 
 def write_server_file(directory: Path, port: int, pid: int) -> Path:
-    return _write_private(directory / SERVER_FILE, json.dumps({"port": port, "pid": pid}))
+    return write_private(directory / SERVER_FILE, json.dumps({"port": port, "pid": pid}))
 
 
 def read_server_port(directory: Path) -> int | None:

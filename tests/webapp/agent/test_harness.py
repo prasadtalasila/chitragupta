@@ -9,7 +9,11 @@ from chitragupta.webapp.agent import harness
 
 
 def _set_up(root, *names):
-    configs = {"claude": Path(".claude", "settings.json"), "codex": Path(".codex", "hooks.json")}
+    configs = {
+        "claude": Path(".claude", "settings.json"),
+        "codex": Path(".codex", "hooks.json"),
+        "opencode": Path(".opencode", "plugins", "chitragupta-gate.js"),
+    }
     for name in names:
         path = root / configs[name]
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -82,11 +86,60 @@ def test_none_refuses_naming_the_flag(project, installed):
     assert refused.value.exit_code == 2
 
 
-def test_opencode_is_not_available_yet(project, installed):
-    with pytest.raises(UsageRefused) as refused:
+@pytest.fixture
+def opencode_prints(installed, monkeypatch):
+    program = str(installed / "opencode")
+    monkeypatch.setattr(harness.programs, "resolve_program", lambda name: program)
+    rg = installed / ("rg.exe" if os.name == "nt" else "rg")
+    rg.write_text("", encoding="utf-8")
+    rg.chmod(0o755)
+
+    def printing(printed):
+        def run(argv, **kwargs):
+            return subprocess.CompletedProcess(argv, 0, printed, "")
+
+        monkeypatch.setattr(harness.subprocess, "run", run)
+        return rg
+
+    return printing
+
+
+@pytest.mark.parametrize("printed", ["1.19.6", "opencode 1.20.0", "2.0.0"])
+def test_opencode_at_or_past_the_floor_is_chosen(project, installed, opencode_prints, printed):
+    opencode_prints(printed)
+    chosen = harness.resolve(project, "opencode")
+    assert (chosen.name, chosen.title) == ("opencode", "OpenCode")
+    assert chosen.program == (str(installed / "opencode"),)
+
+
+@pytest.mark.parametrize("printed", ["1.19.5", "1.18.33", "no version"])
+def test_opencode_older_than_the_floor_refuses(project, opencode_prints, printed):
+    opencode_prints(printed)
+    with pytest.raises(ToolMissing) as refused:
         harness.resolve(project, "opencode")
-    assert str(refused.value).startswith("OpenCode is not available in the webapp yet")
+    assert str(refused.value).startswith("the webapp needs OpenCode 1.19.6 or later")
     assert refused.value.exit_code == 2
+
+
+def test_opencode_without_ripgrep_refuses_naming_it(project, opencode_prints):
+    opencode_prints("1.19.6").unlink()
+    with pytest.raises(ToolMissing) as refused:
+        harness.resolve(project, "opencode")
+    message = str(refused.value)
+    assert message.startswith("OpenCode needs ripgrep (`rg`) on PATH")
+    assert "`sudo apt-get install ripgrep`" in message
+    assert "`brew install ripgrep`" in message
+    assert "`winget install BurntSushi.ripgrep.MSVC`" in message
+    assert message.endswith("or add its directory to PATH")
+    assert refused.value.exit_code == 2
+
+
+def test_opencode_missing_from_path_names_its_install_command(project, installed):
+    with pytest.raises(ToolMissing) as refused:
+        harness.resolve(project, "opencode")
+    message = str(refused.value)
+    assert message.startswith("OpenCode is not installed")
+    assert "npm install -g opencode-ai" in message
 
 
 def _codex(bin_dir, printed):
@@ -188,6 +241,19 @@ def test_a_shim_only_in_a_relative_path_entry_on_windows_is_not_named(
         harness.resolve(project, "codex")
 
 
+def test_a_project_set_up_only_for_opencode_is_detected(project, opencode_prints):
+    opencode_prints("1.19.6")
+    assert harness.resolve(_set_up(project, "opencode"), ask=_never).name == "opencode"
+
+
+def test_an_opencode_project_beside_claude_asks_which(project, installed):
+    seen = []
+    harness.resolve(
+        _set_up(project, "claude", "opencode"), ask=lambda names: seen.append(names) or "claude"
+    )
+    assert seen == [["claude", "opencode"]]
+
+
 def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch):
     empty = tmp_path / "empty"
     empty.mkdir()
@@ -202,7 +268,7 @@ def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch
 
 def test_no_user_facing_text_names_an_issue():
     texts = [*harness.TITLES.values(), harness.NONE, harness.SEVERAL, harness.UNCHOSEN]
-    texts += [harness.UNAVAILABLE, harness.MISSING, harness.TOO_OLD, harness.SHIM_ONLY]
+    texts += [harness.RIPGREP, harness.MISSING, harness.TOO_OLD, harness.SHIM_ONLY]
     texts += [*harness.INSTALL.values()]
     assert not [text for text in texts if "#" in text]
 

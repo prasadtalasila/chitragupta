@@ -3,10 +3,23 @@
 The rules are docs/APPROVAL-MODEL.md's, first match wins. It reads a flag
 only to ask more; the scope guard inside each command stays the last line."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from chitragupta.core.policy import cards, draft_paths, homes, lines, rows, state_home
+from chitragupta.core.policy import (
+    binding,
+    cards,
+    draft_paths,
+    homes,
+    lines,
+    network,
+    opencode,
+    private,
+    reach,
+    rows,
+    search_options,
+    state_home,
+)
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -20,11 +33,6 @@ from chitragupta.core.policy.scope import VARIABLE, Scope
 
 SCOPE_VARIABLE = VARIABLE
 
-NETWORK = frozenset({"curl", "wget", "ssh", "scp", "rsync", "nc"})
-GIT_NETWORK = frozenset(
-    {"clone", "fetch", "pull", "push", "ls-remote", "remote", "submodule", "send-email"}
-)
-_GIT_VALUED = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
 
 # Verb position only: `figure sync` and `draft dossier init` are not these.
 DENIED_VERBS = frozenset({"sync", "enrich", "init", "install", "webapp"})
@@ -33,7 +41,6 @@ DENIED_LEAVES = frozenset(tuple(row.verb.split()) for row in rows.ROWS if row.re
 
 KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill"})
 AGENT_HOMES = (".claude", ".codex", ".agents", ".opencode")
-SKILL_HOMES = (".claude", ".agents", ".opencode")
 
 
 @dataclass(frozen=True)
@@ -66,7 +73,7 @@ def _rebind(scope: Scope, bind: str, grant: tuple[str, ...] | None, row=None) ->
 def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
     match action:
         case Command(line):
-            return _command(line, scope, layout)
+            return _environment(line, _command(line, scope, layout))
         case ReadFile(path) | WriteFile(path) if state_home.named(path):
             return _deny("scope_file")
         case ReadFile(path):
@@ -92,26 +99,10 @@ def _within_folded(path: Path, base: Path) -> bool:
     return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
 
 
-def _private(layout: Layout) -> list[Path]:
-    codex = [] if layout.codex_home is None else [layout.codex_home]
-    return [layout.scope_dir, layout.runtime_dir, *codex]
-
-
-# Denied whole, whichever project's: the person's Codex homes and the
-# per-user folder holding every project's webapp runtime folder.
-def _homes(layout: Layout) -> tuple[Path, ...]:
-    return (*layout.codex_dirs, layout.runtime_dir.parent)
-
-
-def _webapp_owned(path: Path, layout: Layout) -> bool:
-    owned = any(_within_folded(path, directory) for directory in _private(layout))
-    return owned or homes.in_codex_dirs(path, _homes(layout))
-
-
 def _read(path: Path, layout: Layout) -> Decision:
-    if _webapp_owned(path, layout):
+    if reach.private_path(path, layout):
         return _deny("scope_file")
-    roots = [layout.content, *(layout.root / home / "skills" for home in SKILL_HOMES)]
+    roots = reach.read_roots(layout)
     if any(_within(path, root) for root in roots) or path == _resolved(layout, "AGENTS.md"):
         return _allow("read_root")
     return _ask("read_outside")
@@ -128,11 +119,12 @@ def _protected(path: Path, layout: Layout) -> bool:
         )
         or any(_within_folded(path, layout.root / home) for home in AGENT_HOMES)
         or homes.root_instructions(path, layout.root)
+        or opencode.root_config(path, layout.root)
     )
 
 
 def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
-    if _webapp_owned(path, layout):
+    if reach.private_path(path, layout):
         return _deny("scope_file")
     if _protected(path, layout):
         return _deny("protected")
@@ -151,7 +143,9 @@ def _tool(name: str) -> Decision:
 
 
 def _names_webapp_files(line: str, layout: Layout) -> bool:
-    forms = {f for d in _private(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)}
+    forms = {
+        f for d in private.named(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)
+    }
     for text in lines.spellings(line):
         if any(form.casefold() in text.casefold() for form in forms):
             return True
@@ -159,24 +153,9 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
         return True
     if homes.names_codex_segment(line) or state_home.named(line):
         return True
-    return homes.names_codex_dirs(line, layout.root, layout.home, _homes(layout))
-
-
-def _git_subcommand(args: list[str]) -> str | None:
-    words = iter(args)
-    for word in words:
-        if word in _GIT_VALUED:
-            next(words, None)
-        elif not word.startswith("-"):
-            return word
-    return None
-
-
-def _network(line: str) -> bool:
-    return any(
-        program in NETWORK or (program == "git" and _git_subcommand(args) in GIT_NETWORK)
-        for program, args in lines.programs(line)
-    )
+    if opencode.names_secrets(line, layout):
+        return True
+    return opencode.glob_reaches(line, layout.root, private.owned(layout))
 
 
 def _always_denied(line: str) -> bool:
@@ -187,18 +166,44 @@ def _always_denied(line: str) -> bool:
     return False
 
 
-def _command(line: str, scope: Scope, layout: Layout) -> Decision:
+# Only after every rule: a line that could print the environment never
+# turns a deny into an ask, and asks once only in place of anything else.
+def _environment(line: str, decided: Decision) -> Decision:
+    if decided.verdict == "deny" or not opencode.prints_environment(line):
+        return decided
+    return _ask("environment")
+
+
+def _refused(line: str, layout: Layout) -> Decision | None:
+    if reach.oversized(line):
+        return _deny("too_long")
     if _names_webapp_files(line, layout):
         return _deny("scope_file")
-    if _network(line):
+    if opencode.unplaced_search(line, layout):
+        return _deny("unplaced_search")
+    if network.reaches(line):
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
+    if reach.names_above(line, layout):
+        return _deny("scope_file")
+    if _searched(line, layout) == "outside":
+        return _deny("search_action")
+    return None
+
+
+def _command(line: str, scope: Scope, layout: Layout) -> Decision:
+    refused = _refused(line, layout)
+    if refused is not None:
+        return refused
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
-    if lines.searches(words):
-        return _ask("read_outside")
+    # Every rule that could deny it has passed: it reaches nothing private,
+    # and it is a read only when every option on it is listed as one.
+    searched = _searched(line, layout)
+    if searched is not None:
+        return _ask("read_outside") if searched == "read" else _ask("other_program")
     read = _shell_read(line, layout)
     if read is not None:
         return read
@@ -209,6 +214,12 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
+
+
+def _searched(line: str, layout: Layout) -> str | None:
+    if not opencode.searches(line):
+        return None
+    return search_options.judged(line, opencode.recursive, layout)
 
 
 def _shell_read(line: str, layout: Layout) -> Decision | None:
@@ -240,11 +251,17 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
     return first.is_relative_to(draft.parent / "figures")
 
 
-# The draft a row's first word names, which *for this draft* would bind.
+# The draft a row's first word names, which *for this draft* would bind,
+# offered only when the call, judged under it, writes nowhere else.
 def _named(row: rows.Row, call: _Call) -> str | None:
     if row.draft_arg != rows.DRAFT or not call.rest:
         return None
-    return draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
+    bind = draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
+    paths = bind and draft_paths.of(call.layout.roots, bind)
+    if not paths or not binding.words_kept(paths, call.layout.root, call.rest[1:]):
+        return None
+    under = replace(call, scope=Scope(bind))
+    return bind if _listed(row, under) and not _flagged(under) else None
 
 
 def _listed(row: rows.Row, call: _Call) -> bool:
@@ -271,16 +288,20 @@ def _carried(row: rows.Row, call: _Call) -> str | None:
     )
 
 
+def _flagged(call: _Call) -> list[tuple[rows.Row, str]]:
+    return [
+        (row, option)
+        for row in rows.rows_of(call.verb)
+        if row.flags and not _listed(row, call) and (option := _carried(row, call))
+    ]
+
+
 # Rule 7, on an ask with a grant too: a grant held for the base row must
 # never cover a write mode the scope does not list.
 def _write_flags(decided: Decision, call: _Call) -> Decision:
     if decided.verdict == "ask" and decided.grant is None:
         return decided
-    flagged = [
-        (row, option)
-        for row in rows.rows_of(call.verb)
-        if row.flags and not _listed(row, call) and (option := _carried(row, call))
-    ]
+    flagged = _flagged(call)
     if not flagged:
         return decided
     human = next((row for row, _ in flagged if row.every_time), None)

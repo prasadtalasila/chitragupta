@@ -18,7 +18,7 @@ READ = "read"
 _BINARY = getattr(os, "O_BINARY", 0)
 
 
-def _write_private(path: Path, text: str) -> None:
+def write_private(path: Path, text: str) -> None:
     # 0600 from the first byte, `\n` endings on every platform, moved into place whole.
     tmp = temp_sibling(path)
     try:
@@ -48,7 +48,7 @@ class ScopeFile:
         return scope.parse(self.text, str(self.path))
 
     def write(self) -> None:
-        _write_private(self.path, self.text)
+        write_private(self.path, self.text)
 
     def bind(self, draft: str | None) -> None:
         """Line 1 becomes `draft:<draft>`, or `read` for None; a command

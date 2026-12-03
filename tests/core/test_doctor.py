@@ -64,6 +64,24 @@ class TestCheckOptionalPdflatex:
         assert "optional" in line
 
 
+class TestCheckOptionalRipgrep:
+    def test_an_absent_rg_is_optional_and_names_opencode_and_how_to_install_it(self, monkeypatch):
+        monkeypatch.setattr(doctor.programs, "resolve_program", lambda b: None)
+        line = doctor._check_optional_ripgrep()
+        assert line.startswith("[optional] rg not found")
+        assert "--agent opencode" in line and "ripgrep" in line
+        assert "[missing-binary]" not in line
+
+    def test_a_present_rg_is_ok_and_said_to_be_optional(self, monkeypatch):
+        monkeypatch.setattr(doctor.programs, "resolve_program", lambda b: f"/usr/bin/{b}")
+        line = doctor._check_optional_ripgrep()
+        assert line.startswith("[ok] rg found: /usr/bin/rg")
+        assert "optional" in line
+
+    def test_rg_is_not_a_required_binary(self):
+        assert "rg" not in doctor.BINARIES
+
+
 class TestCheckPdfFonts:
     def test_no_font_loader_is_one_missing_binary_line(self, monkeypatch):
         monkeypatch.setattr(doctor.programs, "resolve_program", lambda b: None)
@@ -315,6 +333,7 @@ class TestCheckOpencodeSkills:
 def _stub_checks(monkeypatch, single, listed):
     for name in (
         "_check_optional_pdflatex",
+        "_check_optional_ripgrep",
         "_check_enrich_extra",
         "_check_gpu_torch",
         "_check_competing_distribution",
@@ -341,7 +360,7 @@ class TestBuildDoctor:
     def test_each_line_becomes_a_tag_and_a_message(self, monkeypatch, tmp_path):
         _stub_checks(monkeypatch, "[ok] one", ["[missing-binary] two"])
         checks = doctor.build_doctor(tmp_path)["checks"]
-        assert len(checks) == 9
+        assert len(checks) == 10
         assert checks[0] == {"tag": "missing-binary", "message": "two"}
         assert checks[1] == {"tag": "ok", "message": "one"}
 

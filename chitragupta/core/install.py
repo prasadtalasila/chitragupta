@@ -91,7 +91,8 @@ def _os_deps_command() -> list[str]:
     if not (programs.resolve_program("apt-get") and bash):
         raise InstallRefused(
             "os-deps is Debian/Ubuntu and bash only. Install by hand: TeX Live, "
-            "Pandoc, poppler-utils, git/curl/unzip, libgl1/libglib2.0 -- and make "
+            "Pandoc, poppler-utils, git/curl/unzip, libgl1/libglib2.0, ripgrep (for "
+            "OpenCode in the webapp) -- and make "
             "sure the name `python` resolves, which is what the hooks launch."
         )
     return [bash, str(SCRIPT), "os-deps"]
