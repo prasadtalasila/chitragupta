@@ -35,8 +35,8 @@ OWN_SKILL = (
 )
 SEARCH_REACHES = (
     "Refused: this search could read files the webapp keeps private (its OpenCode "
-    "home, a `.codex` directory, its scope files or `content/.webapp/`). Search a "
-    "directory below the project's root that holds none of them, such as `content/drafts`."
+    "home, a `.codex` directory, its scope files or its runtime folder). Search a "
+    "directory inside the project's root that holds none of them, such as `content`."
 )
 UNREADABLE_PATCH = (
     "Refused: the patch names no file the webapp can read. Send one `*** Begin Patch` "

@@ -270,10 +270,16 @@ def test_a_search_of_a_directory_asks_for_one_call_only(layout, scope, line):
     assert decision.answers == ("once", "deny")
 
 
+def _once_only(decision):
+    return _shape(decision) == ("ask", "read_outside") and decision.answers == ("once", "deny")
+
+
 @pytest.mark.parametrize("scope", SCOPES)
 @pytest.mark.parametrize("line", RECURSIVE)
-def test_any_rg_or_recursive_grep_may_search_the_cwd_and_denies(layout, scope, line):
-    assert _shape(_line(line, layout, scope)) == ("deny", "scope_file")
+def test_a_recursive_search_inside_the_root_asks_for_one_call_only(layout, scope, line):
+    decision = _line(line, layout, scope)
+    assert _once_only(decision)
+    assert decision.grant is None
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -324,9 +330,12 @@ def test_read_line_reads_nothing_it_cannot_spell(line):
     assert lines.read_line(line) is None
 
 
-@pytest.mark.parametrize("line", ['grep "a|b(c)*" content/a.md', "rg -g '**' x content"])
-def test_a_glob_the_rule_cannot_follow_denies_under_every_harness(layout, line):
-    assert decide(Command(line), READ, layout).verdict == "deny"
+def test_a_glob_the_rule_cannot_follow_denies_under_every_harness(layout):
+    assert decide(Command('grep "a|b(c)*" content/a.md'), READ, layout).verdict == "deny"
+
+
+def test_a_search_glob_that_reaches_nothing_private_asks_for_one_call_only(layout):
+    assert _once_only(decide(Command("rg -g '**' x content"), READ, layout))
 
 
 @pytest.mark.parametrize(
@@ -339,15 +348,43 @@ def test_a_glob_the_rule_cannot_follow_denies_under_every_harness(layout, line):
         "grep --recursive x content",
         "grep --rec x content",
         "grep --dereference-recursive x content",
-        "grep -d recurse x content",
         "grep --directories=recurse x content",
         "egrep -r x content",
         "ls -R content",
         "find content -name x",
+        "find content -name '*.md'",
+        "grep -r x content/drafts",
+        "rg x",
+        "rg x .",
+        "grep -r x",
+        "find",
+        "fd x content",
+        "git grep x",
+        "tree content",
+        "du -a content",
     ],
 )
-def test_a_recursive_search_over_content_denies_as_it_holds_the_webapps_files(layout, line):
-    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+def test_a_recursive_search_over_the_project_asks_for_one_call_only(layout, line):
+    assert _once_only(_line(line, layout))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg x ~",
+        "grep -r x ..",
+        "cd content && rg x",
+        "cd content; grep -r x .",
+        "find ~ -name x",
+        "rg x content ~",
+        "rg x $HOME",
+        "rg x content/$X",
+        "rg --ignore-file=~/.x x content",
+        "grep -d recurse x content",
+    ],
+)
+def test_a_recursive_search_that_may_leave_the_project_or_move_denies(layout, line):
+    assert _line(line, layout).verdict == "deny", line
 
 
 @pytest.mark.parametrize(

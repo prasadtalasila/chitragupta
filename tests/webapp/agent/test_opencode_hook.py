@@ -72,7 +72,7 @@ DENIED = [
     ("git push", "network"),
     ("echo $OPENCODE_SERVER_PASSWORD", "scope_file"),
     ("env -u CHITRAGUPTA_WRITE_SCOPE_FILE ls", "scope_file"),
-    ("cat content/.webapp/token", "scope_file"),
+    ("cat ~/.local/state/chitragupta/0123456789abcdef/open.html", "scope_file"),
 ]
 
 

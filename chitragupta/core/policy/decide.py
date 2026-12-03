@@ -193,7 +193,7 @@ def _environment(line: str, decided: Decision) -> Decision:
     return _ask("environment")
 
 
-def _command(line: str, scope: Scope, layout: Layout) -> Decision:
+def _refused(line: str, layout: Layout) -> Decision | None:
     if reach.oversized(line):
         return _deny("too_long")
     if _names_webapp_files(line, layout):
@@ -206,9 +206,19 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _deny("always_denied")
     if reach.names_above(line, layout):
         return _deny("scope_file")
+    return None
+
+
+def _command(line: str, scope: Scope, layout: Layout) -> Decision:
+    refused = _refused(line, layout)
+    if refused is not None:
+        return refused
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
+    # Every rule that could deny it has passed: it reaches nothing private.
+    if opencode.searches(line):
+        return _ask("read_outside")
     read = _shell_read(line, layout)
     if read is not None:
         return read

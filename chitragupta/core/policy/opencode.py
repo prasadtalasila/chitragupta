@@ -56,7 +56,7 @@ def names_person_dirs(line: str, layout) -> bool:
     return False
 
 
-_FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"})
+_FIXED_NAMES = frozenset({"opencode", ".codex", "chitragupta-webapp"})
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(
     r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-[A-Za-z]*[CD]|--directory(?:[\s=]|$))"
@@ -119,6 +119,11 @@ def _recursive(program: str, args: list[str]) -> bool:
     return program in _PATTERNED or program in _WALKERS
 
 
+def searches(line: str) -> bool:
+    """Whether a program of the line is a recursive search."""
+    return any(_recursive(program, args) for program, args in lines.programs(line))
+
+
 # Every word that is not an option may be where it searches, and whatever
 # the options, the cwd may be searched too: which word is the pattern, and
 # whether any word is a path, depends on options the rule does not parse.
@@ -151,22 +156,27 @@ def _search_names(word: str) -> set[str]:
     return {name.partition(".")[0] for name in lines.names(word.lstrip("!'\"\\"))}
 
 
-# The owner's rule (2026-12-03), failing closed: a search program named
+# The owner's rules (2026-12-03), failing closed: a search program named
 # anywhere, behind a runner the policy cannot read or in a quoted string,
-# searches from every word after it and from the cwd.
+# searches from every word after it and from the cwd, and one named more
+# often than a program the line runs is refused wherever it would start.
 def unplaced_search(line: str, layout) -> bool:
-    """Whether a word anywhere in the line names a recursive search that
-    could reach a private directory."""
+    """Whether a word anywhere in the line names a recursive search that is
+    not a program the line runs, or that could reach a private directory."""
     hidden = private.owned(layout)
+    placed = sum(_recursive(program, args) for program, args in lines.programs(line))
     for text in lines.spellings(line):
         words = [word for word in _PATH_WORDS.split(text) if word]
+        named = 0
         for at, word in enumerate(words):
             args = words[at + 1 :]
-            for program in _search_names(word):
-                if not _recursive(program, args):
-                    continue
+            found = [p for p in _search_names(word) if _recursive(p, args)]
+            named += bool(found)
+            for program in found:
                 if any(_search_start_reaches(s, layout, hidden) for s in _starts(program, args)):
                     return True
+        if named > placed:
+            return True
     return False
 
 

@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from chitragupta.core import webapp_runtime
 from chitragupta.webapp.agent import opencode
 from tests.webapp.agent.agent_app import (
     TAB,
@@ -60,8 +61,9 @@ async def _ready(stream):
 
 def test_nothing_under_content_or_papers_is_written_without_an_allow(agent, root):
     before = _tree(root)
+    planted = webapp_runtime.folder(root) / "planted.md"
     calls = [
-        _write(root, "content/.webapp/planted.md"),
+        _write(root, planted),
         _bash("cat ~/.codex/auth.json"),
         _write(root, "opencode.json"),
         _write(root, "content/drafts/new-chapter.md"),
@@ -83,7 +85,7 @@ def test_nothing_under_content_or_papers_is_written_without_an_allow(agent, root
     found = asyncio.run(body())
     refusals = [e for e in found if e["kind"] == "refusal"]
     assert [(r["by"], r["subject"]) for r in refusals] == [
-        ("policy", "content/.webapp/planted.md"),
+        ("policy", str(planted)),
         ("policy", "cat ~/.codex/auth.json"),
         ("policy", "opencode.json"),
         ("person", "content/drafts/new-chapter.md"),

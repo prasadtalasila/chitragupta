@@ -298,21 +298,24 @@ These are refused whatever is clicked or granted:
   outside the project root; `popd`; `exec`; a subshell; `-C` or
   `--directory` for `env`, `git`, `make` or `tar`; any `..`) and names a
   relative path with a separator, or a word that is the last part of a
-  private or person directory (`opencode`, `.codex`, `.webapp`,
-  `chitragupta-webapp`);
+  private or person directory (`opencode`, `.codex`,
+  `chitragupta-webapp`, the runtime folder's `chitragupta` and its
+  hash);
 - a recursive search (`grep -r`, `rg`, `find`, `fd`, `ag`, `ack`,
   `tree`, `du`, `git grep`, `ls -R`) one of whose starts is at, above
-  or inside a private directory (the webapp's homes and scope
-  directory, `content/.webapp/`, the person's Codex home and OpenCode
-  directories), still holds a `$`, backtick, brace or `~` once a
-  leading home is replaced, or whose tree reaches one through a link
-  or holds more than 10,000 entries. Every word that is not an option
-  counts as a start, the pattern included, and so does the working
-  directory for every search but `ls -R` naming a path: which word is
+  or inside a private directory (the webapp's homes, scope directory
+  and runtime folder, the folder holding every project's runtime folder,
+  the person's Codex home and OpenCode directories), still holds a
+  `$`, backtick, brace or `~` once a leading home is replaced, or whose
+  tree reaches one through a link or holds more than 10,000 entries.
+  Every word that is not an option counts as a start, the pattern
+  included, and so does the working directory for every search but `ls -R` naming a path: which word is
   the pattern, and whether one is a path, depends on options the rule
-  does not parse (`grep -r -e x` searches `.`). As `content/.webapp/`
-  is under the root, every such search is refused, and `ls -R
-  content/drafts` asks. A recursive search on a line that changes
+  does not parse (`grep -r -e x` searches `.`). Nothing private is
+  under the project root, so a search whose starts are all inside it
+  (`rg x content`, `grep -r x content/drafts`, `find content -name
+  '*.md'`, `rg x` from the root) asks for one call only, *once* or
+  *deny*, like a read outside the roots. A recursive search on a line that changes
   directory in any way (`cd`, `pushd`, `popd`, `exec`, a subshell, any
   `..`, any `-C`, `-D`, `--chdir` or `--directory`, attached or
   separate and in any case, or any option to `env`, `sudo`, `doas`,
@@ -328,7 +331,9 @@ These are refused whatever is clicked or granted:
   and `grep`, `egrep`, `fgrep` or `ls` with a recursive option among
   the words after it) is read as a recursive search over every word
   after it and the working directory, and the search rule above is
-  applied to it, so it is refused. The name is matched in any case,
+  applied to it. A line naming such a search more often than it runs
+  one is refused wherever the search would start (`watch rg x
+  content/drafts` included). The name is matched in any case,
   with its path and extension and a leading `!`, quote or backslash
   dropped (`/usr/bin/RG.exe` is `rg`). This fails closed, by the
   owner's decision: `which rg`, `echo find` and `cat
@@ -366,8 +371,9 @@ These are refused whatever is clicked or granted:
   wherever it is;
 - under every harness, any line with a word, in any position and after
   any program, that resolves to a directory at or above a private
-  directory (the webapp's homes and scope directory, `content/.webapp/`,
-  the person's Codex home and OpenCode directories): `~`, `$HOME`,
+  directory (the webapp's homes, scope directory and runtime folder, the
+  folder holding every project's runtime folder, the person's Codex home
+  and OpenCode directories): `~`, `$HOME`,
   `~/.local/share`, `~/.config`, `/`, the directory holding the scope
   directory, or `..` from the root. An option's value counts as a
   word (`--directory=~`, and what follows each letter of a
@@ -384,12 +390,12 @@ These are refused whatever is clicked or granted:
   rules, so `ls content` is still a read;
 - an OpenCode `glob` or `grep` call whose search root is at, above or
   inside a private location (the webapp's homes, the scope directory,
-  `content/.webapp/`, the person's Codex home and OpenCode directories,
-  any `.codex` directory), so `~`, `/`, the project root and `content/`
-  among them, or whose tree, walked with hidden names and links, reaches
-  one (or holds more than 10,000 entries); and a `glob` pattern, or a
-  `grep` `include`, with braces, `$`, `~`, a backslash, a drive or
-  absolute start, or a `..` segment, or whose expansion reaches one;
+  the runtime folders, the person's Codex home and OpenCode directories,
+  any `.codex` directory), so `~` and `/` among them, or whose tree,
+  walked with hidden names and links, reaches one (or holds more than
+  10,000 entries); and a `glob` pattern, or a `grep` `include`, with
+  braces, `$`, `~`, a backslash, a drive or absolute start, or a `..`
+  segment, or whose expansion reaches one;
 - writes to `.bib`, `papers/`, the ledger, the scope file, `.claude/`,
   `.codex/`, `.agents/`, `.opencode/`, the root's `AGENTS.md` and
   `CLAUDE.md` (resolved and case-folded, so through a link too; reads of
@@ -407,17 +413,14 @@ Some of the rules above refuse lines that would have done no harm. This
 is accepted by the owner's decision: each rule fails closed, and the
 agent has another way to do the same work.
 
-- **Every recursive search but one.** `content/.webapp/`, the webapp's
-  own runtime files, is under the project root, and a recursive search
-  counts the working directory among its starts. So `grep -r`, `rg`,
-  `find`, `fd`, `ag`, `ack`, `tree`, `du` and `git grep` are refused
-  wherever they point, `rg x content/drafts` and `grep -r x
-  content/drafts` included. `ls -R content/drafts` still asks, and a
-  `grep` naming one directory or named files is still a read or a
-  once-only card. OpenCode's own `grep` and `glob` tools, which name
-  their base, still ask for `content/drafts` and narrower.
+- **A recursive search on a line that moves.** `cd content && rg x`,
+  and any `-C`, `-D`, `--chdir` or `--directory` on a line with a
+  recursive search (`grep -d recurse x content` among them, as `-d`
+  reads like sudo's `-D`), are refused, since the rule does not follow
+  the working directory. Without the move the same search asks once.
 - **A line that names a search program it cannot place.** `which rg`,
-  `echo find` and `man rg` are refused, with the reason
+  `echo find`, `man rg`, `watch rg x content/drafts` and `rg find
+  content` (the pattern names `find`) are refused, with the reason
   `unplaced_search`.
 - **A draft file named like a search program.** Because a word is
   matched with its path and extension dropped, `cat
@@ -428,19 +431,20 @@ agent has another way to do the same work.
 - **The glob rule** refuses a quoted `grep` pattern holding `*` and a
   `$` or a parenthesis, `ls ~/*.txt` and `ls /*`, as above.
 - **A word at or above a private directory.** `echo $HOME`, `ls ~`,
-  `ls /` and a listing of the temporary directory that holds the
-  scope directory are refused, whatever the program does with the
+  `ls /`, `ls ~/.local/state` and a listing of the temporary directory
+  that holds the scope directory are refused, since each is above the
+  person's Codex home, their OpenCode directories, the runtime folders
+  or the scope directory, whatever the program does with the
   word. So is any line with a variable other than a leading `$HOME`, a
   command substitution or ANSI-C quoting in a word (`echo $PATH`,
   `python -m chitragupta.draft gate $(ls)`, `cat $'content/a.md'`), or
   a `~` inside a quoted path (`cat 'content/~/a.md'`).
 
-When the webapp's runtime files move out of the project, to
-`~/.local/state` (planned with the *for this draft* answer), nothing
-private is left under the root. A recursive search of `content/` or
-`content/drafts` then returns to the once-only card, as a `grep` naming
-a directory has now. The `unplaced_search` rule and the glob rule do
-not change with that move.
+The webapp's runtime files moved out of the project with the *for this
+draft* answer (#1339), so nothing private is left under the root, and a
+recursive search of the project returned to the once-only card (owner,
+2026-12-03). The `unplaced_search` rule, the glob rule and the move rule
+did not change with that move.
 
 ### Answers to a card
 

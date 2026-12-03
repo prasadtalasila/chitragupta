@@ -106,13 +106,13 @@ def test_the_recorded_tools_convert():
     assert requests["skill"].actions == (Tool("Skill"),)
     cds = [r for r in _of(items, ApprovalRequest) if r.tool == "bash"]
     assert Command("cd content && pwd") in [r.action for r in cds]
-    refusals = _kinds(items, "refusal")
-    assert [r["message"] for r in refusals] == [oa.SEARCH_REACHES, oa.SEARCH_REACHES]
-    assert all(r["by"] == "policy" for r in refusals)
+    searches = [r.actions for r in _of(items, ApprovalRequest) if r.tool in ("glob", "grep")]
+    assert searches == [(ReadFile("/project/content/drafts"),), (ReadFile("/project"),)] * 2
+    assert _kinds(items, "refusal") == []
     failed = [r for r in _kinds(items, "result") if not r["ok"]]
     assert any("unavailable tool" in r["output"] for r in failed)
     assert any("rule which prevents" in r["output"] for r in failed)
-    assert [t.tool for t in _of(items, oi.Tripped)] == ["glob", "grep"]
+    assert _of(items, oi.Tripped) == []
 
 
 def test_a_request_before_its_input_is_held_and_released_by_the_input():

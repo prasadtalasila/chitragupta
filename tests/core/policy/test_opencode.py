@@ -191,10 +191,12 @@ def test_a_glob_through_a_planted_link_into_any_codex_directory_denies(layout, t
     assert _shape(_line("cat content/drafts/*/auth.json", layout)) == ("deny", "scope_file")
 
 
-def test_a_glob_reaching_the_webapps_content_directory_denies(layout):
-    (layout.content / ".webapp").mkdir()
-    (layout.content / ".webapp" / "token").write_text("x", encoding="utf-8")
-    assert _shape(_line("cat content/.w*/token", layout)) == ("deny", "scope_file")
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_glob_through_a_link_into_the_runtime_folder_denies(layout):
+    layout.runtime_dir.mkdir(parents=True)
+    (layout.runtime_dir / "open.html").write_text("x", encoding="utf-8")
+    _plant(layout, "run", layout.runtime_dir)
+    assert _shape(_line("cat content/drafts/r*/open.html", layout)) == ("deny", "scope_file")
 
 
 def test_a_glob_reaching_a_codex_directory_denies(layout):
@@ -249,8 +251,6 @@ def test_with_no_opencode_home_a_glob_that_is_not_plain_denies_too(layout):
         "grep -R key {parent}",
         "grep --recursive key {parent}",
         "rg -uu key {parent}",
-        "rg -L key content",
-        "grep -R key content",
     ],
 )
 def test_a_recursive_search_that_may_reach_the_opencode_home_denies(layout, line):
@@ -467,7 +467,7 @@ def _denied_lines(layout):
         f"cd {parent} && cat */data/opencode/auth.json",
         f"echo ${PASSWORD}",
         f"printenv {PASSWORD}",
-        "cat content/.webapp/x",
+        f"cat {layout.runtime_dir.as_posix()}/open.html",
         f"cat {layout.scope_dir.as_posix()}/scope",
         "cat ~/.codex/auth.json",
         "python -m chitragupta.corpus sync",
@@ -497,9 +497,9 @@ def _search(layout, path):
         lambda layout, tmp_path: Path(tmp_path.anchor),
         lambda layout, tmp_path: layout.scope_dir,
         lambda layout, tmp_path: layout.scope_dir.parent,
-        lambda layout, tmp_path: layout.content,
-        lambda layout, tmp_path: layout.content / ".webapp",
-        lambda layout, tmp_path: layout.root,
+        lambda layout, tmp_path: layout.runtime_dir,
+        lambda layout, tmp_path: layout.runtime_dir.parent,
+        lambda layout, tmp_path: layout.runtime_dir.parent.parent,
         lambda layout, tmp_path: layout.root / ".codex",
         lambda layout, tmp_path: layout.root / "x" / ".CODEX" / "y",
         lambda layout, tmp_path: Path(str(layout.opencode_home).upper()),
@@ -507,6 +507,12 @@ def _search(layout, path):
 )
 def test_a_search_at_in_or_above_a_private_directory_reaches_it(layout, tmp_path, where):
     assert _search(layout, where(layout, tmp_path))
+
+
+@pytest.mark.parametrize("where", ["content", "root", "drafts"])
+def test_a_search_of_the_project_reaches_nothing_private(layout, where):
+    paths = {"content": layout.content, "root": layout.root, "drafts": layout.drafts}
+    assert not _search(layout, paths[where])
 
 
 def test_a_search_above_a_persons_codex_home_reaches_it(layout, tmp_path):
@@ -643,7 +649,7 @@ def test_with_no_person_directories_the_rule_is_off(layout):
         "popd; cat x/y",
         "cd content && cat ../../person/.codex",
         "cd *; cat chitragupta-webapp",
-        "(cd ~ && cat .webapp)",
+        "(cd ~ && cat chitragupta)",
     ],
 )
 def test_a_line_that_moves_where_it_cannot_be_followed_and_names_a_relative_path_denies(
@@ -666,8 +672,8 @@ def test_a_recursive_search_from_above_the_persons_directories_denies(person, li
     assert _shape(_line(shown, person)) == ("deny", "scope_file"), shown
 
 
-def test_a_recursive_search_of_the_project_keeps_its_answer(person):
-    assert _shape(_line("ls -R content/drafts", person)) == ("ask", "other_program")
+def test_a_recursive_search_of_the_project_asks_for_one_call_only(person):
+    assert _shape(_line("ls -R content/drafts", person)) == ("ask", "read_outside")
 
 
 def _claude(person):
@@ -680,7 +686,7 @@ def test_under_any_harness_a_glob_reaching_a_private_directory_denies(person, wh
     layout = _claude(person)
     targets = {
         "scope": layout.scope_dir,
-        "webapp": layout.content / ".webapp",
+        "webapp": layout.runtime_dir,
         "codex": layout.root / ".codex",
         "data": layout.opencode_dirs[0],
         "config": layout.opencode_dirs[1],
@@ -714,19 +720,15 @@ _REACHING = [
     "cd $X && find . -name auth.json",
     "cd $X && rg token drafts",
     "cd ~ && ls -R",
-    "grep -r x content",
     "rg x ~",
     "find / -name x",
-    "rg x",
-    "find -name auth.json",
-    "du -a",
-    "tree content",
+    "du -a ~",
+    "tree /",
 ]
 
 
 @pytest.mark.parametrize("line", _REACHING)
 def test_a_recursive_search_that_could_reach_a_private_directory_denies(person, line):
-    (person.content / ".webapp").mkdir()
     assert _shape(_line(line, person)) == ("deny", "scope_file"), line
 
 
@@ -735,7 +737,12 @@ def test_a_recursive_search_that_could_reach_a_private_directory_denies(person, 
     [
         ("grep x content/a.md", ("allow", "read_root")),
         ("grep x content/drafts/a.md", ("allow", "read_root")),
-        ("ls -R content/drafts", ("ask", "other_program")),
+        ("ls -R content/drafts", ("ask", "read_outside")),
+        ("rg x content", ("ask", "read_outside")),
+        ("grep -r x content", ("ask", "read_outside")),
+        ("tree content", ("ask", "read_outside")),
+        ("rg x", ("ask", "read_outside")),
+        ("du -a", ("ask", "read_outside")),
     ],
 )
 def test_a_search_that_reaches_nothing_private_keeps_its_answer(person, line, expected):
@@ -757,12 +764,35 @@ def test_every_path_rule_reads_the_one_private_list(person, tmp_path, monkeypatc
     assert _shape(_line("ls -R content/drafts", person))[0] == "deny"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+@pytest.mark.parametrize("folder", ["runtime", "every project's"])
+def test_every_path_rule_refuses_the_runtime_folder(person, folder):
+    hidden = person.runtime_dir if folder == "runtime" else person.runtime_dir.parent / ("0" * 16)
+    hidden.mkdir(parents=True)
+    (hidden / "open.html").write_text("x", encoding="utf-8")
+    assert person.runtime_dir in private.owned(person)
+    os.symlink(hidden, person.content / "drafts" / "lnk")
+    spelled = hidden.as_posix()
+    assert _shape(decide(ReadFile(f"{spelled}/open.html"), READ, person))[0] == "deny"
+    assert _shape(decide(WriteFile(f"{spelled}/x"), READ, person))[0] == "deny"
+    for line in (
+        "cat content/drafts/*/open.html",
+        "ls -R content/drafts",
+        "rg x content",
+        f"cat {spelled}/open.html",
+        f"ls {hidden.parent.parent.as_posix()}",
+        f"cd {hidden.parent.as_posix()} && cat */open.html",
+        f"grep -r x {hidden.parent.as_posix()}",
+    ):
+        assert _shape(_line(line, person))[0] == "deny", line
+
+
 _CLUSTERED_OR_MOVED = [
     "grep -re secret ~",
     "rg -esecret ~",
     "grep -rf p ~/.local/share/opencode",
     "grep -rie x ~",
-    "cd content && grep -r x .webapp",
+    "cd content && grep -r x drafts",
     "cd content; rg x",
     "pushd papers && grep -R x ..",
     "cd content/drafts && grep -r x rag",
@@ -776,14 +806,6 @@ def test_a_search_with_a_clustered_pattern_option_or_after_any_move_denies(perso
 
 
 _IMPLICIT_OR_MOVED = [
-    "grep -r -e x",
-    "grep -r -e x -e y",
-    "rg -e secret",
-    "rg -e x -- foo",
-    "ag x",
-    "ack x",
-    "fd x",
-    "find content/drafts -name x",
     "cd ~ && rg x",
     "cd ..; grep -R x",
     'rg x "$HOME"',
@@ -822,10 +844,23 @@ def test_a_search_of_the_cwd_after_any_move_or_through_an_expansion_denies(perso
 
 
 @pytest.mark.parametrize(
-    "line", ["rg x content/drafts", "grep -r x content/drafts", "find content"]
+    "line",
+    [
+        "rg x content/drafts",
+        "grep -r x content/drafts",
+        "find content",
+        "grep -r -e x",
+        "grep -r -e x -e y",
+        "rg -e secret",
+        "rg -e x -- foo",
+        "ag x",
+        "ack x",
+        "fd x",
+        "find content/drafts -name x",
+    ],
 )
-def test_a_named_search_still_walks_the_cwd(person, line):
-    assert _shape(_line(line, person)) == ("deny", "scope_file")
+def test_a_named_search_of_the_project_asks_for_one_call_only(person, line):
+    assert _shape(_line(line, person)) == ("ask", "read_outside")
 
 
 @pytest.mark.parametrize(
@@ -879,7 +914,6 @@ def _searches(person):
 
 @pytest.mark.parametrize("prefix", _PREFIXES)
 def test_no_wrapper_or_move_turns_a_denied_search_into_an_answer(person, prefix):
-    (person.content / ".webapp").mkdir()
     for line in _searches(person):
         assert _shape(_line(line, person))[0] == "deny", line
         assert _shape(_line(prefix + line, person))[0] == "deny", prefix + line
@@ -921,6 +955,8 @@ def test_a_search_behind_a_runner_the_policy_cannot_place_denies(person, line):
         "watch rgrep x content/drafts",
         "watch git grep x",
         "watch ls -R",
+        "watch ls -R content/drafts",
+        "watch rg x content/drafts",
         "watch du",
         "watch tree content/drafts",
         "watch ag x",
@@ -963,9 +999,8 @@ def test_no_unknown_runner_hides_an_always_recursive_program(person, runner):
     "line, expected",
     [
         ("grep x content/drafts/a.md", ("allow", "read_root")),
-        ("ls -R content/drafts", ("ask", "other_program")),
+        ("ls -R content/drafts", ("ask", "read_outside")),
         ("watch grep x content/drafts/a.md", ("ask", "other_program")),
-        ("watch ls -R content/drafts", ("ask", "other_program")),
     ],
 )
 def test_a_line_that_searches_nothing_unplaced_keeps_its_answer(person, line, expected):
@@ -1142,7 +1177,7 @@ def test_no_wrapper_or_move_turns_a_clustered_option_into_an_answer(person, pref
 @pytest.mark.parametrize(
     "line, expected",
     [
-        ("grep -rn x", ("deny", "scope_file")),
+        ("grep -rn x", ("ask", "read_outside")),
         ("ls -la content", ("ask", "other_program")),
         ("grep -n x content/a.md", ("allow", "read_root")),
         ("ls -la content/*.md", ("ask", "not_plain")),

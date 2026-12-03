@@ -592,16 +592,16 @@ printed for them:
   when it loads, and the server sends no prompt until it has. The
   plugin and the server both refuse writes to the root's
   `opencode.json` and `opencode.jsonc`, whatever is answered.
-- **Some harmless searches are refused.** The approval policy refuses
-  every recursive search but `ls -R` naming a path (`grep -r`, `rg`,
-  `find` and the rest, wherever they point), any line naming a search
-  program it cannot place (`which rg`), and a shell line naming a draft
-  file named like one (`cat content/drafts/tree.md`), under every
-  harness. This over-denial is accepted by the owner's decision: it
-  fails closed, and the agent's file tools still read those files.
-  Recursive searches of `content/` return to the once-only card when
-  the webapp's runtime files move out of the project to
-  `~/.local/state`. [APPROVAL-MODEL.md](APPROVAL-MODEL.md) lists them.
+- **Some harmless searches are refused.** A recursive search inside
+  the project (`rg x content`, `grep -r x content/drafts`, `find
+  content`) asks for one call only, since nothing private is under the
+  root. The approval policy still refuses a recursive search on a line
+  that changes directory, any line naming a search program it cannot
+  place (`which rg`, `watch rg x content/drafts`), and a shell line
+  naming a draft file named like one (`cat content/drafts/tree.md`),
+  under every harness. This over-denial is accepted by the owner's
+  decision: it fails closed, and the agent's file tools still read
+  those files. [APPROVAL-MODEL.md](APPROVAL-MODEL.md) lists them.
 - **The scope file is the server's alone.** At start the server makes
   a private directory with `tempfile.mkdtemp` (mode 0700 on POSIX,
   under the user's profile on Windows). Each session's scope file is

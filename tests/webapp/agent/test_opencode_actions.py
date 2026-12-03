@@ -248,11 +248,19 @@ def layout(tmp_path):
 
 
 @pytest.mark.parametrize("tool", ["glob", "grep"])
-@pytest.mark.parametrize("path", ["~", "/", None, "content", "../share", "content/.webapp"])
+@pytest.mark.parametrize("path", ["~", "/", "../share", "{runtime}", "{runtime}/.."])
 def test_a_search_at_or_above_a_private_directory_is_refused(layout, tool, path):
-    args = {"pattern": "*"} if path is None else {"pattern": "*", "path": path}
+    args = {"pattern": "*", "path": path.format(runtime=layout.runtime_dir.as_posix())}
     found = oa.actions(tool, args, layout.root, layout=layout)
     assert found == oa.Refused(oa.SEARCH_REACHES)
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+@pytest.mark.parametrize("path", [None, ".", "content"])
+def test_a_search_of_the_project_reads_its_directory(layout, tool, path):
+    args = {"pattern": "*"} if path is None else {"pattern": "*", "path": path}
+    found = oa.actions(tool, args, layout.root, layout=layout)
+    assert found == (ReadFile(str(layout.root) if path is None else path),)
 
 
 def test_a_glob_whose_pattern_climbs_above_a_private_directory_is_refused(layout):
@@ -317,7 +325,7 @@ def test_a_benign_glob_keeps_its_answer(layout):
     args = {"pattern": "**/*.md", "path": "content/drafts"}
     assert oa.actions("glob", args, layout.root, layout=layout) == (ReadFile("content/drafts"),)
     args = {"pattern": "**/*.md", "path": "content"}
-    assert oa.actions("glob", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+    assert oa.actions("glob", args, layout.root, layout=layout) == (ReadFile("content"),)
 
 
 def test_a_search_reads_the_one_private_list(layout, tmp_path, monkeypatch):
