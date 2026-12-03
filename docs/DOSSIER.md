@@ -99,6 +99,15 @@ An engineer joining a digital-twin project who has read none of the corpus.
   return flow that exists but is carried by a person.
 ```
 
+**The argument fields** are five bullets in the header block, shipped
+empty: `problem.condition`, `problem.consequence`, `question`,
+`key_terms` and `objections`. They are yours: no skill writes them, and
+empty or absent means the checks that read them are skipped. `key_terms`
+is one term per indented sub-bullet, or a comma list on one line;
+`objections` is one `- objection -> Section` sub-bullet each (the
+section part is optional). `draft style` reports a body section that
+uses none of the key terms (`KeyTermsAbsent`).
+
 **The glossary** is one bullet per term, `- **Term** -- definition`, with
 a wrapped definition indented and a trailing abbreviation in brackets
 belonging to the term. `registry check` reports and `registry build
