@@ -1213,6 +1213,62 @@ run and the docs each touches swept.
   written without an allow"; "The page behaves the same as with Claude
   Code and Codex (one event shape), shown by a test"; the rest of
   \#1341's checklist, item by item in the PR body.
+- **Decided (owner, 2026-12-03), applied in S5:** "a bound draft's edit
+  gives one `gate` event" needs #1339's draft scope, which is not on
+  `main`; it moves to #1339's S3 beside #1340's two bind and gate
+  scenarios ([plans/1339-draft-scope.md](1339-draft-scope.md)). The
+  over-denials (every recursive search, `unplaced_search`, a draft
+  named like a search program) are accepted and said plainly in
+  SECURITY.md and APPROVAL-MODEL.md, with the return of recursive
+  `content/` searches to the once-only card when #1339 moves the
+  webapp's runtime files to `~/.local/state`.
+- **Built on 2026-12-03 (no version bump; the issue's PR bumps it).**
+  Where it differs from the scope above:
+  - **The parity test found one real difference, fixed.** A call the
+    webapp rejected (by policy, by the person, at the hold limit or at
+    an interrupt) gave no `result`, so the page showed it "Running…"
+    for good, the gap #1340 S4 closed for Codex. The reader now answers
+    a rejected call's `error` part with a failed `result` carrying what
+    the webapp told it (the refusal's message, "Refused by the person."
+    or the interrupt's), as Claude Code's `tool_result` and Codex's
+    declined completion do; a call never announced (held, then
+    refused) still says nothing. On an interrupt the result goes out
+    with the `Withdrawn` items, since OpenCode sends the aborted part
+    only after `session.idle` (recorded in HARNESS.md's driver notes);
+    that later part says nothing more.
+  - **What the parity test masks for OpenCode:** the same as for
+    Codex (ids, `harness`, `resume`, `tool`, the prompt's text, a
+    successful call's output), plus the opening `starting` event,
+    dropped, and `seq`, renumbered from the first `idle` session event.
+    All five scenarios are equal across the three fakes.
+  - **`agent_app.make_agent(..., harness="opencode")`** builds the
+    adapter on the fake with the layout's `opencode_home` and
+    `opencode_dirs`, as `serve` does; each harness is now one spawn
+    helper.
+  - **Through the routes** (`test_opencode_routes.py`), on a copy of
+    the sample project: a write under `content/.webapp/`, a `cat
+    ~/.codex/auth.json` and a write to the root's `opencode.json`
+    (policy), and a write and a `touch` the person denies leave
+    `content/` and `papers/` byte for byte; each is a `refusal` and a
+    failed `result` with the same message, and every reply the fake
+    records is `reject`. An ask waits with the clock run ahead and,
+    answered *once*, gives a `result` and a `once` reply; a closed tab
+    rejects its pending request and stops the server.
+  - **The page.** The store's `view` is `loading` while the session
+    event's `state` is `starting`, so Send is disabled through
+    `canSend`; the pane's status line shows the event's `note`, else
+    "Starting the agent…".
+  - **The smoke test** is `frontend/e2e/opencode.test.ts` (Chrome and
+    Firefox): `launch("opencode")` puts an `opencode` running
+    `fake_opencode.py` on `PATH` with a stand-in `rg`, which
+    `harness.resolve` requires and the fake never runs, and every
+    server the harness starts gets the four XDG directories and
+    `FAKE_OPENCODE_STATE` in its scratch directory.
+  - **The help text** names OpenCode (`--agent opencode`, 1.19.6 or
+    later, with ripgrep); `chitragupta webapp` stays hidden from
+    `--help`.
+  - **No real-binary run in S5**: the fakes cover every scenario, and
+    S4's smoke run of 1.19.6 stands.
 
 ## Versioning
 
