@@ -14,7 +14,7 @@ export function focusSearchBox(): void {
 }
 
 export function cameFrom(from: EventTarget | null): void {
-  returnTo = from instanceof HTMLElement && !isSearchBox(from) ? from : null;
+  returnTo = from instanceof HTMLElement && !from.closest('[role="search"]') ? from : null;
 }
 
 // Back where focus was before the box, or to the Paper pane when that element is gone or cannot take it.

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { escapeStep } from "@/keys/escape";
+import { cameFrom, leaveSearch } from "@/search/focus";
 import { DELAY, type Outcome, schedule } from "@/search/schedule";
 
 interface Held {
@@ -68,6 +69,20 @@ describe("schedule", () => {
     expect(box.delivered).toEqual([["abc", { ok: true, value: "for abc" }]]);
   });
 
+  it("does not send again a waiting query the request that just returned answered", async () => {
+    const box = harness();
+    box.type("ab");
+    await vi.advanceTimersByTimeAsync(DELAY);
+    box.type("abc");
+    await vi.advanceTimersByTimeAsync(DELAY);
+    box.type("ab");
+    await vi.advanceTimersByTimeAsync(DELAY);
+    box.held[0]!.done("for ab");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(box.run.mock.calls).toEqual([["ab"]]);
+    expect(box.delivered).toEqual([["ab", { ok: true, value: "for ab" }]]);
+  });
+
   it("drops a result for a query that is no longer the box's text", async () => {
     const box = harness();
     box.type("a");
@@ -128,5 +143,20 @@ describe("escapeStep", () => {
 
   it("does nothing otherwise", () => {
     expect(escapeStep(nothing)).toBe("none");
+  });
+});
+
+describe("leaving the search box", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("goes back to the element focus came from, or to the Paper pane when that was inside the search", () => {
+    document.body.innerHTML = '<section data-pane="paper" tabindex="-1"></section><textarea></textarea><div role="search"><button>Close search</button></div>';
+    const prompt = document.querySelector("textarea") as HTMLTextAreaElement;
+    cameFrom(prompt);
+    leaveSearch();
+    expect(document.activeElement).toBe(prompt);
+    cameFrom(document.querySelector("button"));
+    leaveSearch();
+    expect(document.activeElement).toBe(document.querySelector('[data-pane="paper"]'));
   });
 });

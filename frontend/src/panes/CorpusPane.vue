@@ -74,7 +74,7 @@ watch(
         </p>
         <p v-if="found === 'error'">{{ search.problem }}</p>
         <template v-else-if="found">
-          <p v-for="note in notes" :key="note" class="text-muted-foreground mb-2 text-xs">{{ note }}</p>
+          <p v-for="(note, index) in notes" :key="index" class="text-muted-foreground mb-2 text-xs">{{ note }}</p>
           <p v-if="found === 'no_match'">No paper matches “{{ search.payload?.query }}”.</p>
         </template>
         <p v-else-if="view === 'loading'">Loading the corpus…</p>

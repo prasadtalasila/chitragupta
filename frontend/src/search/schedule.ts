@@ -31,7 +31,8 @@ export function schedule<T>(
     if (current() === query) deliver(query, outcome);
     const next = waiting;
     waiting = null;
-    if (next !== null) void start(next);
+    // The same query again is the answer just given, or one the box no longer holds and its own timer replaces.
+    if (next !== null && next !== query) void start(next);
   }
 
   return {
