@@ -1,11 +1,12 @@
 import pytest
 
-from chitragupta.core import refusals
+from chitragupta.core import config, refusals
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, retrieve
+from chitragupta.core.draft import dossier, retrieval_spelling, retrieve
 
 from tests.conftest import add_citable, reported
 from tests.core.draft.test_retrieval_passages import FILLER, paragraph, seeded
+from tests.ledger_faults import damage_past_the_header
 
 
 def shown(found):
@@ -79,6 +80,39 @@ class TestBuildRetrieveSearch:
         assert [hit["citekey"] for hit in payload["results"]] == ["in_sub_2024"]
 
 
+class TestTerms:
+    def test_a_plain_query_names_its_typed_words(self, twin_patterns):
+        payload = retrieve.build_retrieve_search("What is a digital twin architecture?")
+        assert payload["terms"] == ["digital", "twin", "architecture"]
+        assert list(payload)[3:5] == ["query", "terms"]
+
+    def test_an_acronym_adds_the_words_it_stands_for(self, acronym_corpus):
+        payload = retrieve.build_retrieve_search("DT calibrated")
+        assert payload["terms"] == ["dt", "calibrated", "digital", "twin"]
+
+    def test_a_correction_adds_the_corpus_spelling(self, twin_patterns, monkeypatch):
+        monkeypatch.setattr(config, "SPELLING_CORRECTION", True)
+        monkeypatch.setattr(
+            retrieval_spelling, "vocabulary", lambda _tokenize_item: {"architecture": 5, "x": 1}
+        )
+        payload = retrieve.build_retrieve_search("architecutre")
+        assert payload["terms"] == ["architecutre", "architecture"]
+
+    def test_a_stopwords_only_query_has_no_terms(self, twin_patterns, emitted):
+        payload = retrieve.build_retrieve_search("x of the")
+        assert (payload["terms"], payload["results"]) == ([], [])
+        assert "too short to search on (dropped): x" in reported(emitted, "note")
+
+    def test_the_passage_unit_names_the_same_terms(self, ledger_con):
+        seeded(ledger_con, "a2024", [paragraph(f"greenhouse humidity {FILLER}", page=7)])
+        payload = retrieve.build_retrieve_search("the greenhouse humidity", unit=retrieve.PASSAGE)
+        assert payload["terms"] == ["greenhouse", "humidity"]
+
+    def test_y_prev_adds_no_term(self, twin_patterns):
+        payload = retrieve.build_retrieve_search("digital twin", y_prev="architecture patterns")
+        assert payload["terms"] == ["digital", "twin"]
+
+
 class TestRefusals:
     def test_no_ledger_is_refused_before_any_note(self, isolated_config, emitted):
         with pytest.raises(ledger.NoLedger):
@@ -98,6 +132,36 @@ class TestRefusals:
             retrieve.build_retrieve_search("modelling", collection="nonexistent")
         assert caught.value.exit_code == 2
         assert str(caught.value).startswith("no collection 'nonexistent'")
+
+    @pytest.mark.parametrize("unit", [retrieve.DOCUMENT, retrieve.PASSAGE])
+    def test_damage_past_the_header_is_the_unreadable_refusal_exiting_3(self, twin_patterns, unit):
+        damage_past_the_header(config.LEDGER_PATH)
+        with pytest.raises(ledger.UnreadableLedger) as caught:
+            retrieve.build_retrieve_search("digital twin", unit=unit)
+        assert caught.value.exit_code == ledger.EXIT_UNREADABLE == 3
+        assert str(caught.value).startswith(
+            f"The ledger at {config.LEDGER_PATH} exists but could not be read: "
+        )
+
+    def test_a_file_that_is_no_database_exits_3_as_corpus_ledger_does(self, twin_patterns):
+        config.LEDGER_PATH.write_bytes(b"not a database, just bytes" * 40)
+        with pytest.raises(ledger.UnreadableLedger) as caught:
+            retrieve.build_retrieve_search("digital twin")
+        assert caught.value.exit_code == 3
+
+    @pytest.mark.parametrize(
+        "damage",
+        [
+            lambda path: path.write_bytes(b"not a database, just bytes" * 40),
+            damage_past_the_header,
+        ],
+        ids=["no-database", "damaged-page"],
+    )
+    def test_evidence_exits_3_on_an_unreadable_ledger_as_search_does(self, twin_patterns, damage):
+        damage(config.LEDGER_PATH)
+        with pytest.raises(ledger.UnreadableLedger) as caught:
+            retrieve.build_retrieve_evidence("digital twin", citekey="a2024")
+        assert caught.value.exit_code == ledger.EXIT_UNREADABLE
 
     def test_an_unknown_citekey_keeps_the_keyerrors_quotes(self, twin_patterns, emitted):
         with pytest.raises(refusals.NotFound) as caught:

@@ -299,13 +299,18 @@ status` and `draft tldr show`. Six have more to say:
   `clusters`, `path`, `compare`, or `written` for `--html` and `--app`.
 - **`corpus ledger`** opens its own keys with `view` too: `summary`,
   `item`, `items`, `collections`, or `no_ledger`, which holds the
-  instruction text mode prints and exits 0.
+  instruction text mode prints and exits 0. Each row carries the
+  paper's `title`, `null` when it has none, and `collections` lists each
+  collection as data, `slug`, `display` and `papers`, beside the
+  `lines` text mode prints.
 - **`draft gate`** prints one entry per file in `files` and, when no
   key is citable, why in `problem`. `--json` may come anywhere among
   the files, and replaces the report lines rather than following them.
 - **`draft retrieve search` and `evidence`** print the hits, or the
   passages, and where `--log` recorded the call (`logged`, or
-  `log_error`). Their stderr notes are the same in both modes.
+  `log_error`). Their stderr notes are the same in both modes. `search`
+  also prints `terms`, the words it ranked on: the query's own, then
+  any that acronym expansion or spelling correction added.
 - **`draft dossier versions`** holds its snapshots in
   `dossier_versions`; until 7.4.4 it printed them as a bare array.
 - **`draft diff`** prints the report it files as `<stem>.diff.json`,
@@ -465,11 +470,14 @@ approval routes; `api/paper.schema.json`, the body of its `/api/paper`;
 `api/refusal.schema.json`, the bare `{"refusal": {...}}` body a webapp
 route answers with when it refuses; and
 `webapp/agent-event.schema.json`, one event of the webapp's agent
-stream. `webapp.schema.json` is `webapp --json`'s document, which
-names the webapp's runtime folder and serves nothing; `running` is true
-when its `server.json` names a live process and the server's lock is
-held, and then `port` and `url` say where it serves (never with the
-token, which only the launch file holds). `init` and
+stream. The webapp's `/api/corpus/ledger` and
+`/api/draft/retrieve/search` answer with the documents `corpus ledger`
+and `draft retrieve search` print, refusals included, so their schemas
+are those commands'. `webapp.schema.json` is `webapp --json`'s
+document, which names the webapp's runtime folder and serves nothing;
+`running` is true when its `server.json` names a live process and the
+server's lock is held, and then `port` and `url` say where it serves
+(never with the token, which only the launch file holds). `init` and
 `install` print no document and have no schema.
 
 What one file describes:
@@ -1154,10 +1162,14 @@ chitragupta draft retrieve search "digital twin architecture" \
 
 A `--log` path outside `content/drafts/`, or a filesystem error while
 writing it, is reported on stderr and skipped; the measurement never
-fails the search. Exits 1 with the fix if there is no ledger, one that
-needs a sync to migrate, or one that cannot be read; an empty result is
-not an error. A single-character query word never ranks, so either
-subcommand warns, naming it; two-character words (`AI`, `5G`) do rank
+fails the search. Exits 1 with the fix if there is no ledger or one
+that needs a sync to migrate. When the ledger is there but SQLite will
+not read it, both subcommands exit 3, as `corpus ledger` does, with
+the cause on stderr, a damaged page the first read missed included
+(each used to exit 1, and the damaged page printed a traceback). An
+empty result is not an error. A single-character query
+word never ranks, so either subcommand warns, naming it; two-character
+words (`AI`, `5G`) do rank
 ([RETRIEVAL.md](RETRIEVAL.md#-where-the-token-length-floor-came-from)).
 
 Words added to the query before ranking are noted on stderr, and `--log`

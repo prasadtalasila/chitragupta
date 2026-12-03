@@ -517,6 +517,40 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   file; `_windows`' existing tests unchanged.
 - **Done:** the core half of "A test shows each route's payload equals
   the CLI's `--json` output": the payloads hold what the page needs.
+- **Built on 2026-12-02**, on the issue branch (no version bump: the
+  issue lands as one PR). Where it differs from A, and what S2 to S5
+  rely on:
+  - **`CollectionEntry` lives in `bib_collections.py`**, beside
+    `entries`, which returns it; `ledger_view.py` imports it, so the
+    corpus layer has no import cycle. The schema names it
+    `CollectionEntry` in `corpus/ledger.schema.json`'s `$defs`.
+  - **`report` takes the entries, not the rows**: `report(found)`, so
+    the collections view computes the counts once and `lines` and
+    `collections` cannot disagree. Its lines are byte for byte what they
+    were (a literal test, and the CLI's `--collections` text pinned).
+  - **`title` is the row's second key**, after `citekey`, and is read
+    directly: every ledger schema has the column. `ROW_FIELDS` is
+    unchanged, so `--list` and `--citekey` print no title.
+  - **`terms` is the payload's key after `query`.** It is
+    `query_terms(query)[0]`, returned by `_announced` beside
+    `expanded`; `--y-prev`'s context adds none, and `--unit passage`
+    names the same terms. `evidence` ignores them.
+  - **`term_pattern(term)`** is in `retrieval.py`, with the lookaround
+    comment moved onto it; `_windows` builds its patterns through it, so
+    its registered C1 count (27) is unchanged.
+  - **The shared case file** is
+    `tests/fixtures/search_match_cases.json`: a list of `name`, `text`,
+    `terms` and `spans`, each span a `[start, end]` pair into the
+    lower-cased text, all terms' spans sorted together. The Kelvin sign
+    lowers to `k` in both languages. A dotted capital I lowers to two
+    characters in both, so that case's spans are one character later
+    than the text's; its `note` records the limit for S5's
+    `matches.ts`, which must read the same file.
+  - **`retrieve.py` is at 250 code lines**, the C2 ceiling: a later
+    change to it must take lines out first.
+  - **No CHANGELOG file exists**; the three keys are named in
+    `docs/CLI.md`'s structured-output notes, and the PR body will name
+    them too.
 
 ### S2. The routes, parity and the no-write tests
 
@@ -531,6 +565,59 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   them: the envelope's `command` names none, and no dossier is written.
 - **Done:** "A test shows each route's payload equals the CLI's
   `--json` output for the same input".
+- **Built on 2026-12-02**, on the issue branch. Where it differs from B
+  and I, and what S3 to S5 rely on:
+  - **`corpus.add(app)`**, as `paper.add(app)` does, registers both
+    routes; `_app.py` gains that one call and the import. The bounds are
+    `corpus.MAX_TEXT` (512, every string and `q`), `MAX_K` (10,000) and
+    `MAX_CHARS` (2,000). `list` is `Query(alias="list")` on
+    `list_all`; a value FastAPI cannot read as a bool is 422.
+  - **Unknown query parameters are dropped by FastAPI**, so `log`,
+    `unit`, `y_prev` and `origin` change nothing: the test sends all four
+    with a real draft to log to, and the body equals the plain search's.
+  - **Refusals are the CLI's enveloped documents** (`refusal.schema.json`),
+    not `api/refusal`: both builders are `results.command`-wrapped. S3's
+    `Refusal` reads `refusal.message` from either, as #1337 S3 built it.
+  - **Status codes and exit codes**: 200 is exit 0, except an absent
+    `citekey`, which the CLI exits 1 for (`ledger_verdict`) and the route
+    answers 200 with `row: null`; 400 is 2; 409 is 1; 503 is exit 3 on
+    the ledger route and exit 1 on the search, because only
+    `build_ledger` sets `EXIT_UNREADABLE`. Both are the CLI's own codes.
+    **Changed in S3** (owner, 2026-12-02): 503 is exit 3 on both.
+  - **A stale ledger** is the `no_ledger` view on the ledger route (200)
+    and `stale_ledger` (409) on the search, as in the CLI.
+  - **The parity project** is the test's `tmp_path` with the
+    checkout's `config.toml` copied in, the sample's `acronyms.toml` in
+    `content/`, and acronym expansion and spelling correction on in both
+    the server and the CLI (`RETRIEVAL_*` environment variables), so
+    `DT` expands and `digtial` is corrected to `digital`. The CLI runs as
+    `python -m` with `CHITRAGUPTA_PROJECT` and `BIB_FILE` set, no stdin
+    and a 120 s timeout.
+  - **The seed** is `_papers.write`, not `seed`: `seed` patches
+    `subprocess.run` globally for the stand-in `pdftotext`, which would
+    break the CLI subprocess. `_papers.write_collections()` adds
+    `twins` (Digital Twins) to `sample_dt_overview_2024` and
+    `twins.operations` (Operations) to `sample_dt_sync_2023` and
+    `sample_dt_factory_2022`; S3's seed script should call it.
+  - **The absent key** is `sample_dt_factory_2022` in a project seeded
+    with `sample_dt_overview_2024` alone, as #1337 S2 did, since every
+    sample key is seeded in the five-paper project.
+  - **The no-write tests freeze the tree before the warm search too**:
+    freezing rewrites every parsed file's mtime, which is in the cache's
+    fingerprint, so a cache built before the freeze is rebuilt by the
+    next search. The cold search adds `content/retrieval_index.json`
+    and moves only `content/`'s mtime.
+  - **Shared test helpers**, which `test_duplicate_helper_scan.py`
+    required: the `client` fixture, with `PORT`, `TOKEN` and `AUTH`, is
+    in `tests/webapp/conftest.py`, and `freeze(root)` (with `PAST`) in
+    `tests/webapp/_tree.py`; the paper and corpus route tests use both.
+  - **Found, not fixed:** a ledger damaged past its header (readable
+    header, malformed page) makes `draft retrieve search` raise a bare
+    `sqlite3.DatabaseError` from `ledger.all_items` inside `rank`, which
+    the route answers as a 500 and the CLI as a traceback; `build_ledger`
+    wraps the same error as `unreadable_ledger`. The 503 tests use a
+    ledger that is not a database at all, which both builders refuse.
+    **Fixed in S3** (owner, 2026-12-02).
 
 ### S3. The Corpus pane, its filters and its list
 
@@ -559,6 +646,91 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   scroll at 375px.
 - **Done:** "The Corpus pane lists and filters the ledger; the list is
   virtualised"; the Corpus half of the states item.
+- **Built on 2026-12-02**, on the issue branch (no version bump).
+  Where it differs from C, F and G, and what S4 and S5 rely on:
+  - **Two owner decisions came first** (2026-12-02), each its own
+    commit. `ledger.unreadable_refused()`, a context manager that is
+    also a decorator, turns any `sqlite3.Error` inside it into
+    `UnreadableLedger` and gives every such refusal exit 3
+    (`EXIT_UNREADABLE`). `build_retrieve_search` is wrapped in it, so a
+    damaged page past the header is the refusal (route 503, no
+    traceback), and `draft retrieve search` exits 3 on an unreadable
+    ledger, as `corpus ledger` does; `build_ledger` uses the same
+    wrapper instead of its own `except`. `docs/CLI.md` says so.
+    `draft retrieve evidence` still exits 1: the decision named search,
+    and `retrieve.py` sits at the C2 ceiling (one dead line went to make
+    room for the decorator).
+  - **`lib/roving.ts` and `api/problems.ts`.** `paper/roving.ts` moved to
+    `lib/`, and `paper/problems.ts` became `loadProblem(error, noun)`,
+    whose words name a "paper" or a "list"; the Paper pane passes
+    "paper", so its words are unchanged.
+  - **The store** (`stores/corpus.ts`) asks for the summary, then
+    `?list=true` with the filters, and drops an answer a later request
+    overtook (one counter for every request). `view` is one of loading,
+    ready, no_ledger, empty_ledger, empty_list, error, offline;
+    `isStale` is the "loaded earlier" notice. `count` is
+    `countLine(rows, total)`; `statuses` the summary's nonzero counts,
+    in the server's order. The active row and `scrollTop` reset on a
+    filter change. **No snapshot yet**: S4 adds it.
+  - **The collections load after the list**, not on first open of the
+    combobox: the disabled state with the core's line must be known
+    before a person reaches the control. A failed load leaves them
+    unknown, and opening the combobox asks again. They are not asked for
+    when the list failed.
+  - **The status filter is a native `<select>`** labelled "Status", its
+    options "All (5)", then "Parsed (4)" and the rest. A sixth Reka
+    control was not needed for five fixed choices; S4's disabled state
+    with a tooltip needs a wrapper around it.
+  - **The collection combobox** is shadcn-vue's new-york-v4 copy, seven
+    of its files; `ComboboxInput` drops the registry's command-palette
+    wrapper (a search icon and a bottom border), and `bg-popover`
+    became `bg-background`, since no `--popover` token exists. "All
+    collections" is the item `all collections`, which no slug path can
+    be (it holds a space). With none recorded the control is
+    `UnavailableButton` with the core's first line as its tooltip.
+  - **The list and the combobox load once there is a list to show**
+    (`defineAsyncComponent`), as the reader does: with both in the
+    initial JS it was 145,735 bytes gzipped (the combobox 21 KB,
+    `@tanstack/vue-virtual` 10 KB). Now 113,185 (C7), up 9.4 KB from
+    #1337, mostly the ledger's generated validator. `searchCorpus` is in
+    `api/corpus.ts` but tree-shaken until S4 imports it; its validator
+    is 3.3 KB gzipped, so S4 has about 37 KB of headroom.
+  - **The row's container** is the list's scroller (`@container` on it),
+    not the pane, so the estimate and the query read the same width;
+    `WIDE` is 320px in both. The words of a row are separated by real
+    spaces between its spans, since a listbox option's name is its
+    text; the title comes first in the DOM and moves after the key at
+    320px and wider.
+  - **Active and open rows.** The active row has `aria-selected="true"`
+    and an outline while the listbox has keyboard focus; the open
+    paper's row has `aria-current="true"` and the left border the
+    selected passage uses (not `bg-accent`, which failed contrast in
+    #1337). `rangeExtractor` keeps both rendered.
+  - **Opening** pushes `/paper/<key>` with the route's query, `pane=paper`
+    on narrow; on medium and narrow, after a frame, it closes the drawer
+    and focuses the Paper pane. On wide, focus stays in the list.
+  - **The no-ledger and error words keep the core's line breaks**
+    (`whitespace-pre-line` on the status region).
+  - **The seed** (`seed_reader_project.py`) calls
+    `_papers.write_collections()`. `sample_std_interop_2021` was already
+    `parse_failed`. The stand-in `pdftotext` makes
+    `sample_ml_anomaly_2023` parsed, so the e2e project has four parsed
+    papers, not three.
+  - **The e2e harness** returns `project`, so a test can damage or
+    remove the ledger. `e2e/corpus.test.ts` holds the loading state with
+    a second page whose `fetch` is wrapped before the app loads, since
+    the store loads once on mount.
+  - **The 5,000-row vitest test repeats the five sample rows**, never a
+    made-up key; jsdom's `offsetHeight` is stubbed there, since a
+    measured height of 0 renders every row.
+  - **C1 is not measured**: the owner's 638-row corpus is not on this
+    host, and the sample project holds five papers. **C6 holds** in
+    Chrome and Firefox.
+  - **For S4:** `useCorpusStore().rows` holds the ledger rows by
+    citekey order, for `fromHit(hit, row)`'s year; `CorpusList` takes
+    `rows: DisplayRow[]`, so the pane passes hits while searching; the
+    `Ctrl+K` row is still pending; `api/corpus.ts`'s `searchCorpus` is
+    tested. The status `<select>` needs its `aria-disabled` and tooltip.
 
 ### S4. The search box and the Corpus filter
 
@@ -585,6 +757,91 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   a refused search; C2 and C5 recorded; C4 for `Ctrl+K`.
 - **Done:** "One search bar filters the Corpus list … `Esc` clears it
   and restores the list".
+- **Built on 2026-12-03**, on the issue branch (no version bump).
+  Where it differs from C, D, E and G, and what S5 relies on:
+  - **An owner decision came first** (2026-12-03), its own commit:
+    `draft retrieve evidence` is wrapped in `ledger.unreadable_refused()`
+    too, so it exits 3 on an unreadable ledger, a damaged page
+    included, as `search` and `corpus ledger` do; `docs/CLI.md` says each
+    used to exit 1. `retrieve.py` made room by turning `evidence()`'s
+    docstring into the comment lines that bind it, the move
+    DEVELOPER-AGENTS.md sanctions; it is at 246 code lines. No skill or
+    other doc named the old code.
+  - **`stores/search.ts` is a setup store**, so each Pinia owns its own
+    `schedule`: `query`, `state` (idle, loading, ready, error, offline),
+    `problem`, `payload`, and the getters `active` (the box holds more
+    than spaces), `busy`, `terms` and `count` ("1 paper matches", "12
+    papers match"). `type(text)`, `clear()`, `refresh()` (the collection
+    changed; nothing while no search is active) and `retry()`.
+  - **`k` is `counts.parsed`, at least 1 and at most 10,000**, the
+    route's own bound, so a corpus past it is not refused with a 422.
+  - **`search/schedule.ts`** is generic: `schedule(run, deliver,
+    current)`. It debounces 250 ms, keeps one request in flight, sends
+    only the latest waiting query (never one equal to the query that
+    just returned), and delivers an outcome (a value or
+    an error) only while its query is still the box's text. `cancel()`
+    drops the timer and the waiting query; the running call's result is
+    then dropped because the text changed.
+  - **The snapshot** is the corpus store's `snapshot`, taken by
+    `snapshotList()` on the first character. The list moves to the top
+    (`top()`) only when a result arrives, so a search cleared before
+    any result changes nothing. `restoreList()` puts back the active row
+    and `scrollTop`. A filter change under a search (the collection)
+    resets the snapshot's place to the top, since the list it described
+    is gone.
+  - **The list keeps two measurement caches.** `CorpusList` keys a hit
+    as `hit-<index>` in the virtualizer and a ledger row by its index.
+    With one cache, the ledger row 0 kept the hit's taller height, and
+    when it shrank on `Esc` TanStack moved the scroll by the difference
+    (148 px restored as 114 in Chrome). `CorpusList` also scrolls to the
+    store's `scrollTop` whenever its rows change, after the render.
+  - **The status filter while searching** is an `UnavailableButton`
+    reading Parsed, labelled by "Status", with the tooltip "Search
+    covers parsed papers only", the pattern the collection control uses
+    when none is recorded, rather than a native `<select>` with
+    `aria-disabled`, which a person could still change.
+  - **The notes and the `missing_parsed` line** show in the Corpus
+    pane's status region, under the filters, not in the one-line pane
+    header beside the count, so they are announced with the result. The
+    core's notes are shown trimmed, `[note]` prefix kept.
+  - **A refused search** replaces the list with `refusal.message` and
+    Try again (`search.retry()`); offline keeps the last result, and the
+    box says "Search needs the server" (also when the connection is
+    down before any search). `SearchBox` retries an offline search when
+    `connection.link` returns to `connected`.
+  - **`shell/SearchBox.vue`** is an `<input type="search">` labelled
+    "Search the corpus" in a `role="search"` element, with
+    `aria-keyshortcuts` and a `Ctrl K` / `⌘ K` hint hidden while it
+    holds text. On narrow it is the Search button; `shell.searchOpen`
+    expands it over the top bar with a Close search button (clears and
+    collapses); it folds away when focus leaves it empty.
+  - **`Ctrl+K`** is the `search` action (`key: "k"`, primary). The
+    handler is `composables/useSearchKeys.ts`: it does nothing (and lets
+    the key through) while the menu, the new-conversation dialog, the
+    shortcut list or Help is open; otherwise it expands the box on
+    narrow, closes the Corpus drawer, waits a frame and focuses it. The
+    `Esc` row's words now say it also clears the search.
+  - **`Esc`** is `keys/escape.ts`'s `escapeStep`, five outcomes for the
+    six cases (2 and 5 both clear). Leaving an empty box goes back to
+    the element that lost focus to it (`relatedTarget` on its `focus`,
+    kept in `search/focus.ts` as a plain element, so a click counts as
+    well as `Ctrl+K`; an element inside the search landmark does not
+    count), or to the Paper pane, which stands in for the
+    step pane until S5 adds it.
+  - **C2, C4 and C5** are in `frontend/e2e/README.md`. C2 was measured on
+    the sample project only (5.1 ms cold, 1.1 ms warm); the 1 s budget
+    on the owner's corpus is still owed. C4 and C5 hold in Chrome and
+    Firefox. C7: 114,583 bytes gzipped, up 1,398. The Safari steps gain
+    `Cmd+K`; S5 adds `F3`.
+  - **For S5:** the step pane does not exist yet: `leaveSearch()` falls
+    back to the Paper pane, and should use `stepPane`. `search.terms` is
+    the payload's `terms`, `[]` when no result is shown. The pane's
+    count is `CorpusHeader`'s; S5 moves the other counts beside it.
+    `search/` holds `schedule.ts` and `focus.ts`; `matches.ts` and
+    `MarkedText.vue` go there. A known race, not this slice's: the
+    Paper pane's "says it again" test in `paper-ask-shell.test.ts`
+    failed once in six coverage runs, reading the live region between a
+    `settle()` and the `requestAnimationFrame` that fills it.
 
 ### S5. Marks, counts and stepping (closes #1338)
 
@@ -614,6 +871,87 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   tabs below 900px)"; "Initial JS stays at or under 150 KB gzipped";
   the vitest, coverage and citekey items, checked one by one in the PR
   body. The PR closes #1338.
+- **Built on 2026-12-03**, on the issue branch (no version bump). Where
+  it differs from D, E and H:
+  - **`search/matches.ts`** is the core's rule as one regular expression
+    over every term, compiled once per set of terms, on lower-cased
+    text; it reads every case of the shared file, the dotted capital I
+    included, and gives the same spans. `segments` cuts a text into
+    plain runs and marks; `collect` keeps a pane's spans per slot and
+    every match in slot order; `itemMarker` memoises an item's spans on
+    its texts' lengths (a `WeakMap` on the item), so a streamed delta
+    matches one item. `itemTexts` names what a search marks in an item:
+    a prompt's and a reply's text, a command's subject and output, a
+    refusal's subject and message, an error's message; never the page's
+    own words ("You allowed this once.", "Stopped").
+  - **`search/useMarks.ts`** holds the store's marks, counts, the step
+    pane and `step`, spread into `stores/search.ts`'s setup store, so the
+    store stays inside C1. The open paper is the `paper` store's new
+    `shown`, set by `open` and cleared by the reader's unmount, not the
+    route: the store has no router.
+  - **Counts.** The Paper and Agent counts are in `PaneSection`'s header,
+    after the heading ("14 matches"); the Corpus keeps `CorpusHeader`'s
+    "12 papers match". The medium tier's Corpus button and the narrow
+    tabs carry `search/CountBadge.vue`: the number shown, hidden from
+    assistive technology, and ", 14 matches" in `sr-only` text, so the
+    name is "Paper, 14 matches" with no `aria-label` hiding the Agent
+    tab's "(waiting for you)". A count of 0 is shown ("0 matches").
+  - **One live region**, `search.said`, in the search landmark: the
+    summary after each result ("12 papers match. 14 matches in the
+    paper. 3 matches in the conversation.", each pane's count in full),
+    then each step ("Match 3 of 14 in the paper", "Match 2 of 12 in the
+    list", "No match in the conversation"). It is emptied before each
+    step, so the same line twice is said twice.
+  - **Stepping** is `composables/useStepping.ts`. The step pane follows
+    `focusin` on `PaneSection`. The Paper and the Corpus get a
+    `search-step` event (`STEP_EVENT`) on the feed or the listbox, as
+    Ask agent's is sent; the feed scrolls to the passage from the box and
+    focuses it from inside the pane, the listbox moves its active row.
+    A frame later the current mark is scrolled into view (`nearest`),
+    and a closed `<details>` around it is opened. The Corpus steps from
+    its active row, so the first `F3` goes to the second hit. `F3` and
+    `Enter` do nothing, and are not taken, while no search is active;
+    while the first result is on its way they are taken and do nothing.
+  - **The `F3` row** is one row of the table, `shift: "either"`, so
+    `F3 / Shift+F3` stays one line of the shortcut list; the handler
+    reads `shiftKey` for the direction. No row is pending any more, so
+    the `pending` flag and the list's "Not yet available" line are gone.
+  - **Leaving an empty box** goes to the step pane (`leaveSearch(pane)`),
+    and on to the Paper pane when the step pane cannot take focus: on
+    the medium tier the Corpus pane sits in a closed drawer. `Enter`
+    while an input method is composing is left to it.
+  - **Colours.** `--mark` and `--mark-current` (an amber, with a 1px
+    outline as a second cue) are Tailwind colours `bg-mark` and
+    `bg-mark-current`; text on both is `--foreground`. `axe` passes in
+    both themes at 1440 and 375px (C6).
+  - **C3** is in vitest (`search-matches.test.ts`), best of three: 6.6 ms
+    for 20,297 passages and 3.1 million characters, 0.07 ms for a delta
+    in a 200-item conversation; 10.3 ms and 0.10 ms under coverage
+    (budgets 50 and 2). The paper fixture puts a term in one passage of
+    ten: six marks in every passage took 58 ms under the suite, the time
+    being in recording 121,000 marks, which a real search does not give.
+    The test measures the pure function; the store reads the passages
+    through Pinia's reactive proxy as well, which C3 does not time.
+  - **The smoke test** (`e2e/marks.test.ts`) opens
+    `sample_dt_overview_2024` and searches "synchronisation asset", not
+    `sample_dt_sync_2023` and "synchronisation": the seeded sync paper's
+    one passage holds neither word, and the ranking reads the parsed
+    text file, not the Docling passages, so a word found only in the
+    passages ranks no paper. The Corpus hit comes from the sync paper's
+    title; the Paper has seven marks; the reply, a JSON step list the
+    fake agent already reads, names both words, so `fake_claude.py` is
+    unchanged. C4 for `F3` and `Shift+F3` holds in Chrome and Firefox.
+  - **C7**: 117,133 bytes gzipped, up 2,550.
+  - **`MarkedText` renders a fragment**, so a passage's `<p>` no longer
+    holds one text node: `e2e/paper.test.ts`'s line-length helper walks
+    every text node of the passage instead of its first child.
+  - **The OCR delegate review** of the whole issue (75 of 105 files; the
+    Markdown, the tests under `frontend/tests/` and the JSON case file
+    excluded by OCR) found the two items above in S5, both fixed. The
+    Python half raised nothing against the repository's rules.
+  - **The flaky ask test** (`paper-ask-shell.test.ts`, "says it again")
+    now queues `requestAnimationFrame` and runs the frame by hand, so it
+    reads the live region on either side of the frame that fills it.
 
 ## Versioning
 

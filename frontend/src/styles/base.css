@@ -31,6 +31,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-mark: var(--mark);
+  --color-mark-current: var(--mark-current);
 }
 
 @layer base {

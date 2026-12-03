@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import CountBadge from "@/search/CountBadge.vue";
 import { useAgentStore } from "@/stores/agent";
 
 import { hostId, type Pane, paneOf, PANES, TITLES } from "./panes";
@@ -24,7 +25,7 @@ const tab = computed({
       <div :id="hostId('narrow', pane)" class="h-full" />
     </TabsContent>
     <TabsList aria-label="Panes" class="h-auto w-full shrink-0 rounded-none border-t">
-      <TabsTrigger v-for="pane in PANES" :key="pane" :value="pane">{{ TITLES[pane] }}<template v-if="pane === 'agent' && agent.waiting">
+      <TabsTrigger v-for="pane in PANES" :key="pane" :value="pane">{{ TITLES[pane] }}<CountBadge :pane="pane" /><template v-if="pane === 'agent' && agent.waiting">
         <span data-waiting-dot aria-hidden="true" class="bg-foreground size-2 rounded-full" />
         <span class="sr-only"> (waiting for you)</span>
       </template></TabsTrigger>

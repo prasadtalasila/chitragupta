@@ -1,6 +1,8 @@
 export type Platform = "mac" | "other";
 
 export type Action =
+  | "search"
+  | "step"
   | "focus-corpus"
   | "focus-paper"
   | "focus-agent"
@@ -11,11 +13,9 @@ export type Action =
   | "stop"
   | "recall";
 
-// A row with no action is listed only: a resize handle or the passage list binds its own keys, and a pending row
-// nothing yet.
+// A row with no action is listed only: a resize handle or the passage list binds its own keys.
 export interface Shortcut {
   action?: Action;
-  pending?: boolean;
   keys: string;
   description: string;
   code?: string;
@@ -24,21 +24,22 @@ export interface Shortcut {
   ctrl?: boolean;
   // Ctrl, or Cmd on macOS.
   primary?: boolean;
-  shift?: boolean;
+  // "either": Shift chooses the direction, as F3 and Shift+F3 do.
+  shift?: boolean | "either";
 }
 
 // #1261's table, which the shortcut list shows. The pane shortcuts match by code: Shift+1 is "!" on a US
 // layout and other characters elsewhere.
 export const SHORTCUTS: readonly Shortcut[] = [
-  { keys: "Ctrl+K", description: "Focus the search bar", primary: true, pending: true },
+  { action: "search", keys: "Ctrl+K", description: "Focus the search bar", key: "k", primary: true },
   { action: "focus-corpus", keys: "Ctrl+Shift+1", description: "Focus the Corpus pane", code: "Digit1", ctrl: true, shift: true },
   { action: "focus-paper", keys: "Ctrl+Shift+2", description: "Focus the Paper pane", code: "Digit2", ctrl: true, shift: true },
   { action: "focus-agent", keys: "Ctrl+Shift+3", description: "Focus the Agent pane", code: "Digit3", ctrl: true, shift: true },
   { action: "help", keys: "F1", description: "Open Help", key: "F1" },
   { action: "shortcuts", keys: "Ctrl+/", description: "Show this list of shortcuts", key: "/", primary: true },
-  { action: "escape", keys: "Esc", description: "Close a drawer or dialog, or leave a text box", key: "Escape" },
+  { action: "escape", keys: "Esc", description: "Close a drawer or dialog, leave a text box, or clear the search", key: "Escape" },
   { keys: "↑ ↓ Home End Enter", description: "Move between the Paper pane's passages, and select the focused one" },
-  { keys: "F3 / Shift+F3", description: "Go to the next or previous search match", pending: true },
+  { action: "step", keys: "F3 / Shift+F3", description: "Go to the next or previous search match", key: "F3", shift: "either" },
   { action: "send", keys: "Ctrl+Enter", description: "Send the message from the prompt box, or ask the agent about a focused passage", key: "Enter", primary: true },
   { action: "stop", keys: "Ctrl+.", description: "Stop the agent's turn", key: ".", primary: true },
   { action: "recall", keys: "↑", description: "Recall the last message, in an empty prompt box", key: "ArrowUp" },
@@ -53,7 +54,7 @@ function modifiersOf(row: Shortcut, platform: Platform): Modifiers {
   return {
     ctrlKey: Boolean(row.ctrl) || (primary && platform === "other"),
     metaKey: primary && platform === "mac",
-    shiftKey: Boolean(row.shift),
+    shiftKey: row.shift === true,
     altKey: false,
   };
 }
@@ -62,7 +63,8 @@ function matches(event: KeyboardEvent, row: Shortcut, platform: Platform): boole
   if (row.code !== undefined && event.code !== row.code) return false;
   if (row.key !== undefined && event.key !== row.key) return false;
   const want = modifiersOf(row, platform);
-  return (Object.keys(want) as (keyof Modifiers)[]).every((name) => event[name] === want[name]);
+  const names = (Object.keys(want) as (keyof Modifiers)[]).filter((name) => name !== "shiftKey" || row.shift !== "either");
+  return names.every((name) => event[name] === want[name]);
 }
 
 export function match(

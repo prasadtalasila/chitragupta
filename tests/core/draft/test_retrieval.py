@@ -445,6 +445,41 @@ class TestIndexCaching:
             assert "a2024" not in json.load(f)["items"]
 
 
+SEARCH_MATCH_CASES = json.loads(
+    (Path(__file__).parents[2] / "fixtures" / "search_match_cases.json").read_text(encoding="utf-8")
+)
+
+
+class TestTermPattern:
+    @pytest.mark.parametrize(
+        "case", SEARCH_MATCH_CASES, ids=[c["name"] for c in SEARCH_MATCH_CASES]
+    )
+    def test_each_shared_case_marks_its_spans(self, case):
+        lower = case["text"].lower()
+        spans = sorted(
+            [match.start(), match.end()]
+            for term in case["terms"]
+            for match in retrieval.term_pattern(term).finditer(lower)
+        )
+        assert spans == case["spans"]
+
+    def test_a_term_is_matched_literally(self):
+        assert retrieval.term_pattern("c++").search("c++ and c") is not None
+        assert retrieval.term_pattern("a.b").search("axb") is None
+
+    def test_windows_anchor_on_the_pattern(self, monkeypatch):
+        seen = []
+        real = retrieval.term_pattern
+
+        def recording(term):
+            seen.append(term)
+            return real(term)
+
+        monkeypatch.setattr(retrieval, "term_pattern", recording)
+        retrieval._windows("digital twin", {"twin"}, 20, 1)
+        assert seen == ["twin"]
+
+
 class TestWindows:
     def test_returns_nothing_when_no_term_appears(self):
         assert retrieval._windows("nothing relevant here", {"blockchain"}, 50, 3) == []

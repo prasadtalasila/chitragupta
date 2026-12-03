@@ -1,7 +1,8 @@
+import json
 import shutil
 from pathlib import Path
 
-from chitragupta.core import config, programs
+from chitragupta.core import config, ledger_tables, programs
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from tests._ledger_items import add_item, plant_sidecar
@@ -33,6 +34,9 @@ LONG = (
 
 LONG_PASSAGES = 20_300
 
+COLLECTIONS = {OVERVIEW: "twins", SYNC: "twins.operations", FACTORY: "twins.operations"}
+COLLECTION_NAMES = {"twins": "Digital Twins", "twins.operations": "Operations"}
+
 SOURCES = {OVERVIEW: "docling", SYNC: "docling", FACTORY: "pages", ANOMALY: "pages", INTEROP: None}
 
 
@@ -53,6 +57,19 @@ def seed(monkeypatch, keys=KEYS):
 def write(keys=KEYS):
     for key in keys:
         _SEEDERS[key]()
+
+
+def write_collections():
+    con = ledger.connect()
+    try:
+        for key, path in COLLECTIONS.items():
+            con.execute(
+                "UPDATE items SET collections = ? WHERE citekey = ?", (json.dumps([path]), key)
+            )
+        ledger_tables.replace_collection_names(con, COLLECTION_NAMES)
+        con.commit()
+    finally:
+        con.close()
 
 
 def write_long(key):

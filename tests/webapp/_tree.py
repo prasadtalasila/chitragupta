@@ -1,6 +1,9 @@
 import hashlib
+import os
 import stat
 from pathlib import Path
+
+PAST = 1_600_000_000
 
 
 def _entry(path: Path) -> tuple:
@@ -26,3 +29,9 @@ def tree_state(root: Path, *, exclude=()) -> dict[str, tuple]:
         if not _excluded(relative, excluded):
             found[relative] = _entry(path)
     return found
+
+
+def freeze(root: Path) -> None:
+    for path in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        os.utime(path, (PAST, PAST))
+    os.utime(root, (PAST, PAST))

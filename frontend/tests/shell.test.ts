@@ -73,7 +73,7 @@ describe("AppShell", () => {
       expect(section.tagName).toBe("SECTION");
       expect(document.getElementById(section.getAttribute("aria-labelledby") as string)?.textContent).toBe(title);
     }
-    expect(pane("corpus").textContent).toContain("Not yet available in the webapp.");
+    expect(pane("corpus").querySelector('[role="status"]')).not.toBeNull();
     expect(pane("paper").textContent).toContain("No paper is open.");
   });
 
@@ -164,7 +164,7 @@ describe("AppShell", () => {
 
   it("ignores keys that are no shortcut", async () => {
     await shellAt(1440);
-    expect(key({ key: "k", code: "KeyK", ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(key({ key: "j", code: "KeyJ", ctrlKey: true }).defaultPrevented).toBe(false);
   });
 
   it("stops listening once unmounted", async () => {

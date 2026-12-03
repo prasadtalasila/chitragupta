@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, launch, seriousViolations, textOf, watchedPage } from "./harness";
+import { type App, FIREFOX, launch, seriousViolations, textOf, watchedPage } from "./harness";
 
 describe("the built webapp, served by chitragupta webapp, in a headless browser", () => {
   let app: App;
@@ -75,6 +75,47 @@ describe("the built webapp, served by chitragupta webapp, in a headless browser"
     await seeded.setContent('<!doctype html><html lang="en"><title>t</title><main><button></button></main>');
     expect(await seriousViolations(seeded)).toContain("button-name (critical)");
     await seeded.close();
+  });
+
+  it("counts a request a reload abandons as nothing wrong, and one the page itself aborts as a failure", async () => {
+    const seen: string[] = [];
+    const watched = await watchedPage(app.browser, seen);
+    await watched.goto(app.url);
+    await textOf(watched, "header", "Connected");
+    const notices = new URL("/THIRD-PARTY-LICENSES.txt", app.url).href;
+    const send = async (abortable: boolean) => {
+      const sent = watched.waitForRequest(notices);
+      await watched.evaluate(
+        (url, own) => {
+          const held = window as unknown as { held?: AbortController };
+          held.held = own ? new AbortController() : undefined;
+          void fetch(url, { cache: "no-store", signal: held.held?.signal }).catch(() => undefined);
+        },
+        notices,
+        abortable,
+      );
+      await sent;
+    };
+    app.server.kill("SIGSTOP");
+    try {
+      await send(false);
+      const navigating = watched.waitForRequest((request) => request.isNavigationRequest());
+      const reloaded = watched.reload();
+      await navigating;
+      app.server.kill("SIGCONT");
+      await reloaded;
+      await textOf(watched, "header", "Connected");
+      expect(seen).toEqual([]);
+      app.server.kill("SIGSTOP");
+      await send(true);
+      const failed = new Promise((done) => watched.once("requestfailed", done));
+      await watched.evaluate(() => (window as unknown as { held: AbortController }).held.abort());
+      await failed;
+    } finally {
+      app.server.kill("SIGCONT");
+    }
+    expect(seen).toEqual([`failed (${FIREFOX ? "NS_BINDING_ABORTED" : "net::ERR_ABORTED"}): ${notices}`]);
+    await watched.close();
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

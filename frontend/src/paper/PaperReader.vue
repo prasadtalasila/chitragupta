@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ const selected = computed<number | null>(() => {
 const ask = useAskAgent();
 
 watch(() => props.citekey, (citekey) => void paper.open(citekey), { immediate: true });
+onBeforeUnmount(() => paper.close(props.citekey));
 watch(payload, (found) => found && emit("loaded", found), { immediate: true });
 // No timer of its own: a paper that could not load is asked for again when the server answers.
 watch(

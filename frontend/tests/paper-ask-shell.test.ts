@@ -53,6 +53,15 @@ async function frame() {
   await settle();
 }
 
+function holdFrames(): () => Promise<void> {
+  const held: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => held.push(callback));
+  return async () => {
+    for (const callback of held.splice(0)) callback(performance.now());
+    await settle();
+  };
+}
+
 async function shellAt(width: number, citekey = OVERVIEW) {
   const observer = stubResizeObserver();
   vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
@@ -199,6 +208,7 @@ describe("Ask agent in the shell", () => {
 
   it("says it again when the same passage is asked about twice", async () => {
     await shellAt(1440);
+    const nextFrame = holdFrames();
     const ask = async () => {
       (articles()[0] as HTMLElement).focus();
       key(articles()[0] as Element, { key: "Enter", ctrlKey: true });
@@ -206,11 +216,11 @@ describe("Ask agent in the shell", () => {
     };
     await ask();
     expect(said()).toBe("");
-    await frame();
+    await nextFrame();
     expect(said()).toBe("Passage added to the prompt");
     await ask();
     expect(said()).toBe("");
-    await frame();
+    await nextFrame();
     expect(said()).toBe("Passage added to the prompt");
   });
 });

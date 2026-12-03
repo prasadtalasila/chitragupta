@@ -17,6 +17,9 @@
   --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
   --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
   --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  /* A search match, and the current one; text on both is --foreground. */
+  --mark: light-dark(oklch(0.93 0.11 95), oklch(0.42 0.08 95));
+  --mark-current: light-dark(oklch(0.82 0.15 60), oklch(0.5 0.13 50));
   /* The Paper pane's longest line: frontend/e2e/paper.test.ts measures it in the shipped fonts. */
   --reader-measure: 62ch;
 }

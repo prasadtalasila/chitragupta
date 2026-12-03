@@ -114,6 +114,18 @@ def _clean_window(text: str) -> str:
     return " ".join(_CITATION_MARKER.sub("", text).split())
 
 
+def term_pattern(term: str) -> re.Pattern[str]:
+    """`term` as a word of lower-cased text. The webapp marks terms by the
+    same rule; tests/fixtures/search_match_cases.json holds both to it."""
+    # Matched as a word, not a substring (#790 made "ai" match inside
+    # "said": 37 of 134 two-character hits were substring-only). Lookarounds
+    # over `[a-z0-9]`, deliberately not `\b`, which disagrees with
+    # `_tokenize` on underscores and accents and gave ranked documents no
+    # window. So "co" matches "co-simulation" but not "control", exactly
+    # as the index counted it.
+    return re.compile(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])")
+
+
 def _windows(text: str, terms: set[str], width: int, count: int) -> list[str]:
     """The `count` best-matching windows of `text`, in document order.
 
@@ -123,13 +135,7 @@ def _windows(text: str, terms: set[str], width: int, count: int) -> list[str]:
     position.
     """
     lower = text.lower()
-    # Matched as a word, not a substring (#790 made "ai" match inside
-    # "said": 37 of 134 two-character hits were substring-only). Lookarounds
-    # over `[a-z0-9]`, deliberately not `\b`, which disagrees with
-    # `_tokenize` on underscores and accents and gave ranked documents no
-    # window. So "co" matches "co-simulation" but not "control", exactly
-    # as the index counted it.
-    patterns = {term: re.compile(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])") for term in terms}
+    patterns = {term: term_pattern(term) for term in terms}
     anchors: list[int] = []
     for pattern in patterns.values():
         # Bounded per term, so one frequent term cannot crowd out another's

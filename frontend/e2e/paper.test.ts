@@ -45,14 +45,16 @@ function overlaps(page: Page): Promise<number> {
 function lineLengths(page: Page): Promise<number[]> {
   return page.$$eval(`${PANE} article[data-passage] p:last-child`, (texts) => {
     const longest = texts.reduce((a, b) => ((b.textContent ?? "").length > (a.textContent ?? "").length ? b : a));
-    const node = longest.firstChild as Text;
+    const walker = document.createTreeWalker(longest, NodeFilter.SHOW_TEXT);
     const lines = new Map<number, number>();
-    for (let at = 0; at < node.length; at += 1) {
-      const range = document.createRange();
-      range.setStart(node, at);
-      range.setEnd(node, at + 1);
-      const top = Math.round(range.getBoundingClientRect().top);
-      lines.set(top, (lines.get(top) ?? 0) + 1);
+    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+      for (let at = 0; at < node.length; at += 1) {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        const top = Math.round(range.getBoundingClientRect().top);
+        lines.set(top, (lines.get(top) ?? 0) + 1);
+      }
     }
     return [...lines.values()];
   });

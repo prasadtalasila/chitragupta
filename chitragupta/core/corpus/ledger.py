@@ -23,7 +23,7 @@ from chitragupta.core.corpus.ledger_upsert import upsert_reference  # noqa: F401
 from chitragupta.core.ledger_paths import mark_parsed  # noqa: F401  # pylint: disable=unused-import
 
 # Re-exported so `ledger.NoLedger` and the rest keep working (#1066).
-from chitragupta.core.corpus.ledger_refusals import (  # noqa: F401  # pylint: disable=unused-import
+from chitragupta.core.corpus.ledger_refusals import (
     EXIT_UNREADABLE,
     NoLedger,
     StaleLedger,
@@ -177,6 +177,20 @@ def reading() -> Iterator[sqlite3.Connection]:
         yield con
     finally:
         con.close()
+
+
+@contextmanager
+def unreadable_refused() -> Iterator[None]:
+    """A SQLite error inside, such as a damaged page the first read missed
+    (#1066), as `UnreadableLedger`: the refusal's words, never a traceback.
+    Every such refusal exits `EXIT_UNREADABLE`, "could not check"."""
+    try:
+        yield
+    except UnreadableLedger as exc:
+        exc.exit_code = EXIT_UNREADABLE
+        raise
+    except sqlite3.Error as exc:
+        raise UnreadableLedger(config.LEDGER_PATH, exc, exit_code=EXIT_UNREADABLE) from exc
 
 
 def mark_parse_failed(

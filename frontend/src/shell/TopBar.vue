@@ -9,6 +9,7 @@ import { useShellStore } from "@/stores/shell";
 
 import ConnectionIndicator from "./ConnectionIndicator.vue";
 import IconButton from "./IconButton.vue";
+import SearchBox from "./SearchBox.vue";
 import ThemeToggle from "./ThemeToggle.vue";
 
 // Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
@@ -29,11 +30,14 @@ function openMenu(): void {
 </script>
 
 <template>
-  <header class="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+  <header class="relative flex h-12 shrink-0 items-center gap-2 border-b px-3">
     <span class="font-semibold">chitragupta</span>
     <span class="min-w-0 truncate text-sm">{{ connection.project }}</span>
     <span v-if="layout.tier !== 'narrow'" class="text-muted-foreground text-xs">{{ connection.version }}</span>
-    <div class="ms-auto flex items-center gap-2">
+    <div class="flex min-w-0 flex-1" :class="layout.tier === 'narrow' ? 'justify-end' : 'justify-center'">
+      <SearchBox />
+    </div>
+    <div class="flex items-center gap-2">
       <DraftSelector v-if="layout.tier !== 'narrow'" />
       <ConnectionIndicator />
       <ThemeToggle v-if="layout.tier !== 'narrow'" />

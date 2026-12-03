@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.core.draft.paper_passages import paper_passages
 from tests.webapp import seed_reader_project
 import pytest
@@ -22,6 +23,16 @@ def test_it_writes_the_five_sample_papers_one_per_rung(monkeypatch):
     for key in KEYS:
         payload = paper_passages(key)
         assert (payload["title"], payload["source"]) == (TITLES[key], SOURCES[key])
+
+
+@pytest.mark.usefixtures("isolated_config")
+def test_it_files_three_papers_in_two_collections_for_the_corpus_filter(monkeypatch):
+    seed(monkeypatch, keys=())
+    assert seed_reader_project.main([]) == 0
+    assert build_ledger(collections=True)["collections"] == [
+        {"slug": "twins", "display": "Digital Twins", "papers": 3},
+        {"slug": "twins.operations", "display": "Digital Twins / Operations", "papers": 2},
+    ]
 
 
 @pytest.mark.usefixtures("isolated_config")

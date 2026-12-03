@@ -24,10 +24,7 @@ const platform = platformOf(navigator);
         <tbody>
           <tr v-for="row in SHORTCUTS" :key="row.keys + row.description" class="border-t align-top">
             <td class="py-2 pe-4 whitespace-nowrap"><kbd class="font-mono">{{ keysFor(row, platform) }}</kbd></td>
-            <td class="py-2">
-              {{ row.description }}
-              <span v-if="row.pending" class="text-muted-foreground block">Not yet available in the webapp</span>
-            </td>
+            <td class="py-2">{{ row.description }}</td>
           </tr>
         </tbody>
       </table>
