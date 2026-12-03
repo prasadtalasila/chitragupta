@@ -210,14 +210,19 @@ def test_a_read_the_shutdown_leaves_blocked_is_ended_by_closing_its_handle(serve
 
 
 def test_a_read_that_outlasts_closing_its_handle_keeps_its_connection(server, monkeypatch):
+    real = socket.close
+    kept = []
+    monkeypatch.setattr(socket, "close", kept.append)
     monkeypatch.setattr(_local_http, "OPEN_TIMEOUT", 0.2)
     events = _held(server, monkeypatch)
     events.close()
+    assert len(kept) == 1
     assert events.reading
     assert events._connection.sock is not None
     server.release.set()
     events.join(WAIT)
     assert not events.reading
+    real(kept[0])
 
 
 def test_a_stream_the_server_refuses_raises(server):

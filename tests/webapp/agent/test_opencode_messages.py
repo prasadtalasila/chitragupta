@@ -32,15 +32,15 @@ def _layout(root=ROOT, tmp=Path("/nowhere")):
     )
 
 
-def _records(name):
-    lines = (FIXTURES / name).read_text(encoding="utf-8").splitlines()
-    return [json.loads(line) for line in lines]
+def _records(name, root=ROOT):
+    text = (FIXTURES / name).read_text(encoding="utf-8").replace(ROOT.as_posix(), root.as_posix())
+    return [json.loads(line) for line in text.splitlines()]
 
 
-def _replay(name, answer=True, reader=None):
-    reader = reader or om.Reader(_layout())
+def _replay(name, answer=True, reader=None, root=ROOT):
+    reader = reader or om.Reader(_layout(root))
     items = []
-    for record in _records(name):
+    for record in _records(name, root):
         message = record["msg"]
         if record["dir"] == "recv" and message["path"] == "/session" and reader.session_id is None:
             reader.session_id = message["body"]["id"]
@@ -74,8 +74,10 @@ def test_a_streamed_reply_is_its_deltas_and_the_prompt_is_never_echoed():
     assert ends[0]["session_id"].startswith("ses_")
 
 
-def test_each_tool_call_is_a_command_a_request_and_a_result():
-    _, items = _replay("two_turns.jsonl")
+def test_each_tool_call_is_a_command_a_request_and_a_result(tmp_path):
+    root = tmp_path / "project"
+    notes = (root / "content" / "notes.md").as_posix()
+    _, items = _replay("two_turns.jsonl", root=root)
     commands = _kinds(items, "command")
     assert [(c["tool"], c["subject"]) for c in commands] == [
         ("bash", "ls content"),
@@ -85,8 +87,8 @@ def test_each_tool_call_is_a_command_a_request_and_a_result():
     requests = _of(items, ApprovalRequest)
     assert [r.actions for r in requests] == [
         (Command("ls content"),),
-        (ReadFile("/project/content/notes.md"),),
-        (WriteFile("/project/content/notes.md"),),
+        (ReadFile(notes),),
+        (WriteFile(notes),),
     ]
     assert [r.call for r in requests] == [c["call"] for c in commands]
     assert all(r.agent is None for r in requests)
@@ -95,8 +97,9 @@ def test_each_tool_call_is_a_command_a_request_and_a_result():
     assert results[2]["output"] == "Edit applied successfully."
 
 
-def test_the_recorded_tools_convert():
-    _, items = _replay("tools.jsonl")
+def test_the_recorded_tools_convert(tmp_path):
+    root = tmp_path / "project"
+    _, items = _replay("tools.jsonl", root=root)
     replies = _of(items, oi.Reply)
     assert [r.reply for r in replies if r.reply == "once"] == ["once", "once", "once"]
     requests = {r.tool: r for r in _of(items, ApprovalRequest)}
@@ -107,7 +110,8 @@ def test_the_recorded_tools_convert():
     cds = [r for r in _of(items, ApprovalRequest) if r.tool == "bash"]
     assert Command("cd content && pwd") in [r.action for r in cds]
     searches = [r.actions for r in _of(items, ApprovalRequest) if r.tool in ("glob", "grep")]
-    assert searches == [(ReadFile("/project/content/drafts"),), (ReadFile("/project"),)] * 2
+    drafts = (root / "content" / "drafts").as_posix()
+    assert searches == [(ReadFile(drafts),), (ReadFile(str(root)),)] * 2
     assert _kinds(items, "refusal") == []
     failed = [r for r in _kinds(items, "result") if not r["ok"]]
     assert any("unavailable tool" in r["output"] for r in failed)
@@ -444,8 +448,17 @@ def test_a_lost_server_withdraws_its_requests_and_ends_the_turn():
         ("todowrite", {}, "todowrite"),
     ],
 )
-def test_the_subject_names_the_call(tool, args, expected):
-    assert oi.subject(tool, args, ROOT) == expected
+def test_the_subject_names_the_call(tmp_path, tool, args, expected):
+    root = tmp_path / "project"
+    args = {key: value.replace(ROOT.as_posix(), root.as_posix()) for key, value in args.items()}
+    assert oi.subject(tool, args, root) == expected
+
+
+@pytest.mark.parametrize("named", [str, Path.as_posix])
+def test_a_path_under_the_root_is_shown_relative_in_either_separator(tmp_path, named):
+    root = tmp_path / "project"
+    path = named(root / "content" / "a.md")
+    assert oi.subject("read", {"filePath": path}, root) == "content/a.md"
 
 
 def test_a_part_in_a_state_it_does_not_know_is_announced_and_nothing_more():

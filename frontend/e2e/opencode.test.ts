@@ -24,9 +24,14 @@ describe("the Agent pane with a stand-in OpenCode behind the server", () => {
     expect(await textOf(page, CARD, "ls")).toContain("Allow this command?");
     await page.locator(`${CARD} button::-p-text(Once)`).click();
     await page.waitForFunction((card) => !document.querySelector(card), {}, CARD);
-    const shown = await textOf(page, PANE, "Listed the project.");
+    const shown = await textOf(page, PANE, 'ran {"command": "ls"');
     expect(shown).toContain("You allowed this once.");
-    expect(shown).toContain('ran {"command": "ls"');
+    await page.waitForFunction(
+      (where, text) => (document.querySelector(where)?.textContent ?? "").split(text).length > 2,
+      {},
+      PANE,
+      "Listed the project.",
+    );
     await page.waitForSelector('[aria-label^="Copy resume command for session "]');
   });
 

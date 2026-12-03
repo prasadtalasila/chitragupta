@@ -285,6 +285,7 @@ def test_a_crashed_server_ends_the_turn_and_the_next_prompt_resumes_the_session(
         stream = adapter.messages()
         await _started(adapter, stream)
         session = adapter.session_id
+        crashed = adapter._server.process
         await adapter.send(_steps({"text": "remember this"}))
         await _until(stream, _turn_end)
         crash = {"tool": "bash", "input": {"command": "ls"}, "exit_while_asking": 9}
@@ -294,12 +295,13 @@ def test_a_crashed_server_ends_the_turn_and_the_next_prompt_resumes_the_session(
         await adapter.send(_steps({"recall": True}))
         after = await _until(stream, _turn_end)
         await adapter.stop()
-        return session, adapter.session_id, items, after
+        return session, adapter.session_id, items, after, crashed.returncode
 
-    before, now, items, after = _run(body)
+    before, now, items, after, code = _run(body)
     assert before == now
     assert _kinds(items)[-3:] == ["Withdrawn", "error", "turn_end"]
-    assert "exit code 9" in items[-2]["message"] and not items[-2]["fatal"]
+    assert code == 9 or sys.platform == "win32"
+    assert f"(exit code {code})." in items[-2]["message"] and not items[-2]["fatal"]
     assert items[-1]["stop"] == "error"
     assert "remember this" in "".join(i.get("delta", "") for i in after if isinstance(i, dict))
     assert len(_lines(state, "processes.jsonl")) == 2
