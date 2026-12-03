@@ -51,6 +51,12 @@ export const usePaperStore = defineStore("paper", {
       if (state === "ready" || state === "loading") return this.touch(citekey);
       await this.retry(citekey);
     },
+    // Loaded without showing it, as the explorer's details count a paper's passages.
+    async prefetch(citekey: string): Promise<void> {
+      const state = this.entries[citekey]?.state;
+      if (state === "ready" || state === "loading") return this.touch(citekey);
+      await this.retry(citekey);
+    },
     async retry(citekey: string): Promise<void> {
       const earlier = this.entries[citekey];
       if (earlier?.state === "loading") return;

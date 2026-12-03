@@ -3,6 +3,7 @@ import { escapeStep } from "@/keys/escape";
 import { focusSearchBox, isSearchBox, leaveSearch } from "@/search/focus";
 import { isTextEntry } from "@/shell/panes";
 import { useLayoutStore } from "@/stores/layout";
+import { useQuickStore } from "@/stores/quick";
 import { useSearchStore } from "@/stores/search";
 import { useShellStore } from "@/stores/shell";
 
@@ -11,6 +12,7 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
   const layout = useLayoutStore();
   const shell = useShellStore();
   const search = useSearchStore();
+  const quick = useQuickStore();
   const help = useHelp();
 
   async function reach(): Promise<void> {
@@ -31,11 +33,13 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
     const active = document.activeElement;
     const step = escapeStep({
       dialog: shell.anyOpen || help.slug.value !== null,
+      popup: quick.open && quick.choices.length > 0,
       inSearch: isSearchBox(active),
       inTextBox: isTextEntry(active),
       searching: search.active,
     });
-    if (step === "clear") search.clear();
+    if (step === "popup") quick.close();
+    else if (step === "clear") search.clear();
     else if (step === "leave-search") leaveSearch(search.stepPane);
     else if (step === "leave") (active as HTMLElement).closest<HTMLElement>("[data-pane]")?.focus();
     return step !== "dialog" && step !== "none";

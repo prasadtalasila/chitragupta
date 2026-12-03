@@ -1,0 +1,90 @@
+import { defineStore } from "pinia";
+import { computed, ref } from "vue";
+
+import { Refusal } from "@/api/client";
+import { findRows } from "@/api/explorer";
+import type { LedgerItems, LedgerPayload, LedgerRow } from "@/api/generated/corpus/ledger";
+import { loadProblem } from "@/api/problems";
+import { emptyQuery, type ExplorerQuery, rowsKey } from "@/explorer/query";
+import { type Outcome, schedule } from "@/search/schedule";
+
+import type { Region } from "./status";
+
+// A bound on memory, and enough for a way back to find its rows with no request.
+export const KEPT = 5;
+
+export interface Listing {
+  rows: LedgerRow[];
+  absent: string | null;
+}
+
+function listingOf(payload: LedgerPayload): Listing {
+  if (payload.view === "no_ledger") return { rows: [], absent: payload.message };
+  if (payload.view !== "items") throw new Refusal("shape", "/view");
+  return { rows: (payload as LedgerItems).rows, absent: null };
+}
+
+export const useExplorerStore = defineStore("explorer", () => {
+  const query = ref<ExplorerQuery>(emptyQuery());
+  const listings = ref<Record<string, Listing>>({});
+  const order = ref<string[]>([]);
+  const scrollTop = ref<Record<string, number>>({});
+  const state = ref<Region>("idle");
+  const problem = ref<string | null>(null);
+  const key = computed(() => rowsKey(query.value));
+  // The last rows delivered stay, dimmed, until the next ones come.
+  const last = ref<string | null>(null);
+  const listing = computed(() => listings.value[key.value] ?? null);
+  const rows = computed(() => (listing.value ?? listings.value[last.value ?? ""])?.rows ?? []);
+  const selected = computed(() => rows.value.find((row) => row.citekey === query.value.sel) ?? null);
+  const asked = new Map<string, ExplorerQuery>();
+
+  function keep(at: string, found: Listing): void {
+    listings.value[at] = found;
+    last.value = at;
+    order.value = [...order.value.filter((kept) => kept !== at), at];
+    for (const gone of order.value.splice(0, Math.max(0, order.value.length - KEPT))) {
+      delete listings.value[gone];
+      delete scrollTop.value[gone];
+    }
+  }
+
+  function deliver(at: string, outcome: Outcome<LedgerPayload>): void {
+    asked.delete(at);
+    try {
+      if (!outcome.ok) throw outcome.error;
+      keep(at, listingOf(outcome.value));
+      state.value = "ready";
+    } catch (error) {
+      problem.value = loadProblem(error, "list");
+      state.value = problem.value === null ? "offline" : "error";
+    }
+  }
+
+  // One request in flight, the latest waiting one next, and a stale answer dropped (#1338's schedule).
+  const lane = schedule((at) => findRows(asked.get(at)!), deliver, () => key.value);
+
+  // Rows for a key the store holds are shown with no request: a way back restores them as they were.
+  function show(next: ExplorerQuery): void {
+    query.value = next;
+    if (listings.value[key.value]) {
+      state.value = "ready";
+      return;
+    }
+    state.value = "loading";
+    problem.value = null;
+    asked.set(key.value, { ...next });
+    lane.type(key.value);
+  }
+
+  function retry(): void {
+    delete listings.value[key.value];
+    show(query.value);
+  }
+
+  function remember(top: number): void {
+    scrollTop.value[key.value] = top;
+  }
+
+  return { query, listings, order, scrollTop, state, problem, key, listing, rows, selected, show, retry, remember };
+});

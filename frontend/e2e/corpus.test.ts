@@ -178,11 +178,15 @@ describe("the Corpus pane, on the sample project's papers", () => {
     const held = await watchedPage(app.browser, app.problems, app.expected);
     await held.evaluateOnNewDocument(() => {
       const real = window.fetch.bind(window);
+      const waiting: (() => void)[] = [];
       let holding = true;
+      (window as unknown as { release: () => void }).release = () => {
+        holding = false;
+        for (const go of waiting.splice(0)) go();
+      };
       window.fetch = (input, init) => {
         if (!holding || !String(input).startsWith("/api/corpus/ledger")) return real(input, init);
-        holding = false;
-        return new Promise((done) => ((window as unknown as { release: () => void }).release = () => done(real(input, init))));
+        return new Promise((done) => waiting.push(() => done(real(input, init))));
       };
     });
     await held.setViewport({ width: 1440, height: 900 });
