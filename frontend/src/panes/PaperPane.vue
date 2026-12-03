@@ -20,7 +20,7 @@ const citekey = computed(() => (typeof route.params.citekey === "string" ? route
 </script>
 
 <template>
-  <PaneSection pane="paper" title="Paper">
+  <PaneSection pane="paper" title="Paper" lead>
     <template #start>
       <Button
         v-if="layout.tier === 'medium'"

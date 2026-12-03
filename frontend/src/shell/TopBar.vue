@@ -7,6 +7,7 @@ import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
+import BreadcrumbNav from "./BreadcrumbNav.vue";
 import ConnectionIndicator from "./ConnectionIndicator.vue";
 import IconButton from "./IconButton.vue";
 import SearchBox from "./SearchBox.vue";
@@ -34,6 +35,7 @@ function openMenu(): void {
     <span class="font-semibold">chitragupta</span>
     <span class="min-w-0 truncate text-sm">{{ connection.project }}</span>
     <span v-if="layout.tier !== 'narrow'" class="text-muted-foreground text-xs">{{ connection.version }}</span>
+    <BreadcrumbNav v-if="layout.tier !== 'narrow'" />
     <div class="flex min-w-0 flex-1" :class="layout.tier === 'narrow' ? 'justify-end' : 'justify-center'">
       <SearchBox />
     </div>

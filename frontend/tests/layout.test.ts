@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULTS, MINIMUMS, parseWidth, STRIP, toPercent } from "@/layout/sizes";
-import { HANDLE, PAPER_MIN, tierFor } from "@/layout/tiers";
+import { clamped, DEFAULTS, MINIMUMS, parseWidth, STRIP, toPercent } from "@/layout/sizes";
+import { fit, HANDLE, PAPER_MIN, tierFor } from "@/layout/tiers";
 
 describe("tierFor", () => {
   it.each([
@@ -30,8 +30,8 @@ describe("tierFor", () => {
 
 describe("sizes", () => {
   it("holds the defaults, the minimums and a collapsed strip narrower than both", () => {
-    expect(DEFAULTS).toEqual({ corpus: 260, agent: 380 });
-    expect(MINIMUMS).toEqual({ corpus: 200, agent: 280 });
+    expect(DEFAULTS).toEqual({ corpus: 260, list: 260, detail: 320, agent: 380 });
+    expect(MINIMUMS).toEqual({ corpus: 200, list: 200, detail: 240, agent: 280 });
     expect(PAPER_MIN).toBe(380);
     expect(STRIP).toBeLessThan(MINIMUMS.corpus);
   });
@@ -52,5 +52,24 @@ describe("sizes", () => {
     ["Infinity", 380],
   ])("reads a stored width %j as %i", (text, px) => {
     expect(parseWidth(text, 380)).toBe(px);
+  });
+});
+
+describe("fit", () => {
+  it("gives a two-pane screen one handle and no third pane", () => {
+    expect(fit(1200, 0, 380)).toBe("wide");
+    expect(fit(380 + HANDLE + 380, 0, 380)).toBe("narrow");
+    expect(fit(900, 0, 519)).toBe("medium");
+    expect(fit(900, 0, 520)).toBe("narrow");
+  });
+
+  it("lets a 1200px shell hold a table, the details and the Agent at their defaults", () => {
+    expect(fit(1200, DEFAULTS.detail, DEFAULTS.agent)).toBe("wide");
+  });
+
+  it("clamps a side pane to its minimum, or to the strip when collapsed", () => {
+    expect(clamped("detail", 100, false)).toBe(240);
+    expect(clamped("detail", 500, false)).toBe(500);
+    expect(clamped("detail", 500, true)).toBe(STRIP);
   });
 });

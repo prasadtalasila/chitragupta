@@ -64,7 +64,7 @@ describe("the layouts", () => {
     await settle();
     expect(layout.collapsed[pane]).toBe(true);
     expect(document.querySelector(`[aria-label="${strip}"]`)).not.toBeNull();
-    expect(document.getElementById(`host-wide-${pane}`)?.hidden).toBe(true);
+    expect(document.getElementById(`host-workspace-wide-${pane}`)?.hidden).toBe(true);
     enter(handle(name));
     await settle();
     expect(layout.collapsed[pane]).toBe(false);

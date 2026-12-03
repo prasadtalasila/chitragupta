@@ -1,15 +1,21 @@
-import { createRouter, createWebHashHistory } from "vue-router";
+import { createRouter, createWebHashHistory, type Router } from "vue-router";
 
-import AppShell from "@/shell/AppShell.vue";
+// Every screen loads on first visit, to keep it out of the initial JS (the 150 KB budget).
+const LandingScreen = () => import("@/screens/LandingScreen.vue");
+const ExplorerScreen = () => import("@/screens/ExplorerScreen.vue");
+const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
+const WorkspaceScreen = () => import("@/screens/WorkspaceScreen.vue");
 
-// One workspace for both: moving between them patches the shell, never remounts it.
-export function createAppRouter() {
+export function createAppRouter(): Router {
   return createRouter({
     history: createWebHashHistory(),
     routes: [
-      { path: "/", component: AppShell },
+      { path: "/", name: "landing", component: LandingScreen, meta: { screen: "landing" } },
+      { path: "/corpus", name: "explorer", component: ExplorerScreen, meta: { screen: "explorer" } },
       // Any text after /paper/ reaches the core, whose citekey check is the one that refuses.
-      { path: "/paper/:citekey(.*)", name: "paper", component: AppShell },
+      { path: "/paper/:citekey(.*)", name: "paper", component: ReaderScreen, meta: { screen: "reader" } },
+      { path: "/workspace/:citekey(.*)?", name: "workspace", component: WorkspaceScreen, meta: { screen: "workspace" } },
+      { path: "/:unknown(.*)*", redirect: "/" },
     ],
   });
 }

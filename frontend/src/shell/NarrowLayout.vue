@@ -22,7 +22,7 @@ const tab = computed({
 <template>
   <Tabs v-model="tab" :unmount-on-hide="false" class="h-full gap-0">
     <TabsContent v-for="pane in PANES" :key="pane" :value="pane" class="min-h-0">
-      <div :id="hostId('narrow', pane)" class="h-full" />
+      <div :id="hostId('workspace', 'narrow', pane)" class="h-full" />
     </TabsContent>
     <TabsList aria-label="Panes" class="h-auto w-full shrink-0 rounded-none border-t">
       <TabsTrigger v-for="pane in PANES" :key="pane" :value="pane">{{ TITLES[pane] }}<CountBadge :pane="pane" /><template v-if="pane === 'agent' && agent.waiting">

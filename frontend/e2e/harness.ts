@@ -70,13 +70,18 @@ function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly strin
 
 export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
 
+// The three-pane screen of the Corpus, Paper and Agent panes, which the earlier tests drive.
+export const WORKSPACE = "#/workspace";
+
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
 // one per rung of the passage ladder; none are seeded without it. `sample`: start from a copy of the sample
-// project, its drafts, dossiers and config included.
+// project, its drafts, dossiers and config included. `start`: the route the first page goes to once the token
+// has left the URL, the workspace by default; empty stays on the landing.
 export interface ServerOptions {
   agent?: Agent;
   papers?: readonly string[];
   sample?: boolean;
+  start?: string;
 }
 
 export function startServer(
@@ -291,6 +296,9 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   const page = await watchedPage(browser, problems, expected);
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(url);
+  // The router listens for a changed fragment only once its first navigation has finished.
+  await page.waitForSelector("[data-screen-heading]");
+  if (options.start !== "") await page.evaluate((hash) => (location.hash = hash), options.start ?? WORKSPACE);
   const close = async () => {
     await browser.close();
     await stop(started.server);

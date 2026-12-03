@@ -22,7 +22,7 @@ function focusedPane(): string | null {
   return document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane") ?? null;
 }
 
-async function shellAt(width: number, start = "/") {
+async function shellAt(width: number, start = "/workspace") {
   const observer = stubResizeObserver();
   vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
   vi.stubGlobal(
@@ -52,7 +52,7 @@ describe("opening a paper from the Corpus list", () => {
     listbox().focus();
     key(listbox(), { key: "Enter" });
     await frame();
-    expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
+    expect(router.currentRoute.value.path).toBe(`/workspace/${OVERVIEW}`);
     expect(document.activeElement).toBe(listbox());
   });
 
@@ -64,17 +64,17 @@ describe("opening a paper from the Corpus list", () => {
     key(listbox(), { key: "ArrowDown" });
     key(listbox(), { key: "Enter" });
     await frame();
-    expect(router.currentRoute.value.path).toBe(`/paper/${SYNC}`);
+    expect(router.currentRoute.value.path).toBe(`/workspace/${SYNC}`);
     expect(useShellStore().corpusDrawerOpen).toBe(false);
     expect(focusedPane()).toBe("paper");
   });
 
   it("shows the Paper tab and focuses the reader on a narrow screen", async () => {
-    const { router } = await shellAt(375, "/?pane=corpus");
+    const { router } = await shellAt(375, "/workspace?pane=corpus");
     listbox().focus();
     key(listbox(), { key: "Enter" });
     await frame();
-    expect(router.currentRoute.value.fullPath).toBe(`/paper/${OVERVIEW}?pane=paper`);
+    expect(router.currentRoute.value.fullPath).toBe(`/workspace/${OVERVIEW}?pane=paper`);
     expect(focusedPane()).toBe("paper");
   });
 });

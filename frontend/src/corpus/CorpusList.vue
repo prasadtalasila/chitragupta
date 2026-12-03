@@ -66,7 +66,7 @@ function move(index: number): void {
 // Never on a move of the active row: each open asks the one core executor for up to 3 MB.
 async function open(index: number): Promise<void> {
   corpus.activate(index);
-  await router.push({ name: "paper", params: { citekey: props.rows[index]!.citekey }, query: route.query });
+  await router.push({ name: "workspace", params: { citekey: props.rows[index]!.citekey }, query: route.query });
   if (layout.tier === "wide") return;
   shell.corpusDrawerOpen = false;
   await showPane("paper");

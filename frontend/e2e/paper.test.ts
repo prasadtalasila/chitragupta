@@ -12,7 +12,7 @@ const INTEROP = "sample_std_interop_2021";
 const SYNC = "sample_dt_sync_2023";
 
 async function open(page: Page, citekey: string, query = ""): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `#/paper/${citekey}${query}`);
+  await page.evaluate((hash) => (location.hash = hash), `#/workspace/${citekey}${query}`);
 }
 
 async function focusedName(page: Page): Promise<string | null> {

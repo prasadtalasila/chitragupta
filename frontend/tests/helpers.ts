@@ -45,11 +45,11 @@ export function unmountAll() {
   document.body.innerHTML = "";
 }
 
-export async function mountWithApp(component: Component, props: Record<string, unknown> = {}) {
+export async function mountWithApp(component: Component, props: Record<string, unknown> = {}, at = "/workspace") {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createAppRouter();
-  await router.push("/");
+  await router.push(at);
   await router.isReady();
   const wrapper = mount(
     { render: () => h(TooltipProvider, () => h(component, props)) },

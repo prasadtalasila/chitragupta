@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useEventListener } from "@vueuse/core";
+
 import { ResizableHandle } from "@/components/ui/resizable";
-import type { SidePane } from "@/layout/sizes";
+import { type SidePane, STRIP } from "@/layout/sizes";
 import { useLayoutStore } from "@/stores/layout";
 
 const props = defineProps<{ pane: SidePane }>();
@@ -9,11 +11,30 @@ const layout = useLayoutStore();
 
 const NAMES: Readonly<Record<SidePane, string>> = {
   corpus: "Resize Corpus pane",
+  list: "Resize results list",
+  detail: "Resize details",
   agent: "Resize Agent pane",
 };
 
+// Keyboard only: Reka 2.12 lays the whole group out afresh on any change of a panel's minimum, which would
+// drop a pointer drag in progress, so a drag keeps Reka's own behaviour.
+let pointing = false;
+useEventListener(window, "pointerup", () => (pointing = false));
+
+// Reka takes width from a third panel once a neighbour reaches its minimum (fact X1), so every panel but the
+// handle's two neighbours keeps its current width while the handle has keyboard focus.
+function pinFar(event: Event): void {
+  if (pointing) return;
+  const handle = event.currentTarget as HTMLElement;
+  const near = [handle.previousElementSibling, handle.nextElementSibling];
+  const far = [...handle.parentElement!.children].filter(
+    (panel) => panel.hasAttribute("data-panel") && !near.includes(panel) && panel.getBoundingClientRect().width > STRIP + 1,
+  );
+  layout.pin(Object.fromEntries(far.map((panel) => [panel.id, Math.floor(panel.getBoundingClientRect().width) - 1])));
+}
+
 // Reka's own Enter collapses the panel before the handle, which for the Agent's handle is the
-// Paper. This listener runs first and stops Reka's, so Enter toggles the side pane on both.
+// flexible pane. This listener runs first and stops Reka's, so Enter toggles the side pane.
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== "Enter") return;
   event.preventDefault();
@@ -27,5 +48,8 @@ function onKeydown(event: KeyboardEvent): void {
     :aria-label="NAMES[pane]"
     @keydown="onKeydown"
     @dblclick="emit('reset')"
+    @pointerdown="pointing = true"
+    @focus="pinFar"
+    @blur="layout.unpin()"
   />
 </template>
