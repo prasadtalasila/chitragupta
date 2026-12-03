@@ -1,6 +1,7 @@
 import ast
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -198,11 +199,11 @@ def test_each_command_request_field_maps_to_its_action(params, action):
 def host_shells(monkeypatch):
     pwd = pytest.importorskip("pwd")
     account = type("Account", (), {"pw_shell": "/opt/login/zsh"})()
-    which = {"zsh": "/bin/zsh", "bash": None, "sh": None}
     monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
     monkeypatch.setattr(shell, "WINDOWS", False)
     monkeypatch.setattr(pwd, "getpwuid", lambda uid: account)
-    monkeypatch.setattr(shell.shutil, "which", which.get)
+    monkeypatch.setattr(shell.shutil, "which", {"zsh": "/bin/zsh"}.get)
+    monkeypatch.setattr(shell, "_root_owned", lambda path: path in ("/opt/login/zsh", "/bin/zsh"))
 
 
 def _layout(tmp_path):
@@ -223,7 +224,18 @@ def _layout(tmp_path):
 @pytest.mark.usefixtures("host_shells")
 @pytest.mark.parametrize(
     "program",
-    ["./evil/bash", "evil/zsh", "bash", "/tmp/evil/zsh", "/opt/login/bash", "/opt/login/fish"],
+    [
+        "./evil/bash",
+        "evil/zsh",
+        "bash",
+        "/tmp/evil/zsh",
+        "/opt/login/bash",
+        "/opt/login/fish",
+        "/bin/../bin/zsh",
+        "/opt/login/../login/zsh",
+        "//bin/zsh",
+        "/usr/bin/zsh",
+    ],
 )
 def test_a_program_merely_named_like_a_shell_is_judged_whole(tmp_path, program):
     root, layout = _layout(tmp_path)
@@ -236,7 +248,7 @@ def test_a_program_merely_named_like_a_shell_is_judged_whole(tmp_path, program):
 @POSIX
 @pytest.mark.usefixtures("host_shells")
 @pytest.mark.parametrize("program", ["/bin/zsh", "/opt/login/zsh"])
-def test_a_known_shell_or_the_accounts_login_shell_is_unwrapped(tmp_path, program):
+def test_the_literal_login_shell_or_a_listed_shell_is_unwrapped(tmp_path, program):
     root, layout = _layout(tmp_path)
     line = f"{program} -lc 'cat content/a.md'"
     found = shell.action({"kind": "command", "command": line}, root)
@@ -244,25 +256,53 @@ def test_a_known_shell_or_the_accounts_login_shell_is_unwrapped(tmp_path, progra
     assert decide(found, READ, layout).reason == "read_root"
 
 
-@POSIX
-@pytest.mark.usefixtures("host_shells")
-def test_a_link_to_a_known_shell_is_unwrapped_by_its_real_path(tmp_path, monkeypatch):
-    target = tmp_path / "zsh"
-    target.write_text("", encoding="utf-8")
-    link = tmp_path / "links" / "bash"
-    link.parent.mkdir()
-    link.symlink_to(target)
-    other = tmp_path / "other" / "zsh"
-    monkeypatch.setattr(shell.shutil, "which", {"zsh": str(target)}.get)
-    assert shell.unwrap(f"{link} -lc ls") == "ls"
-    assert shell.unwrap(f"{other} -lc ls") == f"{other} -lc ls"
+def _host_shell():
+    found = shutil.which("bash") or shutil.which("sh")
+    if not found or not os.path.isabs(found):
+        pytest.skip("no shell on PATH")
+    return found
 
 
 @POSIX
-def test_the_hosts_shells_are_absolute_real_paths(monkeypatch):
+def test_a_link_to_a_real_shell_is_never_unwrapped(tmp_path, monkeypatch):
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
     monkeypatch.setattr(shell, "WINDOWS", False)
-    found = shell.shells()
-    assert all(os.path.isabs(path) and os.path.realpath(path) == path for path in found)
+    real = _host_shell()
+    link = tmp_path / "x" / os.path.basename(real)
+    link.parent.mkdir()
+    link.symlink_to(real)
+    assert shell.unwrap(f"{link} -lc ls") == f"{link} -lc ls"
+    monkeypatch.setattr(shell.shutil, "which", lambda name: str(link))
+    assert str(link) not in shell.shells()
+    assert shell.unwrap(f"{link} -lc ls") == f"{link} -lc ls"
+
+
+@POSIX
+def test_a_shell_the_user_owns_is_never_trusted(tmp_path):
+    copy = tmp_path / "bash"
+    copy.write_text("", encoding="utf-8")
+    assert not shell._root_owned(str(copy))
+    assert not shell._root_owned(str(tmp_path / "missing"))
+    assert not shell._root_owned(str(tmp_path))
+
+
+@POSIX
+def test_the_hosts_listed_shells_are_literal_and_wholly_roots(monkeypatch):
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
+    monkeypatch.setattr(shell, "WINDOWS", False)
+    for path in shell.shells():
+        assert os.path.normpath(path) == path and os.stat(path).st_uid == 0
+        assert shell.trusted(path) is (os.path.basename(path) in shell.SHELLS)
+
+
+@POSIX
+def test_a_system_shell_reached_through_roots_links_is_trusted(monkeypatch):
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
+    monkeypatch.setattr(shell, "WINDOWS", False)
+    linked = [p for p in ("/bin/sh", "/bin/bash", "/usr/bin/sh") if os.path.islink(p)]
+    if not linked or not shell._root_owned(linked[0]):
+        pytest.skip("no root-owned shell behind a symbolic link on this host")
+    assert shell.unwrap(f"{linked[0]} -c ls") == "ls"
 
 
 def test_no_line_is_unwrapped_on_windows(monkeypatch):
