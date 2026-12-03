@@ -483,8 +483,13 @@ stream. The webapp's `/api/corpus/ledger`,
 `/api/draft/figures` answer with the documents `corpus ledger`, `draft
 retrieve search`, `draft dossier list`, `draft dossier status`, `draft
 tldr show` and `draft figures` print under `--json`, refusals included,
-so their schemas are those commands'. `webapp.schema.json` is `webapp --json`'s
-document, which names the webapp's runtime folder and serves nothing;
+so their schemas are those commands'. So do `/api/draft/dossier/outline`,
+`/api/draft/gate`, `/api/review/synthesis`, `/api/draft/spec/status`,
+`/api/draft/spec/show` and `/api/draft/unit/status`, for `draft dossier
+outline`, `draft gate`, `review synthesis` (never with `--write`),
+`draft spec status`, `draft spec show` and `draft unit status`.
+`webapp.schema.json` is `webapp --json`'s document, which names the
+webapp's runtime folder and serves nothing;
 `running` is true when its `server.json` names a live process and the
 server's lock is held, and then `port` and `url` say where it serves
 (never with the token, which only the launch file holds). `init` and
