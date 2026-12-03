@@ -4,7 +4,7 @@ the model gets on *deny*, and the subject of a sign-off's card."""
 from dataclasses import dataclass
 from typing import Literal
 
-from chitragupta.core.policy import lines, rows
+from chitragupta.core.policy import lines, reach, rows
 
 Reason = Literal[
     "listed",
@@ -27,6 +27,7 @@ Reason = Literal[
     "unknown_tool",
     "environment",
     "unplaced_search",
+    "too_long",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -68,6 +69,10 @@ MESSAGES: dict[str, str] = {
     "another program reads, as in `which rg`. It is read as a recursive search of the "
     "working directory, which holds private files. Name no search program in the line, or "
     "run `grep` without `-r` on named files.",
+    "too_long": f"Refused: the line is longer than {reach.MAX_LINE // 1024} KiB, or holds a "
+    f"word longer than {reach.MAX_WORD // 1024} KiB, which is more than the approval "
+    "policy reads. Split it into shorter commands, and write long text to a file with "
+    "the file tool.",
     "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger, "
     "the agent configuration directories, the root's `AGENTS.md` and `CLAUDE.md`, or its "
     "`opencode.json` and `opencode.jsonc`.",

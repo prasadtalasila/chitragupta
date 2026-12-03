@@ -146,7 +146,8 @@
             "read_outside",
             "unknown_tool",
             "environment",
-            "unplaced_search"
+            "unplaced_search",
+            "too_long"
           ],
           "type": "string"
         },

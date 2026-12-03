@@ -194,6 +194,8 @@ def _environment(line: str, decided: Decision) -> Decision:
 
 
 def _command(line: str, scope: Scope, layout: Layout) -> Decision:
+    if reach.oversized(line):
+        return _deny("too_long")
     if _names_webapp_files(line, layout):
         return _deny("scope_file")
     if opencode.unplaced_search(line, layout):

@@ -339,6 +339,12 @@ These are refused whatever is clicked or granted:
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
   for the scope variable;
+- any command line longer than 16 KiB (16,384 characters), or with a
+  word, split at whitespace, longer than 4 KiB (4,096 characters, a
+  Linux path's limit), with the reason `too_long`, before any other rule
+  reads it. No ordinary command comes near either bound; past them the
+  line is refused unread, so no rule's work grows with what the agent
+  sends;
 - any command line naming `OPENCODE_SERVER_PASSWORD`, in any quoting,
   escape or case. A line that could print the environment without
   naming it (`env` alone, `printenv`, `set`, `export -p`, `declare -x`,
@@ -364,8 +370,9 @@ These are refused whatever is clicked or granted:
   the person's Codex home and OpenCode directories): `~`, `$HOME`,
   `~/.local/share`, `~/.config`, `/`, the directory holding the scope
   directory, or `..` from the root. An option's value counts as a
-  word (`--directory=~`, and every suffix of a short-option cluster,
-  so `-C~`, `-b~` and `-xzvC~/.local/share`), and a word that cannot
+  word (`--directory=~`, and what follows each letter of a
+  short-option cluster, so `-C~`, `-b~` and `-xzvC~/.local/share`),
+  and a word that cannot
   be resolved, or that still holds a
   `$`, backtick, brace or `~` once a leading home is replaced
   (`$XDG_DATA_HOME`, `${HOME:-x}`, `$(echo ~)`, `~name`), counts as

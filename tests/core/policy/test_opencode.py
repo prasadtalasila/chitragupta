@@ -1,11 +1,12 @@
 import os
 import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import opencode, private
+from chitragupta.core.policy import opencode, private, reach
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.private import owned
@@ -1150,3 +1151,55 @@ def test_no_wrapper_or_move_turns_a_clustered_option_into_an_answer(person, pref
 def test_an_ordinary_option_cluster_keeps_its_answer(person, line, expected):
     (person.content / "a.md").write_text("x", encoding="utf-8")
     assert _shape(_line(line, person)) == expected, line
+
+
+def _timed(call):
+    started = time.perf_counter()
+    found = call()
+    return found, time.perf_counter() - started
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "tar -" + "x" * 100_000,
+        "tar -xzvC" + "a" * 100_000,
+        "ls " + "a " * 500_000,
+        "cat " + "a" * (reach.MAX_WORD + 1),
+        "ls " + "a " * (reach.MAX_LINE // 2),
+    ],
+)
+def test_an_oversized_line_or_word_denies_at_once(person, line):
+    decided, took = _timed(lambda: _line(line, person))
+    assert _shape(decided) == ("deny", "too_long")
+    assert took < 0.5
+
+
+def test_names_above_refuses_an_oversized_line_unread(person):
+    found, took = _timed(lambda: reach.names_above("tar -" + "x" * 100_000, person))
+    assert found is True
+    assert took < 0.5
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat " + "a" * reach.MAX_WORD,
+        "ls " + ("a" * 63 + " ") * (reach.MAX_LINE // 64 - 1),
+    ],
+)
+def test_a_line_within_the_bounds_is_read(person, line):
+    assert _shape(_line(line, person))[1] != "too_long"
+
+
+def test_the_longest_option_clusters_within_the_bounds_are_read_quickly(person):
+    count = reach.MAX_LINE // (reach.MAX_WORD + 1)
+    clusters = ["-" + letter * (reach.MAX_WORD - 3) + "C~" for letter in "xyzw"[:count]]
+    line = " ".join(["tar", *clusters])
+    decided, took = _timed(lambda: _line(line, person))
+    assert _shape(decided)[0] == "deny"
+    assert took < 0.5
+
+
+def test_a_long_option_with_no_value_reaches_nothing(person):
+    assert not reach.names_above("ls --almost-all content", person)

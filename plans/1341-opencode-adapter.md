@@ -1358,6 +1358,22 @@ run and the docs each touches swept.
     `-[a-z]*[cd]` in any case, as it did for the first letter. `grep
     -rn x` stays denied, and `ls -la content` and `grep -n x
     content/a.md` keep their answers.
+  - **The cluster rule's work was quadratic (denial of service).**
+    Reading every suffix of every option word made a single
+    100,000-character word allocate about 5 GB inside the hook or the
+    decide path. `decide` now refuses, before any other rule, a line
+    longer than 16 KiB or a word (split at whitespace) longer than
+    4 KiB, with a new reason, `too_long`; `names_above` refuses the same
+    itself; the agent-event schema is regenerated. Both bounds are far
+    above any command in the tests or skills (the longest is about 100
+    characters) and the word bound is a Linux path's limit. A value is
+    now read only after each letter of the leading
+    `-[A-Za-z0-9]+` run, so a word gives as many candidates as its run
+    has letters, and the candidates are read lazily, stopping at the
+    first deny. A 100,000-character option word and a 1 MB line deny in
+    well under half a second; the longest clusters within the bounds
+    still deny on their last letter's value; the cluster lines and
+    `ls -la content` and `grep -n x content/a.md` keep their answers.
 
 ## Versioning
 
