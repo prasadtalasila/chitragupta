@@ -6,7 +6,7 @@ headless browser through `harness.ts`:
 | File | What it drives |
 | --- | --- |
 | `app.test.ts` | the top bar, the token, the licence notices, the style nonce, `axe-core` finding a seeded violation |
-| `shell.test.ts` | the four widths, the panes, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles, landmarks, 44px targets, reduced motion, `axe-core` in both themes |
+| `shell.test.ts` | the four widths, the panes, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles, three panes kept after a drag to the Paper's minimum and with saved widths too wide for the window, landmarks, 44px targets, reduced motion, `axe-core` in both themes |
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |

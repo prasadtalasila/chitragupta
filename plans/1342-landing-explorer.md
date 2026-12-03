@@ -481,6 +481,8 @@ flexible pane gets the rest less the handles; if that is below its
 minimum, the screen drops a tier (#1261 rule 2). #1336's `tierFor`
 becomes this rule's workspace case. **Clamped values are used, never
 saved**, so a narrow window does not shrink the width a wide one uses.
+*Superseded by #1385:* the tier comes from the minimums, and the side
+panes are shrunk to fit beside the flexible pane's minimum instead.
 
 **Saving.** Reka's `@layout` gives percentages after a drag or a key;
 the store converts each side pane back to px against the group's
