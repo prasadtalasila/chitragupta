@@ -298,7 +298,8 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   await page.goto(url);
   // The router listens for a changed fragment only once its first navigation has finished.
   await page.waitForSelector("[data-screen-heading]");
-  if (options.start !== "") await page.evaluate((hash) => (location.hash = hash), options.start ?? WORKSPACE);
+  // The new screen's heading takes focus a tick after the route changes; a test must not race it for focus.
+  if (options.start !== "") await page.evaluate((hash) => (location.hash = hash), options.start ?? WORKSPACE).then(() => page.waitForFunction(() => document.activeElement?.matches("[data-screen-heading]")));
   const close = async () => {
     await browser.close();
     await stop(started.server);
