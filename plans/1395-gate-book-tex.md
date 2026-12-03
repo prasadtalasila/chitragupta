@@ -15,7 +15,7 @@ are as on `main` at `35e40c804`.
 
 ## Intent
 
-#1343's plan, section H, puts Gate on the Assemble stop, on `book.tex`.
+Section H of #1343's plan puts Gate on the Assemble stop, on `book.tex`.
 PR #1389 left it out because the gate route takes only drafts. The CLI
 already gates the assembled book, so the webapp is behind it. An author
 should be able to gate the whole book from the book screen without
