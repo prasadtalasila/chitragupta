@@ -1,8 +1,6 @@
 import hashlib
 import json
 import os
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -141,11 +139,14 @@ def test_a_missing_server_file_is_no_server(tmp_path):
     assert webapp_runtime.read_server(tmp_path) is None
 
 
-def test_this_process_is_alive_and_a_reaped_child_is_not():
-    child = subprocess.Popen([sys.executable, "-c", "pass"])
-    child.wait()
-    assert webapp_runtime.alive(os.getpid()) is True
-    assert webapp_runtime.alive(child.pid) is False
+def test_this_process_is_alive_and_a_gone_one_is_not(monkeypatch):
+    assert webapp_runtime.alive(os.getpid(), platform="linux") is True
+
+    def gone(_pid, _signal):
+        raise ProcessLookupError
+
+    monkeypatch.setattr(webapp_runtime.os, "kill", gone)
+    assert webapp_runtime.alive(424242, platform="linux") is False
 
 
 def test_a_pid_owned_by_another_user_is_alive(monkeypatch):
