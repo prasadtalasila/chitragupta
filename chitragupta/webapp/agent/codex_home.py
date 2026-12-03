@@ -69,7 +69,6 @@ FIXED: dict[str, object] = {
         "sleep_tool": False,
     },
 }
-TRUST = ("trusted", "untrusted")
 AUTH = "auth.json"
 BASE = ".auth.json.sha256"
 
@@ -129,11 +128,12 @@ def repository(root: Path) -> Path | None:
 # and loads its `.codex/` layer (CX11): every key Codex may look up gets a
 # value, "untrusted" unless the person decided that very folder.
 def _decision(projects: Mapping, path: Path) -> str:
-    for key, table in projects.items():
-        level = _mapping(table).get("trust_level")
-        if level in TRUST and _same(key, path):
-            return level
-    return "untrusted"
+    levels = {
+        _mapping(table).get("trust_level")
+        for key, table in projects.items()
+        if "trust_level" in _mapping(table) and _same(key, path)
+    }
+    return "trusted" if levels == {"trusted"} else "untrusted"
 
 
 def _trust(projects: Mapping, root: Path) -> dict:

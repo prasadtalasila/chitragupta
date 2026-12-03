@@ -394,3 +394,13 @@ def test_a_link_that_cannot_be_put_in_place_is_removed(person, root, monkeypatch
     with pytest.raises(OSError, match="busy"):
         codex_home.prepare(root)
     assert not [p for p in home.path.iterdir() if p.name.endswith(".link")]
+
+
+@pytest.mark.parametrize("order", [("trusted", "untrusted"), ("untrusted", "trusted")])
+def test_two_spellings_of_one_folder_that_disagree_are_untrusted(tmp_path, order):
+    root = tmp_path / "project"
+    root.mkdir()
+    spellings = (str(root), str(root) + os.sep)
+    person = {"projects": {key: {"trust_level": level} for key, level in zip(spellings, order)}}
+    written = codex_home.config(person, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "untrusted"}}
