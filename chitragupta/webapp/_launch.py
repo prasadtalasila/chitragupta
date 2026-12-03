@@ -81,12 +81,8 @@ def write_server_file(directory: Path, port: int, pid: int) -> Path:
 
 
 def read_server_port(directory: Path) -> int | None:
-    try:
-        data = json.loads((directory / SERVER_FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    port = data.get("port") if isinstance(data, dict) else None
-    return port if isinstance(port, int) else None
+    server = webapp_runtime.read_server(directory)
+    return None if server is None else server["port"]
 
 
 def remove_runtime_files(directory: Path) -> None:

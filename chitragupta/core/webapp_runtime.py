@@ -10,13 +10,14 @@ the file system folds case, so one project always finds its own server.
 """
 
 import hashlib
+import json
 import os
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import envelope, results
+from chitragupta.core import envelope, results, runlock
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import OutsideProject, Refusal
 
@@ -60,13 +61,59 @@ class RuntimeFile(TypedDict):
     exists: bool
 
 
+class Server(TypedDict):
+    port: int
+    pid: int
+
+
+def read_server(found: Path) -> Server | None:
+    """`server.json` in the runtime folder `found`, or None when missing or
+    not a port and pid."""
+    try:
+        data = json.loads((found / SERVER_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    port, pid = data.get("port"), data.get("pid")
+    if any(type(value) is not int for value in (port, pid)):
+        return None
+    return Server(port=port, pid=pid)
+
+
+def alive(pid: int, platform: str = sys.platform) -> bool:
+    # On Windows `os.kill` ends the process whatever the signal, so there
+    # the held lock, which the system frees when its holder dies, decides.
+    if platform == "win32":
+        return True
+    try:
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _serving(found: Path) -> Server | None:
+    server = read_server(found)
+    if server is None or not alive(server["pid"]):
+        return None
+    return server if runlock.held(found / LOCK_FILE) else None
+
+
 class WebappPayload(envelope.Envelope, results.Noted):
-    """The webapp's private runtime folder for this project, and each file
-    the server keeps in it while it runs."""
+    """The webapp's private runtime folder for this project, each file the
+    server keeps in it while it runs, and whether one runs now: its
+    `server.json` names a live process and the lock is held. The URL never
+    carries the token."""
 
     project: str
     folder: str
     files: list[RuntimeFile]
+    running: bool
+    port: int | None
+    url: str | None
 
 
 # `webapp --json` reports and exits; without `--json` it serves, so it is
@@ -90,4 +137,15 @@ def paths(root: Path | None) -> WebappPayload:
         RuntimeFile(name=name, path=str(found / name), exists=(found / name).is_file())
         for name in FILES
     ]
-    return WebappPayload(**env, project=str(root), folder=str(found), files=files, notes=[])
+    server = _serving(found)
+    port = None if server is None else server["port"]
+    return WebappPayload(
+        **env,
+        project=str(root),
+        folder=str(found),
+        files=files,
+        running=server is not None,
+        port=port,
+        url=None if port is None else f"http://127.0.0.1:{port}/",
+        notes=[],
+    )

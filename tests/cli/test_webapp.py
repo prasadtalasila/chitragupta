@@ -1,11 +1,12 @@
 import argparse
 import json
+import os
 import sys
 
 import pytest
 
 from chitragupta.cli import command_help, webapp
-from chitragupta.core import config, webapp_build, webapp_runtime
+from chitragupta.core import config, runlock, webapp_build, webapp_runtime
 from chitragupta.core.policy import scope
 from tests.conftest import run_python
 from tests.document_schemas import mismatch
@@ -181,3 +182,16 @@ def test_json_under_a_write_scope_is_refused(project, tmp_path, monkeypatch, cap
     monkeypatch.setenv(scope.VARIABLE, str(path))
     assert webapp.main(["--json"]) == 1
     assert json.loads(capsys.readouterr().out)["refusal"]["reason"] == "write_scope"
+
+
+def test_json_reports_a_running_server_and_its_url_without_the_token(project, capsys):
+    folder = webapp_runtime.folder(project)
+    folder.mkdir(parents=True)
+    server = {"port": 8123, "pid": os.getpid()}
+    (folder / "server.json").write_text(json.dumps(server), encoding="utf-8")
+    with runlock.pipeline_lock(folder / "server.lock"):
+        assert webapp.main(["--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert (document["running"], document["port"]) == (True, 8123)
+    assert document["url"] == "http://127.0.0.1:8123/"
+    assert mismatch(document, "webapp") is None

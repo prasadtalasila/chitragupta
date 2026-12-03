@@ -3,7 +3,7 @@
   "$id": "urn:chitragupta:schema:webapp",
   "title": "WebappPayload",
   "type": "object",
-  "description": "The webapp's private runtime folder for this project, and each file the server keeps in it while it runs.",
+  "description": "The webapp's private runtime folder for this project, each file the server keeps in it while it runs, and whether one runs now: its `server.json` names a live process and the lock is held. The URL never carries the token.",
   "properties": {
     "verb": {
       "const": "webapp",
@@ -27,6 +27,29 @@
         "$ref": "#/$defs/RuntimeFile"
       }
     },
+    "running": {
+      "type": "boolean"
+    },
+    "port": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -41,6 +64,9 @@
     "project",
     "folder",
     "files",
+    "running",
+    "port",
+    "url",
     "notes"
   ],
   "additionalProperties": false,

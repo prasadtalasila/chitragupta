@@ -87,6 +87,40 @@ def _refusal_message(path) -> str:
     return base
 
 
+def _begin(con: sqlite3.Connection) -> sqlite3.Connection | None:
+    """`con` inside `BEGIN IMMEDIATE`, or None, closed, when another holds it."""
+    try:
+        con.execute("BEGIN IMMEDIATE")
+    except sqlite3.OperationalError as exc:
+        con.close()
+        # By error code, not message: OperationalError also covers a
+        # full disk or corrupt file, which is not "another run".
+        if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
+            raise
+        return None
+    except Exception:
+        con.close()
+        raise
+    return con
+
+
+def held(path) -> bool:
+    """Whether another connection holds the lock at `path` now. Takes it for
+    an instant when free, never creates the file, never touches its holder
+    file, and reads a lock it cannot open as free."""
+    try:
+        con = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=rw", uri=True, timeout=0)
+        con.isolation_level = None
+        found = _begin(con)
+    except sqlite3.OperationalError:
+        return False
+    if found is None:
+        return True
+    found.execute("ROLLBACK")
+    found.close()
+    return False
+
+
 class pipeline_lock:
     """Hold the pipeline lock for the duration of a `with` block.
 
@@ -127,21 +161,9 @@ class pipeline_lock:
         # timeout=0: sync is incremental and idempotent, so a skipped cycle
         # costs nothing. isolation_level=None so sqlite3's implicit
         # transactions cannot make BEGIN IMMEDIATE fail as nested.
-        self._con = sqlite3.connect(self._path, timeout=0, isolation_level=None)
-        try:
-            self._con.execute("BEGIN IMMEDIATE")
-        except sqlite3.OperationalError as exc:
-            self._con.close()
-            self._con = None
-            # By error code, not message: OperationalError also covers a
-            # full disk or corrupt file, which is not "another run".
-            if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
-                raise
-            raise AlreadyRunning(_refusal_message(self._path)) from exc
-        except Exception:
-            self._con.close()
-            self._con = None
-            raise
+        self._con = _begin(sqlite3.connect(self._path, timeout=0, isolation_level=None))
+        if self._con is None:
+            raise AlreadyRunning(_refusal_message(self._path))
         # Only once the lock is held, so the details describe the winner.
         self._record_holder()
         return self

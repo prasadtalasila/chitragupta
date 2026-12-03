@@ -1,10 +1,13 @@
 import hashlib
+import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core import webapp_runtime
+from chitragupta.core import runlock, webapp_runtime
 
 
 @pytest.fixture
@@ -75,5 +78,87 @@ def test_the_payload_names_every_file_in_the_folder(tmp_path):
         "project",
         "folder",
         "files",
+        "running",
+        "port",
+        "url",
         "notes",
     ]
+
+
+def _server(folder, port=8123, pid=None):
+    folder.mkdir(parents=True, exist_ok=True)
+    text = json.dumps({"port": port, "pid": os.getpid() if pid is None else pid})
+    (folder / webapp_runtime.SERVER_FILE).write_text(text, encoding="utf-8")
+
+
+def test_a_server_whose_lock_is_held_and_pid_alive_is_running_with_its_url(tmp_path):
+    root = tmp_path / "project"
+    folder = webapp_runtime.folder(root)
+    _server(folder)
+    with runlock.pipeline_lock(folder / webapp_runtime.LOCK_FILE):
+        payload = webapp_runtime.paths(root)
+    assert payload["running"] is True
+    assert payload["port"] == 8123
+    assert payload["url"] == "http://127.0.0.1:8123/"
+    assert "token" not in json.dumps(payload)
+
+
+def test_with_no_server_file_nothing_runs_and_the_lock_is_not_made(tmp_path):
+    root = tmp_path / "project"
+    payload = webapp_runtime.paths(root)
+    assert (payload["running"], payload["port"], payload["url"]) == (False, None, None)
+    assert not (webapp_runtime.folder(root) / webapp_runtime.LOCK_FILE).exists()
+
+
+def test_a_server_file_left_behind_with_a_free_lock_is_not_running(tmp_path):
+    root = tmp_path / "project"
+    folder = webapp_runtime.folder(root)
+    _server(folder)
+    with runlock.pipeline_lock(folder / webapp_runtime.LOCK_FILE):
+        pass
+    assert webapp_runtime.paths(root)["running"] is False
+
+
+def test_a_dead_pid_is_not_running_though_the_lock_is_held(tmp_path, monkeypatch):
+    root = tmp_path / "project"
+    folder = webapp_runtime.folder(root)
+    _server(folder, pid=424242)
+    monkeypatch.setattr(webapp_runtime, "alive", lambda pid: False)
+    with runlock.pipeline_lock(folder / webapp_runtime.LOCK_FILE):
+        assert webapp_runtime.paths(root)["running"] is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["{", "[]", '{"port": "1", "pid": 2}', '{"port": 1, "pid": "2"}', '{"port": true, "pid": 2}'],
+)
+def test_an_unreadable_server_file_is_no_server(tmp_path, text):
+    (tmp_path / webapp_runtime.SERVER_FILE).write_text(text, encoding="utf-8")
+    assert webapp_runtime.read_server(tmp_path) is None
+
+
+def test_a_missing_server_file_is_no_server(tmp_path):
+    assert webapp_runtime.read_server(tmp_path) is None
+
+
+def test_this_process_is_alive_and_a_reaped_child_is_not():
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    child.wait()
+    assert webapp_runtime.alive(os.getpid()) is True
+    assert webapp_runtime.alive(child.pid) is False
+
+
+def test_a_pid_owned_by_another_user_is_alive(monkeypatch):
+    def denied(_pid, _signal):
+        raise PermissionError
+
+    monkeypatch.setattr(webapp_runtime.os, "kill", denied)
+    assert webapp_runtime.alive(1, platform="linux") is True
+
+
+def test_windows_never_signals_the_pid_and_leaves_it_to_the_lock(monkeypatch):
+    def signalled(_pid, _signal):
+        raise AssertionError("os.kill would end the process on Windows")
+
+    monkeypatch.setattr(webapp_runtime.os, "kill", signalled)
+    assert webapp_runtime.alive(1, platform="win32") is True

@@ -352,7 +352,8 @@ author's own machine, with a secret it printed for them:
   folder is `0700` and each file `0600`; `open.html` is removed when the
   server stops, and a start deletes the `content/.webapp/open.html` an
   older version left. `chitragupta webapp --json` prints the folder and
-  each file's path. An agent's read, write or command line naming any
+  each file's path, and whether a server runs, with its port and its
+  URL without the token. An agent's read, write or command line naming any
   project's folder there is refused
   ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)), and a recursive search of
   the project meets no token.
