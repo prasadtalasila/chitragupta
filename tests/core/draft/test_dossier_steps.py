@@ -1,0 +1,366 @@
+import json
+import os
+import shutil
+import time
+
+import pytest
+
+from chitragupta.core import config, events
+from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier import _steps
+from chitragupta.core.draft.dossier._draft_fingerprint import stamp
+from chitragupta.core.draft.dossier._language import set_language
+from chitragupta.core.draft.dossier._sections import build_dossier_sections
+from chitragupta.core.review import report_path
+from chitragupta.core.review.agenda._payload import AgendaItem
+from chitragupta.core.draft.dossier._status_entries import AgendaItemEntry
+from tests.conftest import REPO_ROOT, REWORDED_BLOCK, make_reference, parsed_text
+
+PARSED_KEY = "talasila_realising_2024"
+MISSING_KEY = "ferko_architecting_2022"
+
+
+@pytest.fixture
+def draft(dossier_draft):
+    return dossier_draft
+
+
+@pytest.fixture
+def citable(ledger_con, tmp_path):
+    pdf = tmp_path / "p.pdf"
+    pdf.write_bytes(b"%PDF")
+    ledger.upsert_reference(ledger_con, make_reference(citekey=PARSED_KEY, pdf_path=str(pdf)))
+    ledger.mark_parsed(ledger_con, PARSED_KEY, parsed_text(PARSED_KEY, "text"))
+    ledger_con.commit()
+    return ledger_con
+
+
+def states(entry, stage=None):
+    stages = [s for s in entry["stages"] if stage in (None, s["id"])]
+    return {task["id"]: task["state"] for s in stages for task in s["tasks"]}
+
+
+def stage_states(entry):
+    return {stage["id"]: stage["state"] for stage in entry["stages"]}
+
+
+def entry_of(draft):
+    return _steps.steps_entry(draft)
+
+
+def touch(path, seconds):
+    os.utime(path, (seconds, seconds))
+
+
+class TestTaskRules:
+    def test_no_dossier_leaves_every_recordable_task_pending(self, draft):
+        entry = entry_of(draft)
+        assert entry["known"] is False
+        assert entry["genre"] is None
+        assert entry["stages"] == []
+        assert entry["current"] is None
+        assert entry["reason"] == "scope.md records no genre, so this draft's steps are not known."
+
+    def test_the_research_paper_has_no_table(self, draft):
+        dossier.init(draft, "research-paper")
+        entry = entry_of(draft)
+        assert (entry["known"], entry["genre"]) == (False, "research-paper")
+        assert "research-paper" in entry["reason"]
+
+    def test_an_opened_survey_has_its_scope_and_nothing_else(self, draft):
+        dossier.init(draft, "survey")
+        entry = entry_of(draft)
+        assert entry["known"] is True
+        assert entry["reason"] is None
+        assert entry["draft"] == dossier.draft_relpath(draft)
+        assert entry["dossier"] == dossier.draft_relpath(dossier.dossier_dir(draft))
+        assert states(entry, "scope") == {"open": "done", "language": "pending"}
+        assert states(entry, "evidence") == {"retrieve": "pending", "score": "pending"}
+        assert states(entry, "outline") == {"queries": "not_used", "cluster": "unrecorded"}
+
+    def test_a_recorded_language_is_done(self, draft):
+        dossier.init(draft, "survey")
+        set_language(draft, "en-GB")
+        task = next(t for t in entry_of(draft)["stages"][0]["tasks"] if t["id"] == "language")
+        assert (task["state"], task["evidence"]) == ("done", "The language is en-GB.")
+
+    def test_retrieval_and_scoring_follow_the_dossier(self, draft):
+        dossier.init(draft, "survey")
+        dossier.log_retrieval(draft, "search", "DT fidelity", 5, 1, 10)
+        assert states(entry_of(draft), "evidence") == {"retrieve": "done", "score": "pending"}
+        (dossier.dossier_dir(draft) / "evidence.md").write_text(REWORDED_BLOCK, encoding="utf-8")
+        assert states(entry_of(draft), "evidence") == {"retrieve": "done", "score": "done"}
+
+    def test_an_outline_with_a_query_not_run_is_pending_until_it_runs(self, draft):
+        dossier.init(draft, "survey", outline=True)
+        (dossier.dossier_dir(draft) / "outline.md").write_text(
+            "## Failure modes\n\nbrief: text\n\nqueries:\n- drift\n", encoding="utf-8"
+        )
+        task = entry_of(draft)["stages"][2]["tasks"][0]
+        assert (task["state"], task["evidence"]) == ("pending", "1 declared query has not run.")
+        dossier.log_retrieval(draft, "search", "drift", 5, 0, 0, origin="declared")
+        assert states(entry_of(draft), "outline")["queries"] == "done"
+
+    def test_a_drafted_draft_with_sections_mapped(self, draft):
+        dossier.init(draft, "survey")
+        assert states(entry_of(draft), "draft") == {"write": "done", "map": "pending"}
+        build_dossier_sections(str(draft), citekeys=True, write=True)
+        assert states(entry_of(draft), "draft") == {"write": "done", "map": "done"}
+
+    def test_a_draft_with_no_heading_is_not_written(self, draft):
+        dossier.init(draft, "survey")
+        draft.write_text("text only\n", encoding="utf-8")
+        assert states(entry_of(draft), "draft")["write"] == "pending"
+
+    def test_a_stale_section_row_unmaps_the_sections(self, draft):
+        dossier.init(draft, "survey")
+        build_dossier_sections(str(draft), citekeys=True, write=True)
+        stamp(draft)
+        draft.write_text("# A survey\n\n## 1. Renamed\n\ntext\n", encoding="utf-8")
+        task = next(t for t in entry_of(draft)["stages"][3]["tasks"] if t["id"] == "map")
+        assert task["state"] == "pending"
+        assert "2. Second" in task["evidence"]
+
+    def test_a_missing_draft_leaves_its_tasks_pending(self, draft):
+        dossier.init(draft, "survey")
+        draft.unlink()
+        entry = entry_of(draft)
+        assert entry["draft"] is None
+        assert states(entry, "draft")["write"] == "pending"
+        assert states(entry, "check")["gate"] == "pending"
+        assert states(entry, "output") == {
+            "references": "pending",
+            "render": "pending",
+            "steering": "unrecorded",
+            "stamp": "pending",
+        }
+
+    def test_the_gate_passes_on_a_cited_parsed_key(self, draft, citable):
+        dossier.init(draft, "survey")
+        draft.write_text(f"# S\n\n## A\n\nAs [@{PARSED_KEY}] shows.\n", encoding="utf-8")
+        entry = entry_of(draft)
+        assert entry["gate"]["ok"] is True
+        assert entry["gate_problem"] is None
+        assert states(entry, "check")["gate"] == "done"
+
+    def test_the_gate_fails_on_a_key_with_no_parsed_pdf(self, draft, citable):
+        dossier.init(draft, "survey")
+        draft.write_text(f"# S\n\n## A\n\nAs [@{MISSING_KEY}] shows.\n", encoding="utf-8")
+        entry = entry_of(draft)
+        task = next(t for t in entry["stages"][4]["tasks"] if t["id"] == "gate")
+        assert entry["gate"]["unknown"] == [{"line": 5, "citekey": MISSING_KEY, "status": None}]
+        assert (task["state"], task["evidence"]) == ("pending", f"The gate fails on {MISSING_KEY}.")
+
+    def test_no_ledger_makes_the_gate_unknown(self, draft):
+        dossier.init(draft, "survey")
+        entry = entry_of(draft)
+        task = next(t for t in entry["stages"][4]["tasks"] if t["id"] == "gate")
+        assert entry["gate"] is None
+        assert task["state"] == "unknown"
+        assert task["evidence"] == entry["gate_problem"]
+        assert str(config.LEDGER_PATH) in entry["gate_problem"]
+
+    def test_references_follow_the_heading(self, draft):
+        dossier.init(draft, "survey")
+        assert states(entry_of(draft), "output")["references"] == "pending"
+        draft.write_text(draft.read_text("utf-8") + "\n## References\n\nx\n", encoding="utf-8")
+        assert states(entry_of(draft), "output")["references"] == "done"
+
+    def test_a_render_newer_than_the_draft_is_done_and_an_older_one_pending(self, draft):
+        dossier.init(draft, "survey")
+        pdf = config.RENDERED_DIR / "dt-for-engineers" / "survey.pdf"
+        pdf.parent.mkdir(parents=True)
+        pdf.write_bytes(b"%PDF")
+        touch(draft, 1_000_000)
+        touch(pdf, 2_000_000)
+        task = next(t for t in entry_of(draft)["stages"][5]["tasks"] if t["id"] == "render")
+        assert task["state"] == "done"
+        assert "content/rendered/dt-for-engineers/survey.pdf" in task["evidence"]
+        touch(pdf, 500_000)
+        task = next(t for t in entry_of(draft)["stages"][5]["tasks"] if t["id"] == "render")
+        assert task["state"] == "pending"
+        assert "older than the draft" in task["evidence"]
+
+    def test_a_stamp_is_done_until_the_draft_changes(self, draft):
+        dossier.init(draft, "survey")
+        assert states(entry_of(draft), "output")["stamp"] == "pending"
+        stamp(draft)
+        assert states(entry_of(draft), "output")["stamp"] == "done"
+        draft.write_text("# A survey\n\n## 1. First\n\nchanged\n", encoding="utf-8")
+        task = next(t for t in entry_of(draft)["stages"][5]["tasks"] if t["id"] == "stamp")
+        assert (task["state"], task["evidence"]) == (
+            "pending",
+            "The draft changed after its stamp.",
+        )
+
+
+ITEM = {
+    "id": "a",
+    "class": "missing-citekey",
+    "section": "1. First",
+    "citekey": PARSED_KEY,
+    "line": 3,
+    "unattended": True,
+    "summary": "a summary",
+    "detail": {"note": "left out"},
+}
+SHOWN = {key: ITEM[key] for key in ("id", "class", "section", "citekey", "unattended", "summary")}
+
+
+def test_the_carried_item_keys_are_the_review_layers():
+    assert set(AgendaItemEntry.__annotations__) <= set(AgendaItem.__annotations__)
+    for key, hint in AgendaItemEntry.__annotations__.items():
+        assert hint == AgendaItem.__annotations__[key] or key == "class"
+
+
+class TestAgenda:
+    def agenda(self, draft, document):
+        path = report_path(draft, "agenda", "json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(document), encoding="utf-8")
+        return path
+
+    @pytest.mark.parametrize(
+        "relative", ["survey.md", "topic/survey.md", "book/ch-one.md"], ids=str
+    )
+    def test_the_agenda_path_is_the_review_layers(self, isolated_config, relative):
+        draft = config.DRAFTS_DIR / relative
+        assert _steps.agenda_path(draft) == report_path(draft, "agenda", "json")
+
+    def test_no_agenda_is_not_used(self, draft):
+        dossier.init(draft, "survey")
+        entry = entry_of(draft)
+        assert entry["agenda"] is None
+        assert states(entry, "check")["agenda"] == "not_used"
+        assert entry["stages"][4]["findings"] is None
+
+    def test_a_filed_agenda_is_copied_and_counted(self, draft):
+        dossier.init(draft, "survey")
+        path = self.agenda(draft, {"aid": "agenda", "items": [ITEM, {**ITEM, "id": "b"}]})
+        touch(draft, 1_000_000)
+        touch(path, 2_000_000)
+        entry = entry_of(draft)
+        assert entry["agenda"] == {
+            "path": dossier.draft_relpath(path),
+            "filed_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(2_000_000)),
+            "older_than_draft": False,
+            "items": [SHOWN, {**SHOWN, "id": "b"}],
+        }
+        assert states(entry, "check")["agenda"] == "done"
+        assert entry["stages"][4]["findings"] == 2
+
+    def test_an_agenda_older_than_the_draft_says_so(self, draft):
+        dossier.init(draft, "survey")
+        path = self.agenda(draft, {"aid": "agenda", "items": []})
+        touch(path, 1_000_000)
+        touch(draft, 2_000_000)
+        assert entry_of(draft)["agenda"]["older_than_draft"] is True
+
+    @pytest.mark.parametrize(
+        "document",
+        [
+            "not json",
+            json.dumps({"aid": "support", "items": []}),
+            "[]",
+            json.dumps({"aid": "agenda", "items": {}}),
+            json.dumps({"aid": "agenda", "items": [{"id": "a"}]}),
+        ],
+    )
+    def test_a_file_that_is_no_agenda_is_left_out_with_a_note(self, draft, document):
+        dossier.init(draft, "survey")
+        path = report_path(draft, "agenda", "json")
+        path.parent.mkdir(parents=True)
+        path.write_text(document, encoding="utf-8")
+        found = []
+        with events.sink(found.append):
+            entry = entry_of(draft)
+        assert entry["agenda"] is None
+        assert [e["text"] for e in found if e.get("channel") == "note"] == [
+            f"{dossier.draft_relpath(path)} is not an agenda payload; the agenda is left out."
+        ]
+
+
+class TestStages:
+    def test_a_fresh_survey_is_current_at_scope(self, draft):
+        dossier.init(draft, "survey")
+        entry = entry_of(draft)
+        assert stage_states(entry) == {
+            "scope": "current",
+            "evidence": "pending",
+            "outline": "not_used",
+            "draft": "pending",
+            "check": "pending",
+            "output": "pending",
+        }
+        assert entry["current"] == "scope"
+
+    def test_unrecorded_tasks_never_block_a_stage(self, draft):
+        dossier.init(draft, "survey")
+        set_language(draft, "en-GB")
+        dossier.log_retrieval(draft, "search", "DT fidelity", 5, 1, 10)
+        (dossier.dossier_dir(draft) / "evidence.md").write_text(REWORDED_BLOCK, encoding="utf-8")
+        build_dossier_sections(str(draft), citekeys=True, write=True)
+        entry = entry_of(draft)
+        assert stage_states(entry)["scope"] == "done"
+        assert stage_states(entry)["evidence"] == "done"
+        assert stage_states(entry)["draft"] == "done"
+        assert entry["current"] == "check"
+
+    def test_every_stage_done_or_unused_has_no_current(self, draft, citable, monkeypatch):
+        dossier.init(draft, "survey")
+        monkeypatch.setattr(_steps, "_task_state", lambda rule, facts: ("done", "x"))
+        entry = entry_of(draft)
+        assert set(stage_states(entry).values()) == {"done"}
+        assert entry["current"] is None
+
+    def test_a_stage_lists_its_tasks_commands_once_in_order(self, draft):
+        dossier.init(draft, "survey")
+        check = entry_of(draft)["stages"][4]
+        assert check["commands"] == [
+            "draft gate",
+            "draft style",
+            "review verbatim scan",
+            "review agenda",
+        ]
+        assert check["label"] == "Check"
+        assert check["tasks"][1] == {
+            "id": "gate",
+            "label": "Gate",
+            "state": "unknown",
+            "commands": ["draft gate"],
+            "skill_steps": ["11"],
+            "evidence": check["tasks"][1]["evidence"],
+        }
+
+    def test_drifted_is_the_status_reports(self, draft):
+        dossier.init(draft, "survey")
+        assert entry_of(draft)["drifted"] is False
+
+    @pytest.mark.parametrize(
+        "genre", ["thesis-chapter", "textbook-chapter", "tutorial", "deep-research", "digest"]
+    )
+    def test_every_genre_with_a_table_draws_six_stages(self, draft, genre):
+        dossier.init(draft, genre)
+        entry = entry_of(draft)
+        assert [stage["id"] for stage in entry["stages"]] == [
+            "scope",
+            "evidence",
+            "outline",
+            "draft",
+            "check",
+            "output",
+        ]
+        assert entry["genre"] == genre
+
+
+def test_the_sample_projects_survey(isolated_config):
+    sample = REPO_ROOT / "docs" / "examples" / "sample-project" / "content"
+    for name in ("drafts", "dossiers", "review", "rendered"):
+        shutil.copytree(sample / name, config.CONTENT_DIR / name)
+    entry = _steps.steps_entry(config.DRAFTS_DIR / "dt-overview" / "survey.md")
+    assert entry["genre"] == "survey"
+    assert states(entry, "scope") == {"open": "done", "language": "done"}
+    assert states(entry, "evidence") == {"retrieve": "done", "score": "done"}
+    assert states(entry, "draft") == {"write": "done", "map": "done"}
+    assert states(entry, "output")["stamp"] == "done"

@@ -76,7 +76,9 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
 }
 
 ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
-    "status": lambda a: build_dossier_status(a.draft, all_dossiers=a.all, as_json=a.json),
+    "status": lambda a: build_dossier_status(
+        a.draft, all_dossiers=a.all, steps=a.steps, as_json=a.json
+    ),
     "snapshot": lambda a: build_dossier_snapshot(a.draft, a.label),
     "versions": lambda a: build_dossier_versions(a.draft, as_json=a.json),
     "sections": lambda a: build_dossier_sections(a.draft, citekeys=a.citekeys, write=a.write),

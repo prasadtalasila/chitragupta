@@ -190,6 +190,7 @@ chitragupta draft dossier list
 chitragupta draft dossier brief content/drafts/<slug>.md
 chitragupta draft dossier sections content/drafts/<slug>.md --citekeys --write
 chitragupta draft dossier status --all --json
+chitragupta draft dossier status content/drafts/<slug>.md --steps   # the genre's steps as a checklist
 chitragupta draft dossier export <slug>
 
 # 11. Check the draft against its sources. Review aids, not gates.

@@ -5,6 +5,7 @@ from typing import Any
 
 from chitragupta.cli.draft._dossier_drift import drift_lines
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_steps import steps_lines
 from chitragupta.core.draft.dossier import EVIDENCE_MD, REJECTED_MD
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, status_lines
 from chitragupta.core.draft.dossier._status import DossierStatusPayload, StatusEntry
@@ -14,6 +15,9 @@ from chitragupta.core.draft.dossier._versions import VersionsSummary
 def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
     if payload["view"] == "drift":
         yield from drift_lines(payload)
+        return
+    if payload["view"] == "steps":
+        yield from steps_lines(payload["dossiers"][0])
         return
     (report,) = payload["dossiers"]
     if payload["view"] == "no_dossier":

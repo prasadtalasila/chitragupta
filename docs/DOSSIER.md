@@ -585,3 +585,32 @@ the plain query, round 2 appends the prose (bounded to 1500 characters,
 on a word boundary), and the results are merged by citekey and capped
 back to `--k`. The prose never becomes draft content, an `evidence.md`
 block, or anything persisted beyond the query string.
+
+## ✅ The draft's steps (`dossier status --steps`)
+
+`python -m chitragupta.draft dossier status <draft> --steps` prints the
+genre's steps as a checklist: six stages (scope, evidence, outline,
+draft, check, output), each task under its stage with the commands it
+runs and why it is marked as it is. The webapp's steps rail draws the
+same payload, so the terminal and the page never disagree.
+
+Each genre's table is in `chitragupta/core/draft/dossier/_steps_table.py`,
+one task per thing its skill numbers; a test fails when a skill gains a
+step the table does not name. A task is:
+
+| State | When |
+| --- | --- |
+| `done` | a file says so: `scope.md` is present, `evidence.md` holds a block, the gate passes, the stamp matches the draft |
+| `pending` | the file that would say so is absent or says otherwise |
+| `not_used` | an optional input is absent: no `outline.md`, no filed agenda |
+| `unrecorded` | nothing on disk records it (a critique, a reread, a prose check that only prints); it never holds a stage back |
+| `unknown` | its source refused, such as the gate with no ledger |
+
+A stage is `not_used` when it holds nothing but `not_used` and
+`unrecorded` tasks, `done` when every task is `done`, `not_used` or
+`unrecorded`, and otherwise the first such stage is `current` and the
+rest `pending`. The check stage counts the filed agenda's items, which
+it reads from `content/review/`, and says when the draft changed after
+the agenda was filed. `--steps` with `--all` is refused; a
+`research-paper`, which has no writer skill, or a `scope.md` with no
+genre line prints the reason instead of the stages.

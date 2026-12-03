@@ -13,6 +13,7 @@ from chitragupta.core.draft.dossier import (
     _outline,
     _sections,
     _status,
+    _steps,
     _versions,
     _versions_commands,
 )
@@ -30,6 +31,7 @@ class TestBuildDossierStatus:
         "draft_arg, every, message",
         [
             ("x.md", True, "Give a draft path or --all, not both."),
+            (None, True, "--steps reads one draft, not --all."),
             (None, False, "Give a draft path, or --all for every dossier."),
             ("", False, "Give a draft path, or --all for every dossier."),
         ],
@@ -37,9 +39,25 @@ class TestBuildDossierStatus:
     def test_neither_or_both_is_refused_with_exit_2(
         self, isolated_config, draft_arg, every, message
     ):
+        steps = message.startswith("--steps")
         with pytest.raises(UsageRefused, match=message) as caught:
-            _status.build_dossier_status(draft_arg, all_dossiers=every)
+            _status.build_dossier_status(draft_arg, all_dossiers=every, steps=steps)
         assert caught.value.exit_code == 2
+
+    @pytest.mark.parametrize("as_json", [True, False])
+    def test_steps_is_the_steps_view_of_one_draft(self, draft, as_json):
+        dossier.init(draft, "survey")
+        payload = _status.build_dossier_status(str(draft), steps=True, as_json=as_json)
+        assert payload["view"] == "steps"
+        assert payload["dossiers"] == [_steps.steps_entry(draft)]
+        assert payload["command"].endswith(" --steps --json")
+        assert _status.dossier_status_verdict(payload) == 0
+
+    def test_steps_with_no_dossier_is_the_no_dossier_view(self, draft):
+        payload = _status.build_dossier_status(str(draft), steps=True)
+        assert payload["view"] == "no_dossier"
+        assert payload["dossiers"][0]["known"] is False
+        assert _status.dossier_status_verdict(payload) == 1
 
     def test_all_is_the_drift_view_of_every_dossier(self, draft):
         dossier.init(draft, "survey")

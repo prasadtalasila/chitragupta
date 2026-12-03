@@ -35,6 +35,7 @@ from chitragupta.core.draft.dossier._status_entries import (
     OutlineEntry,
     QueryEntry,
     RevisionEntry,
+    StepsEntry,
 )
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
@@ -160,11 +161,11 @@ class DossierStatusPayload(Envelope, results.Noted):
     `--json` (that, then its `STATUS_FIELDS`); `status`: one draft as
     text; `no_dossier`: one draft with no dossier, in either mode's entry."""
 
-    view: Literal["drift", "status", "no_dossier"]
+    view: Literal["drift", "status", "no_dossier", "steps"]
     requested: str | None
     ledger: str
     dossiers_dir: str
-    dossiers: list[DriftEntry | DriftStatusEntry | StatusEntry]
+    dossiers: list[DriftEntry | DriftStatusEntry | StatusEntry | StepsEntry]
 
 
 # `--json` prints `{"dossiers": [...]}` alone: the rest is the text's.
@@ -189,21 +190,36 @@ STATUS = Invocation(
     "draft dossier status",
     Positional("draft", kind="path"),
     Flag("all_dossiers", "--all"),
+    Flag("steps", "--steps"),
 )
 
 
 @results.command(STATUS)
 def build_dossier_status(
-    draft: str | None = None, *, all_dossiers: bool = False, as_json: bool = False
+    draft: str | None = None,
+    *,
+    all_dossiers: bool = False,
+    steps: bool = False,
+    as_json: bool = False,
 ) -> DossierStatusPayload:
     """`as_json` prints the drift report, then `status()`'s fields the
-    drift lacks; text reads `status()` alone."""
+    drift lacks; text reads `status()` alone. `steps` is one view for both."""
+    if all_dossiers and steps:
+        raise UsageRefused("--steps reads one draft, not --all.")
     if all_dossiers and draft:
         raise UsageRefused("Give a draft path or --all, not both.")
     if not all_dossiers and not draft:
         raise UsageRefused("Give a draft path, or --all for every dossier.")
     if all_dossiers:
         return _payload("drift", draft, [report.as_dict() for report in drift_all()])
+    if steps:
+        # Deferred: `_steps` builds on `status()` from this module.
+        from chitragupta.core.draft.dossier._steps import steps_entry
+
+        entry = steps_entry(Path(draft))
+        return _payload(
+            "steps" if _resolve_dossier(Path(draft)).is_dir() else "no_dossier", draft, [entry]
+        )
     if as_json:
         entry = drift(_resolve_dossier(Path(draft))).as_dict()
         report = status(Path(draft))
@@ -220,7 +236,9 @@ def dossier_status_verdict(payload: DossierStatusPayload) -> int:
 
 
 def _payload(
-    view: str, draft: str | None, dossiers: list[DriftEntry | DriftStatusEntry | StatusEntry]
+    view: str,
+    draft: str | None,
+    dossiers: list[DriftEntry | DriftStatusEntry | StatusEntry | StepsEntry],
 ) -> DossierStatusPayload:
     return DossierStatusPayload(
         view=view,

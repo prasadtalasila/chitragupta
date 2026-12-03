@@ -39,7 +39,13 @@ def _filled(draft):
 
 
 ARGVS = {
-    "status": [["status", "{d}"], ["status", "--all"], ["status", "{d}", "--json"]],
+    "status": [
+        ["status", "{d}"],
+        ["status", "--all"],
+        ["status", "{d}", "--json"],
+        ["status", "{d}", "--steps"],
+        ["status", "{d}", "--steps", "--json"],
+    ],
     "versions": [["versions", "{d}"], ["versions", "{d}", "--json"]],
     "sections": [["sections", "{d}"], ["sections", "{d}", "--citekeys"]],
     "outline": [["outline", "{d}"], ["outline", "{d}", "--check"]],
@@ -81,7 +87,9 @@ class TestRendersFromItsPayload:
             _dossier_reads.RENDERS[command], payload, tmp_path, monkeypatch
         )
 
-    @pytest.mark.parametrize("argv", [["status", "{d}"], ["status", "--all"]], ids=" ".join)
+    @pytest.mark.parametrize(
+        "argv", [["status", "{d}"], ["status", "--all"], ["status", "{d}", "--steps"]], ids=" ".join
+    )
     def test_no_dossier_renders_from_its_payload(self, draft, argv, tmp_path, monkeypatch):
         command, payload = _payload([a.format(d=draft) for a in argv])
         assert_renders_from_its_payload(
@@ -362,3 +370,39 @@ class TestRefusals:
 def test_every_split_read_builds_and_renders():
     assert set(_dossier_reads.BUILDS) == set(_dossier_reads.RENDERS) == set(_dossier_reads.ARGS)
     assert dossier_cli.BUILDS.items() >= _dossier_reads.BUILDS.items()
+
+
+class TestStepsText:
+    def test_the_checklist_is_a_line_per_stage_and_per_task(self, draft, capsys):
+        dossier.init(draft, "survey")
+        assert dossier_cli.main(["status", str(draft), "--steps"]) == 0
+        lines = capsys.readouterr().out.splitlines()
+        assert lines[0] == f"Steps: {dossier.draft_relpath(draft)} (survey)"
+        assert lines[1] == "[>] 1. Scope, current"
+        assert lines[2] == "    [x] Open the dossier -- scope.md is present."
+        assert lines[3] == "        runs: draft dossier init"
+        assert "[-] 3. Outline, not used" in lines
+        assert "    [~] Cluster, and note disagreements -- Not recorded by any file." in lines
+        assert "[ ] 6. Output, pending" in lines
+
+    def test_a_done_stage_and_an_unknown_gate_have_their_marks(self, draft, capsys):
+        dossier.init(draft, "survey")
+        dossier.log_retrieval(draft, "search", "DT fidelity", 5, 1, 10)
+        (dossier.dossier_dir(draft) / "evidence.md").write_text(REWORDED_BLOCK, encoding="utf-8")
+        dossier_cli.main(["status", str(draft), "--steps"])
+        out = capsys.readouterr().out
+        assert "[x] 2. Evidence, done\n" in out
+        assert "    [?] Gate -- " in out
+
+    def test_an_unknown_genre_prints_the_reason(self, draft, capsys):
+        dossier.init(draft, "research-paper")
+        dossier_cli.main(["status", str(draft), "--steps"])
+        out = capsys.readouterr().out.splitlines()
+        assert out == [
+            f"Steps: {dossier.draft_relpath(draft)} (research-paper)",
+            "The research-paper genre has no writer skill, so it has no steps to show.",
+        ]
+
+    def test_steps_with_all_is_refused(self, draft, capsys):
+        assert dossier_cli.main(["status", "--all", "--steps"]) == 2
+        assert "--steps reads one draft" in capsys.readouterr().err

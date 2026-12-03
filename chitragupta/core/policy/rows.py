@@ -190,7 +190,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier prune": "citekeys",
         "draft dossier sections": "citekeys",
         "draft dossier snapshot": "label",
-        "draft dossier status": "all_dossiers",
+        "draft dossier status": "all_dossiers steps",
         "draft evidence": "output_format output_dir",
         "draft references": "heading",
         "draft registry index": "idx",
