@@ -226,6 +226,11 @@ def _layout(tmp_path):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=tmp_path / "chitragupta-webapp-k3j9x2",
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=tmp_path / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
     )
 
 
