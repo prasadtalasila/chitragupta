@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Sixteen files, each starting its own `chitragupta webapp` and its own
+Nineteen files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
@@ -23,6 +23,7 @@ headless browser through `harness.ts`:
 | `book.test.ts` | the book on a copy of the sample project's `twin-basics`: its three layouts at 1440, 1024 and 375px, each stop and chapter drawn as `spec status --pipeline --json` and `unit status --json` report them, Sign-off 2 not recorded, Spec status and Show outline answering from the core, Sign the outline disabled, a stop's panel in a bottom sheet at 375px with 44px targets, `axe-core` at the three widths in both themes and on the sheet, and the project unchanged after the session |
 | `steps.test.ts` | the draft steps on a copy of the sample project's survey: its three layouts at 1440, 1024 and 375px, each stage and task drawn as `dossier status --steps --json` reports it, Gate and Check outline answering with the CLI's verdicts, every write focusable, named and described as not yet available, focus back on the icon strip when the rail's sheet closes, 44px targets at 375px, `axe-core` at the three widths and on the rail's sheet in both themes, and the project unchanged after the session |
 | `screens.test.ts` | the landing, explorer, reader and a draft's Outline step: each screen's resize handles by keyboard, the Agent one width on every screen after a resize and after a reload, no horizontal scroll at 375px, a drag past a neighbour's minimum taking nothing from the pane beyond it, and the same with the Outline step's four panels and three handles |
+| `home.test.ts` | the way home on a copy of the sample project, with a draft bound and a reply streamed: from the explorer, the reader, the draft and the book by the top bar's name, the breadcrumb's Home and `Ctrl+Shift+0`, the same Agent pane, conversation and bound draft after each; every breadcrumb starting with Home; the name a 44px target at 375px; `axe-core` on the reader in both themes at 1440 and 375px |
 
 The first page goes to `#/draft/content/drafts/notes.md?step=outline`,
 the Outline step whose Corpus, Paper and Agent panes the earlier files
@@ -102,6 +103,7 @@ Firefox 161.0.1, at initial JS 103,086 bytes gzipped.
 | # | Fact | Chrome | Firefox | Safari |
 | --- | --- | --- | --- | --- |
 | R1 | `Ctrl+Shift+1/2/3`, `Ctrl+/`, `Ctrl+.` and `F1` reach the capture-phase listener in a focused `<textarea>`, and `preventDefault` stops the browser's own action | holds (`shell`, `agent`, `card`, `help`) | holds, with no browser-specific code (same files) | by hand, below |
+| R1a | `Ctrl+Shift+0` reaches the capture-phase listener in a focused `<textarea>` and goes home (#1396) | holds (`home`) | holds, with no browser-specific code (`home`) | by hand, below |
 | R2 | `Esc` (and in Safari `Cmd+.`) during a slow reply does not end the `fetch` stream | `Esc` holds (`agent`) | `Esc` holds (`agent`) | by hand, below |
 | R3 | Reka's resize handle moves with `← →` and keeps `aria-valuenow`; its own `Enter` collapses only the panel before it, so `PaneHandle` handles `Enter` | holds (`shell`, vitest) | `← →` and `Enter` hold (`shell`) | not checked |
 | R4 | `<Teleport defer>` with a changing `to` keeps the Agent pane's element and instance across tiers | holds (`shell`, `agent`, vitest) | holds (`shell`, `agent`) | not checked |
@@ -202,6 +204,8 @@ the Safari version (Safari, About Safari) in the PR.
      Corpus, Paper and Agent pane, or switch the bottom tab below
      900px. Safari takes no screenshot: the pane keys use `Ctrl`, not
      `Cmd`.
+   - `Ctrl+Shift+0` goes to the home screen from the explorer, a
+     paper and a draft, with the conversation still in the Agent pane.
    - `F1` (with `fn` on a laptop keyboard) opens Help, and `Esc` closes
      it with focus back in the prompt box.
    - `Cmd+/` opens the shortcut list, which names `Cmd`, not `Ctrl`.

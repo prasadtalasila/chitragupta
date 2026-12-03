@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CircleQuestionMark, Menu } from "lucide-vue-next";
 import { defineAsyncComponent, ref } from "vue";
+import { RouterLink } from "vue-router";
 
 import { useHelp } from "@/composables/useHelp";
 import { useConnectionStore } from "@/stores/connection";
@@ -32,7 +33,7 @@ function openMenu(): void {
 
 <template>
   <header class="relative flex h-12 shrink-0 items-center gap-2 border-b px-3">
-    <span class="font-semibold">chitragupta</span>
+    <RouterLink to="/" aria-label="chitragupta, Home" class="inline-flex items-center justify-center rounded-md font-semibold underline-offset-2 hover:underline">chitragupta</RouterLink>
     <span class="min-w-0 truncate text-sm">{{ connection.project }}</span>
     <span v-if="layout.tier !== 'narrow'" class="text-muted-foreground text-xs">{{ connection.version }}</span>
     <BreadcrumbNav v-if="layout.tier !== 'narrow'" />

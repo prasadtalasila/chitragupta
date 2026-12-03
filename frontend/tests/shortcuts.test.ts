@@ -19,6 +19,7 @@ describe("SHORTCUTS", () => {
       "Ctrl+Shift+1",
       "Ctrl+Shift+2",
       "Ctrl+Shift+3",
+      "Ctrl+Shift+0",
       "F1",
       "Ctrl+/",
       "Esc",
@@ -35,6 +36,7 @@ describe("SHORTCUTS", () => {
       "focus-corpus",
       "focus-paper",
       "focus-agent",
+      "home",
       "help",
       "shortcuts",
       "escape",
@@ -85,6 +87,14 @@ describe("match", () => {
   it.each(["mac", "other"] as const)("keeps Ctrl for the pane shortcuts on %s, never Cmd", (platform) => {
     expect(match(press({ code: "Digit3", metaKey: true, shiftKey: true }), platform)).toBeNull();
     expect(match(press({ code: "Digit3", ctrlKey: true, metaKey: true, shiftKey: true }), platform)).toBeNull();
+  });
+
+  it.each(["mac", "other"] as const)("goes home with Ctrl+Shift+0 by code on %s, never Cmd", (platform) => {
+    expect(match(press({ code: "Digit0", key: ")", ctrlKey: true, shiftKey: true }), platform)).toBe("home");
+    expect(match(press({ code: "Digit0", key: "=", ctrlKey: true, shiftKey: true }), platform)).toBe("home");
+    expect(match(press({ code: "Digit0", key: "0", ctrlKey: true }), platform)).toBeNull();
+    expect(match(press({ code: "Digit0", metaKey: true, shiftKey: true }), platform)).toBeNull();
+    expect(keysFor(SHORTCUTS.find((row) => row.action === "home")!, platform)).toBe("Ctrl+Shift+0");
   });
 
   it("refuses a pane shortcut without Shift or with Alt", () => {

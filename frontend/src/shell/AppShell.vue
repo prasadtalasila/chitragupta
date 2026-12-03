@@ -83,6 +83,10 @@ useShortcuts((action, event) => {
   if (action === "escape") return searchKeys.escape();
   if (action === "search") return searchKeys.find();
   if (action === "step") return stepping(event.shiftKey ? -1 : 1);
+  if (action === "home") {
+    void router.push("/");
+    return true;
+  }
   if (action === "help") {
     shell.shortcutsOpen = false;
     void help.show();
