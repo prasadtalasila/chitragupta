@@ -215,14 +215,14 @@ class TestBuildDossierList:
             {"name": "gone", "draft_missing": True, "draft": None},
         ]
 
-    def test_a_tex_draft_is_named_by_its_own_suffix(self, isolated_config):
+    def test_a_tex_draft_is_named_by_its_own_suffix(self, isolated_config, monkeypatch, tmp_path):
+        monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path.resolve())
         chapter = config.DRAFTS_DIR / "thesis" / "background.tex"
         chapter.parent.mkdir(parents=True)
         chapter.write_text("\\section{Background}\n", encoding="utf-8")
         dossier.init(chapter, "thesis-chapter")
         (entry,) = dossier.build_dossier_list()["dossiers"]
-        assert entry["draft"] == dossier.draft_relpath(chapter)
-        assert entry["draft"].endswith("drafts/thesis/background.tex")
+        assert entry["draft"] == "content/drafts/thesis/background.tex"
 
 
 class TestBuildDossierExport:

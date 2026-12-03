@@ -23,7 +23,12 @@ def _line(row, first):
 
 
 def _spellings(layout, path):
-    return [path, f"./{path}", str(layout.root / path), path.replace("/rag/", "/rag/../rag/")]
+    return [
+        path,
+        f"./{path}",
+        (layout.root / path).as_posix(),
+        path.replace("/rag/", "/rag/../rag/"),
+    ]
 
 
 def test_the_draft_rows_are_b4s_rows_whose_first_word_is_the_draft():
