@@ -16,7 +16,6 @@ from tests.webapp._tree import freeze, tree_state
 from tests.webapp.conftest import AUTH
 
 CLI_TIMEOUT = 120
-EXIT = {200: 0, 400: 2, 404: 1, 409: 1, 503: 3}
 
 STATUS = "/api/draft/dossier/status"
 OUTLINE = "/api/draft/dossier/outline"
@@ -35,6 +34,7 @@ PAPER = "content/drafts/paper.md"
 BOOK = "content/drafts/twin-basics"
 UNSIGNED = "content/drafts/unsigned"
 BROKEN = "content/drafts/broken"
+BOOK_TEX = "content/rendered/twin-basics/book.tex"
 
 STEPS_DRAFTS = [SURVEY, TUTORIAL, CHAPTER, TRUST, OUTLINED, PAPER]
 
@@ -95,7 +95,7 @@ def _same(response, cli, schema):
     if response.status_code == 200:
         assert code == _verdict(document)
     else:
-        assert code == EXIT[response.status_code]
+        assert code == document["refusal"]["exit_code"]
     name = schema if response.status_code == 200 else "refusal"
     assert mismatch(response.json(), name) is None
     return document
@@ -115,6 +115,7 @@ def _draft_cases():
         (OUTLINE, {"draft": OUTLINED}, ["dossier", "outline", OUTLINED]),
         (OUTLINE, {"draft": SURVEY, "check": "true"}, ["dossier", "outline", SURVEY, "--check"]),
         *((GATE, {"draft": d}, ["gate", d]) for d in (SURVEY, TRUST, OUTLINED)),
+        (GATE, {"book": UNSIGNED}, ["gate", "content/rendered/unsigned/book.tex"]),
     ]
 
 
@@ -176,6 +177,18 @@ def test_synthesis_answers_what_the_cli_prints_and_files_nothing(client, papers,
     assert not document["written"]
 
 
+def test_the_gate_on_an_assembled_book_answers_what_the_cli_prints(client, papers):
+    (papers / BOOK_TEX).parent.mkdir(parents=True)
+    shutil.copyfile(papers / TRUST, papers / BOOK_TEX)
+    freeze(papers)
+    before = tree_state(papers)
+    response = _get(client, GATE, {"book": BOOK})
+    assert tree_state(papers) == before
+    document = _same(response, _cli(papers, "chitragupta.draft", "gate", BOOK_TEX), "draft/gate")
+    assert [checked["path"] for checked in document["files"]] == [BOOK_TEX]
+    assert document["files"][0]["citations"]
+
+
 def test_the_steps_view_carries_the_sample_surveys_stages(client, papers):
     document = _get(client, STATUS, {"draft": SURVEY, "steps": "true"}).json()
     assert document["dossiers"][0]["genre"] == "survey"
@@ -214,6 +227,10 @@ def test_the_steps_with_no_ledger_mark_the_gate_unknown(client, project):
         (GATE, {"draft": "content/drafts/figures/x.md"}),
         (GATE, {"draft": SURVEY, "formats": "md"}),
         (GATE, {}),
+        (GATE, {"draft": SURVEY, "book": BOOK}),
+        (GATE, {"book": "content/rendered/twin-basics"}),
+        (GATE, {"book": "content/drafts/../../etc"}),
+        (GATE, {"book": BOOK, "draft": ""}),
         (SYNTHESIS, {"draft": SURVEY, "write": "true"}),
         (SYNTHESIS, {"draft": SURVEY, "formats": "md"}),
         (SYNTHESIS, {"draft": SURVEY, "unit": "chapter"}),

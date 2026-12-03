@@ -16,6 +16,10 @@ export function gate(draft: string): Promise<GatePayload> {
   return getPayload(at("/api/draft/gate", { draft }), validateGate);
 }
 
+export function gateBook(book: string): Promise<GatePayload> {
+  return getPayload(at("/api/draft/gate", { book }), validateGate);
+}
+
 export function synthesis(draft: string): Promise<SynthesisPayload> {
   return getPayload(at("/api/review/synthesis", { draft }), validateSynthesis);
 }

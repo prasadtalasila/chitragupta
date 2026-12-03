@@ -84,6 +84,12 @@ describe("the book, on a copy of the sample project", () => {
     expect(await drawn(page)).toContain("Sign-off 2, not recorded");
   });
 
+  it("draws Gate disabled on Assemble until book.tex exists", async () => {
+    await page.locator(`${SUBWAY} a::-p-text(Assemble)`).click();
+    await page.waitForSelector('[data-pane="stop"] [data-action="gate"]');
+    expect(await page.$eval('[data-pane="stop"] [data-action="gate"]', (button) => button.getAttribute("aria-disabled"))).toBe("true");
+  });
+
   it("answers Spec status and Show outline from the core", async () => {
     await page.locator(`${SUBWAY} a::-p-text(Sign-off 1)`).click();
     await page.waitForFunction(() => document.querySelector('[data-pane="stop"] h3')?.textContent?.startsWith("Sign-off 1"));

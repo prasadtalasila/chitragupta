@@ -46,7 +46,7 @@ def _signoff(spec: SpecStatusPayload) -> PipelineStop:
     return _stop("signoff_1", "changed", f"Changed since sign-off{named}.")
 
 
-def _book_tex(book: Path) -> Path:
+def book_tex(book: Path) -> Path:
     mirrored = config.mirrored_dir(book / "book.tex", config.DRAFTS_DIR, config.RENDERED_DIR)
     return (mirrored or config.RENDERED_DIR) / "book.tex"
 
@@ -54,7 +54,7 @@ def _book_tex(book: Path) -> Path:
 def _assemble(book: Path, units: UnitStatusPayload, signed: bool) -> PipelineStop:
     if not signed or units["accepted"] < len(units["units"]) or not units["units"]:
         return _stop("assemble", "blocked", "Waits for a signed outline and every unit accepted.")
-    tex = _book_tex(book)
+    tex = book_tex(book)
     name = draft_relpath(tex)
     if not tex.is_file():
         return _stop("assemble", "ready", f"No {name} yet.")

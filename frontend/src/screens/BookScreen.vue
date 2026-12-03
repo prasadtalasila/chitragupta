@@ -9,7 +9,7 @@ import ResultSheet from "@/actions/ResultSheet.vue";
 import { useReads } from "@/actions/useReads";
 import { getSpecStatus, showSpec } from "@/api/book";
 import type { SpecStatusPayload } from "@/api/generated/draft/spec/status";
-import { gate } from "@/api/reads";
+import { gate, gateBook } from "@/api/reads";
 import ChapterPanel from "@/book/ChapterPanel.vue";
 import StopPanel from "@/book/StopPanel.vue";
 import BookSubway from "@/book/BookSubway.vue";
@@ -56,7 +56,7 @@ function statusLines(payload: SpecStatusPayload): string[] {
 const READS: Partial<Record<ActionId, [string, () => Promise<readonly string[]>]>> = {
   "spec-status": ["Spec status", async () => statusLines((await getSpecStatus({ book: book.value })) as SpecStatusPayload)],
   "show-outline": ["Outline", async () => (await showSpec(book.value)).units.map((found) => `${"  ".repeat(found.depth - 1)}${found.title} [${found.id}]`)],
-  gate: ["Gate", async () => gateLines(await gate(draft.value!))],
+  gate: ["Gate", async () => gateLines(await (draft.value ? gate(draft.value) : gateBook(book.value)))],
 };
 
 function run(id: ActionId): void {

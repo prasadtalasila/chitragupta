@@ -1,7 +1,10 @@
 """`GET /api/draft/dossier/list`, `/api/draft/dossier/status`,
 `/api/draft/dossier/outline` and `/api/draft/gate`: what `dossier list`,
 `dossier status`, `dossier outline` and `gate` print under `--json`, for
-the draft selector, the landing and the draft's steps. Read-only."""
+the draft selector, the landing, the draft's steps and the book's Assemble
+stop. Read-only."""
+
+from pathlib import Path
 
 from typing import Annotated
 
@@ -9,9 +12,10 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
 from chitragupta.core.draft.citation_gate import build_gate
-from chitragupta.core.draft.dossier import build_dossier_list
+from chitragupta.core.draft.dossier import build_dossier_list, draft_relpath
 from chitragupta.core.draft.dossier._outline import build_dossier_outline
 from chitragupta.core.draft.dossier._status import NOT_YET_PRINTED, build_dossier_status
+from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor
@@ -53,12 +57,20 @@ async def dossier_outline(request: Request, draft: Draft, check: bool = False) -
     return JSONResponse(payload)
 
 
+Maybe = Annotated[str | None, Query(min_length=1, max_length=MAX_PATH)]
+
+
 # No CHITRAGUPTA_GATE_CALLER is set here, so the gate's liveness check records nothing.
-async def gate(request: Request, draft: Draft) -> JSONResponse:
-    refusal = refused(request, ("draft",), draft=draft)
+# A book's `book.tex` is in its rendered mirror, so the route takes the book
+# and gates the file the pipeline's Assemble stop reads.
+async def gate(request: Request, draft: Maybe = None, book: Maybe = None) -> JSONResponse:
+    if (draft is None) == (book is None):
+        return JSONResponse({"detail": "Give exactly one of `draft` and `book`."}, status_code=422)
+    refusal = refused(request, ("draft", "book"), draft=draft, book=book)
     if refusal:
         return refusal
-    payload = await _executor.call(request, build_gate, [draft], write_scope=READ)
+    path = draft if book is None else draft_relpath(book_tex(Path(book)))
+    payload = await _executor.call(request, build_gate, [path], write_scope=READ)
     return JSONResponse(payload)
 
 

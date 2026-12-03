@@ -6,16 +6,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import { type Action, UNAVAILABLE, unavailable, WHY_ID } from "./actions";
 
-const props = defineProps<{ action: Action; busy?: boolean; label?: string }>();
+const props = defineProps<{ action: Action; busy?: boolean; label?: string; off?: boolean }>();
 const emit = defineEmits<{ run: [] }>();
-const off = computed(() => unavailable(props.action));
+const off = computed(() => props.off || unavailable(props.action));
 
 function run(): void {
   if (!off.value) emit("run");
 }
 </script>
 
-<!-- The same element either way, so a write that lights up later moves nothing: aria-disabled, not disabled, keeps it focusable. -->
+<!-- `off` is a read with nothing to read yet. The same element either way, so a write that lights up later moves nothing: aria-disabled, not disabled, keeps it focusable. -->
 <template>
   <Tooltip :disabled="!off">
     <TooltipTrigger as-child>
