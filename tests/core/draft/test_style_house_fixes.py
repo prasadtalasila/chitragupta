@@ -146,12 +146,12 @@ EXCLUDED = [
     ("WordyPhrases", "We place a horseshoe prior to the weights."),
     ("EtcAfterExample", "Tools including grep, sed, etc., are fast."),
     ("Metadiscourse", "It is worth noting that, unlike SGD, it converges."),
-    ("AdverbHyphen", "It works incidentally-we checked it."),
-    ("AdverbHyphen", "It runs periodically-with a lock."),
-    ("AdverbHyphen", "It is tested separately-such runs are slow."),
-    ("AdverbHyphen", "Set the userfriendly-name field."),
-    ("RangeWords", "The program ran from 2011-19 in all."),
-    ("RangeWords", "Counts between 1990-1994, 1995-1999 rose."),
+    ("AdverbHyphen", "The cache warms quickly-we timed it."),
+    ("AdverbHyphen", "The job retries slowly-with a backoff."),
+    ("AdverbHyphen", "The kiln cools evenly-such kilns crack less."),
+    ("AdverbHyphen", "Set the kilnfriendly-label field."),
+    ("RangeWords", "The kiln ran from 2011-19 in all."),
+    ("RangeWords", "Kiln firings between 1990-1994, 1995-1999 rose."),
 ]
 
 RULES = sorted({rule for rule, _, _ in CASES})

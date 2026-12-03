@@ -312,7 +312,7 @@ four is `review`.
 | A paragraph's point in its first or last sentence | §4 | heuristic only | not checked |
 | Hedging that carries no information | §4 | detectable for fixed phrases only | `proselint.Hedging` (three fixed phrases, "so to speak") and `ai-tells.StackedHedges` (a doubled hedge, "could potentially"): no (`review`). A single modal is never flagged, since a research claim uses one deliberately |
 | No emphasis or length that adds nothing: "very", clichés, hype, stock phrases with a shorter form, needless variants, malapropisms, non-words | §4 | yes, for a fixed list | proselint, `Journals.Hype`, `Microsoft.Wordiness`, `Plurals`, `Uppercase`, `chitragupta.PlainVerbs` (listed in `assets/vale/README.md`): no (`review`) |
-| No word that adds only emphasis: "really", "certainly" | §4 | detectable, outside "not really", "almost certainly" and the like; "really" also means "in fact" | `EmptyAmplifiers`: no (`review`): where "really" means "in fact" ("the gauge really reads 5, not the 6 we logged"), deleting it drops a contrast the claim needs. A "certainly" `ai-tells.SycophancyMarkers` also reports is left to it |
+| No word that adds only emphasis: "really", "certainly" | §4 | detectable, outside "not really", "almost certainly" and the like; "really" also means "in fact" | `EmptyAmplifiers`: no (`review`): where "really" means "in fact" ("the kiln really reached 900, not the 950 we set"), deleting it drops a contrast the claim needs. A "certainly" `ai-tells.SycophancyMarkers` also reports is left to it |
 | No announcement of the point: "it is worth noting that", "it should be noted that", ", I might add," | §4 | yes, for the forms ending in "that"; "note that" alone is never matched | `Metadiscourse`: yes, delete it and capitalise what opens the sentence; not before a comma ("it is worth noting that, unlike ...") |
 | No evaluative opener: "Interestingly,", "Importantly,", "Notably," opening a sentence | §4 | yes, capitalised and with its comma | `EvaluativeOpener`: yes, delete it and capitalise the next word. "Surprisingly" is not matched: it asserts an expectation |
 | No redundant pair: "each and every", "period of time", "end result", "revert back", "combine together" and a few more | §4 | yes, for a fixed list | `Redundancy`: yes, the one word that carries the meaning |
@@ -333,12 +333,12 @@ four is `review`.
 | Ordered by the reader's logic, not the order the work was done: "First, we searched ... Then we ..." | §4 | detectable across two sentences; tutorials exempt | `ResearchNarrative`: no (`review`) |
 | At most one pair of dashes in a sentence | §4 | yes | `DashOveruse`: no (`review`): which pair changes is a choice |
 | No verb hidden in a noun, generically: "conducted an analysis of", "is capable of" | §4 | detectable | `LightVerbsGeneric`: no (`review`): the verb's form and spelling depend on the sentence |
-| The short word where it means the same: assistance, remainder, utilization, numerous, facilitate | §4 | detectable; "remainder" is a term in division | `LongWord`: no (`review`) |
+| The short word where it means the same: assistance, remainder, utilization, numerous, facilitate | §4 | detectable; "remainder" is a term in division | `LongWord`: no (`review`); not in a hyphenated compound, nor "utilization" after "resource", "bandwidth" and similar measured quantities |
 | The actor named: "a decision was made", "mistakes were made", "it was decided" | §4 | detectable | `Agentless`: no (`review`) |
 | No hedge tacked on the end: ", however.", ", it would seem.", ", at least." | §4 | detectable | `TrailingHedge`: no (`review`) |
-| No double negative: "not unlike", "not without", "not fail to" | §4 | detectable; "not independent" may be the claim | `DoubleNegative`: no (`review`) |
-| The new information at the end, not "was observed." | §4 | detectable | `ObservedAtEnd`: no (`review`) |
-| No chained "which" clauses | §4 | detectable | `ChainedWhich`: no (`review`) |
+| No double negative: "not unlike", "not without", "not fail to" | §4 | detectable; "not independent" may be the claim | `DoubleNegative`: no (`review`); not where "un" or "in" is no prefix ("understandable", "individual", "invertible") |
+| The new information at the end, not "was observed." | §4 | detectable | `ObservedAtEnd`: no (`review`); not at the end of a clause after "when", "where" or similar |
+| No chained "which" clauses | §4 | detectable | `ChainedWhich`: no (`review`); not two parallel clauses on nouns joined by "and" or "or" |
 | No sentence opening with a numeral | §4 | yes; a list item, a wrapped line, "Fig. 4" and an enumerator ("3.") are not sentences | `SentenceNumeral`: no (`review`): the repair is a recast |
 | A table or figure referred to by id, not by position ("the table below") | §4 | detectable | `PositionalRef`: no (`review`): the repair needs the id |
 | No exclamation mark in prose | §4 | yes | `Exclamation`: no (`review`) |

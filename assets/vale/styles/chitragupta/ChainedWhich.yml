@@ -6,7 +6,7 @@ scope: sentence & ~heading & ~table.cell
 ignorecase: true
 nonword: true
 # Not two parallel clauses on nouns joined by "and", "or" or "while"
-# ("sensors, which sense, and actuators, which act").
+# ("kilns, which heat, and racks, which cool").
 tokens:
   - ',\swhich\b[^.;]*(?<!\b(?:and|or|while|whereas)\s+(?:(?:the|a|an)\s+)?[\w-]+(?:\s+[\w-]+){0,2}),\swhich\b'
 tests:

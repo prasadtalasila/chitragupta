@@ -3,8 +3,8 @@ message: "'%s' adds emphasis and no fact: delete it, unless it means 'in fact' o
 link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
 level: suggestion
 ignorecase: true
-# A person decides: "really" also means "in fact" ("the gauge really reads 5,
-# not the 6 we logged"), and deleting it then drops a contrast the claim needs.
+# A person decides: "really" also means "in fact" ("the kiln really reached 900,
+# not the 950 we set"), and deleting it then drops a contrast the claim needs.
 # Not after a word it would invert or weaken ("not really", "almost
 # certainly"), and not in a doubled or hyphenated form ("really,
 # really", "really-fast"), where deleting one word leaves a stray mark.

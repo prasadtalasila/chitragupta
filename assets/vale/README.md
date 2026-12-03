@@ -113,9 +113,13 @@ The twenty-one rules from `Amplifiers` to `InlineListColon` report a
 phrase the four references condemn whose repair needs a person: a number from
 the evidence, a citation, a reordered sentence, or a judgement that the
 phrase is a term here ("highly conserved", "the remainder" in division,
-"not independent" as a statistical claim). Each is in `_ALWAYS_REVIEW`
-and has no `action`. Three more need more than a line pattern and live
-in `chitragupta/core/draft/style_rules.py`'s Python checks
+"not independent" as a statistical claim). `EmptyAmplifiers` and
+`InlineListColon` are here for a different reason: their fix is a
+deletion, but "really" can mean "in fact" and a colon after "is" can
+open a clause, and no pattern tells the senses apart, so calibration
+moved them from `edit`. Each is in `_ALWAYS_REVIEW` and has no
+`action`. Three more need more than a line pattern and live in
+`chitragupta/core/draft/style_rules.py`'s Python checks
 (`style_argument.py`): `ResearchNarrative` ("First, we searched ...
 Then we ...", silent in a tutorial), `CitationAsSubject` (two or more
 sentences in one paragraph opening with a citation) and `WeakEnding`
