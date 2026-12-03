@@ -268,6 +268,19 @@ def test_a_project_key_that_is_not_a_path_is_not_carried(root):
     assert codex_home.config(person, root)["projects"] == {str(root): {"trust_level": "untrusted"}}
 
 
+def test_a_key_whose_real_path_cannot_be_read_is_not_carried(root, monkeypatch):
+    real = codex_home.os.path.realpath
+
+    def unreadable(path, *args, **kwargs):
+        if path == "unreadable":
+            raise OSError(path)
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(codex_home.os.path, "realpath", unreadable)
+    person = {"projects": {"unreadable": {"trust_level": "trusted"}}}
+    assert codex_home.config(person, root)["projects"] == {str(root): {"trust_level": "untrusted"}}
+
+
 def test_an_undecided_project_and_its_repository_are_written_untrusted(tmp_path):
     repository = tmp_path / "repository"
     root = repository / "a" / "project"
