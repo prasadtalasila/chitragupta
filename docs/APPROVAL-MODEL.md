@@ -301,38 +301,44 @@ These are refused whatever is clicked or granted:
   private or person directory (`opencode`, `.codex`,
   `chitragupta-webapp`, the runtime folder's `chitragupta` and its
   hash);
-- a recursive search (`grep -r`, `rg`, `find`, `fd`, `ag`, `ack`,
-  `tree`, `du`, `git grep`, `ls -R`) one of whose starts is at, above
-  or inside a private directory (the webapp's homes, scope directory
-  and runtime folder, the folder holding every project's runtime folder,
-  the person's Codex home and OpenCode directories), still holds a
-  `$`, backtick, brace or `~` once a leading home is replaced, or whose
-  tree reaches one through a link or holds more than 10,000 entries.
-  Every word that is not an option counts as a start, the pattern
-  included, and so does the working directory for every search but `ls -R` naming a path: which word is
-  the pattern, and whether one is a path, depends on options the rule
-  does not parse (`grep -r -e x` searches `.`). Nothing private is
-  under the project root, so a search whose starts are all inside it
-  (`rg x content`, `grep -r x content/drafts`, `find content -name
-  '*.md'`, `rg x` from the root) asks for one call only, *once* or
-  *deny*, like a read outside the roots, but only when every option on
-  it is on its program's list of read-only options
-  (`core/policy/search_options.py`). An option that runs a program,
-  writes a file or is not listed (`find -delete`, `-exec`, `-execdir`,
-  `-ok`, `-okdir`, `-fprint`, `-fprintf`, `-fls`; `fd -x`, `-X`,
-  `--exec-batch`; `rg --pre`, `--pre-glob`, `-z`; `ag` and `ack`
-  `--pager`; `tree -o`; `git grep -O`) asks as another program's line,
-  with no answer for the conversation, and is refused with the reason
-  `search_action` when a word of that search, or an option's value,
+- a recursive search (`grep -r`, `rg`, `find`, `fd`, `ag`, `ack`, `tree`,
+  `du`, `git grep`, `ls -R`) one of whose starts is at, above or inside a
+  private directory (the webapp's homes, scope directory and runtime
+  folder, the folder holding every project's runtime folder, the person's
+  Codex home and OpenCode directories), still holds a `$`, backtick, brace
+  or `~` once a leading home is replaced, or whose tree reaches one
+  through a link or holds more than 10,000 entries. Every word that is not
+  an option counts as a start, the pattern included, and so does the
+  working directory for every search but `ls -R` naming a path: which word
+  is the pattern, and whether one is a path, depends on options the rule
+  does not parse (`grep -r -e x` searches `.`). Nothing private is under
+  the project root, so a search whose starts are all inside it (`rg x
+  content`, `grep -r x content/drafts`, `find content -name '*.md'`, `rg
+  x` from the root) asks for one call only, *once* or *deny*, like a read
+  outside the roots, but only when every option on it is on its program's
+  list of read-only options (`core/policy/search_options.py`). An option
+  that runs a program, writes a file or is not listed (`find -delete`,
+  `-exec`, `-execdir`, `-ok`, `-okdir`, `-fprint`, `-fprintf`, `-fls`; `fd
+  -x`, `-X`, `--exec-batch`; `rg --pre`, `--pre-glob`, `-z`; `ag` and
+  `ack` `--pager`; `tree -o`; `git grep -O`) asks as another program's
+  line, with no answer for the conversation, and is refused with the
+  reason `search_action` when a word of that search, or an option's value,
   names a path outside the project (`find content -fprint ~/x`). A long
-  option counts only when named in full, so an abbreviation such as
-  `grep --rec` asks the same way. A recursive search on a line that changes
-  directory in any way (`cd`, `pushd`, `popd`, `exec`, a subshell, any
-  `..`, any `-C`, `-D`, `--chdir` or `--directory`, attached or
-  separate and in any case, or any option to `env`, `sudo`, `doas`,
-  `nice`, `timeout`, `nohup`, `stdbuf`, `xargs`, `busybox`, `command`
-  or `builtin`) is refused. Every path rule reads its private
-  directories from one list (`core/policy/private.py`);
+  option counts only when named in full, so an abbreviation such as `grep
+  --rec` asks the same way. `git grep` and `ack` always ask that way,
+  since a repository's `.git/config`, `git`'s own options and an `.ackrc`
+  can set a pager or options the line does not show; so does a search on a
+  line with an environment assignment (`X=y rg`, `env X=y rg`) or naming a
+  variable a search program reads its options or a pager from
+  (`RIPGREP_CONFIG_PATH`, `ACK_OPTIONS`, `ACKRC`, `GREP_OPTIONS`,
+  `GREP_COLORS`, `FD_*`, `GIT_*`, `PAGER`, `LESSOPEN`), which is refused
+  as `search_action` when a value names a path outside the project. A
+  recursive search on a line that changes directory in any way (`cd`,
+  `pushd`, `popd`, `exec`, a subshell, any `..`, any `-C`, `-D`, `--chdir`
+  or `--directory`, attached or separate and in any case, or any option to
+  `env`, `sudo`, `doas`, `nice`, `timeout`, `nohup`, `stdbuf`, `xargs`,
+  `busybox`, `command` or `builtin`) is refused. Every path rule reads its
+  private directories from one list (`core/policy/private.py`);
 - any line with a word anywhere that names a search program the
   approval policy cannot place: one behind a runner it does not read
   (`ionice`, `setsid`, `watch`, `strace`, `flock`, `parallel`, `su -c`,

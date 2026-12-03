@@ -854,7 +854,6 @@ def test_a_search_of_the_cwd_after_any_move_or_through_an_expansion_denies(perso
         "rg -e secret",
         "rg -e x -- foo",
         "ag x",
-        "ack x",
         "fd x",
         "find content/drafts -name x",
     ],

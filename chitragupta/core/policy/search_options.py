@@ -1,7 +1,12 @@
 """Which options leave a recursive search a read: an allowlist per program,
 since `find -delete`, `fd -x`, `rg --pre` and `ack --pager` run a program
 or write a file, and an option not listed may too. A long option must be
-named in full: an abbreviation is not matched, so it is not a read."""
+named in full: an abbreviation is not matched, so it is not a read.
+
+`git grep` and `ack` are never reads: a repository's `.git/config` and an
+`.ackrc` can set a pager or options the line does not show. Nor is a search
+on a line with an environment assignment or naming a variable a search
+program reads its options or a pager from."""
 
 import re
 from dataclasses import dataclass
@@ -77,17 +82,6 @@ _AG = Options(
         "--numbers --nonumbers --after --before --context --vimgrep --stats".split()
     ),
 )
-_ACK = Options(
-    "ilLcvwQnhHfgsk",
-    "g",
-    frozenset(
-        "--ignore-case --smart-case --files-with-matches --files-without-matches --count "
-        "--invert-match --word-regexp --literal --type --ignore-dir --noignore-dir "
-        "--follow --nofollow --color --nocolor --heading --noheading --with-filename "
-        "--no-filename --max-count --after-context --before-context --context "
-        "--sort-files --column --nopager".split()
-    ),
-)
 _TREE = Options("adflLPIisDFJXCnhpug", "LPI", frozenset("--noreport --dirsfirst".split()))
 _DU = Options("ahsckmbLxl0", "", frozenset("--all --human-readable --summarize --total".split()))
 _LS = Options(
@@ -95,30 +89,24 @@ _LS = Options(
     "",
     frozenset("--recursive --all --almost-all --human-readable --color --classify".split()),
 )
-_GIT_GREP = Options(
-    "niIlLcvwEFPhHeAB",
-    "eAB",
-    frozenset(
-        "--line-number --ignore-case --files-with-matches --files-without-match --count "
-        "--invert-match --word-regexp --extended-regexp --fixed-strings --perl-regexp "
-        "--cached --untracked --no-index --recurse-submodules --full-name --heading "
-        "--break --and --or --not --all-match".split()
-    ),
-)
-
 PROGRAMS = {
     **dict.fromkeys(("grep", "egrep", "fgrep", "rgrep"), _GREP),
     "rg": _RG,
     "find": _FIND,
     **dict.fromkeys(("fd", "fdfind"), _FD),
     "ag": _AG,
-    "ack": _ACK,
     "tree": _TREE,
     "du": _DU,
     "ls": _LS,
 }
 
+# Read only from the line's own words: none of these may be steered.
+UNREAD = frozenset({"git", "ack"})
 _SHORT = re.compile(r"-[A-Za-z0-9]+")
+_STEERING = re.compile(
+    r"ripgrep_config_path|ack_options|ackrc|grep_options|grep_colou?rs|\bfd_|\bgit_|pager"
+    r"|lessopen"
+)
 
 
 def _short_reads(word: str, options: Options) -> bool:
@@ -140,15 +128,18 @@ def _reads(word: str, options: Options) -> bool:
 
 
 def _unread(program: str, args: list[str]) -> list[str]:
-    if program == "git":
-        at = args.index("grep") if "grep" in args else len(args)
-        options, args = _GIT_GREP, args[at + 1 :]
-    else:
-        options = PROGRAMS.get(program)
-    if options is None:
+    if program in UNREAD:
         return ["?"]
+    options = PROGRAMS[program]
     # A pattern or a value starting with `-` reads as an option: it fails closed.
     return [a for a in args if a.startswith("-") and a != "-" and not _reads(a, options)]
+
+
+def _steered(line: str) -> bool:
+    for text in lines.spellings(line):
+        if _STEERING.search(text.casefold()) or any(map(lines.ASSIGNMENT.match, text.split())):
+            return True
+    return False
 
 
 def _outside(word: str, root: Path, home: Path | None) -> bool:
@@ -163,14 +154,13 @@ def _outside(word: str, root: Path, home: Path | None) -> bool:
 
 def judged(line: str, searches, layout) -> str:
     """`read` when every option of every recursive search on the line is a
-    listed read, `outside` when one that is not also names a path outside
-    the project root, else `other`."""
-    verdict = "read"
-    for program, args in lines.programs(line):
-        if not searches(program, args) or not _unread(program, args):
-            continue
-        words = [w.partition("=")[2] if w.startswith("-") else w for w in args]
-        if any(_outside(w, layout.root, layout.home) for w in words if w):
-            return "outside"
-        verdict = "other"
-    return verdict
+    listed read and nothing steers it, `outside` when one that is not also
+    names a path outside the project root, else `other`."""
+    found = [(program, args) for program, args in lines.programs(line) if searches(program, args)]
+    if not _steered(line) and not any(_unread(program, args) for program, args in found):
+        return "read"
+    values = [w.partition("=")[2] for text in lines.spellings(line) for w in text.split()]
+    words = [w.partition("=")[2] if w.startswith("-") else w for _, args in found for w in args]
+    if any(_outside(w, layout.root, layout.home) for w in (*values, *words) if w):
+        return "outside"
+    return "other"

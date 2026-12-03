@@ -1418,6 +1418,21 @@ run and the docs each touches swept.
   `search_action`, when a word of that search or an option's value
   names a path outside the project root; the agent-event schema is
   regenerated.
+- **Security review findings on `search_options.py` (2026-12-03),
+  fixed test-first:**
+  - **[MEDIUM] `git`'s global options were skipped.** Only the words
+    after `grep` were read, so `git -c core.pager=x grep y`, `git
+    --git-dir=/x grep y` or `git -P grep x` carded as a read. `git` is
+    now never a read (`git grep` included, since a repository's
+    `.git/config` can set its pager or options), and a value outside the
+    project denies as `search_action`.
+  - **[MEDIUM] Options from config or the environment.** An environment
+    assignment on the line, or a variable a search program reads options
+    or a pager from (`RIPGREP_CONFIG_PATH`, `ACK_OPTIONS`, `ACKRC`,
+    `GREP_OPTIONS`, `GREP_COLORS`, `FD_*`, `GIT_*`, `PAGER`, `LESSOPEN`),
+    now makes the search another program's line, and denies when a value
+    names a path outside the project. `ack` is never a read either,
+    since an `.ackrc` in the project or the home can set `--pager`.
 
 ## Versioning
 

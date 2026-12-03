@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import lines, reach
 from chitragupta.core.policy.actions import Command, Layout
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
@@ -358,7 +358,6 @@ def test_a_search_glob_that_reaches_nothing_private_asks_for_one_call_only(layou
         "grep -r x",
         "find",
         "fd x content",
-        "git grep x",
         "tree content",
         "du -a content",
     ],
@@ -458,13 +457,62 @@ def test_a_search_option_that_runs_or_writes_outside_the_project_denies(layout, 
         "fd -e md x content",
         "rg -i -g '*.md' --hidden x content",
         "grep -r --include=a.md x content",
-        "git grep -n x",
         "ls -Rla content/drafts",
         "tree -L 2 content",
         "du -sh content",
         "ag -i x content",
-        "ack -l x content",
     ],
 )
 def test_a_search_with_only_listed_read_options_asks_once_only(layout, line):
     assert _once_only(_line(line, layout)), line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "git -c core.pager=x grep y",
+        "git --git-dir=/x grep y",
+        "git -C ~ grep x",
+        "git --no-pager grep x",
+        "git -P grep x",
+        "git --exec-path=/x grep y",
+        "git log -p",
+        "git grep x",
+        "git grep -n x content",
+        "ack x content",
+        "RIPGREP_CONFIG_PATH=x rg y content",
+        "env RIPGREP_CONFIG_PATH=x rg y content",
+        "env ACK_OPTIONS=--pager=x ack y content",
+        "env GREP_OPTIONS=-r grep -r x content",
+        "env FD_X=1 fd x content",
+        "env GIT_PAGER=x git grep y",
+        "env PAGER=x rg y content",
+        "env LESSOPEN=x rg y content",
+        "env X=y rg y content",
+    ],
+)
+def test_a_search_that_config_or_the_environment_could_steer_is_not_read(layout, line):
+    assert _line(line, layout).reason != "read_outside", line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "env RIPGREP_CONFIG_PATH=/tmp/x rg y content",
+        "git --git-dir=/tmp/x grep y",
+        "git --exec-path=/tmp grep y",
+    ],
+)
+def test_a_steered_search_naming_a_path_outside_the_project_denies(layout, line):
+    assert _line(line, layout).verdict == "deny", line
+
+
+@pytest.mark.parametrize(
+    "line", ["rg -n x content", "find content -name '*.md'", "rg -- -x content"]
+)
+def test_an_unsteered_search_still_asks_once_only(layout, line):
+    assert _once_only(_line(line, layout)), line
+
+
+def test_names_above_denies_a_word_that_cannot_resolve(layout):
+    assert reach.names_above("cat 'a\x00b'", layout)
