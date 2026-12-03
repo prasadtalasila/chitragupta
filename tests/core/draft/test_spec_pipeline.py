@@ -1,4 +1,5 @@
 import os
+import shlex
 
 import pytest
 
@@ -193,7 +194,9 @@ class TestPipeline:
         payload = spec_commands.build_spec_status(str(signed_book), pipeline=True)
         assert payload["spec"] == spec_commands.build_spec_status(str(signed_book))
         assert payload["units"] == unit_commands.build_unit_status(str(signed_book))
-        assert payload["command"].endswith("spec status " + str(signed_book) + " --pipeline --json")
+        assert payload["command"].endswith(
+            shlex.join(["spec", "status", str(signed_book), "--pipeline", "--json"])
+        )
         assert exit_code("draft spec status", payload) == 0
 
     def test_no_book_is_refused(self, isolated_config):

@@ -174,7 +174,10 @@ class TestTaskRules:
         draft.write_text(draft.read_text("utf-8") + "\n## References\n\nx\n", encoding="utf-8")
         assert states(entry_of(draft), "output")["references"] == "done"
 
-    def test_a_render_newer_than_the_draft_is_done_and_an_older_one_pending(self, draft):
+    def test_a_render_newer_than_the_draft_is_done_and_an_older_one_pending(
+        self, draft, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path.resolve())
         dossier.init(draft, "survey")
         pdf = config.RENDERED_DIR / "dt-for-engineers" / "survey.pdf"
         pdf.parent.mkdir(parents=True)
@@ -183,7 +186,7 @@ class TestTaskRules:
         touch(pdf, 2_000_000)
         task = next(t for t in entry_of(draft)["stages"][5]["tasks"] if t["id"] == "render")
         assert task["state"] == "done"
-        assert "content/rendered/dt-for-engineers/survey.pdf" in task["evidence"]
+        assert task["evidence"].startswith("content/rendered/dt-for-engineers/survey.pdf (")
         touch(pdf, 500_000)
         task = next(t for t in entry_of(draft)["stages"][5]["tasks"] if t["id"] == "render")
         assert task["state"] == "pending"
