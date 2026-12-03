@@ -2,6 +2,11 @@
 
 Status: **design; written 2026-12-03, approved by the owner on 2026-12-03**
 
+**Outcome:** built in PR #1398 (7.8.2). One change on the way: the
+name's accessible name is "chitragupta, Home", not "Home", because
+axe-core's `label-content-name-mismatch` (WCAG 2.5.3) wants the visible
+text in the name.
+
 **Written for** whoever implements #1396 in one PR, released as a
 PATCH version (owner, 2026-12-03: "two fix versions", one per issue).
 
