@@ -159,6 +159,29 @@ def _searches_reach(line: str, layout) -> bool:
     return False
 
 
+def _search_names(word: str) -> set[str]:
+    return {name.partition(".")[0] for name in lines.names(word.lstrip("!'\"\\"))}
+
+
+# The owner's rule (2026-12-03), failing closed: a search program named
+# anywhere, behind a runner the policy cannot read or in a quoted string,
+# searches from every word after it and from the cwd.
+def unplaced_search(line: str, layout) -> bool:
+    """Whether a word anywhere in the line names a recursive search that
+    could reach a private directory."""
+    hidden = private.owned(layout)
+    for text in lines.spellings(line):
+        words = [word for word in _PATH_WORDS.split(text) if word]
+        for at, word in enumerate(words):
+            args = words[at + 1 :]
+            for program in _search_names(word):
+                if not _recursive(program, args):
+                    continue
+                if any(_search_start_reaches(s, layout, hidden) for s in _starts(program, args)):
+                    return True
+    return False
+
+
 def _move_option(word: str) -> bool:
     folded = word.casefold()
     long = any(lines.abbreviates(folded, option) for option in ("--chdir", "--directory"))

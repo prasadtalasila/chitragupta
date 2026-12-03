@@ -1158,6 +1158,28 @@ run and the docs each touches swept.
     x ~` and `sudo -D ~ grep -r x` show their program. A property test
     prefixes every denied search in the tables with each wrapper and
     move form and checks it still denies.
+  - **A search behind a runner `lines._head` does not know asked.**
+    `_head` stops at the first word it cannot read, so `xargs -P 4
+    grep -r x ~`, `sudo -p p grep -r x ~`, `env -S 'grep -r x ~'`,
+    `ionice`, `setsid`, `chroot /`, `watch`, `strace -f`, `flock`,
+    `parallel`, `su -c`, `script -c` and `git -c alias.x='!rg ...'`
+    were never seen as searches and asked with a card. **Decided
+    (owner, 2026-12-03): fail closed.** `opencode.unplaced_search`
+    reads every word of every spelling of the line, any case, its path
+    and extension and a leading `!`, quote or backslash dropped
+    (`/usr/bin/RG.exe` is `rg`); a word naming a search program (`rg`,
+    `find`, `fd`, `ag`, `ack`, `tree`, `du`, `rgrep`, `git` before one,
+    and `grep`, `egrep`, `fgrep` or `ls` with a recursive option after
+    it) is a recursive search over the words after it and the cwd, and
+    the search rule's private-reach checks run on it. `decide` refuses
+    it with its own reason, `unplaced_search`, whose message says the
+    line names a search program the policy cannot place and how to
+    rephrase. The owner accepted the over-denial: `which rg`, `echo
+    find` and a draft named `tree.md` are refused too. `grep` without a
+    recursive option on named files is still a read, and `ls -R
+    content/drafts` still asks. A property test wraps every
+    always-recursive program in each of twelve unknown runners, bare
+    and quoted, and checks it denies.
 
 ### S5. One event shape, the page, and the docs (closes #1341)
 

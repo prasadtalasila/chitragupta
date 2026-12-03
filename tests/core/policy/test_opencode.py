@@ -876,3 +876,91 @@ def test_no_wrapper_or_move_turns_a_denied_search_into_an_answer(person, prefix)
     for line in _searches(person):
         assert _shape(_line(line, person))[0] == "deny", line
         assert _shape(_line(prefix + line, person))[0] == "deny", prefix + line
+
+
+_UNPLACED = [
+    "xargs -P 4 grep -r x ~",
+    "sudo -p p grep -r x ~",
+    "env -S 'grep -r x ~'",
+    "ionice -c3 rg x ~",
+    "setsid find ~ -name auth.json",
+    "chroot / grep -r x /home",
+    "watch rg x",
+    "strace -f grep -r x ~",
+    "flock /tmp/l grep -r x ~",
+    "parallel rg ::: x",
+    "su -c 'grep -r x ~'",
+    "script -c 'rg x' /dev/null",
+    "git -c alias.x='!rg secret ~' x",
+]
+
+
+@pytest.mark.parametrize("line", _UNPLACED)
+def test_a_search_behind_a_runner_the_policy_cannot_place_denies(person, line):
+    assert _shape(_line(line, person)) == ("deny", "unplaced_search"), line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "which rg",
+        "echo find",
+        "cat content/drafts/tree.md",
+        "ionice /usr/bin/RG.exe x",
+        "ionice '\\rg' x",
+        'ionice "Fd" x',
+        "watch egrep -r x content/drafts",
+        "watch fgrep --recursive x content/drafts",
+        "watch rgrep x content/drafts",
+        "watch git grep x",
+        "watch ls -R",
+        "watch du",
+        "watch tree content/drafts",
+        "watch ag x",
+        "watch ack x",
+    ],
+)
+def test_a_line_naming_a_search_program_out_of_place_is_refused_with_that_reason(person, line):
+    decided = _line(line, person)
+    assert _shape(decided) == ("deny", "unplaced_search"), line
+    assert "search program" in decided.message
+
+
+_ALWAYS_RECURSIVE = ["rg x", "find", "fd x", "ag x", "ack x", "tree", "du", "rgrep x"]
+_RUNNERS = [
+    "ionice",
+    "setsid",
+    "chroot /",
+    "watch",
+    "strace -f",
+    "flock f",
+    "parallel",
+    "su -c",
+    "script -c",
+    "xargs -P 4",
+    "env -S",
+    "sudo -p p",
+]
+
+
+@pytest.mark.parametrize("runner", _RUNNERS)
+def test_no_unknown_runner_hides_an_always_recursive_program(person, runner):
+    for search in _ALWAYS_RECURSIVE:
+        line = f"{runner} {search}"
+        assert _shape(_line(line, person))[0] == "deny", line
+        quoted = f"{runner} '{search}'"
+        assert _shape(_line(quoted, person))[0] == "deny", quoted
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("grep x content/drafts/a.md", ("allow", "read_root")),
+        ("ls -R content/drafts", ("ask", "other_program")),
+        ("watch grep x content/drafts/a.md", ("ask", "other_program")),
+        ("watch ls -R content/drafts", ("ask", "other_program")),
+    ],
+)
+def test_a_line_that_searches_nothing_unplaced_keeps_its_answer(person, line, expected):
+    (person.content / "drafts" / "a.md").write_text("x", encoding="utf-8")
+    assert _shape(_line(line, person)) == expected

@@ -145,7 +145,8 @@
             "sign_off",
             "read_outside",
             "unknown_tool",
-            "environment"
+            "environment",
+            "unplaced_search"
           ],
           "type": "string"
         },

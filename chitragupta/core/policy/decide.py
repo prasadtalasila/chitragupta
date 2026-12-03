@@ -191,6 +191,8 @@ def _environment(line: str, decided: Decision) -> Decision:
 def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     if _names_webapp_files(line, layout):
         return _deny("scope_file")
+    if opencode.unplaced_search(line, layout):
+        return _deny("unplaced_search")
     if _network(line):
         return _deny("network")
     if _always_denied(line):

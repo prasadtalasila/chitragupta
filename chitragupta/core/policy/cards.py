@@ -26,6 +26,7 @@ Reason = Literal[
     "read_outside",
     "unknown_tool",
     "environment",
+    "unplaced_search",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -61,6 +62,12 @@ MESSAGES: dict[str, str] = {
     "network": "Refused: the agent has no network access.",
     "always_denied": "Refused: the agent never runs this command. The person runs it "
     "themselves, in a terminal or from the webapp.",
+    "unplaced_search": "Refused: the line names a search program (`rg`, `grep -r`, `find`, "
+    "`fd`, `ag`, `ack`, `tree`, `du`, `git grep`, `ls -R`) where the approval policy cannot "
+    "place it: after a program it does not know, inside a quoted string, or as a word "
+    "another program reads, as in `which rg`. It is read as a recursive search of the "
+    "working directory, which holds private files. Name no search program in the line, or "
+    "run `grep` without `-r` on named files.",
     "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger, "
     "the agent configuration directories, the root's `AGENTS.md` and `CLAUDE.md`, or its "
     "`opencode.json` and `opencode.jsonc`.",

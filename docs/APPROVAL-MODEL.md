@@ -318,6 +318,22 @@ These are refused whatever is clicked or granted:
   `nice`, `timeout`, `nohup`, `stdbuf`, `xargs`, `busybox`, `command`
   or `builtin`) is refused. Every path rule reads its private
   directories from one list (`core/policy/private.py`);
+- any line with a word anywhere that names a search program the
+  approval policy cannot place: one behind a runner it does not read
+  (`ionice`, `setsid`, `watch`, `strace`, `flock`, `parallel`, `su -c`,
+  `script -c`, `xargs -P 4`, `env -S`, `sudo -p p`), inside a quoted
+  string, or in a `git` alias. Each such word (`rg`, `find`, `fd`,
+  `ag`, `ack`, `tree`, `du`, `rgrep`, `git` before a search program,
+  and `grep`, `egrep`, `fgrep` or `ls` with a recursive option among
+  the words after it) is read as a recursive search over every word
+  after it and the working directory, and the search rule above is
+  applied to it, so it is refused. The name is matched in any case,
+  with its path and extension and a leading `!`, quote or backslash
+  dropped (`/usr/bin/RG.exe` is `rg`). This fails closed, by the
+  owner's decision: `which rg`, `echo find` and `cat
+  content/drafts/tree.md` are refused too, with a message naming the
+  reason. `grep` without a recursive option on named files is still a
+  read;
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as
