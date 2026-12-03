@@ -214,7 +214,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  it("keeps the Outline step's four panels when a drag stops at the step's minimum, and after a reload", async () => {
+  it("keeps the Outline step wide when a drag stops at the step's minimum, the rail in its icon form, and after a reload", async () => {
     const four = ["rail", "corpus", "step", "paper", "agent"];
     await page.evaluate(() => {
       localStorage.setItem("chitragupta.layout.draft.corpus", "260");
@@ -238,7 +238,9 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
     await page.reload();
     await page.waitForSelector('body [data-tier="wide"]');
-    expect(await panesShown(page, four.length)).toEqual(four);
+    expect(await panesShown(page, 4)).toEqual(["corpus", "step", "paper", "agent"]);
+    expect(await page.$('nav[aria-label="Draft steps, icons"]')).not.toBeNull();
+    expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
   });
 
   it("fits saved widths too wide for the window beside the step, the rail in its icon form", async () => {
