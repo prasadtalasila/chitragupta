@@ -18,13 +18,17 @@ MASKED = ("call", "request", "session_id", "resume", "harness", "tool")
 def _line(harness, line):
     if harness == "claude":
         return {"tool": "Bash", "input": {"command": line, "description": "d"}}
+    if harness == "opencode":
+        return {"tool": "bash", "input": {"command": line, "description": "d"}}
     return {"command": line}
 
 
 def _write(harness, root, relative):
+    path = str(root / relative)
     if harness == "claude":
-        path = str(root / relative)
         return {"tool": "Write", "input": {"file_path": path, "content": "patched\n"}}
+    if harness == "opencode":
+        return {"tool": "write", "input": {"filePath": path, "content": "patched\n"}}
     return {"patch": [relative]}
 
 
@@ -68,6 +72,8 @@ def _stream(tmp_path, app_dir, monkeypatch, harness, scenario):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             found = [await stream.next()]
+            if found[0]["state"] == "starting":
+                found = [await stream.next()]
             await prompt(client, steps(*made(harness, root)))
             left = list(answers)
             while True:
@@ -80,21 +86,25 @@ def _stream(tmp_path, app_dir, monkeypatch, harness, scenario):
 
     found, left = asyncio.run(body())
     assert left == []
+    first = found[0]["seq"]
     assert not (root / "content" / "drafts" / "new-chapter.md").exists()
-    return found
+    return [{**event, "seq": event["seq"] - first + 1} for event in found]
 
 
 @pytest.mark.parametrize("scenario", sorted(SCENARIOS))
-def test_claude_code_and_codex_give_the_page_one_event_stream(
+def test_claude_code_codex_and_opencode_give_the_page_one_event_stream(
     tmp_path, app_dir, monkeypatch, scenario
 ):
     claude = _stream(tmp_path, app_dir, monkeypatch, "claude", scenario)
     codex = _stream(tmp_path, app_dir, monkeypatch, "codex", scenario)
+    opencode = _stream(tmp_path, app_dir, monkeypatch, "opencode", scenario)
     assert [_masked(e) for e in codex] == [_masked(e) for e in claude]
-    assert {e["harness"] for e in claude if e["kind"] == "session"} == {"claude"}
-    assert {e["harness"] for e in codex if e["kind"] == "session"} == {"codex"}
+    assert [_masked(e) for e in opencode] == [_masked(e) for e in claude]
+    for name, found in (("claude", claude), ("codex", codex), ("opencode", opencode)):
+        assert {e["harness"] for e in found if e["kind"] == "session"} == {name}
     assert claude[-1]["resume"].startswith("claude --resume ")
     assert " codex resume " in codex[-1]["resume"]
+    assert " opencode --session " in opencode[-1]["resume"]
 
 
 def _draft_write(harness, root):
