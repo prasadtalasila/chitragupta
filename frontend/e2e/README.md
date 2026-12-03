@@ -68,6 +68,13 @@ In Firefox the whole suite runs except one check: Puppeteer emulates
 reduced-motion check is Chrome's. The harness accepts each browser's
 name for the session stream's deliberate abort on a reload
 (`net::ERR_ABORTED` in Chrome, `NS_BINDING_ABORTED` in Firefox).
+Firefox also aborts every other request a page still has in flight
+when a reload or navigation leaves it, such as the Corpus pane's list
+or collections, and reports each abort just before or just after the
+navigation's own request. The harness accepts such an abort only when
+it is reported back to back with that navigation request, or after it
+for a request the old page sent. An abort the page makes itself is
+still a failure, and `app.test.ts` checks both cases.
 
 ## Browser facts
 
