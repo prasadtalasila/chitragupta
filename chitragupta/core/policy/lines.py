@@ -8,7 +8,7 @@ from chitragupta.core.policy import rows
 
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 
-_LINE_BREAKS = frozenset("\r\n\0")
+LINE_BREAKS = frozenset("\r\n\0")
 _UNQUOTED = frozenset(";&|<>()`$*?[]{}")
 _WORD_START = frozenset("#~")
 _IN_DOUBLE = frozenset("$`")
@@ -59,7 +59,7 @@ def _metachar(line: str) -> bool:
 def plain(line: str) -> tuple[str, ...] | None:
     """The words of one plain command, or None: no operator, substitution,
     redirect, expansion, newline or leading environment assignment."""
-    if _LINE_BREAKS & set(line) or _metachar(line):
+    if LINE_BREAKS & set(line) or _metachar(line):
         return None
     try:
         words = shlex.split(line)

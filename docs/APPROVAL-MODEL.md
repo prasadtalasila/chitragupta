@@ -121,9 +121,10 @@ current scope. It answers:
   - an allowed entry whose line carries one of the entry's write flags
     (below);
   - any line that is not a single plain chitragupta command (a pipe,
-    `&&`, `$(...)`, a redirect, an environment assignment such as
+    `$(...)`, a redirect, an environment assignment such as
     `CHITRAGUPTA_WRITE_SCOPE_FILE=... python -m ...`, or another
-    program), except a plain read line under the read rule;
+    program), except a plain read line under the read rule and a
+    sequence whose every command is allowed (below);
   - any file write outside the scope.
 
 **Write flags turn *allow* into *ask*.** When a line matches an entry
@@ -481,7 +482,7 @@ write to a path. These ask for one call only, *once* or *deny*:
 
 - a read outside the read roots;
 - an unknown or MCP tool, Claude Code's `Glob` and `Grep` included;
-- a line that is not one plain command;
+- a line that is not one plain command, nor a sequence of them (below);
 - a sign-off, and a mode that asks every time.
 
 A request that makes several calls, such as a Codex patch over several
@@ -494,6 +495,19 @@ tool, a read outside the read roots and a line that is not plain, then
 the rest. A sign-off is never joined: a request of several calls that
 holds one is refused, and the model is told to make the sign-off call
 on its own.
+
+**A sequence is judged as its commands.** A line of two or more plain
+commands joined by `;` or `&&`, and by no other operator, gets the
+answer `decide_all` gives those commands as calls of one request: `ls
+content/drafts; ls content/dossiers` is allowed, and `ls content;
+make test` offers *for this conversation* with the grant for `make
+test`. Two kinds of sequence stay one line that is not plain, asking
+once. One holds a builtin that changes the shell for the commands after
+it (`cd`, `export`, `source`, `alias` and the like), since each command
+is judged as if it ran alone. The other holds a chitragupta command
+that asks: its *once* is a one-shot
+scope-file entry, and the guard matches that against the one command
+it was written for.
 
 Every grant ends with the conversation. A new conversation starts at
 `read`.

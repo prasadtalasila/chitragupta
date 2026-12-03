@@ -4,7 +4,7 @@ a patch over several files."""
 from collections.abc import Sequence
 from dataclasses import replace
 
-from chitragupta.core.policy import cards
+from chitragupta.core.policy import cards, lines, sequence
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -59,12 +59,35 @@ def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decis
     """Any *deny*, the first; a sign-off among several calls, *deny*; every
     *allow*, *allow*; else *ask*, with the strongest asking reason, every
     asking call's grant, or none when one of them has none, and the draft
-    every asking call would bind, or none when they differ."""
+    every asking call would bind, or none when they differ. A line of plain
+    commands joined by `;` or `&&` is judged as those commands."""
     if not actions:
         raise ValueError("decide_all needs at least one action")
-    decided = [decide(action, scope, layout) for action in actions]
+    decided = [_judged(action, scope, layout) for action in actions]
     if len(decided) == 1:
         return decided[0]
+    return _joined(actions, decided, scope, layout)
+
+
+# A chitragupta command that asks stays in an unplain ask: its *once* is a
+# one-shot scope entry the guard matches against that command alone.
+def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
+    decided = decide(action, scope, layout)
+    if decided.reason != "not_plain" or not isinstance(action, Command):
+        return decided
+    parts = sequence.split(action.line)
+    if parts is None:
+        return decided
+    commands = [Command(part) for part in parts]
+    each = [decide(command, scope, layout) for command in commands]
+    if any(d.verdict == "ask" and lines.invocations(c.line) for c, d in zip(commands, each)):
+        return decided
+    return _joined(commands, each, scope, layout)
+
+
+def _joined(
+    actions: Sequence[Action], decided: list[Decision], scope: Scope, layout: Layout
+) -> Decision:
     first = next((d for d in decided if d.verdict == "deny"), None)
     if first is not None:
         return first
@@ -74,8 +97,8 @@ def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decis
     if any(d.reason == "sign_off" for d in asking):
         return Decision("deny", "sign_off", message=JOINED_SIGN_OFF)
     strongest = min(asking, key=_strength)
-    held = all(d.grant is not None for d in asking)
-    grants = tuple(dict.fromkeys(d.grant for d in asking if d.grant is not None))
+    held = all(d.grants for d in asking)
+    grants = tuple(dict.fromkeys(g for d in asking for g in d.grants))
     bind = _bind(actions, asking, layout)
     reason = strongest.reason if bind or strongest.bind is None else "outside_scope"
     listed = [(_subject(a, layout), d.verdict) for a, d in zip(actions, decided, strict=True)]
