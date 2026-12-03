@@ -23,7 +23,7 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
   async function reach(): Promise<void> {
     if (layout.tier === "narrow") shell.searchOpen = true;
     // The drawer is modal: focus cannot leave it while it is open.
-    shell.corpusDrawerOpen = false;
+    shell.$patch({ corpusDrawerOpen: false, outlineCorpusOpen: false });
     await new Promise((done) => requestAnimationFrame(done));
     focusSearchBox();
   }

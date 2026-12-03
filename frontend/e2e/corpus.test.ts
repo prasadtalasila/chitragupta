@@ -10,13 +10,13 @@ import {
   focusedPane,
   hasHorizontalScroll,
   launch,
+  OUTLINE,
   paneFocused,
   seriousViolations,
   stop,
   textOf,
   visiblePanes,
   watchedPage,
-  WORKSPACE,
 } from "./harness";
 
 const CORPUS = '[data-pane="corpus"]';
@@ -73,7 +73,7 @@ async function clickButton(page: Page, within: string, name: string): Promise<vo
 }
 
 async function home(page: Page, query = ""): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `${WORKSPACE}${query}`);
+  await page.evaluate((hash) => (location.hash = hash), `${OUTLINE}${query}`);
 }
 
 async function listShown(page: Page): Promise<void> {
@@ -124,7 +124,7 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await page.focus(LISTBOX);
     await page.keyboard.press("End");
     await activate(page, OVERVIEW);
-    expect(await page.evaluate(() => location.hash)).toBe(WORKSPACE);
+    expect(await page.evaluate(() => location.hash)).toBe(OUTLINE);
     await page.keyboard.press("Enter");
     expect(await textOf(page, PAPER, "docling · 4 passages")).toContain(OVERVIEW);
     expect(await focusedPane(page)).toBe("corpus");
@@ -158,9 +158,9 @@ describe("the Corpus pane, on the sample project's papers", () => {
     expect(await textOf(page, PAPER, SYNC)).toContain("docling");
   });
 
-  it("makes the Paper tab active when a paper opens at 375px, with no sideways scroll", async () => {
+  it("shows the reader full screen when a paper opens at 375px, with no sideways scroll", async () => {
     await atWidth(page, 375, "narrow");
-    await home(page, "?pane=corpus");
+    await home(page);
     await listShown(page);
     await rowsShown(page, 5);
     expect(await hasHorizontalScroll(page)).toBe(false);
@@ -168,8 +168,8 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await activate(page, OVERVIEW);
     await page.keyboard.press("Enter");
     await paneFocused(page, "paper");
-    expect(await page.evaluate(() => location.hash)).toBe(`${WORKSPACE}/${OVERVIEW}?pane=paper`);
-    expect(await visiblePanes(page)).toEqual(["paper"]);
+    expect(await page.evaluate(() => location.hash)).toBe(`${OUTLINE}&paper=${OVERVIEW}`);
+    expect(await visiblePanes(page)).toEqual(["step", "paper"]);
     await atWidth(page, 1440, "wide");
     await home(page);
   });
@@ -192,7 +192,7 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await held.setViewport({ width: 1440, height: 900 });
     await held.goto(app.url);
     await held.waitForSelector("[data-screen-heading]");
-    await held.evaluate((hash) => (location.hash = hash), WORKSPACE);
+    await held.evaluate((hash) => (location.hash = hash), OUTLINE);
     expect(await textOf(held, CORPUS, "Loading the corpus…")).toContain("Loading the corpus…");
     expect(await held.$(`${CORPUS} [aria-busy="true"]`)).not.toBeNull();
     await held.evaluate(() => (window as unknown as { release: () => void }).release());

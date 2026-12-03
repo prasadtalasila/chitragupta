@@ -156,7 +156,7 @@ describe("the Outline step's Corpus list", () => {
     key(listbox(), { key: "Enter" });
     await settle();
     expect(router.currentRoute.value.query.paper).toBe(OVERVIEW);
-    expect(document.querySelector('[role="dialog"] [data-pane="corpus"]')).toBeNull();
+    expect(useShellStore().outlineCorpusOpen).toBe(false);
   });
 
   it("draws the rail in its icon form when the step's list leaves no room at 1280px", async () => {
@@ -192,9 +192,10 @@ describe("closing the drawers and the dialog", () => {
     await stepsAt(observer, 1024, {}, "?step=outline");
     button("Corpus").click();
     await settle();
+    expect(useShellStore().outlineCorpusOpen).toBe(true);
     escape();
     await settle();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(useShellStore().outlineCorpusOpen).toBe(false);
   });
 
   it("closes the bind dialog on Esc, binding nothing", async () => {

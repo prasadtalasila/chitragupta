@@ -42,13 +42,13 @@ describe("the explorer's query", () => {
 describe("the screens", () => {
   it("ends every screen's tabs with the Agent", () => {
     for (const spec of Object.values(SCREENS)) expect(spec.tabs.at(-1)).toBe("agent");
-    expect(SCREENS.workspace.tabs).toEqual(["corpus", "paper", "agent"]);
+    expect(SCREENS.draft.tabs).toEqual(["steps", "agent"]);
     expect(SCREENS.explorer.tabs).toEqual(["home", "corpus", "agent"]);
   });
 
-  it("reads a route's screen, the workspace when it names none", () => {
+  it("reads a route's screen, the landing when it names none", () => {
     expect(screenOf({ screen: "reader" })).toBe("reader");
-    expect(screenOf({ screen: "elsewhere" })).toBe("workspace");
-    expect(screenOf(null)).toBe("workspace");
+    expect(screenOf({ screen: "elsewhere" })).toBe("landing");
+    expect(screenOf(null)).toBe("landing");
   });
 });

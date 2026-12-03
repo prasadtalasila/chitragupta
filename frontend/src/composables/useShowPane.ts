@@ -10,9 +10,8 @@ function isSide(pane: string): pane is SidePane {
   return pane in DEFAULTS;
 }
 
-// The narrow tier's tab for a pane: the workspace has one per pane, the other screens a main tab and the Agent.
-function tabOf(screen: string, pane: string): string | undefined {
-  if (screen === "workspace") return pane;
+// The narrow tier's tab for a pane: each screen has its main tab and the Agent.
+function tabOf(pane: string): string | undefined {
   return pane === "agent" ? "agent" : undefined;
 }
 
@@ -23,7 +22,7 @@ export function useShowPane(): (pane: string) => Promise<void> {
   const route = useRoute();
   const router = useRouter();
   return async (pane) => {
-    if (layout.tier === "narrow") await router.replace({ path: route.path, query: { ...route.query, pane: tabOf(layout.screen, pane) } });
+    if (layout.tier === "narrow") await router.replace({ path: route.path, query: { ...route.query, pane: tabOf(pane) } });
     else if (pane === SCREENS[layout.screen].side && layout.tier === "medium") shell.corpusDrawerOpen = true;
     else if (isSide(pane)) layout.setCollapsed(pane, false);
     // A frame, not a tick: Reka shows a tab or a sheet some ticks after its state changes.

@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
-import { STRIP } from "@/layout/sizes";
+import { ICON, STRIP } from "@/layout/sizes";
 import { HANDLE, PAPER_MIN } from "@/layout/tiers";
 import { AGENT_KEY, collapsedKey, paneKey, useLayoutStore } from "@/stores/layout";
 import { useConnectionStore } from "@/stores/connection";
@@ -68,20 +68,20 @@ describe("layout", () => {
   it("names its keys: one Agent width for every screen, the rest per screen", () => {
     expect(paneKey("agent")).toBe(AGENT_KEY);
     expect(AGENT_KEY).toBe("chitragupta.layout.agent");
-    expect(paneKey("corpus")).toBe("chitragupta.layout.workspace.corpus");
+    expect(paneKey("corpus")).toBe("chitragupta.layout.draft.corpus");
     expect(paneKey("list")).toBe("chitragupta.layout.reader.list");
     expect(paneKey("detail")).toBe("chitragupta.layout.explorer.detail");
-    expect(collapsedKey("agent")).toBe("chitragupta.layout.workspace.agent.collapsed");
-    expect(collapsedKey("agent", "landing")).toBe("chitragupta.layout.landing.agent.collapsed");
+    expect(collapsedKey("agent")).toBe("chitragupta.layout.landing.agent.collapsed");
+    expect(collapsedKey("agent", "draft")).toBe("chitragupta.layout.draft.agent.collapsed");
     expect(collapsedKey("detail", "landing")).toBe("chitragupta.layout.explorer.detail.collapsed");
   });
 
-  it("starts from the defaults, the window's width and the workspace", () => {
+  it("starts from the defaults, the window's width and the landing", () => {
     const layout = useLayoutStore();
     expect(layout.widths).toEqual({ corpus: 260, list: 260, detail: 320, rail: 280, subway: 260, agent: 380 });
     expect(layout.collapsed).toEqual({ corpus: false, list: false, detail: false, rail: false, subway: false, agent: false });
     expect(layout.width).toBe(window.innerWidth);
-    expect(layout.screen).toBe("workspace");
+    expect(layout.screen).toBe("landing");
   });
 
   it("reads saved widths and collapsed panes", () => {
@@ -128,8 +128,8 @@ describe("layout", () => {
     ["explorer", 899, "narrow"],
     ["reader", 1440, "wide"],
     ["reader", 1024, "medium"],
-    ["workspace", 1200, "wide"],
-    ["workspace", 899, "narrow"],
+    ["draft", 1200, "wide"],
+    ["draft", 899, "narrow"],
   ] as const)("puts the %s screen at %ipx in the %s tier", (screen, width, tier) => {
     const layout = useLayoutStore();
     layout.setScreen(screen);
@@ -139,12 +139,15 @@ describe("layout", () => {
 
   it("keeps the wide tier when a drag stops at the Paper's minimum", () => {
     const layout = useLayoutStore();
+    layout.setScreen("draft");
+    layout.setInner("corpus");
     layout.setWidth(1440);
-    const group = 1440 - 2 * HANDLE;
-    const paper = (layout.flexMin("paper") / 100) * group;
+    const group = 1440 - 3 * HANDLE;
+    const paper = (layout.flexMin("step") / 100) * group;
     layout.resize("corpus", 260);
-    layout.resize("agent", group - 260 - paper);
+    layout.resize("agent", group - 280 - 260 - paper);
     expect(layout.tier).toBe("wide");
+    expect(layout.yielded).toBe(false);
     expect(paper).toBeCloseTo(PAPER_MIN);
   });
 
@@ -152,16 +155,19 @@ describe("layout", () => {
     localStorage.setItem(paneKey("corpus"), "700");
     localStorage.setItem(AGENT_KEY, "700");
     const layout = useLayoutStore();
+    layout.setScreen("draft");
+    layout.setInner("corpus");
     layout.setWidth(1440);
     expect(layout.tier).toBe("wide");
-    expect(layout.px).toMatchObject({ corpus: 514, agent: 543 });
+    expect(layout.yielded).toBe(true);
+    expect(layout.px).toMatchObject({ corpus: 483, agent: 517 });
     expect(layout.widths).toMatchObject({ corpus: 700, agent: 700 });
     layout.setWidth(1200);
     expect(layout.tier).toBe("wide");
-    expect(layout.px.corpus + layout.px.agent + 2 * HANDLE + PAPER_MIN).toBeLessThanOrEqual(1200);
+    expect(layout.px.corpus + layout.px.agent + ICON + 3 * HANDLE + PAPER_MIN).toBeLessThanOrEqual(1200);
     layout.setWidth(1024);
     expect(layout.tier).toBe("medium");
-    expect(layout.px).toMatchObject({ corpus: 700, agent: 1024 - HANDLE - PAPER_MIN });
+    expect(layout.px).toMatchObject({ corpus: 700, agent: 1024 - HANDLE - ICON - PAPER_MIN });
     layout.setWidth(899);
     expect(layout.tier).toBe("narrow");
     expect(layout.px).toMatchObject({ corpus: 700, agent: 700 });
@@ -169,14 +175,16 @@ describe("layout", () => {
 
   it("leaves widths that fit as they are, and shrinks only a pane above its minimum", () => {
     const layout = useLayoutStore();
+    layout.setScreen("draft");
+    layout.setInner("corpus");
     layout.setWidth(1440);
     expect(layout.px).toEqual(layout.widths);
     layout.resize("agent", 1200);
     layout.setCollapsed("corpus", true);
-    expect(layout.px).toMatchObject({ corpus: STRIP, agent: 1440 - STRIP - 2 * HANDLE - PAPER_MIN });
+    expect(layout.px).toMatchObject({ corpus: STRIP, agent: 1440 - ICON - STRIP - 3 * HANDLE - PAPER_MIN });
     layout.setCollapsed("corpus", false);
     layout.resize("corpus", 200);
-    expect(layout.px).toMatchObject({ corpus: 200, agent: 1440 - 200 - 2 * HANDLE - PAPER_MIN });
+    expect(layout.px).toMatchObject({ corpus: 200, agent: 1440 - ICON - 200 - 3 * HANDLE - PAPER_MIN });
     layout.setScreen("landing");
     expect(layout.px.agent).toBe(1440 - HANDLE - PAPER_MIN);
   });

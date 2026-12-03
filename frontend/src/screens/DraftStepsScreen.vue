@@ -12,11 +12,13 @@ import { checkOutline, gate, synthesis } from "@/api/reads";
 import { Button } from "@/components/ui/button";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import CorpusPane from "@/panes/CorpusPane.vue";
 import AgendaList from "@/steps/AgendaList.vue";
 import BindBanner from "@/steps/BindBanner.vue";
 import StepBody from "@/steps/StepBody.vue";
 import StepsIcons from "@/steps/StepsIcons.vue";
 import StepsRail from "@/steps/StepsRail.vue";
+import { useOutlinePaper } from "@/steps/useOutlinePaper";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -25,7 +27,7 @@ import { useStepsStore } from "@/stores/steps";
 // Loaded with the Outline step, with the reader it opens.
 const OutlineBody = defineAsyncComponent(() => import("@/steps/OutlineBody.vue"));
 
-const CORPUS_COLUMN = 260;
+const STAGES = ["scope", "evidence", "outline", "draft", "check", "output"];
 
 const route = useRoute();
 const router = useRouter();
@@ -40,16 +42,18 @@ const bodyOpen = ref(false);
 const draft = computed(() => String(route.params.draft));
 const load = computed(() => steps.drafts[draft.value]);
 const entry = computed(() => load.value?.entry ?? null);
+// A link may name a step before the steps load: the Outline step's Corpus and Paper need no steps to work.
 const selected = computed(() => {
   const asked = route.query.step;
-  const stages = entry.value?.stages ?? [];
-  if (typeof asked === "string" && stages.some((stage) => stage.id === asked)) return asked;
+  if (typeof asked === "string" && STAGES.includes(asked)) return asked;
   return entry.value?.current ?? "scope";
 });
+const outline = computed(() => selected.value === "outline");
+const { paper, openPaper } = useOutlinePaper();
 const stage = computed(() => entry.value?.stages.find((found) => found.id === selected.value) ?? null);
-// Continue names the stage's first task not done, or its first when every one is.
+// Continue names the stage's first task not done, or its first when every one is; read only with stages drawn.
 const nextTask = computed(() => {
-  const tasks = stage.value?.tasks ?? [];
+  const tasks = stage.value!.tasks;
   return tasks.find((task) => task.state !== "done") ?? tasks[0];
 });
 const gates = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
@@ -57,8 +61,8 @@ const gates = computed(() => agent.items.filter((item) => item.kind === "gate" &
 watch(draft, (found) => void steps.refresh(found), { immediate: true });
 // A bound draft's rail follows the agent's edits: each gate the agent runs on it is a refresh.
 watch(gates, () => void steps.refresh(draft.value));
-watch(() => selected.value === "outline", (outline) => layout.setExtra(outline ? CORPUS_COLUMN : 0), { immediate: true });
-onBeforeUnmount(() => layout.setExtra(0));
+watch(outline, (shown) => layout.setInner(shown ? "corpus" : null), { immediate: true });
+onBeforeUnmount(() => layout.setInner(null));
 
 function select(id: string): void {
   shell.corpusDrawerOpen = false;
@@ -96,6 +100,9 @@ function run(id: ActionId): void {
     <template #strip>
       <StepsIcons :entry="entry" @open="openRail" />
     </template>
+    <template #inner>
+      <CorpusPane :open-paper="openPaper" :open-key="paper" />
+    </template>
     <template #flex>
       <PaneSection pane="step" :title="draft" lead>
         <BindBanner :draft="draft" />
@@ -105,17 +112,18 @@ function run(id: ActionId): void {
           <p v-else-if="load?.state === 'offline'">The server is not answering; these steps were loaded earlier.</p>
         </div>
         <p v-if="entry && !entry.known" class="py-2">{{ entry.reason }}</p>
-        <template v-if="layout.tier === 'narrow' && entry && !bodyOpen">
+        <template v-if="layout.tier === 'narrow' && entry?.stages.length && !bodyOpen">
           <StepsRail :entry="entry" :selected="selected" @select="select" />
           <Button v-if="nextTask" class="mt-3 min-h-11" @click="bodyOpen = true">Continue: {{ nextTask.label }}</Button>
         </template>
-        <template v-else-if="entry && stage">
-          <Button v-if="layout.tier === 'narrow'" variant="outline" size="sm" class="mb-2 min-h-11" @click="bodyOpen = false">
+        <template v-else>
+          <Button v-if="layout.tier === 'narrow' && entry?.stages.length" variant="outline" size="sm" class="mb-2 min-h-11" @click="bodyOpen = false">
             <ArrowLeft aria-hidden="true" />Steps
           </Button>
-          <StepBody :entry="entry" :stage="stage" :busy="reads.busy" @run="run">
-            <OutlineBody v-if="stage.id === 'outline'" />
+          <StepBody v-if="entry && stage" :entry="entry" :stage="stage" :busy="reads.busy" @run="run">
+            <OutlineBody v-if="outline" />
           </StepBody>
+          <OutlineBody v-else-if="outline" />
         </template>
         <p :id="WHY_ID" hidden>{{ UNAVAILABLE }}</p>
       </PaneSection>

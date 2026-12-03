@@ -107,7 +107,7 @@ describe("AppShell's Help and shortcut keys", () => {
 
   it("opens the shortcut list with Ctrl+/ from a text box, closing Help", async () => {
     const { router } = await shell();
-    await router.replace({ query: { help: "" } });
+    await router.replace({ query: { step: "outline", help: "" } });
     await settle();
     expect(key({ key: "/", code: "Slash", ctrlKey: true }, textBox()).defaultPrevented).toBe(true);
     await settle();
@@ -130,10 +130,10 @@ describe("AppShell's Help and shortcut keys", () => {
 
   it("leaves Esc to an open Help sheet or shortcut list", async () => {
     const { router } = await shell();
-    await router.replace({ query: { help: "" } });
+    await router.replace({ query: { step: "outline", help: "" } });
     await settle();
     expect(key({ key: "Escape" }, textBox()).defaultPrevented).toBe(false);
-    await router.replace({ query: {} });
+    await router.replace({ query: { step: "outline" } });
     useShellStore().shortcutsOpen = true;
     await settle();
     expect(key({ key: "Escape" }, textBox()).defaultPrevented).toBe(false);

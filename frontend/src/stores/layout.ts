@@ -9,7 +9,7 @@ export const AGENT_KEY = "chitragupta.layout.agent";
 
 // Each side pane but the Agent belongs to one screen.
 const HOME: Readonly<Record<Exclude<SidePane, "agent">, Screen>> = {
-  corpus: "workspace",
+  corpus: "draft",
   list: "reader",
   detail: "explorer",
   rail: "draft",
@@ -23,7 +23,7 @@ export function paneKey(pane: SidePane): string {
 }
 
 // A collapse is per screen, the Agent's included.
-export function collapsedKey(pane: SidePane, screen: Screen = "workspace"): string {
+export function collapsedKey(pane: SidePane, screen: Screen = "landing"): string {
   return `chitragupta.layout.${pane === "agent" ? screen : HOME[pane]}.${pane}.collapsed`;
 }
 
@@ -43,13 +43,13 @@ function savedFolds(): Record<string, boolean> {
 export const useLayoutStore = defineStore("layout", {
   state: () => ({
     width: window.innerWidth,
-    screen: "workspace" as Screen,
+    screen: "landing" as Screen,
     widths: savedWidths(),
     folds: savedFolds(),
     // Px minimums held while a handle is in use, so a drag moves only the handle's two neighbours.
     pins: {} as Record<string, number>,
-    // What the flexible pane holds beside its own minimum: the Outline step's Corpus list.
-    extra: 0,
+    // A second side pane inside the first, as the Outline step's Corpus list beside the rail.
+    inner: null as SidePane | null,
   }),
   getters: {
     collapsed(state): Record<SidePane, boolean> {
@@ -63,17 +63,19 @@ export const useLayoutStore = defineStore("layout", {
     tier(state): Tier {
       const spec = SCREENS[state.screen];
       const side = spec.side === null ? 0 : spec.yields ? ICON : MINIMUMS[spec.side];
-      return fit(state.width, side + state.extra, MINIMUMS.agent);
+      const inner = state.inner === null ? 0 : MINIMUMS[state.inner] + HANDLE;
+      return fit(state.width, side + inner, MINIMUMS.agent);
     },
     // The side panes in this tier's group, each with its handle.
     beside(state): SidePane[] {
       const side = SCREENS[state.screen].side;
       if (this.tier === "narrow") return [];
-      return this.tier === "wide" && side !== null ? [side, "agent"] : ["agent"];
+      if (this.tier !== "wide" || side === null) return ["agent"];
+      return state.inner === null ? [side, "agent"] : [side, state.inner, "agent"];
     },
     yielded(state): boolean {
       if (!SCREENS[state.screen].yields) return false;
-      const taken = this.beside.reduce((sum, pane) => sum + this.clampedPx[pane] + HANDLE, state.extra);
+      const taken = this.beside.reduce((sum, pane) => sum + this.clampedPx[pane] + HANDLE, 0);
       return yieldsAt(this.tier, state.width, taken);
     },
     // Fitted to what the flexible pane's minimum leaves, for the layout only: the saved width stays what the person
@@ -81,7 +83,7 @@ export const useLayoutStore = defineStore("layout", {
     px(state): Record<SidePane, number> {
       const side = SCREENS[state.screen].side;
       const shown = this.yielded ? this.beside.filter((pane) => pane !== side) : this.beside;
-      const room = state.width - this.beside.length * HANDLE - state.extra - (this.yielded ? ICON : 0) - PAPER_MIN;
+      const room = state.width - this.beside.length * HANDLE - (this.yielded ? ICON : 0) - PAPER_MIN;
       return fitted(this.clampedPx, shown, room);
     },
     // A flexible pane's minimum, as Reka's percentage of the group, whose width leaves out the handles.
@@ -97,8 +99,8 @@ export const useLayoutStore = defineStore("layout", {
     setScreen(screen: Screen): void {
       this.screen = screen;
     },
-    setExtra(px: number): void {
-      this.extra = px;
+    setInner(pane: SidePane | null): void {
+      this.inner = pane;
     },
     // Reka snaps a pane below its minimum to the strip; halfway is its own rule, and it leaves
     // room for the float error its px conversion adds (40.00000000032 for a 40px strip).

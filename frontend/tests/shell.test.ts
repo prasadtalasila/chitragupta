@@ -52,14 +52,13 @@ describe("AppShell", () => {
     expect(shellRoot().dataset.tier).toBe("wide");
     expect(document.documentElement.dataset.tier).toBe("wide");
     const agent = pane("agent");
-    expect(document.getElementById("host-workspace-wide-agent")?.contains(agent)).toBe(true);
+    expect(document.getElementById("host-draft-wide-agent")?.contains(agent)).toBe(true);
     for (const [width, tier] of [[1024, "medium"], [375, "narrow"], [1440, "wide"]] as const) {
       observer.resize(shellRoot(), width);
       await settle();
       expect(shellRoot().dataset.tier).toBe(tier);
-      expect(document.getElementById(`host-workspace-${tier}-agent`)?.contains(agent)).toBe(true);
+      expect(document.getElementById(`host-draft-${tier}-agent`)?.contains(agent)).toBe(true);
       expect(pane("agent")).toBe(agent);
-      expect(document.querySelectorAll("[data-pane]")).toHaveLength(3);
     }
     expect(wrapper.exists()).toBe(true);
   });
@@ -74,7 +73,7 @@ describe("AppShell", () => {
       expect(document.getElementById(section.getAttribute("aria-labelledby") as string)?.textContent).toBe(title);
     }
     expect(pane("corpus").querySelector('[role="status"]')).not.toBeNull();
-    expect(pane("paper").textContent).toContain("No paper is open.");
+    expect(pane("paper").textContent).toContain("Choose a paper in the Corpus list.");
   });
 
   it("starts with a skip link to the Agent pane", async () => {
@@ -99,32 +98,34 @@ describe("AppShell", () => {
     expect(document.activeElement).toBe(pane("agent"));
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(document.activeElement).toBe(pane("paper"));
+    expect(document.activeElement).toBe(pane("step"));
   });
 
-  it("opens the Corpus drawer for Ctrl+Shift+1 on a medium screen, and focuses the pane", async () => {
+  it("opens the rail's sheet for Ctrl+Shift+1 on a medium screen, and focuses the rail", async () => {
     await shellAt(1024);
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
-    expect(document.activeElement).toBe(pane("corpus"));
+    expect(document.activeElement).toBe(pane("rail"));
   });
 
   it("expands a collapsed pane it is asked to focus", async () => {
-    localStorage.setItem("chitragupta.layout.workspace.corpus.collapsed", "true");
+    localStorage.setItem("chitragupta.layout.draft.rail.collapsed", "true");
     await shellAt(1440);
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(useLayoutStore().collapsed.corpus).toBe(false);
+    expect(useLayoutStore().collapsed.rail).toBe(false);
   });
 
-  it("switches the bottom tab on a narrow screen, through the route", async () => {
+  it("switches to the screen's own tab on a narrow screen, through the route", async () => {
     const { router } = await shellAt(375);
-    expect(document.querySelector('[role="tablist"]')?.getAttribute("aria-label")).toBe("Panes");
+    await router.replace({ path: router.currentRoute.value.path, query: { ...router.currentRoute.value.query, pane: "agent" } });
+    await settle();
+    expect(document.querySelector('[role="tablist"]')?.getAttribute("aria-label")).toBe("Screens");
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(router.currentRoute.value.query.pane).toBe("paper");
-    expect(document.activeElement).toBe(pane("paper"));
+    expect(router.currentRoute.value.query.pane).toBeUndefined();
+    expect(document.activeElement).toBe(pane("step"));
     expect(pane("agent").closest("[hidden]")).not.toBeNull();
   });
 
@@ -140,7 +141,7 @@ describe("AppShell", () => {
 
   it("lets an open sheet take Esc", async () => {
     await shellAt(1024);
-    useShellStore().corpusDrawerOpen = true;
+    useShellStore().outlineCorpusOpen = true;
     await settle();
     const box = document.createElement("input");
     pane("corpus").append(box);
@@ -152,6 +153,7 @@ describe("AppShell", () => {
     await shellAt(1024);
     const shell = useShellStore();
     shell.corpusDrawerOpen = true;
+    shell.outlineCorpusOpen = true;
     shell.menuOpen = true;
     observer.resize(shellRoot(), 1440);
     await settle();

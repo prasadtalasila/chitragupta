@@ -1,5 +1,3 @@
-import type { LocationQueryValue } from "vue-router";
-
 import type { Tier } from "@/layout/tiers";
 
 import type { Screen } from "./screens";
@@ -12,10 +10,6 @@ export const TITLES: Readonly<Record<Pane, string>> = { corpus: "Corpus", paper:
 
 export function hostId(screen: Screen, tier: Tier, pane: string): string {
   return `host-${screen}-${tier}-${pane}`;
-}
-
-export function paneOf(query: LocationQueryValue | LocationQueryValue[] | undefined): Pane {
-  return PANES.find((pane) => pane === query) ?? "agent";
 }
 
 // A pane may name the control its shortcut lands on, such as the Agent's prompt box.

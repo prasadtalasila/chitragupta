@@ -1,33 +1,37 @@
 <script setup lang="ts">
 import { ArrowLeft, PanelLeftOpen } from "lucide-vue-next";
-import { computed, defineAsyncComponent, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { defineAsyncComponent } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import CorpusPane from "@/panes/CorpusPane.vue";
 import PaneSection from "@/panes/PaneSection.vue";
+import CountBadge from "@/search/CountBadge.vue";
+import { focusPane } from "@/shell/panes";
 import { useLayoutStore } from "@/stores/layout";
+import { useShellStore } from "@/stores/shell";
+
+import { useOutlinePaper } from "./useOutlinePaper";
 
 // Loaded when a paper is first opened here, as the reader screen loads it.
 const PaperReader = defineAsyncComponent(() => import("@/paper/PaperReader.vue"));
 
-const route = useRoute();
-const router = useRouter();
 const layout = useLayoutStore();
-const drawer = ref(false);
-const paper = computed(() => (typeof route.query.paper === "string" && route.query.paper ? route.query.paper : null));
+const shell = useShellStore();
+const { paper, openPaper, closePaper } = useOutlinePaper();
 
-function openPaper(citekey: string): void {
-  drawer.value = false;
-  void router.replace({ path: route.path, query: { ...route.query, paper: citekey } });
+async function open(citekey: string): Promise<void> {
+  shell.outlineCorpusOpen = false;
+  await openPaper(citekey);
 }
 
-function closePaper(): void {
-  void router.replace({ path: route.path, query: { ...route.query, paper: undefined } });
+function focusCorpus(event: Event): void {
+  event.preventDefault();
+  focusPane("corpus");
 }
 </script>
 
+<!-- At 1200px and up the Corpus list is the screen's own panel beside this one; the reader is here. -->
 <template>
   <div v-if="layout.tier === 'narrow'" class="h-[70dvh]">
     <PaneSection v-if="paper" pane="paper" title="Paper">
@@ -36,23 +40,22 @@ function closePaper(): void {
       </template>
       <PaperReader :citekey="paper" />
     </PaneSection>
-    <CorpusPane v-else :open-paper="openPaper" :open-key="paper" />
+    <CorpusPane v-else :open-paper="open" :open-key="paper" />
   </div>
-  <div v-else class="grid h-[70dvh] gap-2" :class="layout.tier === 'wide' ? 'grid-cols-[260px_minmax(0,1fr)]' : 'grid-cols-1'">
-    <CorpusPane v-if="layout.tier === 'wide'" :open-paper="openPaper" :open-key="paper" />
+  <div v-else class="h-[70dvh]">
     <PaneSection pane="paper" title="Paper">
       <template v-if="layout.tier === 'medium'" #start>
-        <Button variant="outline" size="sm" @click="drawer = true"><PanelLeftOpen aria-hidden="true" />Corpus</Button>
+        <Button variant="outline" size="sm" @click="shell.outlineCorpusOpen = true"><PanelLeftOpen aria-hidden="true" />Corpus<CountBadge pane="corpus" /></Button>
       </template>
       <PaperReader v-if="paper" :citekey="paper" />
       <p v-else>Choose a paper in the Corpus list.</p>
     </PaneSection>
   </div>
-  <Sheet v-if="layout.tier === 'medium'" v-model:open="drawer">
-    <SheetContent side="left" class="gap-0 p-0">
+  <Sheet v-if="layout.tier === 'medium'" v-model:open="shell.outlineCorpusOpen" :unmount-on-hide="false">
+    <SheetContent side="left" keep-mounted class="gap-0 p-0" @open-auto-focus="focusCorpus">
       <SheetTitle class="sr-only">Corpus</SheetTitle>
       <SheetDescription class="sr-only">The Corpus pane, in a drawer.</SheetDescription>
-      <CorpusPane :open-paper="openPaper" :open-key="paper" />
+      <CorpusPane :open-paper="open" :open-key="paper" />
     </SheetContent>
   </Sheet>
 </template>

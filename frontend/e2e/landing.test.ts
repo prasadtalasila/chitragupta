@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, seriousViolations, textOf } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const BAR = "[data-status-bar]";
@@ -59,7 +59,7 @@ describe("the landing, on a copy of the sample project", () => {
     const drifted = drift.filter((entry) => entry.corpus_available && !entry.clean).length;
     for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
       await atWidth(page, width, tier);
-      for (const [hash, screen] of [["#/", "landing"], ["#/corpus", "explorer"], [`#/paper/${PAPERS[0]}`, "reader"], ["#/workspace", "workspace"]] as const) {
+      for (const [hash, screen] of [["#/", "landing"], ["#/corpus", "explorer"], [`#/paper/${PAPERS[0]}`, "reader"], [OUTLINE, "draft"], ["#/book/content/drafts/twin-basics", "book"]] as const) {
         await visit(page, hash, screen);
         const said = await barSays(page, drifted);
         expect(said.drifted).toBe(drifted ? `${drifted} dossier${drifted === 1 ? "" : "s"} drifted` : null);

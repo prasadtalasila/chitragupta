@@ -45,7 +45,10 @@ export function unmountAll() {
   document.body.innerHTML = "";
 }
 
-export async function mountWithApp(component: Component, props: Record<string, unknown> = {}, at = "/workspace") {
+// The draft screen's Outline step, where the Corpus list, the Paper pane and the Agent sit side by side.
+export const OUTLINE = "/draft/content/drafts/notes.md?step=outline";
+
+export async function mountWithApp(component: Component, props: Record<string, unknown> = {}, at = OUTLINE) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createAppRouter();

@@ -1,37 +1,24 @@
 <script setup lang="ts">
 import { defaultRangeExtractor, type Range, useVirtualizer } from "@tanstack/vue-virtual";
 import { type ComponentPublicInstance, computed, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
 
-import { useShowPane } from "@/composables/useShowPane";
 import { keep, step } from "@/lib/roving";
 import { STEP_EVENT, type StepDetail } from "@/search/focus";
 import { useCorpusStore } from "@/stores/corpus";
-import { useLayoutStore } from "@/stores/layout";
 import { useSearchStore } from "@/stores/search";
-import { useShellStore } from "@/stores/shell";
 
 import CorpusRow from "./CorpusRow.vue";
 import { estimate } from "./estimate";
 import type { DisplayRow } from "./rows";
 
-// `openPaper`: where a row opens, in place of the workspace, with `openKey` the paper it shows.
-const props = defineProps<{ rows: readonly DisplayRow[]; openPaper?: (citekey: string) => void; openKey?: string | null }>();
+// `openPaper`: where a row opens, with `openKey` the paper it shows.
+const props = defineProps<{ rows: readonly DisplayRow[]; openPaper: (citekey: string) => void; openKey: string | null }>();
 const corpus = useCorpusStore();
-const layout = useLayoutStore();
-const shell = useShellStore();
 const search = useSearchStore();
 const busy = computed(() => corpus.busy || search.busy);
-const route = useRoute();
-const router = useRouter();
-const showPane = useShowPane();
 const scroller = ref<HTMLElement | null>(null);
 const count = computed(() => props.rows.length);
-const openKey = computed(() => {
-  if (props.openPaper) return props.openKey ?? null;
-  return typeof route.params.citekey === "string" ? route.params.citekey : null;
-});
-const openIndex = computed(() => props.rows.findIndex((row) => row.citekey === openKey.value));
+const openIndex = computed(() => props.rows.findIndex((row) => row.citekey === props.openKey));
 
 const virtualizer = useVirtualizer(
   computed(() => {
@@ -68,13 +55,9 @@ function move(index: number): void {
 }
 
 // Never on a move of the active row: each open asks the one core executor for up to 3 MB.
-async function open(index: number): Promise<void> {
+function open(index: number): void {
   corpus.activate(index);
-  if (props.openPaper) return props.openPaper(props.rows[index]!.citekey);
-  await router.push({ name: "workspace", params: { citekey: props.rows[index]!.citekey }, query: route.query });
-  if (layout.tier === "wide") return;
-  shell.corpusDrawerOpen = false;
-  await showPane("paper");
+  props.openPaper(props.rows[index]!.citekey);
 }
 
 // A search match: the active row moves to it, and the paper does not open.
@@ -88,7 +71,7 @@ function onKey(event: KeyboardEvent): void {
   const next = event.key === "Enter" ? active : step(event.key, active, count.value);
   if (next === null) return;
   event.preventDefault();
-  if (event.key === "Enter") void open(next);
+  if (event.key === "Enter") open(next);
   else move(next);
 }
 

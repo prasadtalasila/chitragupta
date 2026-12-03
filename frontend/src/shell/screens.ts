@@ -1,6 +1,6 @@
 import type { SidePane } from "@/layout/sizes";
 
-export type Screen = "landing" | "explorer" | "reader" | "workspace" | "draft" | "book";
+export type Screen = "landing" | "explorer" | "reader" | "draft" | "book";
 
 export type Tab = "home" | "corpus" | "paper" | "steps" | "book" | "agent";
 
@@ -23,7 +23,6 @@ export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
   landing: { flex: "main", side: null, tabs: ["home", "corpus", "agent"], first: "main", middle: null },
   explorer: { flex: "table", side: "detail", tabs: ["home", "corpus", "agent"], first: "table", middle: "detail" },
   reader: { flex: "reader", side: "list", before: true, tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
-  workspace: { flex: "paper", side: "corpus", tabs: ["corpus", "paper", "agent"], first: "corpus", middle: "paper" },
   draft: { flex: "step", side: "rail", tabs: ["steps", "agent"], first: "rail", middle: "step", before: true, yields: true },
   book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", before: true, yields: true },
 };
@@ -32,5 +31,5 @@ export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus:
 
 export function screenOf(meta: unknown): Screen {
   const named = (meta as { screen?: unknown } | null)?.screen;
-  return (Object.keys(SCREENS) as Screen[]).find((screen) => screen === named) ?? "workspace";
+  return (Object.keys(SCREENS) as Screen[]).find((screen) => screen === named) ?? "landing";
 }

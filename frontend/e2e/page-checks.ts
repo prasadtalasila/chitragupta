@@ -25,3 +25,13 @@ export async function goToStart(page: Page, start: string): Promise<void> {
   await page.evaluate((hash) => (location.hash = hash), start);
   await page.waitForFunction(() => document.activeElement?.matches("[data-screen-heading]"));
 }
+
+// The panes shown once exactly `count` of them are, so a test does not read a layout Reka is still drawing.
+export async function panesShown(page: Page, count: number): Promise<string[]> {
+  await page.waitForFunction(
+    (wanted) => [...document.querySelectorAll("[data-pane]")].filter((pane) => pane.checkVisibility()).length === wanted,
+    {},
+    count,
+  );
+  return page.$$eval("[data-pane]", (panes) => panes.filter((pane) => pane.checkVisibility()).map((pane) => pane.getAttribute("data-pane") ?? ""));
+}

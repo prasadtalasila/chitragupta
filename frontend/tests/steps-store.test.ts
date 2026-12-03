@@ -48,7 +48,7 @@ describe("the layout's extra room", () => {
     layout.setScreen("draft");
     layout.setWidth(1280);
     expect(layout.yielded).toBe(false);
-    layout.setExtra(260);
+    layout.setInner("corpus");
     expect([layout.tier, layout.yielded]).toEqual(["wide", true]);
   });
 

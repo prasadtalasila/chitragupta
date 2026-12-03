@@ -13,7 +13,7 @@ import { useExplorerStore } from "@/stores/explorer";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-// Loaded with this screen's first visit, with its windowed list, as the workspace's Paper pane loads it.
+// Loaded with this screen's first visit, with its windowed list.
 const PaperReader = defineAsyncComponent(() => import("@/paper/PaperReader.vue"));
 
 const route = useRoute();

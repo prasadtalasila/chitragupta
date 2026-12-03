@@ -66,7 +66,7 @@ watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
 // The drawer leaves with its tier, and the menu belongs to the narrow one.
 watch(
   () => layout.tier,
-  () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
+  () => shell.$patch({ corpusDrawerOpen: false, outlineCorpusOpen: false, menuOpen: false }),
 );
 
 function paneFor(action: Action): string | null | undefined {

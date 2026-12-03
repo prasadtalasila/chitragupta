@@ -123,7 +123,7 @@ describe("the draft steps at 1440px", () => {
 
   it("checks the outline from the Outline step, and says a refusal", async () => {
     await stepsAt(observer, 1440, { outline: 404 }, "?step=outline");
-    expect(useLayoutStore().extra).toBe(260);
+    expect(useLayoutStore().inner).toBe("corpus");
     expect(text()).toContain("Choose a paper in the Corpus list.");
     button("Check outline").click();
     await settle();

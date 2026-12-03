@@ -1,16 +1,16 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, widthOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, widthOf } from "./harness";
 
 const OVERVIEW = "sample_dt_overview_2024";
-const SCREENS = ["#/", "#/corpus", `#/paper/${OVERVIEW}`, "#/workspace"];
-const NAMES: Readonly<Record<string, string>> = { "#/": "landing", "#/corpus": "explorer", [`#/paper/${OVERVIEW}`]: "reader", "#/workspace": "workspace" };
+const SCREENS = ["#/", "#/corpus", `#/paper/${OVERVIEW}`, OUTLINE];
+const NAMES: Readonly<Record<string, string>> = { "#/": "landing", "#/corpus": "explorer", [`#/paper/${OVERVIEW}`]: "reader", [OUTLINE]: "draft" };
 const HANDLES: Readonly<Record<string, readonly string[]>> = {
   "#/": ["Resize Agent pane"],
   "#/corpus": ["Resize details", "Resize Agent pane"],
   [`#/paper/${OVERVIEW}`]: ["Resize results list", "Resize Agent pane"],
-  "#/workspace": ["Resize Corpus pane", "Resize Agent pane"],
+  [OUTLINE]: ["Resize draft steps", "Resize Corpus pane", "Resize Agent pane"],
 };
 
 async function visit(page: Page, hash: string): Promise<void> {
@@ -32,7 +32,7 @@ function widths(page: Page): Promise<Record<string, number>> {
   return page.$$eval("[data-panel]", (panels) => Object.fromEntries(panels.map((panel) => [panel.id, Math.round(panel.getBoundingClientRect().width)])));
 }
 
-describe("the four screens and their pane widths", () => {
+describe("the screens and their pane widths", () => {
   let app: App;
   let page: Page;
 
@@ -94,5 +94,20 @@ describe("the four screens and their pane widths", () => {
     expect(Math.abs(after.table! - before.table!)).toBeLessThan(3);
     expect(after.agent).toBeGreaterThan(before.agent! + 200);
     await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
+  });
+
+  it("keeps the neighbours rule with four panels and three handles on the Outline step (Y2)", async () => {
+    await atWidth(page, 1440, "wide");
+    await visit(page, OUTLINE);
+    const before = await widths(page);
+    expect(Object.keys(before)).toEqual(["rail", "corpus", "step", "agent"]);
+    await page.focus('[aria-label="Resize Corpus pane"]');
+    for (let press = 0; press < 4; press += 1) await page.keyboard.press("ArrowRight");
+    const after = await widths(page);
+    expect(Math.abs(after.rail! - before.rail!)).toBeLessThan(3);
+    expect(Math.abs(after.agent! - before.agent!)).toBeLessThan(3);
+    expect(after.corpus).toBeGreaterThan(before.corpus! + 50);
+    expect(before.step! - after.step!).toBeCloseTo(after.corpus! - before.corpus!, -1);
+    await page.click('[aria-label="Resize Corpus pane"]', { count: 2 });
   });
 });

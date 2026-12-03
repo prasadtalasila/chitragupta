@@ -50,14 +50,17 @@ async function visit(router: Awaited<ReturnType<typeof shellAt>>["router"], path
 }
 
 describe("the breadcrumb", () => {
-  it("says Home on the landing, Corpus on the explorer, and nothing on the workspace", async () => {
+  it("says Home on the landing and Corpus on the explorer, and sends the retired workspace home", async () => {
     const { router } = await shellAt(1440);
     const crumbs = () => document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent?.trim() ?? null;
     expect(crumbs()).toBe("Home");
     await visit(router, "/corpus");
     expect(crumbs()).toBe("Corpus");
     await visit(router, "/workspace");
-    expect(crumbs()).toBeNull();
+    expect(router.currentRoute.value.path).toBe("/");
+    expect(crumbs()).toBe("Home");
+    await visit(router, `/workspace/${OVERVIEW}`);
+    expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
   });
 
   it("names R1's query and paper, linking back to the explorer", async () => {

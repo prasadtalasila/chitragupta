@@ -4,7 +4,6 @@ import { createRouter, createWebHashHistory, type Router } from "vue-router";
 const LandingScreen = () => import("@/screens/LandingScreen.vue");
 const ExplorerScreen = () => import("@/screens/ExplorerScreen.vue");
 const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
-const WorkspaceScreen = () => import("@/screens/WorkspaceScreen.vue");
 const DraftStepsScreen = () => import("@/screens/DraftStepsScreen.vue");
 const BookScreen = () => import("@/screens/BookScreen.vue");
 
@@ -16,7 +15,8 @@ export function createAppRouter(): Router {
       { path: "/corpus", name: "explorer", component: ExplorerScreen, meta: { screen: "explorer" } },
       // Any text after /paper/ reaches the core, whose citekey check is the one that refuses.
       { path: "/paper/:citekey(.*)", name: "paper", component: ReaderScreen, meta: { screen: "reader" } },
-      { path: "/workspace/:citekey(.*)?", name: "workspace", component: WorkspaceScreen, meta: { screen: "workspace" } },
+      // The retired workspace: its Corpus and Paper live in a draft's Outline step now.
+      { path: "/workspace/:citekey(.*)?", redirect: (to) => (to.params.citekey ? `/paper/${String(to.params.citekey)}` : "/") },
       // The path is the dossier list's `draft_relpath` as given: the page never composes a domain path.
       { path: "/draft/:draft(.*)", name: "draft", component: DraftStepsScreen, meta: { screen: "draft" } },
       { path: "/book/:book(.*)", name: "book", component: BookScreen, meta: { screen: "book" } },

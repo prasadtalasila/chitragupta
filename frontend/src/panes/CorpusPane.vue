@@ -18,7 +18,7 @@ const CorpusList = defineAsyncComponent(() => import("@/corpus/CorpusList.vue"))
 
 const SYNC = "python -m chitragupta.corpus sync";
 
-defineProps<{ openPaper?: (citekey: string) => void; openKey?: string | null }>();
+defineProps<{ openPaper: (citekey: string) => void; openKey: string | null }>();
 const corpus = useCorpusStore();
 const connection = useConnectionStore();
 const search = useSearchStore();
