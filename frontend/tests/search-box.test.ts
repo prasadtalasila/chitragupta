@@ -79,7 +79,7 @@ describe("the search box", () => {
     expect(useSearchStore().query).toBe("synchronisation");
     expect(document.querySelector('[role="search"] kbd')).toBeNull();
     let release: (value: unknown) => void = () => undefined;
-    vi.stubGlobal("fetch", vi.fn(() => new Promise((done) => (release = done))));
+    vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith(SEARCH) ? new Promise((done) => (release = done)) : fetcher(path))));
     await vi.advanceTimersByTimeAsync(DELAY);
     await settle();
     expect(box()?.getAttribute("aria-busy")).toBe("true");

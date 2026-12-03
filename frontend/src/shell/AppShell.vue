@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { type Component, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
+import { RouterView, useRoute, useRouter } from "vue-router";
 
 import { agentKey } from "@/agent/keys";
 import { useHelp } from "@/composables/useHelp";
@@ -8,36 +9,29 @@ import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useShowPane } from "@/composables/useShowPane";
 import { useStepping } from "@/composables/useStepping";
+import { parseQuery, rowsKey, toQuery } from "@/explorer/query";
 import type { Action } from "@/keys/shortcuts";
-import type { Tier } from "@/layout/tiers";
 import AgentPane from "@/panes/AgentPane.vue";
-import CorpusPane from "@/panes/CorpusPane.vue";
-import PaperPane from "@/panes/PaperPane.vue";
 import { passageKey } from "@/paper/keys";
 import { useAgentStore } from "@/stores/agent";
 import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import MediumLayout from "./MediumLayout.vue";
-import NarrowLayout from "./NarrowLayout.vue";
-import { hostId, type Pane, PANES } from "./panes";
+import { hostId } from "./panes";
+import { SCREENS, screenOf } from "./screens";
+import StatusBar from "./StatusBar.vue";
 import TopBar from "./TopBar.vue";
-import WideLayout from "./WideLayout.vue";
 
 // Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
 const HelpSheet = defineAsyncComponent(() => import("./HelpSheet.vue"));
 const ShortcutDialog = defineAsyncComponent(() => import("./ShortcutDialog.vue"));
 
-const LAYOUTS: Readonly<Record<Tier, Component>> = { wide: WideLayout, medium: MediumLayout, narrow: NarrowLayout };
-const PANE_VIEWS: Readonly<Record<Pane, Component>> = { corpus: CorpusPane, paper: PaperPane, agent: AgentPane };
-const PANE_OF: Readonly<Partial<Record<Action, Pane>>> = {
-  "focus-corpus": "corpus",
-  "focus-paper": "paper",
-  "focus-agent": "agent",
-};
+const NO_MIDDLE = "This screen has two panes, so there is no middle pane to focus.";
 
 const root = ref<HTMLElement | null>(null);
+const route = useRoute();
+const router = useRouter();
 const layout = useLayoutStore();
 const shell = useShellStore();
 const connection = useConnectionStore();
@@ -53,6 +47,19 @@ watchEffect(() => {
   if (shell.shortcutsOpen) shortcutsLoaded.value = true;
 });
 
+const screen = computed(() => screenOf(route.meta));
+// Synchronously, so the screen's panes and the Agent's host are laid out for it in the same render.
+watch(screen, (next) => layout.setScreen(next), { immediate: true, flush: "sync" });
+
+// After the DOM update, so the new screen or tier has rendered the host before the pane moves into it:
+// the host is a child's, which renders after this shell's own update.
+const agentHost = ref<string | null>(null);
+watch(
+  () => (route.matched.length ? `#${hostId(screen.value, layout.tier, "agent")}` : null),
+  (target) => (agentHost.value = target),
+  { flush: "post", immediate: true },
+);
+
 useShellWidth(root, (width) => layout.setWidth(width));
 // On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
 watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
@@ -62,8 +69,20 @@ watch(
   () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
 
+function paneFor(action: Action): string | null | undefined {
+  const spec = SCREENS[screen.value];
+  if (action === "focus-corpus") return spec.first;
+  if (action === "focus-paper") return spec.middle;
+  return action === "focus-agent" ? "agent" : undefined;
+}
+
 useShortcuts((action, event) => {
-  const pane = PANE_OF[action];
+  const pane = paneFor(action);
+  if (pane === null) {
+    shell.said = "";
+    void nextTick(() => (shell.said = NO_MIDDLE));
+    return true;
+  }
   if (pane !== undefined) {
     void showPane(pane);
     return true;
@@ -84,15 +103,38 @@ useShortcuts((action, event) => {
   return passageKey(action, document.activeElement) || agentKey(action, agent, document.activeElement);
 });
 
+// A new screen's heading takes focus, so a screen reader starts there; a way back from R1 lands on the grid.
+const stopFocus = router.afterEach((to, from) => {
+  if (to.name === "explorer") shell.explorerPath = to.fullPath;
+  if (to.name === "paper" && from.name !== "paper") shell.readerFrom = from.name === "explorer" ? (from.query as Record<string, string>) : null;
+  if (from.name === undefined || to.name === from.name) return;
+  const back = from.name === "paper" && to.name === "explorer";
+  // Without a scroll of its own: the grid's restored offset is the way back's.
+  void nextTick(() => ((back && document.querySelector<HTMLElement>("[data-results-grid]")) || document.querySelector<HTMLElement>("[data-screen-heading]"))?.focus({ preventScroll: true }));
+});
+// Back from R1 lands on the entry before it, whose selection is the paper first opened: it lands on the last one
+// instead, before the explorer draws, so the restored scroll is measured against it.
+const stopSelect = router.beforeEach((to, from) => {
+  if (from.name !== "paper" || to.name !== "explorer") return true;
+  const state = parseQuery(to.query);
+  const citekey = String(from.params.citekey);
+  if (state.sel === citekey || rowsKey(state) !== rowsKey(parseQuery(from.query))) return true;
+  return { name: "explorer", query: toQuery({ ...state, sel: citekey }), replace: true };
+});
+
 onMounted(() => {
   void connection.loadStatus();
   void agent.attach();
 });
-onBeforeUnmount(() => agent.detach());
+onBeforeUnmount(() => {
+  stopFocus();
+  stopSelect();
+  agent.detach();
+});
 </script>
 
 <template>
-  <div ref="root" class="bg-background flex h-dvh flex-col overflow-hidden" :data-tier="layout.tier">
+  <div ref="root" class="bg-background flex h-dvh flex-col overflow-hidden" :data-tier="layout.tier" :data-screen="screen">
     <a
       href="#agent-pane"
       class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-2"
@@ -103,12 +145,15 @@ onBeforeUnmount(() => agent.detach());
     <p aria-live="polite" class="sr-only">{{ agent.waiting ? "The agent is waiting for you." : "" }}</p>
     <p aria-live="polite" data-ask-said class="sr-only">{{ shell.said }}</p>
     <main class="min-h-0 flex-1">
-      <component :is="LAYOUTS[layout.tier]" />
+      <RouterView />
     </main>
+    <!-- Below 900px the tabs draw it, above themselves. -->
+    <StatusBar v-if="layout.tier !== 'narrow'" />
     <HelpSheet v-if="helpLoaded" />
     <ShortcutDialog v-if="shortcutsLoaded" />
-    <Teleport v-for="pane in PANES" :key="pane" defer :to="`#${hostId(layout.tier, pane)}`">
-      <component :is="PANE_VIEWS[pane]" />
+    <!-- Rendered once and moved between the screens' hosts, so the conversation is never remounted. -->
+    <Teleport v-if="agentHost" defer :to="agentHost">
+      <AgentPane />
     </Teleport>
   </div>
 </template>

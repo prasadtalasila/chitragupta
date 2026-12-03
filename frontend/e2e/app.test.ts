@@ -8,7 +8,7 @@ describe("the built webapp, served by chitragupta webapp, in a headless browser"
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch();
+    app = await launch({ start: "" });
     page = app.page;
   });
 

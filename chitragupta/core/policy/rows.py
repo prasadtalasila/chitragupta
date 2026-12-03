@@ -177,7 +177,8 @@ DISPLAY: dict[str, frozenset[str]] = {
     verb: frozenset(names.split())
     for verb, names in {
         "corpus discover": "paper why groups compare hops clusters inflation path family k origins",
-        "corpus ledger": "list_all status citekey collection collections",
+        "corpus ledger": "list_all status citekey collection collections find field author sort"
+        " desc grouped limit",
         "corpus topics": "topic",
         "draft diff": "against",
         "draft dossier brief": "section check",

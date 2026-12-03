@@ -71,7 +71,7 @@ async function shellAt(width: number, citekey = OVERVIEW) {
   agent.$patch({ session: { ...SESSION } });
   useConnectionStore().link = "connected";
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
-  await router.push(`/paper/${citekey}`);
+  await router.push(`/workspace/${citekey}`);
   await frame();
   return { agent, router };
 }

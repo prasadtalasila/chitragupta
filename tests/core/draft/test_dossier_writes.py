@@ -1,3 +1,4 @@
+import os
 import shlex
 import tarfile
 
@@ -206,14 +207,30 @@ class TestBuildDossierList:
         orphan.write_text("# x\n", encoding="utf-8")
         dossier.init(orphan, "survey")
         orphan.unlink()
+        os.utime(draft, (0, 1_767_225_600))
         assert dossier.build_dossier_list()["dossiers"] == [
             {
                 "name": "dt-for-engineers/survey",
                 "draft_missing": False,
                 "draft": dossier.draft_relpath(draft),
+                "genre": "survey",
+                "modified": "2026-01-01T00:00:00Z",
             },
-            {"name": "gone", "draft_missing": True, "draft": None},
+            {
+                "name": "gone",
+                "draft_missing": True,
+                "draft": None,
+                "genre": "survey",
+                "modified": None,
+            },
         ]
+
+    def test_a_dossier_without_a_genre_line_has_none(self, draft):
+        dossier.init(draft, "survey")
+        scope = dossier.dossier_dir(draft) / dossier.SCOPE_MD
+        scope.write_text("# Scope\n", encoding="utf-8")
+        (entry,) = dossier.build_dossier_list()["dossiers"]
+        assert entry["genre"] is None
 
     def test_a_tex_draft_is_named_by_its_own_suffix(self, isolated_config, monkeypatch, tmp_path):
         monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path.resolve())
@@ -223,6 +240,8 @@ class TestBuildDossierList:
         dossier.init(chapter, "thesis-chapter")
         (entry,) = dossier.build_dossier_list()["dossiers"]
         assert entry["draft"] == "content/drafts/thesis/background.tex"
+        assert entry["genre"] == "thesis-chapter"
+        assert entry["modified"].endswith("Z")
 
 
 class TestBuildDossierExport:

@@ -36,9 +36,17 @@ async function searchFor(page: Page, query: string): Promise<void> {
   await page.keyboard.type(query);
 }
 
+// Quick-find's popup takes the first Esc while it is open, before the search's own steps.
+async function closeQuickFind(page: Page): Promise<void> {
+  if (!(await page.$("#quick-find"))) return;
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("#quick-find"));
+}
+
 async function cleared(page: Page): Promise<void> {
   if (await page.$eval(BOX, (box) => (box as HTMLInputElement).value !== "")) {
     await page.focus(BOX);
+    await closeQuickFind(page);
     await page.keyboard.press("Escape");
   }
   await rowsShown(page, 5);
@@ -84,6 +92,8 @@ describe("the search box, on the sample project's papers", () => {
     await page.waitForFunction((box) => document.activeElement?.matches(box), {}, BOX);
     await page.keyboard.type("synchronisation");
     await rowsShown(page, 1);
+    await page.waitForSelector("#quick-find");
+    await closeQuickFind(page);
     await page.keyboard.press("Escape");
     await rowsShown(page, 5);
     expect(await inBox(page)).toBe(true);
@@ -153,6 +163,7 @@ describe("the search box, on the sample project's papers", () => {
     await textOf(page, COUNT, "match");
     expect(await hasHorizontalScroll(page)).toBe(false);
     expect(await seriousViolations(page)).toEqual([]);
+    await closeQuickFind(page);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await atWidth(page, 1440, "wide");

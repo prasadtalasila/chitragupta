@@ -59,6 +59,8 @@ class DriftEntry(TypedDict):
     recorded: list[int | str] | None
     current: list[int | str] | None
     drifted: bool
+    # `is_clean`'s verdict, so a reader of the document need not copy it.
+    clean: bool
     missing: dict[str, list[str]]
     unresolved_collections: list[str]
     renamed: dict[str, RenamedEntry]
@@ -120,6 +122,7 @@ class Drift:
             "recorded": list(self.recorded) if self.recorded else None,
             "current": list(self.current) if self.current else None,
             "drifted": self.drifted,
+            "clean": self.clean,
             "missing": self.missing,
             "unresolved_collections": self.unresolved_collections,
             "renamed": self.renamed,

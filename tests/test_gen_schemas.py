@@ -222,7 +222,7 @@ class TestDocument:
     def test_a_union_is_titled_by_its_builder(self, loaded):
         found = gen_schemas.document("corpus ledger")
         assert found["title"] == "LedgerPayload"
-        assert len(found["anyOf"]) == 5
+        assert len(found["anyOf"]) == 6
         assert list(found["$defs"]) == sorted(found["$defs"])
 
     def test_two_builders_whose_name_is_a_members_are_titled_document(self, loaded):

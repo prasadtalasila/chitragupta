@@ -190,6 +190,15 @@ export const useAgentStore = defineStore("agent", {
         this.choosing = false;
       }
     },
+    // A bind whose refusal the caller shows in its own place, as a genre card's dialog does.
+    async claim(draft: string): Promise<Refusal | null> {
+      try {
+        await chooseScope(this.tab, draft);
+        return null;
+      } catch (error) {
+        return error as Refusal;
+      }
+    },
     async rollBack(): Promise<boolean> {
       if (this.rolling) return false;
       this.rolling = true;

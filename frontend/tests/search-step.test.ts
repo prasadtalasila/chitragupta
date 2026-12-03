@@ -73,7 +73,7 @@ async function shellAt(width: number) {
   useAgentStore().$patch({ session: { ...SESSION }, items: ITEMS });
   useConnectionStore().link = "connected";
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
-  await mounted.router.push(`/paper/${OVERVIEW}`);
+  await mounted.router.push(`/workspace/${OVERVIEW}`);
   await frame();
   await vi.dynamicImportSettled();
   await frame();

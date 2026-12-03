@@ -279,3 +279,88 @@ class TestJson:
         captured = capsys.readouterr()
         document = refusal_in(captured.out, "corpus ledger", "unreadable_ledger", 3)
         assert captured.err == f"{document['refusal']['message']}\n"
+
+
+OVERVIEW = "sample_dt_overview_2024"
+SYNC = "sample_dt_sync_2023"
+
+
+@pytest.fixture
+def authored(isolated_config, ledger_con):
+    for citekey, title, author in (
+        (OVERVIEW, "Digital Twins: Definitions", "Author, A. and Builder, B."),
+        (SYNC, "State Synchronisation Strategies", "Chen, C. and Builder, B."),
+    ):
+        ref = make_reference(citekey=citekey, title=title, fields={"author": author})
+        ledger.upsert_reference(ledger_con, ref)
+    ledger_con.execute("UPDATE items SET pdf_path = NULL, last_synced = '2026-01-01'")
+    ledger_con.commit()
+    return ledger_con
+
+
+class TestFind:
+    def test_find_lists_rows_as_a_list_does(self, authored, capsys):
+        assert ledger_cli.main(["--find", "sync", "--in", "citekey"]) == 0
+        assert capsys.readouterr().out == (
+            f"  {SYNC}\n"
+            "      status        no_pdf\n"
+            "      item_type     article\n"
+            "      year          2024\n"
+            "      last_synced   2026-01-01\n"
+            "\n  1 item(s).\n"
+        )
+
+    def test_no_match_says_what_was_searched(self, authored, capsys):
+        assert ledger_cli.main(["--find", "nothing like it"]) == 0
+        assert capsys.readouterr().out == "No items match 'nothing like it'.\n"
+        assert ledger_cli.main(["--author", "Nobody"]) == 0
+        assert capsys.readouterr().out == "No items by 'Nobody'.\n"
+
+    def test_the_groups_print_their_counts_and_rows(self, authored, capsys):
+        assert ledger_cli.main(["--find", "b", "--grouped", "--limit", "1"]) == 0
+        assert capsys.readouterr().out == (
+            "Citekeys: 0\nAuthors: 1\n  B. Builder  2 paper(s)\nTitles: 0\n"
+        )
+        assert ledger_cli.main(["--find", "s", "--grouped", "--limit", "1"]) == 0
+        assert capsys.readouterr().out == (
+            "Citekeys: 2, the first 1\n"
+            f"  {OVERVIEW}  Digital Twins: Definitions\n"
+            "Authors: 0\n"
+            "Titles: 2, the first 1\n"
+            f"  {OVERVIEW}  Digital Twins: Definitions\n"
+        )
+
+    def test_a_row_with_no_title_prints_its_citekey_alone(self, authored, capsys):
+        authored.execute("UPDATE items SET title = NULL")
+        authored.commit()
+        assert ledger_cli.main(["--find", "dt_s", "--in", "citekey", "--grouped"]) == 0
+        assert f"  {SYNC}\n" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["--find", "twins"],
+            ["--find", "builder", "--in", "author", "--sort", "title", "--desc"],
+            ["--author", "B. Builder"],
+            ["--find", "s", "--grouped", "--limit", "1"],
+        ],
+        ids=["find", "field-and-sort", "author", "grouped"],
+    )
+    def test_each_search_prints_the_document_its_text_renders_from(self, authored, capsys, argv):
+        document = assert_same_dict("corpus ledger", argv, capsys)
+        assert document["command"] == shlex.join(
+            ["python", "-m", "chitragupta.corpus", "ledger", *argv, "--json"]
+        )
+
+    def test_grouped_without_find_is_a_usage_refusal(self, authored, capsys):
+        assert ledger_cli.main(["--grouped"]) == 2
+        assert capsys.readouterr().err == "--grouped needs --find.\n"
+
+    def test_a_bad_field_is_refused_by_the_parser(self, authored):
+        with pytest.raises(SystemExit) as caught:
+            ledger_cli.main(["--find", "x", "--in", "abstract"])
+        assert caught.value.code == 2
+
+    def test_the_found_view_renders_from_its_payload_alone(self, authored, tmp_path, monkeypatch):
+        payload = build_ledger(find="s", grouped=True)
+        assert_renders_from_its_payload(ledger_cli.render_text, payload, tmp_path, monkeypatch)

@@ -4,7 +4,7 @@ from typing import NotRequired, TypedDict, get_args, get_type_hints
 
 import pytest
 
-from chitragupta.cli._run import printed
+from chitragupta.core.results import printed
 from chitragupta.core.corpus.discover import NOT_YET_PRINTED, DiscoverPayload, build_discover
 from chitragupta.core.corpus.discover import _overview, _resolve
 

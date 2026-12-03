@@ -1,0 +1,122 @@
+import type { Page } from "puppeteer-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
+
+const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
+const BAR = "[data-status-bar]";
+const BOX = "#agent-prompt";
+const TOPIC = "Twin state at the edge";
+const FILE = "content/drafts/twin-state-at-the-edge.md";
+
+async function api(app: App, path: string): Promise<{ [key: string]: unknown }> {
+  const token = new URL(app.url).hash.replace("#token=", "");
+  const response = await fetch(new URL(path, app.url), { headers: { Authorization: `Bearer ${token}` } });
+  return (await response.json()) as { [key: string]: unknown };
+}
+
+async function visit(page: Page, hash: string, screen: string): Promise<void> {
+  await page.evaluate((to) => (location.hash = to), hash);
+  await page.waitForSelector(`[data-screen="${screen}"] [data-screen-heading]`);
+}
+
+async function barSays(page: Page, drifted: number): Promise<{ sync: string; drifted: string | null }> {
+  await page.waitForFunction((bar) => document.querySelector(`${bar} [data-last-sync]`)?.textContent?.startsWith("Last sync"), {}, BAR);
+  if (drifted) await page.waitForSelector(`${BAR} [data-drifted]`);
+  return page.$eval(BAR, (bar) => ({
+    sync: bar.querySelector("[data-last-sync]")?.textContent ?? "",
+    drifted: bar.querySelector("[data-drifted]")?.textContent ?? null,
+  }));
+}
+
+describe("the landing, on a copy of the sample project", () => {
+  let app: App;
+  let page: Page;
+
+  beforeAll(async () => {
+    app = await launch({ sample: true, papers: PAPERS, start: "" });
+    page = app.page;
+    await textOf(page, '[data-pane="agent"]', "asks you before");
+  });
+
+  afterAll(() => app?.close());
+
+  it.each([
+    [1440, "wide", true],
+    [1024, "medium", true],
+    [375, "narrow", false],
+  ] as const)("lays the landing out at %ipx", async (width, tier, cards) => {
+    await atWidth(page, width, tier);
+    expect(await page.$('form[aria-label="Find a paper"]')).not.toBeNull();
+    expect(Boolean(await page.$('[data-genre="survey"]'))).toBe(cards);
+    expect(Boolean(await page.$("::-p-text(+ New)"))).toBe(!cards);
+    expect(await page.$('[aria-label="Continue"][role="tablist"]')).not.toBeNull();
+    expect(await hasHorizontalScroll(page)).toBe(false);
+  });
+
+  it("shows the ledger's last sync and the drift count on every screen, above the tabs at 375px", async () => {
+    const drift = (await api(app, "/api/draft/dossier/status?all=true")).dossiers as { corpus_available: boolean; clean: boolean }[];
+    const drifted = drift.filter((entry) => entry.corpus_available && !entry.clean).length;
+    for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
+      await atWidth(page, width, tier);
+      for (const [hash, screen] of [["#/", "landing"], ["#/corpus", "explorer"], [`#/paper/${PAPERS[0]}`, "reader"], ["#/workspace", "workspace"]] as const) {
+        await visit(page, hash, screen);
+        const said = await barSays(page, drifted);
+        expect(said.drifted).toBe(drifted ? `${drifted} dossier${drifted === 1 ? "" : "s"} drifted` : null);
+        const place = await page.$eval(BAR, (bar) => {
+          const below = bar.nextElementSibling;
+          return { bottom: Math.round(bar.getBoundingClientRect().bottom), tabs: below?.getAttribute("role") ?? null, height: innerHeight };
+        });
+        if (tier === "narrow") expect(place.tabs).toBe("tablist");
+        else expect(place.bottom).toBe(place.height);
+      }
+    }
+    await atWidth(page, 1440, "wide");
+    await visit(page, "#/", "landing");
+  });
+
+  it("opens Health with the ledger's totals", async () => {
+    const summary = await api(app, "/api/corpus/ledger");
+    await page.locator(`${BAR} button::-p-text(Health)`).click();
+    expect(await textOf(page, '[role="dialog"]', "Corpus health")).toContain(`${summary.total} papers`);
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  });
+
+  it("keeps Sync and Book disabled with the same words", async () => {
+    for (const where of [`${BAR} [aria-disabled="true"]`, '[data-genre="book"]']) {
+      const found = await page.$(where);
+      expect(await found?.evaluate((button) => [button.textContent?.trim(), button.getAttribute("aria-disabled")])).toEqual([where.startsWith(BAR) ? "Sync" : "Book", "true"]);
+      await found?.focus();
+      expect(await textOf(page, '[role="tooltip"]', "Not yet available")).toBe("Not yet available in the webapp");
+      await page.keyboard.press("Escape");
+    }
+  });
+
+  it("binds a new survey from its card, fills the prompt, and sends nothing", async () => {
+    await page.click('[data-genre="survey"]');
+    await page.waitForSelector('[role="dialog"] textarea');
+    await page.type('[role="dialog"] textarea', TOPIC);
+    await page.waitForFunction((file) => (document.querySelector('[role="dialog"] input') as HTMLInputElement).value === file, {}, FILE);
+    await page.locator('[role="dialog"] button::-p-text(Start)').click();
+    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    await textOf(page, 'header button[aria-haspopup="menu"]', FILE);
+    const prompt = await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value);
+    expect(prompt).toBe(`Start a Survey in ${FILE} with the survey-writer skill. Topic: ${TOPIC}.`);
+    expect(await page.$$eval('[data-pane="agent"] [data-item="prompt"]', (found) => found.length)).toBe(0);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("agent-prompt");
+  });
+
+  it.each(["light", "dark"])("has no serious or critical axe-core violation in the %s theme", async (theme) => {
+    await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
+    await page.reload();
+    await visit(page, "#/", "landing");
+    await page.waitForSelector('[aria-label="Drafts"] li');
+    await barSays(page, 0);
+    expect(await seriousViolations(page)).toEqual([]);
+    await atWidth(page, 375, "narrow");
+    expect(await seriousViolations(page)).toEqual([]);
+    await atWidth(page, 1440, "wide");
+  });
+});

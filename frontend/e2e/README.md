@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Twelve files, each starting its own `chitragupta webapp` and its own
+Sixteen files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
@@ -17,6 +17,15 @@ headless browser through `harness.ts`:
 | `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's menu (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the menu sheet at 375px |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
 | `opencode.test.ts` | the same with `--agent opencode` |
+| `explorer.test.ts` | the corpus explorer and quick-find on the sample project's papers: a search in each field, a sort by a header and its reverse with `aria-sort`, thirty held `↓` asking for one paper's details, `Enter` opening R1 and Back returning, `Ctrl+K` and a title opening R1, an author's papers, the details in a sheet at 1024px and full screen at 375px with Back, `axe-core` on the grid and the popup in both themes |
+| `landing.test.ts` | the landing on a copy of the sample project: its three layouts at 1440, 1024 and 375px, the status bar's last sync and drift count against the routes' payloads on all four screens (along the bottom, and above the tabs at 375px), Health, Sync and Book disabled with the same words, the Survey card binding a new draft and filling the prompt box without sending, `axe-core` in both themes |
+| `reader.test.ts` | R1 on the sample project's papers: search, filter, sort by year, scroll, select and open with `Enter`, two moves in the list, then each way back (← Results, ⤢ Table, the breadcrumb, Back, `Esc`) restoring the query, filter, sort, scroll and the last paper opened, with focus on the table; thirty held `↓` in the list loading one paper; a reload keeping the list; the drawer with Prev and Next at 1024px; the full-screen reader and ← at 375px; `axe-core` in both themes |
+| `screens.test.ts` | the four screens (landing, explorer, reader, workspace): each screen's resize handles by keyboard, the Agent one width on every screen after a resize and after a reload, no horizontal scroll at 375px, and a drag past a neighbour's minimum taking nothing from the pane beyond it |
+
+The first page goes to `#/workspace`, the three-pane screen the
+earlier files drive, once the router has finished its first navigation
+(it ignores a changed fragment before then); `launch({ start: "" })`
+stays on the landing, as `app.test.ts` and `screens.test.ts` do.
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
 server's `PATH`; in `codex.test.ts` `tests/webapp/agent/fake_codex.py`
@@ -209,7 +218,7 @@ the Safari version (Safari, About Safari) in the PR.
 6. Stop the server. From the checkout, seed one paper into the scratch
    project with `CHITRAGUPTA_PROJECT=<scratch project>
    python3 -m tests.webapp.seed_reader_project sample_dt_overview_2024`,
-   start the server again and open `#/paper/sample_dt_overview_2024`
+   start the server again and open `#/workspace/sample_dt_overview_2024`
    after the token in the address. At about 1440 and 375px:
    - `Tab` to the list of passages and `↓` to the third; `Cmd+Enter`
      puts "From sample_dt_overview_2024, page 2 (passage 3 of 4,
@@ -224,5 +233,36 @@ the Safari version (Safari, About Safari) in the PR.
      paper's seven marks, `Shift+F3` and `Shift+Enter` to the previous
      one, with focus left in the box and Safari's own find-next not
      opening; `Esc` removes every mark and count.
+7. Seed all five papers the same way (no key names them all), start the
+   server again and open `#/corpus?q=twin&sort=year` at about 1440px:
+   - `Tab` to the table, `↓` to a row and `Enter`: the paper opens
+     beside its results list; `↓` twice in the list opens the paper two
+     rows on after a short rest;
+   - `Alt+←` (Option+←) and Safari's Back each return to the table
+     with the search, the year sort, the scroll and the last paper
+     opened selected, and focus on the table;
+   - open a paper again, click into its text, and press `Esc`: the same
+     return; with focus in the list's search box the first `Esc` only
+     leaves the box;
+   - `Cmd+K`, type `fac`, `↓` and `Enter` open the factory paper; with
+     the popup open the first `Esc` closes it and leaves the text.
 
 Record each step as holds or fails, with the Safari version.
+
+The landing, explorer and reader's facts (X1 to X7 of
+`plans/1342-landing-explorer.md`), measured on 2026-12-03 with
+chrome-headless-shell 158.0.8127.88 and Firefox 161.0.1:
+
+| # | Fact | Chrome | Firefox |
+| --- | --- | --- | --- |
+| X1 | Reka 2.12's Splitter takes width from a panel that is not the handle's neighbour | it does: thirty `←` on the explorer's Agent handle at 1440px collapsed the details and then took the table from 739 to 420px. Reka also lays the whole group out afresh whenever a panel's minimum changes, which drops a pointer drag in progress, so `PaneHandle` pins every other panel at its width (less a pixel) only while the handle has keyboard focus: the table then stays at 738px (`screens`). A pointer drag keeps Reka's own behaviour | the pinned drag holds (`screens`) |
+| X2 | `axe-core` on the virtualised grid with `aria-activedescendant`, and on quick-find's popup with an active option | no serious violation in either theme (`explorer`) | holds (`explorer`) |
+| X3 | `--find`, `--grouped` and `dossier status --all` times | on the sample project only (five papers, four dossiers), the builders timed in-process at the 90th percentile of ten runs: 0.37 ms, 0.36 ms and 6.6 ms. The owner's corpus is not on this host, so the budgets of 200 ms, 100 ms and 2 s are not yet tested at its size | |
+| X4 | requests for a held `↓` through thirty rows of the table | one `figures`, one `tldr show` and at most one paper, for the row the selection rested on (`explorer`); the sample project has five rows, so the last twenty-five presses hold the selection at the end | holds (`explorer`) |
+| X4 | requests for thirty held `↓` in R1's list | one paper, opened after the rest by replace, and Back leaves R1 in one step (`reader`) | same |
+| X5 | Back and `Alt+←` restore the explorer | Back holds, as do ← Results, ⤢ Table, the breadcrumb and `Esc` (`reader`). `Alt+←` is the browser's own shortcut, which Puppeteer's synthetic keys do not reach, so it joins the Safari check | Back and the four others hold (`reader`) |
+| X6 | the restored `scrollTop` within one row of the saved one | holds at 1440 × 330px, the five sample papers' table scrolled to its end; a 5,000-row ledger would need 5,000 citekeys the sample does not have, so it is not generated | holds |
+| X7 | the initial JS after S3 | 98,037 bytes gzipped, every screen loaded on first visit; the workspace's Corpus and Paper panes went with it | |
+| X7 | the initial JS after S4 | 106,652 bytes gzipped, with the status bar every screen shows, its two stores and the drift report's validator; the landing loads on first visit (3.3 KB) and the new-draft dialog on first open | |
+| X7 | the initial JS after S5 | 109,023 bytes gzipped, with quick-find on the top-bar box; the explorer loads on first visit (9.9 KB) | |
+| X7 | the initial JS after S6 | 109,791 bytes gzipped, with R1's way back and the guard that selects the last paper opened; R1 loads on first visit | |

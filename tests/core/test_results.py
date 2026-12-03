@@ -276,3 +276,9 @@ class TestARefusal:
             "python -m chitragupta.corpus ledger smith_2024 --view all --json"
         )
         assert results.refusal_document(exc)["notes"] == []
+
+
+def test_printed_drops_the_keys_not_yet_printed():
+    payload = {"verb": "v", "view": "x", "dossiers": []}
+    assert results.printed(payload, ("view",)) == {"verb": "v", "dossiers": []}
+    assert results.printed(payload, ()) is payload

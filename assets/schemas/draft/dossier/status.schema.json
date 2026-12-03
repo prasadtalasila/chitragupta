@@ -137,6 +137,9 @@
         "drifted": {
           "type": "boolean"
         },
+        "clean": {
+          "type": "boolean"
+        },
         "missing": {
           "type": "object",
           "additionalProperties": {
@@ -182,6 +185,7 @@
         "recorded",
         "current",
         "drifted",
+        "clean",
         "missing",
         "unresolved_collections",
         "renamed",
@@ -255,6 +259,9 @@
           ]
         },
         "drifted": {
+          "type": "boolean"
+        },
+        "clean": {
           "type": "boolean"
         },
         "missing": {
@@ -353,6 +360,7 @@
         "recorded",
         "current",
         "drifted",
+        "clean",
         "missing",
         "unresolved_collections",
         "renamed",

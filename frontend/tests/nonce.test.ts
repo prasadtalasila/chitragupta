@@ -36,7 +36,7 @@ it("hands the page's nonce to reka-ui, which labels the styles it injects with i
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: Probe }] });
   await router.push("/");
   await router.isReady();
-  const wrapper = mount(App, { global: { plugins: [router] } });
+  const wrapper = mount(App, { global: { plugins: [router], stubs: { AppShell: Probe } } });
   expect(wrapper.text()).toBe("n0nce");
   wrapper.unmount();
 });

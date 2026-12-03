@@ -12,6 +12,7 @@ from functools import partial
 from typing import Any, TextIO
 
 from chitragupta.core import events
+from chitragupta.core.results import printed
 from chitragupta.core.refusals import NotFound, Refusal, WriteScopeRefused
 from chitragupta.core.verdicts import exit_code
 
@@ -126,12 +127,6 @@ def with_dispatched(table: Mapping[type, Style], as_json: bool) -> dict[type, St
 
 def print_document(payload: Mapping[str, Any], **options: Any) -> None:
     print(json.dumps(payload, indent=2, **options))
-
-
-def printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
-    if not hidden:
-        return payload
-    return {key: value for key, value in payload.items() if key not in hidden}
 
 
 def run(

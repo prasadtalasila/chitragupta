@@ -52,6 +52,14 @@ function currentPassage(page: Page): Promise<string | null> {
   return page.$eval(PAPER, (pane) => pane.querySelector('mark[aria-current="true"]')?.closest("[data-index]")?.getAttribute("data-index") ?? null);
 }
 
+
+// Quick-find's popup takes the first Esc while it is open, before the search's own steps.
+async function closeQuickFind(page: Page): Promise<void> {
+  if (!(await page.$("#quick-find"))) return;
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("#quick-find"));
+}
+
 describe("marks, counts and stepping, on the sample project's papers", () => {
   let app: App;
   let page: Page;
@@ -115,6 +123,7 @@ describe("marks, counts and stepping, on the sample project's papers", () => {
 
   it("removes every mark and count on Esc", async () => {
     await page.focus(BOX);
+    await closeQuickFind(page);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("mark, [data-match-count], [data-count-badge]"));
     expect(await page.$eval(BOX, (box) => (box as HTMLInputElement).value)).toBe("");

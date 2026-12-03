@@ -13,6 +13,7 @@ function ledgerRow(overrides: Partial<LedgerRow> = {}): LedgerRow {
   return {
     citekey: OVERVIEW,
     title: TITLE,
+    authors: ["A. Author", "B. Builder"],
     status: "parsed",
     failure_kind: null,
     item_type: "article",

@@ -132,7 +132,7 @@ describe("the page names no issue or pull request", () => {
 describe("the Paper pane", () => {
   it("hands any text after /paper/ to the core, which refuses what is not a citekey", async () => {
     const { router } = await mountWithApp(PaperPane);
-    await router.push("/paper/a/b");
+    await router.push("/workspace/a/b");
     await settle();
     expect(fetch).toHaveBeenCalledWith("/api/paper?citekey=a%2Fb", expect.anything());
     expect(text()).toContain("a/b is not in the corpus");
@@ -147,7 +147,7 @@ describe("the Paper pane", () => {
     vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
     const { router } = await mountWithApp(AppShell);
     const shell = document.querySelector("body [data-tier]");
-    await router.push(`/paper/${OVERVIEW}?pane=paper`);
+    await router.push(`/workspace/${OVERVIEW}?pane=paper`);
     await settle();
     expect(document.querySelector("body [data-tier]")).toBe(shell);
     expect(document.querySelector('[data-pane="paper"]')?.textContent).toContain(`${OVERVIEW} · docling · 3 passages`);

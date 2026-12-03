@@ -37,14 +37,9 @@ def _format_authors(field: str) -> str:
     """A BibTeX author/editor field as an IEEE author list.
 
     "et al." past six names. BibTeX's "and others" renders as "et al.",
-    never as an author named "others". Split on a zero-width "and",
-    because bibtexparser keeps line wraps inside the field (as in
-    `bib_reader._parse_authors`).
+    never as an author named "others".
     """
-    names = [n.strip() for n in re.split(r"(?<=\s)and(?=\s)", field) if n.strip()]
-    truncated = bool(names) and names[-1].lower() == "others"
-    if truncated:
-        names = names[:-1]
+    names, truncated = bib_names.split_authors(field)
     if not names:
         return ""
     formatted = [_format_name(n) for n in names]

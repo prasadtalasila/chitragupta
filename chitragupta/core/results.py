@@ -206,3 +206,11 @@ def command(
         return built
 
     return decorate
+
+
+def printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
+    """What `--json` prints: `payload` without the keys a verb has not yet
+    printed; a route returns the same, so it equals the CLI's stdout."""
+    if not hidden:
+        return payload
+    return {key: value for key, value in payload.items() if key not in hidden}

@@ -16,6 +16,7 @@ import {
   textOf,
   visiblePanes,
   watchedPage,
+  WORKSPACE,
 } from "./harness";
 
 const CORPUS = '[data-pane="corpus"]';
@@ -72,7 +73,7 @@ async function clickButton(page: Page, within: string, name: string): Promise<vo
 }
 
 async function home(page: Page, query = ""): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `#/${query}`);
+  await page.evaluate((hash) => (location.hash = hash), `${WORKSPACE}${query}`);
 }
 
 async function listShown(page: Page): Promise<void> {
@@ -123,7 +124,7 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await page.focus(LISTBOX);
     await page.keyboard.press("End");
     await activate(page, OVERVIEW);
-    expect(await page.evaluate(() => location.hash)).toBe("#/");
+    expect(await page.evaluate(() => location.hash)).toBe(WORKSPACE);
     await page.keyboard.press("Enter");
     expect(await textOf(page, PAPER, "docling · 4 passages")).toContain(OVERVIEW);
     expect(await focusedPane(page)).toBe("corpus");
@@ -167,7 +168,7 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await activate(page, OVERVIEW);
     await page.keyboard.press("Enter");
     await paneFocused(page, "paper");
-    expect(await page.evaluate(() => location.hash)).toBe(`#/paper/${OVERVIEW}?pane=paper`);
+    expect(await page.evaluate(() => location.hash)).toBe(`${WORKSPACE}/${OVERVIEW}?pane=paper`);
     expect(await visiblePanes(page)).toEqual(["paper"]);
     await atWidth(page, 1440, "wide");
     await home(page);
@@ -177,15 +178,21 @@ describe("the Corpus pane, on the sample project's papers", () => {
     const held = await watchedPage(app.browser, app.problems, app.expected);
     await held.evaluateOnNewDocument(() => {
       const real = window.fetch.bind(window);
+      const waiting: (() => void)[] = [];
       let holding = true;
+      (window as unknown as { release: () => void }).release = () => {
+        holding = false;
+        for (const go of waiting.splice(0)) go();
+      };
       window.fetch = (input, init) => {
         if (!holding || !String(input).startsWith("/api/corpus/ledger")) return real(input, init);
-        holding = false;
-        return new Promise((done) => ((window as unknown as { release: () => void }).release = () => done(real(input, init))));
+        return new Promise((done) => waiting.push(() => done(real(input, init))));
       };
     });
     await held.setViewport({ width: 1440, height: 900 });
     await held.goto(app.url);
+    await held.waitForSelector("[data-screen-heading]");
+    await held.evaluate((hash) => (location.hash = hash), WORKSPACE);
     expect(await textOf(held, CORPUS, "Loading the corpus…")).toContain("Loading the corpus…");
     expect(await held.$(`${CORPUS} [aria-busy="true"]`)).not.toBeNull();
     await held.evaluate(() => (window as unknown as { release: () => void }).release());

@@ -75,7 +75,7 @@ describe("the Corpus pane's list", () => {
       expect(options()[landed]?.getAttribute("aria-selected")).toBe("true");
     }
     expect(options().filter((o) => o.getAttribute("aria-selected") === "true")).toHaveLength(1);
-    expect(router.currentRoute.value.path).toBe("/");
+    expect(router.currentRoute.value.path).toBe("/workspace");
   });
 
   it("leaves other keys and modified keys alone", async () => {
@@ -91,7 +91,7 @@ describe("the Corpus pane's list", () => {
     key(listbox(), { key: "ArrowDown" });
     key(listbox(), { key: "Enter" });
     await settle();
-    expect(router.currentRoute.value.fullPath).toBe(`/paper/sample_dt_sync_2023?pane=corpus`);
+    expect(router.currentRoute.value.fullPath).toBe(`/workspace/sample_dt_sync_2023?pane=corpus`);
     expect(options()[1]?.getAttribute("aria-current")).toBe("true");
     options()[4]?.click();
     await settle();

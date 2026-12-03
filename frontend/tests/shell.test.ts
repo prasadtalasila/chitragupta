@@ -52,12 +52,12 @@ describe("AppShell", () => {
     expect(shellRoot().dataset.tier).toBe("wide");
     expect(document.documentElement.dataset.tier).toBe("wide");
     const agent = pane("agent");
-    expect(document.getElementById("host-wide-agent")?.contains(agent)).toBe(true);
+    expect(document.getElementById("host-workspace-wide-agent")?.contains(agent)).toBe(true);
     for (const [width, tier] of [[1024, "medium"], [375, "narrow"], [1440, "wide"]] as const) {
       observer.resize(shellRoot(), width);
       await settle();
       expect(shellRoot().dataset.tier).toBe(tier);
-      expect(document.getElementById(`host-${tier}-agent`)?.contains(agent)).toBe(true);
+      expect(document.getElementById(`host-workspace-${tier}-agent`)?.contains(agent)).toBe(true);
       expect(pane("agent")).toBe(agent);
       expect(document.querySelectorAll("[data-pane]")).toHaveLength(3);
     }

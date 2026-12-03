@@ -10,6 +10,7 @@ private name.
 import hashlib
 import re
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypedDict
 
@@ -212,6 +213,18 @@ _CORPUS_LINE = re.compile(
 )
 
 
+def recorded_genre(dossier: Path) -> str | None:
+    """The `- genre:` line of `scope.md`; None for no file, no line or no value."""
+    scope = dossier / SCOPE_MD
+    if not scope.is_file():
+        return None
+    for line in scope.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- genre:"):
+            return stripped.split(":", 1)[1].strip() or None
+    return None
+
+
 def recorded_corpus(dossier: Path) -> tuple[int, str] | None:
     """(citekey count, digest) as recorded in `scope.md` at draft time."""
     scope = dossier / SCOPE_MD
@@ -260,6 +273,9 @@ class DossierEntry(TypedDict):
     name: str
     draft_missing: bool
     draft: str | None
+    genre: str | None
+    # The draft's mtime, ISO 8601 UTC.
+    modified: str | None
 
 
 class DossierListPayload(Envelope, results.Noted):
@@ -276,7 +292,14 @@ def _entry(dossier: Path, root: Path) -> DossierEntry:
         name=dossier.resolve().relative_to(root).as_posix(),
         draft_missing=draft is None,
         draft=None if draft is None else draft_relpath(draft),
+        genre=recorded_genre(dossier),
+        modified=None if draft is None else _modified(draft),
     )
+
+
+def _modified(draft: Path) -> str:
+    when = datetime.fromtimestamp(draft.stat().st_mtime, timezone.utc)
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @results.command(Invocation("draft dossier list"))

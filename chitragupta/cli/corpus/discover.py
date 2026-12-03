@@ -168,7 +168,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    from chitragupta.cli._run import print_refusal, printed
+    from chitragupta.cli._run import print_refusal
+    from chitragupta.core.results import printed
     from chitragupta.core.verdicts import exit_code
 
     outer = events.current()

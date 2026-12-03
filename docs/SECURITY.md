@@ -464,6 +464,11 @@ printed for them:
   `content/retrieval_index.json`, when the corpus has changed since it
   was built; it takes no `--log`, so it never writes a dossier. Tests
   compare the whole project tree before and after.
+- **The explorer's and landing's routes write nothing.** `GET
+  /api/draft/dossier/status`, `GET /api/draft/tldr/show` and `GET
+  /api/draft/figures` answer with what `dossier status --json`, `tldr
+  show --json` and `figures --json` print, run under the read-only
+  scope, and a test compares the whole project tree before and after.
 - **One server per project.** A lock in the project's runtime folder
   refuses a second start. A start that finds a live server says so,
   with its port, before it resolves an agent or asks for one. It is not

@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.cli import draft
-from chitragupta.cli._run import printed
+from chitragupta.core.results import printed
 from chitragupta.cli.draft import diff
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output

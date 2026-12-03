@@ -1,0 +1,143 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import * as client from "@/api/client";
+import { escapeStep } from "@/keys/escape";
+import { DELAY } from "@/search/schedule";
+import AppShell from "@/shell/AppShell.vue";
+import { useQuickStore } from "@/stores/quick";
+import { useSearchStore } from "@/stores/search";
+
+import { asked, explorerServer } from "./explorer-data";
+import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { key, settle } from "./paper-dom";
+
+let observer: ReturnType<typeof stubResizeObserver>;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  localStorage.clear();
+  sessionStorage.setItem("chitragupta.token", "t");
+  client.adoptToken(window);
+  observer = stubResizeObserver();
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+});
+
+afterEach(() => {
+  unmountAll();
+  vi.useRealTimers();
+});
+
+function box(): HTMLInputElement {
+  return document.querySelector("[data-search-box]") as HTMLInputElement;
+}
+
+async function rested() {
+  await vi.advanceTimersByTimeAsync(DELAY);
+  await vi.dynamicImportSettled();
+  await settle();
+}
+
+async function typed(text: string, width = 1440) {
+  const fetcher = explorerServer();
+  const mounted = await mountWithApp(AppShell, {}, "/");
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+  await settle();
+  if (width < 900) {
+    (document.querySelector('header [aria-label="Search"]') as HTMLButtonElement).click();
+    await settle();
+  }
+  box().focus();
+  box().value = text;
+  box().dispatchEvent(new Event("input", { bubbles: true }));
+  await rested();
+  return { ...mounted, fetcher };
+}
+
+function groups(): string[][] {
+  return [...document.querySelectorAll("#quick-find [role='group']")].map((group) => [...group.children].map((part) => part.textContent?.trim() as string));
+}
+
+describe("quick-find on the top-bar box", () => {
+  it("asks for the groups on its own lane and shows them under their counts", async () => {
+    const { fetcher } = await typed("factory");
+    expect(asked(fetcher, "/api/corpus/ledger?find")).toEqual(["/api/corpus/ledger?find=factory&grouped=true&limit=5"]);
+    expect(groups()).toEqual([
+      ["Citekeys 1", "sample_dt_factory_2022"],
+      ["Authors 1", "C. Chen (1)"],
+      ["Titles 11", "State Synchronisation Strategies for Operational Digital Twins"],
+    ]);
+    expect(box().getAttribute("role")).toBe("combobox");
+    expect(box().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("moves into the list with the arrows and opens a citekey's paper on Enter", async () => {
+    const { router } = await typed("factory");
+    expect(key(box(), { key: "ArrowDown" }).defaultPrevented).toBe(true);
+    await settle();
+    expect(box().getAttribute("aria-activedescendant")).toBe("quick-option-0");
+    expect(document.getElementById("quick-option-0")?.getAttribute("aria-selected")).toBe("true");
+    key(box(), { key: "Enter" });
+    await rested();
+    expect(router.currentRoute.value.fullPath).toBe("/paper/sample_dt_factory_2022");
+    expect(useQuickStore().open).toBe(false);
+  });
+
+  it("lists an author's papers when the author is chosen", async () => {
+    const { router } = await typed("chen");
+    key(box(), { key: "ArrowDown" });
+    key(box(), { key: "ArrowDown" });
+    await settle();
+    key(box(), { key: "Enter" });
+    await rested();
+    expect(router.currentRoute.value.fullPath).toBe("/corpus?author=C.+Chen");
+  });
+
+  it("chooses a title with the pointer", async () => {
+    const { router } = await typed("twin");
+    document.getElementById("quick-option-2")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    await rested();
+    expect(router.currentRoute.value.fullPath).toBe("/paper/sample_dt_sync_2023");
+  });
+
+  it("keeps Enter's step through the matches while no option is active", async () => {
+    const { router } = await typed("factory");
+    key(box(), { key: "Enter" });
+    await rested();
+    expect(router.currentRoute.value.fullPath).toBe("/");
+    expect(key(box(), { key: "ArrowUp", ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(key(box(), { key: "Tab" }).defaultPrevented).toBe(false);
+  });
+
+  it("closes the popup on the first Esc and clears the search on the second", async () => {
+    await typed("factory");
+    expect(key(box(), { key: "Escape" }).defaultPrevented).toBe(true);
+    await settle();
+    expect(document.querySelector("#quick-find")).toBeNull();
+    expect(useSearchStore().query).toBe("factory");
+    key(box(), { key: "Escape" });
+    await settle();
+    expect(useSearchStore().query).toBe("");
+  });
+
+  it("closes the popup when focus leaves the box", async () => {
+    await typed("factory");
+    box().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }));
+    await settle();
+    expect(document.querySelector("#quick-find")).toBeNull();
+  });
+
+  it("clears the groups with the box below 900px", async () => {
+    await typed("factory", 375);
+    expect(groups()).toHaveLength(3);
+    (document.querySelector('[aria-label="Close search"]') as HTMLButtonElement).click();
+    await settle();
+    expect(useQuickStore().text).toBe("");
+  });
+
+  it("puts the popup's step after a dialog's and before the search's", () => {
+    const state = { dialog: false, popup: true, inSearch: true, inTextBox: true, searching: true };
+    expect(escapeStep(state)).toBe("popup");
+    expect(escapeStep({ ...state, dialog: true })).toBe("dialog");
+    expect(escapeStep({ ...state, popup: false })).toBe("clear");
+  });
+});

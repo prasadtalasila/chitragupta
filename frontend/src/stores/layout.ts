@@ -1,49 +1,72 @@
 import { defineStore } from "pinia";
 
-import { DEFAULTS, MINIMUMS, parseWidth, type SidePane, STRIP } from "@/layout/sizes";
-import { type Tier, tierFor } from "@/layout/tiers";
+import { clamped, DEFAULTS, MINIMUMS, parseWidth, type SidePane, STRIP, toPercent } from "@/layout/sizes";
+import { fit, PAPER_MIN, type Tier } from "@/layout/tiers";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
-
-const SCREEN = "workspace";
+import { type Screen, SCREENS } from "@/shell/screens";
 
 export const AGENT_KEY = "chitragupta.layout.agent";
 
+// Each side pane but the Agent belongs to one screen.
+const HOME: Readonly<Record<Exclude<SidePane, "agent">, Screen>> = { corpus: "workspace", list: "reader", detail: "explorer" };
+const SIDES = Object.keys(DEFAULTS) as SidePane[];
+
 // The Agent's width is shared by every screen, so the conversation does not rewrap on navigating.
 export function paneKey(pane: SidePane): string {
-  return pane === "agent" ? AGENT_KEY : `chitragupta.layout.${SCREEN}.${pane}`;
+  return pane === "agent" ? AGENT_KEY : `chitragupta.layout.${HOME[pane]}.${pane}`;
 }
 
-export function collapsedKey(pane: SidePane): string {
-  return `chitragupta.layout.${SCREEN}.${pane}.collapsed`;
+// A collapse is per screen, the Agent's included.
+export function collapsedKey(pane: SidePane, screen: Screen = "workspace"): string {
+  return `chitragupta.layout.${pane === "agent" ? screen : HOME[pane]}.${pane}.collapsed`;
 }
 
 function local(): Storage | null {
   return storageOf(window, "localStorage");
 }
 
-function savedWidth(pane: SidePane): number {
-  return parseWidth(readItem(local(), paneKey(pane)), DEFAULTS[pane]);
+function savedWidths(): Record<SidePane, number> {
+  return Object.fromEntries(SIDES.map((pane) => [pane, parseWidth(readItem(local(), paneKey(pane)), DEFAULTS[pane])])) as Record<SidePane, number>;
 }
 
-function savedCollapsed(pane: SidePane): boolean {
-  return readItem(local(), collapsedKey(pane)) === "true";
+function savedFolds(): Record<string, boolean> {
+  const keys = (Object.keys(SCREENS) as Screen[]).flatMap((screen) => SIDES.map((pane) => collapsedKey(pane, screen)));
+  return Object.fromEntries([...new Set(keys)].map((key) => [key, readItem(local(), key) === "true"]));
 }
 
 export const useLayoutStore = defineStore("layout", {
   state: () => ({
     width: window.innerWidth,
-    widths: { corpus: savedWidth("corpus"), agent: savedWidth("agent") },
-    collapsed: { corpus: savedCollapsed("corpus"), agent: savedCollapsed("agent") },
+    screen: "workspace" as Screen,
+    widths: savedWidths(),
+    folds: savedFolds(),
+    // Px minimums held while a handle is in use, so a drag moves only the handle's two neighbours.
+    pins: {} as Record<string, number>,
   }),
   getters: {
+    collapsed(state): Record<SidePane, boolean> {
+      return Object.fromEntries(SIDES.map((pane) => [pane, Boolean(state.folds[collapsedKey(pane, state.screen)])])) as Record<SidePane, boolean>;
+    },
+    // Clamped to each minimum for the layout only: the saved width stays what the person chose.
+    px(): Record<SidePane, number> {
+      return Object.fromEntries(SIDES.map((pane) => [pane, clamped(pane, this.widths[pane], this.collapsed[pane])])) as Record<SidePane, number>;
+    },
+    // A flexible pane's minimum, as Reka's percentage of the shell.
+    flexMin(state): (id: string) => number {
+      return (id) => toPercent(state.pins[id] ?? PAPER_MIN, state.width);
+    },
     tier(state): Tier {
-      const px = (pane: SidePane) => (state.collapsed[pane] ? STRIP : state.widths[pane]);
-      return tierFor(state.width, px("corpus"), px("agent"));
+      const side = SCREENS[state.screen].side;
+      return fit(state.width, side === null ? 0 : this.px[side], this.px.agent);
     },
   },
   actions: {
     setWidth(width: number): void {
+      if (width !== this.width) this.pins = {};
       this.width = width;
+    },
+    setScreen(screen: Screen): void {
+      this.screen = screen;
     },
     // Reka snaps a pane below its minimum to the strip; halfway is its own rule, and it leaves
     // room for the float error its px conversion adds (40.00000000032 for a 40px strip).
@@ -54,9 +77,16 @@ export const useLayoutStore = defineStore("layout", {
       this.widths[pane] = Math.round(px);
       writeItem(local(), paneKey(pane), String(this.widths[pane]));
     },
+    pin(pins: Record<string, number>): void {
+      this.pins = pins;
+    },
+    unpin(): void {
+      this.pins = {};
+    },
     setCollapsed(pane: SidePane, collapsed: boolean): void {
-      this.collapsed[pane] = collapsed;
-      writeItem(local(), collapsedKey(pane), String(collapsed));
+      const key = collapsedKey(pane, this.screen);
+      this.folds[key] = collapsed;
+      writeItem(local(), key, String(collapsed));
     },
   },
 });
