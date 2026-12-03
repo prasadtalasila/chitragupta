@@ -77,3 +77,23 @@ The older boards stay for the record. They predate some of the decisions above, 
 - `wireframes/search-alternatives.png` and `docs-ideas.png`: earlier studies for the top-bar search and the Help sheet.
 
 The first standalone outline screen (`wireframes.png`), and its layout studies (`breakpoints.png`, `container-queries.png`), were removed on 2026-12-01. Its three panes now live in the draft-steps screen's Outline step and the explorer's reader, and its pane minimums were superseded by #1261's pane-width rules. They remain in this branch's history.
+
+## Proposals for #1396 and #1397
+
+Not yet selected: drawn 2026-12-03 for discussion on the issues. Changes are outlined in orange. Rendered from `wireframes/src/proposals-1396-1397.html#<board>` (boards `HM`, `TR`, `SE`, `NM`) with headless Chrome at device scale factor 2.
+
+![#1396 a way home](wireframes/proposals/home-1396.png)
+
+#1396: the top-bar name links home, every breadcrumb starts with Home, and Ctrl+Shift+0 goes home. On a phone the name is a 44px target.
+
+![#1397 drafts tree](wireframes/proposals/drafts-tree-1397.png)
+
+#1397: the landing's Drafts tab as genre ▸ folder ▸ draft, each draft by name with its file and age as secondary text. Books sit in a Book group; drafts with no recorded genre in "No genre recorded".
+
+![#1397 draft selector](wireframes/proposals/draft-selector-1397.png)
+
+#1397: the top-bar selector lists the same tree and shows the bound draft by name. A URL naming a file with no dossier goes to Home with a notice.
+
+![#1397 the draft's name](wireframes/proposals/draft-name-1397.png)
+
+#1397's open question: label a draft by its first heading (A) or by its file name (B).
