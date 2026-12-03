@@ -6,10 +6,10 @@ import { delimiter, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
-import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
+import puppeteer, { type Browser, type Page } from "puppeteer-core";
 import { scratchXdg } from "./xdg";
 
-import { asked, goToStart, reportInText } from "./page-checks";
+import { goToStart, reportInText, watchProblems } from "./page-checks";
 
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
@@ -137,46 +137,7 @@ export async function watchedPage(browser: Browser, problems: string[], expected
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   await reportInText(page);
-  page.on("console", (message) => {
-    // Chrome also logs an error status as a console error, naming the URL as its location.
-    const status = /status of (\d+)/.exec(message.text())?.[1];
-    if (message.type() === "error" && !asked(expected, status, message.location().url)) problems.push(`console: ${message.text()}`);
-  });
-  page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
-  // Firefox aborts what a document still has in flight as a navigation leaves it, and reports those aborts
-  // either side of the navigation's own request. One reported after it is the navigation's when its request
-  // began in the document left behind; one reported before it is withdrawn only when nothing but other
-  // aborts comes between them.
-  let documents = 0;
-  const startedIn = new WeakMap<HTTPRequest, number>();
-  let leaving: string[] = [];
-  page.on("request", (request) => {
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
-      documents += 1;
-      for (const problem of leaving) {
-        const at = problems.lastIndexOf(problem);
-        if (at >= 0) problems.splice(at, 1);
-      }
-    }
-    startedIn.set(request, documents);
-    leaving = [];
-  });
-  page.on("requestfinished", () => (leaving = []));
-  page.on("requestfailed", (request) => {
-    // A reload or a closed page ends the agent's stream on purpose; Chrome and Firefox name it differently.
-    const reason = request.failure()?.errorText ?? "";
-    const aborted = ["net::ERR_ABORTED", "NS_BINDING_ABORTED"].includes(reason);
-    if (aborted && request.url().endsWith("/api/agent/session")) return;
-    if (aborted && (startedIn.get(request) ?? documents) < documents) return;
-    const problem = `failed (${reason}): ${request.url()}`;
-    problems.push(problem);
-    leaving = aborted ? [...leaving, problem] : [];
-  });
-  page.on("response", (response) => {
-    leaving = [];
-    const status = response.status();
-    if (status >= 400 && !asked(expected, status, response.url())) problems.push(`${status}: ${response.url()}`);
-  });
+  watchProblems(page, problems, expected);
   return page;
 }
 
