@@ -50,12 +50,14 @@ async function visit(router: Awaited<ReturnType<typeof shellAt>>["router"], path
 }
 
 describe("the breadcrumb", () => {
-  it("says Home on the landing and Corpus on the explorer, and sends the retired workspace home", async () => {
+  it("says Home on the landing and Home ▸ Corpus on the explorer, and sends the retired workspace home", async () => {
     const { router } = await shellAt(1440);
     const crumbs = () => document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent?.trim() ?? null;
     expect(crumbs()).toBe("Home");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"] a')).toBeNull();
     await visit(router, "/corpus");
-    expect(crumbs()).toBe("Corpus");
+    expect(crumbs()).toBe("Home▸Corpus");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"] a')?.getAttribute("href")).toBe("#/");
     await visit(router, "/workspace");
     expect(router.currentRoute.value.path).toBe("/");
     expect(crumbs()).toBe("Home");
@@ -63,14 +65,15 @@ describe("the breadcrumb", () => {
     expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
   });
 
-  it("names R1's query and paper, linking back to the explorer", async () => {
+  it("names R1's query and paper after Home, linking back to the explorer", async () => {
     const { router } = await shellAt(1440);
     await visit(router, `/paper/${OVERVIEW}?q=twin`);
     const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
-    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Corpus", "“twin”", OVERVIEW]);
-    expect(items[0]?.querySelector("a")?.getAttribute("href")).toBe(`#/corpus?q=twin&sel=${OVERVIEW}`);
+    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Home", "Corpus", "“twin”", OVERVIEW]);
+    expect(items[0]?.querySelector("a")?.getAttribute("href")).toBe("#/");
+    expect(items[1]?.querySelector("a")?.getAttribute("href")).toBe(`#/corpus?q=twin&sel=${OVERVIEW}`);
     await visit(router, `/paper/${OVERVIEW}`);
-    expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(2);
+    expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(3);
   });
 
   it("does not link a crumb with nowhere to go", async () => {
@@ -83,5 +86,19 @@ describe("the breadcrumb", () => {
     const items = [...document.querySelectorAll("nav li")];
     expect(items.map((item) => item.querySelector("a")?.getAttribute("href") ?? null)).toEqual(["#/corpus", "#/corpus?q=twin", null]);
     expect(items[2]?.querySelector("[aria-current]")?.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("mutes the earlier crumbs and the separators, and sets the current one in the text colour at medium weight", async () => {
+    await mountWithApp({ render: () => h(BreadcrumbNav, { trail: [{ label: "Home", to: "/" }, { label: "Corpus" }, { label: "A title" }] }) });
+    const items = [...document.querySelectorAll("nav li")];
+    const link = items[0]?.querySelector("a") as HTMLElement;
+    expect(link.classList).toContain("text-muted-foreground");
+    expect(link.classList).toContain("hover:underline");
+    expect(link.classList).not.toContain("underline");
+    expect(items[1]?.querySelector("span:not([aria-hidden])")?.classList).toContain("text-muted-foreground");
+    const current = items[2]?.querySelector("[aria-current]") as HTMLElement;
+    expect(current.classList).toContain("font-medium");
+    expect(current.classList).not.toContain("text-muted-foreground");
+    for (const separator of document.querySelectorAll("nav [aria-hidden]")) expect(separator.classList).toContain("text-muted-foreground");
   });
 });

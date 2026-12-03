@@ -21,17 +21,17 @@ const books = useBookStore();
 
 const SCREEN_CRUMBS: Readonly<Record<string, readonly Crumb[]>> = {
   landing: [{ label: "Home" }],
-  explorer: [{ label: "Corpus" }],
+  explorer: [{ label: "Home", to: "/" }, { label: "Corpus" }],
 };
 
-// R1's: "Corpus ▸ “query” ▸ title", the first two linking to the explorer URL its query names.
+// R1's: "Home ▸ Corpus ▸ “query” ▸ title", Corpus and the query linking to the explorer URL its query names.
 function readerCrumbs(): Crumb[] {
   const citekey = String(route.params.citekey);
   const state = parseQuery(route.query);
   const back = { name: "explorer", query: toQuery({ ...state, sel: citekey }) };
   const title = paper.entries[citekey]?.payload?.title ?? citekey;
   const query = state.q.trim() ? [{ label: `“${state.q.trim()}”`, to: back }] : [];
-  return [{ label: "Corpus", to: back }, ...query, { label: title }];
+  return [{ label: "Home", to: "/" }, { label: "Corpus", to: back }, ...query, { label: title }];
 }
 
 // The draft's: "Home ▸ name · genre", the genre the core read from its dossier.
@@ -58,8 +58,9 @@ const crumbs = computed(() => props.trail ?? BUILT[String(route.name)]?.() ?? SC
     <ol class="flex min-w-0 items-center gap-1">
       <li v-for="(crumb, index) in crumbs" :key="index" class="flex min-w-0 items-center gap-1">
         <span v-if="index" aria-hidden="true" class="text-muted-foreground">▸</span>
-        <RouterLink v-if="crumb.to && index < crumbs.length - 1" :to="crumb.to" class="truncate underline-offset-2 hover:underline">{{ crumb.label }}</RouterLink>
-        <span v-else class="truncate" :aria-current="index === crumbs.length - 1 ? 'page' : undefined">{{ crumb.label }}</span>
+        <RouterLink v-if="crumb.to && index < crumbs.length - 1" :to="crumb.to" class="text-muted-foreground truncate rounded-sm underline-offset-2 hover:underline">{{ crumb.label }}</RouterLink>
+        <span v-else-if="index < crumbs.length - 1" class="text-muted-foreground truncate">{{ crumb.label }}</span>
+        <span v-else class="truncate font-medium" aria-current="page">{{ crumb.label }}</span>
       </li>
     </ol>
   </nav>
