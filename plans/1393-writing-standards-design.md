@@ -284,9 +284,13 @@ committed either (it reads private paths).
 
 ## Appendix: the issue's rule tables and Part C (snapshot of #1393, 2026-12-03)
 
-Copied verbatim from the issue so the builder has the tables in the repo. The sections above override this appendix wherever they differ (dropped rules, dropped venue fields, `WordyPhrases` swap, the quotation check's home, the `scope.md` fields, the arc's location, calibration on corpus text). Headings are demoted one level.
+Copied verbatim from the issue so the builder has the tables in the
+repo. The sections above override this appendix wherever they differ
+(dropped rules, dropped venue fields, `WordyPhrases` swap, the quotation
+check's home, the `scope.md` fields, the arc's location, calibration on
+corpus text). Headings are re-levelled to sit under this one.
 
-##### B1. Mechanical fixes (`edit`)
+### B1. Mechanical fixes (`edit`)
 
 | Rule | Section | Matches | The one repair | Exclusions and conditions |
 | --- | --- | --- | --- | --- |
@@ -308,7 +312,7 @@ Copied verbatim from the issue so the builder has the tables in the repo. The se
 | `CitationVerbTense` | §4 | `\citet{…}` or `[@key]` followed by a verb from a fixed list (show, find, propose, report, argue, demonstrate, suggest, observe, measure) in the tense the venue does not use | `swap` to the recorded tense | Runs only when `scope.md` records the tense. The draft's own results are never touched |
 | `PValueZero` (house twin) | §4 | *p* < .05 or *p* < 0.05 against the recorded convention | Add or drop the leading zero | Runs only when `scope.md` records it. `Journals.PValueZero` stays as the `review` default when nothing is recorded |
 
-##### B2. Findings for a person (`review`)
+### B2. Findings for a person (`review`)
 
 | Rule | Section | Matches | Why it cannot be `edit` |
 | --- | --- | --- | --- |
@@ -335,7 +339,7 @@ Copied verbatim from the issue so the builder has the tables in the repo. The se
 | `PositionalRef` | §4 | "table below", "figure above", "shown below", "see above" | The repair is a `tableref`/`figureref`, which needs the id |
 | `Exclamation` | §4 | `!` in prose, outside code, math and `![` | Rare enough to read each one |
 
-##### B3. Checks that need code beyond a Vale pattern (`review`)
+### B3. Checks that need code beyond a Vale pattern (`review`)
 
 - **The number the introducing sentence names is in the table.** For
   each sentence with a `tableref`, does any numeral it states occur
@@ -355,7 +359,7 @@ Copied verbatim from the issue so the builder has the tables in the repo. The se
   "demonstrates", "outperforms", "better", "clearly", "significant").
   It goes beside `style_figures.py` and `style_tables.py`.
 
-#### C. Argument structure in the genre files and outline steps
+### C. Argument structure in the genre files and outline steps
 
 - `genres/survey.md`, `genres/thesis-chapter.md`,
   `genres/deep-research.md`:
@@ -402,4 +406,3 @@ Copied verbatim from the issue so the builder has the tables in the repo. The se
     parentheses;
   - † citation-verb tense (present or past);
   - heading case.
-
