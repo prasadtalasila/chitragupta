@@ -11,7 +11,7 @@ from chitragupta.webapp.agent import _opencode_items as it
 from chitragupta.webapp.agent._codex_calls import REFUSED, Calls, Key
 from chitragupta.webapp.agent._codex_messages import clipped
 from chitragupta.webapp.agent._opencode_checks import KNOWN_TOOLS
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn, event, mapping
 
 
 @dataclass
@@ -41,19 +41,19 @@ class Reader:
         return None if session == self.session_id else session
 
     def read(self, event: object) -> list:
-        kind = it.as_text(it.mapping(event).get("type"))
-        props = it.mapping(it.mapping(event).get("properties"))
+        kind = it.as_text(mapping(event).get("type"))
+        props = mapping(mapping(event).get("properties"))
         handler = getattr(self, "_" + kind.replace(".", "_"), None)
         return handler(props) if kind in HANDLED else []
 
     def _session_created(self, props: Mapping) -> list:
-        info = it.mapping(props.get("info"))
+        info = mapping(props.get("info"))
         if self._ours(info.get("parentID")) and it.as_text(info.get("id")):
             self.children.add(info["id"])
         return []
 
     def _message_updated(self, props: Mapping) -> list:
-        info = it.mapping(props.get("info"))
+        info = mapping(props.get("info"))
         if self._ours(info.get("sessionID")) and info.get("role") == "assistant":
             self.assistant.add(it.as_text(info.get("id")))
         return []
@@ -64,10 +64,10 @@ class Reader:
             return []
         self.streamed.add(part)
         session = it.as_text(props.get("sessionID"))
-        return [it.event("text", self._agent(session), delta=it.as_text(props.get("delta")))]
+        return [event("text", self._agent(session), delta=it.as_text(props.get("delta")))]
 
     def _message_part_updated(self, props: Mapping) -> list:
-        part = it.mapping(props.get("part"))
+        part = mapping(props.get("part"))
         session = it.as_text(part.get("sessionID"))
         if not self._ours(session):
             return []
@@ -79,19 +79,19 @@ class Reader:
             return []
         name = it.as_text(part.get("id"))
         self.texts.add(name)
-        if not it.mapping(part.get("time")).get("end"):
+        if not mapping(part.get("time")).get("end"):
             return []
         self.texts.discard(name)
         whole = it.as_text(part.get("text"))
         if name in self.streamed or not whole:
             self.streamed.discard(name)
             return []
-        return [it.event("text", self._agent(session), delta=whole)]
+        return [event("text", self._agent(session), delta=whole)]
 
     def _tool(self, part: Mapping, session: str) -> list:
         tool, key = it.as_text(part.get("tool")), (session, it.as_text(part.get("callID")))
-        state = it.mapping(part.get("state"))
-        status, args = state.get("status"), it.mapping(state.get("input"))
+        state = mapping(part.get("state"))
+        status, args = state.get("status"), mapping(state.get("input"))
         self.seen.add(key)
         if status == "pending" or key in self.calls.tripped:
             return []
@@ -108,7 +108,7 @@ class Reader:
             self.announced.add(key)
             line = it.subject(tool, args, self.layout.root)
             agent = self._agent(session)
-            found.append(it.event("command", agent, call=key[1], tool=tool, subject=line))
+            found.append(event("command", agent, call=key[1], tool=tool, subject=line))
         if status == "running":
             return found + self._release(key)
         if status in ("completed", "error"):
@@ -128,7 +128,7 @@ class Reader:
         said = state.get("output") if status == "completed" else state.get("error")
         output, cut = clipped(it.as_text(said))
         agent = self._agent(key[0])
-        return [it.event("result", agent, call=key[1], ok=ok, output=output, truncated=cut)]
+        return [event("result", agent, call=key[1], ok=ok, output=output, truncated=cut)]
 
     # A rejected call fails with what the webapp told it, as Codex's does.
     def _refused(self, key: Key) -> list:
@@ -137,7 +137,7 @@ class Reader:
         self.calls.verdicts.pop(key, None)
         told = {"ok": False, "output": self.calls.refusal(key) or REFUSED, "truncated": False}
         shown, self.announced = key in self.announced, self.announced - {key}
-        return [it.event("result", self._agent(key[0]), call=key[1], **told)] if shown else []
+        return [event("result", self._agent(key[0]), call=key[1], **told)] if shown else []
 
     def _release(self, key: Key) -> list:
         waiting = [request for request, props in self.held.items() if _call(props) == key]
@@ -153,7 +153,7 @@ class Reader:
         if permission == "external_directory":
             return [it.Reply(request, "once")]
         if permission == "doom_loop":
-            metadata = it.mapping(props.get("metadata"))
+            metadata = mapping(props.get("metadata"))
             return [self._request(props, "doom_loop", metadata, (Tool("doom_loop"),))]
         key = _call(props)
         if not key[1] or key not in self.seen:
@@ -240,10 +240,10 @@ class Reader:
 
     def _session_error(self, props: Mapping) -> list:
         session = it.as_text(props.get("sessionID"))
-        error = it.mapping(props.get("error"))
+        error = mapping(props.get("error"))
         if not self._ours(session) or error.get("name") == it.ABORTED:
             return []
-        said = it.as_text(it.mapping(error.get("data")).get("message"))
+        said = it.as_text(mapping(error.get("data")).get("message"))
         said = said or it.as_text(error.get("name")) or "no reason given"
         self.failed = self.failed or session == self.session_id
         return [it.error(f"OpenCode reported an error: {said}", self._agent(session))]
@@ -260,7 +260,7 @@ class Reader:
         return [self.turn_end(stop)]
 
     def turn_end(self, stop: str) -> dict:
-        return it.event("turn_end", None, stop=stop, session_id=self.session_id, resume=None)
+        return event("turn_end", None, stop=stop, session_id=self.session_id, resume=None)
 
     def lost(self, stop: str) -> list[Item]:
         """What a server that ended leaves: its requests withdrawn, and a
@@ -284,5 +284,5 @@ HANDLED = frozenset((*_PARTS, *_SESSIONS, "permission.asked", "question.asked"))
 
 
 def _call(props: Mapping) -> Key:
-    call = it.mapping(props.get("tool")).get("callID")
+    call = mapping(props.get("tool")).get("callID")
     return it.as_text(props.get("sessionID")), it.as_text(call)

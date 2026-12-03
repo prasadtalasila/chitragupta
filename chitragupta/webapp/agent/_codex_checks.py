@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from chitragupta.webapp.agent import codex_home
+from chitragupta.webapp.agent.adapter import mapping
 
 log = logging.getLogger("chitragupta.webapp.agent.codex")
 
@@ -125,17 +126,13 @@ def foreign(read: Mapping, home: Path) -> list[str]:
     own = os.path.realpath(home / "config.toml")
     found = []
     for key, origin in origins.items():
-        name = _mapping(_mapping(origin).get("name"))
+        name = mapping(mapping(origin).get("name"))
         file = name.get("file")
         if name.get("type") == "user" and isinstance(file, str) and os.path.realpath(file) == own:
             continue
         where = name.get("dotCodexFolder") or file or f"the {name.get('type')} layer"
         found.append(f"{key} comes from {where}")
     return sorted(found)
-
-
-def _mapping(value: object) -> Mapping:
-    return value if isinstance(value, Mapping) else {}
 
 
 def _holds(folder: Path) -> bool:

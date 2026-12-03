@@ -16,6 +16,7 @@ from pathlib import Path
 
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.webapp.agent import _auth_link
+from chitragupta.webapp.agent.adapter import mapping
 
 DIRECTORY = "chitragupta-webapp"
 COPIED = (
@@ -98,10 +99,6 @@ def _read_person(person: Path) -> dict:
         raise UsageRefused(UNREADABLE.format(path=path, why=exc)) from None
 
 
-def _mapping(value: object) -> Mapping:
-    return value if isinstance(value, Mapping) else {}
-
-
 # Only an exact match of real paths, folded only where the OS folds case,
 # so no other spelling of a folder lends this root its decision.
 def _same(key: str, wanted: Path) -> bool:
@@ -121,9 +118,9 @@ def repository(root: Path) -> Path | None:
 # value, "untrusted" unless the person decided that very folder.
 def _decision(projects: Mapping, path: Path) -> str:
     levels = {
-        _mapping(table).get("trust_level")
+        mapping(table).get("trust_level")
         for key, table in projects.items()
-        if "trust_level" in _mapping(table) and _same(key, path)
+        if "trust_level" in mapping(table) and _same(key, path)
     }
     return "trusted" if levels == {"trusted"} else "untrusted"
 
@@ -135,19 +132,19 @@ def _trust(projects: Mapping, root: Path) -> dict:
 
 def config(person: Mapping, root: Path) -> dict:
     """The webapp home's `config.toml`, as a TOML document's table."""
-    profile = _mapping(_mapping(person.get("profiles")).get(person.get("profile")))
+    profile = mapping(mapping(person.get("profiles")).get(person.get("profile")))
     found: dict[str, object] = {}
     for key in COPIED:
         for source in (person, profile):
             if key in source:
                 found[key] = source[key]
     root = root.resolve()
-    projects = _trust(_mapping(person.get("projects")), root)
+    projects = _trust(mapping(person.get("projects")), root)
     prefix = f"{root / '.codex' / 'hooks.json'}:"
     state = {
         key: {"trusted_hash": table["trusted_hash"]}
-        for key, table in _mapping(_mapping(person.get("hooks")).get("state")).items()
-        if key.startswith(prefix) and "trusted_hash" in _mapping(table)
+        for key, table in mapping(mapping(person.get("hooks")).get("state")).items()
+        if key.startswith(prefix) and "trusted_hash" in mapping(table)
     }
     found |= {"projects": projects}
     found |= {"hooks": {"state": state}} if state else {}

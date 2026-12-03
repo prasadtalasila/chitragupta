@@ -43,6 +43,14 @@ class Background:
 Item = AgentEvent | ApprovalRequest | Withdrawn | Background
 
 
+def mapping(value: object) -> Mapping:
+    return value if isinstance(value, Mapping) else {}
+
+
+def event(kind: str, agent: str | None, **fields: object) -> dict:
+    return {"kind": kind, "seq": 0, "agent": agent, **fields}
+
+
 class Adapter(Protocol):
     harness: Harness
 

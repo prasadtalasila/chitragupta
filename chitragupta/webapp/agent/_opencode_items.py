@@ -8,6 +8,7 @@ from typing import Literal
 
 from chitragupta.webapp.agent import _opencode_actions as oa
 from chitragupta.webapp.agent._approval import shown
+from chitragupta.webapp.agent.adapter import event
 
 ABORTED = "MessageAbortedError"
 BY_INTERRUPT = "Refused: the turn was interrupted before the person answered."
@@ -41,14 +42,6 @@ class Tripped:
 
 def as_text(value: object) -> str:
     return value if isinstance(value, str) else ""
-
-
-def mapping(value: object) -> Mapping:
-    return value if isinstance(value, Mapping) else {}
-
-
-def event(kind: str, agent: str | None, **fields: object) -> dict:
-    return {"kind": kind, "seq": 0, "agent": agent, **fields}
 
 
 def error(message: str, agent: str | None = None) -> dict:
