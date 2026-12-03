@@ -120,9 +120,7 @@ def agent_project(isolated_config, monkeypatch, app_dir, tmp_path):
     return root
 
 
-def test_a_running_server_is_named_before_any_agent_is_resolved(
-    agent_project, monkeypatch, capsys
-):
+def test_a_running_server_is_named_before_any_agent_is_resolved(agent_project, monkeypatch, capsys):
     monkeypatch.setattr(harness, "resolve", lambda *a: pytest.fail("resolved an agent"))
     monkeypatch.setattr(codex_home, "prepare", lambda root: pytest.fail("prepared a home"))
     directory = _launch.runtime_dir(agent_project)
