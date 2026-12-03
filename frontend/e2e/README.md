@@ -21,10 +21,11 @@ headless browser through `harness.ts`:
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
 server's `PATH`; in `codex.test.ts` `tests/webapp/agent/fake_codex.py`
 stands in for `codex`, and in `opencode.test.ts`
-`tests/webapp/agent/fake_opencode.py` stands in for `opencode serve`
-(with a stand-in `rg`, which the webapp requires before it chooses
-OpenCode and the fake never runs). A prompt that is a JSON list of steps tells the
-fake what to do: text in timed chunks, a tool call that asks (with
+`tests/webapp/agent/fake_opencode.py` stands in for `opencode serve`.
+The webapp chooses OpenCode only with a real `rg` on `PATH`
+(`bash scripts/install_full_pipeline.sh ripgrep`, or the `ripgrep`
+package), though the fake never runs it. A prompt that is a JSON list
+of steps tells the fake what to do: text in timed chunks, a tool call that asks (with
 `run` to run the approved command), or, for Claude Code, `together`, a
 list of calls that all wait for their answers at once. No real model
 runs and nothing is written outside a scratch directory: the server's

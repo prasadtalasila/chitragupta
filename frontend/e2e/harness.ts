@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
 import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
+import { scratchXdg } from "./xdg";
 
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
@@ -48,18 +49,6 @@ function standInAgent(bin: string, python: string, agent: Agent): void {
   mkdirSync(bin);
   const fake = join(ROOT, "tests", "webapp", "agent", `fake_${agent}.py`);
   writeFileSync(join(bin, agent), `#!/bin/sh\nexec ${quoted(python)} ${quoted(fake)} "$@"\n`, { mode: 0o755 });
-  // OpenCode is chosen only with ripgrep on PATH; the fake never runs it.
-  if (agent === "opencode") writeFileSync(join(bin, "rg"), "#!/bin/sh\nexit 2\n", { mode: 0o755 });
-}
-
-// The webapp builds its OpenCode home under XDG_DATA_HOME: never the person's own.
-function scratchXdg(scratch: string): Record<string, string> {
-  const found: Record<string, string> = {};
-  for (const name of ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"]) {
-    found[name] = join(scratch, name.toLowerCase());
-    mkdirSync(found[name], { mode: 0o700 });
-  }
-  return found;
 }
 
 // A stand-in `pdftotext` first on PATH, so a paper on the ladder's last rung reads the same on every host:

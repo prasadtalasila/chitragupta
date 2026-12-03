@@ -292,6 +292,10 @@ jobs:
       - name: Install frontend dependencies
         run: npm --prefix frontend ci --ignore-scripts
 
+      # `opencode.test.ts`: the webapp chooses OpenCode only with `rg` on PATH.
+      - name: Install ripgrep
+        run: bash scripts/install_full_pipeline.sh ripgrep
+
       - name: Build the frontend
         run: npm --prefix frontend run build
 

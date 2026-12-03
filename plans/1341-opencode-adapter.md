@@ -1259,11 +1259,11 @@ run and the docs each touches swept.
     `canSend`; the pane's status line shows the event's `note`, else
     "Starting the agent…".
   - **The smoke test** is `frontend/e2e/opencode.test.ts` (Chrome and
-    Firefox): `launch("opencode")` puts an `opencode` running
-    `fake_opencode.py` on `PATH` with a stand-in `rg`, which
-    `harness.resolve` requires and the fake never runs, and every
-    server the harness starts gets the four XDG directories and
-    `FAKE_OPENCODE_STATE` in its scratch directory.
+    Firefox): `launch({agent: "opencode"})` puts an `opencode` running
+    `fake_opencode.py` on `PATH`, and every server the harness starts
+    gets the four XDG directories and `FAKE_OPENCODE_STATE` in its
+    scratch directory. `harness.resolve` requires `rg`, which the fake
+    never runs: the run needs the real one (owner, 2026-12-03, below).
   - **The help text** names OpenCode (`--agent opencode`, 1.19.6 or
     later, with ripgrep); `chitragupta webapp` stays hidden from
     `--help`.
@@ -1290,6 +1290,12 @@ run and the docs each touches swept.
     since a grant left in place would let a call run unasked.
   - **Two helpers were duplicated:** `mapping` and `event` are now one
     each, in `adapter.py`.
+- **Decided (owner, 2026-12-03): install the real ripgrep.** The e2e
+  harness's stand-in `rg` is gone. The install script installs ripgrep
+  in `os-deps` and in a `ripgrep` stage of its own, which CI's e2e job
+  runs; `chitragupta doctor` lists `rg` as optional, for `--agent
+  opencode` only, and the harness's refusal names how to install it.
+  The failed `result` a rejected call gets at an interrupt stays.
 
 ## Versioning
 
