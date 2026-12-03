@@ -354,9 +354,22 @@ These are refused whatever is clicked or granted:
   (`$XDG_DATA_HOME/opencode`, `$XDG_CONFIG_HOME/opencode`, by default
   `~/.local/share/opencode` and `~/.config/opencode`), whatever the
   harness, and also any line with a path segment that is, or could
-  glob to, `opencode`, any line naming `XDG_DATA_HOME` or
-  `XDG_CONFIG_HOME`, and any line that changes directory or globs while
-  naming a directory above them;
+  glob to, `opencode`, and any line naming `XDG_DATA_HOME` or
+  `XDG_CONFIG_HOME`; and a read or write by the agent's file tools of
+  any path with an `opencode` segment and an `auth.json` after it,
+  wherever it is;
+- under every harness, any line with a word, in any position and after
+  any program, that resolves to a directory at or above a private
+  directory (the webapp's homes and scope directory, `content/.webapp/`,
+  the person's Codex home and OpenCode directories): `~`, `$HOME`,
+  `~/.local/share`, `~/.config`, `/`, the directory holding the scope
+  directory, or `..` from the root. A word that cannot be resolved, or
+  that names another user's home (`~name`), counts as one. What the
+  program does with the word (copies, archives, lists or walks it) is
+  not parsed, so `tar czf x ~/.local/share`, `cp -r ~/.config x`, `zip
+  -r x ~` and `du -a ~` are refused alike. The project root and its
+  read roots (`content/` and the skills directories) keep their own
+  rules, so `ls content` is still a read;
 - an OpenCode `glob` or `grep` call whose search root is at, above or
   inside a private location (the webapp's homes, the scope directory,
   `content/.webapp/`, the person's Codex home and OpenCode directories,
@@ -402,6 +415,10 @@ agent has another way to do the same work.
   read and change such a file.
 - **The glob rule** refuses a quoted `grep` pattern holding `*` and a
   `$` or a parenthesis, `ls ~/*.txt` and `ls /*`, as above.
+- **A word at or above a private directory.** `echo $HOME`, `ls ~`,
+  `ls /` and a listing of the temporary directory that holds the
+  scope directory are refused, whatever the program does with the
+  word.
 
 When the webapp's runtime files move out of the project, to
 `~/.local/state` (planned with the *for this draft* answer), nothing

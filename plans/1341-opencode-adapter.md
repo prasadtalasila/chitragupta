@@ -1296,6 +1296,25 @@ run and the docs each touches swept.
   runs; `chitragupta doctor` lists `rg` as optional, for `--agent
   opencode` only, and the harness's refusal names how to install it.
   The failed `result` a rejected call gets at an interrupt stays.
+- **Security review after S5 (2026-12-03), fixed test-first:**
+  - **"At or above a private directory" applied only to lines that
+    moved or globbed.** A line that did neither but named a directory
+    above one (`tar czf x ~/.local/share`, `cp -r ~/.config x`, `zip -r
+    x ~`, `du -a ~`) asked with a card. `core/policy/reach.py`'s
+    `names_above` now reads every word of every spelling of every line,
+    under every harness and after `unplaced_search`: a word that
+    resolves to a directory at or above any of `private.owned`, that
+    cannot resolve, or that names another user's home (`~name`) denies
+    as `scope_file`, unless it is the project root or one of its read
+    roots, which keep their rules (`ls content` is still a read). Glob
+    words stay the glob rule's. `names_person_dirs` lost its narrower
+    move-or-glob check. A consequence, recorded in APPROVAL-MODEL.md:
+    `echo $HOME`, `ls ~`, `ls /` and a listing of the directory holding
+    the scope directory deny. The agent's file tools also deny a path
+    with an `opencode` segment and an `auth.json` after it, wherever it
+    is (`reach.private_path`, which `decide` reads for every
+    `ReadFile` and `WriteFile`). A property test puts every wrapper and
+    move prefix before each such line.
 
 ## Versioning
 

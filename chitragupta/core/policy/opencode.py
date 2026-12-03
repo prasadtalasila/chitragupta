@@ -41,19 +41,8 @@ def _opencode_segment(word: str) -> bool:
     return False
 
 
-def _above(word: str, layout) -> bool:
-    path = Path(layout.root, homes.expanded(word, layout.home))
-    try:
-        resolved = Path(str(path.resolve()).casefold())
-    except (OSError, ValueError):
-        return True
-    above = (Path(str(d.resolve()).casefold()) for d in private.person(layout))
-    return any(d.is_relative_to(resolved) for d in above)
-
-
 # Fails closed, as the `.codex` segment rule does: a path segment that is, or
-# could glob to, `opencode`, an XDG variable, or a line that moves or globs
-# from a directory above the person's OpenCode directories.
+# could glob to, `opencode`, or an XDG variable.
 def names_person_dirs(line: str, layout) -> bool:
     """Whether the line could reach the person's OpenCode data or config."""
     if not layout.opencode_dirs:
@@ -64,10 +53,7 @@ def names_person_dirs(line: str, layout) -> bool:
             return True
         if any(_opencode_segment(word) for word in _PATH_WORDS.split(folded)):
             return True
-    if not (_moves(line) or any(_GLOB & set(t) for t in lines.spellings(line))):
-        return False
-    words = {w for text in lines.spellings(line) for w in _PATH_WORDS.split(text) if w}
-    return any(_above(word, layout) for word in words if not _GLOB & set(word))
+    return False
 
 
 _FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"})

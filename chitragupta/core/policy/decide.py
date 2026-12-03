@@ -6,7 +6,17 @@ only to ask more; the scope guard inside each command stays the last line."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import cards, draft_paths, homes, lines, opencode, private, rows, state_home
+from chitragupta.core.policy import (
+    cards,
+    draft_paths,
+    homes,
+    lines,
+    opencode,
+    private,
+    reach,
+    rows,
+    state_home,
+)
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -33,7 +43,6 @@ DENIED_LEAVES = frozenset(tuple(row.verb.split()) for row in rows.ROWS if row.re
 
 KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill"})
 AGENT_HOMES = (".claude", ".codex", ".agents", ".opencode")
-SKILL_HOMES = (".claude", ".agents", ".opencode")
 
 
 @dataclass(frozen=True)
@@ -92,14 +101,10 @@ def _within_folded(path: Path, base: Path) -> bool:
     return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
 
 
-def _webapp_owned(path: Path, layout: Layout) -> bool:
-    return any(_within_folded(path, directory) for directory in private.owned(layout))
-
-
 def _read(path: Path, layout: Layout) -> Decision:
-    if _webapp_owned(path, layout):
+    if reach.private_path(path, layout):
         return _deny("scope_file")
-    roots = [layout.content, *(layout.root / home / "skills" for home in SKILL_HOMES)]
+    roots = reach.read_roots(layout)
     if any(_within(path, root) for root in roots) or path == _resolved(layout, "AGENTS.md"):
         return _allow("read_root")
     return _ask("read_outside")
@@ -121,7 +126,7 @@ def _protected(path: Path, layout: Layout) -> bool:
 
 
 def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
-    if _webapp_owned(path, layout):
+    if reach.private_path(path, layout):
         return _deny("scope_file")
     if _protected(path, layout):
         return _deny("protected")
@@ -193,6 +198,8 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _deny("scope_file")
     if opencode.unplaced_search(line, layout):
         return _deny("unplaced_search")
+    if reach.names_above(line, layout):
+        return _deny("scope_file")
     if _network(line):
         return _deny("network")
     if _always_denied(line):

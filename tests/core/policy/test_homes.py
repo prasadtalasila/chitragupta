@@ -181,7 +181,6 @@ def test_a_line_naming_or_globbing_the_persons_codex_dir_denies(layout):
         "cat ~/.config/x",
         "cat content/.codexrc",
         "cat ~/.codexrc",
-        "echo $HOME",
         "cat ~/notes/.codex-old",
     ],
 )
