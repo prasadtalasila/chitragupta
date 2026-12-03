@@ -50,7 +50,7 @@ whose rules differ between two clones is not a check.
 | `Metadiscourse.yml` | §4 -- "it is worth noting that" and four more forms ending in "that", ", I might add,"; deleted | warning |
 | `EvaluativeOpener.yml` | §4 -- "Interestingly,", "Importantly,", "Notably," opening a sentence; deleted | warning |
 | `Redundancy.yml` | §4 -- "each and every", "end result", "revert back" and five more; the one word kept | warning |
-| `WordyPhrases.yml` | §4 -- "prior to", "in the event that" and three more; the short form | warning |
+| `WordyPhrases.yml` | §4 -- "in the event that", "with the exception of" and two more; the short form ("prior to" is left to `Microsoft.Wordiness`) | warning |
 | `LightVerbs.yml` | §4 -- "make a decision", "has an effect on" and three more, each tense listed; the verb | warning |
 | `RangeWords.yml` | §4 -- "from 45–50", "between 45–50"; "to", "and" | warning |
 | `EtcAfterExample.yml` | §4 -- "etc." after "such as", "including", "e.g."; deleted | warning |
@@ -81,10 +81,13 @@ opposite case: each has one fixed rewrite that cannot change what the
 sentence claims, so each is `edit` and declares it as a Vale `action`
 (`remove`, or `replace` with the one suggestion). Their patterns are
 narrower than the phrase alone, and each exclusion is commented in its
-file: "not really" and "almost certainly" are not amplifiers, "a
-Gaussian prior to regularise" is a noun, "the event that triggered it"
-is a relative clause, "make a decision tree" is a compound, and "The
-rule is: never mix" introduces a clause rather than a list. Where a
+file: "not really" and "almost certainly" are not amplifiers, "the
+event that triggered it" is a relative clause, "make a decision tree"
+and "period of time series" are compounds, "an effect on the order of
+5%" is a size, and "The rule is: never mix" introduces a clause rather
+than a list. "prior to" is not in `WordyPhrases` at all: "prior" is
+also a noun ("a horseshoe prior to the weights"), and distribution
+names are an open class. Where a
 vendored rule reports the same words, `chitragupta/core/draft/style_vendored.py`
 records which finding is kept: `WordyPhrases` over `Microsoft.Wordiness`,
 and every existing rule over `EmptyAmplifiers`, so a "certainly" that

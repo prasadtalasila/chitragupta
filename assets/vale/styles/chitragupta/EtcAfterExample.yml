@@ -8,8 +8,10 @@ action:
 # Within one sentence, with no parenthesis between the lead-in and
 # "etc.". Mid-sentence the match takes the full stop; at the end of a
 # sentence it leaves it, since it is also the sentence's full stop.
+# Not before a comma: "such as grep, sed, etc., are" would keep the
+# comma that closed the aside.
 tokens:
-  - '(?<=\b(?:[Ss]uch as|[Ii]ncluding|e\.g\.)[^.!?;()]*),? etc\.(?=[,;:)]|\s+[a-z])'
+  - '(?<=\b(?:[Ss]uch as|[Ii]ncluding|e\.g\.)[^.!?;()]*),? etc\.(?=[;:)]|\s+[a-z])'
   - '(?<=\b(?:[Ss]uch as|[Ii]ncluding|e\.g\.)[^.!?;()]*),? etc(?=\.(?:\s+[A-Z]|\s*$))'
 tests:
   - input: Tools such as grep, sed, etc. are fast.

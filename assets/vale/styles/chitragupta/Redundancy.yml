@@ -4,12 +4,13 @@ link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STAND
 level: warning
 action:
   name: replace
-# Never before a hyphen ("period of time-varying"), and "end result"
+# Never before a hyphen or a compound noun ("period of time-varying",
+# "period of time series"), and "end result"
 # never in the plural, which can be a noun and a verb ("the loop's end
 # results in").
 swap:
   ([Ee]ach) and every: $1
-  ([Pp]eriod) of time(?!-): $1
+  ([Pp]eriod) of time(?!-| (?:series|steps?|scales?|windows?|domains?|intervals?|units?|frames?|horizons?|slots?|stamps?|points?|lags?|delays?|constants?|zones?|budgets?|limits?|travel)\b): $1
   past history(?!-): history
   Past history(?!-): History
   end result(?![-s]): result

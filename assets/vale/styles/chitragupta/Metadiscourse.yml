@@ -6,12 +6,14 @@ ignorecase: true
 nonword: true
 action:
   name: remove
+# Not before a comma ("it is worth noting that, unlike SGD, ..."),
+# where the deletion would leave the comma opening the sentence.
 tokens:
-  - \bit is important to note that\b
-  - \bit is interesting to note that\b
-  - \bit is worth noting that\b
-  - \bit should be noted that\b
-  - \bit should be pointed out that\b
+  - \bit is important to note that\b(?!,)
+  - \bit is interesting to note that\b(?!,)
+  - \bit is worth noting that\b(?!,)
+  - \bit should be noted that\b(?!,)
+  - \bit should be pointed out that\b(?!,)
   - ', I might add,'
 tests:
   - input: It is important to note that the bound holds.

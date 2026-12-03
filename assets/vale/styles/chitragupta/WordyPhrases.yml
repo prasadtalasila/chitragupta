@@ -4,8 +4,8 @@ link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STAND
 level: warning
 action:
   name: replace
-# "prior" is also a noun ("a Gaussian prior to regularise"), so "prior
-# to" is not matched after an article or a word that names a prior.
+# "prior to" is not listed: "prior" is also a noun ("a horseshoe prior
+# to the weights"), and Microsoft.Wordiness reports it for a person.
 # "in the event that" is matched only before the subject of a clause, so
 # "the event that triggered it" is left alone.
 swap:
@@ -15,9 +15,7 @@ swap:
   With the exception of: Except for
   in the event that(?= (?:the|a|an|it|they|we|you|he|she|this|these|those|one|no|any|some|its|their|our|your|his|her)\b): if
   In the event that(?= (?:the|a|an|it|they|we|you|he|she|this|these|those|one|no|any|some|its|their|our|your|his|her)\b): If
-  (?<!\b(?:a|an|the|this|that|its|our|their|each|any|some|no|one|Gaussian|uniform|informative|uninformative|conjugate|Dirichlet|flat|Bayesian|Beta|Laplace|hierarchical|empirical|improper|weak|strong|sparsity|shrinkage|Jeffreys|normal|structural|learned|smoothness|inductive|good|useful|reasonable|simple|vague|diffuse) )prior to: before
-  Prior to: Before
   subsequent to: after
   Subsequent to: After
 tests:
-  - input: We cleaned it prior to training.
+  - input: Stop in the event that it fails.
