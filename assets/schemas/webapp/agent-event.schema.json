@@ -366,6 +366,7 @@
     "GateEvent": {
       "title": "GateEvent",
       "type": "object",
+      "description": "The bound draft's gate. Each file's `path` is relative to the project root, with `/` between its parts, as `draft` is.",
       "properties": {
         "kind": {
           "const": "gate",

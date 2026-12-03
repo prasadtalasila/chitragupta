@@ -151,11 +151,11 @@ class Binder:
     def _start(self, draft: str, trigger: Trigger) -> None:
         if self._watch is None:
             path = self._path(draft)
-            self._watch = self._watch_of(path, lambda: self._gate(path), self._report)
+            self._watch = self._watch_of(path, lambda: self._gate(draft), self._report)
         self._watch.start(trigger)
 
-    async def _gate(self, path: Path) -> GateOutcome:
-        return await self._run(draft_watch.gate, str(path))
+    async def _gate(self, draft: str) -> GateOutcome:
+        return await self._run(draft_watch.gate, self._layout.root, draft)
 
     def _report(self, trigger: Trigger, call: str | None, outcome: GateOutcome) -> None:
         bound = self._bound

@@ -152,9 +152,7 @@ def _bound_stream(tmp_path, app_dir, monkeypatch, harness, scenario, isolated):
     found, left = asyncio.run(body())
     assert left == []
     assert (root / PASSING).read_text(encoding="utf-8") == "patched\n"
-    for event in found:
-        for file in event.get("files", []):
-            file["path"] = Path(file["path"]).relative_to(root).as_posix()
+    assert {f["path"] for e in found for f in e.get("files", [])} == {PASSING}
     return found
 
 

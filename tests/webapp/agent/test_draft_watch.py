@@ -1,5 +1,6 @@
 import asyncio
 import os
+from pathlib import Path
 
 import pytest
 
@@ -130,28 +131,30 @@ def test_the_gate_reports_a_refusal_as_a_failure_with_its_message(monkeypatch):
         raise exc
 
     monkeypatch.setattr(draft_watch, "build_gate", refused)
-    outcome = draft_watch.gate("content/drafts/a.md")
+    root = Path("/project")
+    outcome = draft_watch.gate(root, "content/drafts/a.md")
     assert outcome == {
         "verdict": 2,
         "ok": False,
         "files": [],
-        "problem": "No such file: content/drafts/a.md",
+        "problem": f"No such file: {root / 'content' / 'drafts' / 'a.md'}",
         "notes": ["a note"],
     }
 
 
 @pytest.mark.parametrize("ok, verdict", [(True, 0), (False, 1)])
-def test_the_gate_reports_the_verdict_and_files(monkeypatch, ok, verdict):
-    files = [{"path": "a.md", "ok": ok, "citations": 0, "unknown": [], "outside": None}]
+def test_the_gate_reports_the_verdict_and_files_relative_to_the_root(monkeypatch, ok, verdict):
+    root = Path("/project")
+    file = {"ok": ok, "citations": 0, "unknown": [], "outside": None}
 
     def built(paths, write_scope=None):
-        return {"files": files, "problem": None, "notes": ["n"]}
+        return {"files": [{"path": paths[0], **file}], "problem": None, "notes": ["n"]}
 
     monkeypatch.setattr(draft_watch, "build_gate", built)
-    outcome = draft_watch.gate("a.md")
+    outcome = draft_watch.gate(root, "content/drafts/a.md")
     assert (outcome["ok"], outcome["verdict"], outcome["files"], outcome["notes"]) == (
         ok,
         verdict,
-        files,
+        [{"path": "content/drafts/a.md", **file}],
         ["n"],
     )

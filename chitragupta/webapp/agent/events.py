@@ -132,6 +132,9 @@ Trigger = Literal["call", "poll", "bind", "rollback"]
 
 
 class GateEvent(TypedDict):
+    """The bound draft's gate. Each file's `path` is relative to the project
+    root, with `/` between its parts, as `draft` is."""
+
     kind: Literal["gate"]
     seq: int
     agent: str | None

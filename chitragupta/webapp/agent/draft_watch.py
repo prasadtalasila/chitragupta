@@ -25,10 +25,11 @@ Stat = Callable[[Path], os.stat_result]
 Sleep = Callable[[float], Awaitable[object]]
 
 
-def gate(path: str) -> GateOutcome:
-    """`draft gate` on one draft, as its verdict; a refusal is a failure."""
+def gate(root: Path, draft: str) -> GateOutcome:
+    """`draft gate` on one draft, as its verdict, each file named relative to
+    `root` as `draft` is; a refusal is a failure."""
     try:
-        payload = build_gate([path], write_scope=READ)
+        payload = build_gate([str(root / draft)], write_scope=READ)
     except Refusal as exc:
         return GateOutcome(
             verdict=exc.exit_code, ok=False, files=[], problem=str(exc), notes=list(exc.notes)
@@ -37,10 +38,14 @@ def gate(path: str) -> GateOutcome:
     return GateOutcome(
         verdict=verdict,
         ok=verdict == 0,
-        files=payload["files"],
+        files=[{**file, "path": _relative(file["path"], root)} for file in payload["files"]],
         problem=payload["problem"],
         notes=payload["notes"],
     )
+
+
+def _relative(path: str, root: Path) -> str:
+    return Path(path).relative_to(root).as_posix()
 
 
 def unrun(exc: Exception) -> GateOutcome:

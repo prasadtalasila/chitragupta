@@ -98,7 +98,7 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     await gateMark(page, "fail");
     await page.locator(`${failed} button::-p-text(Send to the agent)`).click();
     await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value.includes("The citation gate failed"), {}, BOX);
-    expect(await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value)).toContain("line 52: sample_ml_anomaly_2023");
+    expect(await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value)).toContain(`- ${FAILING}, line 52: sample_ml_anomaly_2023`);
     expect(await count(page, `${PANE} [data-item="prompt"]`)).toBe(0);
     await emptyBox(page);
   });
