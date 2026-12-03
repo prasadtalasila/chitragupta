@@ -95,7 +95,7 @@ def alive(pid: int, platform: str = sys.platform) -> bool:
     return True
 
 
-def _serving(found: Path) -> Server | None:
+def serving(found: Path) -> Server | None:
     server = read_server(found)
     if server is None or not alive(server["pid"]):
         return None
@@ -137,7 +137,7 @@ def paths(root: Path | None) -> WebappPayload:
         RuntimeFile(name=name, path=str(found / name), exists=(found / name).is_file())
         for name in FILES
     ]
-    server = _serving(found)
+    server = serving(found)
     port = None if server is None else server["port"]
     return WebappPayload(
         **env,

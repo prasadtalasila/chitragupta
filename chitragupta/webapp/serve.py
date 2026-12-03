@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chitragupta.core import config, webapp_build
+from chitragupta.core import config, webapp_build, webapp_runtime
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal, WriteScopeRefused
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
@@ -51,6 +51,10 @@ def serve(
     root = config.discover_project_root()
     if root is None:
         return _refuse("not inside a chitragupta project (no config.toml); run 'chitragupta init'")
+    # Early, so a running server is named before any agent is resolved or
+    # asked for; the lock `_run` takes still decides a race.
+    if webapp_runtime.serving(webapp_runtime.folder(root)) is not None:
+        return _already_running(webapp_runtime.folder(root))
     missing = missing_extra()
     if missing:
         return _refuse(f"the webapp extra is not installed ({', '.join(missing)}); {INSTALL_HINT}")

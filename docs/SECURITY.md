@@ -457,8 +457,9 @@ author's own machine, with a secret it printed for them:
   created, and a test compares the whole project tree before and after
   it serves every rung of the passage ladder.
 - **One server per project.** A lock in the project's runtime folder
-  refuses a second start. It is not the corpus writer lock, so `corpus sync` keeps
-  working alongside.
+  refuses a second start. A start that finds a live server says so,
+  with its port, before it resolves an agent or asks for one. It is not
+  the corpus writer lock, so `corpus sync` keeps working alongside.
 - **The server judges every tool call the agent makes.** Each tab's
   Claude Code process runs in the project root with
   `--permission-prompt-tool stdio` and a `PreToolUse` hook that answers

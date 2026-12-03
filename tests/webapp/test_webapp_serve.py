@@ -1,5 +1,6 @@
 import asyncio
 import importlib.util
+import os
 import socket
 import stat
 import sys
@@ -117,6 +118,29 @@ def agent_project(isolated_config, monkeypatch, app_dir, tmp_path):
     monkeypatch.setattr(webapp_build, "APP_DIR", app_dir)
     monkeypatch.setattr(_server, "bind_socket", lambda port: pytest.fail("bound a socket"))
     return root
+
+
+def test_a_running_server_is_named_before_any_agent_is_resolved(
+    agent_project, monkeypatch, capsys
+):
+    monkeypatch.setattr(harness, "resolve", lambda *a: pytest.fail("resolved an agent"))
+    monkeypatch.setattr(codex_home, "prepare", lambda root: pytest.fail("prepared a home"))
+    directory = _launch.runtime_dir(agent_project)
+    _launch.write_server_file(directory, 8123, os.getpid())
+    with pipeline_lock(directory / "server.lock"):
+        assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
+    err = capsys.readouterr().err
+    assert "already running on port 8123 for this project" in err
+    assert "--agent" not in err
+
+
+def test_a_server_file_left_by_a_stopped_server_does_not_refuse_early(
+    agent_project, monkeypatch, capsys
+):
+    directory = _launch.runtime_dir(agent_project)
+    _launch.write_server_file(directory, 8123, os.getpid())
+    assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
+    assert "already running" not in capsys.readouterr().err
 
 
 def test_claude_not_installed_refuses_clearly_before_binding(agent_project, capsys):
