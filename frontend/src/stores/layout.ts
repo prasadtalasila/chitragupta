@@ -62,6 +62,7 @@ export const useLayoutStore = defineStore("layout", {
   },
   actions: {
     setWidth(width: number): void {
+      if (width !== this.width) this.pins = {};
       this.width = width;
     },
     setScreen(screen: Screen): void {

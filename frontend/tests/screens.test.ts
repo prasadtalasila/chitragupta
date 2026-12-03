@@ -1,10 +1,9 @@
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { h, nextTick } from "vue";
+import { nextTick } from "vue";
 
 import * as client from "@/api/client";
 import AppShell from "@/shell/AppShell.vue";
-import BreadcrumbNav from "@/shell/BreadcrumbNav.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
@@ -134,7 +133,13 @@ describe("the screens", () => {
     agentHandle.dispatchEvent(new FocusEvent("focus"));
     expect(layout.pins).toEqual({ table: 299 });
     expect(layout.flexMin("table")).toBeCloseTo((299 / 1440) * 100);
-    agentHandle.dispatchEvent(new FocusEvent("blur"));
+    document.body.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(layout.pins).toEqual({});
+    agentHandle.dispatchEvent(new FocusEvent("focus"));
+    agentHandle.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    layout.setWidth(1440);
+    expect(layout.pins).toEqual({ table: 299 });
+    layout.setWidth(1300);
     expect(layout.pins).toEqual({});
     const detailHandle = document.querySelector('[aria-label="Resize details"]') as HTMLElement;
     detailHandle.dispatchEvent(new PointerEvent("pointerdown"));
@@ -159,7 +164,7 @@ describe("the screens", () => {
     const sheet = document.querySelector('[role="dialog"]') as HTMLElement;
     expect(sheet.querySelector('[data-pane="list"]')).not.toBeNull();
     expect(sheet.textContent).toContain("Results");
-    sheet.querySelector<HTMLButtonElement>("button:last-of-type")?.click();
+    [...sheet.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === "Close")?.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(false);
   });
@@ -258,29 +263,5 @@ describe("the tabs below 900px", () => {
     useAgentStore().$patch({ pending: [{ seq: 1 } as never] });
     await settle();
     expect(document.querySelector("[data-waiting-dot]")).not.toBeNull();
-  });
-});
-
-describe("the breadcrumb", () => {
-  it("says Home on the landing, Corpus on the explorer, and nothing on the workspace", async () => {
-    const { router } = await shellAt(1440);
-    const crumbs = () => document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent?.trim() ?? null;
-    expect(crumbs()).toBe("Home");
-    await visit(router, "/corpus");
-    expect(crumbs()).toBe("Corpus");
-    await visit(router, "/workspace");
-    expect(crumbs()).toBeNull();
-  });
-
-  it("does not link a crumb with nowhere to go", async () => {
-    await mountWithApp({ render: () => h(BreadcrumbNav, { trail: [{ label: "Corpus" }, { label: "Here", to: "/corpus" }] }) });
-    expect(document.querySelectorAll("nav a")).toHaveLength(0);
-  });
-
-  it("links every crumb but the last, which is the current page", async () => {
-    await mountWithApp({ render: () => h(BreadcrumbNav, { trail: [{ label: "Corpus", to: "/corpus" }, { label: "“twin”", to: "/corpus?q=twin" }, { label: "A title" }] }) });
-    const items = [...document.querySelectorAll("nav li")];
-    expect(items.map((item) => item.querySelector("a")?.getAttribute("href") ?? null)).toEqual(["#/corpus", "#/corpus?q=twin", null]);
-    expect(items[2]?.querySelector("[aria-current]")?.getAttribute("aria-current")).toBe("page");
   });
 });

@@ -2,8 +2,6 @@
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui";
 import { onMounted, ref, watch } from "vue";
 
-import { getLedger } from "@/api/corpus";
-import type { CollectionEntry } from "@/api/generated/corpus/ledger";
 import { useExplorer } from "@/composables/useExplorer";
 import { statusWord } from "@/corpus/labels";
 import { useStatusStore } from "@/stores/status";
@@ -15,7 +13,6 @@ const FIELD_NAMES: readonly [Field, string][] = [["all", "All"], ["citekey", "Ci
 const { explorer, change } = useExplorer();
 const status = useStatusStore();
 const text = ref(explorer.query.q);
-const collections = ref<CollectionEntry[]>([]);
 
 watch(() => explorer.query.q, (q) => (text.value = q));
 
@@ -28,15 +25,8 @@ function chose(name: "status" | "collection", event: Event): void {
   void change({ [name]: (event.target as HTMLSelectElement).value || null, sel: null });
 }
 
-// The collections listed once; the page sends the one chosen and the server filters.
-onMounted(async () => {
-  try {
-    const found = await getLedger({ collections: true });
-    if (found.view === "collections") collections.value = found.collections;
-  } catch {
-    // The filter offers no collections; the list says why it failed, if it did.
-  }
-});
+// The page sends the collection chosen and the server filters.
+onMounted(() => void explorer.loadCollections());
 </script>
 
 <template>
@@ -70,11 +60,11 @@ onMounted(async () => {
         <option v-for="(count, name) in status.summary?.counts ?? {}" :key="name" :value="name">{{ statusWord(name) }} ({{ count }})</option>
       </select>
     </label>
-    <label v-if="collections.length" class="flex items-center gap-1 text-xs">
+    <label v-if="explorer.collections?.length" class="flex items-center gap-1 text-xs">
       Collection
       <select class="border-input bg-background h-8 rounded-md border px-2 text-sm" :value="explorer.query.collection ?? ''" @change="chose('collection', $event)">
         <option value="">All</option>
-        <option v-for="entry in collections" :key="entry.slug" :value="entry.slug">{{ entry.display }} ({{ entry.papers }})</option>
+        <option v-for="entry in explorer.collections" :key="entry.slug" :value="entry.slug">{{ entry.display }} ({{ entry.papers }})</option>
       </select>
     </label>
   </div>

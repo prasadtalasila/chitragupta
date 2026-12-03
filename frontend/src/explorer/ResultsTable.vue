@@ -80,10 +80,28 @@ function clicked(index: number): void {
   select(index);
 }
 
-// A way back restores the offset, then brings the selection into view if the offset does not show it.
-onMounted(() => {
-  if (selIndex.value >= 0) virtualizer.value.scrollToIndex(selIndex.value, { align: "auto" });
-});
+// A way back restores the saved offset, then brings the selection into view if that offset does not show it;
+// with none saved (a reload, a link) the selection alone decides. The header row sits above the rows.
+// A frame later, once the pane has its height; the scrolls before it are layout's, never the person's.
+let restoring = true;
+
+function scrolled(event: Event): void {
+  if (!restoring) explorer.remember((event.target as HTMLElement).scrollTop);
+}
+
+function restore(): void {
+  restoring = false;
+  const view = scroller.value;
+  if (!view) return;
+  view.scrollTop = explorer.scrollTop[explorer.key] ?? 0;
+  if (selIndex.value < 0) return;
+  const head = (view.querySelector('[role="rowgroup"]') as HTMLElement).offsetHeight;
+  const top = selIndex.value * ROW;
+  if (top < view.scrollTop) view.scrollTop = top;
+  else if (head + top + ROW > view.scrollTop + view.clientHeight) view.scrollTop = head + top + ROW - view.clientHeight;
+}
+
+onMounted(() => requestAnimationFrame(restore));
 </script>
 
 <template>
@@ -91,7 +109,7 @@ onMounted(() => {
     ref="scroller"
     data-results-scroller
     class="min-h-0 flex-1 overflow-auto"
-    @scroll.passive="explorer.remember(($event.target as HTMLElement).scrollTop)"
+    @scroll.passive="scrolled"
   >
     <div
       ref="grid"

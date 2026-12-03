@@ -2,8 +2,9 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import { Refusal } from "@/api/client";
+import { getLedger } from "@/api/corpus";
 import { findRows } from "@/api/explorer";
-import type { LedgerItems, LedgerPayload, LedgerRow } from "@/api/generated/corpus/ledger";
+import type { CollectionEntry, LedgerItems, LedgerPayload, LedgerRow } from "@/api/generated/corpus/ledger";
 import { loadProblem } from "@/api/problems";
 import { emptyQuery, type ExplorerQuery, rowsKey } from "@/explorer/query";
 import { type Outcome, schedule } from "@/search/schedule";
@@ -86,5 +87,18 @@ export const useExplorerStore = defineStore("explorer", () => {
     scrollTop.value[key.value] = top;
   }
 
-  return { query, listings, order, scrollTop, state, problem, key, listing, rows, selected, show, retry, remember };
+  // Listed once per page load, so the filter row keeps its height and a restored scroll its place.
+  const collections = ref<CollectionEntry[] | null>(null);
+  async function loadCollections(): Promise<void> {
+    if (collections.value !== null) return;
+    collections.value = [];
+    try {
+      const found = await getLedger({ collections: true });
+      if (found.view === "collections") collections.value = found.collections;
+    } catch {
+      collections.value = null;
+    }
+  }
+
+  return { query, listings, order, scrollTop, state, problem, key, listing, rows, selected, collections, show, retry, remember, loadCollections };
 });

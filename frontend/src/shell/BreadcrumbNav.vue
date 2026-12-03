@@ -2,6 +2,9 @@
 import { computed } from "vue";
 import { RouterLink, type RouteLocationRaw, useRoute } from "vue-router";
 
+import { parseQuery, toQuery } from "@/explorer/query";
+import { usePaperStore } from "@/stores/paper";
+
 export interface Crumb {
   label: string;
   to?: RouteLocationRaw;
@@ -9,13 +12,24 @@ export interface Crumb {
 
 const props = defineProps<{ trail?: readonly Crumb[] }>();
 const route = useRoute();
+const paper = usePaperStore();
 
 const SCREEN_CRUMBS: Readonly<Record<string, readonly Crumb[]>> = {
   landing: [{ label: "Home" }],
   explorer: [{ label: "Corpus" }],
 };
 
-const crumbs = computed(() => props.trail ?? SCREEN_CRUMBS[String(route.name)] ?? []);
+// R1's: "Corpus ▸ “query” ▸ title", the first two linking to the explorer URL its query names.
+function readerCrumbs(): Crumb[] {
+  const citekey = String(route.params.citekey);
+  const state = parseQuery(route.query);
+  const back = { name: "explorer", query: toQuery({ ...state, sel: citekey }) };
+  const title = paper.entries[citekey]?.payload?.title ?? citekey;
+  const query = state.q.trim() ? [{ label: `“${state.q.trim()}”`, to: back }] : [];
+  return [{ label: "Corpus", to: back }, ...query, { label: title }];
+}
+
+const crumbs = computed(() => props.trail ?? (route.name === "paper" ? readerCrumbs() : SCREEN_CRUMBS[String(route.name)] ?? []));
 </script>
 
 <template>

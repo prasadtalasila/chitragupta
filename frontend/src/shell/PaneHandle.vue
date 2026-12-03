@@ -20,6 +20,11 @@ const NAMES: Readonly<Record<SidePane, string>> = {
 // drop a pointer drag in progress, so a drag keeps Reka's own behaviour.
 let pointing = false;
 useEventListener(window, "pointerup", () => (pointing = false));
+// Released when focus moves on, not on blur: Firefox blurs on a reload, and the release lays the group out afresh
+// as the page unloads, writing over the widths it saved.
+useEventListener(document, "focusin", (event) => {
+  if (!(event.target as Element).closest("[data-resize-handle]")) layout.unpin();
+});
 
 // Reka takes width from a third panel once a neighbour reaches its minimum (fact X1), so every panel but the
 // handle's two neighbours keeps its current width while the handle has keyboard focus.
@@ -50,6 +55,5 @@ function onKeydown(event: KeyboardEvent): void {
     @dblclick="emit('reset')"
     @pointerdown="pointing = true"
     @focus="pinFar"
-    @blur="layout.unpin()"
   />
 </template>

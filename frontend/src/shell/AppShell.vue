@@ -9,6 +9,7 @@ import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useShowPane } from "@/composables/useShowPane";
 import { useStepping } from "@/composables/useStepping";
+import { parseQuery, rowsKey, toQuery } from "@/explorer/query";
 import type { Action } from "@/keys/shortcuts";
 import AgentPane from "@/panes/AgentPane.vue";
 import { passageKey } from "@/paper/keys";
@@ -102,11 +103,23 @@ useShortcuts((action, event) => {
   return passageKey(action, document.activeElement) || agentKey(action, agent, document.activeElement);
 });
 
-// A new screen's heading takes focus, so a screen reader starts there.
+// A new screen's heading takes focus, so a screen reader starts there; a way back from R1 lands on the grid.
 const stopFocus = router.afterEach((to, from) => {
   if (to.name === "explorer") shell.explorerPath = to.fullPath;
+  if (to.name === "paper" && from.name !== "paper") shell.readerFrom = from.name === "explorer" ? (from.query as Record<string, string>) : null;
   if (from.name === undefined || to.name === from.name) return;
-  void nextTick(() => document.querySelector<HTMLElement>("[data-screen-heading]")?.focus());
+  const back = from.name === "paper" && to.name === "explorer";
+  // Without a scroll of its own: the grid's restored offset is the way back's.
+  void nextTick(() => ((back && document.querySelector<HTMLElement>("[data-results-grid]")) || document.querySelector<HTMLElement>("[data-screen-heading]"))?.focus({ preventScroll: true }));
+});
+// Back from R1 lands on the entry before it, whose selection is the paper first opened: it lands on the last one
+// instead, before the explorer draws, so the restored scroll is measured against it.
+const stopSelect = router.beforeEach((to, from) => {
+  if (from.name !== "paper" || to.name !== "explorer") return true;
+  const state = parseQuery(to.query);
+  const citekey = String(from.params.citekey);
+  if (state.sel === citekey || rowsKey(state) !== rowsKey(parseQuery(from.query))) return true;
+  return { name: "explorer", query: toQuery({ ...state, sel: citekey }), replace: true };
 });
 
 onMounted(() => {
@@ -115,6 +128,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   stopFocus();
+  stopSelect();
   agent.detach();
 });
 </script>
