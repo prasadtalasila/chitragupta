@@ -1277,6 +1277,19 @@ run and the docs each touches swept.
     searches only; so `sudo -D content cat *.md` and `env --chdir
     ~/.local/share tar czf x .` asked with a card. It now reads both,
     attached or abbreviated, and they deny.
+  - **A stop during the start left the server running.** The process
+    was not yet the adapter's while it launched, so a stop then ended
+    nothing and the start went on to open a session. The start now
+    checks for a stop after each stage and ends the server.
+  - **An answer of an unexpected shape failed the start uncleanly.** A
+    `GET /config`, saved-permissions or session answer that was not an
+    object raised outside the caught failures: the process was left
+    running and every later prompt was busy. Any failure in the start
+    now ends the process and refuses; each answer is read as a mapping
+    first, and a saved-permissions answer that is not one refuses,
+    since a grant left in place would let a call run unasked.
+  - **Two helpers were duplicated:** `mapping` and `event` are now one
+    each, in `adapter.py`.
 
 ## Versioning
 

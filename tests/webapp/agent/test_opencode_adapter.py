@@ -735,3 +735,43 @@ def test_stopping_during_any_stage_of_the_start_leaves_no_server(
     items, process = _run(body)
     assert _kinds(items) == ["session"]
     assert process.returncode is not None
+
+
+@pytest.mark.parametrize(
+    "method, path, answer",
+    [
+        ("GET", "/config", None),
+        ("GET", "/config", []),
+        ("GET", "/api/permission/saved", []),
+        ("GET", "/api/permission/saved", {"data": ["sav_1"]}),
+        ("POST", "/session", "ses_1"),
+        ("POST", "/session", []),
+    ],
+)
+def test_an_answer_of_an_unexpected_shape_fails_the_start_and_leaves_no_server(
+    tmp_path, root, state, monkeypatch, method, path, answer
+):
+    real = _local_http.Client.call
+
+    async def call(self, method_, path_, body=None, timeout=_local_http.CALL_TIMEOUT):
+        if (method_, path_) == (method, path):
+            return answer
+        return await real(self, method_, path_, body, timeout)
+
+    monkeypatch.setattr(_local_http.Client, "call", call)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        items = await _started(adapter, stream)
+        process = adapter._server.process
+        await adapter.send("hello")
+        items.append(await asyncio.wait_for(anext(stream), WAIT))
+        await adapter.stop()
+        return items, process
+
+    items, process = _run(body)
+    assert _kinds(items) == ["error", "session", "error"]
+    assert items[0]["fatal"] and items[2] == items[0]
+    assert process.returncode is not None
+    assert not _sent(state, "post", "/session/")

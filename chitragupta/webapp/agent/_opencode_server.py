@@ -9,7 +9,7 @@ import secrets
 import subprocess
 import sys
 from asyncio.subprocess import PIPE, Process
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -21,6 +21,7 @@ from chitragupta.webapp.agent import _opencode_plugin_files as plugin_files
 from chitragupta.webapp.agent import _pipes, opencode_home
 from chitragupta.webapp.agent._local_http import Client, HttpError
 from chitragupta.webapp.agent._opencode_checks import Refused
+from chitragupta.webapp.agent.adapter import mapping
 
 PORT_TIMEOUT = 30.0
 READY_FILE_WAIT = 10.0
@@ -30,6 +31,9 @@ SLOW = (
 )
 NOT_READY = "The webapp's OpenCode plugin did not load, so the webapp will not send a prompt."
 NOT_KEPT = "OpenCode did not keep the webapp's rules for this session."
+UNREAD_SAVED = (
+    "OpenCode's saved permissions could not be read, so the webapp will not send a prompt."
+)
 LISTENING = re.compile(rb"listening on http://127\.0\.0\.1:(\d+)")
 
 
@@ -122,7 +126,7 @@ async def ready(client: Client, scope_file: Path, timeout: float) -> list[dict]:
     settings with the plugin loaded, deletes any saved grant, and gives the
     session's rules."""
     try:
-        config = await client.call("GET", "/config", None, timeout)
+        config = mapping(await client.call("GET", "/config", None, timeout))
     except TimeoutError:
         raise Refused(SLOW.format(seconds=timeout)) from None
     checks.check(checks.mismatches(config))
@@ -133,6 +137,9 @@ async def ready(client: Client, scope_file: Path, timeout: float) -> list[dict]:
     else:
         raise Refused(NOT_READY)
     saved = await client.call("GET", "/api/permission/saved")
+    # A grant left in place would let a call run with no request.
+    if not isinstance(saved, Mapping | None):
+        raise Refused(UNREAD_SAVED)
     for grant in (saved or {}).get("data") or []:
         await client.call("DELETE", f"/api/permission/saved/{quote(str(grant['id']), safe='')}")
         sys.stderr.write("chitragupta webapp: deleted a permission OpenCode had saved.\n")

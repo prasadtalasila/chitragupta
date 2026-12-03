@@ -79,7 +79,7 @@ def check(found: Sequence[str]) -> None:
 def echoed(sent: list[dict], session: Mapping, *, patched: bool) -> bool:
     """Whether the session's echoed ruleset holds the rules sent: equal to
     them, or, after a `PATCH`, ending with them."""
-    found = session.get("permission")
+    found = session.get("permission") if isinstance(session, Mapping) else None
     if not isinstance(found, list):
         return False
     return found[len(found) - len(sent) :] == sent if patched else found == sent

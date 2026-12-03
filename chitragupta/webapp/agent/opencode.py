@@ -93,7 +93,9 @@ class OpenCodeAdapter:
                 # A stop during a stage found no server to end, or one not yet ready.
                 if self._stopping:
                     raise checks.Refused(STOPPED)
-        except FAILURES as exc:
+        # The server's answers are not a stable contract: any failure must end
+        # the process, or a failed start leaves it running.
+        except Exception as exc:  # noqa: BLE001
             await self._failed(exc)
         finally:
             self.note = None
