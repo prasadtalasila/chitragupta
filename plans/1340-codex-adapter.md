@@ -1072,6 +1072,51 @@ run and the docs each touches swept.
     ([plans/1339-draft-scope.md](1339-draft-scope.md)), both run
     through `tests/webapp/agent/test_one_shape.py` for both harnesses.
 
+### Follow-up (2026-12-03): security review of the merged adapter
+
+A PATCH after #1340 closed, each finding fixed test-first and fail
+closed, measured on 0.173.0 with `HOME` and `CODEX_HOME` in scratch
+folders, a local stand-in model and a dummy key (HARNESS.md, CX10 and
+CX11; transcripts `probe_*.jsonl` and `project_layer_*.jsonl`).
+
+- **Nothing pinned "every command asks" (high).** No setting turns off
+  Codex's list of safe commands (CX10). Each start now probes before
+  any prompt: an ephemeral thread under D's policy whose model is a
+  stand-in on 127.0.0.1, named in `thread/start`'s `config`, that calls
+  `ls` once. Codex must ask; a run, no request, or no end within 30
+  seconds refuses the start. The probe's messages never reach the page,
+  and every request on its thread is declined. `fake_codex.py` gains
+  modes where it runs `ls` unasked, never calls it, hangs or exits.
+- **`unwrap` trusted any program named like a shell (medium).** Now
+  only a literal path is trusted: the account's login shell, or an
+  `sh`, `bash` or `zsh` on `PATH`, in `/bin` or in `/usr/bin`, already
+  normalised and owned by root along it and its real path. Nothing an
+  agent can make (`./evil/bash`, a link to `/bin/bash`,
+  `/bin/../bin/bash`) is resolved into trust, and nothing is unwrapped
+  on Windows, where PowerShell's wrapper is no longer unwrapped either.
+  Root-owned links such as `/bin` to `usr/bin` or `/bin/sh` to `dash`
+  still pass, so the measured `/bin/zsh` wrapper keeps working on a
+  merged-`/usr` host; a test runs that case where the host has one.
+- **B's carried trust (medium), and what CX11 found.** Option (a),
+  carrying no trust, does not keep the project layer off: a
+  full-access thread trusts an undecided project itself and loads its
+  MCP servers, rules, hooks, `sandbox_mode` and
+  `shell_environment_policy.set`. So B's step 2 now writes a decision
+  for the root and its repository's root, each the person's own from
+  an exact match of real paths, else `untrusted`; and, as option (b),
+  every key `config/read` reports must come from the home's own
+  `config.toml` by its `origins`, checked at start and again after the
+  thread starts, with `mcp_servers` and `profiles` empty and `profile`
+  null. A key allowlist was measured and rejected: `config/read`
+  reports about 110 default keys whatever is set. `config/read` does
+  not report rules, so a `.codex/rules/` holding anything in the root or
+  up to its repository's root refuses the start, trusted or not. A
+  trusted project's gate hook still runs.
+- **Found, for the owner:** a project the person keeps untrusted but
+  whose `.codex/rules/` holds files is refused too, since the check
+  does not ask Codex about trust; and the probe adds about a tenth of a
+  second to each start.
+
 ## Versioning
 
 Every slice is a PATCH, S4 included, bumped from `main` when its PR

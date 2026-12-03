@@ -86,6 +86,12 @@ machine's name and a zero `installationId`.
 | `known_safe_code_mode.jsonl` | CX9 | The same with a model Codex drives through its code-mode `exec` tool, whose JavaScript calls `exec_command` five times |
 | `tools_offered.jsonl` | S3 tripwire | Under the same home: the tools offered and what two `tool_search` calls revealed, one for subagents and one for goals, web search, images, MCP, sleep and plugins |
 | `extras_off.jsonl` | S4 fixed keys | Under the home `codex_home.prepare` builds with every fixed key, the extras in `codex features list` that the webapp does not need included: `config/read` reports each as written, and a thread starts. No prompt is sent |
+| `probe_asked.jsonl` | CX10 | Recorded on 2026-12-03 through `CodexAdapter.start()` itself, under the home `codex_home.prepare` builds: the probe's ephemeral thread, whose stand-in on a free port calls `ls`; Codex asks, the adapter declines, the turn completes and the session's own thread starts |
+| `probe_unasked.jsonl` | CX10 | The control: the probe's thread parameters with `approvalPolicy: "on-request"`, where `ls` runs with no request |
+| `project_layer_trusted.jsonl` | CX11 | A trusted git project whose `.codex/` holds an MCP server, a profile, a rule allowing `touch` and a hook: `config/read` with `includeLayers`, `hooks/list`, and a `touch` that runs with no request |
+| `project_layer_untrusted.jsonl` | CX11 | The same project under the home this change builds, which writes `trust_level = "untrusted"`: no MCP server, no hook, and `touch` asks |
+| `project_layer_auto_trust.jsonl` | CX11 | The same project with no trust decision in the home: `config/read` before and after `thread/start`, which trusts the project and loads its layer; `touch` runs with no request |
+| `project_layer_keys.jsonl` | CX11 | A trusted project whose `.codex/config.toml` sets `sandbox_mode`, `shell_environment_policy.set`, a model provider and `notify`: `origins` names the project layer for the first two only |
 
 The three S3 transcripts were recorded on 2026-12-02 with the same
 release and stand-in, the home built by `codex_home.prepare` (so with
