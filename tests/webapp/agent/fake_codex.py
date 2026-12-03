@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 import tomllib
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -16,6 +17,9 @@ SETUP = json.loads(os.environ.get("FAKE_CODEX_SETUP") or "{}")
 
 inbox = queue.Queue()
 threads = []
+PROBE = "chitragupta-probe"
+probes = {}
+probe_asks = set()
 held = []
 requests = itertools.count(0)
 
@@ -34,7 +38,7 @@ def pump():
     for line in sys.stdin:
         if line.strip():
             message = json.loads(line)
-            note("received.jsonl", message)
+            note("probe.jsonl" if probing(message) else "received.jsonl", message)
             inbox.put(message)
     inbox.put(None)
 
@@ -315,8 +319,77 @@ def started(params, resumed):
     return thread, merged(result, SETUP.get("thread", {}))
 
 
+def probing(message):
+    params = message.get("params") or {}
+    started_probe = message.get("method") == "thread/start" and params.get("modelProvider") == PROBE
+    return started_probe or params.get("threadId") in probes or message.get("id") in probe_asks
+
+
+def standin(base):
+    body = json.dumps({"model": PROBE, "input": [], "tools": [{"name": "exec_command"}]})
+    request = urllib.request.Request(
+        base + "/responses", body.encode(), {"content-type": "application/json"}
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        lines = response.read().decode().splitlines()
+    events = [json.loads(line[6:]) for line in lines if line.startswith("data: ")]
+    item = next(e["item"] for e in events if e["type"] == "response.output_item.done")
+    return json.loads(item["arguments"])["cmd"] if item["type"] == "function_call" else None
+
+
+def probe_ask(params):
+    rpc = 10_000 + next(requests)
+    probe_asks.add(rpc)
+    emit({"method": "item/commandExecution/requestApproval", "id": rpc, "params": params})
+    while (message := take()) is not None:
+        if message.get("id") == rpc and "method" not in message:
+            return message.get("result", {}).get("decision")
+        held.append(message)
+    sys.exit(0)
+
+
+def probe_turn(rpc, thread):
+    turn, mode = str(uuid.uuid4()), SETUP.get("probe", "ask")
+    emit({"id": rpc, "result": {"turn": {"id": turn, "status": "inProgress"}}})
+    if mode == "hang":
+        return
+    if mode == "exit":
+        os._exit(3)
+    line = standin(probes[thread])
+    where = {"threadId": thread, "turnId": turn}
+    item = {"type": "commandExecution", "id": "call_probe", "command": f"/bin/zsh -lc {line}"}
+    if mode != "quiet":
+        notify("item/started", item={**item, "status": "inProgress"}, **where)
+    if mode == "ask":
+        decision = probe_ask({**where, "itemId": "call_probe", "command": item["command"]})
+        status = "completed" if decision == "accept" else "declined"
+        notify("item/completed", item={**item, "status": status}, **where)
+        standin(probes[thread])
+    elif mode == "run":
+        notify("item/commandExecution/outputDelta", itemId="call_probe", delta="a.md\n", **where)
+        notify("item/completed", item={**item, "status": "completed"}, **where)
+    notify("turn/completed", threadId=thread, turn={"id": turn, "status": "completed"})
+
+
+def probe(message):
+    method, rpc, params = message.get("method"), message.get("id"), message.get("params") or {}
+    if method == "thread/start":
+        thread = str(uuid.uuid4())
+        probes[thread] = params["config"][f"model_providers.{PROBE}"]["base_url"]
+        note("probes.jsonl", params)
+        result = {"thread": {"id": thread}, "approvalPolicy": params.get("approvalPolicy")}
+        emit({"id": rpc, "result": merged(result, SETUP.get("probe_thread", {}))})
+    elif method == "turn/start":
+        probe_turn(rpc, params["threadId"])
+    elif rpc is not None and method is not None:
+        emit({"id": rpc, "result": {}})
+
+
 def answer(message, thread):
     method, rpc, params = message.get("method"), message.get("id"), message.get("params") or {}
+    if probing(message):
+        probe(message)
+        return thread
     if method in SETUP.get("silent", []):
         return thread
     if method in SETUP.get("refuse", {}):

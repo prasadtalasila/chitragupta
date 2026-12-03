@@ -8,6 +8,7 @@ import pytest
 from chitragupta.core.policy.decide import Command, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _codex_checks as checks
+from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _resume, codex, codex_home
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
@@ -375,6 +376,56 @@ def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
     assert first["fatal"] is True and named in first["message"]
     assert second == first
     assert _sent(state, "turn/start") == []
+
+
+def test_the_probe_runs_ls_on_its_own_thread_before_the_session_starts(tmp_path, root, state):
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send(_steps({"text": "hi"}))
+        items = await _until(stream, _turn_end)
+        await adapter.stop()
+        return adapter, items
+
+    adapter, items = _run(body)
+    assert _kinds(items) == ["text", "turn_end"]
+    (started,) = _lines(state, "probes.jsonl")
+    assert started["modelProvider"] == probe.PROVIDER and started["ephemeral"] is True
+    sent = _lines(state, "probe.jsonl")
+    assert [m.get("method") for m in sent] == ["thread/start", "turn/start", None]
+    assert sent[-1]["result"] == {"decision": "decline"}
+    assert adapter._probe.thread != adapter.session_id
+
+
+@pytest.mark.parametrize(
+    "setup, said",
+    [
+        ({"probe": "run"}, probe.RAN),
+        ({"probe": "quiet"}, probe.UNASKED.format(why="ended without a request")),
+        ({"probe": "hang"}, probe.UNASKED.format(why="did not finish in time")),
+        ({"probe": "exit"}, probe.UNASKED.format(why="ended without a request")),
+        ({"probe_thread": {"thread": {"id": None}}}, "did not finish in time"),
+    ],
+)
+def test_a_probe_codex_did_not_ask_in_is_fatal_and_no_prompt_is_sent(
+    tmp_path, root, state, monkeypatch, setup, said
+):
+    _setup(monkeypatch, **setup)
+    monkeypatch.setattr(probe, "TIMEOUT", 0.5)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        first = await asyncio.wait_for(anext(stream), WAIT)
+        await adapter.send("hello")
+        await adapter.stop()
+        return first
+
+    first = _run(body)
+    assert first["fatal"] is True and said in first["message"]
+    assert _sent(state, "thread/start") == [] and _sent(state, "turn/start") == []
 
 
 @pytest.mark.parametrize("ruled", ["project", "repository"])

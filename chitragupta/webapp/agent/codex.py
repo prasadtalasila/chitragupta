@@ -17,6 +17,7 @@ from chitragupta.core.version import installed_version
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_messages as cx
+from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _pipes, _resume
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
@@ -55,6 +56,7 @@ class CodexAdapter:
         self._pumping: asyncio.Task | None = None
         self._stopping = self._starting = False
         self._refused: str | None = None
+        self._probe: probe.Probe | None = None
 
     @property
     def session_id(self) -> str | None:
@@ -110,6 +112,7 @@ class CodexAdapter:
             self._queue.put_nowait(_error(warned))
         if checks.gate_untrusted(await self._call("hooks/list", {"cwds": [str(self._cwd)]})):
             self._queue.put_nowait(_error(checks.GATE_UNTRUSTED))
+        await self._probed()
         scope = {f"shell_environment_policy.set.{VARIABLE}": str(self._scope_file)}
         params = {"cwd": str(self._cwd), **checks.THREAD, "config": scope}
         if resume:
@@ -122,6 +125,17 @@ class CodexAdapter:
         config = await self._call("config/read", {"cwd": str(self._cwd)})
         checks.check(checks.mismatches(config.get("config") or {}, started))
         self._reader.thread_id = cx.as_text((started.get("thread") or {}).get("id")) or resume
+
+    async def _probed(self) -> None:
+        async with probe.standin() as port:
+            started = await self._call("thread/start", probe.params(self._cwd, port))
+            self._probe = probe.Probe(cx.as_text((started.get("thread") or {}).get("id")))
+            if self._probe.thread:
+                await self._call("turn/start", probe.turn(self._probe.thread))
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(self._probe.ended.wait(), probe.TIMEOUT)
+        if said := self._probe.verdict():
+            raise checks.Refused(said)
 
     async def send(self, text: str) -> None:
         if self._refused is not None:
@@ -235,6 +249,8 @@ class CodexAdapter:
                 break
             await self._line(line)
         said, code = await stderr, await process.wait()
+        if self._probe is not None:
+            self._probe.ended.set()
         for waiting in self._calls.values():
             with contextlib.suppress(asyncio.InvalidStateError):
                 waiting.set_exception(checks.Refused(f"Codex exited (exit code {code})."))
@@ -272,6 +288,8 @@ class CodexAdapter:
             if waiting is not None and not waiting.done():
                 waiting.set_result(message)
             return []
+        if self._probe is not None and self._probe.owns(message):
+            return [cx.Reply(reply) for reply in self._probe.read(message)]
         if "id" in message:
             return self._reader.request(message)
         return self._reader.notification(message)
