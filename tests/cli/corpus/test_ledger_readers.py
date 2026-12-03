@@ -115,6 +115,11 @@ class TestAnUnreadableLedgerIsRefusedNotATraceback:
         assert retrieve.main(["search", "digital twin"]) == ledger.EXIT_UNREADABLE
         assert hot_ledger.name in capsys.readouterr().err
 
+    def test_retrieve_evidence_exits_3_as_search_does(self, hot_ledger, capsys):
+        argv = ["evidence", "digital twin", "--citekey", "smith_2024"]
+        assert retrieve.main(argv) == ledger.EXIT_UNREADABLE
+        assert hot_ledger.name in capsys.readouterr().err
+
     def test_enrich_refuses(self, hot_ledger, monkeypatch, capsys):
         monkeypatch.setattr(sys, "argv", ["enrich.py", "--stages", "docling"])
         assert enrich_script.main() == 1

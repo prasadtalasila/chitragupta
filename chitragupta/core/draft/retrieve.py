@@ -74,16 +74,12 @@ class RetrieveShown(TypedDict):
     payload: RetrieveSearchPayload | RetrieveEvidencePayload
 
 
+# An unparsed citekey raises `KeyError`, like a missing one (#1118); a parsed
+# row whose text file is gone returns `[]`. Reads `parsed_path`, not
+# `passages.py`, so the text is what BM25 ranked.
 def evidence(
     citekey: str, query: str, chars: int = EVIDENCE_CHARS, windows: int = EVIDENCE_WINDOWS
 ) -> list[str]:
-    """The passages of one document that bear on `query`.
-
-    Use it when a `search` snippet is not enough to judge a source. An
-    unparsed citekey raises `KeyError`, like a missing one (#1118); a
-    parsed row whose text file is gone returns `[]`. Reads `parsed_path`,
-    not `passages.py`, so the text is what BM25 ranked.
-    """
     # The citekey is checked first, so an unknown key is reported even
     # when the query tokenizes to nothing.
     with ledger.reading() as con:
@@ -260,6 +256,7 @@ def build_retrieve_search(
 
 
 @results.command(EVIDENCE)
+@ledger.unreadable_refused()
 def build_retrieve_evidence(
     query: str,
     *,
@@ -269,8 +266,9 @@ def build_retrieve_evidence(
     log: str | None = None,
     origin: str | None = None,
 ) -> RetrieveEvidencePayload:
-    """Raises `NoLedger`, and `NotFound` for a citekey the ledger lacks or
-    never parsed. Emits as `build_retrieve_search` does."""
+    """Raises `NoLedger`, `UnreadableLedger` (a damaged page too), and
+    `NotFound` for a citekey the ledger lacks or never parsed. Emits as
+    `build_retrieve_search` does."""
     expanded, _terms = _announced(query)
     try:
         passages = evidence(citekey, query, chars, windows)

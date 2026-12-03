@@ -149,6 +149,20 @@ class TestRefusals:
             retrieve.build_retrieve_search("digital twin")
         assert caught.value.exit_code == 3
 
+    @pytest.mark.parametrize(
+        "damage",
+        [
+            lambda path: path.write_bytes(b"not a database, just bytes" * 40),
+            damage_past_the_header,
+        ],
+        ids=["no-database", "damaged-page"],
+    )
+    def test_evidence_exits_3_on_an_unreadable_ledger_as_search_does(self, twin_patterns, damage):
+        damage(config.LEDGER_PATH)
+        with pytest.raises(ledger.UnreadableLedger) as caught:
+            retrieve.build_retrieve_evidence("digital twin", citekey="a2024")
+        assert caught.value.exit_code == ledger.EXIT_UNREADABLE
+
     def test_an_unknown_citekey_keeps_the_keyerrors_quotes(self, twin_patterns, emitted):
         with pytest.raises(refusals.NotFound) as caught:
             retrieve.build_retrieve_evidence("digital twin", citekey="b2024")
