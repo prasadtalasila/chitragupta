@@ -871,6 +871,87 @@ S2 (the executor, the handler, `_tree.py`); S3 to S5 need #1337 S3.
   tabs below 900px)"; "Initial JS stays at or under 150 KB gzipped";
   the vitest, coverage and citekey items, checked one by one in the PR
   body. The PR closes #1338.
+- **Built on 2026-12-03**, on the issue branch (no version bump). Where
+  it differs from D, E and H:
+  - **`search/matches.ts`** is the core's rule as one regular expression
+    over every term, compiled once per set of terms, on lower-cased
+    text; it reads every case of the shared file, the dotted capital I
+    included, and gives the same spans. `segments` cuts a text into
+    plain runs and marks; `collect` keeps a pane's spans per slot and
+    every match in slot order; `itemMarker` memoises an item's spans on
+    its texts' lengths (a `WeakMap` on the item), so a streamed delta
+    matches one item. `itemTexts` names what a search marks in an item:
+    a prompt's and a reply's text, a command's subject and output, a
+    refusal's subject and message, an error's message; never the page's
+    own words ("You allowed this once.", "Stopped").
+  - **`search/useMarks.ts`** holds the store's marks, counts, the step
+    pane and `step`, spread into `stores/search.ts`'s setup store, so the
+    store stays inside C1. The open paper is the `paper` store's new
+    `shown`, set by `open` and cleared by the reader's unmount, not the
+    route: the store has no router.
+  - **Counts.** The Paper and Agent counts are in `PaneSection`'s header,
+    after the heading ("14 matches"); the Corpus keeps `CorpusHeader`'s
+    "12 papers match". The medium tier's Corpus button and the narrow
+    tabs carry `search/CountBadge.vue`: the number shown, hidden from
+    assistive technology, and ", 14 matches" in `sr-only` text, so the
+    name is "Paper, 14 matches" with no `aria-label` hiding the Agent
+    tab's "(waiting for you)". A count of 0 is shown ("0 matches").
+  - **One live region**, `search.said`, in the search landmark: the
+    summary after each result ("12 papers match. 14 matches in the
+    paper. 3 matches in the conversation.", each pane's count in full),
+    then each step ("Match 3 of 14 in the paper", "Match 2 of 12 in the
+    list", "No match in the conversation"). It is emptied before each
+    step, so the same line twice is said twice.
+  - **Stepping** is `composables/useStepping.ts`. The step pane follows
+    `focusin` on `PaneSection`. The Paper and the Corpus get a
+    `search-step` event (`STEP_EVENT`) on the feed or the listbox, as
+    Ask agent's is sent; the feed scrolls to the passage from the box and
+    focuses it from inside the pane, the listbox moves its active row.
+    A frame later the current mark is scrolled into view (`nearest`),
+    and a closed `<details>` around it is opened. The Corpus steps from
+    its active row, so the first `F3` goes to the second hit. `F3` and
+    `Enter` do nothing, and are not taken, while no search is active;
+    while the first result is on its way they are taken and do nothing.
+  - **The `F3` row** is one row of the table, `shift: "either"`, so
+    `F3 / Shift+F3` stays one line of the shortcut list; the handler
+    reads `shiftKey` for the direction. No row is pending any more, so
+    the `pending` flag and the list's "Not yet available" line are gone.
+  - **Leaving an empty box** goes to the step pane (`leaveSearch(pane)`),
+    and on to the Paper pane when the step pane cannot take focus: on
+    the medium tier the Corpus pane sits in a closed drawer. `Enter`
+    while an input method is composing is left to it.
+  - **Colours.** `--mark` and `--mark-current` (an amber, with a 1px
+    outline as a second cue) are Tailwind colours `bg-mark` and
+    `bg-mark-current`; text on both is `--foreground`. `axe` passes in
+    both themes at 1440 and 375px (C6).
+  - **C3** is in vitest (`search-matches.test.ts`), best of three: 6.6 ms
+    for 20,297 passages and 3.1 million characters, 0.07 ms for a delta
+    in a 200-item conversation; 10.3 ms and 0.10 ms under coverage
+    (budgets 50 and 2). The paper fixture puts a term in one passage of
+    ten: six marks in every passage took 58 ms under the suite, the time
+    being in recording 121,000 marks, which a real search does not give.
+    The test measures the pure function; the store reads the passages
+    through Pinia's reactive proxy as well, which C3 does not time.
+  - **The smoke test** (`e2e/marks.test.ts`) opens
+    `sample_dt_overview_2024` and searches "synchronisation asset", not
+    `sample_dt_sync_2023` and "synchronisation": the seeded sync paper's
+    one passage holds neither word, and the ranking reads the parsed
+    text file, not the Docling passages, so a word found only in the
+    passages ranks no paper. The Corpus hit comes from the sync paper's
+    title; the Paper has seven marks; the reply, a JSON step list the
+    fake agent already reads, names both words, so `fake_claude.py` is
+    unchanged. C4 for `F3` and `Shift+F3` holds in Chrome and Firefox.
+  - **C7**: 117,133 bytes gzipped, up 2,550.
+  - **`MarkedText` renders a fragment**, so a passage's `<p>` no longer
+    holds one text node: `e2e/paper.test.ts`'s line-length helper walks
+    every text node of the passage instead of its first child.
+  - **The OCR delegate review** of the whole issue (75 of 105 files; the
+    Markdown, the tests under `frontend/tests/` and the JSON case file
+    excluded by OCR) found the two items above in S5, both fixed. The
+    Python half raised nothing against the repository's rules.
+  - **The flaky ask test** (`paper-ask-shell.test.ts`, "says it again")
+    now queues `requestAnimationFrame` and runs the frame by hand, so it
+    reads the live region on either side of the frame that fills it.
 
 ## Versioning
 
