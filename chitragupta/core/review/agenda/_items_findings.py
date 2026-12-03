@@ -212,8 +212,9 @@ def uncited_claim_items(source: AidSource, sections: list[Section]) -> list[Item
 
 def misquoted_items(source: AidSource) -> list[Item]:
     """One item per `absent` quotation (`unverifiable` is a parse limit,
-    never a finding). No line: the quote lives in `evidence.md`, which
-    `agenda-reviser` cannot edit, hence no unattended repair."""
+    never a finding). No line and no unattended repair: a dossier quote
+    lives in `evidence.md`, which `agenda-reviser` cannot edit, and a
+    prose quote's repair means rereading the source, a person's call."""
     if not source.available:
         return []
     items = []
@@ -222,6 +223,8 @@ def misquoted_items(source: AidSource) -> list[Item]:
         quote = finding.get("quote", "")
         # `.get`: a report filed before #1174 has no `index`/`of`.
         position = which(finding.get("index", 1), finding.get("of", 1))
+        if finding.get("origin") == "prose":
+            position = " in the draft's prose"
         items.append(
             Item(
                 id=item_id("quotation", "misquoted", None, citekey, quote),

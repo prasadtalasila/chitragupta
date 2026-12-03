@@ -38,8 +38,12 @@ def _aid_note(aid: str, label: str, source) -> str:
             return f"- {label}: not run -- {source.reason}"
         return f"- {label}: not run"
     state = "read, no item class defined" if aid in _NO_CLASS_AIDS else "read"
-    if universe := _QUOTATION_UNIVERSE_NOTES.get((source.data or {}).get("universe")):
-        state += f", nothing checked -- {universe}"
+    data = source.data or {}
+    if universe := _QUOTATION_UNIVERSE_NOTES.get(data.get("universe")):
+        if data.get("prose_universe") == "checked":
+            state += f", only prose quotations checked -- {universe}"
+        else:
+            state += f", nothing checked -- {universe}"
     if source.stale:
         state += ", **stale** (older than the draft)"
     if source.refreshed is False:

@@ -85,7 +85,7 @@ class TestTheText:
         assert review_main.main(["quotation", str(draft)]) == 0
         out = capsys.readouterr().out
         assert out.startswith(f"Quotation integrity: {draft}\n\n- Universe: `checked`\n")
-        assert out.endswith("p.7 (exact)\n")
+        assert out.endswith("so no prose quotation was checked.\n")
 
     def test_json_prints_the_filed_document_then_what_was_written(self, isolated_config, capsys):
         draft = a_draft()
