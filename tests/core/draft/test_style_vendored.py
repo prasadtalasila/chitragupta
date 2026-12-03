@@ -324,3 +324,24 @@ class TestAgainstRealVale:
             encoding="utf-8",
         )
         assert style_check.check(draft, override="en-GB", propose=False)["findings"] == []
+
+
+class TestMessageOverrides:
+    def test_every_message_override_is_a_vendored_rule(self):
+        assert set(style_vendored.MESSAGES) <= set(style_vendored.SECTIONS)
+
+    def test_the_overrides_cover_the_three_frequency_habits(self):
+        assert set(style_vendored.MESSAGES) == {
+            "ai-tells.NegatedPair",
+            "ai-tells.PseudoCleft",
+            "ai-tells.ConclusionMarkers",
+        }
+
+    def test_an_overridden_finding_carries_the_new_message_and_its_section(self):
+        raw = {"Check": "ai-tells.NegatedPair", "Message": "raw", "Line": 1, "Span": [1, 5]}
+        kept = style_vendored.reconcile([raw])
+        message = style_vendored.MESSAGES["ai-tells.NegatedPair"]
+        assert kept[0]["Message"] == f"{message} (WRITING-STANDARDS.md §4)"
+        for text in style_vendored.MESSAGES.values():
+            assert "never" not in text.lower()
+            assert "Avoid" not in text

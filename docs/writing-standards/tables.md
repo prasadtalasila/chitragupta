@@ -98,6 +98,9 @@ work handed to the reader.
   mention is in §2 is one the reader meets unannounced.
 - **Say it once.** Prose that re-states every row is a table set twice;
   the point of the arrangement is that it does not need narrating.
+- **A caption describes and does not interpret.** "Latency by queue
+  length" is a caption; "latency grows with queue length" is a finding,
+  and it belongs in the sentence that reads the table.
 
 `python -m chitragupta.draft style` reports the decidable part of this:
 a table with no caption, no id, an id that is not kebab-case, a

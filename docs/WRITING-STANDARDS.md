@@ -107,28 +107,54 @@ equipped for it.
 
 ## 🖋 4. Sentence-level craft
 
-*Source: Google, Technical Writing One (short sentences, active voice,
-consistent terms, defining terms once); Last, TWE §2.2 "Communicating with
-Precision" and §7.7 "Writing Style" on the passive-voice failure. The
-concrete-instance rule, which `textbook-chapter-writer` leans on hardest,
+*Source: Williams and Bizup, Style: Lessons in Clarity and Grace (old
+before new, topic strings, cohesion, concision); Schimel, Writing Science
+(the shape of a paragraph, tense, the claim stated affirmatively);
+Zinsser, On Writing Well (clutter, the empty closer); Turabian, A Manual
+for Writers (the reader's question, the objection a reader really
+holds); Google, Technical Writing One (consistent terms, defining terms
+once); Last, TWE §2.2 "Communicating with Precision" and §7.7 "Writing
+Style". The concrete-instance rule, which `textbook-chapter-writer` leans on hardest,
 is Wilson's, TTT "Expertise and Memory", and the Carpentries' (a worked
 example before the exercise that practises it). The habits of
 machine-written prose are humanizer's, after Wikipedia's "Signs of AI
-writing"; see [INSPIRATION.md][inspiration].*
+writing"; see [INSPIRATION.md][inspiration] for what each work
+supplied.*
 
 In a verbatim digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) these
 rules bind the drafter's own sentences only; copied text keeps its
 source's style.
 
-- Short sentences, one idea each. If a sentence must be reread to parse,
-  split it.
-- Active voice with a named actor: "the scheduler discards the packet", not
-  "the packet is discarded".
+- Put old information before new. Begin a sentence with what the reader
+  already has (the topic, a term just used, a point just made) and end
+  it on what is new, so the stress falls on the news. This is the first
+  rule here, and most of the others follow from it.
+- Put the main clause early. A long sentence is fine when its subject
+  and verb arrive soon and it does not sprawl; split one the reader
+  must reread to parse. Length is not the fault.
+- Active voice is the default, with a named actor: "the scheduler
+  discards the packet", not "the packet is discarded". Use the passive
+  when the actor is unknown or beside the point, when it keeps the
+  topic in the subject position from one sentence to the next, or to
+  describe a method a reader should be able to repeat ("the samples
+  were heated to 80 °C").
+- Put a paragraph's point in its first or its last sentence, never the
+  middle. A reader skimming only first sentences should still get the
+  argument.
+- Put new information last in the sentence, and name a thing the same
+  way each time it comes back.
+- Use a connective ("therefore", "however", "because") only where the
+  relation it names holds. A "however" with nothing to contrast, or a
+  "therefore" with nothing to follow from, misleads.
+- State a claim affirmatively. "The method is reliable" beats "the
+  method is not unreliable", and a stack of negatives makes the reader
+  do the algebra.
+- Keep one tense frame. Past for what was done and found, present for
+  what the work or the literature states, and move between them only
+  when the time really changes.
 - Prefer a concrete instance over an abstract statement of the general case,
   then generalize from it. Readers build general rules from instances, not
   the reverse.
-- Lead each paragraph with its point. A reader skimming only first sentences
-  should still get the argument.
 - Cut hedging that carries no information. "It may be argued that X is
   possibly a factor" says less than "X is a factor" and is no more
   cautious. State real uncertainty once, precisely.
@@ -146,18 +172,25 @@ rewrite the sentence around its claim rather than patching the phrase:
 
 - A contrast whose negative half denies something no reader believed:
   "not just a cache but a coordination layer", including the version
-  split over two sentences ("X is not the goal. Y is."). Keep a contrast
-  when the reader really does hold the view it rejects.
+  split over two sentences ("X is not the goal. Y is."). One contrast is
+  fine when the reader really does hold the view it rejects. The fault
+  is frequency: the same turn, or a "What X does is ..." pseudo-cleft,
+  repeated through a passage.
 - A line that closes a paragraph by repeating its point ("That
-  distinction matters."), and a closing "In conclusion" or "Overall"
-  that restates a verdict already given.
+  distinction matters."). A closing restatement is expected at the end
+  of a section or a document, and a conclusion may restate; the fault
+  is one that adds nothing the reader did not already have.
 - A run-up before the point ("Here's the thing", "Let's break this
   down"), and a saying that only sounds deep ("At its core", "The real
   question is").
 - A reply to an objection nobody raised ("This is not to say that ...",
-  "One might be tempted to ...").
+  "One might be tempted to ..."). An objection no reader holds is cut.
+  One a reader really holds, and above all the strongest, is answered,
+  and a draft that leaves it out is the weaker for it.
 - Three items because three sounds complete, and a run of sentences that
-  open the same way. Keep three when the meaning has three.
+  open the same way. Keep three when the meaning has three. The fault
+  is again repetition: one such opening is fine, a paragraph of them is
+  not.
 - Importance asserted instead of shown ("plays a pivotal role", "a
   testament to"), and an authority with no name ("experts argue"). The
   second is an uncited claim: name the source and cite it, or cut it.
@@ -193,6 +226,17 @@ Before presenting anything, reread the draft as the reader defined in §1,
 not as yourself. Flag every point where a term arrives undefined, a step
 skips reasoning, notation changes meaning mid-document, or a claim assumes
 something never established.
+
+Three more questions belong to the same pass:
+
+- Do the opening words of each sentence in a paragraph, read in a row,
+  name what the paragraph is about? If the subject wanders, the
+  paragraph has no topic string, and the reader loses the thread.
+- Does each sentence link back to the one before it, by a repeated term
+  or a stated relation, or does the reader have to supply the link?
+- Where the draft reports a result, can you tell which words give the
+  data and which give the author's inference from it? Say "the
+  measurement shows" for the first and "this suggests" for the second.
 
 This pass catches more real problems than any other single step. It
 stands in for a usability test with a real reader, which a drafting run
@@ -243,9 +287,16 @@ draft in another language needs them adapted, not transliterated.
 ## ✅ 9. What is checked mechanically, and what is not
 
 Some rules above have a decidable answer and some do not, and putting a
-rule on the wrong side fails either way: mechanising §4's "short
-sentences" over-splits sentences, and leaving §2's literals to memory
+rule on the wrong side fails either way: mechanising a rule
+about sentence length over-splits sentences, and leaving §2's literals to memory
 means they are rarely checked.
+
+A rule is `edit` only when all four hold. The check is binary: a match
+is wrong or it is not, with no degree. There is one fixed rewrite of the
+match. That rewrite cannot change what the sentence claims. And the
+right form does not depend on a venue choice, so a rule whose right form
+depends on a venue choice is not `edit`. A rule that fails any of the
+four is `review`.
 
 | Rule | Section | Decidable? | Checked by, and may a machine repair it unattended? |
 | --- | --- | --- | --- |
@@ -256,14 +307,14 @@ means they are rarely checked.
 | Acronym expanded at first use, then not re-expanded | §2 | yes: first occurrence is computable | `Acronyms`: yes |
 | An acronym's expansion is written in the case the vocabulary gives it | §2 | yes, given `[style].acronyms` | `AcronymCase`: no (`review`). Whether the vocabulary or the draft has the wrong case is a person's call |
 | A glossary's acronym expansion still matches the current acronym vocabulary | §2 | yes, given the dossier's glossary and `[style].acronyms`; only the glossary is compared, not the draft's prose | `AcronymDrift`: yes |
-| Active voice with a named actor | §4 | detectable | not checked: the fix is a judgement |
-| Each paragraph leads with its point | §4 | heuristic only | not checked |
+| Active voice by default, the passive for topic continuity or a repeatable method | §4 | detectable | not checked: whether a passive is justified is a judgement |
+| A paragraph's point in its first or last sentence | §4 | heuristic only | not checked |
 | Hedging that carries no information | §4 | detectable for fixed phrases only | `proselint.Hedging` (three fixed phrases, "so to speak") and `ai-tells.StackedHedges` (a doubled hedge, "could potentially"): no (`review`). A single modal is never flagged, since a research claim uses one deliberately |
 | No emphasis or length that adds nothing: "very", clichés, hype, stock phrases with a shorter form, needless variants, malapropisms, non-words | §4 | yes, for a fixed list | proselint, `Journals.Hype`, `Microsoft.Wordiness`, `Plurals`, `Uppercase`, `chitragupta.PlainVerbs` (listed in `assets/vale/README.md`): no (`review`) |
 | A number reported as measured: exact p-values, one case for *p*, units spaced and in symbols, "et al." | §4 | yes | `Journals.PValueZero`, `PValueCase`, `UnitSpacing`, `UnitSymbols`, `EtAl`, `PLOS.PValues`: no (`review`) |
 | Habits of machine-written prose | §4 | detectable for fixed phrases; the split contrast, the repeated closer and the forced triad are not | ai-tells' formula rules and `chitragupta.RunUp`, `Strawman`, `DeepSaying`, `Inflated`, `BorrowedAuthority`: no (`review`) |
 | A claim no stronger than its evidence, and no placeholder for a gap | §7 | detectable for fixed words | `Journals.Prove`, `Significant`, `Placeholder`, `chitragupta.KnowledgeLimit`: no (`review`) |
-| Short sentences, one idea each | §4 | **no: this is a score** | not checked |
+| Main clause early | §4 | **no: length is a score** | not checked |
 | Citekeys per unit, and how many units rest on one source | §11 | yes | `review synthesis` counts it; never acted on, because a thin corpus legitimately produces single-source units |
 | Whether a sentence carries a citation at all | §11 | yes, per sentence; *whether it needs one* is not | `review uncited` surfaces it; never acted on, because the fix is evidence, not wording |
 | A table has a caption and an id, and every reference resolves | §13 | yes | `TableNoCaption`, `TableNoId`, `TableMalformedId`, `TableDuplicateId`, `TableUnknownRef`, `TableRefOutsideSection`: yes |

@@ -46,6 +46,23 @@ SECTIONS = {
     "Microsoft.Wordiness": 4,
 }
 
+# Rule -> the message shown in place of Vale's own, for the three
+# habits that are faults of frequency, not bans (the section follows).
+MESSAGES = {
+    "ai-tells.NegatedPair": (
+        "A negated pair is fine once; repeated in a passage it is a habit. "
+        "Keep it where a reader really holds the view it denies"
+    ),
+    "ai-tells.PseudoCleft": (
+        "A 'What X does is ...' sentence is fine once; repeated in a passage it is a habit. "
+        "Lead with the claim instead"
+    ),
+    "ai-tells.ConclusionMarkers": (
+        "A closing restatement is expected at the end of a section or document; "
+        "the fault is one that adds nothing the reader does not already have"
+    ),
+}
+
 # Rule -> the rules that win over it on an overlapping span, same line:
 # the more specific check, or the one that says what to write instead.
 SHADOWED_BY = {
@@ -76,7 +93,9 @@ def reconcile(findings: list[dict]) -> list[dict]:
     """
     kept = [f for f in findings if not _shadowed(f, findings)]
     for finding in kept:
-        section = SECTIONS.get(finding.get("Check", ""))
+        check = finding.get("Check", "")
+        section = SECTIONS.get(check)
         if section:
-            finding["Message"] = f"{finding.get('Message', '')} (WRITING-STANDARDS.md §{section})"
+            message = MESSAGES.get(check) or finding.get("Message", "")
+            finding["Message"] = f"{message} (WRITING-STANDARDS.md §{section})"
     return kept

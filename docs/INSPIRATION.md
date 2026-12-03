@@ -196,6 +196,33 @@ machine-written prose.
    front-matter, chapter-element and back-matter tables, which are where
    a book's front matter, appendices and back matter (#1137) come from.
 
+**Ideas, not text, from four scientific-writing references.** Four
+books shaped §4's sentence and paragraph rules, §6's reread questions,
+and the figure and table captions in §10 and §13. No text from any of
+them is quoted or reused; the credit is given because the ideas are
+theirs.
+
+- Joseph M. Williams and Joseph Bizup, *Style: Lessons in Clarity and
+  Grace*, 12th ed., Pearson, 2017. Supplies: old information before new
+  as the first rule of a sentence; topic strings and the subject
+  position carrying a paragraph's topic; linking each sentence to the
+  last; concision by cutting what adds nothing; affirmative over
+  stacked negative statements.
+- Joshua Schimel, *Writing Science: How to Write Papers That Get
+  Cited and Proposals That Get Funded*, Oxford University Press, 2012.
+  Supplies: the problem stated as a condition and its cost; a
+  paragraph's point at its start or end; one tense frame; keeping
+  data apart from the author's inference; the limitation stated early.
+- William Zinsser, *On Writing Well*, 30th anniversary ed., Harper
+  Perennial, 2006. Supplies: clutter as the common fault; the closer
+  that restates and adds nothing; the unnecessary qualifier; the
+  passive allowed where the actor does not matter.
+- Kate L. Turabian, *A Manual for Writers of Research Papers, Theses,
+  and Dissertations*, 9th ed., University of Chicago Press, 2018.
+  Supplies: the reader's question as the start of a problem; the
+  objection a reader really holds, answered; captions that describe
+  and a scale that does not mislead.
+
 **Ideas, not text, from one further work.** Gareth Wilkes, *A Brief
 Guide to Mathematical Writing*, Department of Pure Mathematics and
 Mathematical Statistics, University of Cambridge, revised 2023-10-08.

@@ -255,6 +255,13 @@ the figure's base name, so the id is that name with no `figures/` prefix:
 `\label{fig:delivery-modes}` agrees with. There is no second field to
 keep in sync with the file name.
 
+**A caption describes and does not interpret.** It says what the figure
+plots, over what range and in what units, and leaves the finding to the
+sentence that cites the figure. Reread the scale as well: an axis that
+starts above zero or stretches one panel must neither exaggerate a
+contrast nor hide one. Neither point is checked by `draft style`; both
+belong to the §6 reread.
+
 **A figure with no caption line below it renders unchanged**: a bare
 `\input` or a bare ASCII fence, no float, no number, and invisible to
 `figureref` resolution. The renderer accepts it and the standard does
