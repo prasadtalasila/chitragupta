@@ -40,13 +40,11 @@ describe("the landing at 1440px", () => {
     box.value = "  twin state ";
     box.dispatchEvent(new Event("input"));
     box.form!.requestSubmit();
-    await settle();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus?q=twin+state");
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus?q=twin+state"));
     await router.push("/");
     await settle();
     document.querySelector<HTMLFormElement>('form[aria-label="Find a paper"]')!.requestSubmit();
-    await settle();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus");
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus"));
   });
 
   it("binds a draft from Continue, as the draft selector does", async () => {
