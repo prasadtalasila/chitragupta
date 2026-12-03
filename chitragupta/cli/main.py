@@ -69,9 +69,6 @@ COMMANDS = {
     }.items()
 }
 
-# Reachable but out of the `--help` tree until WA-1 (#1261) adds panes.
-HIDDEN = frozenset({"webapp"})
-
 CHOICES = {**LAYERS, **COMMANDS}
 
 DESCRIPTION = (
@@ -86,8 +83,6 @@ def tree_rows() -> list[tuple[str, str]]:
     command_help.py, so help imports no layer."""
     rows = []
     for name, (one_line, _) in HELP.items():
-        if name in HIDDEN:
-            continue
         rows.append((name, one_line))
         rows.extend((f"  {verb}", text) for verb, text in verbs(name).items())
     return rows
