@@ -32,8 +32,13 @@ def test_status_with_token(client):
     response = client.get("/api/status", headers=AUTH)
     assert response.status_code == 200
     assert response.json() == status_payload()
-    assert set(response.json()) == {"project", "version"}
+    assert set(response.json()) == {"project", "version", "min_passage_chars"}
     assert response.json()["project"] == config.PROJECT_ROOT.name
+
+
+def test_status_carries_the_paper_panes_minimum_passage_length(client, monkeypatch):
+    monkeypatch.setattr(config, "WEBAPP_MIN_PASSAGE_CHARS", 0)
+    assert client.get("/api/status", headers=AUTH).json()["min_passage_chars"] == 0
 
 
 def test_status_is_typed_by_the_payload_its_schema_is_generated_from():

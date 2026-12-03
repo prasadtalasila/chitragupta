@@ -154,7 +154,7 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await rows[await rowOf(page, SYNC)]?.click();
     await paneFocused(page, "paper");
     expect(await visiblePanes(page)).not.toContain("corpus");
-    await page.waitForSelector(`${PAPER} article[data-passage]`);
+    await textOf(page, PAPER, "1 short passage hidden");
     expect(await textOf(page, PAPER, SYNC)).toContain("docling");
   });
 

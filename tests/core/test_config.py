@@ -624,6 +624,33 @@ class TestModuleReloadWithEnvOverrides:
         assert config.BIB_FILE_PATH == config.PROJECT_ROOT / "elsewhere.bib"
         assert config.EMBEDDING_MODEL == "custom/model"
 
+    def test_min_passage_chars_defaults_to_sixty(self, monkeypatch, _empty_config_toml):
+        monkeypatch.delenv("WEBAPP_MIN_PASSAGE_CHARS", raising=False)
+        importlib.reload(config)
+        assert config.WEBAPP_MIN_PASSAGE_CHARS == 60
+
+    def test_min_passage_chars_is_read_from_the_webapp_table(self, tmp_path, monkeypatch):
+        toml = tmp_path / "config.toml"
+        toml.write_text("[webapp]\nmin_passage_chars = 0\n", encoding="utf-8")
+        monkeypatch.setenv("CONFIG_PATH", str(toml))
+        monkeypatch.delenv("WEBAPP_MIN_PASSAGE_CHARS", raising=False)
+        importlib.reload(config)
+        assert config.WEBAPP_MIN_PASSAGE_CHARS == 0
+
+    def test_min_passage_chars_env_var_wins(self, monkeypatch, _empty_config_toml):
+        monkeypatch.setenv("WEBAPP_MIN_PASSAGE_CHARS", "25")
+        importlib.reload(config)
+        assert config.WEBAPP_MIN_PASSAGE_CHARS == 25
+        monkeypatch.delenv("WEBAPP_MIN_PASSAGE_CHARS")
+        importlib.reload(config)
+
+    def test_a_negative_min_passage_chars_is_rejected(self, monkeypatch, _empty_config_toml):
+        monkeypatch.setenv("WEBAPP_MIN_PASSAGE_CHARS", "-1")
+        with pytest.raises(ValueError, match=r"min_passage_chars \(or WEBAPP_MIN_PASSAGE_CHARS\)"):
+            importlib.reload(config)
+        monkeypatch.delenv("WEBAPP_MIN_PASSAGE_CHARS")
+        importlib.reload(config)
+
 
 class TestGetOptionalPositiveInt:
     @pytest.fixture(autouse=True)

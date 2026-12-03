@@ -39,7 +39,7 @@ function textBox(): HTMLTextAreaElement {
 
 beforeEach(() => {
   localStorage.clear();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   vi.spyOn(client, "getAsset").mockResolvedValue([{ title: "Home", slug: "readme" }]);
 });
 

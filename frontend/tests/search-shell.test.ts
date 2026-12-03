@@ -32,7 +32,7 @@ async function frame() {
 
 async function shellAt(width: number) {
   const observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) => (path.startsWith("/api/corpus/") || path.startsWith("/api/draft/") ? answer(ledgerAnswer(path, { hits: { synchronisation: HITS } })) : new Promise(() => undefined))),

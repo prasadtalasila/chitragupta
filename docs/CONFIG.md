@@ -443,6 +443,23 @@ topic's own vocabulary claims the phrase regardless, and without the
 measurement; [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) has the ladder and
 the gold set meant to tune it.
 
+### 🖥 `[webapp]` -- what the webapp shows
+
+Read by `chitragupta webapp` and nothing else: the parse, the ledger
+and retrieval never see it.
+
+| Key | Env var | Accepts | Default |
+| --- | --- | --- | --- |
+| `min_passage_chars` | `WEBAPP_MIN_PASSAGE_CHARS` | whole number >= 0 | `60` |
+
+The Paper pane hides a passage shorter than this many characters: in a
+Docling parse that is mostly author lists, affiliations and page
+furniture such as a "Check for updates" badge. Headings are never
+hidden, however short. The pane says how many passages it hid and has a
+control to show them all, and a search match inside a hidden passage
+still counts and shows that passage. `0` shows every passage. The value
+reaches the page through `/api/status`, so the page never guesses it.
+
 ## 🔤 How values are parsed
 
 **Booleans from the environment.** In TOML, write `true` / `false`. From

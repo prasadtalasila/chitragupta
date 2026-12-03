@@ -25,7 +25,7 @@ export function nameOf(passage: PaperPassage, index: number, count: number, sour
   return passage.page === null ? name : `${name}, page ${passage.page}`;
 }
 
-function plural(count: number, noun: string): string {
+export function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 

@@ -33,6 +33,9 @@ export const usePaperStore = defineStore("paper", {
     order: [] as string[],
     selected: {} as Record<string, number>,
     scrollTop: {} as Record<string, number>,
+    showShort: {} as Record<string, boolean>,
+    // Short passages a search match showed, while the rest stay hidden.
+    revealed: {} as Record<string, number[]>,
     // The paper the reader shows, whose passages a search marks.
     shown: null as string | null,
   }),
@@ -43,6 +46,8 @@ export const usePaperStore = defineStore("paper", {
         delete this.entries[gone];
         delete this.selected[gone];
         delete this.scrollTop[gone];
+        delete this.showShort[gone];
+        delete this.revealed[gone];
       }
     },
     async open(citekey: string): Promise<void> {
@@ -76,6 +81,13 @@ export const usePaperStore = defineStore("paper", {
     },
     select(citekey: string, index: number): void {
       this.selected[citekey] = index;
+    },
+    setShowShort(citekey: string, show: boolean): void {
+      this.showShort[citekey] = show;
+    },
+    reveal(citekey: string, index: number): void {
+      const shown = this.revealed[citekey] ?? [];
+      if (!shown.includes(index)) this.revealed[citekey] = [...shown, index];
     },
     remember(citekey: string, top: number): void {
       this.scrollTop[citekey] = top;

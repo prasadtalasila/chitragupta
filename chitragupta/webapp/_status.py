@@ -7,3 +7,4 @@ from typing import TypedDict
 class StatusPayload(TypedDict):
     project: str
     version: str
+    min_passage_chars: int

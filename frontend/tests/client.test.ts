@@ -101,9 +101,9 @@ describe("getPayload", () => {
   });
 
   it("sends the bearer header, uncached, and returns a body that matches the schema", async () => {
-    const fetcher = answer({ project: "p", version: "1" });
+    const fetcher = answer({ project: "p", version: "1", min_passage_chars: 60 });
     vi.stubGlobal("fetch", fetcher);
-    await expect(getStatus()).resolves.toEqual({ project: "p", version: "1" });
+    await expect(getStatus()).resolves.toEqual({ project: "p", version: "1", min_passage_chars: 60 });
     expect(fetcher).toHaveBeenCalledWith("/api/status", {
       headers: { Authorization: "Bearer abc" },
       cache: "no-store",
@@ -111,14 +111,14 @@ describe("getPayload", () => {
   });
 
   it("refuses a body with a wrong type, naming the path of the first error", async () => {
-    vi.stubGlobal("fetch", answer({ project: 7, version: "1" }));
+    vi.stubGlobal("fetch", answer({ project: 7, version: "1", min_passage_chars: 60 }));
     await expect(getStatus()).rejects.toMatchObject({ code: "shape", detail: "/project" });
   });
 
   it("refuses a body with a missing or an extra key at the root", async () => {
     vi.stubGlobal("fetch", answer({ project: "p" }));
     await expect(getStatus()).rejects.toMatchObject({ code: "shape", detail: "/" });
-    vi.stubGlobal("fetch", answer({ project: "p", version: "1", extra: true }));
+    vi.stubGlobal("fetch", answer({ project: "p", version: "1", min_passage_chars: 60, extra: true }));
     await expect(getStatus()).rejects.toThrow("refused: shape: /");
   });
 

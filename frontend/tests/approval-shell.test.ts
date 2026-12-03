@@ -29,7 +29,7 @@ const CARD: ApprovalEvent = {
 
 async function shellAt(width: number) {
   const observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   withToken();
   vi.stubGlobal("fetch", () => new Promise(() => undefined));
   await mountWithApp(AppShell);

@@ -74,19 +74,25 @@ describe("the paper store", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the last four papers and drops the oldest with its place", async () => {
+  it("keeps the last four papers and drops the oldest with its place and its shown short passages", async () => {
     vi.stubGlobal("fetch", answering((path) => paperOf(keyOf(path))));
     const paper = usePaperStore();
     for (const key of KEYS.slice(0, 4)) await paper.open(key);
     paper.select(OVERVIEW, 2);
     paper.remember(OVERVIEW, 300);
     paper.select(KEYS[1] as string, 1);
+    paper.setShowShort(OVERVIEW, true);
+    paper.setShowShort(KEYS[1] as string, true);
+    paper.reveal(OVERVIEW, 3);
+    paper.reveal(KEYS[1] as string, 1);
     await paper.open(OVERVIEW);
     await paper.open(KEYS[4] as string);
     expect(Object.keys(paper.entries).sort()).toEqual([OVERVIEW, ...KEYS.slice(2)].sort());
     expect(KEPT).toBe(4);
     expect(paper.selected).toEqual({ [OVERVIEW]: 2 });
     expect(paper.scrollTop).toEqual({ [OVERVIEW]: 300 });
+    expect(paper.showShort).toEqual({ [OVERVIEW]: true });
+    expect(paper.revealed).toEqual({ [OVERVIEW]: [3] });
   });
 
   it("drops an answer for a paper no longer kept", async () => {

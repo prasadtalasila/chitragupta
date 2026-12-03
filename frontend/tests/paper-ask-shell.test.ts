@@ -64,7 +64,7 @@ function holdFrames(): () => Promise<void> {
 
 async function shellAt(width: number, citekey = OVERVIEW) {
   const observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/paper") ? served(path) : new Promise(() => undefined))));
   const { router } = await mountWithApp(AppShell);
   const agent = useAgentStore();
@@ -117,6 +117,18 @@ describe("Ask agent in the reader", () => {
     expect(headerAsk().getAttribute("aria-disabled")).toBe("true");
     headerAsk().click();
     expect(useAgentStore(pinia).draftText).toBe("");
+  });
+
+  it("asks about the passage it names when a short passage before it is hidden", async () => {
+    await reader();
+    useConnectionStore().minPassageChars = 42;
+    await settle();
+    articles()[1]?.click();
+    await settle();
+    askButtons().find((button) => articles()[1]?.contains(button))?.click();
+    expect(useAgentStore().draftText).toBe(THIRD);
+    headerAsk().click();
+    expect(useAgentStore().draftText).toBe(THIRD + THIRD);
   });
 
   it("is not shown before a paper is ready", async () => {

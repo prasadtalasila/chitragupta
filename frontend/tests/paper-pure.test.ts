@@ -6,6 +6,7 @@ import { CHARS, estimate, LINE, PAD } from "@/paper/estimate";
 import { countOf, labelWord, lineOf, nameOf } from "@/paper/labels";
 import { loadProblem } from "@/api/problems";
 import { keep, step } from "@/lib/roving";
+import { isShort, rowOf, shortCount, shownIndexes } from "@/paper/short";
 
 function passage(text: string, label: string | null = "text", page: number | null = 1): PaperPassage {
   return { page, label, text, quotable: label !== null };
@@ -114,5 +115,44 @@ describe("loadProblem", () => {
     [new Refusal("422"), "The list could not load (422)."],
   ])("explains %s for the corpus list", (error, text) => {
     expect(loadProblem(error, "list")).toBe(text);
+  });
+});
+
+describe("short passages", () => {
+  const paper: PaperPayload = {
+    ...payload("docling", 0),
+    passages: [passage("Intro", "section_header"), passage("Check for"), passage("  a  ", "text"), passage("Title", "title"), passage("x".repeat(60))],
+  };
+
+  it("counts characters without the surrounding space, and never calls a heading or title short", () => {
+    expect(paper.passages.map((found) => isShort(found, 60))).toEqual([false, true, true, false, false]);
+    expect(isShort(passage("x".repeat(59)), 60)).toBe(true);
+    expect(isShort(passage("Check for"), 0)).toBe(false);
+  });
+
+  it("shows every passage of a Docling paper but the short ones it does not keep", () => {
+    expect(shownIndexes(paper, 60, [])).toEqual([0, 3, 4]);
+    expect(shownIndexes(paper, 60, [2, 2])).toEqual([0, 2, 3, 4]);
+    expect(shortCount(paper, 60)).toBe(2);
+  });
+
+  it.each([
+    ["no minimum yet", paper, null],
+    ["a minimum of 0", paper, 0],
+    ["a paper read from its pages", { ...paper, source: "pages" as const }, 60],
+  ])("hides nothing with %s", (_name, found, min) => {
+    expect(shownIndexes(found, min, [])).toEqual([0, 1, 2, 3, 4]);
+    expect(shortCount(found, min)).toBe(0);
+  });
+
+  it.each([
+    [[0, 3, 4], 0, 0],
+    [[0, 3, 4], 1, 1],
+    [[0, 3, 4], 3, 1],
+    [[0, 3, 4], 4, 2],
+    [[0, 3, 4], 9, 2],
+    [[], 0, -1],
+  ])("finds the row of %j at or after passage %i", (rows, index, row) => {
+    expect(rowOf(rows, index)).toBe(row);
   });
 });

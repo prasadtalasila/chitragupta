@@ -8,8 +8,9 @@ import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { useConnectionStore } from "@/stores/connection";
 import { isStale, readerView, usePaperStore } from "@/stores/paper";
 
-import { countOf } from "./labels";
+import { countOf, plural } from "./labels";
 import PassageFeed from "./PassageFeed.vue";
+import { shortCount, shownIndexes } from "./short";
 
 const props = defineProps<{ citekey: string }>();
 const emit = defineEmits<{ loaded: [payload: PaperPayload] }>();
@@ -26,6 +27,15 @@ const selected = computed<number | null>(() => {
   return index !== undefined && index < payload.value!.passages.length ? index : null;
 });
 const ask = useAskAgent();
+const showShort = computed(() => paper.showShort[props.citekey] === true);
+const floor = computed(() => (showShort.value ? 0 : connection.minPassageChars));
+const shorts = computed(() => shortCount(payload.value!, connection.minPassageChars));
+// Hidden passages keep their indexes: the feed renders these, and selection, Ask agent and marks are unchanged.
+const rows = computed(() => {
+  const kept = [...(paper.revealed[props.citekey] ?? []), ...(selected.value === null ? [] : [selected.value])];
+  return shownIndexes(payload.value!, floor.value, kept);
+});
+const hidden = computed(() => payload.value!.passages.length - rows.value.length);
 
 watch(() => props.citekey, (citekey) => void paper.open(citekey), { immediate: true });
 onBeforeUnmount(() => paper.close(props.citekey));
@@ -72,6 +82,20 @@ defineExpose({
       <p v-else-if="view === 'error'">{{ entry?.problem }}</p>
       <p v-else-if="view === 'offline'">The paper cannot load while the server is not answering.</p>
     </div>
+    <p v-if="view === 'ready' && (showShort ? shorts : hidden) > 0" class="text-muted-foreground mb-2 flex shrink-0 items-center gap-2 text-xs">
+      <template v-if="showShort">
+        {{ plural(shorts, "short passage") }} shown
+        <Button variant="outline" size="sm" aria-label="Hide short passages" @click="paper.setShowShort(citekey, false)">
+          Hide
+        </Button>
+      </template>
+      <template v-else>
+        {{ plural(hidden, "short passage") }} hidden
+        <Button variant="outline" size="sm" aria-label="Show short passages" @click="paper.setShowShort(citekey, true)">
+          Show
+        </Button>
+      </template>
+    </p>
     <Button
       v-if="view === 'error' || view === 'offline'"
       variant="outline"
@@ -87,6 +111,7 @@ defineExpose({
       ref="feed"
       :citekey="citekey"
       :payload="payload!"
+      :rows="rows"
       @ask="(index) => ask(payload!, index)"
     />
   </div>

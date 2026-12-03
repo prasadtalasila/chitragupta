@@ -341,6 +341,18 @@ MIN_PASSAGE_TOKENS = _get_positive_int(
 )
 
 
+# [webapp]: the Paper pane's display floor; the parse, the ledger and
+# retrieval never read it. 0 shows every passage.
+WEBAPP_MIN_PASSAGE_CHARS = _get_int(
+    "WEBAPP_MIN_PASSAGE_CHARS", "webapp", "min_passage_chars", default=60
+)
+if WEBAPP_MIN_PASSAGE_CHARS < 0:
+    raise ValueError(
+        "webapp/min_passage_chars (or WEBAPP_MIN_PASSAGE_CHARS) must be a whole number >= 0,"
+        f" not {WEBAPP_MIN_PASSAGE_CHARS!r}."
+    )
+
+
 # [enrich] and [discover] live in config_enrich (#848). Reloaded with this
 # module, or a re-import would return values from the first load.
 if "chitragupta.core.config_enrich" in sys.modules:

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "@/api/client";
 import PaperPane from "@/panes/PaperPane.vue";
 import AppShell from "@/shell/AppShell.vue";
+import { useConnectionStore } from "@/stores/connection";
 import { usePaperStore } from "@/stores/paper";
 
 import { mountWithApp, unmountAll } from "./helpers";
@@ -12,6 +13,7 @@ import {
   INTEROP,
   key,
   OVERVIEW,
+  PAPERS,
   pickButtons,
   reader,
   scroll,
@@ -115,6 +117,123 @@ describe("choosing a passage", () => {
   });
 });
 
+async function hiding(min: number, citekey = OVERVIEW) {
+  const mounted = await reader(citekey);
+  useConnectionStore().minPassageChars = min;
+  await settle();
+  return mounted;
+}
+
+function indexes(): string[] {
+  return articles().map((article) => article.dataset.index ?? "");
+}
+
+function button(name: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === name);
+}
+
+describe("short passages", () => {
+  it("hides nothing until the status has said how short is short", async () => {
+    await reader();
+    expect(indexes()).toEqual(["0", "1", "2"]);
+    expect(text()).not.toContain("short passage");
+  });
+
+  it("hides passages under the minimum but never a heading, says how many, and shows and hides them on request", async () => {
+    await hiding(60);
+    expect(indexes()).toEqual(["0"]);
+    expect(text()).toContain("2 short passages hidden");
+    expect(text()).toContain(`${OVERVIEW} · docling · 3 passages`);
+    expect(button("Show")?.getAttribute("aria-label")).toBe("Show short passages");
+    button("Show")?.click();
+    await settle();
+    expect(indexes()).toEqual(["0", "1", "2"]);
+    expect(text()).toContain("2 short passages shown");
+    button("Hide")?.click();
+    await settle();
+    expect(indexes()).toEqual(["0"]);
+  });
+
+  it("names each shown passage by its place in the paper", async () => {
+    await hiding(42);
+    expect(articles().map((article) => article.getAttribute("aria-label"))).toEqual([
+      "Passage 1 of 3, page 1",
+      "Passage 3 of 3, page 2",
+    ]);
+    expect(text()).toContain("1 short passage hidden");
+  });
+
+  it.each([
+    [0, OVERVIEW],
+    [60, FACTORY],
+  ])("hides nothing with a minimum of %i in %s", async (min, citekey) => {
+    await hiding(min, citekey);
+    expect(indexes()).toEqual(["0", "1", "2"]);
+    expect(text()).not.toContain("short passage");
+  });
+
+  it("steps the arrows over hidden passages and selects the one landed on", async () => {
+    await hiding(42);
+    (articles()[0] as HTMLElement).focus();
+    key(articles()[0] as Element, { key: "ArrowDown" });
+    await settle();
+    expect(document.activeElement?.getAttribute("data-index")).toBe("2");
+    key(document.activeElement as Element, { key: "Enter" });
+    await settle();
+    expect(usePaperStore().selected[OVERVIEW]).toBe(2);
+    key(document.activeElement as Element, { key: "Home" });
+    await settle();
+    expect(document.activeElement?.getAttribute("data-index")).toBe("0");
+  });
+
+  it("keeps a selected short passage shown once the rest are hidden again", async () => {
+    await hiding(60);
+    button("Show")?.click();
+    await settle();
+    articles()[1]?.click();
+    await settle();
+    button("Hide")?.click();
+    await settle();
+    expect(indexes()).toEqual(["0", "1"]);
+    expect(articles()[1]?.getAttribute("aria-current")).toBe("true");
+    expect(text()).toContain("1 short passage hidden");
+  });
+
+  it("shows a hidden passage its host asks to focus, and keeps the tab stop on a shown one", async () => {
+    const { exposed } = await hiding(60);
+    usePaperStore().reveal(OVERVIEW, 2);
+    usePaperStore().reveal(OVERVIEW, 2);
+    await exposed.value?.focusPassage(2);
+    await settle();
+    expect(document.activeElement?.getAttribute("data-index")).toBe("2");
+    expect(usePaperStore().revealed[OVERVIEW]).toEqual([2]);
+    usePaperStore().revealed[OVERVIEW] = [];
+    await settle();
+    expect(articles().filter((article) => article.tabIndex === 0).map((article) => article.dataset.index)).toEqual(["0"]);
+  });
+
+  it("returns to where a paper was read with short passages hidden", async () => {
+    const { key: citekey } = await hiding(60);
+    const scroller = document.querySelector('[role="feed"]')?.parentElement as HTMLElement;
+    scroller.scrollTop = 120;
+    scroller.dispatchEvent(new Event("scroll"));
+    citekey.value = FACTORY;
+    await settle();
+    citekey.value = OVERVIEW;
+    await settle();
+    expect((document.querySelector('[role="feed"]')?.parentElement as HTMLElement).scrollTop).toBe(120);
+    expect(indexes()).toEqual(["0"]);
+  });
+
+  it("shows an empty feed and the count when every passage is short", async () => {
+    const only = { ...PAPERS[OVERVIEW]!, passages: PAPERS[OVERVIEW]!.passages.slice(1) };
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(only) })));
+    await hiding(60);
+    expect(articles()).toHaveLength(0);
+    expect(text()).toContain("2 short passages hidden");
+  });
+});
+
 describe("the page names no issue or pull request", () => {
   it.each([OVERVIEW, FACTORY, INTEROP, SYNC])("in any text, name or tooltip of %s", async (citekey) => {
     await reader(citekey);
@@ -144,7 +263,7 @@ describe("the Paper pane", () => {
   });
 
   it("opens the paper its route names, in the same shell as the root", async () => {
-    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9" });
+    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
     const { router } = await mountWithApp(AppShell);
     const shell = document.querySelector("body [data-tier]");
     await router.push(`/workspace/${OVERVIEW}?pane=paper`);
