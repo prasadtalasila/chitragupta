@@ -284,7 +284,8 @@ These are refused whatever is clicked or granted:
 - under every harness, any line with a glob (`*`, `?`, `[`,
   `{`) unless every glob word is relative, with no `..`, `$`, `~`,
   backslash, brace or drive letter, the line changes no directory
-  (`cd`, `pushd`, `popd`, `-C`, `--directory`, a subshell, `exec`) and
+  (`cd`, `pushd`, `popd`, `-C`, `-D`, `--chdir`, `--directory`, a
+  subshell, `exec`) and
   names no variable, and each glob, expanded from the root when the
   call is decided with every match resolved through its links, reaches
   nothing in the webapp's homes, its scope directory, its runtime

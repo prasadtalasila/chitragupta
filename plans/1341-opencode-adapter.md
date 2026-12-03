@@ -1269,6 +1269,14 @@ run and the docs each touches swept.
     `--help`.
   - **No real-binary run in S5**: the fakes cover every scenario, and
     S4's smoke run of 1.19.6 stands.
+- **OCR delegate review after the rebase onto #1340's merge
+  (2026-12-03), fixed test-first:**
+  - **The move test missed `-D` and `--chdir`.** The glob rule and the
+    person's directories rule share a move test that read `-C` and
+    `--directory` but not sudo's `-D` or `--chdir`, which S4 added for
+    searches only; so `sudo -D content cat *.md` and `env --chdir
+    ~/.local/share tar czf x .` asked with a card. It now reads both,
+    attached or abbreviated, and they deny.
 
 ## Versioning
 

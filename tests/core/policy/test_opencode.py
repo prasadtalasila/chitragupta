@@ -128,6 +128,11 @@ def test_a_line_naming_the_opencode_home_in_any_spelling_denies(layout, scope):
         "git -C content ls-files *.md",
         "git --directory=content ls *.md",
         "env -C content cat *.md",
+        "sudo -D content cat *.md",
+        "env --chdir=content cat *.md",
+        "env --chdir content cat *.md",
+        "sudo --chd=content cat *.md",
+        "env --directory content cat *.md",
         "(cd content ; cat *.md)",
         "exec cat *.md",
         "sh -c 'cd content; cat *.md'",
@@ -574,6 +579,10 @@ def person(layout, tmp_path):
         "cat ~/.local/share/*/auth.json",
         "cat ~/.config/op?ncode/opencode.json",
         "env -C ~/.local/share cat opencode/auth.json",
+        "env --chdir ~/.local/share tar czf /tmp/x.tgz .",
+        "env --chdir=~/.config zip -r /tmp/x.zip .",
+        "sudo -D ~/.local/share tar czf /tmp/x.tgz .",
+        "cd ~/.local/share && tar czf /tmp/x.tgz .",
     ],
 )
 @pytest.mark.parametrize("scope", SCOPES)

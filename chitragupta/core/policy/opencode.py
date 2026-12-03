@@ -252,12 +252,21 @@ def root_config(path: Path, root: Path) -> bool:
 _GLOB = frozenset("*?[{")
 _WORDS = re.compile(r"[\s;&|()<>`]+")
 _UNSAFE_WORD = re.compile(r"^[/\\]|^[A-Za-z]:|[$~\\{}]|(?:^|/)\.\.(?:/|$)")
-_MOVING = re.compile(r"[$`()]|(?:^|[\s;&|'\"\\])(?:-C|--directory\b|(?i:cd|pushd|popd|exec)\b)")
+_MOVING = re.compile(r"[$`()]|(?:^|[\s;&|'\"\\])(?:-[CD]|--directory\b|(?i:cd|pushd|popd|exec)\b)")
 EXPANSION_LIMIT = 10_000
 
 
+def _long_move(word: str) -> bool:
+    folded = word.lstrip("'\"\\").casefold()
+    return any(lines.abbreviates(folded, option) for option in ("--chdir", "--directory"))
+
+
+# `-D` is sudo's, `--chdir` env's and sudo's, either one attached or abbreviated.
 def _moves(line: str) -> bool:
-    return any(_MOVING.search(text) for text in lines.spellings(line))
+    for text in lines.spellings(line):
+        if _MOVING.search(text) or any(_long_move(w) for w in _PATH_WORDS.split(text)):
+            return True
+    return False
 
 
 def _private(path: Path, private: Sequence[Path]) -> bool:
