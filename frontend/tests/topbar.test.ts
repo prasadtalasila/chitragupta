@@ -44,6 +44,7 @@ describe("TopBar", () => {
     useLayoutStore().setWidth(1440);
     await nextTick();
     const header = document.querySelector("header") as HTMLElement;
+    await settle();
     expect(header.textContent).toContain("chitragupta");
     expect(header.textContent).toContain("demo");
     expect(header.textContent).toContain("7.7.9");

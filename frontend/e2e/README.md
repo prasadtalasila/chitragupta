@@ -90,11 +90,11 @@ measured on the same builds:
 | P6 | the initial JS | 103,785 bytes gzipped with Ask agent; the reader and its list load on first open (15.5 KB) | |
 
 The draft scope's page (S4 of `plans/1339-draft-scope.md`), measured on
-2026-12-02 with chrome-headless-shell 157.0.8103.78:
+2026-12-02 with chrome-headless-shell 157.0.8103.78 (S1 on 2026-12-03):
 
 | # | Fact | Chrome |
 | --- | --- | --- |
-| S1 | the initial JS with the draft selector's menu | 126,032 bytes gzipped; about 108,400 with the selector loaded on first use instead |
+| S1 | the initial JS | 108,530 bytes gzipped, the draft selector and its menu loaded once the top bar is drawn (10.5 KB and the menu's 10.0 KB popper); 126,032 with them in the initial JS |
 | S2 | `axe-core` with the selector's menu open | no serious violation with the menu non-modal; a modal menu hides the page with `aria-hidden` while its buttons stay focusable (`aria-hidden-focus`) |
 | S3 | `axe-core` with the rollback dialog open | no serious violation (`draft`) |
 
