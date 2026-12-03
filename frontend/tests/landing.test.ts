@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GENRES } from "@/landing/genres";
 
-import { FAILING, PASSING } from "./draft-dom";
+import { FAILING, FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
 import { BOOKS, driftAnswer } from "./landing-data";
-import { button, choose, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text } from "./landing-dom";
+import { button, choose, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text, treeItem, treeLabels } from "./landing-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -20,20 +20,51 @@ function landing(width = 1440, plan: Parameters<typeof landingAt>[2] = {}) {
 }
 
 describe("the landing at 1440px", () => {
-  it("shows the paper search, six genre cards and Book, and the Continue list's drafts", async () => {
+  it("shows the paper search, six genre cards and Book, and the drafts as genre, folder and title", async () => {
     await landing();
     expect(document.querySelector('input[aria-label="Find a paper: citekey, author or title"]')).not.toBeNull();
     expect([...document.querySelectorAll("[data-genre]")].map((card) => card.getAttribute("data-genre"))).toEqual([...GENRES.map((genre) => genre.id), "book"]);
     expect(document.querySelector('[data-genre="book"]')?.getAttribute("aria-disabled")).toBe("true");
-    const rows = [...document.querySelectorAll('[aria-label="Drafts"] li')].map((row) => row.querySelector("span")?.textContent);
-    expect(rows).toEqual(["ch-staleness", "survey", "Digital Twin Basics", "content/drafts/broken"]);
-    expect(text()).toContain("Book · signed");
-    expect(document.querySelector('a[aria-label="Open content/drafts/twin-basics"]')?.getAttribute("href")).toBe("#/book/content/drafts/twin-basics");
-    expect(text()).toContain("Tutorial · edited 2d ago");
-    expect(text()).toContain("No genre recorded · edited 2d ago");
+    expect(document.querySelector('[role="tree"]')?.getAttribute("aria-label")).toBe("Drafts");
+    expect(treeLabels()).toEqual(["Tutorial", "twin-basics", PASSING_TITLE, "Book", "content/drafts/broken", "Digital Twin Basics", "No genre recorded", "dt-overview", FAILING_TITLE]);
+    expect(treeItem("Tutorial").textContent).toContain("1");
+    expect(treeItem("Book").textContent).toContain("2");
+    expect(treeItem(PASSING_TITLE).textContent).toContain("ch-staleness.md · 2d ago");
+    expect(treeItem(PASSING_TITLE).getAttribute("title")).toBe(PASSING);
+    expect(treeItem("Digital Twin Basics").textContent).toContain("signed");
+    expect(treeItem(PASSING_TITLE).classList.contains("min-h-11")).toBe(false);
     expect(text()).not.toContain("gone");
-    expect(button(`Continue ${PASSING}`)).toBeDefined();
     expectNoNumberedReference();
+  });
+
+  it("opens a book from its row", async () => {
+    const { router } = await landing();
+    const push = vi.spyOn(router, "push").mockResolvedValue(undefined);
+    treeItem("Digital Twin Basics").click();
+    expect(push).toHaveBeenCalledWith("/book/content/drafts/twin-basics");
+  });
+
+  it("folds and unfolds a genre with the arrow keys, and opens a draft with Enter", async () => {
+    await landing();
+    const genre = treeItem("Tutorial");
+    genre.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    await settle();
+    expect(genre.getAttribute("aria-expanded")).toBe("false");
+    expect(treeItem(PASSING_TITLE)).toBeUndefined();
+    genre.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await settle();
+    expect(genre.getAttribute("aria-expanded")).toBe("true");
+    genre.click();
+    await settle();
+    expect(genre.getAttribute("aria-expanded")).toBe("false");
+    genre.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settle();
+    expect(genre.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    treeItem(PASSING_TITLE).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settle();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(`Open ${PASSING_TITLE}`);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(PASSING);
   });
 
   it("routes the paper search's Enter to the explorer with its text, or with none", async () => {
@@ -51,9 +82,9 @@ describe("the landing at 1440px", () => {
 
   it("opens a draft from Continue, binding it only when the person chooses to", async () => {
     const { fetcher, router } = await landing();
-    button(`Continue ${FAILING}`).click();
+    treeItem(FAILING_TITLE).click();
     await settle();
-    button(`Let the agent write ${FAILING}`).click();
+    button(`Let the agent write ${FAILING_TITLE}`).click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${FAILING}`));
     const posted = (fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope");
     expect(posted).toHaveLength(1);
@@ -62,9 +93,9 @@ describe("the landing at 1440px", () => {
 
   it("opens a draft read-only from Continue, and keeps the dialog open on a refused bind", async () => {
     const { fetcher, router } = await landing(1440, { scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
-    button(`Continue ${PASSING}`).click();
+    treeItem(PASSING_TITLE).click();
     await settle();
-    button(`Let the agent write ${PASSING}`).click();
+    button(`Let the agent write ${PASSING_TITLE}`).click();
     await settle();
     expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain("another tab");
     expect(router.currentRoute.value.path).toBe("/");
@@ -120,7 +151,43 @@ describe("the landing at 1440px", () => {
   });
 });
 
+describe("at 900 to 1199px", () => {
+  it("shows + New in place of the genre cards, opening the same sheet", async () => {
+    await landing(1024);
+    expect(document.querySelector("[data-genre]")).toBeNull();
+    button("+ New").click();
+    await settle();
+    expect(document.querySelectorAll('[role="dialog"] [data-genre]')).toHaveLength(7);
+  });
+});
+
+describe("a notice left for the landing", () => {
+  it("is shown until dismissed, and once", async () => {
+    stubLanding();
+    const { router, pinia } = await landing();
+    const shell = (await import("@/stores/shell")).useShellStore(pinia);
+    shell.landingNotice = "notes.md is not a draft: it has no dossier. Start it from a card to create one.";
+    await settle();
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(shell.landingNotice);
+    button("Dismiss").click();
+    await settle();
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    shell.landingNotice = "again";
+    await router.push("/corpus");
+    await settle();
+    expect(shell.landingNotice).toBeNull();
+  });
+});
+
 describe("below 900px", () => {
+  it("draws 44px rows with no second line, and opens only the newest draft's genre", async () => {
+    await landing(375);
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("true");
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("false");
+    expect(treeItem(PASSING_TITLE).classList.contains("min-h-11")).toBe(true);
+    expect(treeItem(PASSING_TITLE).textContent).not.toContain("ch-staleness.md");
+  });
+
   it("shows the Continue list alone and opens the cards from + New", async () => {
     await landing(375);
     expect(document.querySelector("[data-genre]")).toBeNull();

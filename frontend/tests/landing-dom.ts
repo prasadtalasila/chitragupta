@@ -33,6 +33,14 @@ export function button(name: string): HTMLButtonElement {
   return [...document.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name || found.getAttribute("aria-label") === name) as HTMLButtonElement;
 }
 
+export function treeLabels(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('[role="treeitem"]')].map((found) => found.querySelector("[data-part=label]")!.textContent!.trim());
+}
+
+export function treeItem(label: string): HTMLElement {
+  return [...document.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((found) => found.querySelector("[data-part=label]")!.textContent!.trim() === label) as HTMLElement;
+}
+
 export function tab(name: string): HTMLElement {
   return [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((found) => found.textContent?.trim() === name) as HTMLElement;
 }

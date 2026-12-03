@@ -75,6 +75,14 @@ export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
 // A draft's Outline step: the Corpus, Paper and Agent panes side by side, which the earlier tests drive.
 export const OUTLINE = "#/draft/content/drafts/notes.md?step=outline";
 
+// The draft screen opens only a draft with a dossier, so OUTLINE's draft is given one, recording no genre
+// so that its steps are not known and the Outline step draws its panes at every width.
+function outlineDossier(project: string): void {
+  const dossier = join(project, "content", "dossiers", "notes");
+  mkdirSync(dossier, { recursive: true });
+  writeFileSync(join(dossier, "scope.md"), "# Scope\n");
+}
+
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
 // one per rung of the passage ladder; none are seeded without it. `sample`: start from a copy of the sample
 // project, its drafts, dossiers and config included. `start`: the route the first page goes to once the token
@@ -92,6 +100,7 @@ export function startServer(
 ): { server: ChildProcess; url: Promise<string> } {
   if (sample) cpSync(SAMPLE, project, { recursive: true });
   else copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
+  outlineDossier(project);
   const scratch = dirname(project);
   const bin = join(scratch, "bin");
   // The webapp builds its Codex home under CODEX_HOME: never the person's own ~/.codex.

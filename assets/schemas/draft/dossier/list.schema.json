@@ -84,6 +84,22 @@
               "type": "null"
             }
           ]
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -91,7 +107,9 @@
         "draft_missing",
         "draft",
         "genre",
-        "modified"
+        "modified",
+        "folders",
+        "title"
       ],
       "additionalProperties": false
     }

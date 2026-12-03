@@ -994,6 +994,16 @@
             }
           ]
         },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "dossier": {
           "type": "string"
         },
@@ -1019,6 +1029,9 @@
               "type": "null"
             }
           ]
+        },
+        "dossier_missing": {
+          "type": "boolean"
         },
         "stages": {
           "type": "array",
@@ -1072,10 +1085,12 @@
       },
       "required": [
         "draft",
+        "title",
         "dossier",
         "genre",
         "known",
         "reason",
+        "dossier_missing",
         "stages",
         "current",
         "drifted",

@@ -85,9 +85,9 @@ describe("the draft steps at 375px", () => {
   });
 
   it("offers no Continue when the steps are not known", async () => {
-    const entry = stepsEntry({ known: false, reason: "No dossier for this draft.", stages: [], current: null });
+    const entry = stepsEntry({ known: false, reason: "scope.md records no genre, so this draft's steps are not known.", stages: [], current: null });
     await stepsAt(observer, 375, { steps: stepsAnswer(entry) });
-    expect(text()).toContain("No dossier for this draft.");
+    expect(text()).toContain("scope.md records no genre");
     expect(text()).not.toContain("Continue:");
   });
 
@@ -200,7 +200,7 @@ describe("closing the drawers and the dialog", () => {
 
   it("closes the bind dialog on Esc, binding nothing", async () => {
     const fetcher = stepsServer();
-    await mountWithApp(ConfirmBind, { open: true, draft: DRAFT }, "/");
+    await mountWithApp(ConfirmBind, { open: true, draft: DRAFT, title: "Twins at a glance" }, "/");
     await settle();
     escape();
     await settle();

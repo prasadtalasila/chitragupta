@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import type { DossierStatusPayload, DriftEntry } from "@/api/generated/draft/dossier/status";
 
 import { ABSENT, answer, summary } from "./corpus-data";
-import { FAILING, PASSING } from "./draft-dom";
+import { FAILING, FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 
 export const OVERVIEW = "sample_dt_overview_2024";
 export const SYNC = "sample_dt_sync_2023";
@@ -55,9 +55,9 @@ export const LIST = {
   dossiers_dir: "content/dossiers",
   relpath: "content/dossiers",
   dossiers: [
-    { name: "ch-staleness", draft_missing: false, draft: PASSING, genre: "tutorial", modified: TWO_DAYS_AGO },
-    { name: "survey", draft_missing: false, draft: FAILING, genre: null, modified: TWO_DAYS_AGO },
-    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null },
+    { name: "twin-basics/ch-staleness", draft_missing: false, draft: PASSING, genre: "tutorial", modified: TWO_DAYS_AGO, folders: ["twin-basics"], title: PASSING_TITLE },
+    { name: "dt-overview/survey", draft_missing: false, draft: FAILING, genre: null, modified: TWO_DAYS_AGO, folders: ["dt-overview"], title: FAILING_TITLE },
+    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null, folders: [], title: null },
   ],
   notes: [],
 };

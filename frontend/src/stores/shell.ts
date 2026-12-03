@@ -18,6 +18,8 @@ export const useShellStore = defineStore("shell", {
     explorerPath: "/corpus",
     // The explorer query R1 was entered from, the history entry before it; null when it was not the explorer.
     readerFrom: null as Record<string, string> | null,
+    // Said once on the landing, as why a draft link went there instead.
+    landingNotice: null as string | null,
   }),
   getters: {
     anyOpen: (state): boolean =>

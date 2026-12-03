@@ -137,7 +137,7 @@ describe("listDrafts", () => {
       version: "7.7.9",
       dossiers_dir: "content/dossiers",
       relpath: "content/dossiers",
-      dossiers: [{ name: "ch-staleness", draft_missing: false, draft: "content/drafts/twin-basics/ch-staleness.md", genre: "survey", modified: "2026-12-01T00:00:00Z" }],
+      dossiers: [{ name: "twin-basics/ch-staleness", draft_missing: false, draft: "content/drafts/twin-basics/ch-staleness.md", genre: "survey", modified: "2026-12-01T00:00:00Z", folders: ["twin-basics"], title: "Staleness" }],
       notes: [],
     };
     const fetcher = accepted(payload, 200);

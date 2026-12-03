@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onMounted, ref } from "vue";
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -10,6 +10,7 @@ import PaperSearch from "@/landing/PaperSearch.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import { useLayoutStore } from "@/stores/layout";
+import { useShellStore } from "@/stores/shell";
 import { useStatusStore } from "@/stores/status";
 
 // Loaded on first open, to keep it out of the landing's JS.
@@ -17,6 +18,7 @@ const NewDraftDialog = defineAsyncComponent(() => import("@/landing/NewDraftDial
 
 const layout = useLayoutStore();
 const status = useStatusStore();
+const shell = useShellStore();
 const genre = ref<Genre | null>(null);
 const dialogOpen = ref(false);
 const cardsOpen = ref(false);
@@ -29,6 +31,7 @@ function choose(chosen: Genre): void {
 
 // A screen asks again on each visit; the first visit's read is the page load's.
 onMounted(() => void status.revisit());
+onBeforeUnmount(() => (shell.landingNotice = null));
 </script>
 
 <template>
@@ -36,12 +39,16 @@ onMounted(() => void status.revisit());
     <template #flex>
       <PaneSection pane="main" title="Home" lead>
         <div class="flex flex-col gap-4">
+          <div v-if="shell.landingNotice" class="flex items-start gap-2 rounded-md border border-amber-500 p-2 text-sm">
+            <p role="alert" class="flex-1">{{ shell.landingNotice }}</p>
+            <Button variant="outline" size="xs" @click="shell.landingNotice = null">Dismiss</Button>
+          </div>
           <PaperSearch />
           <div class="grid gap-6 @[720px]:grid-cols-2">
-            <GenreCards v-if="layout.tier !== 'narrow'" class="order-last @[720px]:order-first" @choose="choose" />
+            <GenreCards v-if="layout.tier === 'wide'" class="order-last @[720px]:order-first" @choose="choose" />
             <ContinueList />
           </div>
-          <Button v-if="layout.tier === 'narrow'" variant="outline" class="self-start" @click="cardsOpen = true">+ New</Button>
+          <Button v-if="layout.tier !== 'wide'" variant="outline" class="self-start" @click="cardsOpen = true">+ New</Button>
         </div>
       </PaneSection>
     </template>

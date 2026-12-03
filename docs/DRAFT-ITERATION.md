@@ -296,7 +296,7 @@ Sections: 2. Background, 4.1 Synchronisation
 The webapp's agent may write one draft once you bind it, by choosing
 the draft in the top bar or answering a card *For this draft*
 ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). **Roll back…**, in the draft
-selector's menu, puts that draft back as it was at the bind: one click
+selector's popover, puts that draft back as it was at the bind: one click
 undoes everything the agent did to it since.
 
 **At the bind.** Before the agent can write, the server takes a

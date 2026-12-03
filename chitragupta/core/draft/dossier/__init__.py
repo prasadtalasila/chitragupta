@@ -16,6 +16,7 @@ from typing import TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation
@@ -276,6 +277,8 @@ class DossierEntry(TypedDict):
     genre: str | None
     # The draft's mtime, ISO 8601 UTC.
     modified: str | None
+    folders: list[str]
+    title: str | None
 
 
 class DossierListPayload(Envelope, results.Noted):
@@ -288,12 +291,15 @@ class DossierListPayload(Envelope, results.Noted):
 
 def _entry(dossier: Path, root: Path) -> DossierEntry:
     draft = find_draft(dossier)
+    name = dossier.resolve().relative_to(root).as_posix()
     return DossierEntry(
-        name=dossier.resolve().relative_to(root).as_posix(),
+        name=name,
         draft_missing=draft is None,
         draft=None if draft is None else draft_relpath(draft),
         genre=recorded_genre(dossier),
         modified=None if draft is None else _modified(draft),
+        folders=name.split("/")[:-1],
+        title=None if draft is None else draft_title(draft),
     )
 
 

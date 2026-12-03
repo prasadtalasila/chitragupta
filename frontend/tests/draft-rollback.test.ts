@@ -40,7 +40,7 @@ describe("the agent store's choices", () => {
     await expect(agent.rollBack()).resolves.toBe(false);
     release();
     await expect(first).resolves.toBe(true);
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/rollback")).toHaveLength(1);
     served({ "/api/agent/rollback": [{ status: 409, body: { detail: "the agent is still working" } }] });
     await expect(agent.rollBack()).resolves.toBe(false);
     expect(agent.rollbackNotice).toBe("the agent is still working");
@@ -56,7 +56,7 @@ describe("the rollback dialog", () => {
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.textContent).toContain("Roll back the draft?");
     expect(dialog.querySelector("code")?.textContent).toBe(PASSING);
-    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
   });
 
   it("rolls back and closes, sending focus back to the selector", async () => {

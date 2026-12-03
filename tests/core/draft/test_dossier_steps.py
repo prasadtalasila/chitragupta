@@ -61,6 +61,8 @@ class TestTaskRules:
         assert entry["stages"] == []
         assert entry["current"] is None
         assert entry["reason"] == "No dossier for this draft."
+        assert entry["dossier_missing"] is True
+        assert entry["title"] == "A survey"
 
     def test_a_scope_with_no_genre_says_so(self, draft):
         dossier.init(draft, "survey")
@@ -68,6 +70,7 @@ class TestTaskRules:
         scope.write_text(scope.read_text("utf-8").replace("- genre: survey", ""), "utf-8")
         entry = entry_of(draft)
         assert entry["reason"] == "scope.md records no genre, so this draft's steps are not known."
+        assert entry["dossier_missing"] is False
 
     def test_the_research_paper_has_no_table(self, draft):
         dossier.init(draft, "research-paper")
@@ -134,6 +137,7 @@ class TestTaskRules:
         draft.unlink()
         entry = entry_of(draft)
         assert entry["draft"] is None
+        assert entry["title"] is None
         assert states(entry, "draft")["write"] == "pending"
         assert states(entry, "check")["gate"] == "pending"
         assert states(entry, "output") == {

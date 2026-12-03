@@ -17,6 +17,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import EVIDENCE_MD, SECTIONS_MD, draft_relpath
 from chitragupta.core.draft.dossier import recorded_genre
+from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._status import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
@@ -287,10 +288,12 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
     stages = [] if reason else _stages(TABLES[genre], facts)
     return StepsEntry(
         draft=draft_relpath(report.draft) if report.draft else None,
+        title=draft_title(report.draft) if report.draft else None,
         dossier=draft_relpath(report.dossier),
         genre=genre,
         known=reason is None,
         reason=reason,
+        dossier_missing=not report.dossier.is_dir(),
         stages=stages,
         current=next((s["id"] for s in stages if s["state"] == "current"), None),
         drifted=report.drifted,

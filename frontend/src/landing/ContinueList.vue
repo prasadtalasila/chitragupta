@@ -7,21 +7,20 @@ import ConfirmBind from "@/steps/ConfirmBind.vue";
 import { useLandingStore } from "@/stores/landing";
 import { useStatusStore } from "@/stores/status";
 
-import BookRow from "./BookRow.vue";
 import DossierRow from "./DossierRow.vue";
-import DraftRow from "./DraftRow.vue";
+import DraftTree from "./DraftTree.vue";
 
 const UNAVAILABLE = "Not yet available in the webapp.";
 const OFFLINE = "This cannot load while the server is not answering.";
 
 const landing = useLandingStore();
 const status = useStatusStore();
-const chosen = ref("");
+const chosen = ref({ draft: "", title: "" });
 const confirming = ref(false);
 
-// Continue opens the draft's steps; whether the agent may write it is the person's choice in the dialog.
-function confirm(draft: string): void {
-  chosen.value = draft;
+// A draft opens its steps; whether the agent may write it is the person's choice in the dialog.
+function confirm(draft: string, title: string): void {
+  chosen.value = { draft, title };
   confirming.value = true;
 }
 
@@ -45,10 +44,7 @@ onMounted(() => void landing.load());
           <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. Start one from a card.</p>
         </div>
         <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="mt-2" @click="landing.load()">Try again</Button>
-        <ul v-if="landing.drafts.length || landing.books.length" aria-label="Drafts">
-          <DraftRow v-for="entry in landing.drafts" :key="entry.name" :entry="entry as typeof entry & { draft: string }" @continue="confirm" />
-          <BookRow v-for="entry in landing.books" :key="entry.book" :entry="entry" />
-        </ul>
+        <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" mode="open" label="Drafts" @open="confirm" />
       </TabsContent>
       <TabsContent value="dossiers">
         <div role="status" :aria-busy="status.driftState === 'loading' || undefined">
@@ -66,6 +62,6 @@ onMounted(() => void landing.load());
         <p>{{ UNAVAILABLE }}</p>
       </TabsContent>
     </Tabs>
-    <ConfirmBind v-if="chosen" v-model:open="confirming" :draft="chosen" />
+    <ConfirmBind v-if="chosen.draft" v-model:open="confirming" :draft="chosen.draft" :title="chosen.title" />
   </section>
 </template>

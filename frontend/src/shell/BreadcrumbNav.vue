@@ -34,12 +34,12 @@ function readerCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: "Corpus", to: back }, ...query, { label: title }];
 }
 
-// The draft's: "Home ▸ name · genre", the genre the core read from its dossier.
+// The draft's: "Home ▸ genre ▸ title", both as the core read them; the path until its steps load.
 function draftCrumbs(): Crumb[] {
   const draft = String(route.params.draft);
-  const name = draft.split("/").pop()!.replace(/\.(md|tex)$/, "");
-  const genre = steps.drafts[draft]?.entry?.genre ?? null;
-  return [{ label: "Home", to: "/" }, { label: `${name} · ${genreLabel(genre)}` }];
+  const entry = steps.drafts[draft]?.entry;
+  if (!entry) return [{ label: "Home", to: "/" }, { label: draft }];
+  return [{ label: "Home", to: "/" }, { label: genreLabel(entry.genre) }, { label: entry.title ?? draft }];
 }
 
 // The book's: "Home ▸ title · Book", the title the core read from its outline.

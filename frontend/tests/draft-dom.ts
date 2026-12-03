@@ -10,6 +10,8 @@ import { mountWithApp } from "./helpers";
 export const PASSING = "content/drafts/twin-basics/ch-staleness.md";
 export const FAILING = "content/drafts/dt-overview/survey.md";
 export const NEW = "content/drafts/fresh/notes.md";
+export const PASSING_TITLE = "Staleness in twins";
+export const FAILING_TITLE = "A survey of twins";
 
 const LIST = {
   verb: "draft dossier list",
@@ -18,9 +20,9 @@ const LIST = {
   dossiers_dir: "content/dossiers",
   relpath: "content/dossiers",
   dossiers: [
-    { name: "ch-staleness", draft_missing: false, draft: PASSING, genre: "survey", modified: "2026-12-01T00:00:00Z" },
-    { name: "survey", draft_missing: false, draft: FAILING, genre: "survey", modified: "2026-12-01T00:00:00Z" },
-    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null },
+    { name: "twin-basics/ch-staleness", draft_missing: false, draft: PASSING, genre: "survey", modified: "2026-12-01T00:00:00Z", folders: ["twin-basics"], title: PASSING_TITLE },
+    { name: "dt-overview/survey", draft_missing: false, draft: FAILING, genre: "survey", modified: "2026-12-02T00:00:00Z", folders: ["dt-overview"], title: FAILING_TITLE },
+    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null, folders: [], title: null },
   ],
   notes: [],
 };
@@ -48,12 +50,16 @@ export function trigger(): HTMLButtonElement {
   return document.querySelector("button") as HTMLButtonElement;
 }
 
+export function labelOf(found: HTMLElement): string {
+  return (found.querySelector("[data-part=label]")?.textContent ?? found.textContent ?? "").trim();
+}
+
 export function menuItems(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"]')];
+  return [...document.querySelectorAll<HTMLElement>('[data-slot="popover-content"] button, [data-slot="popover-content"] [role="treeitem"]')];
 }
 
 export function item(name: string): HTMLElement {
-  return menuItems().find((found) => found.textContent?.trim() === name) as HTMLElement;
+  return menuItems().find((found) => labelOf(found) === name) as HTMLElement;
 }
 
 export function buttonNamed(name: string): HTMLButtonElement {
@@ -73,7 +79,7 @@ export async function selector(bound: Binding | null = null, state: Record<strin
 }
 
 export async function openMenu() {
-  trigger().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  trigger().click();
   await settle();
 }
 

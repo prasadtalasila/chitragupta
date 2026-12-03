@@ -19,10 +19,12 @@ function stage(id: string, label: string, state: StepStage["state"], tasks: Step
 export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
   return {
     draft: DRAFT,
+    title: "Twins at a glance",
     dossier: "content/dossiers/dt-overview/survey",
     genre: "survey",
     known: true,
     reason: null,
+    dossier_missing: false,
     stages: [
       stage("scope", "Scope", "done", [task("open", "done", ["draft dossier init"])]),
       stage("evidence", "Evidence", "done", [task("retrieve", "done", ["draft retrieve search"]), task("cluster", "unrecorded")]),
