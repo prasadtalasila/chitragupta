@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Nine files, each starting its own `chitragupta webapp` and its own
+Twelve files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
