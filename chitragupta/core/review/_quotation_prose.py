@@ -99,19 +99,21 @@ def _blocks(
 
 def prose_quotes(text: str, latex: bool) -> list[tuple[str, tuple[str, ...]]]:
     """(quotation, its cited keys) for each quotation the draft writes in
-    a citing sentence, once per distinct pair, in document order."""
+    a citing sentence, in document order. A quotation written twice is one
+    entry with every key either sentence cites, so one error is one
+    finding id."""
     prose = citation_gate._blank_code(text, latex=latex, prose_only=True)
     ends = [m.end() for m in _SENTENCE_END.finditer(prose)]
     blocks = list(_blocks(text, prose, latex, ends))
     regions = [(start, end) for start, end, _, _ in blocks]
     candidates = [(start, inner, keys) for start, _, inner, keys in blocks]
     candidates += _inline(text, prose, latex, ends, regions)
-    found: list[tuple[str, tuple[str, ...]]] = []
+    found: dict[str, dict[str, None]] = {}
     for _, raw, keys in sorted(candidates, key=lambda c: c[0]):
-        pair = (_cleaned(raw, latex), tuple(keys))
-        if keys and len(pair[0].split()) >= WORDS and pair not in found:
-            found.append(pair)
-    return found
+        quote = _cleaned(raw, latex)
+        if keys and len(quote.split()) >= WORDS:
+            found.setdefault(quote, {}).update(dict.fromkeys(keys))
+    return [(quote, tuple(keys)) for quote, keys in found.items()]
 
 
 def combine(checks: list[Checked]) -> Checked:

@@ -55,11 +55,11 @@ def _near(finding) -> str:
     )
 
 
-def _finding_lines(found: list, level: str = "###") -> list[str]:
+def _finding_lines(found: list) -> list[str]:
     out = []
     for finding in found:
         out += [
-            f"{level} {_key(finding)}",
+            f"### {_key(finding)}",
             "",
             f"> {finding['quote']}",
             "",
@@ -103,6 +103,11 @@ _PROSE_EMPTY = {
     "digest": "A digest's copied text is checked by `review digest`, not here.",
 }
 
+_ALL_IN_DOSSIER = (
+    "Every prose quotation repeats a dossier `quote:` of a key it cites, "
+    "so it is reported above under the dossier."
+)
+
 
 def _clean(quotes: list) -> list[str]:
     """The no-absent-span paragraph, which must not claim an unchecked
@@ -143,6 +148,8 @@ def _prose_lines(payload) -> list[str]:
     if payload["prose_universe"] in _PROSE_EMPTY:
         return out + [_PROSE_EMPTY[payload["prose_universe"]], ""]
     quotes = _origin(payload["quotes"], "prose")
+    if not quotes:
+        return out + [_ALL_IN_DOSSIER, ""]
     found = _origin(payload["findings"], "prose")
     if not found:
         out += _clean(quotes) + [""]

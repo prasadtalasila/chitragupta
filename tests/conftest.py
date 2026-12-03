@@ -213,6 +213,13 @@ def content_draft(cfg, name: str) -> Path:
     return path
 
 
+def drafted_as(body: str, name: str = "survey.md") -> Path:
+    path = config.DRAFTS_DIR / "dt" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
 def parsed_text(citekey: str, text: str) -> Path:
     path = parsed_file(citekey)
     path.write_text(text, encoding="utf-8")
