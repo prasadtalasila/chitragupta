@@ -9,7 +9,7 @@ import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browse
 import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
 import { scratchXdg } from "./xdg";
 
-import { asked, goToStart, recordConsole } from "./page-checks";
+import { asked, goToStart, reportInText } from "./page-checks";
 
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
@@ -136,15 +136,11 @@ export function startServer(
 export async function watchedPage(browser: Browser, problems: string[], expected: readonly string[] = []): Promise<Page> {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
-  await page.evaluateOnNewDocument(() => {
-    document.addEventListener("securitypolicyviolation", (event) => {
-      console.error(`CSP refused ${event.blockedURI} (${event.violatedDirective})`);
-    });
-  });
+  await reportInText(page);
   page.on("console", (message) => {
     // Chrome also logs an error status as a console error, naming the URL as its location.
     const status = /status of (\d+)/.exec(message.text())?.[1];
-    if (message.type() === "error" && !asked(expected, status, message.location().url)) recordConsole(message, problems);
+    if (message.type() === "error" && !asked(expected, status, message.location().url)) problems.push(`console: ${message.text()}`);
   });
   page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
   // Firefox aborts what a document still has in flight as a navigation leaves it, and reports those aborts
