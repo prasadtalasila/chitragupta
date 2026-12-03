@@ -2,7 +2,8 @@
 
 Status: **design; written 2026-12-03, approved by the owner on 2026-12-03**
 
-**Written for** whoever implements #1396 in one PR, released as a PATCH version (owner, 2026-12-03: "two fix versions", one per issue).
+**Written for** whoever implements #1396 in one PR, released as a
+PATCH version (owner, 2026-12-03: "two fix versions", one per issue).
 
 **Assumed:** WA-1 (#1261) is closed: the landing, explorer, reader,
 draft and book screens exist, with `TopBar.vue`, `BreadcrumbNav.vue` and

@@ -703,8 +703,9 @@ Before saying so, run, in this repo:
   `steps.test.ts` and `home.test.ts` also seed the sample project's
   papers with `tests/webapp/seed_reader_project.py` and put a stand-in
   `pdftotext` there, and `draft.test.ts`, `book.test.ts` and
-  `home.test.ts` run on a copy of the sample project. `opencode.test.ts` needs a real `rg` on
-  `PATH` (`bash scripts/install_full_pipeline.sh ripgrep`), since the
+  `home.test.ts` run on a copy of the sample project.
+  `opencode.test.ts` needs a real `rg` on `PATH`
+  (`bash scripts/install_full_pipeline.sh ripgrep`), since the
   webapp chooses OpenCode only with one. CI's `e2e` job runs
   it in Chrome and then in Firefox, and `check_local.sh` does not.
   To run it locally, from `frontend/`: `npm run build`,
