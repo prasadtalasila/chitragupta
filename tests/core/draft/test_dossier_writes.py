@@ -207,9 +207,22 @@ class TestBuildDossierList:
         dossier.init(orphan, "survey")
         orphan.unlink()
         assert dossier.build_dossier_list()["dossiers"] == [
-            {"name": "dt-for-engineers/survey", "draft_missing": False},
-            {"name": "gone", "draft_missing": True},
+            {
+                "name": "dt-for-engineers/survey",
+                "draft_missing": False,
+                "draft": dossier.draft_relpath(draft),
+            },
+            {"name": "gone", "draft_missing": True, "draft": None},
         ]
+
+    def test_a_tex_draft_is_named_by_its_own_suffix(self, isolated_config, monkeypatch, tmp_path):
+        monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path.resolve())
+        chapter = config.DRAFTS_DIR / "thesis" / "background.tex"
+        chapter.parent.mkdir(parents=True)
+        chapter.write_text("\\section{Background}\n", encoding="utf-8")
+        dossier.init(chapter, "thesis-chapter")
+        (entry,) = dossier.build_dossier_list()["dossiers"]
+        assert entry["draft"] == "content/drafts/thesis/background.tex"
 
 
 class TestBuildDossierExport:

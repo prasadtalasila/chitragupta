@@ -4,13 +4,17 @@ and its process stops. Every process stops with the server."""
 
 import asyncio
 import contextlib
+import functools
 import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Any
 
-from chitragupta.core import config
-from chitragupta.core.policy.decide import Layout
-from chitragupta.webapp.agent.scope_files import ScopeDirectory
+from chitragupta.core import config, webapp_runtime
+from chitragupta.core.policy.actions import Layout
+from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
+from chitragupta.webapp.agent.draft_watch import DraftWatch
+from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
 from chitragupta.webapp.agent.session import Session, Spawn, Subscriber
 
 GRACE = 30.0
@@ -37,6 +41,11 @@ def layout(root: Path, scope_dir: Path, codex_home: Path | None = None) -> Layou
         bib=config.BIB_FILE_PATH,
         ledger=config.LEDGER_PATH,
         scope_dir=scope_dir,
+        drafts=config.DRAFTS_DIR,
+        dossiers=config.DOSSIERS_DIR,
+        rendered=config.RENDERED_DIR,
+        review=config.REVIEW_DIR,
+        runtime_dir=webapp_runtime.folder(root),
         codex_home=codex_home,
         home=home,
         codex_dirs=tuple(dict.fromkeys(dirs)),
@@ -59,7 +68,10 @@ class Sessions:
         self._tabs: dict[str, Session] = {}
         self._timers: dict[str, asyncio.Task] = {}
         self._all: list[Session] = []
+        self._locks = Locks()
         self.stopping = False
+        # The app sets it to submit to its one core executor.
+        self.run: Run = inline
 
     async def attach(self, tab: str, resume: str | None = None) -> Subscriber:
         if self.stopping:
@@ -69,11 +81,20 @@ class Sessions:
             timer.cancel()
         session = self._tabs.get(tab)
         if session is None:
-            session = Session(self._spawn, self._directory.new_file(), self._layout)
+            scope_file = self._directory.new_file()
+            session = Session(self._spawn, scope_file, self._layout, self._binder(scope_file))
             self._tabs[tab] = session
             self._all.append(session)
             await session.start(resume)
         return session.attach()
+
+    def _binder(self, scope_file: ScopeFile) -> Binder:
+        watch = functools.partial(DraftWatch, sleep=self._sleep)
+        return Binder(scope_file, self._layout, self._locks, self._submit, watch)
+
+    # Read at each call: the app sets `run` after the sessions exist.
+    async def _submit(self, fn: Callable[..., Any], /, *args: Any) -> Any:
+        return await self.run(fn, *args)
 
     def session(self, tab: str) -> Session:
         found = self._tabs.get(tab)

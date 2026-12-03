@@ -4,12 +4,14 @@ flag or its `=` form is already the builder's argument."""
 
 import os
 import sys
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from chitragupta.core.policy import rows, scope
+from chitragupta.core.policy import binding, draft_paths, rows, scope
 from chitragupta.core.refusals import WriteScopeRefused
+
+Roots = Callable[[], draft_paths.Roots]
 
 # Inside an admitted run: True when it may write, so nested builders pass;
 # False when it files nothing, so they are checked again.
@@ -47,6 +49,29 @@ def _outside(row: rows.Row, current: scope.Scope) -> WriteScopeRefused:
     )
 
 
+def _elsewhere(row: rows.Row, name: str, value: object, draft: str) -> WriteScopeRefused:
+    if value is None:
+        return WriteScopeRefused(
+            f"`{_mode(row)}` with no `{name}` would write beyond `{draft}`, the one draft "
+            "this conversation may write. Name that draft's own path."
+        )
+    return WriteScopeRefused(
+        f"`{_mode(row)}` would write to `{value}` (its `{name}`), and this conversation may "
+        f"write only `{draft}` and its paths. Ask the person to choose that draft in the top "
+        "bar, or to approve exactly this command."
+    )
+
+
+# Not a draft-scope row, or no draft paths to hold it to: `_outside`'s refusal.
+_UNPLACED = ("", None)
+
+
+def _stray(row: rows.Row, arguments: Mapping[str, object], paths) -> tuple[str, object] | None:
+    if paths is None or row.number not in binding.ROLES:
+        return _UNPLACED
+    return binding.unbound(row.number, arguments, paths)
+
+
 # The marker makes the entry single-use: O_EXCL fails if it was used.
 def _use_once(current: scope.Scope) -> bool:
     words = tuple(sys.orig_argv[1:])
@@ -64,29 +89,36 @@ def _use_once(current: scope.Scope) -> bool:
     return False
 
 
-def _filing(verb: str, arguments: Mapping[str, object]) -> bool:
+def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> bool:
     current = scope.load()
     if current.unrestricted:
         return True
     writes = [row for row in rows.rows_of(verb) if row.tier != 1 and _holds(row, arguments)]
     if any(row.always_denied for row in writes):
         raise _never(verb)
-    needed = sorted((row for row in writes if not row.unfiled_under_read), key=lambda row: row.base)
+    bound = current.draft and roots and draft_paths.of(roots(), current.draft)
+    strays = {row.number: _stray(row, arguments, bound) for row in writes}
+    left = [row for row in writes if strays[row.number] is not None]
+    needed = sorted((row for row in left if not row.unfiled_under_read), key=lambda row: row.base)
     if not needed:
-        return False
+        return bool(writes) and not left
     if _use_once(current):
         return True
+    name, value = strays[needed[0].number] or _UNPLACED
+    if current.draft and name:
+        raise _elsewhere(needed[0], name, value, current.draft)
     raise _outside(needed[0], current)
 
 
 @contextmanager
-def admit(verb: str, arguments: Mapping[str, object]) -> Iterator[None]:
+def admit(verb: str, arguments: Mapping[str, object], roots: Roots | None = None) -> Iterator[None]:
     """Raises `WriteScopeRefused` before the run when a write row whose
-    predicate holds is outside the scope."""
+    predicate holds is outside the scope. Under `draft:`, `roots` places
+    the bound draft's paths; without it the draft scope admits nothing."""
     if _RUN.get():
         yield
         return
-    token = _RUN.set(_filing(verb, arguments))
+    token = _RUN.set(_filing(verb, arguments, roots))
     try:
         yield
     finally:

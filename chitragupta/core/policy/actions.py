@@ -1,0 +1,93 @@
+"""What `decide` judges and what it answers: one tool call's action, the
+project's layout it is judged against, and the decision."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from chitragupta.core.policy import cards, draft_paths
+
+Verdict = Literal["allow", "deny", "ask"]
+
+
+@dataclass(frozen=True)
+class Command:
+    line: str
+
+
+@dataclass(frozen=True)
+class ReadFile:
+    path: str
+
+
+@dataclass(frozen=True)
+class WriteFile:
+    path: str
+
+
+@dataclass(frozen=True)
+class Network:
+    tool: str
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+
+
+Action = Command | ReadFile | WriteFile | Network | Tool
+
+
+@dataclass(frozen=True)
+class Layout:
+    root: Path
+    content: Path
+    papers: Path
+    bib: Path
+    ledger: Path
+    # mkdtemp's: a line naming it is refused, so its name must be unique.
+    scope_dir: Path
+    drafts: Path
+    dossiers: Path
+    rendered: Path
+    review: Path
+    # The webapp's per-user runtime folder (`core/webapp_runtime.py`):
+    # denied like the scope directory, and so is every other project's
+    # beside it.
+    runtime_dir: Path
+    # The webapp's Codex home, named like the scope directory: its last part
+    # is unique too.
+    codex_home: Path | None = None
+    # The person's home directory, for `~` and `$HOME`, and every Codex home
+    # it holds: each is denied whole, whichever project's it is.
+    home: Path | None = None
+    codex_dirs: tuple[Path, ...] = ()
+
+    @property
+    def roots(self) -> draft_paths.Roots:
+        return draft_paths.Roots(self.root, self.drafts, self.dossiers, self.rendered, self.review)
+
+
+@dataclass(frozen=True)
+class Decision:
+    verdict: Verdict
+    reason: cards.Reason
+    message: str | None = None
+    card: str | None = None
+    grant: tuple[str, ...] | None = None
+    row: int | None = None
+    # `decide_all`'s, for several actions: each asking action's grant.
+    joined: tuple[tuple[str, ...], ...] | None = None
+    # The draft *for this draft* would bind; `decide` under it allows.
+    bind: str | None = None
+
+    # What *for this conversation* stores; all held, the ask is *allow*.
+    @property
+    def grants(self) -> tuple[tuple[str, ...], ...]:
+        if self.joined is not None:
+            return self.joined
+        return () if self.grant is None else (self.grant,)
+
+    @property
+    def answers(self) -> tuple[cards.Answer, ...]:
+        return cards.answers(self.grants, self.bind) if self.verdict == "ask" else ()

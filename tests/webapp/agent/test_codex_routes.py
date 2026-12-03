@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from chitragupta.webapp.agent import session as session_module
+from chitragupta.core import webapp_runtime
+from chitragupta.webapp.agent import _approvals as approvals_module
 from tests.webapp.agent.agent_app import (
     TAB,
     answer,
@@ -46,8 +47,9 @@ def _decisions(agent):
 
 def test_nothing_under_content_or_papers_is_written_without_an_allow(agent, root):
     before = _tree(root)
+    planted = str(webapp_runtime.folder(root) / "planted.md")
     calls = [
-        {"patch": ["content/.webapp/planted.md"]},
+        {"patch": [planted]},
         {"command": "cat ~/.codex/auth.json"},
         {"patch": ["content/drafts/new-chapter.md", "papers/new.bib"]},
         {"patch": ["content/drafts/new-chapter.md"]},
@@ -69,7 +71,7 @@ def test_nothing_under_content_or_papers_is_written_without_an_allow(agent, root
     found = asyncio.run(body())
     refusals = [e for e in found if e["kind"] == "refusal"]
     assert [(r["by"], r["subject"]) for r in refusals] == [
-        ("policy", "content/.webapp/planted.md"),
+        ("policy", planted),
         ("policy", "cat ~/.codex/auth.json"),
         ("policy", "content/drafts/new-chapter.md, papers/new.bib"),
         ("person", "content/drafts/new-chapter.md"),
@@ -104,8 +106,8 @@ def test_an_ask_shows_its_card_and_waits_however_far_the_clock_runs(agent):
     assert asked["answers"] == ["once", "conversation", "deny"] and asked["card"]
     assert waiting == [asked["request"]]
     assert kinds(rest)[:3] == ["answered", "refusal", "result"]
-    assert (rest[1]["by"], rest[1]["message"]) == ("person", session_module.BY_PERSON)
-    assert (rest[2]["ok"], rest[2]["output"]) == (False, session_module.BY_PERSON)
+    assert (rest[1]["by"], rest[1]["message"]) == ("person", approvals_module.BY_PERSON)
+    assert (rest[2]["ok"], rest[2]["output"]) == (False, approvals_module.BY_PERSON)
 
 
 def test_a_closed_tab_declines_its_pending_request_after_the_grace(agent):

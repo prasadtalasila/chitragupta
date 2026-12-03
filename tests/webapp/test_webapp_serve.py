@@ -1,10 +1,13 @@
 import asyncio
 import importlib.util
+import os
 import socket
+import stat
+import sys
 
 import pytest
 
-from chitragupta.core import config, webapp_build
+from chitragupta.core import config, webapp_build, webapp_runtime
 from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import _launch, _server, serve
@@ -13,6 +16,10 @@ from chitragupta.webapp.agent import sessions as sessions_module
 
 CLAUDE = harness.Harness("claude", "Claude Code", ("claude",))
 CODEX = harness.Harness("codex", "Codex", ("codex",))
+
+
+def _runtime():
+    return _launch.runtime_dir(config.discover_project_root())
 
 
 def test_outside_a_project_refuses(monkeypatch, capsys):
@@ -42,7 +49,7 @@ def test_a_missing_build_refuses_before_any_runtime_file(
     err = capsys.readouterr().err
     assert expected in err
     assert str(tmp_path / "empty") in err
-    assert not (config.CONTENT_DIR / ".webapp").exists()
+    assert not webapp_runtime.folder(config.discover_project_root()).exists()
 
 
 @pytest.fixture
@@ -59,7 +66,7 @@ def served(isolated_config, monkeypatch, app_dir):
         calls["scope_file"] = sessions._directory.new_file()
         calls["adapter"] = sessions._spawn(calls["scope_file"])
         calls["static_dir"] = app.app.routes[-1].app.directory
-        calls["files"] = sorted(p.name for p in _launch.runtime_dir().iterdir())
+        calls["files"] = sorted(p.name for p in _runtime().iterdir())
         calls["opened_before_serving"] = list(calls["opened"])
         if on_started:
             on_started()
@@ -83,8 +90,8 @@ def test_clean_run_prints_url_and_cleans_up(served, capsys):
     out = capsys.readouterr().out
     assert f"http://127.0.0.1:{served['port']}/#token=" in out
     assert {"open.html", "server.json"} <= set(served["files"])
-    assert not (_launch.runtime_dir() / "open.html").exists()
-    assert not (_launch.runtime_dir() / "server.json").exists()
+    assert not (_runtime() / "open.html").exists()
+    assert not (_runtime() / "server.json").exists()
     assert served["opened"] == []
     assert f"chitragupta webapp: http://127.0.0.1:{served['port']}/#token=" in out
 
@@ -113,11 +120,32 @@ def agent_project(isolated_config, monkeypatch, app_dir, tmp_path):
     return root
 
 
+def test_a_running_server_is_named_before_any_agent_is_resolved(agent_project, monkeypatch, capsys):
+    monkeypatch.setattr(harness, "resolve", lambda *a: pytest.fail("resolved an agent"))
+    monkeypatch.setattr(codex_home, "prepare", lambda root: pytest.fail("prepared a home"))
+    directory = _launch.runtime_dir(agent_project)
+    _launch.write_server_file(directory, 8123, os.getpid())
+    with pipeline_lock(directory / "server.lock"):
+        assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
+    err = capsys.readouterr().err
+    assert "already running on port 8123 for this project" in err
+    assert "--agent" not in err
+
+
+def test_a_server_file_left_by_a_stopped_server_does_not_refuse_early(
+    agent_project, monkeypatch, capsys
+):
+    directory = _launch.runtime_dir(agent_project)
+    _launch.write_server_file(directory, 8123, os.getpid())
+    assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
+    assert "already running" not in capsys.readouterr().err
+
+
 def test_claude_not_installed_refuses_clearly_before_binding(agent_project, capsys):
     assert serve.serve(port=0, open_browser=False, agent="claude") == serve.EXIT_REFUSED
     err = capsys.readouterr().err
     assert "Claude Code is not installed" in err and "PATH" in err
-    assert not (agent_project / "content" / ".webapp").exists()
+    assert not webapp_runtime.folder(agent_project).exists()
 
 
 def test_several_agents_and_no_terminal_refuse_before_binding(agent_project, capsys):
@@ -147,7 +175,7 @@ def test_a_codex_config_that_does_not_parse_refuses_before_binding(
     monkeypatch.setattr(harness, "resolve", lambda root, requested=None, ask=None: CODEX)
     assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
     assert "could not read the Codex config" in capsys.readouterr().err
-    assert not (agent_project / "content" / ".webapp").exists()
+    assert not webapp_runtime.folder(agent_project).exists()
 
 
 def test_codex_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, monkeypatch, tmp_path):
@@ -206,7 +234,7 @@ def test_the_built_app_is_what_is_served(served, app_dir):
 
 def test_the_browser_is_opened_on_the_launch_file(served):
     assert serve.serve(port=0, open_browser=True) == 0
-    assert served["opened"] == [_launch.runtime_dir() / "open.html"]
+    assert served["opened"] == [_runtime() / "open.html"]
 
 
 def test_the_browser_is_opened_only_once_the_server_is_serving(served):
@@ -236,7 +264,7 @@ def test_port_taken_refuses(served, capsys):
 
 
 def test_second_instance_refuses_with_the_port(served, capsys):
-    directory = _launch.runtime_dir()
+    directory = _runtime()
     _launch.write_server_file(directory, 8123, 1)
     with pipeline_lock(directory / "server.lock"):
         assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
@@ -244,7 +272,7 @@ def test_second_instance_refuses_with_the_port(served, capsys):
 
 
 def test_second_instance_while_the_first_is_starting(served, capsys):
-    with pipeline_lock(_launch.runtime_dir() / "server.lock"):
+    with pipeline_lock(_runtime() / "server.lock"):
         assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
     assert "starting" in capsys.readouterr().err
 
@@ -260,7 +288,7 @@ def test_does_not_take_the_corpus_lock(served):
 
 
 def test_stale_runtime_files_are_overwritten(served):
-    directory = _launch.runtime_dir()
+    directory = _runtime()
     _launch.write_server_file(directory, 1, 1)
     _launch.write_open_file(directory, "http://127.0.0.1:1/#token=old")
     assert serve.serve(port=0, open_browser=False) == 0
@@ -273,7 +301,7 @@ def test_keyboard_interrupt_is_a_clean_stop(served):
 
     served["during"] = interrupt
     assert serve.serve(port=0, open_browser=False) == 0
-    assert not (_launch.runtime_dir() / "server.json").exists()
+    assert not (_runtime() / "server.json").exists()
 
 
 def test_under_a_write_scope_it_refuses_before_it_binds(tmp_path, monkeypatch, capsys):
@@ -292,4 +320,45 @@ def test_an_interrupt_before_the_agent_starts_still_cleans_up(served, monkeypatc
     monkeypatch.setattr(_launch, "write_open_file", interrupted)
     assert serve.serve(port=0, open_browser=False) == 0
     assert "sessions" not in served
-    assert not (_launch.runtime_dir() / "server.json").exists()
+    assert not (_runtime() / "server.json").exists()
+
+
+def test_every_runtime_file_is_outside_the_project_and_a_second_start_finds_the_server(
+    served, capsys
+):
+    found = {}
+
+    def during():
+        directory = _runtime()
+        page = directory / "open.html"
+        token = page.read_text(encoding="utf-8").split("#token=")[1].split('"')[0]
+        found["modes"] = {p.name: stat.S_IMODE(p.stat().st_mode) for p in directory.iterdir()}
+        found["folder"] = stat.S_IMODE(directory.stat().st_mode)
+        found["holders"] = [
+            path
+            for path in config.CONTENT_DIR.parent.rglob("*")
+            if path.is_file() and token.encode() in path.read_bytes()
+        ]
+        found["second"] = serve.serve(port=0, open_browser=False)
+
+    served["during"] = during
+    assert serve.serve(port=0, open_browser=False) == 0
+    assert found["holders"] == []
+    assert found["second"] == serve.EXIT_REFUSED
+    assert f"already running on port {served['port']}" in capsys.readouterr().err
+    assert {"open.html", "server.json", "server.lock", "server.lock.holder"} <= set(found["modes"])
+    assert not _runtime().is_relative_to(config.discover_project_root())
+    assert not (_runtime() / "open.html").exists()
+    if sys.platform != "win32":
+        assert found["folder"] == 0o700
+        assert set(found["modes"].values()) == {0o600}
+
+
+def test_a_start_deletes_an_older_versions_runtime_files_and_folder_under_content(served):
+    legacy = config.CONTENT_DIR / ".webapp"
+    legacy.mkdir(parents=True)
+    (legacy / "open.html").write_text("#token=old", encoding="utf-8")
+    for name in ("server.json", "server.lock", "server.lock.holder"):
+        (legacy / name).write_text("{}", encoding="utf-8")
+    assert serve.serve(port=0, open_browser=False) == 0
+    assert not legacy.exists()

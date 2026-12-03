@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy.decide import Command
+from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _resume
 from chitragupta.webapp.agent import claude

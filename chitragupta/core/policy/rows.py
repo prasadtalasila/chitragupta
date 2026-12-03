@@ -27,6 +27,8 @@ class Row:
     unfiled_under_read: bool = False
     every_time: bool = False
     sign_off: bool = False
+    # Denied to the agent whatever its tier: a person's click runs it.
+    refused: bool = False
     flags: tuple[str, ...] = ()
 
     @property
@@ -35,7 +37,7 @@ class Row:
 
     @property
     def always_denied(self) -> bool:
-        return self.tier in (3, "X")
+        return self.tier in (3, "X") or self.refused
 
     @property
     def entry(self) -> str | None:
@@ -77,7 +79,7 @@ ROWS = (
     Row(17, "draft dossier versions", 1, **_RD),
     Row(18, "draft dossier stamp", 4, **_DD),
     Row(19, "draft dossier sections", 1, **_RD),
-    Row(20, "draft dossier sections", 2, **_W, **_D),
+    Row(20, "draft dossier sections", 2, **_W, **_DD),
     Row(21, "draft dossier prune", 1, **_DD),
     Row(22, "draft dossier prune", 4, _when(apply=True), flags=("--apply",), **_DD),
     Row(23, "draft dossier outline", 1, **_RD),
@@ -129,28 +131,28 @@ ROWS = (
     Row(61, "review provenance", 2, **_UNFILED),
     Row(62, "review verbatim overlap", 1, **_RD),
     Row(63, "review verbatim scan", 1, **_RD),
-    Row(64, "review verbatim scan", 2, **_W, **_D),
+    Row(64, "review verbatim scan", 2, **_W, **_DD),
     Row(65, "review verbatim recheck", 1, **_RD),
     Row(66, "review verbatim locate", 1, **_RD),
     Row(67, "review coverage", 1, **_RD),
-    Row(68, "review coverage", 2, **_W, **_D),
+    Row(68, "review coverage", 2, **_W, **_DD),
     Row(69, "review synthesis", 1, **_RD),
-    Row(70, "review synthesis", 2, **_W, **_D),
+    Row(70, "review synthesis", 2, **_W, **_DD),
     Row(71, "review figure", 1, **_RD),
-    Row(72, "review figure", 2, **_W, **_D),
+    Row(72, "review figure", 2, **_W, **_DD),
     Row(73, "review uncited", 1, **_RD),
-    Row(74, "review uncited", 2, **_W, **_D),
+    Row(74, "review uncited", 2, **_W, **_DD),
     Row(75, "review quotation", 1, **_RD),
-    Row(76, "review quotation", 2, **_W, **_D),
+    Row(76, "review quotation", 2, **_W, **_DD),
     Row(77, "review support", 1, **_RD),
-    Row(78, "review support", 2, **_W, **_D),
+    Row(78, "review support", 2, **_W, **_DD),
     Row(79, "review union", 1, **_RD),
     Row(80, "review union", 2, **_W, **_HUMAN),
     Row(81, "review agenda", 2, **_UNFILED),
-    Row(82, "review agenda", 2, _when(baseline=True), flags=("--baseline",), **_D),
+    Row(82, "review agenda", 2, _when(baseline=True), flags=("--baseline",), **_DD),
     Row(83, "review agenda", 4, _when(accept=True), flags=("--accept",), **_HUMAN),
     Row(84, "review digest", 2, **_UNFILED),
-    Row(85, "review digest", 2, _when(baseline=True), flags=("--baseline",), **_D),
+    Row(85, "review digest", 2, _when(baseline=True), flags=("--baseline",), **_DD),
     Row(86, "enrich", 3),
     Row(87, "init", "X"),
     Row(88, "init", "X", _when(dry_run=True)),
@@ -165,6 +167,8 @@ ROWS = (
     Row(95, "figure look", 2, _when(draft=True), flags=("--draft",), **_DF),
     Row(96, "figure check", 1, **_RD),
     Row(97, "webapp", "X"),
+    # The `outline.md` generator (#1272): the outline holds the person's picks.
+    Row(98, "draft dossier skeleton", 4, refused=True),
 )
 
 # Per registered verb, the options that select no row: they change what is

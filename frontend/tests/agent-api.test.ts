@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { answerApproval, interrupt, openSession, sendPrompt, startNew } from "@/api/agent";
+import { answerApproval, chooseScope, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { adoptToken } from "@/api/client";
+import { listDrafts } from "@/api/drafts";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
 
 import { eventStream, sse } from "./helpers";
@@ -16,6 +17,7 @@ const SESSION = {
   state: "idle",
   resumed: false,
   resume: null,
+  binding: null,
 } as const;
 
 function tokenWindow() {
@@ -98,5 +100,49 @@ describe("the agent's other routes", () => {
   it("refuses an approval answer of the wrong shape", async () => {
     accepted({ verdict: "maybe" }, 200);
     await expect(answerApproval("t", "r1", "deny")).rejects.toMatchObject({ code: "shape" });
+  });
+
+  it("binds a draft or returns to reading only, and returns the scope", async () => {
+    let fetcher = accepted({ scope: "draft:content/drafts/twin-basics/ch-staleness.md" }, 200);
+    await expect(chooseScope("t", "content/drafts/twin-basics/ch-staleness.md")).resolves.toEqual({
+      scope: "draft:content/drafts/twin-basics/ch-staleness.md",
+    });
+    expect(sentBody(fetcher)).toEqual(["/api/agent/scope", { tab: "t", draft: "content/drafts/twin-basics/ch-staleness.md" }]);
+    fetcher = accepted({ scope: "read" }, 200);
+    await expect(chooseScope("t", null)).resolves.toEqual({ scope: "read" });
+    expect(sentBody(fetcher)).toEqual(["/api/agent/scope", { tab: "t", draft: null }]);
+  });
+
+  it("rolls the bound draft back and returns what it restored", async () => {
+    const rolled = {
+      draft: "content/drafts/twin-basics/ch-staleness.md",
+      restored_from: "webapp-bind-20261202-101500-ab12",
+      saved_as: "webapp-before-rollback-20261202-102000-cd34",
+      restored: ["content/drafts/twin-basics/ch-staleness.md"],
+      left: [],
+    };
+    const fetcher = accepted(rolled, 200);
+    await expect(rollBack("t")).resolves.toEqual(rolled);
+    expect(sentBody(fetcher)).toEqual(["/api/agent/rollback", { tab: "t" }]);
+    accepted({ draft: "x" }, 200);
+    await expect(rollBack("t")).rejects.toMatchObject({ code: "shape" });
+  });
+});
+
+describe("listDrafts", () => {
+  it("gets the dossier list with the token and validates it", async () => {
+    const payload = {
+      verb: "draft dossier list",
+      command: "python -m chitragupta.draft dossier list",
+      version: "7.7.9",
+      dossiers_dir: "content/dossiers",
+      relpath: "content/dossiers",
+      dossiers: [{ name: "ch-staleness", draft_missing: false, draft: "content/drafts/twin-basics/ch-staleness.md" }],
+      notes: [],
+    };
+    const fetcher = accepted(payload, 200);
+    await expect(listDrafts()).resolves.toEqual(payload);
+    expect(fetcher.mock.calls[0]?.[0]).toBe("/api/draft/dossier/list");
+    expect(fetcher.mock.calls[0]?.[1].headers).toEqual({ Authorization: "Bearer abc" });
   });
 });

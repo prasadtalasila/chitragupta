@@ -20,7 +20,10 @@ DRAFT_SCOPE = Scope(draft="content/drafts/dt-overview/survey.md")
 REFUSED_ROWS = [
     row
     for row in rows.ROWS
-    if row.tier != 1 and not row.unfiled_under_read and row.verb not in UNREGISTERED
+    if row.tier != 1
+    and not row.unfiled_under_read
+    and row.verb not in UNREGISTERED
+    and not row.refused
 ]
 NONCE = "7f3c9a2e41d0b6e8"
 COVERAGE_ARGV = ["-m", "chitragupta.review", "coverage", "a.md", "--wri"]

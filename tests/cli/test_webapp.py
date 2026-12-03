@@ -1,11 +1,15 @@
 import argparse
+import json
+import os
 import sys
 
 import pytest
 
 from chitragupta.cli import command_help, webapp
-from chitragupta.core import config, webapp_build
+from chitragupta.core import config, runlock, webapp_build, webapp_runtime
+from chitragupta.core.policy import scope
 from tests.conftest import run_python
+from tests.document_schemas import mismatch
 
 
 @pytest.mark.parametrize("value, expected", [("1", 1), ("8123", 8123), ("65535", 65535)])
@@ -127,3 +131,67 @@ def test_asking_ends_with_no_choice_when_input_ends(monkeypatch, stop):
 
     monkeypatch.setattr("builtins.input", ended)
     assert webapp.ask_agent(["claude", "codex"]) is None
+
+
+def test_json_prints_the_runtime_folder_and_its_files_and_serves_nothing(project, capsys):
+    assert webapp.main(["--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    folder = webapp_runtime.folder(project)
+    assert document["verb"] == "webapp"
+    assert document["command"] == "python -m chitragupta webapp --json"
+    assert (document["project"], document["folder"]) == (str(project), str(folder))
+    assert [(f["name"], f["path"], f["exists"]) for f in document["files"]] == [
+        (name, str(folder / name), False)
+        for name in ("server.json", "server.lock", "server.lock.holder", "open.html")
+    ]
+    assert document["notes"] == []
+    assert mismatch(document, "webapp") is None
+    assert not folder.exists()
+
+
+def test_json_says_which_files_exist(project, capsys):
+    folder = webapp_runtime.folder(project)
+    folder.mkdir(parents=True)
+    (folder / "server.json").write_text("{}", encoding="utf-8")
+    assert webapp.main(["--json"]) == 0
+    files = json.loads(capsys.readouterr().out)["files"]
+    assert [f["name"] for f in files if f["exists"]] == ["server.json"]
+
+
+@pytest.mark.parametrize("argv", [["--port", "8123"], ["--no-browser"], ["--agent", "claude"]])
+def test_json_refuses_a_flag_only_a_serve_reads(project, argv, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        webapp.main([*argv, "--json"])
+    assert stopped.value.code == 2
+    assert f"drop {argv[0]}" in capsys.readouterr().err
+
+
+def test_json_outside_a_project_prints_a_refusal_document(monkeypatch, capsys):
+    monkeypatch.setattr(config, "discover_project_root", lambda: None)
+    assert webapp.main(["--json"]) == 2
+    out, err = capsys.readouterr()
+    document = json.loads(out)
+    assert document["refusal"]["reason"] == "outside_project"
+    assert document["verb"] == "webapp"
+    assert "chitragupta init" in err
+
+
+def test_json_under_a_write_scope_is_refused(project, tmp_path, monkeypatch, capsys):
+    path = tmp_path / "scope-0123456789abcdef"
+    path.write_text("read\n", encoding="utf-8")
+    monkeypatch.setenv(scope.VARIABLE, str(path))
+    assert webapp.main(["--json"]) == 1
+    assert json.loads(capsys.readouterr().out)["refusal"]["reason"] == "write_scope"
+
+
+def test_json_reports_a_running_server_and_its_url_without_the_token(project, capsys):
+    folder = webapp_runtime.folder(project)
+    folder.mkdir(parents=True)
+    server = {"port": 8123, "pid": os.getpid()}
+    (folder / "server.json").write_text(json.dumps(server), encoding="utf-8")
+    with runlock.pipeline_lock(folder / "server.lock"):
+        assert webapp.main(["--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert (document["running"], document["port"]) == (True, 8123)
+    assert document["url"] == "http://127.0.0.1:8123/"
+    assert mismatch(document, "webapp") is None

@@ -6,6 +6,7 @@ from chitragupta.core.policy import rows
 from tests.cli._census import _parser, leaves
 
 UNREGISTERED = {"init", "install", "webapp"}
+UNBUILT = {"draft dossier skeleton"}
 
 
 @pytest.fixture(scope="module")
@@ -32,7 +33,8 @@ def _named(row):
 
 def test_every_leaf_has_a_base_row_and_every_row_names_a_leaf(found):
     verbs = {row.verb for row in rows.ROWS}
-    assert verbs == set(found)
+    assert verbs - UNBUILT == set(found)
+    assert not UNBUILT & set(found)
     assert all(rows.base_row(leaf).base for leaf in found)
 
 

@@ -17,6 +17,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from chitragupta.core import webapp_runtime
 from chitragupta.webapp import _server
 from chitragupta.webapp._app import build_app
 from tests.conftest import REPO_ROOT
@@ -164,7 +165,7 @@ def test_sigterm_stops_cleanly_and_removes_the_runtime_files(tmp_path, app_dir):
     child = _start_webapp(tmp_path, app_dir, _shell_claude(tmp_path))
     try:
         assert "#token=" in _first_line(child)
-        runtime = tmp_path / "content" / ".webapp"
+        runtime = webapp_runtime.folder(tmp_path)
         assert (runtime / "server.json").exists()
         child.send_signal(signal.SIGTERM)
         assert child.wait(timeout=20) == 0
@@ -186,7 +187,7 @@ def test_a_sigint_before_uvicorn_listens_stops_a_server_started_with_sigint_igno
         assert child.wait(timeout=20) == 0
     finally:
         _stop_group(child)
-    assert not (tmp_path / "content" / ".webapp" / "server.json").exists()
+    assert not (webapp_runtime.folder(tmp_path) / "server.json").exists()
 
 
 @pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM], ids=["SIGINT", "SIGTERM"])

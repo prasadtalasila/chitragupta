@@ -225,3 +225,25 @@ class TestHolderVisibility:
         message = runlock._refusal_message(tmp_path / "never-created.db")
         assert "already running" in message.lower()
         assert "nothing is lost" in message.lower()
+
+
+def test_held_is_false_for_a_missing_lock_and_creates_nothing(tmp_path):
+    lock = tmp_path / "server.lock"
+    assert runlock.held(lock) is False
+    assert not lock.exists()
+
+
+def test_held_is_false_for_a_free_lock_and_true_while_one_holds_it(tmp_path):
+    lock = tmp_path / "server.lock"
+    with runlock.pipeline_lock(lock):
+        holder = (tmp_path / "server.lock.holder").read_text(encoding="utf-8")
+        assert runlock.held(lock) is True
+        assert (tmp_path / "server.lock.holder").read_text(encoding="utf-8") == holder
+    assert runlock.held(lock) is False
+    with runlock.pipeline_lock(lock):
+        pass
+
+
+def test_held_is_false_for_a_lock_that_cannot_be_opened(tmp_path):
+    (tmp_path / "server.lock").mkdir()
+    assert runlock.held(tmp_path / "server.lock") is False

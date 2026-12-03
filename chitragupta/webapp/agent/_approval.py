@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.policy import cards, lines
-from chitragupta.core.policy.decide import Command, Decision
+from chitragupta.core.policy.actions import Command, Decision
 from chitragupta.webapp.agent.adapter import ApprovalRequest
 
 LAST_LINES = 5
@@ -54,10 +54,11 @@ def approval(
         "tool": request.tool,
         "subject": subject(request, root),
         "reason": decision.reason,
-        "why": cards.WHY[decision.reason],
+        "why": cards.why(decision.reason, decision.bind, draft),
         "card": card,
         "answers": list(decision.answers),
         "draft": draft,
+        "bind": decision.bind,
         "last_lines": [line for line in text.splitlines() if line.strip()][-LAST_LINES:],
     }
 

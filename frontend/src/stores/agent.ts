@@ -4,7 +4,7 @@ import { markRaw } from "vue";
 import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
 import { type Answer, applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
 import { forgetSession, newTab, saveSession, savedSession, tabOf } from "@/agent/tab";
-import { answerApproval, type EventReader, interrupt, openSession, sendPrompt, startNew } from "@/api/agent";
+import { answerApproval, chooseScope, type EventReader, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
 import { useConnectionStore } from "@/stores/connection";
@@ -27,6 +27,11 @@ export const useAgentStore = defineStore("agent", {
     // Why the last answer to this card was refused, shown beside its buttons.
     cardNotice: null as { request: string; text: string } | null,
     sending: false,
+    // The draft selector's choice in flight, and why the last choice was refused.
+    choosing: false,
+    scopeNotice: null as string | null,
+    rolling: false,
+    rollbackNotice: null as string | null,
     earlier: false,
     superseded: false,
     // Bumped per applied event, so the conversation can follow the stream without a deep watch.
@@ -171,6 +176,33 @@ export const useAgentStore = defineStore("agent", {
         return;
       }
       this.cardNotice = { request, text: noticeOf(error) };
+    },
+    // The server's session event moves the selector; a refusal leaves it where it was.
+    async bind(draft: string | null): Promise<void> {
+      if (this.choosing) return;
+      this.choosing = true;
+      this.scopeNotice = null;
+      try {
+        await chooseScope(this.tab, draft);
+      } catch (error) {
+        this.scopeNotice = noticeOf(error);
+      } finally {
+        this.choosing = false;
+      }
+    },
+    async rollBack(): Promise<boolean> {
+      if (this.rolling) return false;
+      this.rolling = true;
+      this.rollbackNotice = null;
+      try {
+        await rollBack(this.tab);
+        return true;
+      } catch (error) {
+        this.rollbackNotice = noticeOf(error);
+        return false;
+      } finally {
+        this.rolling = false;
+      }
     },
     async tryAgain(): Promise<void> {
       // A fatal error leaves the session refusing prompts until a new conversation.

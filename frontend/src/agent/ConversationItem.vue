@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import GateItem from "./GateItem.vue";
 import type { Item } from "./reduce";
+import RollbackItem from "./RollbackItem.vue";
 
 defineProps<{ item: Item }>();
 
@@ -28,6 +30,12 @@ const ENDS = { interrupted: "Stopped", error: "The turn ended with an error" } a
     </div>
     <p v-else-if="item.kind === 'error'" class="whitespace-pre-wrap">{{ item.message }}</p>
     <p v-else-if="item.kind === 'answered'" class="text-muted-foreground text-xs">{{ item.text }}</p>
+    <p v-else-if="item.kind === 'scope'" class="text-muted-foreground text-xs">
+      <template v-if="item.draft">You let the agent write <code class="break-all">{{ item.draft }}</code>.</template>
+      <template v-else>No draft: the agent reads only.</template>
+    </p>
+    <GateItem v-else-if="item.kind === 'gate'" :gate="item.gate" />
+    <RollbackItem v-else-if="item.kind === 'rollback'" :rollback="item.rollback" />
     <p v-else class="text-muted-foreground text-xs">{{ ENDS[item.stop as keyof typeof ENDS] }}</p>
   </li>
 </template>

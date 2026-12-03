@@ -340,9 +340,25 @@ author's own machine, with a secret it printed for them:
   browser never sends to a server. The page moves it to `sessionStorage`
   and removes it from the address bar. Cookies on `127.0.0.1` are shared
   by every port on the host, so none is set. The browser is opened on a
-  private redirect file (`content/.webapp/open.html`, mode 0600), so the
-  token is never on a process command line that `ps` would show another
-  user.
+  private redirect file (`open.html`, mode 0600), so the token is never
+  on a process command line that `ps` would show another user.
+- **Nothing private in the project.** `open.html`, `server.json` and
+  the server's lock live in a per-user folder outside the project:
+  `$XDG_STATE_HOME/chitragupta/<hash>/` when `XDG_STATE_HOME` is an
+  absolute path, else `~/.local/state/chitragupta/<hash>/`, and
+  `%LOCALAPPDATA%\chitragupta\<hash>\` on Windows. `<hash>` is the
+  first 16 hex digits of the SHA-256 of the project's resolved root
+  (case-folded on Windows), so each project finds its own server. The
+  folder is `0700` and each file `0600`; `open.html` is removed when the
+  server stops. A start deletes what an older version left in
+  `content/.webapp/` (`open.html`, `server.json` and the lock's two
+  files, each only when it is a regular file, never through a symlink),
+  then that directory if it is empty. `chitragupta webapp --json`
+  prints the folder and each file's path, and whether a server runs,
+  with its port and its URL without the token. An agent's read, write
+  or command line naming any project's folder there is refused
+  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)), and a recursive search of
+  the project meets no token.
 - **The page treats every served string as untrusted.** Every response
   the app sends, refusals included, carries `Content-Security-Policy: default-src
   'self'; script-src 'self'; style-src 'self'; connect-src 'self';
@@ -440,9 +456,10 @@ author's own machine, with a secret it printed for them:
   the ledger read-only, so a missing ledger is refused and never
   created, and a test compares the whole project tree before and after
   it serves every rung of the passage ladder.
-- **One server per project.** A lock in `content/.webapp/` refuses a
-  second start. It is not the corpus writer lock, so `corpus sync` keeps
-  working alongside.
+- **One server per project.** A lock in the project's runtime folder
+  refuses a second start. A start that finds a live server says so,
+  with its port, before it resolves an agent or asks for one. It is not
+  the corpus writer lock, so `corpus sync` keeps working alongside.
 - **The server judges every tool call the agent makes.** Each tab's
   Claude Code process runs in the project root with
   `--permission-prompt-tool stdio` and a `PreToolUse` hook that answers
@@ -706,9 +723,9 @@ who cannot read your files. They do not stop:
   Codespaces port forwarding extend the server's reach to whoever can use
   the forward. The `Host` check refuses forwarders that rewrite `Host`;
   one that preserves it leaves the token as the only barrier.
-- **Your own account.** A process running as you can read
-  `content/.webapp/open.html`, which holds the token while the server
-  runs, just as it can read the project itself (see "Local permissions
+- **Your own account.** A process running as you can read the runtime
+  folder's `open.html`, which holds the token while the server runs,
+  just as it can read the project itself (see "Local permissions
   remain decisive").
 - **Browser extensions** with access to all sites, which can read the
   page and its `sessionStorage`.

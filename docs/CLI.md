@@ -465,8 +465,12 @@ approval routes; `api/paper.schema.json`, the body of its `/api/paper`;
 `api/refusal.schema.json`, the bare `{"refusal": {...}}` body a webapp
 route answers with when it refuses; and
 `webapp/agent-event.schema.json`, one event of the webapp's agent
-stream. `init`, `install` and `webapp` print no
-document and have no schema.
+stream. `webapp.schema.json` is `webapp --json`'s document, which
+names the webapp's runtime folder and serves nothing; `running` is true
+when its `server.json` names a live process and the server's lock is
+held, and then `port` and `url` say where it serves (never with the
+token, which only the launch file holds). `init` and
+`install` print no document and have no schema.
 
 What one file describes:
 

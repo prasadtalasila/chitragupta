@@ -13,6 +13,12 @@ DESCRIPTION = (
 )
 # The same three as `webapp/agent/harness.py`'s NAMES; a test pins each.
 AGENTS = ("claude", "codex", "opencode")
+# What only a serve reads; `--json` serves nothing, so it refuses them.
+SERVE_ONLY = {
+    "--port": lambda args: args.port != 0,
+    "--no-browser": lambda args: args.no_browser,
+    "--agent": lambda args: args.agent is not None,
+}
 
 
 def port_arg(value: str) -> int:
@@ -45,6 +51,12 @@ def build_parser() -> argparse.ArgumentParser:
         "0.173.0 or later); opencode is not available yet. Without it, the one this "
         "project is set up for; with more than one, it asks on a terminal.",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the paths of this project's private runtime folder and its files "
+        "as JSON, and exit without serving.",
+    )
     return parser
 
 
@@ -60,7 +72,12 @@ def ask_agent(names) -> str | None:
 
 
 def main(argv=None) -> int:
-    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    parser = build_parser()
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    return (_paths if args.json else _serve)(parser, args)
+
+
+def _serve(_parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     from chitragupta.webapp import serve
 
     from chitragupta.cli._run import notices
@@ -72,3 +89,19 @@ def main(argv=None) -> int:
             agent=args.agent,
             ask=ask_agent if sys.stdin.isatty() else None,
         )
+
+
+def _paths(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    serving = [flag for flag, given in SERVE_ONLY.items() if given(args)]
+    if serving:
+        parser.error(f"--json prints the runtime paths and serves nothing; drop {serving[0]}")
+    from chitragupta.cli._run import print_document, print_refusal
+    from chitragupta.core import config, webapp_runtime
+    from chitragupta.core.refusals import Refusal
+
+    try:
+        payload = webapp_runtime.paths(config.discover_project_root())
+    except Refusal as exc:
+        return print_refusal(exc, {}, as_json=True)
+    print_document(payload)
+    return 0

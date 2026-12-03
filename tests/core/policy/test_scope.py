@@ -119,6 +119,12 @@ def test_a_draft_under_content_drafts_is_its_scope(scope_file, path):
         "draft:content\\drafts\\a.md",
         "draft:content/drafts/rag\\..\\..\\x",
         "draft:C:/content/drafts/a.md",
+        "draft:content/drafts/a.txt",
+        "draft:content/drafts/a",
+        "draft:content/drafts/.md",
+        "draft:content/drafts/a.MD",
+        "draft:content/drafts/figures/a.tex",
+        "draft:content/drafts/rag/figures/flow.tex",
         "unrestricted",
     ],
 )
@@ -191,3 +197,28 @@ def test_an_override_wins_over_an_unset_variable(monkeypatch):
     with scope.override(READ):
         assert scope.load() == READ
     assert scope.load() == UNRESTRICTED
+
+
+@pytest.mark.parametrize(
+    "path", ["content/drafts/a.md", "content/drafts/rag/survey.md", "content/drafts/b/c/d.tex"]
+)
+def test_a_draft_path_has_no_problem(path):
+    assert scope.draft_problem(path) is None
+
+
+@pytest.mark.parametrize(
+    "path, said",
+    [
+        ("content/x.md", "not a path under `content/drafts/`"),
+        ("content/drafts", "not a path under `content/drafts/`"),
+        ("content\\drafts\\a.md", "not a path under `content/drafts/`"),
+        ("content/drafts/../a.md", "`..`"),
+        ("content/drafts//a.md", "`..`"),
+        ("content/drafts/rag/figures/flow.tex", "`figures/`"),
+        ("content/drafts/a.txt", "`.md` or `.tex`"),
+        ("content/drafts/.md", "`.md` or `.tex`"),
+    ],
+)
+def test_a_path_that_cannot_be_a_bound_draft_says_why(path, said):
+    problem = scope.draft_problem(path)
+    assert problem and said in problem and path in problem

@@ -18,7 +18,7 @@ from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _codex_start, _pipes, _resume
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Withdrawn
 
 STOP_GRACE = 3.0
 CALL_TIMEOUT = 60.0
@@ -239,7 +239,7 @@ class CodexAdapter:
         lost = self._reader.lost("interrupted" if quiet else "error")
         crash = [] if quiet else [_exited(code, said)]
         for item in [
-            *(i for i in lost if isinstance(i, Withdrawn)),
+            *(i for i in lost if isinstance(i, Withdrawn | Background)),
             *crash,
             *(i for i in lost if isinstance(i, dict)),
         ]:

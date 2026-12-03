@@ -5,10 +5,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core.policy.decide import WriteFile
+from chitragupta.core.policy.actions import WriteFile
 from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent._codex_calls import Calls, Key
+from chitragupta.webapp.agent._codex_children import Children
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 
 OUTPUT_LIMIT = 16 * 1024
@@ -104,6 +105,7 @@ class Reader:
     changes: dict[str, list] = field(default_factory=dict)
     streamed: set[str] = field(default_factory=set)
     calls: Calls = field(default_factory=Calls)
+    children: Children = field(default_factory=Children)
 
     def _agent(self, params: Mapping) -> str | None:
         thread = params.get("threadId")
@@ -113,12 +115,14 @@ class Reader:
         params = message.get("params") or {}
         method = as_text(message.get("method"))
         handler = NOTIFIED.get(method)
-        return getattr(self, handler)(params) if handler else []
+        found = getattr(self, handler)(params) if handler else []
+        return [*found, *self.children.seen(method, params, self.thread_id)]
 
+    # What a process that ended leaves: its requests withdrawn, its spawned
+    # agents ended, and a running turn ended with `stop`.
     def lost(self, stop: str) -> list[Item]:
-        """What a process that ended leaves: its requests withdrawn, and a
-        running turn ended with `stop`."""
         found: list[Item] = [Withdrawn(key, "closed") for key in self.pending]
+        found += self.children.lost()
         self.pending.clear()
         self.waiting.clear()
         self.calls.forget()

@@ -321,3 +321,63 @@ def test_export_restore_round_trip_keeps_versions(isolated_config, tmp_path):
     assert [snap.ref for snap in _versions.list_versions(draft)] == ["001", "002"]
     assert _versions.resolve(draft, "1").source.read_bytes() == first.source.read_bytes()
     assert _versions.resolve(draft, "sent to supervisor").label == "sent to supervisor"
+
+
+def _filled_dossier(draft):
+    dossier.init(draft, "survey")
+    folder = dossier_dir(draft)
+    (folder / "math.md").write_text("| x | y |\n", encoding="utf-8")
+    (folder / "notes").mkdir()
+    (folder / "notes" / "deep.md").write_text("deep\n", encoding="utf-8")
+    return folder
+
+
+def test_a_dossier_snapshot_holds_the_dossier_s_top_level_files_only(isolated_config, tmp_path):
+    draft = _draft()
+    folder = _filled_dossier(draft)
+    _versions.take(draft, trigger="mark-revision")
+    outside = tmp_path / "secret.md"
+    outside.write_text("not yours\n", encoding="utf-8")
+    (folder / "linked.md").symlink_to(outside)
+
+    snap = _versions.take(draft, trigger="manual", label="bind", with_dossier=True)
+
+    copied = snap.path / _versions.DOSSIER_COPY
+    regular = sorted(
+        path.name for path in folder.iterdir() if path.is_file() and not path.is_symlink()
+    )
+    assert sorted(path.name for path in copied.iterdir()) == regular
+    assert "math.md" in regular and "linked.md" not in regular
+    for name in regular:
+        assert (copied / name).read_bytes() == (folder / name).read_bytes()
+    assert snap.source.read_bytes() == draft.read_bytes()
+    manifest = json.loads((snap.path / "snapshot.json").read_text())
+    assert "dossier" not in manifest
+
+
+def test_a_plain_snapshot_holds_no_dossier(isolated_config):
+    draft = _draft()
+    _filled_dossier(draft)
+
+    snap = _versions.take(draft, trigger="manual", label="plain")
+
+    assert not (snap.path / _versions.DOSSIER_COPY).exists()
+
+
+def test_a_failure_mid_dossier_copy_leaves_no_version(isolated_config, monkeypatch):
+    draft = _draft()
+    _filled_dossier(draft)
+    copies = []
+    real_copy = shutil.copyfile
+
+    def copy_then_fail(source, target):
+        if copies:
+            raise OSError("disk full")
+        copies.append(source)
+        return real_copy(source, target)
+
+    monkeypatch.setattr(_versions.shutil, "copyfile", copy_then_fail)
+    with pytest.raises(OSError, match="disk full"):
+        _versions.take(draft, trigger="manual", label="bind", with_dossier=True)
+    assert copies
+    assert list(_versions_dir(draft).iterdir()) == []

@@ -40,8 +40,8 @@ answered), and whoever then implements #1272, one PR at a time.
   - **#1335 Q1 (b):** a write-selecting option outside the scope's list
     asks instead of meeting the guard's refusal (#1335 E, rule 7), so
     rows 22, 27, 34, 36 and 83 ask under `read` (G).
-  - **#1339 Q1 (c):** the token is outside the project tree and
-    `decide` denies `content/.webapp/`, so the agent cannot call these
+  - **#1339 Q1 (c):** the token is outside the project tree, in a
+    per-user folder `decide` denies, so the agent cannot call these
     routes.
   - **#1339 Q2 (a):** no route here deletes authored content.
   - **#1343 Q2 (a):** Sign-off 2 shows as "not recorded"; nothing

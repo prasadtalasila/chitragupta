@@ -32,9 +32,10 @@ at the end.
   schema, a TypeScript type and a validator for every event kind.
 - The questions of earlier plans that matter here are decided (owner,
   2026-12-01):
-  - **#1339 Q1 (c):** `decide` denies anything naming
-    `content/.webapp/`, and the bearer token leaves the project tree,
-    so the agent cannot read the token the job routes need.
+  - **#1339 Q1 (c):** the webapp's runtime files, the bearer token
+    among them, leave the project tree for a per-user folder that
+    `decide` denies, so the agent cannot read the token the job routes
+    need.
   - **#1335 Q2 (a):** the agent's reply streams on the tab's one
     session stream; the job stream is the tab's second and last (1262
     plan, "Streaming").

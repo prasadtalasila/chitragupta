@@ -3,7 +3,9 @@ import type {
   AnsweredEvent,
   ApprovalEvent,
   ClosedEvent,
+  GateEvent,
   RefusalEvent,
+  RollbackEvent,
   SessionEvent,
   TurnEndEvent,
 } from "@/api/generated/webapp/agent-event";
@@ -30,6 +32,9 @@ export type Item = Base &
     | { kind: "answered"; text: string }
     | { kind: "end"; stop: TurnEndEvent["stop"] }
     | { kind: "error"; message: string }
+    | { kind: "scope"; draft: string | null }
+    | { kind: "gate"; gate: GateEvent }
+    | { kind: "rollback"; rollback: RollbackEvent }
   );
 
 export interface Conversation {
@@ -66,6 +71,7 @@ function closeText(state: Conversation): void {
 
 const ALLOWED: Readonly<Partial<Record<Answer, string>>> = {
   once: "You allowed this once.",
+  draft: "You allowed this for the draft.",
   conversation: "You allowed this for the rest of the conversation.",
 };
 
@@ -80,9 +86,23 @@ function dropCards(state: Conversation): void {
   state.answering = {};
 }
 
+// A conversation's id is null until its first turn names it, and a scope change mid-turn says it before turn_end.
+function sameConversation(previous: SessionEvent, event: SessionEvent): boolean {
+  return previous.session_id === null || previous.session_id === event.session_id;
+}
+
+// Said once per change within one conversation; going back to reading only is not said in an empty one.
+function scopeLine(state: Conversation, previous: SessionEvent, event: SessionEvent): void {
+  if (previous.scope === event.scope) return;
+  const draft = event.binding?.draft ?? null;
+  if (draft !== null || state.items.length) state.items.push({ ...base(event), kind: "scope", draft });
+}
+
 const HANDLERS: Handlers = {
   session(state, event) {
-    if (state.session && state.session.session_id !== event.session_id) {
+    const previous = state.session;
+    const same = previous !== null && sameConversation(previous, event);
+    if (previous && !same) {
       state.items = [];
       dropCards(state);
     }
@@ -91,7 +111,7 @@ const HANDLERS: Handlers = {
     if (event.seq <= state.lastSeq) {
       state.lastSeq = event.seq;
       dropCards(state);
-    }
+    } else if (same) scopeLine(state, previous, event);
     state.session = event;
     state.running = event.state === "running";
     state.closed = null;
@@ -144,6 +164,15 @@ const HANDLERS: Handlers = {
     if (!event.fatal) return;
     state.problem = event.message;
     state.running = false;
+  },
+  // The session event is not sent again after a gate, so its mark follows the latest gate of the bound draft.
+  gate(state, event) {
+    state.items.push({ ...base(event), kind: "gate", gate: event });
+    const binding = state.session?.binding;
+    if (binding?.draft === event.draft) binding.gate = event.ok ? "pass" : "fail";
+  },
+  rollback(state, event) {
+    state.items.push({ ...base(event), kind: "rollback", rollback: event });
   },
   closed(state, event) {
     state.closed = event.why;

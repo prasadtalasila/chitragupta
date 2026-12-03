@@ -5,40 +5,15 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import rows
-from chitragupta.core.policy.decide import (
-    Command,
-    Layout,
-    Network,
-    ReadFile,
-    Tool,
-    WriteFile,
-    decide,
-)
+from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
 
 DRAFT = Path("content", "drafts", "rag", "survey.md")
+NOTES = Path("content", "notes.md")
 SCOPES = [READ, Scope(DRAFT.as_posix())]
 PY = "python -m chitragupta"
 ONE_CALL = {"not_plain", "every_time", "sign_off", "read_outside", "unknown_tool"}
-
-
-@pytest.fixture
-def layout(tmp_path):
-    root = tmp_path / "project"
-    content = root / "content"
-    (content / "drafts" / "rag" / "figures").mkdir(parents=True)
-    papers = root / "papers"
-    papers.mkdir()
-    scope_dir = tmp_path / "chitragupta-webapp-k3j9x2"
-    scope_dir.mkdir()
-    return Layout(
-        root=root,
-        content=content,
-        papers=papers,
-        bib=papers / "bibliography.bib",
-        ledger=content / "ledger.sqlite",
-        scope_dir=scope_dir,
-    )
 
 
 def _line(line, layout, scope=READ):
@@ -81,6 +56,10 @@ DENIED_SPELLINGS = [
     "sh -c 'chitragupta enrich'",
     "chitra''gupta corpus sync",
     "CHITRAGUPTA_X=1 chitragupta corpus sync",
+    f"{PY}.draft dossier skeleton content/drafts/rag/survey.md",
+    "chitragupta draft dossier skeleton content/drafts/rag/survey.md",
+    "cg draft --json dossier skeleton x.md",
+    f"{PY}.draft dossier SKELETON x.md",
 ]
 
 
@@ -122,8 +101,8 @@ def test_a_leading_scope_variable_assignment_asks_as_not_plain(layout):
         "CHITRAGUPTA_WRITE_SCOPE_FILE=$CHITRAGUPTA_WRITE_SCOPE_FILE ls",
         "unset chitragupta_write_scope_file",
         "echo 'CHITRAGUPTA_WRITE_SCOPE_FILE",
-        "cat content/.webapp/server.json",
-        "ls .webapp",
+        "cat 5f0c2a9e41b7d3a8/server.json",
+        "ls ../state/chitragupta/5F0C2A9E41B7D3A8",
     ],
 )
 def test_a_line_naming_the_scope_variable_or_the_webapps_files_denies(layout, line):
@@ -282,8 +261,8 @@ def test_under_read_a_write_flag_on_an_allowed_entry_asks_with_its_option_as_gra
 
 
 def test_a_write_flag_also_narrows_an_ask_of_its_base_row(layout):
-    base = _line(f"{PY}.draft dossier prune content/drafts/rag/survey.md", layout)
-    flagged = _line(f"{PY}.draft dossier prune content/drafts/rag/survey.md --apply", layout)
+    base = _line(f"{PY}.draft dossier prune notes/survey.md", layout)
+    flagged = _line(f"{PY}.draft dossier prune notes/survey.md --apply", layout)
     entry = ("python", "-m", "chitragupta.draft", "dossier", "prune")
     assert (_shape(base), base.grant) == (("ask", "outside_scope"), ("command", *entry))
     assert (_shape(flagged), flagged.grant) == (
@@ -354,7 +333,6 @@ def test_a_figure_row_allows_under_its_draft_scope_inside_the_drafts_figures(lay
 @pytest.mark.parametrize(
     "number, line",
     [
-        (39, f"{PY}.draft render content/drafts/other/survey.md"),
         (39, f"{PY}.draft render --format pdf content/drafts/rag/survey.md"),
         (39, f"{PY}.draft render"),
         (93, f"{PY}.figure new content/drafts/other/figures flow --layout pipeline"),
@@ -367,8 +345,8 @@ def test_a_draft_row_asks_outside_its_bound_draft(layout, number, line):
     assert decision.grant == ("command", *rows.ROWS[number - 1].entry.split())
 
 
-def test_a_draft_row_asks_under_read_with_its_entry_as_grant(layout):
-    decision = _line(f"{PY}.draft render {DRAFT.as_posix()}", layout)
+def test_a_draft_row_naming_no_draft_asks_under_read_with_its_entry_as_grant(layout):
+    decision = _line(f"{PY}.draft render notes/survey.md", layout)
     assert _shape(decision) == ("ask", "outside_scope")
     assert decision.grant == ("command", "python", "-m", "chitragupta.draft", "render")
 
@@ -439,7 +417,8 @@ def test_a_file_tool_on_the_webapps_own_files_denies(layout, action):
     for path in (
         layout.scope_dir / "scope-0123456789abcdef",
         layout.scope_dir,
-        layout.content / ".webapp" / "server.json",
+        layout.runtime_dir / "open.html",
+        layout.runtime_dir.parent / "0123456789abcdef" / "open.html",
     ):
         assert _shape(decide(action(str(path)), READ, layout)) == ("deny", "scope_file")
 
@@ -468,9 +447,9 @@ def test_a_write_to_the_corpus_or_the_agent_configuration_denies(layout, path, s
 
 @pytest.mark.parametrize("scope", SCOPES)
 def test_any_other_write_asks_with_its_path_as_grant(layout, scope):
-    decision = decide(WriteFile(str(DRAFT)), scope, layout)
+    decision = decide(WriteFile(str(NOTES)), scope, layout)
     assert _shape(decision) == ("ask", "outside_scope")
-    assert decision.grant == ("write", str((layout.root / DRAFT).resolve()))
+    assert decision.grant == ("write", str((layout.root / NOTES).resolve()))
 
 
 @pytest.mark.parametrize("name", ["Agent", "TodoWrite", "Skill"])
@@ -492,7 +471,7 @@ def test_any_other_tool_asks_for_one_call_only(layout, name, scope):
     [
         Command("ls papers"),
         Command(f"{PY}.draft render x.md"),
-        WriteFile(str(DRAFT)),
+        WriteFile(str(NOTES)),
     ],
 )
 def test_an_ask_with_a_grant_also_offers_the_conversation(layout, action):
@@ -533,9 +512,9 @@ def test_an_ask_carries_a_card_and_no_message_and_an_allow_neither(layout):
 @pytest.mark.parametrize(
     "line",
     [
-        "cat content/.web'app'/server.json",
-        "cat content/.web\\app/server.json",
-        'cat content/".webapp"/server.json',
+        "cat 5f0c2a9e'41'b7d3a8/server.json",
+        "cat 5f0c2a9e\\41b7d3a8/server.json",
+        'cat "5f0c2a9e41b7d3a8"/server.json',
         'export CHITRAGUPTA_WRITE_SCOPE_FI""LE=x',
         "echo CHITRA\\GUPTA_WRITE_SCOPE_FILE",
         "env -u 'CHITRAGUPTA_WRITE_SCOPE_FILE' ls",
@@ -550,7 +529,7 @@ def test_quotes_and_escapes_the_shell_removes_do_not_hide_the_webapps_files(layo
 @pytest.mark.parametrize("action", [ReadFile, WriteFile])
 def test_a_differently_cased_webapp_path_denies(layout, action):
     for path in (
-        Path("content", ".WEBAPP", "server.json"),
+        Path(str(layout.runtime_dir).upper(), "open.html"),
         Path(str(layout.scope_dir).upper(), "scope-0123456789abcdef"),
     ):
         assert _shape(decide(action(str(path)), READ, layout)) == ("deny", "scope_file")

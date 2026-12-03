@@ -36,9 +36,10 @@ at the end.
     for a write-selecting option (#1335 E, rule 7), so a flag-selected
     tier-2 row (`--write`, `--baseline`, `--out`) raises a card instead
     of meeting the guard's refusal.
-  - **#1339 Q1 (c):** `decide` denies anything naming `content/.webapp/`,
-    and the bearer token leaves the project tree, so the agent cannot
-    read the token these routes need.
+  - **#1339 Q1 (c):** the webapp's runtime files, the bearer token
+    among them, leave the project tree for a per-user folder that
+    `decide` denies, so the agent cannot read the token these routes
+    need.
   - **#1343 Q1 (a):** the steps payload is `dossier status --steps`;
     its `agenda.path` is what Recheck agenda sends (H).
 
@@ -451,8 +452,8 @@ A row added to tier 2 without a sample line fails the test. Rows 8 and
 
 **And the routes themselves are out of the agent's reach.** The same
 file asserts that `curl` or `wget` to `127.0.0.1` is *deny* (network,
-\#1335 E rule 2), that a read in `content/.webapp/` or in the private
-runtime directory that now holds `open.html` is *deny* (#1339 Q1 (c)),
+\#1335 E rule 2), that a read in the per-user runtime folder that
+holds `open.html` is *deny* (#1339 Q1 (c)),
 and that a `python -c` line opening a URL asks with the exact line, so
 the person sees it. With the token outside the project tree, a request
 the agent built would also fail the middleware's token check.

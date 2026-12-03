@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from chitragupta.core.policy.decide import Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _claude_messages as cm
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Withdrawn
 from scripts.gen_schemas import ROOT
 
 STREAMS = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "claude_stream"
@@ -49,6 +49,8 @@ def _summary(items):
             found.append(("approval", item.agent is not None, item.tool, item.action))
         elif isinstance(item, Withdrawn):
             found.append(("withdrawn",))
+        elif isinstance(item, Background):
+            found.append(("background", len(item.tasks)))
         elif item["kind"] == "text":
             sub = item["agent"] is not None
             if found and found[-1][:2] == ("text", sub):
@@ -110,11 +112,15 @@ EVERY_TOOL = [
     *_asked(False, "ToolSearch", "ToolSearch", Tool("ToolSearch"), True),
     *_asked(False, "Skill", "demo", Tool("Skill"), True),
     *_asked(False, "WebFetch", "http://127.0.0.1:18931/x", Network("WebFetch"), False),
-    *_asked(False, "Agent", "sub", Tool("Agent"), True),
+    ("command", False, "Agent", "sub"),
+    ("approval", False, "Agent", Tool("Agent")),
+    ("background", 1),
+    ("result", False, True),
     ("text", False, "sub done"),
     DONE,
     *_asked(True, "Bash", "pwd", Command("pwd"), True),
     ("text", True, "sub done"),
+    ("background", 0),
     ("text", False, "sub done"),
     DONE,
 ]
@@ -170,22 +176,29 @@ EXPECTED = {
         *_asked(False, "Bash", LINE_1, Command(LINE_1), True),
         *_asked(False, "Bash", LINE_2, Command(LINE_2), True),
         *_asked(False, "Bash", LINE_3, Command(LINE_3), True),
-        *_asked(False, "Agent", "sub", Tool("Agent"), True),
+        ("command", False, "Agent", "sub"),
+        ("approval", False, "Agent", Tool("Agent")),
+        ("background", 1),
+        ("result", False, True),
         ("text", False, "sub done"),
         DONE,
         *_asked(True, "Bash", LINE_SUB, Command(LINE_SUB), True),
         ("text", True, "sub done"),
+        ("background", 0),
         ("text", False, "sub done"),
         DONE,
     ],
     "subagent_edit.jsonl": [
-        *_ran("Agent", "edit the draft", True),
+        ("command", False, "Agent", "edit the draft"),
+        ("background", 1),
+        ("result", False, True),
         ("text", False, "parent done"),
         ("command", True, "Read", TWIN),
         DONE,
         ("result", True, True),
         *_asked(True, "Edit", TWIN, WriteFile(TWIN), True),
         ("text", True, "sub done"),
+        ("background", 0),
         ("text", False, "parent done"),
         DONE,
     ],
@@ -490,6 +503,25 @@ def test_a_result_ends_the_turn_with_its_stop(result, stop):
     reader = cm.Reader(session_id="s", running=True)
     (end,) = reader.read({"type": "result", **result})
     assert (end["stop"], end["session_id"], reader.running) == (stop, "s", False)
+
+
+def test_background_tasks_list_the_running_subagents_ids():
+    reader = cm.Reader()
+    tasks = [{"task_id": "a1", "description": "x"}, "odd", {"task_id": 7}]
+    message = {"type": "system", "subtype": "background_tasks_changed", "tasks": tasks}
+    assert reader.read(message) == [Background(("a1", "", "7"))]
+    assert reader.background
+    assert reader.read({**message, "tasks": None}) == [Background(())]
+    assert not reader.background
+
+
+def test_a_lost_process_ends_its_running_subagents():
+    reader = cm.Reader()
+    reader.read(
+        {"type": "system", "subtype": "background_tasks_changed", "tasks": [{"task_id": "a"}]}
+    )
+    assert reader.lost("error") == [Background(())]
+    assert reader.lost("error") == []
 
 
 def test_a_lost_process_withdraws_every_pending_request_and_ends_a_running_turn():

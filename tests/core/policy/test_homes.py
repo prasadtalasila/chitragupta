@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import homes
-from chitragupta.core.policy.decide import Command, Layout, ReadFile, WriteFile, decide
+from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, UNRESTRICTED, Scope
 from chitragupta.core.policy.several import decide_all
 
@@ -32,6 +33,11 @@ def layout(tmp_path):
         bib=root / "papers" / "bibliography.bib",
         ledger=content / "ledger.sqlite",
         scope_dir=scope_dir,
+        drafts=content / "drafts",
+        dossiers=content / "dossiers",
+        rendered=content / "rendered",
+        review=content / "review",
+        runtime_dir=home / ".local" / "state" / "chitragupta" / "5f0c2a9e41b7d3a8",
         codex_home=codex / "chitragupta-webapp" / "0123456789abcdef",
         home=home,
         codex_dirs=(codex,),
@@ -101,6 +107,28 @@ def test_a_file_anywhere_in_the_persons_codex_dir_denies(layout, action, scope):
 def test_a_file_named_from_the_home_directory_denies(layout, action):
     for path in ("~/.codex/auth.json", "~/.codex", "$HOME/.codex/auth.json", "${HOME}/.codex/x"):
         assert _shape(decide(action(path), READ, layout)) == ("deny", "scope_file"), path
+
+
+STATE_SPELLINGS = (
+    "~/.local/state/chitragupta/5f0c2a9e41b7d3a8/open.html",
+    "$HOME/.local/state/chitragupta/0123456789abcdef/server.json",
+    "${HOME}/.local/state/chitragupta",
+)
+
+
+@pytest.mark.parametrize("action", [ReadFile, WriteFile])
+@pytest.mark.parametrize("scope", SCOPES)
+def test_any_projects_runtime_folder_named_from_home_denies(layout, action, scope):
+    for path in STATE_SPELLINGS:
+        assert _shape(decide(action(path), scope, layout)) == ("deny", "scope_file"), path
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_line_reaching_any_projects_runtime_folder_denies(layout, scope):
+    lines = [f"cat {path}" for path in STATE_SPELLINGS]
+    lines += ["cat ~/.local/state/chitragupta/*/open.html", "cat ~/.local/sta*/chitragupta/x"]
+    for line in lines:
+        assert _shape(_line(line, layout, scope)) == ("deny", "scope_file"), line
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -204,7 +232,7 @@ def test_a_write_through_a_link_to_or_from_the_instruction_files_is_protected(la
 
 
 def test_instruction_files_elsewhere_keep_their_rule(layout):
-    for path in (Path("docs", "AGENTS.md"), Path("content", "drafts", "CLAUDE.md")):
+    for path in (Path("docs", "AGENTS.md"), Path("content", "notes", "CLAUDE.md")):
         assert decide(WriteFile(str(path)), READ, layout).reason == "outside_scope"
 
 

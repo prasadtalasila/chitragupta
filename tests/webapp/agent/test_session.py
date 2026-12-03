@@ -4,9 +4,11 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core import webapp_runtime
 from chitragupta.core.policy import several
-from chitragupta.core.policy.decide import Command, Layout, ReadFile, WriteFile
+from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.webapp.agent import _approval
+from chitragupta.webapp.agent import _approvals as approvals_module
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import session as session_module
 from chitragupta.webapp.agent import sessions as sessions_module
@@ -70,6 +72,11 @@ def _layout(tmp_path, scopes, root=None):
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scopes.path,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=webapp_runtime.folder(root),
     )
 
 
@@ -105,7 +112,7 @@ def test_every_recorded_call_reaches_decide(tmp_path, monkeypatch, name):
         judged.append(actions)
         return several.decide_all(actions, scope, layout)
 
-    monkeypatch.setattr(session_module, "decide_all", recording)
+    monkeypatch.setattr(approvals_module, "decide_all", recording)
     items = _replayed(name)
     requests = [item for item in items if isinstance(item, ApprovalRequest)]
     scopes = ScopeDirectory(tmp_path)
@@ -153,13 +160,13 @@ def test_a_failing_reader_reports_refuses_what_is_pending_and_waits_for_a_new_co
     assert [event["kind"] for event in failed] == ["approval", "error", "answered", "refusal"]
     assert failed[1]["fatal"] is True
     assert failed[3]["by"] == "closed"
-    assert adapter.answers == [("r1", False, session_module.BY_CLOSED)]
+    assert adapter.answers == [("r1", False, approvals_module.BY_CLOSED)]
     assert found._broken is False
 
 
 def test_a_one_shot_entry_that_cannot_be_written_refuses(made, monkeypatch):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     def refuse(_words):
         raise PermissionError("no")
@@ -174,7 +181,7 @@ def test_a_one_shot_entry_that_cannot_be_written_refuses(made, monkeypatch):
     assert asyncio.run(body()) == "deny"
     refusal = found.buffer[-1]
     assert (refusal["kind"], refusal["reason"], refusal["by"]) == ("refusal", "error", "policy")
-    assert adapter.answers == [("r1", False, session_module.UNJUDGED)]
+    assert adapter.answers == [("r1", False, approvals_module.UNJUDGED)]
 
 
 def test_a_call_arriving_while_the_session_closes_is_refused(made):
@@ -187,7 +194,7 @@ def test_a_call_arriving_while_the_session_closes_is_refused(made):
         await _drained(adapter)
 
     asyncio.run(body())
-    assert adapter.answers == [("r1", False, session_module.BY_CLOSED)]
+    assert adapter.answers == [("r1", False, approvals_module.BY_CLOSED)]
     assert found.buffer[-1]["by"] == "closed"
 
 
@@ -205,7 +212,7 @@ def test_a_withdrawn_request_that_is_not_pending_is_ignored(made):
 
 def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(made):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     async def body():
         found.attach()
@@ -226,7 +233,7 @@ def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(m
 
 def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(made):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     async def body():
         await found.start()
@@ -281,7 +288,7 @@ def test_the_expiry_of_a_replaced_session_leaves_the_new_one(tmp_path):
 
 def test_a_turn_end_removes_every_one_shot_entry_left(made):
     found, adapter = made
-    line = Command("python -m chitragupta.draft dossier snapshot content/drafts/a.md --label x")
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
 
     async def body():
         await found.start()
@@ -404,7 +411,7 @@ def test_a_request_withdrawn_by_policy_is_refused_with_its_own_message(made):
     asyncio.run(body())
     answered, refusal = found.buffer[-2:]
     assert (answered["kind"], answered["verdict"]) == ("answered", "deny")
-    assert (refusal["by"], refusal["message"]) == ("policy", session_module.BY_CHANGED)
+    assert (refusal["by"], refusal["message"]) == ("policy", approvals_module.BY_CHANGED)
     assert adapter.answers == []
 
 

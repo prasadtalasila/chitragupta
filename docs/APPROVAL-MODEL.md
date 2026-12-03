@@ -4,9 +4,11 @@ Status: **decided 2026-12-01; implemented for the webapp's Claude Code
 session.** `decide`, the scope file and the scope guard are in
 `chitragupta/core/policy/`; the Claude Code adapter, its ask hook and
 the webapp's agent session, which writes the scope file and answers
-every call with `decide`, are in `chitragupta/webapp/agent/`. The
-*for this draft* answer, the other harnesses and the terminal are not
-yet. It is built by the webapp agent session
+every call with `decide`, are in `chitragupta/webapp/agent/`, with
+the *for this draft* answer, the draft selector's binding, the bind
+snapshot, the gate after every edit and the
+[rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session). The other
+harnesses and the terminal are not yet. It is built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant
 ([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
@@ -57,10 +59,14 @@ setting fixed when the agent starts.
 - It lives outside every path the agent may write (not under
   `content/`), in a private per-user runtime directory the server makes
   in the operating system's temporary directory (`0700`, each file
-  `0600`). The webapp's launch file, `open.html`, which holds the bearer
-  token, lives there too, so the token is never in the project tree. A
-  missing, unreadable or unparseable file means `read`, never
-  "anything".
+  `0600`). The webapp's other runtime files, `server.json`, its lock and
+  the launch file `open.html`, which holds the bearer token, live in a
+  per-user folder outside the project,
+  `$XDG_STATE_HOME/chitragupta/<hash>/` or
+  `~/.local/state/chitragupta/<hash>/` (`%LOCALAPPDATA%\chitragupta\<hash>\`
+  on Windows; `0700`, each file `0600`), so nothing private is in the
+  project tree. `chitragupta webapp --json` prints its paths. A missing,
+  unreadable or unparseable file means `read`, never "anything".
 - **Only a person changes it**: by answering a card with *for this
   draft*, or by choosing a draft in the top bar's draft selector. The
   server rewrites the file, and the same agent session carries on.
@@ -79,7 +85,16 @@ re-reads the scope file on every command; `init`, `install` and
   payload and file nothing.
 - **Under `draft:<path>`**, the draft scope's rows may write, and only
   to the bound draft's paths (its draft, dossier, sections, references
-  and `figures/`). Everything else refuses.
+  and `figures/`). Everything else refuses. A table in
+  `core/policy/binding.py` names, for each of those rows, the arguments
+  that say where it writes: each must resolve (symbolic links followed,
+  from the working directory) to the bound draft or its dossier
+  directory, its figures directory or a file directly in it, or, for
+  `--output-dir`, the draft's rendered mirror. A refusal names the
+  argument. `figure sync` with no path would walk every draft's figures,
+  so under `draft:` it is refused until it names the draft's own. An
+  always-filing aid run on another draft prints its payload and files
+  nothing, as under `read`.
 
 The guard is what makes one list entry per command safe. argparse
 accepts any unambiguous abbreviation of a flag: `--basel` ran
@@ -141,9 +156,10 @@ path it names resolves inside:
   and `.opencode/skills/`;
 - `AGENTS.md` at the project root.
 
-Inside those roots, reads of `content/.webapp/`, of the scope file and
-its directory, and of the webapp's own harness homes (Codex's and
-OpenCode's) are *deny*. Any other read asks.
+Nothing the webapp keeps private is inside those roots. Reads of its
+runtime folder, of the scope file and its directory, and of the
+webapp's own harness homes (Codex's and OpenCode's) are *deny*. Any
+other read asks.
 
 | Harness | What counts as a read |
 | --- | --- |
@@ -176,9 +192,9 @@ path, a combined `-in`, no path) is another program's line and asks.
 a recursive option (`-r`, `-R`, `-d`, `--recursive` and their
 spellings), and a `grep` naming a directory ask for one call only, *once*
 or *deny*, like a read outside the roots: a recursive search can follow
-a link planted under `content/`, and a glob, an ignore file or the
-person's ripgrep configuration can take it into a hidden directory such
-as `content/.webapp/`.
+a link planted under `content/` to files outside it. Nothing private
+is under `content/` (the webapp's runtime files are in its per-user
+folder), so a search there meets nothing of the webapp's.
 
 The same plain read line run through Claude Code's `Bash` or
 OpenCode's `bash` is a read too, since `decide` sees only the line.
@@ -209,6 +225,39 @@ Each of these asks, every time. The three that share an entry with
 an allowed mode (`--accept`, `--apply`, `union --write`) ask through
 `decide`'s write-flag rule above.
 
+**The bound draft's paths.** `draft:<path>` names one `.md` or `.tex`
+file under `content/drafts/`, outside every `figures/` directory;
+anything else in the scope file is unparseable, so `read`. Its paths
+follow the core's own rules: the dossier is
+`content/dossiers/<path below drafts, minus suffix>/`, the figures
+directory is `figures/` beside the draft (shared by every draft in that
+directory), and the rendered and review mirrors are the draft's
+directory under `content/rendered/` and `content/review/`. A draft row
+is *allow* when the first word after its entry is the bound draft, or,
+for `figure new` and `figure look`, the figures directory or a file in
+it. A write row whose draft is a flag's value (`retrieve --log`) is left
+to the guard.
+
+A file tool may write less than a command:
+
+- the draft itself;
+- in its dossier, the drafting state the skills keep: `evidence.md`,
+  `rejected.md`, `sections.md`, `steering.md`, `revisions.md`,
+  `retrieval.md`, `paper.md` and `math.md`;
+- a figure's `.tex` or `.txt` directly in `figures/`.
+
+`scope.md` asks, because `set-language`, which asks every time, and
+`stamp` write it; `outline.md` (the person's picks) and `versions/`
+(what a rollback trusts) are written by commands only. Any other write
+asks as before.
+
+**Moving to a draft.** A file write to another draft, or a draft row
+naming one, asks with the reason `first_write` under `read` and
+`other_draft` under `draft:`, and offers *for this draft* for that
+draft. A draft row's card offers no *for this conversation*: a grant
+keyed on the entry's words would cover every draft. *For this draft* is
+offered only where `decide` would allow the call under that draft.
+
 The first change to a draft scope takes a `dossier snapshot`, and
 `draft gate` runs after every edit to the draft. So a bad session can
 be rolled back, and a fabricated citekey fails where it can be seen.
@@ -222,8 +271,16 @@ These are refused whatever is clicked or granted:
 - the `outline.md` generator, `draft dossier skeleton` (tier-table
   row 98);
 - network access from the agent's shell;
-- any read, write or command line naming `content/.webapp/`, the scope
-  file's directory or the webapp's harness homes;
+- any read, write or command line naming the webapp's runtime folder,
+  or reaching any project's beside it under `<state>/chitragupta/`
+  (matched like the Codex home below), the scope file's directory or the
+  webapp's harness homes;
+- any read, write or command line naming `XDG_STATE_HOME` or
+  `LOCALAPPDATA` in any spelling, or a path that is, or could glob to,
+  `state/chitragupta` or `AppData/Local/chitragupta` (case-folded,
+  through quotes and escapes), wherever the line runs from. Another
+  application's folder beside it, such as `~/.local/state/<other>`,
+  stays an ordinary read;
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as

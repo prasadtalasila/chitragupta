@@ -13,7 +13,7 @@ function event(fields: Fields): AgentEvent {
 }
 
 function session(fields: Record<string, unknown> = {}): AgentEvent {
-  return event({ kind: "session", session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null, ...fields });
+  return event({ kind: "session", session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null, binding: null, ...fields });
 }
 
 function run(...events: AgentEvent[]): Conversation {

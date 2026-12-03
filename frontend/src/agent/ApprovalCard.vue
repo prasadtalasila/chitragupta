@@ -5,7 +5,7 @@ import type { ApprovalEvent } from "@/api/generated/webapp/agent-event";
 import { Button } from "@/components/ui/button";
 import { useAgentStore } from "@/stores/agent";
 
-import { answersOf, headingOf, LABELS } from "./card";
+import { answersOf, headingOf, LABELS, nameOf } from "./card";
 import type { Answer } from "./reduce";
 
 const props = defineProps<{ card: ApprovalEvent }>();
@@ -69,6 +69,7 @@ function cycle(event: KeyboardEvent): void {
         type="button"
         variant="outline"
         size="sm"
+        :aria-label="nameOf(card, answer)"
         :aria-disabled="busy ? 'true' : undefined"
         @click="choose(answer)"
       >{{ LABELS[answer] }}</Button>

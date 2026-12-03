@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/agent-scope",
+  "title": "ScopeChosen",
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "scope"
+  ],
+  "additionalProperties": false
+}

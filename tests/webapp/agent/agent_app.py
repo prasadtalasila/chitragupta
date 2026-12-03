@@ -7,7 +7,8 @@ from pathlib import Path
 
 import httpx
 
-from chitragupta.core.policy.decide import Layout
+from chitragupta.core import webapp_runtime
+from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp.agent import claude, codex, codex_home
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
@@ -80,6 +81,11 @@ def make_agent(tmp_path, root, app_dir, monkeypatch, *, program=None, harness="c
         bib=root / "papers" / "bibliography.bib",
         ledger=root / "content" / "ledger.sqlite",
         scope_dir=scopes.path,
+        drafts=root / "content" / "drafts",
+        dossiers=root / "content" / "dossiers",
+        rendered=root / "content" / "rendered",
+        review=root / "content" / "review",
+        runtime_dir=webapp_runtime.folder(root),
         codex_home=home,
     )
     clock = Clock()

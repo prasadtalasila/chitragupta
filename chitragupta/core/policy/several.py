@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from chitragupta.core.policy import cards
-from chitragupta.core.policy.decide import (
+from chitragupta.core.policy.actions import (
     Action,
     Command,
     Decision,
@@ -13,8 +13,8 @@ from chitragupta.core.policy.decide import (
     ReadFile,
     Tool,
     WriteFile,
-    decide,
 )
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import Scope
 
 
@@ -44,10 +44,22 @@ def _strength(decision: Decision) -> tuple[int, str]:
     return (STRENGTH.index(reason) if reason in STRENGTH else len(STRENGTH), reason)
 
 
+# *For this draft* binds before the whole request is accepted, so every
+# call in it, allowed now or not, must be allowed under the new binding.
+def _bind(actions: Sequence[Action], asking: list[Decision], layout: Layout) -> str | None:
+    binds = {d.bind for d in asking}
+    bind = binds.pop() if len(binds) == 1 else None
+    if bind is None:
+        return None
+    bound = Scope(bind)
+    return bind if all(decide(a, bound, layout).verdict == "allow" for a in actions) else None
+
+
 def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decision:
     """Any *deny*, the first; a sign-off among several calls, *deny*; every
-    *allow*, *allow*; else *ask*, with the strongest asking reason and every
-    asking call's grant, or none when one of them has none."""
+    *allow*, *allow*; else *ask*, with the strongest asking reason, every
+    asking call's grant, or none when one of them has none, and the draft
+    every asking call would bind, or none when they differ."""
     if not actions:
         raise ValueError("decide_all needs at least one action")
     decided = [decide(action, scope, layout) for action in actions]
@@ -64,6 +76,9 @@ def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decis
     strongest = min(asking, key=_strength)
     held = all(d.grant is not None for d in asking)
     grants = tuple(dict.fromkeys(d.grant for d in asking if d.grant is not None))
+    bind = _bind(actions, asking, layout)
+    reason = strongest.reason if bind or strongest.bind is None else "outside_scope"
     listed = [(_subject(a, layout), d.verdict) for a, d in zip(actions, decided, strict=True)]
-    card = cards.several(cards.WHY[strongest.reason], listed)
-    return replace(strongest, card=card, grant=None, joined=grants if held else ())
+    card = cards.several(cards.why(reason, bind, scope.draft), listed)
+    joined = grants if held else ()
+    return replace(strongest, reason=reason, card=card, grant=None, joined=joined, bind=bind)

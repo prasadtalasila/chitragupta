@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Seven files, each starting its own `chitragupta webapp` and its own
+Eight files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`:
 
 | File | What it drives |
@@ -11,6 +11,7 @@ headless browser through `harness.ts`:
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
 | `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
+| `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's menu (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the menu sheet at 375px |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
 
 `tests/webapp/agent/fake_claude.py` stands in for `claude` on the
@@ -32,6 +33,13 @@ test reads the same on every host and has a long list to scroll.
 `sample_dt_sync_2023` is left out, so asking for it is the error state.
 A test that asks for an error status on purpose adds it to
 `app.expected`, and the harness does not report it.
+
+`draft.test.ts` passes `launch()` `sample: true`, which copies
+`docs/examples/sample-project` into the scratch project, its
+`config.toml` included, and seeds three of its papers, so
+`staleness-tutorial.md` passes the gate and `survey.md`, which cites the
+two papers left out, fails it. The drafts it edits and rolls back are
+that copy's.
 
 ## Running it
 
@@ -80,6 +88,15 @@ measured on the same builds:
 | P4 | rendered passages never overlap after 1440 → 1024px and a handle drag | holds (`paper`) | holds (`paper`) |
 | P5 | the focused passage survives fifty screens of scrolling, and `↓` continues from it | holds (`paper`) | holds (`paper`) |
 | P6 | the initial JS | 103,785 bytes gzipped with Ask agent; the reader and its list load on first open (15.5 KB) | |
+
+The draft scope's page (S4 of `plans/1339-draft-scope.md`), measured on
+2026-12-02 with chrome-headless-shell 157.0.8103.78 (S1 on 2026-12-03):
+
+| # | Fact | Chrome |
+| --- | --- | --- |
+| S1 | the initial JS | 108,530 bytes gzipped, the draft selector and its menu loaded once the top bar is drawn (10.5 KB and the menu's 10.0 KB popper); 126,032 with them in the initial JS |
+| S2 | `axe-core` with the selector's menu open | no serious violation with the menu non-modal; a modal menu hides the page with `aria-hidden` while its buttons stay focusable (`aria-hidden-focus`) |
+| S3 | `axe-core` with the rollback dialog open | no serious violation (`draft`) |
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto

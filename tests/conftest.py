@@ -52,6 +52,11 @@ def _no_real_codex_home(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_state_home(tmp_path_factory, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state-home")))
+
+
+@pytest.fixture(autouse=True)
 def _fresh_retrieval_memos():
     from chitragupta.core.draft import retrieval_cache, retrieval_spelling
 

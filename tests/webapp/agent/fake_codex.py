@@ -129,6 +129,7 @@ class Thread:
         self.history = self.load() if resumed else []
         self.cwd = Path(params.get("cwd") or os.getcwd())
         self.turn = None
+        self.open = []
 
     def path(self):
         return Path(STATE) / f"{self.id}.json"
@@ -273,8 +274,18 @@ class Thread:
         }
         self.item("item/started", {**item, "receiverThreadIds": []})
         self.item("item/completed", {**item, "status": "completed", "receiverThreadIds": [child]})
+        notify("turn/started", threadId=child, turn={"id": child, "status": "inProgress"})
         for inner in step.get("child", []):
             self.step(inner, child)
+        if step.get("open"):
+            self.open.append(child)
+        else:
+            notify("turn/completed", threadId=child, turn={"id": child, "status": "completed"})
+
+    def close(self, step):
+        for child in self.open:
+            notify("turn/completed", threadId=child, turn={"id": child, "status": "completed"})
+        self.open = []
 
     def step(self, step, thread=None):
         if "exit" in step:
@@ -299,6 +310,8 @@ class Thread:
                 return handler(step, thread)
         if "spawn" in step:
             return self.spawn(step)
+        if "close" in step:
+            return self.close(step)
         return self.text(step, thread)
 
     def run_turn(self, rpc, params):

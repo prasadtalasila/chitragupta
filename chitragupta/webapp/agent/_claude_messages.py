@@ -5,9 +5,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core.policy.decide import Action, Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Action, Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent._approval import shown
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Withdrawn
 
 OUTPUT_LIMIT = 16 * 1024
 
@@ -98,6 +98,7 @@ class Reader:
     session_id: str | None = None
     running: bool = False
     pending: dict[str, ApprovalRequest] = field(default_factory=dict)
+    background: bool = False
 
     def read(self, message: Mapping) -> list[Item | Reply]:
         handler = getattr(self, "_" + _text(message.get("type")), None)
@@ -105,9 +106,12 @@ class Reader:
 
     def lost(self, stop: str) -> list[Item]:
         """What a process that ended mid-turn leaves: its requests withdrawn,
-        and the turn ended with `stop`."""
+        its subagents ended, and the turn ended with `stop`."""
         found: list[Item] = [Withdrawn(request, "closed") for request in self.pending]
         self.pending.clear()
+        if self.background:
+            self.background = False
+            found.append(Background(()))
         if self.running:
             self.running = False
             found.append(
@@ -119,7 +123,13 @@ class Reader:
         if message.get("subtype") == "init":
             self.session_id = _text(message.get("session_id")) or self.session_id
             self.running = True
-        return []
+        if message.get("subtype") != "background_tasks_changed":
+            return []
+        tasks = message.get("tasks")
+        found = tasks if isinstance(tasks, list) else []
+        ids = tuple(_text(task.get("task_id")) if isinstance(task, dict) else "" for task in found)
+        self.background = bool(ids)
+        return [Background(ids)]
 
     def _stream_event(self, message: Mapping) -> list[Item | Reply]:
         delta = (message.get("event") or {}).get("delta") or {}

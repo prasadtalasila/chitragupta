@@ -5,7 +5,6 @@ import { nextTick } from "vue";
 
 import * as client from "@/api/client";
 import ConnectionIndicator from "@/shell/ConnectionIndicator.vue";
-import DraftSelector from "@/shell/DraftSelector.vue";
 import ThemeToggle from "@/shell/ThemeToggle.vue";
 import TopBar from "@/shell/TopBar.vue";
 import { useConnectionStore } from "@/stores/connection";
@@ -45,6 +44,7 @@ describe("TopBar", () => {
     useLayoutStore().setWidth(1440);
     await nextTick();
     const header = document.querySelector("header") as HTMLElement;
+    await settle();
     expect(header.textContent).toContain("chitragupta");
     expect(header.textContent).toContain("demo");
     expect(header.textContent).toContain("7.7.9");
@@ -69,36 +69,6 @@ describe("TopBar", () => {
     button("Close").click();
     await settle();
     expect(useShellStore().menuOpen).toBe(false);
-  });
-});
-
-describe("DraftSelector", () => {
-  it("names a read scope and stays focusable while not yet available", async () => {
-    await mountWithApp(DraftSelector);
-    const selector = document.querySelector("button") as HTMLButtonElement;
-    expect(selector.textContent).toContain("Draft the conversation may write:");
-    expect(selector.textContent).toContain("No draft: reading only");
-    expect(selector.getAttribute("aria-disabled")).toBe("true");
-    expect(selector.disabled).toBe(false);
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    selector.dispatchEvent(click);
-    expect(click.defaultPrevented).toBe(true);
-  });
-
-  it("shows the bound draft's path", async () => {
-    await mountWithApp(DraftSelector, { scope: "draft:content/drafts/x.md" });
-    const selector = document.querySelector("button") as HTMLButtonElement;
-    expect(selector.textContent).toContain("content/drafts/x.md");
-    expect(selector.textContent).not.toContain("draft:");
-  });
-
-  it("says it is not yet available in a tooltip on keyboard focus, naming no issue", async () => {
-    await mountWithApp(DraftSelector);
-    (document.querySelector("button") as HTMLButtonElement).focus();
-    await settle();
-    const tip = document.querySelector('[role="tooltip"]') as HTMLElement;
-    expect(tip.textContent).toBe("Not yet available in the webapp");
-    expect(document.body.textContent).not.toMatch(/#\d/);
   });
 });
 
