@@ -52,11 +52,12 @@ const screen = computed(() => screenOf(route.meta));
 watch(screen, (next) => layout.setScreen(next), { immediate: true, flush: "sync" });
 
 // After the DOM update, so the new screen or tier has rendered the host before the pane moves into it:
-// the host is a child's, which renders after this shell's own update.
-const agentHost = ref<string | null>(null);
+// the host is a child's, which renders after this shell's own update. The element, not its id: a pane group
+// rebuilt for a yielded rail or an inner pane makes a new host under the same id, and the pane must follow it.
+const agentHost = ref<HTMLElement | string | null>(null);
 watch(
-  () => (route.matched.length ? `#${hostId(screen.value, layout.tier, "agent")}` : null),
-  (target) => (agentHost.value = target),
+  () => (route.matched.length ? [`#${hostId(screen.value, layout.tier, "agent")}`, layout.yielded, layout.inner] : null),
+  (target) => (agentHost.value = target && (document.querySelector<HTMLElement>(target[0] as string) ?? (target[0] as string))),
   { flush: "post", immediate: true },
 );
 

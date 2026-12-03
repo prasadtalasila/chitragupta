@@ -234,6 +234,9 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     await page.mouse.move(box.x - (step - 380) - 3, box.y, { steps: 10 });
     await page.mouse.up();
     await page.mouse.move(box.x, box.y + 300);
+    await page.waitForFunction(
+      () => (document.querySelector("#step")?.getBoundingClientRect().width ?? 0) > 379.5 && document.querySelector('[data-pane="agent"]')?.checkVisibility(),
+    );
     expect(await page.$eval("body [data-tier]", (shell) => shell.getAttribute("data-tier"))).toBe("wide");
     expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
     await page.reload();
