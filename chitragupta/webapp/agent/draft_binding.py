@@ -120,12 +120,15 @@ class Binder:
         if self._watch is not None:
             self._watch.check(trigger, call)
 
+    # Under the bind lock: a choice made meanwhile would free the draft
+    # this still writes, and its watch would outlive the binding.
     async def rollback(self) -> RolledBack:
-        bound = self._bound
-        if bound is None or bound.label is None or bound.snapshot is None:
-            raise NothingToRollBack
-        found = await self._run(_rollback.rollback, self._path(bound.draft), bound.label)
-        self._start(bound.draft, "rollback")
+        async with self._binding:
+            bound = self._bound
+            if bound is None or bound.label is None or bound.snapshot is None:
+                raise NothingToRollBack
+            found = await self._run(_rollback.rollback, self._path(bound.draft), bound.label)
+            self._start(bound.draft, "rollback")
         return RolledBack(
             draft=bound.draft,
             restored_from=bound.snapshot,

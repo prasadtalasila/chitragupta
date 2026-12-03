@@ -159,3 +159,36 @@ def test_a_failed_rebind_of_the_bound_draft_keeps_its_lock(made, monkeypatch):
     assert state["draft"] == DRAFT
     with pytest.raises(DraftHeld):
         locks.take(DRAFT, object())
+
+
+def test_choosing_no_draft_waits_for_a_running_rollback_and_leaves_no_watch(made):
+    scopes, layout = made
+    locks = Locks()
+    order = []
+
+    async def body():
+        gate = asyncio.Event()
+
+        async def run(_fn, *_args):
+            order.append("rolling")
+            await gate.wait()
+            order.append("rolled")
+            return {"snapshot": "002-before", "restored": [], "left": []}
+
+        binder = Binder(scopes.new_file(), layout, locks, run=run, watch=Watch)
+        binder._snapshots[DRAFT] = ("webapp-bind-x", "001-x")
+        await binder.bind(DRAFT)
+        rolling = asyncio.create_task(binder.rollback())
+        await asyncio.sleep(0)
+        choosing = asyncio.create_task(binder.bind(None))
+        await asyncio.sleep(0)
+        order.append("chosen" if choosing.done() else "waiting")
+        gate.set()
+        await rolling
+        await choosing
+        return binder
+
+    binder = asyncio.run(body())
+    assert order == ["rolling", "waiting", "rolled"]
+    assert binder.state() is None and binder._watch is None
+    locks.take(DRAFT, object())
