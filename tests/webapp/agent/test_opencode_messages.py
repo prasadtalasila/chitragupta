@@ -158,7 +158,8 @@ def test_an_interrupt_refuses_what_waits_and_the_turn_ends_interrupted():
     ends = _kinds(items, "turn_end")
     assert [e["stop"] for e in ends] == ["interrupted", "done"]
     assert not _kinds(items, "error")
-    assert [r for r in _kinds(items, "result") if not r["ok"]] == []
+    failed = [r for r in _kinds(items, "result") if not r["ok"]]
+    assert [r["output"] for r in failed] == [oi.BY_INTERRUPT]
 
 
 def test_a_streamed_turn_interrupted_ends_once_and_keeps_its_deltas():
@@ -177,7 +178,8 @@ def test_a_request_between_an_abort_and_the_idle_is_refused_with_no_card():
     assert found[0] == oi.Reply("p1", "reject", oi.BY_INTERRUPT)
     assert found[1]["kind"] == "refusal" and found[1]["by"] == "interrupt"
     assert found[1]["subject"] == "ls"
-    assert reader.read(_part("c1", "bash", "error", {"command": "ls"}, error="aborted")) == []
+    (result,) = reader.read(_part("c1", "bash", "error", {"command": "ls"}, error="aborted"))
+    assert (result["kind"], result["ok"], result["output"]) == ("result", False, oi.BY_INTERRUPT)
     (end,) = reader.read(_idle())
     assert end["stop"] == "interrupted"
     assert reader.read(_idle()) == []
@@ -259,7 +261,8 @@ def test_a_request_whose_input_never_comes_is_refused_at_the_limit():
     assert reader.read(_part("c1", "bash", "running", {"command": "ls"})) == [
         {"kind": "command", "seq": 0, "agent": None, "call": "c1", "tool": "bash", "subject": "ls"}
     ]
-    assert reader.read(_part("c1", "bash", "error", {"command": "ls"}, error="x")) == []
+    (result,) = reader.read(_part("c1", "bash", "error", {"command": "ls"}, error="x"))
+    assert (result["call"], result["ok"], result["output"]) == ("c1", False, oi.NO_INPUT)
 
 
 def test_a_held_request_is_refused_by_an_interrupt():
@@ -280,13 +283,32 @@ def test_a_request_with_no_tool_or_for_a_call_not_seen_is_refused():
         assert error["kind"] == "error"
 
 
-def test_a_call_refused_before_decide_is_rejected_with_its_message_and_says_nothing_more():
+def test_a_call_refused_before_decide_is_rejected_and_fails_with_its_message():
     reader = _reader()
     reader.read(_part("c1", "skill", "running", {"name": "customize-opencode"}))
     reply, refusal = reader.read(_asked("p1", "c1", permission="skill"))
     assert reply == oi.Reply("p1", "reject", oa.OWN_SKILL)
     assert refusal["reason"] == "refused" and refusal["subject"] == "customize-opencode"
-    assert reader.read(_part("c1", "skill", "error", error="rejected")) == []
+    (result,) = reader.read(_part("c1", "skill", "error", error="rejected"))
+    assert (result["ok"], result["output"]) == (False, oa.OWN_SKILL)
+    assert reader.read(_part("c1", "skill", "error", error="rejected"))[-1]["output"] == "rejected"
+
+
+def test_a_rejected_call_never_announced_fails_with_nothing_said():
+    reader = _reader()
+    reader.read(_part("c1", "bash", "pending"))
+    reader.read(_asked("p1", "c1"))
+    reader.interrupted()
+    assert reader.read(_part("c1", "bash", "error", error="aborted")) == []
+
+
+def test_a_call_the_person_denied_fails_with_what_it_was_told():
+    reader = _reader()
+    reader.read(_part("c1", "bash", "running", {"command": "ls"}))
+    (request,) = reader.read(_asked("p1", "c1"))
+    reader.take(request.request, False, "Refused by the person.")
+    (result,) = reader.read(_part("c1", "bash", "error", {"command": "ls"}, error="rejected"))
+    assert (result["ok"], result["output"]) == (False, "Refused by the person.")
 
 
 def test_a_writes_request_patterns_are_passed_to_the_actions():

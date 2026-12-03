@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from chitragupta.core.policy.actions import Layout, Tool
 from chitragupta.webapp.agent import _opencode_actions as oa
 from chitragupta.webapp.agent import _opencode_items as it
-from chitragupta.webapp.agent._codex_calls import Calls, Key
+from chitragupta.webapp.agent._codex_calls import REFUSED, Calls, Key
 from chitragupta.webapp.agent._codex_messages import clipped
 from chitragupta.webapp.agent._opencode_checks import KNOWN_TOOLS
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
@@ -100,9 +100,7 @@ class Reader:
         if tool not in KNOWN_TOOLS or not key[1]:
             return [it.Tripped(tool)] if self.calls.first_trip(key) else []
         if status == "error" and key in self.rejected:
-            self.rejected.discard(key)
-            self.inputs.pop(key, None)
-            return []
+            return self._refused(key)
         if args:
             self.inputs[key] = (tool, args)
         found: list = []
@@ -131,6 +129,15 @@ class Reader:
         output, cut = clipped(it.as_text(said))
         agent = self._agent(key[0])
         return [it.event("result", agent, call=key[1], ok=ok, output=output, truncated=cut)]
+
+    # A rejected call fails with what the webapp told it, as Codex's does.
+    def _refused(self, key: Key) -> list:
+        self.rejected.discard(key)
+        self.inputs.pop(key, None)
+        self.calls.verdicts.pop(key, None)
+        told = {"ok": False, "output": self.calls.refusal(key) or REFUSED, "truncated": False}
+        shown, self.announced = key in self.announced, self.announced - {key}
+        return [it.event("result", self._agent(key[0]), call=key[1], **told)] if shown else []
 
     def _release(self, key: Key) -> list:
         waiting = [request for request, props in self.held.items() if _call(props) == key]
@@ -209,9 +216,13 @@ class Reader:
     def interrupted(self) -> list:
         """Every waiting request refused, and new ones until the turn ends."""
         found: list = []
-        for request in list(self.pending):
+        for request, key in list(self.pending.items()):
             self.take(request, False, it.BY_INTERRUPT)
             found += [it.Reply(request, "reject", it.BY_INTERRUPT), Withdrawn(request, "interrupt")]
+            # OpenCode fails an aborted call only after the idle, too late for
+            # the page: its result is sent now, and its failure says nothing.
+            found += self._refused(key)
+            self.rejected.add(key)
         for props in list(self.held.values()):
             self.held.pop(it.as_text(props.get("id")))
             found += self._refuse(props, it.BY_INTERRUPT, "interrupted", "interrupt")

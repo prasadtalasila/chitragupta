@@ -201,7 +201,8 @@ def test_an_allowed_call_runs_and_a_refused_one_does_not_and_no_reply_is_ever_al
     first, items = _run(body)
     assert (first.action, first.tool, first.agent) == (Command("ls content"), "bash", None)
     results = [i for i in items if isinstance(i, dict) and i["kind"] == "result"]
-    assert [r["ok"] for r in results] == [True]
+    assert [r["ok"] for r in results] == [True, False]
+    assert results[1]["output"] == "Refused by the test."
     replies = [r["body"] for r in _lines(state, "replies.jsonl")]
     assert replies == [{"reply": "once"}, {"reply": "reject", "message": "Refused by the test."}]
     assert all(r["body"]["reply"] in ("once", "reject") for r in _lines(state, "replies.jsonl"))
