@@ -24,6 +24,15 @@ TITLES = {
     ANOMALY: "Lightweight Anomaly Detection over Digital-Twin State Streams",
     INTEROP: "Interoperability Standards for Industrial Asset Models: a Field Guide",
 }
+AUTHORS = {
+    OVERVIEW: "Author, A. and Builder, B.",
+    SYNC: "Chen, C. and Devi, D.",
+    FACTORY: "Eriksen, E.",
+    ANOMALY: "Farah, F. and Gupta, G.",
+    INTEROP: "Havel, H. and Ismail, I.",
+}
+YEARS = {OVERVIEW: "2024", SYNC: "2023", FACTORY: "2022", ANOMALY: "2023", INTEROP: "2021"}
+
 LONG = (
     "A digital twin is more than a simulation of an asset: it is a model kept in step with the"
     " asset it describes, fed by the measurements the asset reports and able to answer questions"
@@ -57,6 +66,21 @@ def seed(monkeypatch, keys=KEYS):
 def write(keys=KEYS):
     for key in keys:
         _SEEDERS[key]()
+    _describe(keys)
+
+
+def _describe(keys):
+    con = ledger.connect()
+    try:
+        for key in keys:
+            fields = json.dumps({"author": AUTHORS[key]})
+            con.execute(
+                "UPDATE items SET bib_fields = ?, year = ? WHERE citekey = ?",
+                (fields, YEARS[key], key),
+            )
+        con.commit()
+    finally:
+        con.close()
 
 
 def write_collections():

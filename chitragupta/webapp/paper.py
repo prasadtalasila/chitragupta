@@ -1,23 +1,40 @@
-"""`GET /api/paper`: one parsed paper's passages, read-only. The key is a
-query parameter, never a path one, so the router cannot decode or split
-it and `citekey_problem` stays its one validator."""
+"""`GET /api/paper`: one parsed paper's passages, and `GET
+/api/draft/tldr/show` and `GET /api/draft/figures`: `tldr show --json`'s
+and `figures --json`'s documents, which the explorer's detail pane
+reads. Read-only. The key is a query parameter, never a path one, so the
+router cannot decode or split it and `citekey_problem` stays its one
+validator."""
 
 from typing import Annotated
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
+from chitragupta.core.draft.draft_figures import build_figures
 from chitragupta.core.draft.paper_passages import paper_passages
+from chitragupta.core.draft.tldr import NOT_YET_PRINTED, build_tldr_show
+from chitragupta.core.results import printed
 from chitragupta.webapp import _executor
 
 MAX_CITEKEY = 512
 
+Citekey = Annotated[str, Query(min_length=1, max_length=MAX_CITEKEY)]
 
-async def read_paper(
-    request: Request, citekey: Annotated[str, Query(min_length=1, max_length=MAX_CITEKEY)]
-) -> JSONResponse:
+
+async def read_paper(request: Request, citekey: Citekey) -> JSONResponse:
     return JSONResponse(await _executor.call(request, paper_passages, citekey))
+
+
+async def tldr_show(request: Request, citekey: Citekey) -> JSONResponse:
+    payload = await _executor.call(request, build_tldr_show, citekey)
+    return JSONResponse(printed(payload, NOT_YET_PRINTED))
+
+
+async def figures(request: Request, citekey: Citekey) -> JSONResponse:
+    return JSONResponse(await _executor.call(request, build_figures, citekey))
 
 
 def add(app: FastAPI) -> None:
     app.add_api_route("/api/paper", read_paper, methods=["GET"], response_model=None)
+    app.add_api_route("/api/draft/tldr/show", tldr_show, methods=["GET"], response_model=None)
+    app.add_api_route("/api/draft/figures", figures, methods=["GET"], response_model=None)
