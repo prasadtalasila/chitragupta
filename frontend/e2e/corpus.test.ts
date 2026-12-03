@@ -135,6 +135,7 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await page.reload();
     await atWidth(page, 1440, "wide");
     await rowsShown(page, 5);
+    await page.waitForSelector(`${PAPER} article[data-passage]`);
     await page.focus(LISTBOX);
     await page.keyboard.press("ArrowDown");
     expect(await seriousViolations(page)).toEqual([]);
@@ -152,6 +153,7 @@ describe("the Corpus pane, on the sample project's papers", () => {
     await rows[await rowOf(page, SYNC)]?.click();
     await paneFocused(page, "paper");
     expect(await visiblePanes(page)).not.toContain("corpus");
+    await page.waitForSelector(`${PAPER} article[data-passage]`);
     expect(await textOf(page, PAPER, SYNC)).toContain("docling");
   });
 
