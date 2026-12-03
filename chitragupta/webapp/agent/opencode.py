@@ -117,7 +117,11 @@ class OpenCodeAdapter:
     async def _launch(self) -> None:
         self._home = opencode_home.prepare()
         plugin_files.write(self._scope_file, self._reader.layout, os.environ)
-        self._server = await server_.launch(self._program, self._cwd, self._home, self._scope_file)
+        # Tracked once spawned, so `kill` ends a server still launching.
+        track = functools.partial(setattr, self, "_server")
+        self._server = await server_.launch(
+            self._program, self._cwd, self._home, self._scope_file, track
+        )
         port = await server_.port(self._server)
         self._client = Client(port, self._server.password)
         self._server.tasks.append(asyncio.create_task(self._watch(self._server)))

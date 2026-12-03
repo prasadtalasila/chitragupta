@@ -737,6 +737,34 @@ def test_stopping_during_any_stage_of_the_start_leaves_no_server(
     assert process.returncode is not None
 
 
+def test_killing_while_it_launches_leaves_no_process(tmp_path, root, state, monkeypatch):
+    launched = []
+    real_launch = server_.launch
+
+    async def launch(*args):
+        launched.append(await real_launch(*args))
+        await asyncio.sleep(1.5)
+        return launched[-1]
+
+    monkeypatch.setattr(server_, "launch", launch)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        while not launched:
+            await asyncio.sleep(0.02)
+        adapter.kill()
+        process = launched[0].process
+        code = await asyncio.wait_for(process.wait(), 3)
+        await adapter.stop()
+        return code, [item async for item in stream]
+
+    code, items = _run(body)
+    assert code is not None
+    assert _kinds(items) == ["session"]
+
+
 @pytest.mark.parametrize(
     "method, path, answer",
     [

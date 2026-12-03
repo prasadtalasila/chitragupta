@@ -1322,6 +1322,12 @@ run and the docs each touches swept.
     non-object input now refuses each request held for it as the hold
     limit does (`NO_INPUT`, a `reject` and a non-fatal `error`), and
     the call's later failure carries that message.
+  - **`kill()` missed a server still launching.** The adapter took the
+    process only once `launch` returned, so `sessions.kill_all` at
+    server stop could leave a spawned `opencode serve` running.
+    `_opencode_server.launch` now hands the `Server` to a callback as
+    soon as the process exists, and the adapter tracks it there; a
+    test kills during a slowed launch and sees the process end.
 
 ## Versioning
 

@@ -9,7 +9,7 @@ import secrets
 import subprocess
 import sys
 from asyncio.subprocess import PIPE, Process
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -75,7 +75,11 @@ def command(program: Sequence[str]) -> list[str]:
 
 
 async def launch(
-    program: Sequence[str], cwd: Path, home: opencode_home.Home, scope_file: Path
+    program: Sequence[str],
+    cwd: Path,
+    home: opencode_home.Home,
+    scope_file: Path,
+    spawned: Callable[[Server], object],
 ) -> Server:
     password = secrets.token_urlsafe(32)
     env = opencode_home.environment(home, os.environ)
@@ -91,7 +95,9 @@ async def launch(
         )
     except OSError as exc:
         raise Refused(f"OpenCode could not start: {exc}") from None
-    return Server(process, password, asyncio.create_task(_pipes.tail(process.stderr)))
+    server = Server(process, password, asyncio.create_task(_pipes.tail(process.stderr)))
+    spawned(server)
+    return server
 
 
 async def _drain(stream: asyncio.StreamReader) -> None:

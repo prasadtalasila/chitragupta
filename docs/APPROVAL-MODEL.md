@@ -535,6 +535,10 @@ there because a terminal hook can fail open (next section).
   before its call's input arrives; the webapp holds the request, and
   refuses it, with a message saying why, when the call's `running`
   part brings no input or the input has not come within 5 seconds.
+- **A server is ended even while it launches.** The OpenCode adapter
+  tracks `opencode serve` as soon as it is spawned, so the webapp's
+  last-resort kill at server stop ends one that has not yet said its
+  port.
 - **The guard refuses on a bad scope file.** Missing, unreadable or
   unparseable means `read`, and so does anything but a regular file (a
   FIFO, a directory or a device), which is never opened for a blocking
