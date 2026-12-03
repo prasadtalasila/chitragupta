@@ -284,3 +284,75 @@ def test_the_reason_and_answers_do_not_depend_on_the_order(layout, actions, reas
     assert _shape(forward) == _shape(backward) == ("ask", reason)
     assert forward.answers == backward.answers == ("once", "deny")
     assert forward.grants == backward.grants == ()
+
+
+def _chain(layout, line, scope=READ):
+    return decide_all((Command(line),), scope, layout)
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+def test_a_chain_of_reads_inside_the_roots_is_allowed(layout, scope):
+    line = "ls content/drafts content/drafts/rag; ls content/dossiers && cat " + DRAFT.as_posix()
+    assert _shape(_chain(layout, line, scope)) == ("allow", "read_root")
+
+
+def test_a_chain_asks_with_its_strongest_reason_and_every_parts_grant(layout):
+    decided = _chain(layout, "ls content/drafts; cat content/drafts/rag/survey.md && make test")
+    assert _shape(decided) == ("ask", "other_program")
+    assert decided.grants == (("line", "make test"),)
+    assert "conversation" in decided.answers
+    assert "- `ls content/drafts`: allowed" in decided.card
+    assert "- `make test`: asks" in decided.card
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "uname -a; ls content",
+        "cd content/drafts; cat rag/survey.md",
+        "time cd content; ls drafts",
+        "setopt chase_links; ls content",
+        "ln -s papers content/x; cat content/x/a.pdf",
+        "touch content/a; ls content",
+        "cat README.md; ls content",
+        "python -m chitragupta.draft gate content/drafts/rag/survey.md; ls content",
+    ],
+)
+def test_a_chain_with_anything_but_an_allowed_read_before_its_last_command_stays_unplain(
+    layout, line
+):
+    assert _shape(_chain(layout, line)) == ("ask", "not_plain")
+    assert _chain(layout, line).grants == ()
+
+
+def test_a_chain_part_asks_as_it_would_alone(layout):
+    alone = decide(Command("grep -r x content"), READ, layout)
+    decided = _chain(layout, "ls content; grep -r x content")
+    assert _shape(decided) == _shape(alone)
+    assert decided.answers == alone.answers
+
+
+def test_a_chain_with_a_denied_part_is_denied(layout):
+    assert _chain(layout, "ls content; curl x").verdict == "deny"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "ls content; python -m chitragupta.draft spec sign dt --by Ann",
+        "ls content; python -m chitragupta.draft dossier init content/drafts/x/y.md",
+        "uname -a; chitragupta draft gate a.md",
+    ],
+)
+def test_a_chain_holding_a_chitragupta_command_that_asks_stays_one_unplain_ask(layout, line):
+    assert decide_all((Command(line),), READ, layout) == decide(Command(line), READ, layout)
+    assert _shape(_chain(layout, line)) == ("ask", "not_plain")
+
+
+def test_a_chain_beside_another_call_joins_its_grants(layout):
+    decided = decide_all((Command("ls content; uname -a"), Command("make test")), READ, layout)
+    assert decided.grants == (("line", "uname -a"), ("line", "make test"))
+
+
+def test_a_pipe_still_asks_once_only(layout):
+    assert _shape(_chain(layout, "ls content | head")) == ("ask", "not_plain")

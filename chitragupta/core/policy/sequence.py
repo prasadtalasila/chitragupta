@@ -1,0 +1,36 @@
+"""A line of plain commands joined by `;` or `&&`, which `decide_all` judges
+as those commands."""
+
+from chitragupta.core.policy import lines
+
+
+def _split(line: str) -> list[str]:
+    parts, start, quote, at = [], 0, None, 0
+    while at < len(line):
+        char = line[at]
+        if quote == "'":
+            quote = None if char == "'" else quote
+        elif char == "\\":
+            at += 1
+        elif quote == '"':
+            quote = None if char == '"' else quote
+        elif char in "'\"":
+            quote = char
+        elif char == ";" or line.startswith("&&", at):
+            parts.append(line[start:at])
+            at += 1 if char == ";" else 2
+            start = at
+            continue
+        at += 1
+    return [*parts, line[start:]]
+
+
+def split(line: str) -> tuple[str, ...] | None:
+    """Each command of a line of two or more plain commands joined by `;` or
+    `&&`, or None: any other operator, or an empty or unplain command."""
+    if lines.LINE_BREAKS & set(line):
+        return None
+    parts = tuple(part.strip() for part in _split(line))
+    if len(parts) < 2 or not all(part and lines.plain(part) for part in parts):
+        return None
+    return parts
