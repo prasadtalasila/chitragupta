@@ -15,6 +15,7 @@ HOST = "127.0.0.1"
 USER = "opencode"
 CALL_TIMEOUT = 60.0
 OPEN_TIMEOUT = 30.0
+SHUT_WAIT = 0.5
 
 
 class HttpError(Exception):
@@ -128,11 +129,20 @@ class Events:
         connection = self._connection
         if connection is None:
             return
+        sock = connection.sock
         # Shut, not closed, while the thread reads: closing races its reads.
         with contextlib.suppress(OSError):
-            connection.sock.shutdown(socket.SHUT_RDWR)
-        self.join(OPEN_TIMEOUT)
-        connection.close()
+            sock.shutdown(socket.SHUT_RDWR)
+        self.join(SHUT_WAIT)
+        # Windows' shutdown leaves a blocked read waiting; closing the handle
+        # ends it there. The thread no longer reads through the detached socket.
+        if self.reading:
+            with contextlib.suppress(OSError):
+                socket.close(sock.detach())
+            self.join(OPEN_TIMEOUT)
+        # Closing the response waits on the lock a blocked read holds.
+        if not self.reading:
+            connection.close()
 
 
 def _parsed(data: bytes) -> object:

@@ -25,6 +25,9 @@ from chitragupta.webapp.agent.adapter import mapping
 
 PORT_TIMEOUT = 30.0
 READY_FILE_WAIT = 10.0
+# A child the server started can hold its pipes open after it ends, and
+# asyncio's `wait` returns only once they close.
+PIPE_WAIT = 5.0
 SLOW = (
     "OpenCode did not load this project within {seconds:g} s. Run `opencode` once in "
     "this project in a terminal, with network access, then try again."
@@ -50,7 +53,11 @@ class Server:
         return self.process.returncode is None
 
     async def said(self) -> str:
-        return (await self.stderr).decode("utf-8", "replace").strip()
+        try:
+            kept = await asyncio.wait_for(asyncio.shield(self.stderr), PIPE_WAIT)
+        except TimeoutError:
+            return ""
+        return kept.decode("utf-8", "replace").strip()
 
     def kill(self) -> None:
         with contextlib.suppress(ProcessLookupError):
@@ -64,7 +71,8 @@ class Server:
             await asyncio.wait_for(self.process.wait(), grace)
         except TimeoutError:
             self.kill()
-            await self.process.wait()
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self.process.wait(), PIPE_WAIT)
         for task in self.tasks:
             task.cancel()
 

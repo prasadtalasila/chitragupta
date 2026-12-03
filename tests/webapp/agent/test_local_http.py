@@ -76,6 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         self._chunk(b"data: not json\n\n")
         if self.server.hold:
             self.server.release.wait(WAIT)
+            self.close_connection = True
         else:
             self._chunk(b"")
 
@@ -173,6 +174,49 @@ def test_closing_the_stream_ends_its_thread_without_calling_ended(server):
     items, ended, events = _stream(server)
     assert len(items) == 4
     assert not ended
+    assert not events.reading
+
+
+def _held(server, monkeypatch):
+    server.hold = True
+    monkeypatch.setattr(socket.socket, "shutdown", lambda _self, _how: None)
+
+    async def body():
+        got = asyncio.Queue()
+        events = _local_http.Events(_client(server), got.put_nowait, print)
+        await asyncio.to_thread(events.open)
+        for _ in range(4):
+            await asyncio.wait_for(got.get(), WAIT)
+        return events
+
+    return asyncio.run(body())
+
+
+def test_a_read_the_shutdown_leaves_blocked_is_ended_by_closing_its_handle(server, monkeypatch):
+    real = socket.close
+    closed = []
+
+    def close(fd):
+        closed.append(fd)
+        real(fd)
+        server.release.set()
+
+    monkeypatch.setattr(socket, "close", close)
+    events = _held(server, monkeypatch)
+    events.close()
+    assert len(closed) == 1
+    assert not events.reading
+    assert events._connection.sock is None
+
+
+def test_a_read_that_outlasts_closing_its_handle_keeps_its_connection(server, monkeypatch):
+    monkeypatch.setattr(_local_http, "OPEN_TIMEOUT", 0.2)
+    events = _held(server, monkeypatch)
+    events.close()
+    assert events.reading
+    assert events._connection.sock is not None
+    server.release.set()
+    events.join(WAIT)
     assert not events.reading
 
 

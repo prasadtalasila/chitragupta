@@ -224,9 +224,11 @@ class OpenCodeAdapter:
             i for i in lost if isinstance(i, dict)
         ]
 
+    # The server first: its end ends the stream's read on every platform,
+    # where a shutdown socket does not on Windows.
     async def _end(self, server: server_.Server) -> None:
-        await asyncio.to_thread(self._close_events)
         await server.end(STOP_GRACE)
+        await asyncio.to_thread(self._close_events)
 
     def _close_events(self) -> None:
         events, self._events = self._events, None

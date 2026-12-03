@@ -803,3 +803,30 @@ def test_an_answer_of_an_unexpected_shape_fails_the_start_and_leaves_no_server(
     assert items[0]["fatal"] and items[2] == items[0]
     assert process.returncode is not None
     assert not _sent(state, "post", "/session/")
+
+
+class _Held:
+    returncode = None
+
+    def terminate(self):
+        pass
+
+    def kill(self):
+        pass
+
+    def wait(self):
+        return asyncio.get_running_loop().create_future()
+
+
+def test_a_server_whose_pipes_stay_open_still_ends_and_says_nothing(monkeypatch):
+    monkeypatch.setattr(server_, "PIPE_WAIT", 0.1)
+
+    async def body():
+        stderr = asyncio.get_running_loop().create_future()
+        server = server_.Server(_Held(), "pw", stderr)
+        await server.end(0.1)
+        said = await server.said()
+        stderr.cancel()
+        return said
+
+    assert _run(body) == ""
