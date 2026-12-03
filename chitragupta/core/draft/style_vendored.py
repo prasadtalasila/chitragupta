@@ -71,9 +71,19 @@ SHADOWED_BY = {
     "proselint.Skunked": ("ai-tells.ClosingPleasantries",),
     "proselint.Very": ("proselint.Uncomparables",),
     "chitragupta.Strawman": ("ai-tells.ContrastiveFormulas",),
-    "Microsoft.Wordiness": ("ai-tells.ClosingPleasantries", "ai-tells.ConclusionMarkers"),
+    "Microsoft.Wordiness": (
+        "ai-tells.ClosingPleasantries",
+        "ai-tells.ConclusionMarkers",
+        "chitragupta.WordyPhrases",
+    ),
     "Journals.Prove": ("ai-tells.ClosingPleasantries",),
     "ai-tells.SycophancyMarkers": ("chitragupta.DefectMarkers", "ai-tells.ClosingPleasantries"),
+    "chitragupta.EmptyAmplifiers": (
+        "ai-tells.SycophancyMarkers",
+        "ai-tells.PseudoCleft",
+        "ai-tells.ContrastiveFormulas",
+        "chitragupta.DeepSaying",
+    ),
 }
 
 

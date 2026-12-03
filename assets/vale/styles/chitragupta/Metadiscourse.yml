@@ -1,0 +1,18 @@
+extends: existence
+message: "'%s' announces the point instead of making it: delete it (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+ignorecase: true
+nonword: true
+action:
+  name: remove
+tokens:
+  - \bit is important to note that\b
+  - \bit is interesting to note that\b
+  - \bit is worth noting that\b
+  - \bit should be noted that\b
+  - \bit should be pointed out that\b
+  - ', I might add,'
+tests:
+  - input: It is important to note that the bound holds.
+  - input: The run is, I might add, slow.

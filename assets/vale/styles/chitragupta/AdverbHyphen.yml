@@ -1,0 +1,13 @@
+extends: substitution
+message: "Use '%s' rather than '%s': an -ly adverb needs no hyphen (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+action:
+  name: replace
+# Lower case only, so a hyphenated surname is never matched. The words
+# excluded end in -ly but are not adverbs; content/style_exceptions.toml
+# suppresses any other term a project needs.
+swap:
+  (?!(?:family|early|only|friendly|supply|holy|july|ally|rally|tally|belly|jelly|bully|holly|jolly|folly|dolly|gully|lily|homily|anomaly|assembly|monopoly|poly|italy|reply|apply|comply|rely|butterfly|firefly|dragonfly|elderly|likely|unlikely|lively|lonely|lovely|ugly|silly|hilly|chilly|curly|oily|wily|costly|deadly|timely|untimely|orderly|daily|weekly|monthly|yearly|hourly|quarterly|nightly|kindly|lowly|leisurely|scholarly|worldly|sickly|stately|homely|ghastly|burly|surly|woolly|willy|bodily|godly|ungodly|earthly|heavenly|cowardly|masterly|miserly|beastly|saintly|neighborly|neighbourly|motherly|fatherly|brotherly|sisterly|gnarly|prickly|wobbly|bubbly|smelly)-)([a-z]{2,}ly)-([a-z]+)(?!-): $1 $2
+tests:
+  - input: A highly-cited paper.

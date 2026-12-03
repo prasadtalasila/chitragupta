@@ -1,0 +1,22 @@
+extends: substitution
+message: "Use '%s' rather than '%s': the verb is hiding in the noun (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+action:
+  name: replace
+# Not where "decision" or "conclusion" is the first half of a compound
+# ("make a decision tree", "a decision-making error").
+swap:
+  make a decision(?!-| (?:tree|rule|boundary|boundaries|problem|variable|maker|procedure|support|function|process|diagram|table|threshold|surface|stump|forest|list|graph|model|theory|point|matrix|space|region|layer|logic|making|rights?)s?\b): decide
+  made a decision(?!-| (?:tree|rule|boundary|boundaries|problem|variable|maker|procedure|support|function|process|diagram|table|threshold|surface|stump|forest|list|graph|model|theory|point|matrix|space|region|layer|logic|making|rights?)s?\b): decided
+  reach a conclusion(?!-): conclude
+  reached a conclusion(?!-): concluded
+  give consideration to: consider
+  gave consideration to: considered
+  provide assistance to: help
+  provided assistance to: helped
+  has an effect on: affects
+  had an effect on: affected
+tests:
+  - input: The team will make a decision today.
+  - input: They reached a conclusion quickly.

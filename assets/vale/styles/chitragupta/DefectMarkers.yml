@@ -3,9 +3,13 @@ message: "'%s' is a defect marker: delete it (WRITING-STANDARDS.md §2)."
 link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
 level: warning
 ignorecase: true
+action:
+  name: remove
 tokens:
   - obviously
   - simply
   - of course
   - clearly
   - easy
+  - undoubtedly
+  - there is no question that

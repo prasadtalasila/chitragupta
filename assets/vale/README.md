@@ -33,7 +33,7 @@ whose rules differ between two clones is not a check.
 
 | File | Implements | Level |
 |---|---|---|
-| `DefectMarkers.yml` | §2 -- obviously, simply, of course, clearly, easy | warning |
+| `DefectMarkers.yml` | §2 -- obviously, simply, of course, clearly, easy, undoubtedly, there is no question that | warning |
 | `Just.yml` | §2 -- "just", separately | suggestion |
 | `DialectGB.yml` | §8 -- en-US spellings in an en-GB draft | warning |
 | `DialectUS.yml` | §8 -- en-GB spellings in an en-US draft | warning |
@@ -46,8 +46,20 @@ whose rules differ between two clones is not a check.
 | `PlainVerbs.yml` | §4 -- "serves as" or "stands as" where "is" will do | suggestion |
 | `RunUp.yml` | §4 -- a run-up before the point ("here's the thing") | suggestion |
 | `Strawman.yml` | §4 -- an answer to an objection nobody raised ("this is not to say") | suggestion |
+| `EmptyAmplifiers.yml` | §4 -- "really", "certainly"; deleted | warning |
+| `Metadiscourse.yml` | §4 -- "it is worth noting that" and four more forms ending in "that", ", I might add,"; deleted | warning |
+| `EvaluativeOpener.yml` | §4 -- "Interestingly,", "Importantly,", "Notably," opening a sentence; deleted | warning |
+| `Redundancy.yml` | §4 -- "each and every", "end result", "revert back" and five more; the one word kept | warning |
+| `WordyPhrases.yml` | §4 -- "prior to", "in the event that" and three more; the short form | warning |
+| `LightVerbs.yml` | §4 -- "make a decision", "has an effect on" and three more, each tense listed; the verb | warning |
+| `RangeWords.yml` | §4 -- "from 45–50", "between 45–50"; "to", "and" | warning |
+| `EtcAfterExample.yml` | §4 -- "etc." after "such as", "including", "e.g."; deleted | warning |
+| `AdverbHyphen.yml` | §4 -- "highly-cited"; the hyphen becomes a space | warning |
+| `DecadeApostrophe.yml` | §4 -- "the 1990's"; the apostrophe dropped | warning |
+| `ComprisedOf.yml` | §4 -- "is comprised of"; "comprises" | warning |
+| `InlineListColon.yml` | §4 -- "are: a, b" on one line; the colon deleted | warning |
 
-`Just.yml` is separate from the other five markers because
+`Just.yml` is separate from the other markers because
 [§9](../../docs/WRITING-STANDARDS.md) says it is: the adverb ("just add
 the flag") is a defect marker and the adjective ("a just outcome") is not,
 and no string match separates them. It is reported for a human eye and
@@ -63,6 +75,20 @@ correctly all the time, and §13 has to give the table its reference
 sentence. Phrases that `ai-tells.PromotionalPuffery` or
 `Microsoft.Wordiness` already lists were removed from `Inflated.yml`,
 so no two files carry the same phrase.
+
+The twelve rules from `EmptyAmplifiers` to `InlineListColon` are the
+opposite case: each has one fixed rewrite that cannot change what the
+sentence claims, so each is `edit` and declares it as a Vale `action`
+(`remove`, or `replace` with the one suggestion). Their patterns are
+narrower than the phrase alone, and each exclusion is commented in its
+file: "not really" and "almost certainly" are not amplifiers, "a
+Gaussian prior to regularise" is a noun, "the event that triggered it"
+is a relative clause, "make a decision tree" is a compound, and "The
+rule is: never mix" introduces a clause rather than a list. Where a
+vendored rule reports the same words, `chitragupta/core/draft/style_vendored.py`
+records which finding is kept: `WordyPhrases` over `Microsoft.Wordiness`,
+and every existing rule over `EmptyAmplifiers`, so a "certainly" that
+`ai-tells.SycophancyMarkers` reports stays `review`.
 
 **The dialect rules are mutually exclusive.** `chitragupta/core/draft/style_check.py` enables
 exactly one set per draft, chosen from the `language:` line in the draft's

@@ -86,10 +86,11 @@ Concrete guards:
   names for one concept, never one name for two concepts.
 - Expand an acronym at first use, then use the acronym. Don't reintroduce the
   expansion later, and don't drift back to the long form.
-- Treat **"obviously", "simply", "just", "of course", "clearly", "easy"** as
-  defect markers. When the thing isn't obvious, the reader concludes the
-  failure is theirs. Delete the word; if the sentence then looks like it's
-  asserting too much, that's the actual problem showing through.
+- Treat **"obviously", "simply", "just", "of course", "clearly", "easy",
+  "undoubtedly", "there is no question that"** as defect markers. When
+  the thing isn't obvious, the reader concludes the failure is theirs.
+  Delete the word; if the sentence then looks like it's asserting too
+  much, that's the actual problem showing through.
 - Label each textbook exercise
   `**Exercise N (Objective M, easy|medium|hard).**`, where `M` is the
   learning objective it exercises. The grade in that label is a difficulty
@@ -301,7 +302,7 @@ four is `review`.
 | Rule | Section | Decidable? | Checked by, and may a machine repair it unattended? |
 | --- | --- | --- | --- |
 | Dialect matches `scope.md`'s `language:` | §8 | yes | `DialectGB`/`DialectUS`/`DialectIN`: yes when the dialect came from `scope.md` or `--language` and the match is lower case; no (`review`) when it came from `config.toml` or the match starts with a capital letter, which may be a name ([§8](#-8-dialect-and-house-style)) |
-| No defect markers: "obviously", "simply", "of course", "clearly", "easy" | §2 | yes | `DefectMarkers`: yes |
+| No defect markers: "obviously", "simply", "of course", "clearly", "easy", "undoubtedly", "there is no question that" | §2 | yes | `DefectMarkers`: yes |
 | "just", specifically | §2 | no: the adverb ("just add the flag") and the adjective ("a just outcome") are not separable by string match | `Just`: no (`review`). The finding asks which one it is; only the adverb is a defect, so a person decides |
 | Each term defined once, then used consistently | §2 | yes, given the dossier's glossary | not checked for a plain term; only acronyms are (next two rows) |
 | Acronym expanded at first use, then not re-expanded | §2 | yes: first occurrence is computable | `Acronyms`: yes |
@@ -311,6 +312,18 @@ four is `review`.
 | A paragraph's point in its first or last sentence | §4 | heuristic only | not checked |
 | Hedging that carries no information | §4 | detectable for fixed phrases only | `proselint.Hedging` (three fixed phrases, "so to speak") and `ai-tells.StackedHedges` (a doubled hedge, "could potentially"): no (`review`). A single modal is never flagged, since a research claim uses one deliberately |
 | No emphasis or length that adds nothing: "very", clichés, hype, stock phrases with a shorter form, needless variants, malapropisms, non-words | §4 | yes, for a fixed list | proselint, `Journals.Hype`, `Microsoft.Wordiness`, `Plurals`, `Uppercase`, `chitragupta.PlainVerbs` (listed in `assets/vale/README.md`): no (`review`) |
+| No word that adds only emphasis: "really", "certainly" | §4 | yes, outside "not really", "almost certainly" and the like | `EmptyAmplifiers`: yes, delete it. A "certainly" `ai-tells.SycophancyMarkers` also reports is left to it, and so is `review` |
+| No announcement of the point: "it is worth noting that", "it should be noted that", ", I might add," | §4 | yes, for the forms ending in "that"; "note that" alone is never matched | `Metadiscourse`: yes, delete it and capitalise what opens the sentence |
+| No evaluative opener: "Interestingly,", "Importantly,", "Notably," opening a sentence | §4 | yes, capitalised and with its comma | `EvaluativeOpener`: yes, delete it and capitalise the next word. "Surprisingly" is not matched: it asserts an expectation |
+| No redundant pair: "each and every", "period of time", "end result", "revert back", "combine together" and a few more | §4 | yes, for a fixed list | `Redundancy`: yes, the one word that carries the meaning |
+| No wordy phrase with a short form: "for the purpose of", "with the exception of", "in the event that", "prior to", "subsequent to" | §4 | yes, for a fixed list | `WordyPhrases`: yes, "for", "except for", "if", "before", "after". Where `Microsoft.Wordiness` reports the same words, this rule's finding is the one kept |
+| No verb hidden in a noun, for a fixed list: "make a decision", "reach a conclusion", "give consideration to", "provide assistance to", "has an effect on" | §4 | yes, exact forms only | `LightVerbs`: yes, "decide", "conclude", "consider", "help", "affects", each in the tense of the match |
+| A range after "from" or "between" written in words: "from 45 to 50", not "from 45–50" | §4 | yes, numerals on both sides | `RangeWords`: yes |
+| No "etc." after "such as", "including" or "e.g." | §4 | yes, within one sentence | `EtcAfterExample`: yes, delete it with the comma before it |
+| No hyphen after an -ly adverb: "highly cited", not "highly-cited" | §4 | yes, outside a list of -ly words that are not adverbs ("family", "early", "only", "friendly", "supply") | `AdverbHyphen`: yes; a term in `content/style_exceptions.toml` is never reported |
+| A decade without an apostrophe: "the 1990s" | §4 | yes, after "the", "early", "mid" or "late" | `DecadeApostrophe`: yes |
+| "Comprises", not "is comprised of" | §4 | yes | `ComprisedOf`: yes |
+| No colon between a verb and the list it already introduces, on one line | §4 | yes, after "include(s)", "such as", "consists of", and after "is" or "are" before an article or a number | `InlineListColon`: yes, delete it. A colon before a displayed list is not matched |
 | A number reported as measured: exact p-values, one case for *p*, units spaced and in symbols, "et al." | §4 | yes | `Journals.PValueZero`, `PValueCase`, `UnitSpacing`, `UnitSymbols`, `EtAl`, `PLOS.PValues`: no (`review`) |
 | Habits of machine-written prose | §4 | detectable for fixed phrases; the split contrast, the repeated closer and the forced triad are not | ai-tells' formula rules and `chitragupta.RunUp`, `Strawman`, `DeepSaying`, `Inflated`, `BorrowedAuthority`: no (`review`) |
 | A claim no stronger than its evidence, and no placeholder for a gap | §7 | detectable for fixed words | `Journals.Prove`, `Significant`, `Placeholder`, `chitragupta.KnowledgeLimit`: no (`review`) |
