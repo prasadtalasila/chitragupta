@@ -6,6 +6,7 @@ const ExplorerScreen = () => import("@/screens/ExplorerScreen.vue");
 const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
 const WorkspaceScreen = () => import("@/screens/WorkspaceScreen.vue");
 const DraftStepsScreen = () => import("@/screens/DraftStepsScreen.vue");
+const BookScreen = () => import("@/screens/BookScreen.vue");
 
 export function createAppRouter(): Router {
   return createRouter({
@@ -18,6 +19,7 @@ export function createAppRouter(): Router {
       { path: "/workspace/:citekey(.*)?", name: "workspace", component: WorkspaceScreen, meta: { screen: "workspace" } },
       // The path is the dossier list's `draft_relpath` as given: the page never composes a domain path.
       { path: "/draft/:draft(.*)", name: "draft", component: DraftStepsScreen, meta: { screen: "draft" } },
+      { path: "/book/:book(.*)", name: "book", component: BookScreen, meta: { screen: "book" } },
       { path: "/:unknown(.*)*", redirect: "/" },
     ],
   });

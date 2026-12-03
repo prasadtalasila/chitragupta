@@ -4,7 +4,7 @@ import { GENRES } from "@/landing/genres";
 
 import { FAILING, PASSING } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
-import { driftAnswer } from "./landing-data";
+import { BOOKS, driftAnswer } from "./landing-data";
 import { button, choose, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text } from "./landing-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -26,7 +26,9 @@ describe("the landing at 1440px", () => {
     expect([...document.querySelectorAll("[data-genre]")].map((card) => card.getAttribute("data-genre"))).toEqual([...GENRES.map((genre) => genre.id), "book"]);
     expect(document.querySelector('[data-genre="book"]')?.getAttribute("aria-disabled")).toBe("true");
     const rows = [...document.querySelectorAll('[aria-label="Drafts"] li')].map((row) => row.querySelector("span")?.textContent);
-    expect(rows).toEqual(["ch-staleness", "survey"]);
+    expect(rows).toEqual(["ch-staleness", "survey", "Digital Twin Basics", "content/drafts/broken"]);
+    expect(text()).toContain("Book · signed");
+    expect(document.querySelector('a[aria-label="Open content/drafts/twin-basics"]')?.getAttribute("href")).toBe("#/book/content/drafts/twin-basics");
     expect(text()).toContain("Tutorial · edited 2d ago");
     expect(text()).toContain("No genre recorded · edited 2d ago");
     expect(text()).not.toContain("gone");
@@ -107,11 +109,11 @@ describe("the landing at 1440px", () => {
     await choose("Drafts");
     button("Try again").click();
     await settle();
-    expect(fetcher.mock.calls.length).toBe(asked + 2);
+    expect(fetcher.mock.calls.length).toBe(asked + 3);
   });
 
   it("says there are no drafts and no dossiers yet", async () => {
-    await landing(1440, { list: { dossiers: [], verb: "draft dossier list", command: "x", version: "1", dossiers_dir: "d", relpath: "d", notes: [] }, drift: driftAnswer([]) });
+    await landing(1440, { list: { dossiers: [], verb: "draft dossier list", command: "x", version: "1", dossiers_dir: "d", relpath: "d", notes: [] }, drift: driftAnswer([]), books: { ...BOOKS, books: [] } });
     expect(text()).toContain("No drafts yet. Start one from a card.");
     await choose("Dossiers");
     expect(text()).toContain("No dossiers yet. Start one from a card.");

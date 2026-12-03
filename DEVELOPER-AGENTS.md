@@ -690,18 +690,19 @@ Before saying so, run, in this repo:
   `shell.test.ts`, `agent.test.ts`, `card.test.ts`, `help.test.ts`,
   `paper.test.ts`, `corpus.test.ts`, `search.test.ts`, `marks.test.ts`,
   `draft.test.ts`, `screens.test.ts`, `landing.test.ts`,
-  `explorer.test.ts`, `reader.test.ts`, `steps.test.ts`, `codex.test.ts`
-  and `opencode.test.ts`, each starting its own server and browser through
-  `harness.ts`, with `tests/webapp/agent/fake_claude.py` standing in for
-  `claude` on the server's `PATH` (`fake_codex.py` for `codex` and
-  `fake_opencode.py` for `opencode` in the last two), and `CODEX_HOME`
-  and the XDG directories in the scratch directory; `paper.test.ts`,
+  `explorer.test.ts`, `reader.test.ts`, `steps.test.ts`, `book.test.ts`,
+  `codex.test.ts` and `opencode.test.ts`, each starting its own server
+  and browser through `harness.ts`, with
+  `tests/webapp/agent/fake_claude.py` standing in for `claude` on the
+  server's `PATH` (`fake_codex.py` for `codex` and `fake_opencode.py`
+  for `opencode` in the last two), and `CODEX_HOME` and the XDG
+  directories in the scratch directory; `paper.test.ts`,
   `corpus.test.ts`, `search.test.ts`, `marks.test.ts`, `draft.test.ts`,
   `landing.test.ts`, `explorer.test.ts`, `reader.test.ts` and
-  `steps.test.ts` also seed
-  the sample project's papers with `tests/webapp/seed_reader_project.py`
-  and put a stand-in `pdftotext` there, and `draft.test.ts` runs on a
-  copy of the sample project. `opencode.test.ts` needs a real `rg` on
+  `steps.test.ts` also seed the sample project's papers with
+  `tests/webapp/seed_reader_project.py` and put a stand-in `pdftotext`
+  there, and `draft.test.ts` and `book.test.ts` run on a copy of the
+  sample project. `opencode.test.ts` needs a real `rg` on
   `PATH` (`bash scripts/install_full_pipeline.sh ripgrep`), since the
   webapp chooses OpenCode only with one. CI's `e2e` job runs
   it in Chrome and then in Firefox, and `check_local.sh` does not.
@@ -711,7 +712,7 @@ Before saying so, run, in this repo:
   `CHITRAGUPTA_PYTHON=../.venv-full/bin/python npm run e2e`; for
   Firefox, `npm run e2e:firefox:browser` once (the build
   `e2e/firefox-version` pins) and `npm run e2e:firefox`, the same
-  seventeen files over WebDriver BiDi. `CHROME_PATH` and `FIREFOX_PATH` override
+  eighteen files over WebDriver BiDi. `CHROME_PATH` and `FIREFOX_PATH` override
   the pinned browsers, and a missing build or browser fails the run
   rather than skipping it. Safari is checked by hand on a Mac, following
   `frontend/e2e/README.md`, which also records the browser facts the

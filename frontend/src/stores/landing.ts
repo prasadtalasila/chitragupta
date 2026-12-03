@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
 
+import { getSpecStatus } from "@/api/book";
 import { listDrafts } from "@/api/drafts";
+import type { BookEntry, SpecBooksPayload } from "@/api/generated/draft/spec/status";
 import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import { loadProblem } from "@/api/problems";
 
@@ -10,6 +12,7 @@ import type { Region } from "./status";
 export const useLandingStore = defineStore("landing", {
   state: () => ({
     dossiers: [] as DossierEntry[],
+    books: [] as BookEntry[],
     state: "idle" as Region,
     problem: null as string | null,
   }),
@@ -20,7 +23,8 @@ export const useLandingStore = defineStore("landing", {
     async load(): Promise<void> {
       this.$patch({ state: "loading", problem: null });
       try {
-        this.$patch({ dossiers: (await listDrafts()).dossiers, state: "ready" });
+        const [list, books] = await Promise.all([listDrafts(), getSpecStatus({ all: "true" })]);
+        this.$patch({ dossiers: list.dossiers, books: (books as SpecBooksPayload).books, state: "ready" });
       } catch (error) {
         this.problem = loadProblem(error, "list");
         this.state = this.problem === null ? "offline" : "error";

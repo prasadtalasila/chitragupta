@@ -62,7 +62,20 @@ export const LIST = {
   notes: [],
 };
 
+export const BOOKS = {
+  verb: "draft spec status",
+  command: "python -m chitragupta.draft spec status --all --json",
+  version: "7.7.9",
+  view: "books",
+  books: [
+    { book: "content/drafts/twin-basics", title: "Digital Twin Basics", state: "signed" },
+    { book: "content/drafts/broken", title: null, state: "problems" },
+  ],
+  notes: [],
+};
+
 export interface Plan {
+  books?: unknown;
   ledger?: unknown;
   drift?: unknown;
   list?: unknown;
@@ -84,6 +97,7 @@ export function landingServer(plan: Plan = {}) {
     if (path.includes("steps=true")) return new Promise(() => undefined);
     if (path.startsWith("/api/draft/dossier/status")) return pick(plan.drift, driftAnswer());
     if (path.startsWith("/api/draft/dossier/list")) return pick(plan.list, LIST);
+    if (path.startsWith("/api/draft/spec/status")) return pick(plan.books, BOOKS);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
     return new Promise(() => undefined);
   });

@@ -5,6 +5,7 @@ import { RouterLink, type RouteLocationRaw, useRoute } from "vue-router";
 import { parseQuery, toQuery } from "@/explorer/query";
 import { genreLabel } from "@/landing/genres";
 import { usePaperStore } from "@/stores/paper";
+import { useBookStore } from "@/stores/book";
 import { useStepsStore } from "@/stores/steps";
 
 export interface Crumb {
@@ -16,6 +17,7 @@ const props = defineProps<{ trail?: readonly Crumb[] }>();
 const route = useRoute();
 const paper = usePaperStore();
 const steps = useStepsStore();
+const books = useBookStore();
 
 const SCREEN_CRUMBS: Readonly<Record<string, readonly Crumb[]>> = {
   landing: [{ label: "Home" }],
@@ -40,7 +42,13 @@ function draftCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: `${name} · ${genreLabel(genre)}` }];
 }
 
-const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, draft: draftCrumbs };
+// The book's: "Home ▸ title · Book", the title the core read from its outline.
+function bookCrumbs(): Crumb[] {
+  const book = String(route.params.book);
+  return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book` }];
+}
+
+const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, draft: draftCrumbs, book: bookCrumbs };
 
 const crumbs = computed(() => props.trail ?? BUILT[String(route.name)]?.() ?? SCREEN_CRUMBS[String(route.name)] ?? []);
 </script>

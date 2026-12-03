@@ -29,6 +29,6 @@ it("sets the theme and takes the token before routing, then mounts the shell on 
   expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ headers: { Authorization: "Bearer abc" } });
   expect(document.querySelector("header")?.textContent).toContain("demo");
   expect(document.querySelector("main")).not.toBeNull();
-  expect(fetcher.mock.calls.map(([path]) => path).sort()).toEqual(["/api/agent/session", "/api/corpus/ledger", "/api/draft/dossier/list", "/api/draft/dossier/status?all=true", "/api/status"]);
+  expect(fetcher.mock.calls.map(([path]) => path).sort()).toEqual(["/api/agent/session", "/api/corpus/ledger", "/api/draft/dossier/list", "/api/draft/dossier/status?all=true", "/api/draft/spec/status?all=true", "/api/status"]);
   expect(document.querySelector('[data-pane="agent"]')?.textContent).toContain("It asks you before it writes anything.");
 });

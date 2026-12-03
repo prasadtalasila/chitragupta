@@ -7,6 +7,7 @@ import ConfirmBind from "@/steps/ConfirmBind.vue";
 import { useLandingStore } from "@/stores/landing";
 import { useStatusStore } from "@/stores/status";
 
+import BookRow from "./BookRow.vue";
 import DossierRow from "./DossierRow.vue";
 import DraftRow from "./DraftRow.vue";
 
@@ -41,11 +42,12 @@ onMounted(() => void landing.load());
           <p v-if="landing.state === 'loading'">Loading the drafts…</p>
           <p v-else-if="landing.state === 'error'">{{ landing.problem }}</p>
           <p v-else-if="landing.state === 'offline'">{{ OFFLINE }}</p>
-          <p v-else-if="landing.state === 'ready' && !landing.drafts.length">No drafts yet. Start one from a card.</p>
+          <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. Start one from a card.</p>
         </div>
         <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="mt-2" @click="landing.load()">Try again</Button>
-        <ul v-if="landing.drafts.length" aria-label="Drafts">
+        <ul v-if="landing.drafts.length || landing.books.length" aria-label="Drafts">
           <DraftRow v-for="entry in landing.drafts" :key="entry.name" :entry="entry as typeof entry & { draft: string }" @continue="confirm" />
+          <BookRow v-for="entry in landing.books" :key="entry.book" :entry="entry" />
         </ul>
       </TabsContent>
       <TabsContent value="dossiers">
