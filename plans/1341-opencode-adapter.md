@@ -1404,6 +1404,20 @@ run and the docs each touches swept.
   call keeps to the candidate draft's paths. The two bind and gate
   parity scenarios run with the fake OpenCode too; the fake applies a
   `write` that carries `apply`.
+- **Security review finding on the once-only search card (2026-12-03),
+  fixed test-first:** **[MEDIUM] a search that runs or writes was
+  carded as a read.** Every recursive search that passed the deny rules
+  asked as `read_outside`, so `find content -delete`, `find -exec`,
+  `fd -x`, `rg --pre` or `ack --pager` would have been approved as "a
+  read". `core/policy/search_options.py` now holds a list of read-only
+  options per program (`grep` and its kin, `rg`, `find`, `fd`, `ag`,
+  `ack`, `tree`, `du`, `ls -R`, `git grep`); a long option counts only
+  when named in full, and a short cluster only when every letter is
+  listed, a valued letter ending it. A search with any other option
+  asks as `other_program` with no grant, and denies with a new reason,
+  `search_action`, when a word of that search or an option's value
+  names a path outside the project root; the agent-event schema is
+  regenerated.
 
 ## Versioning
 

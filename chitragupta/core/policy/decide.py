@@ -12,10 +12,12 @@ from chitragupta.core.policy import (
     draft_paths,
     homes,
     lines,
+    network,
     opencode,
     private,
     reach,
     rows,
+    search_options,
     state_home,
 )
 from chitragupta.core.policy.actions import (
@@ -31,11 +33,6 @@ from chitragupta.core.policy.scope import VARIABLE, Scope
 
 SCOPE_VARIABLE = VARIABLE
 
-NETWORK = frozenset({"curl", "wget", "ssh", "scp", "rsync", "nc"})
-GIT_NETWORK = frozenset(
-    {"clone", "fetch", "pull", "push", "ls-remote", "remote", "submodule", "send-email"}
-)
-_GIT_VALUED = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
 
 # Verb position only: `figure sync` and `draft dossier init` are not these.
 DENIED_VERBS = frozenset({"sync", "enrich", "init", "install", "webapp"})
@@ -161,23 +158,6 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
     return opencode.glob_reaches(line, layout.root, private.owned(layout))
 
 
-def _git_subcommand(args: list[str]) -> str | None:
-    words = iter(args)
-    for word in words:
-        if word in _GIT_VALUED:
-            next(words, None)
-        elif not word.startswith("-"):
-            return word
-    return None
-
-
-def _network(line: str) -> bool:
-    return any(
-        program in NETWORK or (program == "git" and _git_subcommand(args) in GIT_NETWORK)
-        for program, args in lines.programs(line)
-    )
-
-
 def _always_denied(line: str) -> bool:
     for words in lines.invocations(line):
         head = tuple(word.lower() for word in words if not word.startswith("-"))[:3]
@@ -201,12 +181,14 @@ def _refused(line: str, layout: Layout) -> Decision | None:
         return _deny("scope_file")
     if opencode.unplaced_search(line, layout):
         return _deny("unplaced_search")
-    if _network(line):
+    if network.reaches(line):
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
     if reach.names_above(line, layout):
         return _deny("scope_file")
+    if _searched(line, layout) == "outside":
+        return _deny("search_action")
     return None
 
 
@@ -217,9 +199,11 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
-    # Every rule that could deny it has passed: it reaches nothing private.
-    if opencode.searches(line):
-        return _ask("read_outside")
+    # Every rule that could deny it has passed: it reaches nothing private,
+    # and it is a read only when every option on it is listed as one.
+    searched = _searched(line, layout)
+    if searched is not None:
+        return _ask("read_outside") if searched == "read" else _ask("other_program")
     read = _shell_read(line, layout)
     if read is not None:
         return read
@@ -230,6 +214,12 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
+
+
+def _searched(line: str, layout: Layout) -> str | None:
+    if not opencode.searches(line):
+        return None
+    return search_options.judged(line, opencode.recursive, layout)
 
 
 def _shell_read(line: str, layout: Layout) -> Decision | None:

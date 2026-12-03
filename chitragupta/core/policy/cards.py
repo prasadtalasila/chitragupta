@@ -27,6 +27,7 @@ Reason = Literal[
     "unknown_tool",
     "environment",
     "unplaced_search",
+    "search_action",
     "too_long",
 ]
 
@@ -66,9 +67,12 @@ MESSAGES: dict[str, str] = {
     "unplaced_search": "Refused: the line names a search program (`rg`, `grep -r`, `find`, "
     "`fd`, `ag`, `ack`, `tree`, `du`, `git grep`, `ls -R`) where the approval policy cannot "
     "place it: after a program it does not know, inside a quoted string, or as a word "
-    "another program reads, as in `which rg`. It is read as a recursive search of the "
-    "working directory, which holds private files. Name no search program in the line, or "
-    "run `grep` without `-r` on named files.",
+    "another program reads, as in `which rg`. A search it cannot place is refused wherever "
+    "it would start. Name no search program in the line, or run `grep` without `-r` on "
+    "named files.",
+    "search_action": "Refused: this search has an option that runs a program or writes a "
+    "file (such as `find -exec`, `-delete` or `-fprint`, `fd -x`, `rg --pre`), and it names "
+    "a path outside the project. Search with read-only options only.",
     "too_long": f"Refused: the line is longer than {reach.MAX_LINE // 1024} KiB, or holds a "
     f"word longer than {reach.MAX_WORD // 1024} KiB, which is more than the approval "
     "policy reads. Split it into shorter commands, and write long text to a file with "

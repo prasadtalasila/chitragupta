@@ -109,7 +109,7 @@ def _names_relative(line: str, names: set[str]) -> bool:
     return False
 
 
-def _recursive(program: str, args: list[str]) -> bool:
+def recursive(program: str, args: list[str]) -> bool:
     if program in _GREPS:
         return lines.searches((program, *args))
     if program == "ls":
@@ -121,7 +121,7 @@ def _recursive(program: str, args: list[str]) -> bool:
 
 def searches(line: str) -> bool:
     """Whether a program of the line is a recursive search."""
-    return any(_recursive(program, args) for program, args in lines.programs(line))
+    return any(recursive(program, args) for program, args in lines.programs(line))
 
 
 # Every word that is not an option may be where it searches, and whatever
@@ -145,7 +145,7 @@ def _search_start_reaches(start: str, layout, hidden) -> bool:
 def _searches_reach(line: str, layout) -> bool:
     hidden = private.owned(layout)
     for program, args in lines.programs(line):
-        if not _recursive(program, args):
+        if not recursive(program, args):
             continue
         if any(_search_start_reaches(s, layout, hidden) for s in _starts(program, args)):
             return True
@@ -164,13 +164,13 @@ def unplaced_search(line: str, layout) -> bool:
     """Whether a word anywhere in the line names a recursive search that is
     not a program the line runs, or that could reach a private directory."""
     hidden = private.owned(layout)
-    placed = sum(_recursive(program, args) for program, args in lines.programs(line))
+    placed = sum(recursive(program, args) for program, args in lines.programs(line))
     for text in lines.spellings(line):
         words = [word for word in _PATH_WORDS.split(text) if word]
         named = 0
         for at, word in enumerate(words):
             args = words[at + 1 :]
-            found = [p for p in _search_names(word) if _recursive(p, args)]
+            found = [p for p in _search_names(word) if recursive(p, args)]
             named += bool(found)
             for program in found:
                 if any(_search_start_reaches(s, layout, hidden) for s in _starts(program, args)):
@@ -217,7 +217,7 @@ def _moves_or_searches(line: str, layout) -> bool:
     moved = _moves(line) and _moved_away(line, layout.root)
     if moved and _names_relative(line, _private_names(layout)):
         return True
-    if any(_recursive(program, args) for program, args in lines.programs(line)):
+    if any(recursive(program, args) for program, args in lines.programs(line)):
         if moved or _changes_directory(line):
             return True
     return _searches_reach(line, layout)

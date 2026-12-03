@@ -346,7 +346,6 @@ def test_a_search_glob_that_reaches_nothing_private_asks_for_one_call_only(layou
         "grep -r x content",
         "grep -R x content",
         "grep --recursive x content",
-        "grep --rec x content",
         "grep --dereference-recursive x content",
         "grep --directories=recurse x content",
         "egrep -r x content",
@@ -392,3 +391,80 @@ def test_a_recursive_search_that_may_leave_the_project_or_move_denies(layout, li
 )
 def test_a_read_line_holding_an_expansion_it_cannot_read_denies(layout, line):
     assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "find content -delete",
+        "find content -exec rm {} +",
+        "find content -execdir rm {} +",
+        "find content -ok rm {} ;",
+        "find content -okdir rm {} ;",
+        "find content -fprint /tmp/x",
+        "find content -fprint0 x",
+        "find content -fprintf x %p",
+        "find content -fls x",
+        "fd x -x sh -c y",
+        "fd x -X rm",
+        "fd x --exec rm",
+        "fd x --exec-batch rm",
+        "rg --pre ./script x content",
+        "rg --pre=./script x content",
+        "rg --pre-glob '*.gz' x content",
+        "rg --search-zip x content",
+        "rg -z x content",
+        "rg -nz x content",
+        "rg --line x content",
+        "ack --pager less x content",
+        "ack --pager=less x content",
+        "ag --pager less x content",
+        "tree -o out content",
+        "git grep -O x",
+        "git grep --open-files-in-pager x",
+        "grep -r --unknown x content",
+        "grep --rec x content",
+    ],
+)
+def test_a_search_with_an_option_that_is_not_a_listed_read_is_not_read(layout, line):
+    decision = _line(line, layout)
+    assert decision.reason != "read_outside", line
+    assert _shape(decision) in {("ask", "other_program"), ("ask", "not_plain")} or (
+        decision.verdict == "deny"
+    ), line
+    assert decision.grant is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "find content -fprint ~/x",
+        "find content -fprint /tmp/x",
+        "find content -fprintf ../x %p",
+        "find content -exec cp {} /tmp/x ;",
+        "rg --pre=/usr/bin/x x content",
+    ],
+)
+def test_a_search_option_that_runs_or_writes_outside_the_project_denies(layout, line):
+    assert _line(line, layout).verdict == "deny", line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg -n x content",
+        "grep -rn x content/drafts",
+        "find content -name '*.md' -type f",
+        "fd -e md x content",
+        "rg -i -g '*.md' --hidden x content",
+        "grep -r --include=a.md x content",
+        "git grep -n x",
+        "ls -Rla content/drafts",
+        "tree -L 2 content",
+        "du -sh content",
+        "ag -i x content",
+        "ack -l x content",
+    ],
+)
+def test_a_search_with_only_listed_read_options_asks_once_only(layout, line):
+    assert _once_only(_line(line, layout)), line

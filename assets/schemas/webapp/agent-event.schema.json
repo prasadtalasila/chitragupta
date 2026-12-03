@@ -147,6 +147,7 @@
             "unknown_tool",
             "environment",
             "unplaced_search",
+            "search_action",
             "too_long"
           ],
           "type": "string"

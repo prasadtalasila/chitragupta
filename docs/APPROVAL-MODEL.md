@@ -315,7 +315,18 @@ These are refused whatever is clicked or granted:
   under the project root, so a search whose starts are all inside it
   (`rg x content`, `grep -r x content/drafts`, `find content -name
   '*.md'`, `rg x` from the root) asks for one call only, *once* or
-  *deny*, like a read outside the roots. A recursive search on a line that changes
+  *deny*, like a read outside the roots, but only when every option on
+  it is on its program's list of read-only options
+  (`core/policy/search_options.py`). An option that runs a program,
+  writes a file or is not listed (`find -delete`, `-exec`, `-execdir`,
+  `-ok`, `-okdir`, `-fprint`, `-fprintf`, `-fls`; `fd -x`, `-X`,
+  `--exec-batch`; `rg --pre`, `--pre-glob`, `-z`; `ag` and `ack`
+  `--pager`; `tree -o`; `git grep -O`) asks as another program's line,
+  with no answer for the conversation, and is refused with the reason
+  `search_action` when a word of that search, or an option's value,
+  names a path outside the project (`find content -fprint ~/x`). A long
+  option counts only when named in full, so an abbreviation such as
+  `grep --rec` asks the same way. A recursive search on a line that changes
   directory in any way (`cd`, `pushd`, `popd`, `exec`, a subshell, any
   `..`, any `-C`, `-D`, `--chdir` or `--directory`, attached or
   separate and in any case, or any option to `env`, `sudo`, `doas`,
