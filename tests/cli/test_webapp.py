@@ -157,9 +157,7 @@ def test_json_says_which_files_exist(project, capsys):
     assert [f["name"] for f in files if f["exists"]] == ["server.json"]
 
 
-@pytest.mark.parametrize(
-    "argv", [["--port", "8123"], ["--no-browser"], ["--agent", "claude"]]
-)
+@pytest.mark.parametrize("argv", [["--port", "8123"], ["--no-browser"], ["--agent", "claude"]])
 def test_json_refuses_a_flag_only_a_serve_reads(project, argv, capsys):
     with pytest.raises(SystemExit) as stopped:
         webapp.main([*argv, "--json"])

@@ -72,7 +72,9 @@ def test_open_file_redirects(isolated_config):
 
 @POSIX_ONLY
 def test_open_file_is_private(isolated_config):
-    page = _launch.write_open_file(_launch.runtime_dir(isolated_config.CONTENT_DIR.parent), "http://127.0.0.1:1/#token=x")
+    page = _launch.write_open_file(
+        _launch.runtime_dir(isolated_config.CONTENT_DIR.parent), "http://127.0.0.1:1/#token=x"
+    )
     assert _mode(page) == 0o600
 
 
@@ -85,7 +87,12 @@ def test_server_file_has_no_token(isolated_config):
 
 @POSIX_ONLY
 def test_server_file_is_private(isolated_config):
-    assert _mode(_launch.write_server_file(_launch.runtime_dir(isolated_config.CONTENT_DIR.parent), 1, 1)) == 0o600
+    assert (
+        _mode(
+            _launch.write_server_file(_launch.runtime_dir(isolated_config.CONTENT_DIR.parent), 1, 1)
+        )
+        == 0o600
+    )
 
 
 @pytest.mark.parametrize("content", [None, "not json", '{"pid": 1}', '{"port": "x"}', "[]"])
@@ -105,7 +112,9 @@ def test_overwrites_a_leftover_file(isolated_config):
 
 def test_browser_gets_a_file_uri_not_the_token(isolated_config):
     seen = []
-    page = _launch.write_open_file(_launch.runtime_dir(isolated_config.CONTENT_DIR.parent), "http://127.0.0.1:1/#token=secret")
+    page = _launch.write_open_file(
+        _launch.runtime_dir(isolated_config.CONTENT_DIR.parent), "http://127.0.0.1:1/#token=secret"
+    )
     assert _launch.open_browser(page, opener=lambda uri: seen.append(uri) or True) is True
     assert seen == [page.as_uri()]
     assert "secret" not in seen[0]
@@ -134,7 +143,9 @@ def test_a_failed_write_leaves_no_temp_file(isolated_config, monkeypatch):
 
 
 def test_every_user_facing_string_says_webapp(isolated_config):
-    page = _launch.write_open_file(_launch.runtime_dir(isolated_config.CONTENT_DIR.parent), "http://127.0.0.1:1/#token=x")
+    page = _launch.write_open_file(
+        _launch.runtime_dir(isolated_config.CONTENT_DIR.parent), "http://127.0.0.1:1/#token=x"
+    )
     text = page.read_text(encoding="utf-8")
     assert "Open the chitragupta webapp" in text
     assert "workbench" not in text

@@ -156,8 +156,9 @@ path it names resolves inside:
 - `AGENTS.md` at the project root.
 
 Nothing the webapp keeps private is inside those roots. Reads of its
-runtime folder, of the scope file and its directory, and of the webapp's own harness homes (Codex's and
-OpenCode's) are *deny*. Any other read asks.
+runtime folder, of the scope file and its directory, and of the
+webapp's own harness homes (Codex's and OpenCode's) are *deny*. Any
+other read asks.
 
 | Harness | What counts as a read |
 | --- | --- |
@@ -273,6 +274,12 @@ These are refused whatever is clicked or granted:
   or reaching any project's beside it under `<state>/chitragupta/`
   (matched like the Codex home below), the scope file's directory or the
   webapp's harness homes;
+- any read, write or command line naming `XDG_STATE_HOME` or
+  `LOCALAPPDATA` in any spelling, or a path that is, or could glob to,
+  `state/chitragupta` or `AppData/Local/chitragupta` (case-folded,
+  through quotes and escapes), wherever the line runs from. Another
+  application's folder beside it, such as `~/.local/state/<other>`,
+  stays an ordinary read;
 - any line naming `CODEX_HOME`, in any spelling (`$CODEX_HOME`,
   `${CODEX_HOME}`, quoted or escaped, `printenv`, `env -u`, `unset`,
   `export`, an assignment, PowerShell's `$env:` and cmd's `%...%`), as

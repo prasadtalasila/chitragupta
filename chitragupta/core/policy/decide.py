@@ -6,7 +6,7 @@ only to ask more; the scope guard inside each command stays the last line."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import cards, draft_paths, homes, lines, rows
+from chitragupta.core.policy import cards, draft_paths, homes, lines, rows, state_home
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -67,6 +67,8 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
     match action:
         case Command(line):
             return _command(line, scope, layout)
+        case ReadFile(path) | WriteFile(path) if state_home.named(path):
+            return _deny("scope_file")
         case ReadFile(path):
             return _read(_resolved(layout, path), layout)
         case WriteFile(path):
@@ -155,7 +157,7 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
             return True
     if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
         return True
-    if homes.names_codex_segment(line):
+    if homes.names_codex_segment(line) or state_home.named(line):
         return True
     return homes.names_codex_dirs(line, layout.root, layout.home, _homes(layout))
 
