@@ -1,11 +1,16 @@
 import ast
 import json
+import os
+import shutil
+import sys
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy.decide import Command, Network, Tool, WriteFile
+from chitragupta.core.policy.decide import Command, Layout, Network, Tool, WriteFile, decide
+from chitragupta.core.policy.scope import READ
 from chitragupta.webapp.agent import _codex_messages as cx
+from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._codex_calls import REFUSED
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
@@ -13,6 +18,8 @@ FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads"
 CODEX = FIXTURES / "codex_app_server"
 AGENT = Path(__file__).resolve().parents[3] / "chitragupta" / "webapp" / "agent"
 ROOT = Path("/project")
+REAL_TRUSTED = shell.trusted
+POSIX = pytest.mark.skipif(sys.platform == "win32", reason="the login shell is the POSIX account's")
 NEVER_SENT = (
     "acceptForSession",
     "acceptWithExecpolicyAmendment",
@@ -158,8 +165,11 @@ def _request(reader, method, rpc=0, **params):
     [
         ({"kind": "command", "command": "/bin/zsh -lc ls"}, Command("ls")),
         ({"kind": "command", "command": "/usr/bin/bash -c 'cat a b'"}, Command("cat a b")),
-        ({"kind": "command", "command": "sh -c ls", "cwd": "/project"}, Command("ls")),
-        ({"kind": "command", "command": "pwsh -Command Get-Item"}, Command("Get-Item")),
+        ({"kind": "command", "command": "sh -c ls", "cwd": "/project"}, Command("sh -c ls")),
+        (
+            {"kind": "command", "command": "pwsh -Command Get-Item"},
+            Command("pwsh -Command Get-Item"),
+        ),
         ({"kind": "command", "command": "/bin/fish -c ls"}, Command("/bin/fish -c ls")),
         ({"kind": "command", "command": "/bin/zsh -lc 'a' b"}, Command("/bin/zsh -lc 'a' b")),
         ({"kind": "command", "command": "/bin/zsh -lc 'open"}, Command("/bin/zsh -lc 'open")),
@@ -183,6 +193,123 @@ def test_each_command_request_field_maps_to_its_action(params, action):
         "shell",
     )
     assert reader.take("3.7", True) == 7 and reader.take("3.7", True) is None
+
+
+@pytest.fixture
+def host_shells(monkeypatch):
+    pwd = pytest.importorskip("pwd")
+    account = type("Account", (), {"pw_shell": "/opt/login/zsh"})()
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
+    monkeypatch.setattr(shell, "WINDOWS", False)
+    monkeypatch.setattr(pwd, "getpwuid", lambda uid: account)
+    monkeypatch.setattr(shell.shutil, "which", {"zsh": "/bin/zsh"}.get)
+    monkeypatch.setattr(shell, "_root_owned", lambda path: path in ("/opt/login/zsh", "/bin/zsh"))
+
+
+def _layout(tmp_path):
+    root = tmp_path / "project"
+    (root / "content").mkdir(parents=True)
+    (root / "content" / "a.md").write_text("a\n", encoding="utf-8")
+    return root, Layout(
+        root=root,
+        content=root / "content",
+        papers=root / "papers",
+        bib=root / "papers" / "bibliography.bib",
+        ledger=root / "content" / "ledger.sqlite",
+        scope_dir=tmp_path / "chitragupta-webapp-k3j9x2",
+    )
+
+
+@POSIX
+@pytest.mark.usefixtures("host_shells")
+@pytest.mark.parametrize(
+    "program",
+    [
+        "./evil/bash",
+        "evil/zsh",
+        "bash",
+        "/tmp/evil/zsh",
+        "/opt/login/bash",
+        "/opt/login/fish",
+        "/bin/../bin/zsh",
+        "/opt/login/../login/zsh",
+        "//bin/zsh",
+        "/usr/bin/zsh",
+    ],
+)
+def test_a_program_merely_named_like_a_shell_is_judged_whole(tmp_path, program):
+    root, layout = _layout(tmp_path)
+    line = f"{program} -lc 'cat content/a.md'"
+    found = shell.action({"kind": "command", "command": line}, root)
+    assert found == Command(line)
+    assert decide(found, READ, layout).verdict == "ask"
+
+
+@POSIX
+@pytest.mark.usefixtures("host_shells")
+@pytest.mark.parametrize("program", ["/bin/zsh", "/opt/login/zsh"])
+def test_the_literal_login_shell_or_a_listed_shell_is_unwrapped(tmp_path, program):
+    root, layout = _layout(tmp_path)
+    line = f"{program} -lc 'cat content/a.md'"
+    found = shell.action({"kind": "command", "command": line}, root)
+    assert found == Command("cat content/a.md")
+    assert decide(found, READ, layout).reason == "read_root"
+
+
+def _host_shell():
+    found = shutil.which("bash") or shutil.which("sh")
+    if not found or not os.path.isabs(found):
+        pytest.skip("no shell on PATH")
+    return found
+
+
+@POSIX
+def test_a_link_to_a_real_shell_is_never_unwrapped(tmp_path, monkeypatch):
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
+    monkeypatch.setattr(shell, "WINDOWS", False)
+    real = _host_shell()
+    link = tmp_path / "x" / os.path.basename(real)
+    link.parent.mkdir()
+    link.symlink_to(real)
+    assert shell.unwrap(f"{link} -lc ls") == f"{link} -lc ls"
+    monkeypatch.setattr(shell.shutil, "which", lambda name: str(link))
+    assert str(link) not in shell.shells()
+    assert shell.unwrap(f"{link} -lc ls") == f"{link} -lc ls"
+
+
+@POSIX
+def test_a_shell_the_user_owns_is_never_trusted(tmp_path):
+    copy = tmp_path / "bash"
+    copy.write_text("", encoding="utf-8")
+    assert not shell._root_owned(str(copy))
+    assert not shell._root_owned(str(tmp_path / "missing"))
+    assert not shell._root_owned(str(tmp_path))
+
+
+@POSIX
+def test_the_hosts_listed_shells_are_literal_and_wholly_roots(monkeypatch):
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
+    monkeypatch.setattr(shell, "WINDOWS", False)
+    for path in shell.shells():
+        assert os.path.normpath(path) == path and os.stat(path).st_uid == 0
+        assert shell.trusted(path) is (os.path.basename(path) in shell.SHELLS)
+
+
+@POSIX
+def test_a_system_shell_reached_through_roots_links_is_trusted(monkeypatch):
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
+    monkeypatch.setattr(shell, "WINDOWS", False)
+    linked = [p for p in ("/bin/sh", "/bin/bash", "/usr/bin/sh") if os.path.islink(p)]
+    if not linked or not shell._root_owned(linked[0]):
+        pytest.skip("no root-owned shell behind a symbolic link on this host")
+    assert shell.unwrap(f"{linked[0]} -c ls") == "ls"
+
+
+def test_no_line_is_unwrapped_on_windows(monkeypatch):
+    monkeypatch.setattr(shell, "trusted", REAL_TRUSTED)
+    monkeypatch.setattr(shell, "WINDOWS", True)
+    assert shell.shells() == frozenset()
+    assert shell.unwrap("/bin/zsh -lc ls") == "/bin/zsh -lc ls"
 
 
 def _started(reader, item, changes):

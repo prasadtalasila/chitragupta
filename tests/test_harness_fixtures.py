@@ -327,6 +327,33 @@ CX_REQUIRED = {
         "recv item/completed:fileChange:declined",
         "note",
     },
+    "probe_asked.jsonl": CX_START
+    | {
+        "sent request:config/read",
+        "sent request:hooks/list",
+        "recv request:item/commandExecution/requestApproval",
+        "sent decision:decline",
+        "recv item/completed:commandExecution:declined",
+        "note",
+    },
+    "probe_unasked.jsonl": CX_START
+    | {"recv item/started:commandExecution", "recv item/completed:commandExecution", "note"},
+    "project_layer_trusted.jsonl": CX_START
+    | {
+        "sent request:config/read",
+        "sent request:hooks/list",
+        "recv item/completed:commandExecution",
+    },
+    "project_layer_untrusted.jsonl": CX_START
+    | {
+        "sent request:config/read",
+        "recv request:item/commandExecution/requestApproval",
+        "sent decision:decline",
+        "note",
+    },
+    "project_layer_auto_trust.jsonl": CX_START
+    | {"sent request:config/read", "recv item/completed:commandExecution", "note"},
+    "project_layer_keys.jsonl": CX_START | {"sent request:config/read", "note"},
 }
 
 

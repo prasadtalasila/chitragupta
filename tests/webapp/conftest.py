@@ -5,12 +5,13 @@ import shutil
 import pytest
 
 from chitragupta.core import config
-from chitragupta.webapp.agent import claude
+from chitragupta.webapp.agent import _codex_shell, claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions, layout
 from tests.conftest import REPO_ROOT
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
+MEASURED_SHELLS = frozenset({"/bin/zsh", "/usr/bin/bash"})
 
 INDEX = (
     '<!doctype html>\n<meta charset="utf-8">\n'
@@ -68,3 +69,8 @@ def _no_agent_outlives_its_test(monkeypatch):
         if process.returncode is None:
             with contextlib.suppress(ProcessLookupError):
                 process.kill()
+
+
+@pytest.fixture(autouse=True)
+def _measured_login_shells(monkeypatch):
+    monkeypatch.setattr(_codex_shell, "trusted", MEASURED_SHELLS.__contains__)

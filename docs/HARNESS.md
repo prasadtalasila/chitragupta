@@ -400,6 +400,17 @@ is relied on.
     adapter maps none of them, and its tripwire is left as it is: a
     turn that uses one stops, with an error saying which. Commands run
     from `exec` still ask (CX9).
+  - **"Every command asks" is probed, not configured** (2026-12-03).
+    No setting turns off Codex's list of safe commands (CX10), so each
+    start runs `ls` through a stand-in model on an ephemeral thread and
+    refuses the session unless Codex asked. A login-shell wrapper is
+    taken off only when its program is literally the account's login
+    shell or a root-owned `sh`, `bash` or `zsh` on `PATH`, in `/bin` or
+    in `/usr/bin`; nothing is unwrapped on Windows.
+  - **A project's own Codex config is refused, not merged** (2026-12-03).
+    Every key `config/read` reports must come from the webapp home's
+    `config.toml` (its `origins`), at start and again after the thread
+    starts; a project's `.codex/rules/` refuses the start (CX11).
   - **Codex's default-on extras are off** in the webapp's home, each
     checked at start (below, "The webapp session's Codex app-server").
     A wrong value is fatal. A `[features]` key Codex does not report,
@@ -638,6 +649,8 @@ are in `tests/fixtures/harness_payloads/codex_app_server/`.
 | CX7 | With subagents on: which connection, which `threadId`, the variable in the subagent's shell | **holds**: the subagent's items and requests arrive on the same connection, each with the subagent thread's id, and its shell carries the thread's `config` value. The parent's turn ends first |
 | CX8 | What the model receives for a declined command and patch; a declined patch writes nothing | **holds**: `exec_command failed: CreateProcess { message: "Rejected(\"rejected by user\")" }` and `patch rejected by user`; both items complete with `status: "declined"`; nothing was written |
 | CX9 | Under the webapp's own home and thread parameters, does any command run with no approval request? (measured in S3, after a security review asked whether `untrusted` auto-runs "known safe" commands) | **No: every command asked.** Fifteen commands (`cat`, `ls`, `grep -n`, `head -n`, `sed -n`, `git status`, `pwd`, `echo`, `rg`, `wc -l`, `nl`, `find`, a `cat` outside the project, a `cat` of `$CODEX_HOME`), four `exec_command` variants (`login: false`, which wraps with `-c`; `require_escalated`; a `workdir`; `tty`), and five commands from the code-mode `exec` tool of a newer model each raised `item/commandExecution/requestApproval` after `item/started`, and none ran when declined. No setting was needed. The adapter still trips on a command or patch that outputs or completes without a request |
+| CX10 | Is there a setting that pins "every command asks", and does a start-time probe tell the two cases apart? (2026-12-03, after a security review) | **No setting; the probe does.** `codex features list` has no feature for Codex's list of safe commands; `approvalPolicy` takes `untrusted`, `on-request`, `never` or a `granular` table whose keys (`rules`, `sandbox_approval`, `mcp_elicitations`, `request_permissions`, `skill_approval`) do not cover it; a rule can only name a prefix. A thread started with `model` and `modelProvider` set to a provider given in `thread/start`'s `config` (`model_providers.<name>`, a `base_url` on 127.0.0.1, no key) sends its turns there and nowhere else, so the adapter probes at every start: an ephemeral thread under the webapp's policy whose stand-in calls `exec_command` with `ls`. Under `untrusted` Codex asked, the decline ran nothing and the turn completed (`probe_asked.jsonl`, through the adapter itself); under `on-request` the same `ls` ran with no request (`probe_unasked.jsonl`) |
+| CX11 | What does a project's `.codex/` load under the webapp's home, trusted or not? (2026-12-03, after a security review) | **Everything, once trusted, and Codex trusts it itself.** A thread started with `danger-full-access` (or `workspace-write`, not `read-only`) in a project with no `trust_level` writes `[projects."<root>"] trust_level = "trusted"` into `CODEX_HOME/config.toml` (keyed by the repository's root when there is one) and enables the project layer (`project_layer_auto_trust.jsonl`). Trusted, the project's `[mcp_servers]` are loaded, its `.codex/rules/` run `touch` with no request, its hooks are listed, and its `sandbox_mode` and `shell_environment_policy.set` take effect; its `profiles`, `model_provider`, `model_providers` and `notify` are ignored ("unsupported project-local config keys") (`project_layer_trusted.jsonl`, `project_layer_keys.jsonl`). With `trust_level = "untrusted"` written, none of it loads, the rule does not apply and the hook is not listed (`project_layer_untrusted.jsonl`); Codex does not overwrite that decision. Rules load from the root's `.codex/rules/` and each folder up to the repository's root, not above it. `config/read` reports about 110 top-level keys whatever is set, and an `origins` map naming the layer that set each key; it does not report rules |
 
 What a driver has to handle, found while measuring:
 
@@ -659,6 +672,10 @@ What a driver has to handle, found while measuring:
 - **Project hooks are listed only for a trusted project.** `hooks/list`
   returned no hooks until the home held `[projects."<root>"]
   trust_level = "trusted"`.
+- **A full-access thread trusts an undecided project** (CX11), so the
+  webapp's home writes a decision for the root and its repository: the
+  person's, from an exact match of real paths, else `untrusted`. Hooks
+  run only in a project the person trusted.
 - **A command request** carries `availableDecisions` (`accept`,
   `acceptWithExecpolicyAmendment`, `cancel`) and
   `proposedExecpolicyAmendment`. `decline` is not listed and is still

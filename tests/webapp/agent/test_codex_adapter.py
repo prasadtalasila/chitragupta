@@ -8,6 +8,7 @@ import pytest
 from chitragupta.core.policy.decide import Command, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _codex_checks as checks
+from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _resume, codex, codex_home
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 
@@ -350,6 +351,19 @@ def test_a_subagents_tool_that_never_asks_stops_its_turn_too(tmp_path, root, sta
         ({"drop": ["approvals_reviewer"]}, "approvals_reviewer"),
         ({"drop": ["shell_environment_policy.inherit"]}, "shell_environment_policy.inherit"),
         ({"drop": ["features.apps"], "config": {"features.goals": True}}, "features.goals"),
+        ({"config": {"mcp_servers.project": {"command": "x"}}}, "mcp_servers"),
+        ({"config": {"profile": "project"}}, "profile"),
+        ({"drop": ["mcp_servers"]}, "mcp_servers is not reported"),
+        ({"started": {"mcp_servers.project": {"command": "x"}}}, "mcp_servers"),
+        (
+            {"origins": {"sandbox_mode": {"name": {"type": "project", "dotCodexFolder": "/p"}}}},
+            "sandbox_mode comes from /p",
+        ),
+        (
+            {"origins": {"model_provider": {"name": {"type": "project", "dotCodexFolder": "/p"}}}},
+            "model_provider comes from /p",
+        ),
+        ({"origins": None}, checks.UNORIGINED),
     ],
 )
 def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
@@ -371,6 +385,77 @@ def test_a_policy_mismatch_is_fatal_and_no_prompt_is_sent(
     assert first["fatal"] is True and named in first["message"]
     assert second == first
     assert _sent(state, "turn/start") == []
+
+
+def test_the_probe_runs_ls_on_its_own_thread_before_the_session_starts(tmp_path, root, state):
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send(_steps({"text": "hi"}))
+        items = await _until(stream, _turn_end)
+        await adapter.stop()
+        return adapter, items
+
+    adapter, items = _run(body)
+    assert _kinds(items) == ["text", "turn_end"]
+    (started,) = _lines(state, "probes.jsonl")
+    assert started["modelProvider"] == probe.PROVIDER and started["ephemeral"] is True
+    sent = _lines(state, "probe.jsonl")
+    assert [m.get("method") for m in sent] == ["thread/start", "turn/start", None]
+    assert sent[-1]["result"] == {"decision": "decline"}
+    assert adapter._probe.thread != adapter.session_id
+
+
+@pytest.mark.parametrize(
+    "setup, said",
+    [
+        ({"probe": "run"}, probe.RAN),
+        ({"probe": "quiet"}, probe.UNASKED.format(why="ended without a request")),
+        ({"probe": "hang"}, probe.UNASKED.format(why="did not finish in time")),
+        ({"probe": "exit"}, probe.UNASKED.format(why="ended without a request")),
+        ({"probe_thread": {"thread": {"id": None}}}, "did not finish in time"),
+    ],
+)
+def test_a_probe_codex_did_not_ask_in_is_fatal_and_no_prompt_is_sent(
+    tmp_path, root, state, monkeypatch, setup, said
+):
+    _setup(monkeypatch, **setup)
+    monkeypatch.setattr(probe, "TIMEOUT", 0.5)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        first = await asyncio.wait_for(anext(stream), WAIT)
+        await adapter.send("hello")
+        await adapter.stop()
+        return first
+
+    first = _run(body)
+    assert first["fatal"] is True and said in first["message"]
+    assert _sent(state, "thread/start") == [] and _sent(state, "turn/start") == []
+
+
+@pytest.mark.parametrize("ruled", ["project", "repository"])
+def test_command_rules_in_the_project_are_fatal_and_no_prompt_is_sent(tmp_path, root, state, ruled):
+    (tmp_path / ".git").mkdir()
+    rules = (root if ruled == "project" else tmp_path) / ".codex" / "rules"
+    rules.mkdir(parents=True)
+    (rules / "allow.rules").write_text('prefix_rule(pattern=["touch"], decision="allow")\n')
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        first = await asyncio.wait_for(anext(stream), WAIT)
+        await adapter.send("hello")
+        await adapter.stop()
+        return first
+
+    first = _run(body)
+    assert first["fatal"] is True and str(rules.resolve()) in first["message"]
+    assert _sent(state, "thread/start") == [] and _sent(state, "turn/start") == []
 
 
 def test_a_feature_codex_does_not_report_warns_and_the_session_starts(
@@ -486,13 +571,13 @@ def test_a_program_that_exits_at_once_refuses_the_start(tmp_path, root, state):
 
 
 def test_lines_it_cannot_read_are_reported_and_skipped(tmp_path, root, state, monkeypatch):
-    monkeypatch.setattr(codex, "LINE_LIMIT", 4096)
+    monkeypatch.setattr(codex, "LINE_LIMIT", 16384)
     odd = [
         {"raw": "not json"},
         {"raw": "[1, 2]"},
         {"raw": json.dumps({"id": 999, "result": {}})},
         {"raw": json.dumps({"method": "turn/started", "params": "odd"})},
-        {"raw": "x" * 10000},
+        {"raw": "x" * 40000},
         {"text": "still here"},
     ]
 

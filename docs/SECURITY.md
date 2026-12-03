@@ -469,6 +469,17 @@ author's own machine, with a secret it printed for them:
   A model Codex drives through its code-mode `exec` tool still asks for
   every command; its `collaboration`, `clock.sleep` and asynchronous
   message tools are not mapped, so a turn that uses one stops.
+  No Codex setting turns off its own list of commands it counts as
+  safe, so at every start, before any prompt, the server probes it: an
+  ephemeral thread under the same policy, whose model is a stand-in on
+  127.0.0.1 that calls `ls` once. Codex must ask; if it runs `ls`, never
+  asks, or does not finish within 30 seconds, the session stops with a
+  refusal. A command line is judged after taking off Codex's login-shell
+  wrapper only when the wrapper's program is literally the account's
+  login shell or an `sh`, `bash` or `zsh` on `PATH`, in `/bin` or in
+  `/usr/bin` that root owns along its whole path; any other program,
+  such as `./evil/bash` or a link the agent made, is judged as the whole
+  line. Nothing is unwrapped on Windows.
 - **Codex runs in a home of the webapp's own, with its sandbox off.**
   The webapp builds `chitragupta-webapp/<16 hex>` under the person's
   Codex home (`$CODEX_HOME`, else `~/.codex`), named for the project
@@ -485,7 +496,17 @@ author's own machine, with a secret it printed for them:
   missing key outside `[features]`, stops the session before any prompt.
   A `[features]` key Codex does not report at all, which a newer Codex
   may have dropped or renamed, is a warning on the page and in the
-  server log, and the session runs on. `auth.json` is a symbolic link to the
+  server log, and the session runs on. Every key `config/read` reports must
+  come from the home's own `config.toml`: a key a project's or the
+  system's config sets stops the session, and so do an MCP server or a
+  profile from anywhere. Codex 0.173.0 trusts a project nobody decided
+  about at its first full-access thread and then loads the project's
+  `.codex/` config, command rules and hooks, so the home writes a trust
+  decision for the root and its repository: the person's own, taken
+  only from an exact match of real paths, else `untrusted`. A project
+  whose `.codex/rules/` holds anything, in the root or up to its
+  repository's root, is refused at start, since `config/read` does not
+  report rules. `auth.json` is a symbolic link to the
   person's, so a login refreshes both; where no link can be made it is a
   copy, copied back only when the person's did not change meanwhile.
   The sandbox is `danger-full-access`: Codex's bubblewrap sandbox fails

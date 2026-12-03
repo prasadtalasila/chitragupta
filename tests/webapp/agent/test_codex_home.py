@@ -158,7 +158,8 @@ def test_only_this_roots_trust_and_hook_state_are_carried(person, root):
 def test_a_person_with_no_config_gets_only_the_fixed_keys(tmp_path, root, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "empty"))
     written = _written(codex_home.prepare(root))
-    assert set(written) == set(codex_home.FIXED)
+    assert set(written) == set(codex_home.FIXED) | {"projects"}
+    assert written["projects"] == {str(root): {"trust_level": "untrusted"}}
 
 
 def test_a_config_that_does_not_parse_refuses(person, root):
@@ -264,7 +265,75 @@ def test_no_user_facing_text_names_an_issue():
 
 def test_a_project_key_that_is_not_a_path_is_not_carried(root):
     person = {"projects": {"bad\x00key": {"trust_level": "trusted"}}}
-    assert "projects" not in codex_home.config(person, root)
+    assert codex_home.config(person, root)["projects"] == {str(root): {"trust_level": "untrusted"}}
+
+
+def test_a_key_whose_real_path_cannot_be_read_is_not_carried(root, monkeypatch):
+    real = codex_home.os.path.realpath
+
+    def unreadable(path, *args, **kwargs):
+        if path == "unreadable":
+            raise OSError(path)
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(codex_home.os.path, "realpath", unreadable)
+    person = {"projects": {"unreadable": {"trust_level": "trusted"}}}
+    assert codex_home.config(person, root)["projects"] == {str(root): {"trust_level": "untrusted"}}
+
+
+def test_an_undecided_project_and_its_repository_are_written_untrusted(tmp_path):
+    repository = tmp_path / "repository"
+    root = repository / "a" / "project"
+    root.mkdir(parents=True)
+    (repository / ".git").mkdir()
+    person = {"projects": {str(tmp_path): {"trust_level": "trusted"}}}
+    assert codex_home.config(person, root)["projects"] == {
+        str(root.resolve()): {"trust_level": "untrusted"},
+        str(repository.resolve()): {"trust_level": "untrusted"},
+    }
+    assert codex_home.repository(root) == repository.resolve()
+    assert codex_home.repository(tmp_path) is None
+
+
+@pytest.mark.parametrize("decided", ["root", "repository"])
+@pytest.mark.parametrize("level", ["trusted", "untrusted"])
+def test_every_spelling_is_written_the_persons_decision_or_untrusted(tmp_path, decided, level):
+    repository = tmp_path / "repository"
+    root = repository / "project"
+    root.mkdir(parents=True)
+    (repository / ".git").write_text("gitdir: elsewhere\n")
+    keys = {"root": str(root.resolve()), "repository": str(repository.resolve())}
+    person = {"projects": {keys[decided]: {"trust_level": level}}}
+    written = codex_home.config(person, root)["projects"]
+    assert written == {
+        key: {"trust_level": level if name == decided else "untrusted"}
+        for name, key in keys.items()
+    }
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows paths ignore case")
+def test_a_decision_under_another_case_is_ignored(tmp_path):
+    root = tmp_path / "Project"
+    root.mkdir()
+    person = {"projects": {str(root.resolve()).swapcase(): {"trust_level": "trusted"}}}
+    written = codex_home.config(person, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "untrusted"}}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_decision_is_taken_only_where_its_real_path_is_the_roots(tmp_path):
+    root, elsewhere = tmp_path / "project", tmp_path / "elsewhere"
+    root.mkdir()
+    elsewhere.mkdir()
+    (tmp_path / "to-elsewhere").symlink_to(elsewhere)
+    (tmp_path / "to-root").symlink_to(root)
+    misleading = {str(tmp_path / "to-elsewhere"): {"trust_level": "trusted"}}
+    written = codex_home.config({"projects": misleading}, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "untrusted"}}
+    linked = {str(tmp_path / "to-root"): {"trust_level": "trusted"}}
+    written = codex_home.config({"projects": linked}, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "trusted"}}
+    assert str(tmp_path / "to-root") not in written
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX modes")
@@ -338,3 +407,13 @@ def test_a_link_that_cannot_be_put_in_place_is_removed(person, root, monkeypatch
     with pytest.raises(OSError, match="busy"):
         codex_home.prepare(root)
     assert not [p for p in home.path.iterdir() if p.name.endswith(".link")]
+
+
+@pytest.mark.parametrize("order", [("trusted", "untrusted"), ("untrusted", "trusted")])
+def test_two_spellings_of_one_folder_that_disagree_are_untrusted(tmp_path, order):
+    root = tmp_path / "project"
+    root.mkdir()
+    spellings = (str(root), str(root) + os.sep)
+    person = {"projects": {key: {"trust_level": level} for key, level in zip(spellings, order)}}
+    written = codex_home.config(person, root)["projects"]
+    assert written == {str(root.resolve()): {"trust_level": "untrusted"}}

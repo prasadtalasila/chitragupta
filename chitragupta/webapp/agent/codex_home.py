@@ -110,10 +110,35 @@ def _mapping(value: object) -> Mapping:
     return value if isinstance(value, Mapping) else {}
 
 
+# Only an exact match of real paths, folded only where the OS folds case,
+# so no other spelling of a folder lends this root its decision.
 def _same(key: str, wanted: Path) -> bool:
-    with contextlib.suppress(OSError, ValueError):
-        return str(Path(key).resolve()).casefold() == str(wanted).casefold()
+    with contextlib.suppress(OSError, ValueError, TypeError):
+        return os.path.normcase(os.path.realpath(key)) == os.path.normcase(str(wanted))
     return False
+
+
+def repository(root: Path) -> Path | None:
+    """The repository holding `root`: Codex keys a project's trust by it."""
+    root = root.resolve()
+    return next((folder for folder in (root, *root.parents) if (folder / ".git").exists()), None)
+
+
+# Codex 0.173.0 trusts an undecided project at its first full-access thread
+# and loads its `.codex/` layer (CX11): every key Codex may look up gets a
+# value, "untrusted" unless the person decided that very folder.
+def _decision(projects: Mapping, path: Path) -> str:
+    levels = {
+        _mapping(table).get("trust_level")
+        for key, table in projects.items()
+        if "trust_level" in _mapping(table) and _same(key, path)
+    }
+    return "trusted" if levels == {"trusted"} else "untrusted"
+
+
+def _trust(projects: Mapping, root: Path) -> dict:
+    keys = dict.fromkeys(path for path in (root, repository(root)) if path is not None)
+    return {str(path): {"trust_level": _decision(projects, path)} for path in keys}
 
 
 def config(person: Mapping, root: Path) -> dict:
@@ -125,18 +150,14 @@ def config(person: Mapping, root: Path) -> dict:
             if key in source:
                 found[key] = source[key]
     root = root.resolve()
-    projects = {
-        key: {"trust_level": table["trust_level"]}
-        for key, table in _mapping(person.get("projects")).items()
-        if _same(key, root) and "trust_level" in _mapping(table)
-    }
+    projects = _trust(_mapping(person.get("projects")), root)
     prefix = f"{root / '.codex' / 'hooks.json'}:"
     state = {
         key: {"trusted_hash": table["trusted_hash"]}
         for key, table in _mapping(_mapping(person.get("hooks")).get("state")).items()
         if key.startswith(prefix) and "trusted_hash" in _mapping(table)
     }
-    found |= {"projects": projects} if projects else {}
+    found |= {"projects": projects}
     found |= {"hooks": {"state": state}} if state else {}
     return found | FIXED
 
