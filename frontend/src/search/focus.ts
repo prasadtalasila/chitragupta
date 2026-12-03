@@ -25,10 +25,13 @@ export function cameFrom(from: EventTarget | null): void {
   returnTo = from instanceof HTMLElement && !from.closest('[role="search"]') ? from : null;
 }
 
-// Back where focus was before the box, or to the step pane when that element is gone or cannot take it.
-export function leaveSearch(fallback: Pane): void {
+// Back where focus was before the box, else the step pane, else the Paper pane: a step pane in a closed drawer
+// cannot take focus.
+export function leaveSearch(stepPane: Pane): void {
   const target = returnTo?.isConnected ? returnTo : null;
   returnTo = null;
   target?.focus();
-  if (target === null || document.activeElement !== target) focusPane(fallback);
+  if (target !== null && document.activeElement === target) return;
+  focusPane(stepPane);
+  if (!document.activeElement?.closest(`[data-pane="${stepPane}"]`)) focusPane("paper");
 }

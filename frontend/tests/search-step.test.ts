@@ -177,6 +177,7 @@ describe("stepping", () => {
     expect((await press({ key: "F3" })).defaultPrevented).toBe(false);
     await searchFor("asset");
     expect((await press({ key: "Enter", altKey: true }, box())).defaultPrevented).toBe(false);
+    expect((await press({ key: "Enter", isComposing: true }, box())).defaultPrevented).toBe(false);
     expect((await press({ key: "a" }, box())).defaultPrevented).toBe(false);
     expect(said()).toBe("2 papers match. 2 matches in the paper. 3 matches in the conversation.");
   });

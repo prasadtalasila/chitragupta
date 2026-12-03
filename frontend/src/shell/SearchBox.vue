@@ -42,7 +42,7 @@ function close(): void {
 
 // Enter and Shift+Enter step through the step pane's matches, keeping focus here for the next one.
 function onKey(event: KeyboardEvent): void {
-  if (event.key !== "Enter" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key !== "Enter" || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
   if (stepping(event.shiftKey ? -1 : 1)) event.preventDefault();
 }
 

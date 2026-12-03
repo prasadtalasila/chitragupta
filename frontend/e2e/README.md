@@ -132,7 +132,7 @@ with the same builds:
 | C3 | marking time, in vitest (`search-matches.test.ts`), best of three: the largest paper's size (20,297 passages, 3.1 million characters) for three terms; one streamed delta in a 200-item conversation | 6.6 ms and 0.07 ms in node, 10.3 ms and 0.10 ms under coverage; budgets 50 ms and 2 ms. The paper is matched with a realistic density (a term in one passage of ten); six marks in every passage took 58 ms, all of it in recording the marks | |
 | C4 | `F3` and `Shift+F3` reach the capture listener with focus in the search box, and `preventDefault` stops the browser's own find-next | holds (`marks`) | holds (`marks`) |
 | C6 | `axe-core` on the marks and the current mark (`--mark`, `--mark-current`), in both themes and at 375px | holds (`marks`) | holds (`marks`) |
-| C7 | the initial JS after S5 | 117,107 bytes gzipped, with the marks, the counts and stepping | |
+| C7 | the initial JS after S5 | 117,133 bytes gzipped, with the marks, the counts and stepping | |
 
 **P3 depends on the font.** `ch` is the width of `0`, and prose runs
 narrower, so `80ch` held 101 characters in the host's sans-serif (Noto
