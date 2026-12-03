@@ -1328,6 +1328,27 @@ run and the docs each touches swept.
     `_opencode_server.launch` now hands the `Server` to a callback as
     soon as the process exists, and the adapter tracks it there; a
     test kills during a slowed launch and sees the process end.
+- **Security review findings on `reach.py` (2026-12-03), fixed
+  test-first:**
+  - **`names_above` failed open on unexpanded words.** A word still
+    holding a `$`, backtick, `$(`, brace or inner `~` once a leading
+    home is replaced (`$XDG_DATA_HOME`, `${HOME:-x}`, `$(echo ~)/.local`)
+    resolved as a literal relative path and reached nothing. It now
+    reaches, as a search start does (`homes.unexpanded`). The check runs
+    after the network and always-denied rules, so those lines keep
+    their own reasons. Over-denial, recorded in APPROVAL-MODEL.md: `echo
+    $PATH`, `python -m chitragupta.draft gate $(ls)`, `cat
+    $'content/a.md'` and `cat 'content/~/a.md'` deny, and the two
+    expansion lines that asked once in the glob table now deny.
+  - **A path attached to an option was skipped.** `tar -C~`, `zip -b~`
+    and the like resolved as a literal word under the root. Every
+    option word now also contributes its value with one and with two
+    characters after the dash dropped (`--name=value` was already split
+    at the `=`), and `_DIRECTORY_FLAG` reads `-C` with a value attached
+    as a move. A property test puts every wrapper and move prefix
+    before each new line; `cp` inside `content/drafts`, `grep -n x
+    content/a.md` and `tar -czf` inside `content/drafts` keep their
+    answers.
 
 ## Versioning
 

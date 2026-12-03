@@ -363,8 +363,12 @@ These are refused whatever is clicked or granted:
   directory (the webapp's homes and scope directory, `content/.webapp/`,
   the person's Codex home and OpenCode directories): `~`, `$HOME`,
   `~/.local/share`, `~/.config`, `/`, the directory holding the scope
-  directory, or `..` from the root. A word that cannot be resolved, or
-  that names another user's home (`~name`), counts as one. What the
+  directory, or `..` from the root. An option's value counts as a
+  word (`--directory=~`, and `-C~` or `-b~` with one or two characters
+  dropped), and a word that cannot be resolved, or that still holds a
+  `$`, backtick, brace or `~` once a leading home is replaced
+  (`$XDG_DATA_HOME`, `${HOME:-x}`, `$(echo ~)`, `~name`), counts as
+  one. What the
   program does with the word (copies, archives, lists or walks it) is
   not parsed, so `tar czf x ~/.local/share`, `cp -r ~/.config x`, `zip
   -r x ~` and `du -a ~` are refused alike. The project root and its
@@ -418,7 +422,10 @@ agent has another way to do the same work.
 - **A word at or above a private directory.** `echo $HOME`, `ls ~`,
   `ls /` and a listing of the temporary directory that holds the
   scope directory are refused, whatever the program does with the
-  word.
+  word. So is any line with a variable other than a leading `$HOME`, a
+  command substitution or ANSI-C quoting in a word (`echo $PATH`,
+  `python -m chitragupta.draft gate $(ls)`, `cat $'content/a.md'`), or
+  a `~` inside a quoted path (`cat 'content/~/a.md'`).
 
 When the webapp's runtime files move out of the project, to
 `~/.local/state` (planned with the *for this draft* answer), nothing

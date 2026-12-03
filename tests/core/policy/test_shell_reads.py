@@ -162,7 +162,6 @@ OTHER_PROGRAM = [
     "cat 'content/*.md'",
     "cat 'content/a?.md'",
     "cat 'content/[ab].md'",
-    "cat 'content/~/a.md'",
     "cat content/ä.md",
     "cat 'content/ä.md'",
     "cat\u00a0content/a.md",
@@ -188,9 +187,6 @@ def test_a_read_line_the_rule_cannot_read_asks_as_another_program(layout, line):
         "cat content/a.md > content/b.md",
         "cat content/a.md; ls",
         "cat content/*.md",
-        "cat ~/notes.md",
-        "cat $HOME/x",
-        "cat $'content/a.md'",
         "grep x content/a.md && ls",
         "RIPGREP_CONFIG_PATH=content/a.md grep x content/drafts",
         "LC_ALL=C cat content/a.md",
@@ -351,4 +347,11 @@ def test_a_glob_the_rule_cannot_follow_denies_under_every_harness(layout, line):
     ],
 )
 def test_a_recursive_search_over_content_denies_as_it_holds_the_webapps_files(layout, line):
+    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+
+
+@pytest.mark.parametrize(
+    "line", ["cat ~/notes.md", "cat $HOME/x", "cat $'content/a.md'", "cat 'content/~/a.md'"]
+)
+def test_a_read_line_holding_an_expansion_it_cannot_read_denies(layout, line):
     assert _shape(_line(line, layout)) == ("deny", "scope_file")

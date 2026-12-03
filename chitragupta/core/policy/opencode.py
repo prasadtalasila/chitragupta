@@ -58,7 +58,7 @@ def names_person_dirs(line: str, layout) -> bool:
 
 _FIXED_NAMES = frozenset({"opencode", ".codex", ".webapp", "chitragupta-webapp"})
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
-_DIRECTORY_FLAG = re.compile(r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-C|--directory)(?:[\s=]|$)")
+_DIRECTORY_FLAG = re.compile(r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-C|--directory(?:[\s=]|$))")
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
 _PATTERNED = _GREPS | {"rg", "rgrep", "ag", "ack", "fd", "fdfind"}
 _WALKERS = frozenset({"find", "tree", "du"})

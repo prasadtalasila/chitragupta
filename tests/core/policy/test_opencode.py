@@ -220,8 +220,6 @@ def test_a_glob_under_the_persons_home_that_could_match_the_opencode_home_denies
 @pytest.mark.parametrize(
     "line",
     [
-        "cat $'{parent}/chitragupta-web\\x61pp/data/opencode/auth.json'",
-        "cat {parent}/chitragupta-$(echo webapp)/data/opencode/auth.json",
         "ls content/*.md",
         "ls content/drafts/c*",
         "ls *",
@@ -230,7 +228,7 @@ def test_a_glob_under_the_persons_home_that_could_match_the_opencode_home_denies
         "cat content/**/*.md",
     ],
 )
-def test_an_expansion_or_a_glob_that_reaches_no_private_directory_asks_once(layout, line):
+def test_a_glob_that_reaches_no_private_directory_asks_once(layout, line):
     (layout.content / "a.md").write_text("x", encoding="utf-8")
     shown = line.format(parent=layout.opencode_home.parent.as_posix())
     decision = _line(shown, layout)
@@ -329,7 +327,6 @@ def test_a_line_naming_the_password_denies_with_no_opencode_home(layout):
         "printenv | grep OPENCODE",
         "compgen -v OPENCODE",
         "compgen -e",
-        "printenv $'OPENCODE_SERVER_PASSWOR\\x44'",
         "python -c 'import os; print(os.environ)'",
         "python3 -c 'import os; print(dict(os.environb))'",
         "python -c 'import os; print(os.getenv(\"HOME\"))'",
@@ -975,6 +972,7 @@ def test_a_line_that_searches_nothing_unplaced_keeps_its_answer(person, line, ex
     assert _shape(_line(line, person)) == expected
 
 
+_DENIED = {("deny", "scope_file"), ("deny", "network")}
 _NAMES_ABOVE = [
     "tar czf /tmp/x.tgz ~/.local/share",
     "cp -r ~/.config /tmp/c",
@@ -1010,7 +1008,7 @@ def _above_lines(person, lines):
 def test_a_line_naming_a_directory_at_or_above_a_private_one_denies(person, scope):
     layout, shown = _above_lines(person, _NAMES_ABOVE)
     for line in shown:
-        assert _shape(_line(line, layout, scope)) == ("deny", "scope_file"), line
+        assert _shape(_line(line, layout, scope)) in _DENIED, line
 
 
 @pytest.mark.parametrize("prefix", _PREFIXES)
@@ -1062,3 +1060,56 @@ def test_a_file_tool_on_an_opencode_auth_file_anywhere_denies(person, action, pa
 
 def test_a_word_that_cannot_resolve_in_any_line_denies(layout):
     assert _shape(_line("cat 'a\x00b'", layout)) == ("deny", "scope_file")
+
+
+_UNEXPANDED_OR_ATTACHED = [
+    "tar -czf /tmp/x $XDG_DATA_HOME",
+    'cp -r "$(echo ~)/.config" /tmp',
+    "cp -r ${{HOME:-x}} y",
+    "cat $SOMEWHERE/x",
+    "tar -C~ -czf /tmp/x .",
+    "tar --directory=~/.local/share -c .",
+    "cp --target-directory=/tmp -r ~/.config",
+    "rsync --files-from=~/.codex/x . /tmp",
+    "zip -r -b~ /tmp/z.zip content",
+    "tar -C{home} -cf x .",
+]
+
+
+@pytest.mark.parametrize("line", _UNEXPANDED_OR_ATTACHED)
+def test_an_unexpanded_word_or_an_option_value_at_or_above_a_private_directory_denies(person, line):
+    layout, (shown,) = _above_lines(person, [line])
+    assert _shape(_line(shown, layout))[0] == "deny", shown
+
+
+@pytest.mark.parametrize("prefix", _PREFIXES)
+def test_no_wrapper_or_move_turns_an_unexpanded_or_attached_word_into_an_answer(person, prefix):
+    layout, shown = _above_lines(person, _UNEXPANDED_OR_ATTACHED)
+    for line in shown:
+        assert _shape(_line(prefix + line, layout))[0] == "deny", prefix + line
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("cp content/drafts/a.md content/drafts/b.md", ("ask", "other_program")),
+        ("grep -n x content/a.md", ("allow", "read_root")),
+        ("tar -czf content/drafts/x.tgz content/drafts/rag", ("ask", "other_program")),
+    ],
+)
+def test_an_ordinary_option_keeps_its_answer(person, line, expected):
+    (person.content / "a.md").write_text("x", encoding="utf-8")
+    assert _shape(_line(line, person)) == expected, line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat $'{parent}/chitragupta-web\\x61pp/data/opencode/auth.json'",
+        "cat {parent}/chitragupta-$(echo webapp)/data/opencode/auth.json",
+        "printenv $'OPENCODE_SERVER_PASSWOR\\x44'",
+    ],
+)
+def test_an_expansion_the_policy_cannot_read_denies(layout, line):
+    shown = line.format(parent=layout.opencode_home.parent.as_posix())
+    assert _shape(_line(shown, layout)) == ("deny", "scope_file"), shown

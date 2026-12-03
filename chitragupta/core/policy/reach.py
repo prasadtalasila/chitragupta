@@ -34,9 +34,9 @@ def private_path(path: Path, layout) -> bool:
 
 
 def _reaches(word: str, layout, hidden: list[Path], exempt: set[Path]) -> bool:
-    word = homes.expanded(word, layout.home)
-    if layout.home is not None and word.startswith("~"):
+    if homes.unexpanded(word, layout.home):
         return True
+    word = homes.expanded(word, layout.home)
     try:
         resolved = _folded((layout.root / word).resolve())
     except (OSError, ValueError):
@@ -45,12 +45,14 @@ def _reaches(word: str, layout, hidden: list[Path], exempt: set[Path]) -> bool:
 
 
 # Fails closed, on every word of every line, whatever the program: what reads
-# a path, and whether it recurses, is not parsed. The root and its read roots
-# keep their own rules.
+# a path, and whether it recurses, is not parsed; an option's attached value
+# (`-C~`, `-b~`) is read with one or two characters dropped. The root and its
+# read roots keep their own rules.
 def names_above(line: str, layout) -> bool:
-    """Whether a word of the line names a directory at or above a private
-    one, or another person's home, `~name`."""
+    """Whether a word of the line, or an option's value, names a directory
+    at or above a private one, or holds an expansion that could."""
     hidden = [_folded(d.resolve()) for d in private.owned(layout)]
     exempt = {_folded(d.resolve()) for d in (layout.root, *read_roots(layout))}
     words = {w for text in lines.spellings(line) for w in _WORDS.split(text) if w}
+    words |= {value for w in words if w.startswith("-") for value in (w[2:], w[3:]) if value}
     return any(_reaches(w, layout, hidden, exempt) for w in words if not _GLOB & set(w))

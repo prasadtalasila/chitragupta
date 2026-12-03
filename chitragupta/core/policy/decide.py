@@ -198,12 +198,12 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _deny("scope_file")
     if opencode.unplaced_search(line, layout):
         return _deny("unplaced_search")
-    if reach.names_above(line, layout):
-        return _deny("scope_file")
     if _network(line):
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
+    if reach.names_above(line, layout):
+        return _deny("scope_file")
     words = lines.plain(line)
     if words is None:
         return _ask("not_plain")
