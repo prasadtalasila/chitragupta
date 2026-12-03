@@ -6,7 +6,8 @@ session.** `decide`, the scope file and the scope guard are in
 the webapp's agent session, which writes the scope file and answers
 every call with `decide`, are in `chitragupta/webapp/agent/`, with
 the *for this draft* answer, the draft selector's binding, the bind
-snapshot, the gate after every edit and the rollback. The other
+snapshot, the gate after every edit and the
+[rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session). The other
 harnesses and the terminal are not yet. It is built by the webapp agent session
 ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
 its draft grant

@@ -274,14 +274,9 @@ flag, and [REVIEWER-COPY.md](REVIEWER-COPY.md) shows how each kind of
 edit looks in a redline. The diff is a review copy: never gated,
 submitted or used as a source.
 
-The webapp takes two kinds of snapshot of its own, listed by `versions`
-like any other. When you first let its agent write a draft it takes a
-`webapp-bind-*` snapshot, and a rollback first keeps the present state
-as a `webapp-before-rollback-*` one, so the rollback can be undone. Both
-also hold the dossier's top-level files. A rollback writes back the
-draft, its figures and its dossier as the bind snapshot holds them and
-deletes nothing: a figure or dossier file created since the bind stays,
-and the webapp lists it.
+The webapp takes two kinds of snapshot of its own, `webapp-bind-*` and
+`webapp-before-rollback-*`, which `versions` lists like any other; the
+next section says what they are for.
 
 The report ties each changed section to the `revisions.md` entries that
 explain it, and lists under `## Needs a log entry` any section none
@@ -295,6 +290,61 @@ expect it under `## Needs a log entry`):
 merged the two synchronisation paragraphs; no citation changed.
 Sections: 2. Background, 4.1 Synchronisation
 ```
+
+### ↩ Rolling back a webapp session
+
+The webapp's agent may write one draft once you bind it, by choosing
+the draft in the top bar or answering a card *For this draft*
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). **Roll back…**, in the draft
+selector's menu, puts that draft back as it was at the bind: one click
+undoes everything the agent did to it since.
+
+**At the bind.** Before the agent can write, the server takes a
+`webapp-bind-<date>-<time>-<hex>` snapshot. Unlike `dossier snapshot`,
+it also holds the dossier's top-level files (`evidence.md`,
+`sections.md`, `steering.md`, `scope.md` and the rest; not `versions/`).
+Binding the same draft again in the same conversation reuses it.
+
+**At the rollback.**
+
+1. The present state is saved first, as a `webapp-before-rollback-*`
+   snapshot with the dossier, so a rollback can itself be undone.
+2. The draft, each figure and each dossier file the bind snapshot holds
+   are written back, byte for byte.
+3. Nothing is deleted. A figure or dossier file created since the bind
+   stays on disk, and the conversation lists it under what was left.
+4. The draft is gated again, and the top bar's gate mark follows.
+
+The agent is not told. The conversation shows a rollback item, and
+**Tell the agent** fills the prompt box for you to send. A stale
+whole-file `Write` from the agent cannot undo the rollback: Claude Code
+refuses to write a file changed since it last read it.
+
+**When it is refused.** The webapp answers with the reason, and changes
+nothing, when:
+
+- a turn is running, a card is waiting, or a background subagent (a
+  Codex child thread) is still running, since any of them could write
+  the draft mid-restore;
+- no draft is bound;
+- the draft did not exist when you bound it: there is nothing to return
+  to, and its own `mark-revision` snapshots are its history;
+- the draft has been deleted since: the present state cannot be saved
+  first.
+
+**How a rollback differs from a snapshot.**
+
+| | A snapshot (`dossier snapshot`, `mark-revision`) | A rollback |
+| --- | --- | --- |
+| What it does | Copies the draft and its figures into `versions/`, read only | Writes a saved state back over the live draft |
+| Changes the draft | Never | Yes: it is the only thing here that does |
+| Holds the dossier | No (the webapp's own snapshots do) | Restores the dossier's top-level files too |
+| Who runs it | You or a skill, from the command line | You only, by a click in the webapp; no CLI verb, and the agent cannot |
+| Undo | Nothing to undo | The `webapp-before-rollback-*` snapshot it takes first |
+| Deletes | Nothing | Nothing; files created since the bind are left and listed |
+
+A snapshot is a record you compare against (`draft diff --against`); a
+rollback is the one action that uses a record to change the draft.
 
 ### 📚 Re-grounding after the corpus moves
 
