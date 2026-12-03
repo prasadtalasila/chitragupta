@@ -43,7 +43,7 @@ watch(() => unit.value.draft, (draft) => void steps.refresh(draft), { immediate:
     </ul>
     <p v-if="entry && !entry.known">{{ entry.reason }}</p>
     <Button class="self-start" @click="confirming = true">Open chapter ▸</Button>
-    <ConfirmBind v-model:open="confirming" :draft="unit.draft" />
+    <ConfirmBind v-model:open="confirming" :draft="unit.draft" :title="chapter.title" />
     <ActionsBar where="chapter" :busy="busy" @run="run" />
     <ResultSheet v-model:open="agendaOpen" :result="{ title: 'Agenda', lines: [], problem: null }">
       <AgendaList :agenda="entry?.agenda ?? null" />

@@ -13,7 +13,7 @@ const shell = useShellStore();
     <SheetContent side="right" class="p-4">
       <SheetTitle>Menu</SheetTitle>
       <SheetDescription>The draft the conversation may write, and the theme.</SheetDescription>
-      <DraftSelector />
+      <DraftSelector inline />
       <ThemeToggle />
     </SheetContent>
   </Sheet>

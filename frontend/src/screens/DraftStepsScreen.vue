@@ -42,6 +42,8 @@ const bodyOpen = ref(false);
 const draft = computed(() => String(route.params.draft));
 const load = computed(() => steps.drafts[draft.value]);
 const entry = computed(() => load.value?.entry ?? null);
+// The core's title once the steps load; the path until then, and for a draft no longer on disk.
+const title = computed(() => entry.value?.title ?? draft.value);
 // A link may name a step before the steps load: the Outline step's Corpus and Paper need no steps to work.
 const selected = computed(() => {
   const asked = route.query.step;
@@ -59,6 +61,12 @@ const nextTask = computed(() => {
 const gates = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
 
 watch(draft, (found) => void steps.refresh(found), { immediate: true });
+// A document with no dossier is not a draft: it never keeps the draft screen.
+watch(entry, (found) => {
+  if (!found?.dossier_missing) return;
+  shell.landingNotice = `${draft.value.split("/").pop()} is not a draft: it has no dossier. Start it from a card to create one.`;
+  void router.replace("/");
+});
 // A bound draft's rail follows the agent's edits: each gate the agent runs on it is a refresh.
 watch(gates, () => void steps.refresh(draft.value));
 watch(outline, (shown) => layout.setInner(shown ? "corpus" : null), { immediate: true });
@@ -104,8 +112,8 @@ function run(id: ActionId): void {
       <CorpusPane :open-paper="openPaper" :open-key="paper" />
     </template>
     <template #flex>
-      <PaneSection pane="step" :title="draft" lead>
-        <BindBanner :draft="draft" />
+      <PaneSection pane="step" :title="title" lead>
+        <BindBanner :draft="draft" :title="title" />
         <div role="status" :aria-busy="load?.state === 'loading' || undefined" class="text-sm">
           <p v-if="load?.state === 'loading' && !entry">Loading the draft's steps…</p>
           <p v-else-if="load?.state === 'error'">{{ load.problem }}</p>

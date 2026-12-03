@@ -42,7 +42,9 @@ describe("the draft steps at 1440px", () => {
     expect(stage("Scope").getAttribute("aria-current")).toBeNull();
     expect(stage("Draft").getAttribute("aria-expanded")).toBe("true");
     expect(rail().textContent).toContain("Survey · steps");
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸survey · Survey");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸Survey▸Twins at a glance");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"] a')?.textContent).toBe("Home");
+    expect([...document.querySelectorAll("h2")].map((found) => found.textContent?.trim())).toContain("Twins at a glance");
     expect(document.querySelector('[data-task="write"]')?.textContent).toContain("Evidence for write.");
     expectNoNumberedReference();
   });
@@ -153,7 +155,7 @@ describe("the draft steps at 1440px", () => {
 
   it("binds the draft from the banner, says a refusal, and hides once bound", async () => {
     const { fetcher } = await stepsAt(observer, 1440, { scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
-    button(`Let the agent write ${DRAFT}`).click();
+    button("Let the agent write Twins at a glance").click();
     await settle();
     expect(calls(fetcher, "/api/agent/scope")).toBe(1);
     expect(text()).toContain("another tab");
@@ -164,7 +166,7 @@ describe("the draft steps at 1440px", () => {
 
   it("clears a refusal once a bind from the banner succeeds", async () => {
     await stepsAt(observer);
-    button(`Let the agent write ${DRAFT}`).click();
+    button("Let the agent write Twins at a glance").click();
     await settle();
     expect(document.querySelector('[aria-label="Draft scope"] [role="alert"]')).toBeNull();
   });
@@ -202,9 +204,32 @@ describe("the draft steps' states", () => {
   });
 
   it("says the core's reason when the steps are not known", async () => {
-    const entry = stepsEntry({ known: false, reason: "No dossier for this draft.", stages: [], current: null, genre: null });
+    const entry = stepsEntry({ known: false, reason: "scope.md records no genre, so this draft's steps are not known.", stages: [], current: null, genre: null });
     await stepsAt(observer, 1440, { steps: stepsAnswer(entry) });
-    expect(text()).toContain("No dossier for this draft.");
+    expect(text()).toContain("scope.md records no genre");
     expect(text()).toContain("No genre recorded · steps");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸No genre recorded▸Twins at a glance");
+  });
+
+  it("names a draft no longer on disk by its path", async () => {
+    const entry = stepsEntry({ draft: null, title: null });
+    await stepsAt(observer, 1440, { steps: stepsAnswer(entry) });
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`Home▸Survey▸${DRAFT}`);
+    expect(button(`Let the agent write ${DRAFT}`)).toBeDefined();
+  });
+
+  it("names the draft by its path until its steps load", async () => {
+    await stepsAt(observer, 1440, { steps: "never" });
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`Home▸${DRAFT}`);
+  });
+
+  it("sends a document with no dossier to the landing, which says why", async () => {
+    const entry = stepsEntry({ known: false, reason: "No dossier for this draft.", dossier_missing: true, stages: [], current: null, genre: null });
+    const { router } = await stepsAt(observer, 1440, { steps: stepsAnswer(entry) });
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/"));
+    await settle();
+    expect(useShellStore().landingNotice).toBe("survey.md is not a draft: it has no dossier. Start it from a card to create one.");
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("survey.md is not a draft: it has no dossier. Start it from a card to create one.");
+    expect(router.currentRoute.value.matched.length).toBe(1);
   });
 });

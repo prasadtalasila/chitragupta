@@ -1,0 +1,86 @@
+import type { DossierEntry } from "@/api/generated/draft/dossier/list";
+import type { BookEntry } from "@/api/generated/draft/spec/status";
+
+import { GENRES, genreLabel } from "./genres";
+
+export interface TreeNode {
+  key: string;
+  kind: "genre" | "folder" | "draft" | "book";
+  label: string;
+  count?: number;
+  children?: TreeNode[];
+  draft?: string;
+  file?: string;
+  modified?: string | null;
+  book?: string;
+  state?: string;
+}
+
+const NO_GENRE = "\u0000none";
+const KNOWN = GENRES.map((genre) => genre.id);
+
+function byLabel(a: TreeNode, b: TreeNode): number {
+  return a.label.localeCompare(b.label);
+}
+
+function newestFirst(a: TreeNode, b: TreeNode): number {
+  return (b.modified ?? "").localeCompare(a.modified ?? "");
+}
+
+function draftNode(entry: DossierEntry & { draft: string }): TreeNode {
+  const file = entry.draft.split("/").pop()!;
+  return { key: `draft:${entry.draft}`, kind: "draft", label: entry.title ?? file, draft: entry.draft, file, modified: entry.modified };
+}
+
+function genreNode(genre: string, entries: readonly (DossierEntry & { draft: string })[]): TreeNode {
+  const folders = new Map<string, TreeNode[]>();
+  const loose: TreeNode[] = [];
+  for (const entry of entries) {
+    const shelf = entry.folders.join(" ▸ ");
+    if (!shelf) loose.push(draftNode(entry));
+    else folders.set(shelf, [...(folders.get(shelf) ?? []), draftNode(entry)]);
+  }
+  const shelves = [...folders].map(([label, drafts]): TreeNode => ({ key: `folder:${genre}/${label}`, kind: "folder", label, children: drafts.sort(newestFirst) }));
+  const label = genre === NO_GENRE ? "No genre recorded" : genreLabel(genre);
+  return { key: `genre:${genre}`, kind: "genre", label, count: entries.length, children: [...shelves.sort(byLabel), ...loose.sort(newestFirst)] };
+}
+
+function genreOrder(a: string, b: string): number {
+  const rank = (genre: string) => (genre === NO_GENRE ? Infinity : KNOWN.includes(genre) ? KNOWN.indexOf(genre) : KNOWN.length);
+  return rank(a) - rank(b) || a.localeCompare(b);
+}
+
+function bookGroup(books: readonly BookEntry[]): TreeNode[] {
+  if (!books.length) return [];
+  const children = books.map((book): TreeNode => ({ key: `book:${book.book}`, kind: "book", label: book.title ?? book.book, book: book.book, state: book.state }));
+  return [{ key: "genre:\u0000book", kind: "genre", label: "Book", count: books.length, children: children.sort(byLabel) }];
+}
+
+// Genre ▸ folder ▸ draft from the core's own fields: the browser derives no folder and no title from a path.
+export function buildTree(entries: readonly DossierEntry[], books: readonly BookEntry[] = []): TreeNode[] {
+  const groups = new Map<string, (DossierEntry & { draft: string })[]>();
+  for (const entry of entries) {
+    const genre = entry.genre ?? NO_GENRE;
+    groups.set(genre, [...(groups.get(genre) ?? []), entry as DossierEntry & { draft: string }]);
+  }
+  const genres = [...groups.keys()].sort(genreOrder);
+  const nodes = genres.map((genre) => genreNode(genre, groups.get(genre)!));
+  const none = genres.at(-1) === NO_GENRE ? nodes.splice(-1) : [];
+  return [...nodes, ...bookGroup(books), ...none];
+}
+
+function groups(nodes: readonly TreeNode[]): TreeNode[] {
+  return nodes.filter((node) => node.children).flatMap((node) => [node, ...groups(node.children!)]);
+}
+
+function drafts(node: TreeNode): TreeNode[] {
+  return node.children ? node.children.flatMap(drafts) : node.kind === "draft" ? [node] : [];
+}
+
+// Below 900px only the group holding the most recently modified draft starts open.
+export function initialExpanded(tree: readonly TreeNode[], narrow: boolean): string[] {
+  if (!narrow) return groups(tree).map((node) => node.key);
+  const newest = tree.flatMap(drafts).sort(newestFirst)[0];
+  const home = tree.find((genre) => newest && drafts(genre).includes(newest));
+  return home ? groups([home]).map((node) => node.key) : [];
+}
