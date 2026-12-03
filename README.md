@@ -80,15 +80,15 @@ The first standalone outline screen (`wireframes.png`), and its layout studies (
 
 ## Proposals for #1396 and #1397
 
-Not yet selected: drawn 2026-12-03 for discussion on the issues. Changes are outlined in orange. Rendered from `wireframes/src/proposals-1396-1397.html#<board>` (boards `HM`, `TR`, `SE`, `NM`) with headless Chrome at device scale factor 2.
+Not yet selected: drawn 2026-12-03 for discussion on the issues. Numbered orange markers point at what changes; they are not part of the design. Rendered from `wireframes/src/proposals-1396-1397.html#<board>` (boards `HM`, `TR`, `SE`, `NM`) with headless Chrome at device scale factor 2.
 
 ![#1396 a way home](wireframes/proposals/home-1396.png)
 
-#1396: the top-bar name links home, every breadcrumb starts with Home, and Ctrl+Shift+0 goes home. On a phone the name is a 44px target.
+#1396: the top-bar name links home and keeps its look; every breadcrumb starts with Home, in the existing breadcrumb pill (earlier crumbs muted, the current one bold); Ctrl+Shift+0 goes home. On a phone the name is a 44px target.
 
 ![#1397 drafts tree](wireframes/proposals/drafts-tree-1397.png)
 
-#1397: the landing's Drafts tab as genre ▸ folder ▸ draft, each draft by name with its file and age as secondary text. Books sit in a Book group; drafts with no recorded genre in "No genre recorded".
+#1397: the landing's Drafts tab as genre ▸ folder ▸ draft, each draft by name with its file and age as secondary text. Books sit in a Book group; drafts with no recorded genre in "No genre recorded". At 900–1199px the genre cards give way to a "+ New" button, as on a phone, which opens the same New draft sheet.
 
 ![#1397 draft selector](wireframes/proposals/draft-selector-1397.png)
 
