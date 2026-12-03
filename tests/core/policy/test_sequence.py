@@ -35,20 +35,3 @@ def test_a_sequence_gives_each_plain_command_split_at_semicolons_and_double_ampe
 )
 def test_a_line_with_any_other_operator_or_an_unplain_part_is_no_sequence(line):
     assert sequence.split(line) is None
-
-
-@pytest.mark.parametrize(
-    "line",
-    [
-        "cd /; ls content",
-        "ls a && pushd ..",
-        "export X=1; ls a",
-        "source env.sh; ls a",
-        ". env.sh; ls a",
-        "alias ls=rm; ls a",
-        "set -x; ls a",
-        "/usr/bin/cd ..; ls a",
-    ],
-)
-def test_a_line_with_a_command_that_changes_the_shell_for_the_next_is_no_sequence(line):
-    assert sequence.split(line) is None

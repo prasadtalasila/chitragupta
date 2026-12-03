@@ -3,13 +3,6 @@ as those commands."""
 
 from chitragupta.core.policy import lines
 
-# Builtins that change what a later command in the same shell reaches.
-_SHELL_STATE = frozenset(
-    {"cd", "pushd", "popd", "export", "unset", "set", "shopt", "alias", "unalias", "source"}
-    | {".", "eval", "exec", "umask", "ulimit", "trap", "hash", "enable", "declare", "typeset"}
-    | {"local", "readonly", "function", "builtin", "command", "shift", "getopts", "read"}
-)
-
 
 def _split(line: str) -> list[str]:
     parts, start, quote, at = [], 0, None, 0
@@ -34,14 +27,10 @@ def _split(line: str) -> list[str]:
 
 def split(line: str) -> tuple[str, ...] | None:
     """Each command of a line of two or more plain commands joined by `;` or
-    `&&`, or None: any other operator, an empty or unplain command, or one
-    that changes the shell for the next."""
+    `&&`, or None: any other operator, or an empty or unplain command."""
     if lines.LINE_BREAKS & set(line):
         return None
     parts = tuple(part.strip() for part in _split(line))
-    words = [lines.plain(part) if part else None for part in parts]
-    if len(parts) < 2 or not all(words):
-        return None
-    if any(set(lines.names(found[0])) & _SHELL_STATE for found in words if found):
+    if len(parts) < 2 or not all(part and lines.plain(part) for part in parts):
         return None
     return parts

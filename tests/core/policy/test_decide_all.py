@@ -297,18 +297,32 @@ def test_a_chain_of_reads_inside_the_roots_is_allowed(layout, scope):
 
 
 def test_a_chain_asks_with_its_strongest_reason_and_every_parts_grant(layout):
-    decided = _chain(layout, "ls content/drafts; uname -a && make test")
+    decided = _chain(layout, "ls content/drafts; cat content/drafts/rag/survey.md && make test")
     assert _shape(decided) == ("ask", "other_program")
-    assert decided.grants == (("line", "uname -a"), ("line", "make test"))
+    assert decided.grants == (("line", "make test"),)
     assert "conversation" in decided.answers
     assert "- `ls content/drafts`: allowed" in decided.card
     assert "- `make test`: asks" in decided.card
 
 
-def test_a_chain_asks_for_the_same_grants_whatever_its_order(layout):
-    first = _chain(layout, "uname -a; ls content; make test")
-    again = _chain(layout, "make test && ls content && uname -a")
-    assert set(again.grants) == set(first.grants)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "uname -a; ls content",
+        "cd content/drafts; cat rag/survey.md",
+        "time cd content; ls drafts",
+        "setopt chase_links; ls content",
+        "ln -s papers content/x; cat content/x/a.pdf",
+        "touch content/a; ls content",
+        "cat README.md; ls content",
+        "python -m chitragupta.draft gate content/drafts/rag/survey.md; ls content",
+    ],
+)
+def test_a_chain_with_anything_but_an_allowed_read_before_its_last_command_stays_unplain(
+    layout, line
+):
+    assert _shape(_chain(layout, line)) == ("ask", "not_plain")
+    assert _chain(layout, line).grants == ()
 
 
 def test_a_chain_part_asks_as_it_would_alone(layout):
@@ -336,7 +350,7 @@ def test_a_chain_holding_a_chitragupta_command_that_asks_stays_one_unplain_ask(l
 
 
 def test_a_chain_beside_another_call_joins_its_grants(layout):
-    decided = decide_all((Command("uname -a; ls content"), Command("make test")), READ, layout)
+    decided = decide_all((Command("ls content; uname -a"), Command("make test")), READ, layout)
     assert decided.grants == (("line", "uname -a"), ("line", "make test"))
 
 

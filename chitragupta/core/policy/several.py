@@ -69,8 +69,10 @@ def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decis
     return _joined(actions, decided, scope, layout)
 
 
-# A chitragupta command that asks stays in an unplain ask: its *once* is a
-# one-shot scope entry the guard matches against that command alone.
+# Each command is judged as if it ran alone, which holds only while those
+# before it change nothing: so every one but the last is an allowed read.
+# A chitragupta command that asks stays in an unplain ask too: its *once* is
+# a one-shot scope entry the guard matches against that command alone.
 def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
     decided = decide(action, scope, layout)
     if decided.reason != "not_plain" or not isinstance(action, Command):
@@ -80,7 +82,10 @@ def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
         return decided
     commands = [Command(part) for part in parts]
     each = [decide(command, scope, layout) for command in commands]
-    if any(d.verdict == "ask" and lines.invocations(c.line) for c, d in zip(commands, each)):
+    reads = all(
+        lines.read_line(c.line) and d.verdict == "allow" for c, d in zip(commands, each[:-1])
+    )
+    if not reads or (each[-1].verdict == "ask" and lines.invocations(parts[-1])):
         return decided
     return _joined(commands, each, scope, layout)
 
