@@ -18,7 +18,7 @@ import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { hostId } from "./panes";
+import { agentHost } from "./agentHost";
 import { SCREENS, screenOf } from "./screens";
 import StatusBar from "./StatusBar.vue";
 import TopBar from "./TopBar.vue";
@@ -50,16 +50,6 @@ watchEffect(() => {
 const screen = computed(() => screenOf(route.meta));
 // Synchronously, so the screen's panes and the Agent's host are laid out for it in the same render.
 watch(screen, (next) => layout.setScreen(next), { immediate: true, flush: "sync" });
-
-// After the DOM update, so the new screen or tier has rendered the host before the pane moves into it:
-// the host is a child's, which renders after this shell's own update. The element, not its id: a pane group
-// rebuilt for a yielded rail or an inner pane makes a new host under the same id, and the pane must follow it.
-const agentHost = ref<HTMLElement | string | null>(null);
-watch(
-  () => (route.matched.length ? [`#${hostId(screen.value, layout.tier, "agent")}`, layout.yielded, layout.inner] : null),
-  (target) => (agentHost.value = target && (document.querySelector<HTMLElement>(target[0] as string) ?? (target[0] as string))),
-  { flush: "post", immediate: true },
-);
 
 useShellWidth(root, (width) => layout.setWidth(width));
 // On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
@@ -155,7 +145,7 @@ onBeforeUnmount(() => {
     <HelpSheet v-if="helpLoaded" />
     <ShortcutDialog v-if="shortcutsLoaded" />
     <!-- Rendered once and moved between the screens' hosts, so the conversation is never remounted. -->
-    <Teleport v-if="agentHost" defer :to="agentHost">
+    <Teleport v-if="agentHost" :to="agentHost">
       <AgentPane />
     </Teleport>
   </div>

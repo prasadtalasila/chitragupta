@@ -5,6 +5,7 @@ import { ResizablePanel } from "@/components/ui/resizable";
 import { DEFAULTS, foldedWidth, MINIMUMS, type SidePane } from "@/layout/sizes";
 import { useLayoutStore } from "@/stores/layout";
 
+import AgentHost from "./AgentHost.vue";
 import PaneStrip from "./PaneStrip.vue";
 
 interface PanelApi {
@@ -44,7 +45,7 @@ defineExpose({ reset: () => panel.value!.resize(DEFAULTS[props.pane]) });
     <template v-if="folded">
       <slot name="strip"><PaneStrip :pane="pane" /></slot>
     </template>
-    <div v-if="host" :id="host" class="h-full" :hidden="folded" />
+    <AgentHost v-if="host" :id="host" :hidden="folded" />
     <div v-else class="h-full" :hidden="folded"><slot /></div>
   </ResizablePanel>
 </template>

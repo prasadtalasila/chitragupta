@@ -8,6 +8,7 @@ import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
+import AgentHost from "./AgentHost.vue";
 import { hostId } from "./panes";
 import StatusBar from "./StatusBar.vue";
 import { type Screen, SCREENS, type Tab, TAB_TITLES } from "./screens";
@@ -41,7 +42,7 @@ const tab = computed({
       <slot />
     </TabsContent>
     <TabsContent value="agent" class="min-h-0">
-      <div :id="hostId(screen, layout.tier, 'agent')" class="h-full" />
+      <AgentHost :id="hostId(screen, layout.tier, 'agent')" />
     </TabsContent>
     <StatusBar />
     <TabsList aria-label="Screens" class="h-auto w-full shrink-0 rounded-none border-t">
