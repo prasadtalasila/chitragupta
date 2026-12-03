@@ -6,6 +6,7 @@ session's ruleset, both checked, make every call ask."""
 
 import asyncio
 import contextlib
+import functools
 import os
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
@@ -33,6 +34,7 @@ NOTE = (
 NOT_RESUMED = "Could not resume `{id}`; this is a new conversation."
 BY_PERSON = "Refused by the person."
 TRIPPED = "A tool ran without asking: `{tool}`. The turn was stopped."
+STOPPED = "The webapp stopped OpenCode while it started."
 FAILURES = (checks.Refused, HttpError, OSError, ValueError, TimeoutError, KeyError, TypeError)
 
 _END = object()
@@ -84,10 +86,13 @@ class OpenCodeAdapter:
         self._starting = asyncio.create_task(self._start(resume))
 
     async def _start(self, resume: str | None) -> None:
+        stages = (self._launch, self._ready, functools.partial(self._open, resume))
         try:
-            await self._launch()
-            await self._ready()
-            await self._open(resume)
+            for stage in stages:
+                await stage()
+                # A stop during a stage found no server to end, or one not yet ready.
+                if self._stopping:
+                    raise checks.Refused(STOPPED)
         except FAILURES as exc:
             await self._failed(exc)
         finally:

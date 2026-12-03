@@ -701,3 +701,37 @@ def test_a_server_that_ignores_terminate_is_killed(tmp_path, root, state, monkey
         return process.returncode
 
     assert _run(body) is not None
+
+
+@pytest.mark.parametrize("stage", ["launch", "ready", "open_session"])
+def test_stopping_during_any_stage_of_the_start_leaves_no_server(
+    tmp_path, root, state, monkeypatch, stage
+):
+    launched = []
+    real_launch, real = server_.launch, getattr(server_, stage)
+
+    async def launch(*args):
+        launched.append(await real_launch(*args))
+        return launched[-1]
+
+    async def slowly(*args):
+        found = await (launch(*args) if stage == "launch" else real(*args))
+        await asyncio.sleep(0.6)
+        return found
+
+    monkeypatch.setattr(server_, "launch", launch)
+    monkeypatch.setattr(server_, stage, slowly)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        while not launched:
+            await asyncio.sleep(0.02)
+        await asyncio.sleep(0.2)
+        await adapter.stop()
+        return [item async for item in stream], launched[0].process
+
+    items, process = _run(body)
+    assert _kinds(items) == ["session"]
+    assert process.returncode is not None
