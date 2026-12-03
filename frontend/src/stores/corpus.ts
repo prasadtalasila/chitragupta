@@ -44,6 +44,8 @@ export const useCorpusStore = defineStore("corpus", {
     problem: null as string | null,
     active: 0,
     scrollTop: 0,
+    // The ledger list's place while a search shows its hits instead, put back when the search clears.
+    snapshot: null as { active: number; scrollTop: number } | null,
   }),
   getters: {
     view(state): CorpusView {
@@ -70,8 +72,8 @@ export const useCorpusStore = defineStore("corpus", {
     },
     async list(): Promise<void> {
       const asked = this.begin();
-      this.active = 0;
-      this.scrollTop = 0;
+      if (this.snapshot) this.snapshot = { active: 0, scrollTop: 0 };
+      this.top();
       await this.settle(asked, () => this.fill(asked));
     },
     async fill(asked: number): Promise<void> {
@@ -127,6 +129,15 @@ export const useCorpusStore = defineStore("corpus", {
     },
     remember(top: number): void {
       this.scrollTop = top;
+    },
+    top(): void {
+      this.$patch({ active: 0, scrollTop: 0 });
+    },
+    snapshotList(): void {
+      this.snapshot = { active: this.active, scrollTop: this.scrollTop };
+    },
+    restoreList(): void {
+      if (this.snapshot) this.$patch({ ...this.snapshot, snapshot: null });
     },
   },
 });

@@ -164,7 +164,7 @@ describe("AppShell", () => {
 
   it("ignores keys that are no shortcut", async () => {
     await shellAt(1440);
-    expect(key({ key: "k", code: "KeyK", ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(key({ key: "j", code: "KeyJ", ctrlKey: true }).defaultPrevented).toBe(false);
   });
 
   it("stops listening once unmounted", async () => {

@@ -1,0 +1,45 @@
+import { useHelp } from "@/composables/useHelp";
+import { escapeStep } from "@/keys/escape";
+import { focusSearchBox, isSearchBox, leaveSearch } from "@/search/focus";
+import { isTextEntry } from "@/shell/panes";
+import { useLayoutStore } from "@/stores/layout";
+import { useSearchStore } from "@/stores/search";
+import { useShellStore } from "@/stores/shell";
+
+// Ctrl+K and the Esc chain; each returns whether it took the key.
+export function useSearchKeys(): { find(): boolean; escape(): boolean } {
+  const layout = useLayoutStore();
+  const shell = useShellStore();
+  const search = useSearchStore();
+  const help = useHelp();
+
+  async function reach(): Promise<void> {
+    if (layout.tier === "narrow") shell.searchOpen = true;
+    // The drawer is modal: focus cannot leave it while it is open.
+    shell.corpusDrawerOpen = false;
+    await new Promise((done) => requestAnimationFrame(done));
+    focusSearchBox();
+  }
+
+  function find(): boolean {
+    if (shell.menuOpen || shell.newConversationOpen || shell.shortcutsOpen || help.slug.value !== null) return false;
+    void reach();
+    return true;
+  }
+
+  function escape(): boolean {
+    const active = document.activeElement;
+    const step = escapeStep({
+      dialog: shell.anyOpen || help.slug.value !== null,
+      inSearch: isSearchBox(active),
+      inTextBox: isTextEntry(active),
+      searching: search.active,
+    });
+    if (step === "clear") search.clear();
+    else if (step === "leave-search") leaveSearch();
+    else if (step === "leave") (active as HTMLElement).closest<HTMLElement>("[data-pane]")?.focus();
+    return step !== "dialog" && step !== "none";
+  }
+
+  return { find, escape };
+}

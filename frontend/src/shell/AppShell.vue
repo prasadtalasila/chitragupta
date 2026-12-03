@@ -3,6 +3,7 @@ import { type Component, defineAsyncComponent, onBeforeUnmount, onMounted, ref, 
 
 import { agentKey } from "@/agent/keys";
 import { useHelp } from "@/composables/useHelp";
+import { useSearchKeys } from "@/composables/useSearchKeys";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useShowPane } from "@/composables/useShowPane";
@@ -19,7 +20,7 @@ import { useShellStore } from "@/stores/shell";
 
 import MediumLayout from "./MediumLayout.vue";
 import NarrowLayout from "./NarrowLayout.vue";
-import { hostId, isTextEntry, type Pane, PANES } from "./panes";
+import { hostId, type Pane, PANES } from "./panes";
 import TopBar from "./TopBar.vue";
 import WideLayout from "./WideLayout.vue";
 
@@ -42,6 +43,7 @@ const connection = useConnectionStore();
 const agent = useAgentStore();
 const showPane = useShowPane();
 const help = useHelp();
+const searchKeys = useSearchKeys();
 const helpLoaded = ref(false);
 const shortcutsLoaded = ref(false);
 watchEffect(() => {
@@ -58,21 +60,14 @@ watch(
   () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
 
-// Esc belongs to an open sheet, which closes itself; otherwise it leaves a text box for its pane.
-function leaveTextBox(): boolean {
-  const active = document.activeElement;
-  if (shell.anyOpen || help.slug.value !== null || !isTextEntry(active)) return false;
-  active.closest<HTMLElement>("[data-pane]")?.focus();
-  return true;
-}
-
 useShortcuts((action) => {
   const pane = PANE_OF[action];
   if (pane !== undefined) {
     void showPane(pane);
     return true;
   }
-  if (action === "escape") return leaveTextBox();
+  if (action === "escape") return searchKeys.escape();
+  if (action === "search") return searchKeys.find();
   if (action === "help") {
     shell.shortcutsOpen = false;
     void help.show();

@@ -8,6 +8,7 @@ import type {
   LedgerRow,
   LedgerSummary,
 } from "@/api/generated/corpus/ledger";
+import type { RetrieveSearchPayload, SearchHit } from "@/api/generated/draft/retrieve/search";
 
 export const OVERVIEW = "sample_dt_overview_2024";
 export const SYNC = "sample_dt_sync_2023";
@@ -83,15 +84,48 @@ export const ABSENT: LedgerAbsent = {
   message: "No ledger at content/ledger.sqlite yet. Run `python -m chitragupta.corpus sync` first.",
 };
 
+const SEARCHED = { verb: "draft retrieve search" as const, command: "draft retrieve search --json", version: "7.7.9" };
+
+export function hitOf(citekey: string, text: string): SearchHit {
+  const title = ROWS.find((found) => found.citekey === citekey)?.title ?? null;
+  return { citekey, title, score: 2.5, text, page: null, passage_index: null };
+}
+
+export const HITS: readonly SearchHit[] = [
+  hitOf(SYNC, "Two synchronisation strategies keep a twin's state close to its asset's."),
+  hitOf(OVERVIEW, "A twin differs from a model in its synchronisation with the asset."),
+];
+
+export function searchAnswer(query: string, results: readonly SearchHit[] = [], extra: Partial<RetrieveSearchPayload> = {}): RetrieveSearchPayload {
+  return {
+    ...SEARCHED,
+    query,
+    terms: query.toLowerCase().split(/\s+/),
+    unit: "document",
+    collection: null,
+    y_prev_truncated: false,
+    missing_parsed: 0,
+    without_sidecar: 0,
+    results: [...results],
+    chars: results.reduce((total, found) => total + found.text.length, 0),
+    logged: null,
+    log_error: null,
+    notes: [],
+    ...extra,
+  };
+}
+
 export interface Corpus {
   rows?: readonly LedgerRow[];
   entries?: readonly CollectionEntry[];
   absent?: boolean;
+  hits?: Readonly<Record<string, readonly SearchHit[]>>;
 }
 
 // The ledger route as the server answers it, for a corpus of the given rows.
 export function ledgerAnswer(path: string, corpus: Corpus = {}): unknown {
   const query = new URL(path, "http://x").searchParams;
+  if (path.startsWith("/api/draft/retrieve/search")) return searchAnswer(query.get("q") as string, corpus.hits?.[query.get("q") as string]);
   if (corpus.absent) return ABSENT;
   if (query.get("collections") === "true") return collections(corpus.entries);
   if (query.get("list") === "true") return items(query.get("status"), query.get("collection"), corpus.rows);

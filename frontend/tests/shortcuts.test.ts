@@ -31,6 +31,7 @@ describe("SHORTCUTS", () => {
       "Enter",
     ]);
     expect(SHORTCUTS.flatMap((row) => row.action ?? [])).toEqual([
+      "search",
       "focus-corpus",
       "focus-paper",
       "focus-agent",
@@ -41,7 +42,7 @@ describe("SHORTCUTS", () => {
       "stop",
       "recall",
     ]);
-    expect(SHORTCUTS.filter((row) => row.pending).map((row) => row.keys)).toEqual(["Ctrl+K", "F3 / Shift+F3"]);
+    expect(SHORTCUTS.filter((row) => row.pending).map((row) => row.keys)).toEqual(["F3 / Shift+F3"]);
     for (const row of SHORTCUTS) {
       expect(row.keys).toBeTruthy();
       expect(row.description).toBeTruthy();
@@ -125,8 +126,17 @@ describe("match", () => {
     expect(match(press({ key: "/" }), "other")).toBeNull();
   });
 
+  it("focuses the search with Ctrl+K, Cmd+K on macOS, and not with Shift or Alt", () => {
+    expect(match(press({ key: "k", code: "KeyK", ctrlKey: true }), "other")).toBe("search");
+    expect(match(press({ key: "k", code: "KeyK", metaKey: true }), "mac")).toBe("search");
+    expect(match(press({ key: "k", metaKey: true }), "other")).toBeNull();
+    expect(match(press({ key: "K", ctrlKey: true, shiftKey: true }), "other")).toBeNull();
+    expect(match(press({ key: "k", ctrlKey: true, altKey: true }), "other")).toBeNull();
+    expect(match(press({ key: "k" }), "other")).toBeNull();
+  });
+
   it("matches nothing for an unbound key, or for a row listed but not yet bound", () => {
-    expect(match(press({ key: "k", code: "KeyK", ctrlKey: true }), "other")).toBeNull();
+    expect(match(press({ key: "j", code: "KeyJ", ctrlKey: true }), "other")).toBeNull();
     expect(match(press({ key: "F3", code: "F3" }), "other")).toBeNull();
     const listed: Shortcut[] = [{ keys: "Ctrl+K", description: "d", key: "k", primary: true, pending: true }];
     expect(match(press({ key: "k", ctrlKey: true }), "other", listed)).toBeNull();

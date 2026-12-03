@@ -14,15 +14,20 @@ import {
 } from "@/components/ui/combobox";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { useCorpusStore } from "@/stores/corpus";
+import { useSearchStore } from "@/stores/search";
 
 // A slug path never holds a space, so this cannot name a collection.
 const ALL = "all collections";
 
 const corpus = useCorpusStore();
+const search = useSearchStore();
 const none = computed(() => corpus.collections?.length === 0);
 const chosen = computed({
   get: () => corpus.collection ?? ALL,
-  set: (slug: string) => void corpus.setCollection(slug === ALL ? null : slug),
+  set: (slug: string) => {
+    void corpus.setCollection(slug === ALL ? null : slug);
+    search.refresh();
+  },
 });
 
 function displayOf(slug: string): string {

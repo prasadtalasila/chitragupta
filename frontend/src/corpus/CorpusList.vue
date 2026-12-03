@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { defaultRangeExtractor, type Range, useVirtualizer } from "@tanstack/vue-virtual";
-import { type ComponentPublicInstance, computed, onMounted, ref } from "vue";
+import { type ComponentPublicInstance, computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useShowPane } from "@/composables/useShowPane";
 import { keep, step } from "@/lib/roving";
 import { useCorpusStore } from "@/stores/corpus";
 import { useLayoutStore } from "@/stores/layout";
+import { useSearchStore } from "@/stores/search";
 import { useShellStore } from "@/stores/shell";
 
 import CorpusRow from "./CorpusRow.vue";
@@ -17,6 +18,8 @@ const props = defineProps<{ rows: readonly DisplayRow[] }>();
 const corpus = useCorpusStore();
 const layout = useLayoutStore();
 const shell = useShellStore();
+const search = useSearchStore();
+const busy = computed(() => corpus.busy || search.busy);
 const route = useRoute();
 const router = useRouter();
 const showPane = useShowPane();
@@ -34,6 +37,9 @@ const virtualizer = useVirtualizer(
       getScrollElement: () => scroller.value,
       // Before the first render there is no list to measure, and two lines is the safer guess.
       estimateSize: (index: number) => estimate(props.rows[index]!, scroller.value?.clientWidth ?? 0),
+      // A hit is measured apart from the ledger row at its index, so the list a search gives back keeps its sizes and
+      // the virtualizer moves no scroll to make up for a row that changed height.
+      getItemKey: (index: number) => (props.rows[index]!.snippet === null ? index : `hit-${index}`),
       overscan: 8,
       initialOffset: () => corpus.scrollTop,
       rangeExtractor: (range: Range) => keep(defaultRangeExtractor(range), kept, count.value),
@@ -76,6 +82,12 @@ function onKey(event: KeyboardEvent): void {
 }
 
 onMounted(() => (scroller.value!.scrollTop = corpus.scrollTop));
+// New rows bring their own place: the top for a new list, the snapshot's for the ledger list a search gives back.
+watch(
+  () => props.rows,
+  () => (scroller.value!.scrollTop = corpus.scrollTop),
+  { flush: "post" },
+);
 </script>
 
 <template>
@@ -89,9 +101,9 @@ onMounted(() => (scroller.value!.scrollTop = corpus.scrollTop));
       aria-label="Papers"
       tabindex="0"
       :aria-activedescendant="optionId(Math.min(corpus.active, count - 1))"
-      :aria-busy="corpus.busy || undefined"
+      :aria-busy="busy || undefined"
       class="group relative w-full"
-      :class="corpus.busy && 'opacity-60'"
+      :class="busy && 'opacity-60'"
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
       @keydown="onKey"
     >
