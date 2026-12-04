@@ -34,7 +34,8 @@ async def _asked(bound, draft):
         events = await stream.until(turn_end)
         refused = [event for event in events if event["kind"] == "refusal"]
         late = await client.post(
-            "/api/agent/approval", json={"tab": TAB, "request": refused[0]["call"], "answer": "once"}
+            "/api/agent/approval",
+            json={"tab": TAB, "request": refused[0]["call"], "answer": "once"},
         )
         current = await client.get("/api/jobs/current")
     return before, events, refused, late, current
@@ -44,7 +45,9 @@ async def _asked(bound, draft):
 def test_the_agent_can_never_start_a_sync_or_an_enrich_whatever_it_holds(bound, draft):
     before, events, refused, late, current = asyncio.run(_asked(bound, draft))
     assert "approval" not in kinds(events)
-    assert [(event["by"], event["reason"]) for event in refused] == [("policy", "always_denied")] * 2
+    assert [(event["by"], event["reason"]) for event in refused] == [
+        ("policy", "always_denied")
+    ] * 2
     assert [event["subject"] for event in refused] == list(LINES)
     assert late.status_code == 404
     assert current.json() == {"job": None}
