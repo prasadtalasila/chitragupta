@@ -883,11 +883,16 @@ person depends on where the agent runs, as below.
   shell call and file edit asks through OpenCode's own patterns until
   the person answers "Allow always". A chitragupta command line under
   Codex or OpenCode passes only as a plain command on the policy's list,
-  and a line the policy would ask about is refused there when any of its
-  words, read from the line's working directory or a directory it `cd`s
-  to, names a `.bib` file, `papers/`, the ledger, `.claude`, `.codex`,
-  `.agents`, `.opencode`, the root's `AGENTS.md` or `CLAUDE.md`, or its
-  `opencode.json[c]`. Claude Code asks about such a line instead.
+  and a line the policy would ask about is refused there when one of
+  its words, read from the session's directory or one a plain `cd`
+  moves to, names or could glob a `.bib` file, `papers/`, the ledger,
+  `.claude`, `.codex`, `.agents`, `.opencode`, the root's `AGENTS.md`
+  or `CLAUDE.md`, its `opencode.json[c]`, the root itself or a
+  directory holding one of them, holds an expansion the policy cannot
+  read, or when the line changes directory in a way the policy cannot
+  follow (`cd -`, `git -C`, `env -C`, ...). A plain read on the read
+  list is not checked. Claude Code asks about such a line instead
+  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#in-the-terminal)).
   Static deny rules generated from the same data stand behind the hook,
   for Claude Code and OpenCode.
 
@@ -902,9 +907,11 @@ What remains, and what to do about it:
   it, because what that code does is not in the line. Such a call asks a
   person under Claude Code, under Codex's `untrusted` approvals, and in
   OpenCode before any "Allow always"; anywhere else it runs. The same
-  holds for a protected path the line computes rather than names (a
-  name the shell builds from variables, a script that opens the file):
-  only a named path is refused. **Run Codex
+  holds for a protected path the line computes rather than names or
+  globs (code handed to an interpreter, a script that opens the file)
+  and for a program that changes files it was not told about
+  (`git clean`, `git reset --hard`): only what the line names or globs is
+  refused. **Run Codex
   with `untrusted` approvals, and never answer "Allow always" in
   OpenCode**: its grant is wider than the command it was offered on
   ([HARNESS.md](HARNESS.md#what-the-terminal-prompt-shows)).

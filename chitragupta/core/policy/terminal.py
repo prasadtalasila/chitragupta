@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import decide, homes, lines, rows, scope
+from chitragupta.core.policy import lines, rows, scope, terminal_paths
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout
 from chitragupta.core.policy.several import decide_all
 
@@ -24,8 +24,6 @@ _GLOB = frozenset("*?[]{}$`~")
 _EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
 _NAMES = ("chitragupta", "cg")
 CANNOT_ASK = "Chitragupta commands this harness cannot ask about are yours to run: "
-PROTECTED = "Refused: this line names a protected path ({}), which this harness cannot ask about."
-_CHANGES_DIR = frozenset({"cd", "pushd"})
 
 Harness = Literal["claude", "codex", "opencode"]
 
@@ -146,35 +144,6 @@ def _refused(line: str) -> Answer | None:
     return Answer("deny", f"{CANNOT_ASK}`{line.strip()}`")
 
 
-def _word_path(base: Path, word: str, layout: Layout) -> Path:
-    return (base / homes.expanded(word, layout.home)).resolve()
-
-
-# Every directory the line could be in when a word is read: the root and each
-# `cd` in turn, so a word is judged wherever it may land.
-def _bases(words: list[str], layout: Layout) -> list[Path]:
-    bases = [layout.root]
-    for before, word in zip(words, words[1:]):
-        if before in _CHANGES_DIR and word:
-            bases.append(_word_path(bases[-1], word, layout))
-    return bases
-
-
-# A plain read on the read list writes nothing, so it may name one.
-def _names_protected(line: str, layout: Layout) -> str | None:
-    if lines.read_line(line) is not None:
-        return None
-    words = _WORDS.split(_joined(line).translate(_UNQUOTED))
-    bases = _bases(words, layout)
-    for word in words:
-        for named in dict.fromkeys((word, word.rsplit("=", 1)[-1])):
-            if named and any(
-                decide._protected(_word_path(base, named, layout), layout) for base in bases
-            ):
-                return named
-    return None
-
-
 def _scope_text(path: str) -> str:
     try:
         return Path(path).read_text(encoding="utf-8")
@@ -196,9 +165,9 @@ def _terminal(
             refused = _refused(action.line)
             if refused is not None:
                 return refused
-            named = _names_protected(action.line, layout)
-            if named is not None:
-                return Answer("deny", PROTECTED.format(named))
+            refused_path = terminal_paths.refusal(action.line, layout)
+            if refused_path is not None:
+                return Answer("deny", refused_path)
     return Answer("pass", "")
 
 

@@ -51,7 +51,7 @@ def _reaches(word: str, layout, hidden: list[Path], exempt: set[Path]) -> bool:
         return True
     word = homes.expanded(word, layout.home)
     try:
-        resolved = _folded((layout.root / word).resolve())
+        resolved = _folded((layout.base / word).resolve())
     except (OSError, ValueError):
         return True
     return resolved not in exempt and any(d.is_relative_to(resolved) for d in hidden)

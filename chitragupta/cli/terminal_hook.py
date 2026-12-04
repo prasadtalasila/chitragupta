@@ -38,9 +38,17 @@ def _project(path: str) -> Path | None:
     return named if named.is_absolute() and (named / MARKER).is_file() else None
 
 
+# Inside the root, with no project of its own on the way: a copy nested in
+# the root carries its own config.toml.
 def _inside(path: str, root: Path) -> bool:
-    folded = Path(os.path.normcase(os.path.realpath(path)))
-    return folded.is_relative_to(Path(os.path.normcase(os.path.realpath(root))))
+    real, top = Path(os.path.realpath(path)), Path(os.path.realpath(root))
+    folded = Path(os.path.normcase(real))
+    if not folded.is_relative_to(Path(os.path.normcase(top))):
+        return False
+    nested = real.relative_to(top).parts
+    return not any(
+        (top.joinpath(*nested[:at]) / MARKER).is_file() for at in range(1, len(nested) + 1)
+    )
 
 
 # A copied project keeps the original's --root: judging it there would guard the wrong tree.

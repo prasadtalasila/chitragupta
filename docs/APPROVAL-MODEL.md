@@ -597,33 +597,63 @@ Code's `Agent` tool outside a webapp session.
   the tier table's list with no sign-off and no always-denied mode.
   Any other such line is refused: "Chitragupta commands this harness
   cannot ask about are yours to run: `<line>`". Other lines that
-  `decide` asks about go to the harness's own approval, except one
-  whose words name a protected path: a `.bib` file, anything under
-  `papers/`, the ledger and its `-wal` and `-shm` files, `.claude`,
-  `.codex`, `.agents` or `.opencode` under the root, the root's
-  `AGENTS.md` or `CLAUDE.md`, or its `opencode.json` or
-  `opencode.jsonc`. Each word is read from the root and from every
-  directory the line `cd`s to, so a line from a subdirectory is judged
-  where it runs. Such a line is refused: "Refused: this line names a
-  protected path (`<word>`), which this harness cannot ask about." A
-  plain read on the read list (`cat`, `ls`, `grep` with listed options)
-  may name one. What stays possible is a protected path the line
-  computes rather than names: a name the shell builds from variables,
-  or code handed to an interpreter or written to a script and run.
+  `decide` asks about go to the harness's own approval, except those
+  the line rule refuses. The protected paths are a `.bib` file,
+  anything under `papers/`, the ledger and its `-wal`, `-shm` and
+  `-journal` files, `.claude`, `.codex`, `.agents` and `.opencode`
+  under the root, the root's `AGENTS.md` and `CLAUDE.md`, and its
+  `opencode.json` and `opencode.jsonc`. Each command of the line
+  (split at `;`, `&`, `|`, `&&`, `||` and newlines) is read in turn,
+  and a line is refused when:
+  - it changes directory in any way but a plain `cd <path>` or
+    `pushd <path>` with a literal path: `cd` alone, `cd -`, `cd --`,
+    a `cd` to a glob or variable, `popd`, `builtin cd`, `command cd`,
+    any `-C` option, `--chdir` or `--directory` (`git -C`, `env -C`,
+    `make --directory`), or an option to a program that runs another
+    (`env`, `sudo`, `timeout`, ...): "Refused: this line changes
+    directory in a way the policy cannot follow, which this harness
+    cannot ask about: `<command>`";
+  - a word, or the part after its last `=`, read from the session's
+    directory and from every directory a plain `cd` moved to, names a
+    protected path, a path inside one, the root, or any directory that
+    holds a protected path (`content` when the ledger is in it, `.`,
+    `..`);
+  - a word holds a glob (`*`, `?`, `[...]`) that, component by
+    component, could match a protected path or a directory holding one
+    (`.claud*`, `papers*`, `content/ledger.sqlit?`), whose last
+    component could match a name ending `.bib` (`refs.*`, `refs.bi?`,
+    `*`), or that now expands to one of those, or to more names than
+    the rule reads;
+  - a word holds a brace, a `$`, a backtick or a `~` the rule cannot
+    expand.
+
+  The last three say "Refused: this line names a protected path
+  (`<word>`), which this harness cannot ask about." A command that is a
+  plain read on the read list (`cat`, `ls`, `head`, `tail`, `sed -n`,
+  `grep` with listed options, globs included) writes nothing and is
+  not checked. The rule over-refuses: a commit message that mentions
+  `papers` is refused too. What stays possible is a protected path the
+  line computes rather than names or globs (code handed to an
+  interpreter, a script written and then run) and a program that
+  changes files it was not told about (`git clean`, `git reset --hard`).
 - **Relative paths are the session's, not the root's.** A file tool's
   relative path is read from the working directory the harness reports
   with the call (`cwd` in a Claude Code or Codex hook's input; the
-  OpenCode plugin sends OpenCode's directory), or the hook's own when
-  none is given. A command line run anywhere but the root is judged as
-  `cd <directory> && <line>`, the same as the webapp judges a Codex
-  command with a `cwd`; such a line is no longer a plain command, so
-  Claude Code asks about it and Codex and OpenCode refuse a chitragupta
-  line in it.
+  OpenCode plugin sends OpenCode's directory, and a `bash` call's
+  `workdir` is read from it), or the hook's own when none is given. A
+  command line's text is judged as the agent wrote it, with its
+  relative words read from that directory, so
+  `python -m chitragupta.draft gate drafts/x.md` from `content/` is
+  judged like `python -m chitragupta.draft gate content/drafts/x.md`
+  from the root. The webapp's sessions run at the root and are judged
+  as before.
 - **A hook judges only its own project.** When `chitragupta init`'s
   `--root` is given and the hook runs outside that directory (or, for
   Claude Code, `CLAUDE_PROJECT_DIR` lies outside it), the hook refuses
   every call and names `chitragupta init`: a copied project still names
-  the original's root until `init` runs in the copy. `chitragupta
+  the original's root until `init` runs in the copy. A directory under
+  the root that holds its own `config.toml`, as a copy nested in the
+  root does, counts as outside it. `chitragupta
   doctor` reports a recorded `--root` that is not the project it checks.
 - **No scope guard in the terminal** (owner, 2026-12-04, option i). The
   terminal sets no `CHITRAGUPTA_WRITE_SCOPE_FILE`, no harness config
@@ -686,11 +716,13 @@ writes neither the OpenCode plugin nor a new `policy.json`.
 recorded interpreter and so runs `python` with the zip's own package.
 `chitragupta doctor` reports a harness config without the policy, a
 recorded interpreter that cannot run or is not the one `doctor` runs
-under (compared by path, never resolved through links, since two
-virtual environments' `python` can link to one base interpreter; it
-never runs that interpreter), a running chitragupta with no
-`terminal_hook.py`, a recorded `--root` naming another project, and a
-Codex `PreToolUse` hook that is not trusted. A Codex trust record is
+under (compared by path, and through links only within one directory,
+so `python` and `python3` in one virtual environment are the same
+interpreter while two environments' `python`, which can link to one
+base interpreter, are not; it never runs that interpreter), a running
+chitragupta with no `terminal_hook.py`, a recorded `--root` naming
+another project, and a Codex `PreToolUse` hook that is not trusted. A
+Codex trust record is
 reported as existing, not as current: Codex keys it to a hash of the
 hook that `doctor` cannot recompute, so a record made before the hook
 last changed reads the same, and Codex skips the hook until the person

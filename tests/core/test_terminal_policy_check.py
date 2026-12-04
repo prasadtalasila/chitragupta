@@ -345,3 +345,26 @@ class TestRecordedInterpreterAndRoot:
             "C:\\Program Files\\Python\\python.exe"
         )
         assert terminal_policy_check._recorded_roots(tmp_path) == ["C:\\proj"]
+
+    @pytest.mark.skipif(os.name == "nt", reason="symbolic links")
+    def test_python_and_python3_in_one_bin_are_one_interpreter(self, tmp_path, monkeypatch):
+        base = tmp_path / "base-python"
+        base.write_text("#!/bin/sh\n", encoding="utf-8")
+        base.chmod(0o755)
+        bin_dir = tmp_path / "venv" / "bin"
+        bin_dir.mkdir(parents=True)
+        for name in ("python", "python3"):
+            (bin_dir / name).symlink_to(base)
+        monkeypatch.setattr(terminal_policy_check.sys, "executable", str(bin_dir / "python"))
+        self.profile(tmp_path, str(bin_dir / "python3"), ("claude",))
+        assert check(tmp_path)[0].startswith("[ok]")
+
+    def test_another_file_in_this_bin_is_not_this_interpreter(self, tmp_path, monkeypatch):
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        for name in ("python", "other"):
+            (bin_dir / name).write_text("#!/bin/sh\n", encoding="utf-8")
+            (bin_dir / name).chmod(0o755)
+        monkeypatch.setattr(terminal_policy_check.sys, "executable", str(bin_dir / "python"))
+        self.profile(tmp_path, str(bin_dir / "other"), ("claude",))
+        assert "is not this chitragupta's" in check(tmp_path)[0]

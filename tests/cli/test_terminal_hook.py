@@ -588,11 +588,14 @@ def test_a_relative_read_resolves_against_the_cwd(project, monkeypatch, capsys):
     assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "ask"
 
 
-def test_a_command_from_another_directory_runs_there(project, monkeypatch, capsys):
+def test_a_command_from_another_directory_is_judged_there(project, monkeypatch, capsys):
     seen = []
-    monkeypatch.setattr(
-        terminal, "answer", lambda found, *a: seen.extend(found) or terminal.Answer("pass", "")
-    )
+
+    def answer(found, harness, environ, layout):
+        seen.append((found[0].line, layout.cwd))
+        return terminal.Answer("pass", "")
+
+    monkeypatch.setattr(terminal, "answer", answer)
     content = project / "content"
     run(monkeypatch, capsys, "claude", {**BASH, "cwd": str(content)})
     run(monkeypatch, capsys, "codex", {**BASH, "cwd": str(project)})
@@ -608,11 +611,18 @@ def test_a_command_from_another_directory_runs_there(project, monkeypatch, capsy
         "opencode",
         {"tool": "bash", "args": {"command": "ls", "workdir": "drafts"}, "cwd": str(content)},
     )
-    assert [action.line for action in seen] == [
-        f"cd {content} && ls",
-        "ls",
-        f"cd {content} && ls",
-        f"cd {content / 'drafts'} && ls",
+    run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "bash", "args": {"command": "ls", "workdir": ".."}, "cwd": str(content)},
+    )
+    assert seen == [
+        ("ls", content),
+        ("ls", None),
+        ("ls", content),
+        ("ls", content / "drafts"),
+        ("ls", None),
     ]
 
 
@@ -785,3 +795,97 @@ def test_opencode_arguments_that_are_not_an_object_are_judged_as_given(
     code, _, _ = run(monkeypatch, capsys, "opencode", {"tool": "bash", "args": None})
     assert code == 0
     assert seen == [Command("")]
+
+
+@pytest.fixture
+def spaced(tmp_path, monkeypatch):
+    root = tmp_path / "sp ace" / "pr oj"
+    content = root / "content"
+    (content / "drafts" / "a").mkdir(parents=True)
+    (content / "drafts" / "a" / "a.md").write_text("x\n", encoding="utf-8")
+    (root / "config.toml").write_text("", encoding="utf-8")
+    for name, path in {
+        "CONTENT_DIR": content,
+        "LEDGER_PATH": content / "ledger.sqlite",
+        "DRAFTS_DIR": content / "drafts",
+        "DOSSIERS_DIR": content / "dossiers",
+        "RENDERED_DIR": content / "rendered",
+        "REVIEW_DIR": content / "review",
+        "BIB_FILE_PATH": root / "papers" / "bibliography.bib",
+    }.items():
+        monkeypatch.setattr(core_hook.config, name, path)
+    monkeypatch.setenv("CHITRAGUPTA_PROJECT", str(root))
+    monkeypatch.delenv("CHITRAGUPTA_WRITE_SCOPE_FILE", raising=False)
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    monkeypatch.chdir(content)
+    return root
+
+
+def verdict(monkeypatch, capsys, harness, line, cwd):
+    if harness == "opencode":
+        payload = {"tool": "bash", "args": {"command": line}, "cwd": str(cwd)}
+    else:
+        payload = {"tool_name": "Bash", "tool_input": {"command": line}, "cwd": str(cwd)}
+    code, out, _ = run(monkeypatch, capsys, harness, payload)
+    if harness == "opencode":
+        return "deny" if json.loads(out)["deny"] else "pass"
+    if code == 2:
+        return "deny"
+    return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out else "pass"
+
+
+@pytest.mark.parametrize("harness", ["claude", "codex", "opencode"])
+@pytest.mark.parametrize(
+    ("from_content", "from_root"),
+    [
+        ("ls", "ls"),
+        ("pwd", "pwd"),
+        ("git status", "git status"),
+        ("ls drafts", "ls content/drafts"),
+        (f"{PY}.draft gate drafts/a/a.md", f"{PY}.draft gate content/drafts/a/a.md"),
+    ],
+)
+def test_a_spaced_root_judges_a_subdirectory_line_as_at_the_root(
+    spaced, monkeypatch, capsys, harness, from_content, from_root
+):
+    at_content = verdict(monkeypatch, capsys, harness, from_content, spaced / "content")
+    monkeypatch.chdir(spaced)
+    assert at_content == verdict(monkeypatch, capsys, harness, from_root, spaced)
+    assert at_content != "deny"
+
+
+@pytest.mark.parametrize("harness", ["codex", "opencode"])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "echo x >> ../.claude/settings.json",
+        "echo x > ledger.sqlite",
+        "cp /tmp/x ../papers/a.pdf",
+        "rm ../AGENTS.md",
+    ],
+)
+def test_a_spaced_root_still_refuses_the_escapes(spaced, monkeypatch, capsys, harness, line):
+    assert verdict(monkeypatch, capsys, harness, line, spaced / "content") == "deny"
+
+
+@pytest.mark.parametrize("path", FROM_CONTENT)
+def test_a_spaced_root_still_refuses_file_tool_escapes(spaced, monkeypatch, capsys, path):
+    code, _, _ = run(monkeypatch, capsys, "codex", codex_patch(spaced, path))
+    assert code == 2
+
+
+def test_a_copy_nested_in_the_root_refuses(project, monkeypatch, capsys):
+    nested = project / "sub" / "copy"
+    (nested / "content").mkdir(parents=True)
+    (nested / "config.toml").write_text("", encoding="utf-8")
+    monkeypatch.chdir(nested / "content")
+    code, _, err = run(monkeypatch, capsys, "claude", BASH, "--root", str(project))
+    assert code == 2
+    assert "chitragupta init" in err
+
+
+def test_a_plain_subdirectory_of_the_root_passes(project, monkeypatch, capsys):
+    (project / "sub" / "deeper").mkdir(parents=True)
+    monkeypatch.chdir(project / "sub" / "deeper")
+    code, _, _ = run(monkeypatch, capsys, "claude", BASH, "--root", str(project))
+    assert code == 0

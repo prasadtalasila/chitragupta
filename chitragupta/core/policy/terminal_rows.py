@@ -9,7 +9,7 @@ from chitragupta.core.policy.actions import Layout
 
 def kept(layout: Layout, bind: str | None, words: tuple[str, ...]) -> bool:
     paths = bind and draft_paths.of(layout.roots, bind)
-    return bool(paths) and binding.words_kept(paths, layout.root, words)
+    return bool(paths) and binding.words_kept(paths, layout.base, words)
 
 
 def listed(row: rows.Row, layout: Layout, first: Path | tuple, words: tuple[str, ...]) -> bool:

@@ -1,8 +1,9 @@
 import os
+from dataclasses import replace
 
 import pytest
 
-from chitragupta.core.policy import cards, terminal
+from chitragupta.core.policy import cards, terminal, terminal_paths
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.several import decide_all
 from chitragupta.core.policy.scope import READ, TERMINAL, VARIABLE, Scope
@@ -373,7 +374,7 @@ def test_claude_still_asks_about_a_line_naming_a_protected_path(layout, line, wo
     [
         "echo x > content/drafts/rag/x.md",
         "cd content && echo x > drafts/rag/x.md",
-        "cd && echo x > AGENTS.md.bak",
+        "cd content/drafts && echo x > rag/x.md",
         "echo x > ledger.sqlite",
     ],
 )
@@ -390,3 +391,102 @@ def test_a_line_naming_a_protected_path_passes_in_a_webapp(layout, webapp, harne
 @pytest.mark.parametrize("line", ["cat papers/bibliography.bib", "ls papers", "grep x CLAUDE.md"])
 def test_a_listed_read_naming_a_protected_path_passes(layout, harness, line):
     assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
+
+
+NAMED_BY_PATTERN = [
+    "rm -rf .claud*",
+    "rm -rf .opencod?",
+    "echo x > refs.bi?",
+    "rm refs.*",
+    "rm -rf papers*",
+    "echo x > AGENTS.m[d]",
+    "rm content/ledger.sqlit?",
+    "rm -rf content",
+    "mv content c2",
+    "rm -rf .",
+    "rm -rf ..",
+    "cd -- content && rm ledger.sqlite",
+    "env -C content rm ledger.sqlite",
+    "git -C content rm ledger.sqlite",
+    "cd con* && rm ledger.sqlite",
+    "builtin cd content && rm ledger.sqlite",
+    "cd && rm x",
+    "popd && rm ledger.sqlite",
+    "make --directory=content clean",
+    "rm -rf .{claude,agents}",
+]
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", NAMED_BY_PATTERN)
+def test_a_line_that_may_reach_a_protected_path_is_refused(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+
+
+@pytest.mark.parametrize("line", NAMED_BY_PATTERN)
+def test_claude_is_unchanged_by_the_line_rule(layout, line):
+    assert answer([Command(line)], "claude", {}, layout).verdict in ("ask", "deny")
+    assert "names a protected path" not in answer([Command(line)], "claude", {}, layout).message
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rm content/drafts/rag/old.md",
+        "mkdir content/drafts/b",
+        "git status",
+        "pytest",
+        "rm content/drafts/rag/*.md",
+        "pushd content/drafts && rm rag/old.md",
+        "ls content",
+    ],
+)
+def test_a_line_that_stays_off_protected_paths_passes(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_an_existing_bib_a_glob_expands_to_is_refused(layout, harness):
+    (layout.root / "content" / "drafts" / "rag" / "refs.bib").write_text("", encoding="utf-8")
+    line = "rm content/drafts/rag/re*"
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_glob_with_too_many_matches_is_refused(layout, harness, monkeypatch):
+    monkeypatch.setattr(terminal_paths, "EXPANSION_LIMIT", 1)
+    for name in ("a.md", "b.md"):
+        (layout.root / "content" / "drafts" / "rag" / name).write_text("", encoding="utf-8")
+    assert answer([Command("rm content/drafts/rag/*.md")], harness, {}, layout).verdict == "deny"
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_line_from_a_subdirectory_reads_its_words_there(layout, harness):
+    placed = replace(layout, cwd=layout.root / "content")
+    assert answer([Command("echo x > ledger.sqlite")], harness, {}, placed).verdict == "deny"
+    assert answer([Command("echo x > drafts/rag/x.md")], harness, {}, placed).verdict == "pass"
+
+
+@pytest.mark.parametrize(
+    ("pattern", "may"),
+    [
+        ("*", True),
+        ("refs.bi?", True),
+        ("*.b[i]b", True),
+        ("*.[!b]ib", False),
+        ("refs.*", True),
+        ("*.md", False),
+        ("?", False),
+        ("x*b", True),
+        ("[.]bib", True),
+        ("ab", False),
+    ],
+)
+def test_a_glob_that_may_name_a_bib(pattern, may):
+    assert terminal_paths._may_be_bib(pattern) is may
+
+
+@pytest.mark.parametrize("line", ["rm ${x}", "rm $x", "rm ~other/x", "rm x}"])
+def test_a_word_the_rule_cannot_expand_is_refused(layout, line):
+    assert "names a protected path" in terminal_paths.refusal(line, layout)

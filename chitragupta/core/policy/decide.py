@@ -86,7 +86,7 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
 
 
 def _resolved(layout: Layout, path: str) -> Path:
-    return (layout.root / homes.expanded(path, layout.home)).resolve()
+    return (layout.base / homes.expanded(path, layout.home)).resolve()
 
 
 def _within(path: Path, base: Path) -> bool:
@@ -103,7 +103,7 @@ def _read(path: Path, layout: Layout) -> Decision:
     if reach.private_path(path, layout):
         return _deny("scope_file")
     roots = reach.read_roots(layout)
-    if any(_within(path, root) for root in roots) or path == _resolved(layout, "AGENTS.md"):
+    if any(_within(path, root) for root in roots) or path == (layout.root / "AGENTS.md").resolve():
         return _allow("read_root")
     return _ask("read_outside")
 
@@ -160,7 +160,7 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
         return True
     if opencode.names_secrets(line, layout):
         return True
-    return opencode.glob_reaches(line, layout.root, private.owned(layout))
+    return opencode.glob_reaches(line, layout.base, private.owned(layout))
 
 
 def _always_denied(line: str) -> bool:
@@ -250,7 +250,7 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
     if not call.rest:
         return False
     first = _resolved(call.layout, call.rest[0])
-    draft = _resolved(call.layout, bound)
+    draft = (call.layout.root / bound).resolve()
     if row.draft_arg == rows.DRAFT:
         return first == draft
     return first.is_relative_to(draft.parent / "figures")

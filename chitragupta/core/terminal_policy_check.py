@@ -92,15 +92,24 @@ def _recorded_roots(root: Path) -> list[str]:
     )
 
 
-def _same_file_name(one: str, other: str) -> bool:
-    return os.path.normcase(os.path.abspath(one)) == os.path.normcase(os.path.abspath(other))
+def _spelled(path: str) -> str:
+    return os.path.normcase(os.path.abspath(path))
+
+
+# `python` and `python3` in one venv's bin are one interpreter; the same
+# base reached from another venv's bin is not.
+def _same_interpreter(one: str, other: str) -> bool:
+    if _spelled(one) == _spelled(other):
+        return True
+    same_bin = _spelled(os.path.dirname(one)) == _spelled(os.path.dirname(other))
+    return same_bin and os.path.samefile(one, other)
 
 
 def _same_dir(one: str | Path, other: str | Path) -> bool:
     return os.path.normcase(os.path.realpath(one)) == os.path.normcase(os.path.realpath(other))
 
 
-# Never resolved: two venvs' `python` links to one base interpreter import different packages.
+# Two venvs' `python` links to one base interpreter import different packages.
 def _interpreter_fault(interpreter: str) -> str | None:
     path = Path(interpreter)
     if not (path.is_file() and os.access(path, os.X_OK)):
@@ -108,7 +117,7 @@ def _interpreter_fault(interpreter: str) -> str | None:
             f"[policy] the hook interpreter {interpreter} cannot be run "
             "-- run chitragupta init again"
         )
-    if not _same_file_name(interpreter, sys.executable):
+    if not _same_interpreter(interpreter, sys.executable):
         return (
             f"[policy] the hook interpreter {interpreter} is not this chitragupta's "
             f"({sys.executable}) -- run chitragupta init again"
