@@ -7,7 +7,8 @@ action:
 # Not where "decision" or "conclusion" is the first half of a compound
 # ("make a decision tree", "a decision-making error"), and not before
 # "the order of", where "effect" names a size ("an effect on the order
-# of 5%").
+# of 5%"), and not before a "not on" in the same clause, which the verb
+# cannot carry ("has an effect on X but not on Y").
 swap:
   make a decision(?!-| (?:tree|rule|boundary|boundaries|problem|variable|maker|procedure|support|function|process|diagram|table|threshold|surface|stump|forest|list|graph|model|theory|point|matrix|space|region|layer|logic|making|rights?)s?\b): decide
   made a decision(?!-| (?:tree|rule|boundary|boundaries|problem|variable|maker|procedure|support|function|process|diagram|table|threshold|surface|stump|forest|list|graph|model|theory|point|matrix|space|region|layer|logic|making|rights?)s?\b): decided
@@ -17,8 +18,8 @@ swap:
   gave consideration to: considered
   provide assistance to: help
   provided assistance to: helped
-  has an effect on(?! the order of\b): affects
-  had an effect on(?! the order of\b): affected
+  has an effect on(?! the order of\b)(?![^.;]*\bnot on\b): affects
+  had an effect on(?! the order of\b)(?![^.;]*\bnot on\b): affected
 tests:
   - input: The team will make a decision today.
   - input: They reached a conclusion quickly.

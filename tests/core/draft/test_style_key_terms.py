@@ -7,8 +7,14 @@ BODY = (
 )
 
 
-def make(isolated_config, body, terms):
-    path = config.DRAFTS_DIR / "topic" / "d.md"
+TEX = (
+    "\\section{Intro}\n\nDrift matters here.\n\n\\subsection{The \\emph{Method}}\n\n"
+    "We measure things.\n\n\\section*{References}\n\nSomething.\n"
+)
+
+
+def make(isolated_config, body, terms, name="d.md"):
+    path = config.DRAFTS_DIR / "topic" / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8")
     dossier.init(path, "survey")
@@ -27,6 +33,24 @@ def test_a_section_using_no_key_term_is_reported(isolated_config):
     assert found["match"] == "Method"
     assert found["repair"] == "review"
     assert "WRITING-STANDARDS.md" in found["message"]
+
+
+def test_a_latex_section_using_no_key_term_is_reported(isolated_config):
+    draft = make(isolated_config, TEX, "drift", name="d.tex")
+    (found,) = style_key_terms.findings(draft)
+    assert found["match"] == "The \\emph{Method}"
+    assert found["line"] == 5
+
+
+def test_latex_sections_that_use_a_key_term_are_not_reported(isolated_config):
+    body = TEX.replace("We measure things.", "We measure drift.")
+    assert style_key_terms.findings(make(isolated_config, body, "drift", name="d.tex")) == []
+
+
+def test_a_latex_section_ends_at_the_next_chapter(isolated_config):
+    body = "\\section{Intro}\n\nWe measure.\n\n\\chapter{Next}\n\nDrift.\n"
+    draft = make(isolated_config, body, "drift", name="d.tex")
+    assert [f["match"] for f in style_key_terms.findings(draft)] == ["Intro"]
 
 
 def test_no_key_terms_means_no_findings(isolated_config):

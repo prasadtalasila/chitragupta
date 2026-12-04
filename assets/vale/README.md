@@ -1,15 +1,17 @@
 # The vendored prose style
 
-What `python -m chitragupta.draft style` checks a draft against. Read by
-`chitragupta/core/draft/style_check.py`; not meant to be run with a bare `vale`, which would
-enable all three dialect rules at once and report every draft as wrong in
-two directions.
+What `python -m chitragupta.draft style` checks a draft against. Read
+by `chitragupta/core/draft/style_check.py`; not meant to be run with a
+bare `vale`, which would enable all three dialect rules at once and
+report every draft as wrong in two directions.
 
 ## Provenance
 
-- **Vale**, <https://vale.sh>, [vale-cli/vale](https://github.com/vale-cli/vale) (formerly errata-ai/vale),
-  MIT. Pinned to **v3.26.0**; `scripts/install_full_pipeline.sh` fetches
-  that exact release and verifies it against a recorded sha256.
+- **Vale**, <https://vale.sh>,
+  [vale-cli/vale](https://github.com/vale-cli/vale) (formerly
+  errata-ai/vale), MIT. Pinned to **v3.26.0**;
+  `scripts/install_full_pipeline.sh` fetches that exact release and
+  verifies it against a recorded sha256.
 - **The rules in `styles/chitragupta/` are original to this repository.**
   Each one implements a numbered section of
   [docs/WRITING-STANDARDS.md](../../docs/WRITING-STANDARDS.md) and names
@@ -32,13 +34,13 @@ whose rules differ between two clones is not a check.
 ## The rules
 
 | File | Implements | Level |
-|---|---|---|
-| `DefectMarkers.yml` | §2 -- obviously, simply, of course, clearly, easy, undoubtedly, there is no question that | warning |
+| --- | --- | --- |
+| `DefectMarkers.yml` | §2 -- obviously, simply, of course, clearly, easy, undoubtedly (lower case; "Undoubtedly," is `EvaluativeOpener`), there is no question that | warning |
 | `Just.yml` | §2 -- "just", separately | suggestion |
 | `DialectGB.yml` | §8 -- en-US spellings in an en-GB draft | warning |
 | `DialectUS.yml` | §8 -- en-GB spellings in an en-US draft | warning |
 | `DialectIN.yml` | §8 -- Oxford `-ize` in an en-IN draft | warning |
-| `Acronyms.yml` | §2 -- expansion at first use | suggestion |  <!-- see the exceptions note below -->
+| `Acronyms.yml` | §2 -- expansion at first use (see the exceptions note below) | suggestion |
 | `BorrowedAuthority.yml` | §4 -- an unnamed authority ("experts argue") | suggestion |
 | `DeepSaying.yml` | §4 -- a saying that only sounds deep ("at its core") | suggestion |
 | `Inflated.yml` | §4 -- importance claimed, not shown ("plays a pivotal role") | suggestion |
@@ -47,8 +49,8 @@ whose rules differ between two clones is not a check.
 | `RunUp.yml` | §4 -- a run-up before the point ("here's the thing") | suggestion |
 | `Strawman.yml` | §4 -- an answer to an objection nobody raised ("this is not to say") | suggestion |
 | `Metadiscourse.yml` | §4 -- "it is worth noting that" and four more forms ending in "that", ", I might add,"; deleted | warning |
-| `EvaluativeOpener.yml` | §4 -- "Interestingly,", "Importantly,", "Notably," opening a sentence; deleted | warning |
-| `Redundancy.yml` | §4 -- "each and every", "end result", "revert back" and five more; the one word kept | warning |
+| `EvaluativeOpener.yml` | §4 -- "Interestingly,", "Importantly,", "Notably,", "Undoubtedly," opening a sentence; deleted | warning |
+| `Redundancy.yml` | §4 -- "each and every", "end result", "revert back" and four more; the one word kept | warning |
 | `WordyPhrases.yml` | §4 -- "in the event that", "with the exception of" and two more; the short form ("prior to" is left to `Microsoft.Wordiness`) | warning |
 | `LightVerbs.yml` | §4 -- "make a decision", "has an effect on" and three more, each tense listed; the verb | warning |
 | `RangeWords.yml` | §4 -- "from 45–50", "between 45–50"; "to", "and" | warning |
@@ -134,9 +136,10 @@ the sentence has none, and this one fires only where a p-value is the
 sentence's sole number ("significant (p < 0.01)"), which the vendored
 rule passes.
 
-**The dialect rules are mutually exclusive.** `chitragupta/core/draft/style_check.py` enables
-exactly one set per draft, chosen from the `language:` line in the draft's
-dossier `scope.md`, using Vale's `--filter`. A draft with no recorded
+**The dialect rules are mutually exclusive.**
+`chitragupta/core/draft/style_check.py` enables exactly one set per
+draft, chosen from the `language:` line in the draft's dossier
+`scope.md`, using Vale's `--filter`. A draft with no recorded
 dialect gets none of them and is told so.
 
 `en-IN` is not an alias for `en-GB`. British English accepts both `-ise`
@@ -163,7 +166,7 @@ where it moved. "Corpus only" marks a class from PDF parsing that a
 draft written by this pipeline cannot contain.
 
 | Rule | Tier | Corpus | Drafts | False-positive classes | Action |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | `DefectMarkers` (the two new phrases) | edit | 0.5 | 0.0 | none found | kept |
 | `Metadiscourse` | edit | 3.3 | 0.0 | none found | kept |
 | `EvaluativeOpener` | edit | 3.0 | 0.7 | none found | kept |
@@ -239,7 +242,7 @@ gets a line. `VENDORED.sha256` records every file's hash, and
 its hash or its row in `chitragupta/core/draft/style_vendored.py` disagree.
 
 | Package | Release | Licence | Directory |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [vale-cli/proselint](https://github.com/vale-cli/proselint) | v0.3.4 | BSD-3-Clause | `styles/proselint/` |
 | [tbhb/vale-ai-tells](https://github.com/tbhb/vale-ai-tells) | v1.37.0 | MIT | `styles/ai-tells/` |
 | [jdkato/journals](https://github.com/jdkato/journals) | v0.1.0 | MIT | `styles/Journals/`, and `styles/PLOS/` for one rule |
@@ -264,7 +267,7 @@ two meanings for some words.
 the packages' messages name none and the files are not edited.
 
 | Rule | Catches | Section |
-|---|---|---|
+| --- | --- | --- |
 | `proselint.Cliches` | stock phrases ("a far cry") | §4 |
 | `proselint.Hedging` | three fixed hedges ("so to speak"); a modal is never flagged | §4 |
 | `proselint.Hyperbole` | repeated `!` or `?` | §4 |
@@ -308,7 +311,7 @@ words on one line. The winner is the more specific check, or the one
 that says what to write instead.
 
 | Dropped | When it overlaps | Example |
-|---|---|---|
+| --- | --- | --- |
 | `proselint.Cliches` | `ai-tells.ConclusionMarkers`, `Microsoft.Wordiness` | "at the end of the day", "this day and age" |
 | `proselint.Needless` | `proselint.Nonwords` | "minimalize" |
 | `proselint.Skunked` | `ai-tells.ClosingPleasantries` | "Hopefully this helps" |
@@ -331,7 +334,7 @@ Each package was measured over two real drafts (#1183, #1186) and the
 choice recorded here; `bench/RESULTS.md` (2026-11-20) has this run.
 
 | Left out | Why |
-|---|---|
+| --- | --- |
 | `ai-tells.VerbTricolon` | 70 findings over the two drafts and the sample project, nearly all real three-item lists; §4 covers the forced triad in the drafting rules instead |
 | `Microsoft.Adverbs` | 57 findings ("roughly", "deliberately", "separately"), field-blind, and it repeats `proselint.Very`, `ai-tells.StackedHedges` and `proselint.Skunked` |
 | `proselint.Annotations` | `Journals.Placeholder` reports the same markers and more (`[cite]`, `??`) |
@@ -372,7 +375,7 @@ only asset is being believed.
 Omitted because **no string match can decide them**:
 
 | Pair | Why |
-|---|---|
+| --- | --- |
 | `licence` / `license` | part of speech: en-GB uses `licence` for the noun and `license` for the verb |
 | `practice` / `practise` | same, in the same direction |
 | `program` / `programme` | domain: en-GB uses `program` for software and `programme` for a broadcast or a plan |

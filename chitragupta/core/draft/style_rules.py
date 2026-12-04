@@ -4,8 +4,8 @@ repaired. Shared by `style_check` and `style_report`.
 """
 
 from chitragupta.core.draft.style_acronym_case import findings as acronym_case_findings
-from chitragupta.core.draft.style_argument import findings as argument_findings
 from chitragupta.core.draft.style_acronym_drift import findings as acronym_drift_findings
+from chitragupta.core.draft.style_argument import findings as argument_findings
 from chitragupta.core.draft.style_bare_citekeys import findings as bare_citekey_findings
 from chitragupta.core.draft.style_equations import findings as equation_findings
 from chitragupta.core.draft.style_figures import findings as figure_findings

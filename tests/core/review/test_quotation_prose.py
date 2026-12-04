@@ -203,6 +203,14 @@ class TestProseQuotesFunction:
         text = f"Kept. % ``{SPAN}'' \\citep{{{KEY}}}\n"
         assert _quotation_prose.prose_quotes(text, latex=True) == []
 
+    def test_a_quoted_question_is_the_authors_own(self):
+        text = f'They ask "what does the twin cost to run?" [@{KEY}].\n'
+        assert _quotation_prose.prose_quotes(text, latex=False) == []
+
+    def test_a_latex_quoted_question_is_the_authors_own(self):
+        text = f"We ask ``what does the twin cost to run?'' \\citep{{{KEY}}}.\n"
+        assert _quotation_prose.prose_quotes(text, latex=True) == []
+
     def test_a_quote_in_a_code_span_is_not_a_quotation(self):
         text = f'Run `print("the coupled model is stable")` [@{KEY}].\n'
         assert _quotation_prose.prose_quotes(text, latex=False) == []

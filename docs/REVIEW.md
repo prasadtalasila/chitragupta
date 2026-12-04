@@ -127,11 +127,13 @@ the dossier's. A prose quotation is a double-quoted span, or LaTeX's
 ``` ``...'' ```, of four or more words in a sentence that cites at least
 one citekey. A block quotation counts when its paragraph or the
 sentence that introduces it cites. Fewer than four words is a scare
-quote or a quoted term and is skipped. Each is matched against the
-parsed text of the keys its sentence cites, with an ellipsis and
-square-bracketed insertions allowed. It is found if any cited key
-contains it, absent if a checkable key lacks it, and not checkable
-otherwise. A quotation that drops a "not" is the case this catches. A
+quote or a quoted term and is skipped, and so is an inline quotation
+ending in "?", read as the author's own question. A paraphrase put in
+quotation marks is still checked, and comes back absent. Each is
+matched against the parsed text of the keys its sentence cites, with
+an ellipsis and square-bracketed insertions allowed. It is found if
+any cited key contains it, absent if a checkable key lacks it, and not
+checkable otherwise. A quotation that drops a "not" is the case this catches. A
 prose quotation equal to a dossier `quote:` of one of its keys is
 checked once, under the dossier, so one error is one finding. Its
 `prose_universe` is `no-prose-quotes`, `checked`, or `digest`, since

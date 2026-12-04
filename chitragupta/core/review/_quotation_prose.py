@@ -4,7 +4,8 @@ beside the dossier's `quote:` lines, and how several cited keys combine.
 A quotation is a double-quoted or LaTeX ``` ``...'' ``` span of `WORDS` or
 more words in a sentence that cites, or a block quotation whose paragraph
 or introducing sentence cites. Fewer words is a scare quote or a quoted
-term, never checked. Code, comments and link targets are blanked first
+term, and an inline quotation ending in "?" is the author's own question;
+neither is checked. Code, comments and link targets are blanked first
 (`citation_gate._blank_code`), so a string literal is not a quotation.
 """
 
@@ -24,6 +25,7 @@ WORDS = 4
 # or a blank line: where a sentence ends.
 _SENTENCE_END = re.compile(r"[.!?][\"”')\]]*(?=\s)|\n[ \t]*\n")
 _TERMINAL = re.compile(r"[.!?][\"”')\]]*\s*$")
+_QUESTION = re.compile(r"\?[\"”’')\]]*\s*$")
 _CITATION = re.compile(
     r"\[[^\]\n]*@[^\]\n]*\]|\\[A-Za-z]*[Cc]ite[A-Za-z]*\*?(?:\s*\[[^\]]*\])*\s*\{[^}]*\}"
 )
@@ -74,6 +76,8 @@ def _inline(
         if any(low <= start < high for low, high in blocks):
             continue
         quote = prose[start + mark : end - mark]
+        if _QUESTION.search(quote):
+            continue
         begin, stop = _last(ends, start), _sentence_stop(prose, end, quote)
         yield start, quote, references.used_citekeys(text[begin:stop], latex=latex)
 

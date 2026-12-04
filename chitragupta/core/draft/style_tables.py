@@ -31,7 +31,10 @@ RULES = {
 _NUMBER_RE = re.compile(r"(?<![\w.])(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?%?(?![\w])")
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
 _BLANK_LINES_RE = re.compile(r"\n[ \t]*\n")
-_NOISE_RE = re.compile(r"<!--.*?-->|\[[^\]]*@[^\]]*\]|§\s*\d+(?:\.\d+)*", re.DOTALL)
+_NOISE_RE = re.compile(
+    r"<!--.*?-->|\[[^\]]*@[^\]]*\]|§\s*\d+(?:\.\d+)*|\[\^[^\]]+\]|^\s*(?:[-*+]\s+)?\d+[.)]\s",
+    re.DOTALL,
+)
 
 # A pipe table's row plus separator; the header row is what a finding
 # points at.

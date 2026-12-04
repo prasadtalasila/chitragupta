@@ -116,8 +116,8 @@ empty: `problem.condition`, `problem.consequence`, `question`,
 means the checks that read them are skipped. `key_terms` is one term
 per indented sub-bullet, or a comma list on one line; `objections` is
 one `- objection -> Section` sub-bullet each (the section part is
-optional). `draft style` reports a body section that uses none of the
-key terms (`KeyTermsAbsent`).
+optional). `draft style` reports a body section, Markdown or LaTeX,
+that uses none of the key terms (`KeyTermsAbsent`).
 
 Fill them before the drafting skill runs: run `dossier init` yourself,
 fill the fields, then ask for the draft. The skill's own `dossier init`

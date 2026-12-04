@@ -174,6 +174,22 @@ class TestTableNumber:
         body = numbered("Since 2019, §3 and [@key] note <!-- tableref: scores --> run A at 0.5.")
         assert style_tables.findings(draft_with(body, tmp_path)) == []
 
+    def test_a_list_enumerator_is_not_a_stated_number(self, tmp_path):
+        body = numbered("7) In <!-- tableref: scores --> run A scored 0.5.")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_bulleted_enumerator_is_not_a_stated_number(self, tmp_path):
+        body = numbered("- 3) In <!-- tableref: scores --> run A scored 0.5.")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_footnote_marker_is_not_a_stated_number(self, tmp_path):
+        body = numbered("In <!-- tableref: scores --> run A scored 0.5.[^2]")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_number_after_an_enumerator_is_still_checked(self, tmp_path):
+        body = numbered("7) In <!-- tableref: scores --> run A scored 0.7.")
+        assert [f["match"] for f in style_tables.findings(draft_with(body, tmp_path))] == ["0.7"]
+
 
 class TestTableCaptionInterprets:
     def test_an_interpreting_caption_is_reported(self, tmp_path):

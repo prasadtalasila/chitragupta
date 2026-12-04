@@ -15,8 +15,6 @@ swap:
   Past history(?!-): History
   end result(?![-s]): result
   End result(?![-s]): Result
-  final outcome(s)?(?!-): outcome$1
-  Final outcome(s)?(?!-): Outcome$1
   close proximity(?!-): proximity
   ([Rr]evert(?:s|ed|ing)?) back: $1
   ([Cc]ombin(?:e|es|ed|ing)) together: $1

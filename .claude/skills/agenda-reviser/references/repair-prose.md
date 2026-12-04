@@ -20,8 +20,13 @@ term drifted from `scope.md`'s vocabulary, fix a dialect slip against
 `scope.md`'s `language:` line. Change only the exact span
 `detail.message` or the item's `summary` names.
 
-**`ChapterSelfNumbered`** (a `.tex` draft only) is the one rule whose
-repair is a deletion rather than an addition: drop the `Chapter N:`
+Several rules' repairs are deletions (`DefectMarkers`, `Metadiscourse`,
+`EvaluativeOpener`, `EtcAfterExample`): remove the match, and capitalise
+the word that then opens the sentence. A swap rule's repair replaces the
+match with the message's first quoted form.
+
+**`ChapterSelfNumbered`** (a `.tex` draft only) repairs by deletion
+inside a heading: drop the `Chapter N:`
 prefix from inside the `\chapter{...}` braces and leave the title, so
 the document the fragment is `\input` into supplies the number once. Do
 not touch the heading's `\label`, and do not reach for

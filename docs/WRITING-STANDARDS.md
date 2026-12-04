@@ -128,8 +128,9 @@ source's style.
 
 - Put old information before new. Begin a sentence with what the reader
   already has (the topic, a term just used, a point just made) and end
-  it on what is new, so the stress falls on the news. This is the first
-  rule here, and most of the others follow from it.
+  it on what is new, so the stress falls on the news. Name a thing the
+  same way each time it comes back, so the reader knows it is old. This
+  is the first rule here, and most of the others follow from it.
 - Put the main clause early. A long sentence is fine when its subject
   and verb arrive soon and it does not sprawl; split one the reader
   must reread to parse. Length is not the fault.
@@ -142,8 +143,6 @@ source's style.
 - Put a paragraph's point in its first or its last sentence, never the
   middle. A reader skimming only first sentences should still get the
   argument.
-- Put new information last in the sentence, and name a thing the same
-  way each time it comes back.
 - Use a connective ("therefore", "however", "because") only where the
   relation it names holds. A "however" with nothing to contrast, or a
   "therefore" with nothing to follow from, misleads.
@@ -314,7 +313,7 @@ four is `review`.
 | No emphasis or length that adds nothing: "very", clichés, hype, stock phrases with a shorter form, needless variants, malapropisms, non-words | §4 | yes, for a fixed list | proselint, `Journals.Hype`, `Microsoft.Wordiness`, `Plurals`, `Uppercase`, `chitragupta.PlainVerbs` (listed in `assets/vale/README.md`): no (`review`) |
 | No word that adds only emphasis: "really", "certainly" | §4 | detectable, outside "not really", "almost certainly" and the like; "really" also means "in fact" | `EmptyAmplifiers`: no (`review`): where "really" means "in fact" ("the kiln really reached 900, not the 950 we set"), deleting it drops a contrast the claim needs. A "certainly" `ai-tells.SycophancyMarkers` also reports is left to it |
 | No announcement of the point: "it is worth noting that", "it should be noted that", ", I might add," | §4 | yes, for the forms ending in "that"; "note that" alone is never matched | `Metadiscourse`: yes, delete it and capitalise what opens the sentence; not before a comma ("it is worth noting that, unlike ...") |
-| No evaluative opener: "Interestingly,", "Importantly,", "Notably," opening a sentence | §4 | yes, capitalised and with its comma | `EvaluativeOpener`: yes, delete it and capitalise the next word. "Surprisingly" is not matched: it asserts an expectation |
+| No evaluative opener: "Interestingly,", "Importantly,", "Notably,", "Undoubtedly," opening a sentence | §4 | yes, capitalised and with its comma | `EvaluativeOpener`: yes, delete it and capitalise the next word. "Surprisingly" is not matched: it asserts an expectation |
 | No redundant pair: "each and every", "period of time", "end result", "revert back", "combine together" and a few more | §4 | yes, for a fixed list | `Redundancy`: yes, the one word that carries the meaning |
 | No wordy phrase with a short form: "for the purpose of", "with the exception of", "in the event that", "subsequent to" | §4 | yes, for a fixed list | `WordyPhrases`: yes, "for", "except for", "if", "after". Where `Microsoft.Wordiness` reports the same words, this rule's finding is the one kept. "prior to" is not listed, since "prior" is also a noun ("a horseshoe prior to the weights"); `Microsoft.Wordiness` reports it as `review` |
 | No verb hidden in a noun, for a fixed list: "make a decision", "reach a conclusion", "give consideration to", "provide assistance to", "has an effect on" | §4 | yes, exact forms only | `LightVerbs`: yes, "decide", "conclude", "consider", "help", "affects", each in the tense of the match |

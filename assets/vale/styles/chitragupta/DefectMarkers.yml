@@ -11,5 +11,5 @@ tokens:
   - of course
   - clearly
   - easy
-  - undoubtedly
+  - (?-i:undoubtedly)
   - there is no question that
