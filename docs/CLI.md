@@ -1362,6 +1362,8 @@ aid: it exits 0 whatever it finds**, and nothing blocks on it.
 | `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw: in prose without its `@`, or set as code. A parsed key in prose may be repaired unattended to `[@key]`; a code span or a key with no parsed PDF is `review` (WRITING-STANDARDS.md §16) |
 | `chitragupta.BareUrl` | A URL is printed raw where a `[text](https://…)` link would read better and give the pdf something to click. A code span that is *only* a URL counts; one holding a command that contains a URL does not |
 | `chitragupta.WideCodeLine` | A code line is wider than the page fits. In a Markdown draft the render wraps it, so this is a quality note; in a `.tex` fragment nothing can wrap it and it runs into the margin |
+| `profile.HeadingCase` | A heading not in the case measured from the example papers in the dossier's `style.md` (sentence or title case). Reported only when `style.md` exists; `edit` |
+| `profile.WePerParagraph` | A paragraph with more "we" than the example papers' `high` in `style.md`. Reported only when `style.md` exists; `review` |
 | `chitragupta.ChapterSelfNumbered` | A `.tex` unit's `\chapter{}` states its own number or appendix letter (`Chapter 1: …`), so the book prints it twice. A Markdown unit's `--fragment` render drops the prefix, so nothing is reported for one |
 
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)

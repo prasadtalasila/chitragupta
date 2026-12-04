@@ -192,6 +192,7 @@ nav:
           - "Genre: textbook chapter": docs/writing-standards/genres/textbook-chapter.md
           - "Genre: thesis chapter": docs/writing-standards/genres/thesis-chapter.md
           - House styles: docs/writing-standards/styles/README.md
+          - Following a learnt style: docs/writing-standards/styles/learnt-style.md
       - TikZ figure style: docs/TIKZ-STYLE.md
       - Figure checks:
           - Reading a report: docs/figure-checks/README.md

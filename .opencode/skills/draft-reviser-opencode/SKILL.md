@@ -151,6 +151,13 @@ python -m chitragupta.draft dossier mark-revision content/drafts/<path> --label 
 The marker lets `dossier status` total retrieval cost per revision, and
 the snapshot it takes is the baseline "Show what changed" diffs against.
 
+Then, if the dossier has `style.md`, follow
+`docs/writing-standards/styles/learnt-style.md` before editing: its `papers:`,
+`## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
+This step is not done until
+`python -m chitragupta.draft dossier style content/drafts/<path> --check` has
+run.
+
 Done when both files are read, each drift finding is offered, and the
 revision is marked.
 

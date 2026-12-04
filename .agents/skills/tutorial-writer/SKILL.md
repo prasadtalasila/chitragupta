@@ -88,7 +88,12 @@ is the one skill allowed to widen.
    ```
 
    Done when `scope.md` records the reader, the destination and
-   `language:`.
+   `language:`. If the dossier has `style.md`, follow
+   `docs/writing-standards/styles/learnt-style.md` before drafting: its
+   `papers:`, `## Measured` ranges, `## Observed` and `## Conflicts` are the
+   fields it uses. This step is not done until
+   `python -m chitragupta.draft dossier style content/drafts/<slug>.md --check`
+   has run.
 2. **Do a task analysis.** Walk the entire path yourself first, actually
    running it (see step 8), and write down every command, file and
    decision it needs, including the ones you do without noticing. Record

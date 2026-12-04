@@ -132,7 +132,12 @@ the personas from 1-2 broad retrieval calls on the topic.
 Always add the **Basic fact writer**, and state the final persona list
 before dispatching. Done when `scope.md` records the reader, the scope
 and `language:`, each filled argument field is read, and the persona
-list is stated.
+list is stated. If the dossier has `style.md`, follow
+`docs/writing-standards/styles/learnt-style.md` before drafting: its `papers:`,
+`## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
+This step is not done until
+`python -m chitragupta.draft dossier style <draft> --check` has run, with
+`<draft>` the path chosen above.
 
 ## Phase 2 -- Multi-perspective grounded interviews (parallel)
 

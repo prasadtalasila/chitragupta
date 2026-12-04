@@ -29,8 +29,8 @@ the same path, which is how `dossier export <topic> --with-rendered` finds
 the renders ([CLI.md](CLI.md#-chitragupta-draft-render)).
 
 `dossier init` writes eight files: `README.md` and the seven core files
-below. Three more are optional, `math.md`, `outline.md` and `paper.md`,
-and the only three whose absence is not a defect. Each answers a
+below. Four more are optional, `math.md`, `outline.md`, `paper.md` and
+`style.md`, and the only four whose absence is not a defect. Each answers a
 question the draft itself cannot.
 
 | File | What it holds |
@@ -46,6 +46,7 @@ question the draft itself cannot.
 | `math.md` | ASCII in the draft -> the LaTeX it renders as ([WRITING-STANDARDS.md](WRITING-STANDARDS.md) §12), an optional "Not mathematics" table of spans that are code, and `## Symbols`, what each mapped symbol means |
 | `outline.md` | the human's own per-section brief/claim/declared queries |
 | `paper.md` | a research paper's paper-level inputs: the software, venue, message, contributions and the evidence for each. Written by `init` for that genre only |
+| `style.md` | the writing style learnt from example papers: the measured ranges, the patterns observed in two or more of them, and where the writing standards override it. Written by `dossier init --style-from` or `dossier style --from` |
 | `versions/` | numbered snapshots of the draft and both forms of its figures, taken by `mark-revision` when the draft changed and by `dossier snapshot --label`; what `draft diff` compares against. A snapshot the webapp takes when a draft is first bound, and again before a rollback to it, also keeps the dossier's top-level files in a `dossier/` folder inside it; `draft diff` ignores that folder. Not written by `init` |
 
 Four filled dossiers, written by real drafting runs, are committed under
@@ -321,6 +322,73 @@ tied by **path alone**, and there is no `dossier rename`, so moving a
 draft orphans its mapping; `render` refuses when a `<!-- math -->` marker
 has no mapping, and lists rewording gaps and orphans among its `[math]`
 warnings.
+
+### `style.md`: the style learnt from example papers
+
+**Optional.** Only a draft whose author named example papers has one.
+**Written** by `dossier init --style-from` and re-measured by
+`dossier style --from`, both of which write `## Measured` and the
+`found-by: table` conflicts; the drafting skill writes `## Observed`
+and the `found-by: skill` conflicts, from the per-paper notes in
+`content/style-notes/<citekey>.md`. **Read** by the genre writers and
+both revisers, which follow
+[learnt-style.md](writing-standards/styles/learnt-style.md), and by
+`draft style`, which checks a draft against it.
+
+```markdown
+# Style learnt from example papers
+
+- source: collection "My SE papers" (5 papers)
+- papers: <citekey>, <citekey>, ...
+- measured-with: Vale 3.26.0, vendored detectors
+
+## Measured
+
+| feature | low | high | papers | values | repair |
+| --- | --- | --- | --- | --- | --- |
+| avg-sentence-words | 18.7 | 24.1 | 5 | 18.7, 19.2, 21.0, 22.8, 24.1 | guidance |
+| we-per-paragraph-max | 2 | 4 | 5 | 2, 3, 3, 4, 4 | review |
+| heading-case | sentence | sentence | 5 | sentence x5 | edit |
+
+## Observed
+
+- <a pattern, in the skill's words>
+  seen-in: <citekey>, <citekey>
+
+## Conflicts with the writing standards
+
+- feature: avg-sentence-words
+  standard: <the section that limits it>
+  found-by: table
+```
+
+The table has one row per feature, in the order `avg-sentence-words`,
+`passive-share`, `longest-sentence-words`, `we-per-paragraph-max`,
+`heading-case`. `low` and `high` are the smallest and largest value
+among the papers; for `heading-case` both are the case when every
+paper agrees. With fewer than three papers measured they are `-` and
+the feature is neither aimed at nor checked. `repair` is fixed per
+feature: `edit` for `heading-case`, `review` for
+`we-per-paragraph-max`, `guidance` for the rest. `draft style` reports
+only the `edit` and `review` features; `guidance` means the skill aims
+for the range and nothing checks it.
+
+**May:** edit `low` and `high` to move a range; a re-measure reports
+such an edit and leaves it. The skill edits `## Observed` and adds
+`found-by: skill` conflicts, nothing else. **May not:** quote an
+example paper. `## Observed` holds no quotes, each pattern needs two or
+more papers in `seen-in:`, and `dossier style --check` reports any
+8-word run copied from a listed paper. **The standards win:** a feature
+or pattern under Conflicts is not aimed at, and there is no field to
+overrule that. **Missing or stale:** a hand edit that no longer parses
+makes `draft style` skip that feature and warn; `dossier style --from`
+writes the table afresh.
+
+`content/style-notes/<citekey>.md` is shared by every draft: a header
+with a fingerprint of the paper's parsed text, then observations in the
+skill's words. `style-notes show` reports a note `fresh`, `stale` (the
+paper was re-parsed) or `missing`; measured numbers are never kept
+there.
 
 ## 🔑 Which tokens count as a citekey, and why the rule has two halves
 

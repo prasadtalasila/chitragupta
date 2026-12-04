@@ -81,7 +81,12 @@ If asked what bears on a thesis chapter, read
    `problem.condition:`, `problem.consequence:`, `question:`,
    `key_terms:`, `objections:`. Skip each empty one; never write one.
    Done when `scope.md` records the reader, the scope and `language:`,
-   and each filled field is read.
+   and each filled field is read. If the dossier has `style.md`, follow
+   `docs/writing-standards/styles/learnt-style.md` before drafting: its
+   `papers:`, `## Measured` ranges, `## Observed` and `## Conflicts` are the
+   fields it uses. This step is not done until
+   `python -m chitragupta.draft dossier style content/drafts/<slug>.tex --check`
+   has run.
 1. **Clarify the research question** the chapter serves: `question:` if
    the author filled it, otherwise ask, if the user has not given it.
    Done when it is stated in one sentence.

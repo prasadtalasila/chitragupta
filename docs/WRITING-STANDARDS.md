@@ -44,6 +44,7 @@ contain, a genre file per genre, and a style file per house style.
 | Genre | [`writing-standards/genres/textbook-chapter.md`](writing-standards/genres/textbook-chapter.md) | none | the textbook chapter's obligations, house style and reread |
 | Genre | [`writing-standards/genres/thesis-chapter.md`](writing-standards/genres/thesis-chapter.md) | none | the thesis chapter's obligations and reread |
 | Style | [`writing-standards/styles/README.md`](writing-standards/styles/README.md) | none | house styles to come; no style yet |
+| Style | [`writing-standards/styles/learnt-style.md`](writing-standards/styles/learnt-style.md) | none | how a draft follows the style learnt from its example papers |
 
 Section numbers are global and never reused: a section that moves out
 of the core keeps its number, and the core keeps a stub heading with
