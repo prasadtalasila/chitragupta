@@ -172,6 +172,8 @@ describe("CommandView", () => {
     const wrapper = await view(GATE_VIEW);
     expect(wrapper.findAll("[data-field]").map((field) => field.attributes("data-field"))).toEqual(["draft", "book"]);
     expect(wrapper.get("#command-field-book-hint").text()).toBe("The CLI gates the book's rendered book.tex by its path.");
+    expect(wrapper.get("[data-field=draft]").findAll("input")).toHaveLength(1);
+    expect(wrapper.get("[data-field=draft]").find("button").exists()).toBe(false);
   });
 
   it("draws a view for each fixture and each read-views entry", async () => {

@@ -66,6 +66,13 @@ def _choices(annotation) -> list | None:
     return None
 
 
+def _repeats(annotation) -> bool:
+    return any(
+        typing.get_origin(each) in (list, tuple)
+        for each in (annotation, *typing.get_args(annotation))
+    )
+
+
 def _spec(leaf: str) -> dict[str, dict]:
     found = json.loads((SPECS / f"{leaf.replace(' ', '/')}.params.json").read_text("utf-8"))
     assert found["leaf"] == leaf
@@ -92,7 +99,17 @@ def _field_problems(view: ReadView, fields: dict[str, object]) -> list[str]:
             problems.append(f"{view.path}: `{name}` offers other choices than `{view.leaf}`")
         if {name, dest} & _writes(view.leaf):
             problems.append(f"{view.path}: `{name}` selects a write row of `{view.leaf}`")
+        problems += _single_problems(view, name, spec.get(dest), fields.get(name))
     return problems
+
+
+def _single_problems(view: ReadView, name: str, parameter, annotation) -> list[str]:
+    once = parameter is not None and parameter["many"] and not _repeats(annotation)
+    if once and name not in view.single:
+        return [f"{view.path}: `{name}` takes one value; name it in `single`"]
+    if name in view.single and not once:
+        return [f"{view.path}: `{name}` is not single"]
+    return []
 
 
 def disagreements(views, gets) -> list[str]:
@@ -118,6 +135,12 @@ def test_only_the_gate_has_a_field_its_leaf_lacks():
     }
 
 
+def test_only_the_gate_takes_one_value_where_its_leaf_takes_many():
+    assert {view.path: view.single for view in VIEWS if view.single} == {
+        "/api/draft/gate": ("draft",)
+    }
+
+
 def test_each_view_is_one_route_and_one_leaf():
     assert len({view.path for view in VIEWS}) == len(VIEWS)
 
@@ -140,6 +163,9 @@ def _planted(path: str, **change) -> tuple:
         ),
         (_planted("/api/draft/gate", only={"book": ""}), "`book` has no reason"),
         (_planted("/api/draft/gate", only={}), "the route takes"),
+        (_planted("/api/draft/gate", single=()), "`draft` takes one value"),
+        (_planted("/api/draft/style", single=("drafts",)), "`drafts` is not single"),
+        (_planted("/api/draft/dossier/brief", single=("draft",)), "`draft` is not single"),
         (VIEWS[1:], "a GET with no view"),
         ((*VIEWS, ReadView("/api/nowhere", "doctor", {})), "/api/nowhere: no such GET route"),
     ],

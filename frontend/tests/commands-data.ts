@@ -26,6 +26,7 @@ export const VIEW: ReadView = {
   leaf: "review sample",
   fields: { draft: "draft", query: "queries", k: "k", ratio: "ratio", check: "check", unit: "unit", tags: "tags", plain: "plain" },
   only: { book: "The book's rendered book.tex, which the CLI takes as a path." },
+  single: [],
 };
 
 export const GATE_VIEW: ReadView = {
@@ -33,18 +34,20 @@ export const GATE_VIEW: ReadView = {
   leaf: "draft gate",
   fields: { draft: "paths" },
   only: { book: "The CLI gates the book's rendered book.tex by its path." },
+  single: ["draft"],
 };
 
-export const LIST_VIEW: ReadView = { path: "/api/draft/dossier/list", leaf: "draft dossier list", fields: {}, only: {} };
+export const LIST_VIEW: ReadView = { path: "/api/draft/dossier/list", leaf: "draft dossier list", fields: {}, only: {}, single: [] };
 
 export const COVERAGE_VIEW: ReadView = {
   path: "/api/review/coverage",
   leaf: "review coverage",
   fields: { draft: "draft", query: "queries", k: "k" },
   only: {},
+  single: [],
 };
 
-export const DOCTOR_VIEW: ReadView = { path: "/api/doctor", leaf: "doctor", fields: {}, only: {} };
+export const DOCTOR_VIEW: ReadView = { path: "/api/doctor", leaf: "doctor", fields: {}, only: {}, single: [] };
 
 export function dossierList(names: string[] = []) {
   return {

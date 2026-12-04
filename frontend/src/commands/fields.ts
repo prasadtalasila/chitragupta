@@ -26,12 +26,12 @@ function hintOf(parameter: Parameter): string {
   return `Default: ${Array.isArray(given) ? given.join(", ") : String(given)}`;
 }
 
-function fromSpec(name: string, parameter: Parameter): Field {
+function fromSpec(name: string, parameter: Parameter, single: boolean): Field {
   return {
     name,
     label: labelOf(parameter.flag ? parameter.flag.replace(/^-+/, "") : name),
     kind: parameter.kind,
-    many: parameter.many,
+    many: parameter.many && !single,
     required: parameter.required,
     choices: parameter.choices && parameter.choices.map(String),
     help: parameter.help ?? "",
@@ -48,7 +48,7 @@ export function fieldsOf(spec: Spec, view: ReadView): Field[] {
   const fields = Object.entries(view.fields).map(([name, dest]) => {
     const parameter = spec.parameters.find((found) => found.dest === dest);
     if (!parameter) throw new Error(`${spec.leaf} has no parameter ${dest} for ${name}.`);
-    return fromSpec(name, parameter);
+    return fromSpec(name, parameter, view.single.includes(name));
   });
   return [...fields, ...Object.entries(view.only).map(([name, reason]) => routeOnly(name, reason))];
 }

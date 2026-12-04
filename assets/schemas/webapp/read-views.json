@@ -16,7 +16,8 @@
       "grouped": "grouped",
       "limit": "limit"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/corpus/topics",
@@ -24,7 +25,8 @@
     "fields": {
       "topic": "topic"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/gate",
@@ -34,7 +36,10 @@
     },
     "only": {
       "book": "Gates the book.tex in the book's rendered mirror; the CLI names that file instead."
-    }
+    },
+    "single": [
+      "draft"
+    ]
   },
   {
     "path": "/api/draft/dossier/status",
@@ -44,7 +49,8 @@
       "draft": "draft",
       "steps": "steps"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/dossier/versions",
@@ -52,7 +58,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/dossier/sections",
@@ -61,7 +68,8 @@
       "draft": "draft",
       "citekeys": "citekeys"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/dossier/outline",
@@ -70,7 +78,8 @@
       "draft": "draft",
       "check": "check"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/dossier/brief",
@@ -81,7 +90,8 @@
       "section": "section",
       "check": "check"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/dossier/acronyms-suggest",
@@ -89,7 +99,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/dossier/check-evidence",
@@ -98,13 +109,15 @@
       "draft": "draft",
       "score": "score"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/dossier/list",
     "leaf": "draft dossier list",
     "fields": {},
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/retrieve/search",
@@ -115,7 +128,8 @@
       "chars": "chars",
       "collection": "collection"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/retrieve/evidence",
@@ -126,7 +140,8 @@
       "chars": "chars",
       "windows": "windows"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/style",
@@ -135,7 +150,8 @@
       "drafts": "draft",
       "language": "language"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/spec/show",
@@ -144,7 +160,8 @@
       "book": "book",
       "unit": "unit"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/spec/status",
@@ -154,7 +171,8 @@
       "pipeline": "pipeline",
       "all": "all"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/spec/align",
@@ -162,7 +180,8 @@
     "fields": {
       "book": "book"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/unit/contract",
@@ -172,7 +191,8 @@
       "unit": "unit",
       "sources": "source"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/unit/status",
@@ -180,7 +200,8 @@
     "fields": {
       "book": "book"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/registry/check",
@@ -188,7 +209,8 @@
     "fields": {
       "book": "book"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/registry/excerpt",
@@ -197,7 +219,8 @@
       "book": "book",
       "unit": "unit"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/tldr/show",
@@ -205,7 +228,8 @@
     "fields": {
       "citekey": "citekey"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/draft/figures",
@@ -213,7 +237,8 @@
     "fields": {
       "citekey": "citekey"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/provenance",
@@ -221,7 +246,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/verbatim/overlap",
@@ -231,7 +257,8 @@
       "citekey": "citekey",
       "n": "n"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/verbatim/scan",
@@ -242,7 +269,8 @@
       "gap": "gap",
       "limit": "limit"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/verbatim/recheck",
@@ -251,7 +279,8 @@
       "draft": "draft",
       "baseline": "baseline"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/verbatim/locate",
@@ -260,7 +289,8 @@
       "citekey": "citekey",
       "phrases": "phrases"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/coverage",
@@ -270,7 +300,8 @@
       "queries": "queries",
       "k": "k"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/synthesis",
@@ -279,7 +310,8 @@
       "draft": "draft",
       "unit": "unit"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/figure",
@@ -287,7 +319,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/uncited",
@@ -296,7 +329,8 @@
       "draft": "draft",
       "genre": "genre"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/quotation",
@@ -304,7 +338,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/support",
@@ -312,7 +347,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/union",
@@ -320,7 +356,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/agenda",
@@ -328,7 +365,8 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/review/digest",
@@ -336,13 +374,15 @@
     "fields": {
       "draft": "draft"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/doctor",
     "leaf": "doctor",
     "fields": {},
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/figure/sync/check",
@@ -350,7 +390,8 @@
     "fields": {
       "paths": "paths"
     },
-    "only": {}
+    "only": {},
+    "single": []
   },
   {
     "path": "/api/figure/check",
@@ -361,6 +402,7 @@
       "width": "width",
       "layout": "layout"
     },
-    "only": {}
+    "only": {},
+    "single": []
   }
 ]

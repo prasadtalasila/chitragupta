@@ -15,6 +15,8 @@ class ReadView:
     fields: Mapping[str, str]
     # A query field with no parameter in the leaf's spec, and why.
     only: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    # A query field the route takes once although its parameter repeats.
+    single: tuple[str, ...] = ()
 
     def document(self) -> dict:
         return {
@@ -22,6 +24,7 @@ class ReadView:
             "leaf": self.leaf,
             "fields": dict(self.fields),
             "only": dict(self.only),
+            "single": list(self.single),
         }
 
 
@@ -43,7 +46,9 @@ VIEWS = (
         },
     ),
     ReadView("/api/corpus/topics", "corpus topics", _same("topic")),
-    ReadView("/api/draft/gate", "draft gate", {"draft": "paths"}, {"book": BOOK_TEX}),
+    ReadView(
+        "/api/draft/gate", "draft gate", {"draft": "paths"}, {"book": BOOK_TEX}, single=("draft",)
+    ),
     ReadView("/api/draft/dossier/status", "draft dossier status", _same("all", "draft", "steps")),
     ReadView("/api/draft/dossier/versions", "draft dossier versions", _same("draft")),
     ReadView("/api/draft/dossier/sections", "draft dossier sections", _same("draft", "citekeys")),

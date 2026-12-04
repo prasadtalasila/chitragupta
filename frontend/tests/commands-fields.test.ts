@@ -51,6 +51,12 @@ describe("fieldsOf", () => {
     });
   });
 
+  it("draws a repeating parameter the view names single as one value", () => {
+    const fields = fieldsOf(SPEC, { ...VIEW, single: ["query"] });
+    expect(fields.find((found) => found.name === "query")).toMatchObject({ many: false, required: true });
+    expect(blank(fields).query).toBe("");
+  });
+
   it("refuses a view naming a parameter its spec lacks", () => {
     expect(() => fieldsOf(SPEC, { ...VIEW, fields: { x: "missing" } })).toThrow("review sample has no parameter missing for x.");
   });

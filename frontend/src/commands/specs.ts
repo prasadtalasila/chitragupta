@@ -23,6 +23,7 @@ export interface ReadView {
   leaf: string;
   fields: Record<string, string>;
   only: Record<string, string>;
+  single: string[];
 }
 
 const ROOT = "../api/generated/params/";
