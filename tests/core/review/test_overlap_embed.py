@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import random
 import sqlite3
@@ -10,7 +11,14 @@ from chitragupta.core import chroma_paging, install, overlap_chroma
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import overlap_embed, overlap_segments
-from tests.conftest import add_citable
+from tests.conftest import add_citable, run_python
+
+CHROMADB = importlib.util.find_spec("chromadb") is not None
+GROW = (
+    "import chromadb, sys\n"
+    "client = chromadb.PersistentClient(path=sys.argv[1])\n"
+    "client.get_collection(sys.argv[2]).add(ids=['b'], embeddings=[[0.0, 1.0]])\n"
+)
 
 
 SQLITE_VARIABLE_LIMIT = 32766
@@ -149,6 +157,44 @@ class TestBuiltCollection:
         client = NameListingClient({name: collection})
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: client)
         assert overlap_chroma.built_collection(chromadb) is collection
+
+    def test_each_open_forgets_the_indexes_chromadb_kept_open(
+        self, isolated_config, monkeypatch, fake_chromadb
+    ):
+        cleared = []
+        stand_in = types.ModuleType("chromadb.api.client")
+        stand_in.SharedSystemClient = types.SimpleNamespace(
+            clear_system_cache=lambda: cleared.append(True)
+        )
+        config.CHROMA_DIR.mkdir(parents=True)
+        client = fake_chromadb({})
+        monkeypatch.setitem(sys.modules, "chromadb.api.client", stand_in)
+        chromadb = types.SimpleNamespace(PersistentClient=lambda path: client)
+        assert overlap_chroma.built_collection(chromadb) is None
+        assert cleared == [True]
+
+    def test_with_no_chromadb_there_is_nothing_to_forget(self, isolated_config, monkeypatch):
+        config.CHROMA_DIR.mkdir(parents=True)
+        monkeypatch.setitem(sys.modules, "chromadb.api.client", None)
+        chromadb = types.SimpleNamespace(PersistentClient=lambda path: FakeClient({}))
+        assert overlap_chroma.built_collection(chromadb) is None
+
+    @pytest.mark.skipif(not CHROMADB, reason="chromadb not installed")
+    def test_a_collection_another_process_grew_is_read_as_it_is_now(self, isolated_config):
+        import chromadb
+
+        from chitragupta.core.corpus.enrich import embed_index
+
+        name = embed_index.collection_name()
+        client = chromadb.PersistentClient(path=str(config.CHROMA_DIR))
+        client.create_collection(name).add(ids=["a"], embeddings=[[1.0, 0.0]])
+        assert overlap_chroma.built_collection(chromadb).count() == 1
+        grown = run_python("-c", GROW, str(config.CHROMA_DIR), name)
+        assert grown.returncode == 0, grown.stderr
+        collection = overlap_chroma.built_collection(chromadb)
+        assert collection.count() == 2
+        found = collection.query(query_embeddings=[[0.0, 1.0]], n_results=2)
+        assert found["ids"] == [["b", "a"]]
 
 
 class TestCorpusKey:
