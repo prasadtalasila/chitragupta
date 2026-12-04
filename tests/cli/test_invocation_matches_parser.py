@@ -94,4 +94,5 @@ def test_every_builder_parameter_is_an_argument_and_every_argument_a_parameter(v
 
 def test_the_gate_parses_its_arguments_by_hand_and_declares_its_files_alone():
     assert _parser(["draft", "gate"]) is None
-    assert results.INVOCATIONS["draft gate"].arguments == (Positional("paths", kind="path"),)
+    (paths,) = results.INVOCATIONS["draft gate"].arguments
+    assert paths == Positional("paths", kind="path", help=paths.help)
