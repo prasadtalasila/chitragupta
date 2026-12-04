@@ -242,7 +242,7 @@ class TestAgenda:
         finding = {"id": "q1", "citekey": KEY, "quote": "a span", "origin": "dossier"}
         source = _sources.AidSource(available=True, data={"findings": [finding]})
         [item] = _items_findings.misquoted_items(source)
-        assert item.summary == f"`[@{KEY}]`'s quoted span was not found in its source: a span"
+        assert item.summary == f"`[@{KEY}]`'s quoted span was not found in its source: `a span`"
 
     def test_a_run_with_no_dossier_but_checked_prose_says_so(self):
         data = {"universe": "no-dossier", "prose_universe": "checked", "findings": []}

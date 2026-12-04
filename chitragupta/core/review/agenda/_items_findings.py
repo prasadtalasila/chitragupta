@@ -7,11 +7,24 @@ table (a doc-scope decision), and `figure_layout`'s findings carry no `id`
 or severity to hang an identity or ranking on.
 """
 
+import re
+
 from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review._quotation_render import which
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 from chitragupta.core.review.agenda._items import Item
 from chitragupta.core.review.agenda._sources import AidSource, StyleSource
+
+
+def _shown(text: str, limit: "int | None" = None) -> str:
+    """Draft text as one inert line: the report's pdf goes through pandoc's
+    `raw_tex` reader, which passes a bare `\\word` to LaTeX (#1405)."""
+    text = " ".join(text.split())[:limit]
+    if not text:
+        return ""
+    fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
 
 
 def verbatim_run_items(source: AidSource, sections: list[Section]) -> list[Item]:
@@ -106,7 +119,7 @@ def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
                 citekey=None,
                 line=line,
                 unattended=finding.get("repair", "edit") == "edit",
-                summary=f"{finding.get('rule')}: {finding.get('match')!r} "
+                summary=f"{finding.get('rule')}: {_shown(finding.get('match') or '')} "
                 f"({finding.get('count', 1)}x)",
                 detail={
                     "message": finding.get("message"),
@@ -141,7 +154,7 @@ def unsupported_claim_items(source: AidSource, sections: list[Section]) -> list[
                 citekey=citekey,
                 line=line,
                 unattended=False,
-                summary=f"`[@{citekey}]` scores {finding.get('band')}: {claim[:80]}",
+                summary=f"`[@{citekey}]` scores {finding.get('band')}: {_shown(claim, 80)}",
                 detail={
                     "band": finding.get("band"),
                     "score": finding.get("score"),
@@ -179,7 +192,7 @@ def claim_support_items(source: AidSource, sections: list[Section]) -> list[Item
                 line=line,
                 unattended=False,
                 summary=f"`[@{citekey}]` entailment score {score:.0%} "
-                f"(not a verdict): {claim[:80]}",
+                f"(not a verdict): {_shown(claim, 80)}",
                 detail={"score": score, "claim": claim, "support_id": finding.get("id")},
             )
         )
@@ -203,7 +216,7 @@ def uncited_claim_items(source: AidSource, sections: list[Section]) -> list[Item
                 citekey=None,
                 line=line,
                 unattended=False,
-                summary=sentence[:80],
+                summary=_shown(sentence, 80),
                 detail={"block_cites": finding.get("block_cites"), "uncited_id": finding.get("id")},
             )
         )
@@ -234,7 +247,7 @@ def misquoted_items(source: AidSource) -> list[Item]:
                 line=None,
                 unattended=False,
                 summary=f"`[@{citekey}]`'s quoted span{position} was not found in its source: "
-                f"{quote[:80]}",
+                f"{_shown(quote, 80)}",
                 detail={
                     "near_miss_page": finding.get("near_miss_page"),
                     "near_miss_score": finding.get("near_miss_score"),

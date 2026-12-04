@@ -249,7 +249,10 @@ a report found on disk months later is beyond documentation's reach, and
 **carries no timestamp**, so it diffs cleanly against the next
 revision's. The `.json` beside it is the same findings as data, a
 sibling of the report rather than a render; `.tex`/`.pdf` are another
-document.
+document. A render that fails (no pandoc or LuaLaTeX, or a LaTeX error)
+is skipped with a warning and the run still exits 0. The earlier run's
+file in that format is deleted, so a `.pdf` beside a report is always
+from the same run.
 
 ## ⏱ What the layer costs
 

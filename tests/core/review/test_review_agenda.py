@@ -35,6 +35,7 @@ from tests.conftest import agenda_item_dict as _item_dict
 from tests.conftest import content_draft
 from tests.conftest import patch_aid_builder
 from tests.conftest import REPO_ROOT
+from tests.conftest import pandoc_available
 
 AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version"]
 
@@ -539,6 +540,79 @@ class TestProseItems:
         assert items[0].section is None
 
 
+class TestDraftTextInSummaries:
+    WRAPPED = "a hotter day would\nshow up as\u00a0a `larger` \\emph{drop}"
+
+    @staticmethod
+    def _style(match):
+        finding = {"rule": "ai-tells.ContrastiveFormulas", "match": match, "line": 4}
+        return _sources.StyleSource(available=True, data={"findings": [finding]})
+
+    @staticmethod
+    def _aid(**finding):
+        return _sources.AidSource(available=True, data={"findings": [finding]})
+
+    def _summaries(self, text):
+        return {
+            "prose": _items_findings.prose_items(self._style(text), [])[0].summary,
+            "unsupported-claim": _items_findings.unsupported_claim_items(
+                self._aid(citekey="a2024", claim=text, band="weak", line=3), []
+            )[0].summary,
+            "claim-support": _items_findings.claim_support_items(
+                self._aid(citekey="a2024", claim=text, score=0.5, line=3, note=None), []
+            )[0].summary,
+            "uncited-claim": _items_findings.uncited_claim_items(
+                self._aid(sentence=text, line=3), []
+            )[0].summary,
+            "misquoted": _items_findings.misquoted_items(
+                self._aid(citekey="a2024", quote=text)
+            )[0].summary,
+        }
+
+    @pytest.mark.parametrize(
+        "cls", ["prose", "unsupported-claim", "claim-support", "uncited-claim", "misquoted"]
+    )
+    def test_the_text_is_one_line_inside_a_code_span(self, cls):
+        summary = self._summaries(self.WRAPPED)[cls]
+        assert "\n" not in summary
+        assert "\\xa0" not in summary
+        assert "``a hotter day would show up as a `larger` \\emph{drop}``" in summary
+
+    def test_a_long_text_is_cut_after_its_whitespace_is_collapsed(self):
+        summary = self._summaries("word\n\n\n" + "x" * 200)["uncited-claim"]
+        assert summary == "`word " + "x" * 75 + "`"
+
+    def test_an_empty_text_shows_no_empty_code_span(self):
+        assert self._summaries("")["uncited-claim"] == ""
+
+    def test_a_text_ending_in_a_backtick_is_padded(self):
+        assert self._summaries("ends in `")["uncited-claim"] == "`` ends in ` ``"
+
+    def test_the_identity_hashes_the_raw_text(self):
+        item = _items_findings.prose_items(self._style(self.WRAPPED), [])[0]
+        raw = f"ai-tells.ContrastiveFormulas\x00{self.WRAPPED}"
+        assert item.id == _identity.item_id("style_check", "prose", None, None, raw)
+        assert item.span == self.WRAPPED
+
+    @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+    def test_pandoc_reads_no_raw_tex_from_a_summary(self, tmp_path):
+        import subprocess
+
+        md = tmp_path / "agenda.md"
+        md.write_text(
+            "".join(f"- {s}\n" for s in self._summaries(self.WRAPPED).values()),
+            encoding="utf-8",
+        )
+        latex = subprocess.run(
+            ["pandoc", "-f", "markdown", "-t", "latex", str(md)],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        assert "\\emph{drop}" not in latex
+        assert "\\nshow" not in latex
+
+
 class TestProseRepairMode:
     @pytest.fixture
     def draft(self, isolated_config, monkeypatch):
@@ -717,7 +791,7 @@ class TestMisquotedItems:
 
     def test_a_report_filed_before_several_quotes_reads_as_it_did(self):
         assert self._one().summary == (
-            "`[@a2024]`'s quoted span was not found in its source: a span not in the source"
+            "`[@a2024]`'s quoted span was not found in its source: `a span not in the source`"
         )
 
     def test_a_block_with_several_quotes_names_which_one(self):

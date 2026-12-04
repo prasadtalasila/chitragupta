@@ -215,7 +215,7 @@ def test_missing_citekey_repair_removes_only_the_marker(draft):
     new_uncited_summaries = {
         i["summary"] for i in comparison["new"] if i["class"] == "uncited-claim"
     }
-    assert sentence in new_uncited_summaries
+    assert f"`{sentence}`" in new_uncited_summaries
 
 
 def test_pass_bound_is_read_from_the_payload_not_hardcoded(draft):

@@ -72,8 +72,8 @@ The markup uses emphasis and strong emphasis and nothing else.
 `~~strikeout~~` would be the obvious mark for a dropped word, but it is
 unusable here: pandoc compiles it to `\st{}`, which needs `soul.sty`. A
 TeX install carrying neither that nor `ulem` is not exotic, and on one
-the PDF is silently skipped while the report's other three formats write
-normally.
+the PDF is skipped with only a warning while the report's other three
+formats write normally.
 
 The markup is Markdown-only. The terminal form of a scan prints the same
 two passages, labelled and unmarked: `chitragupta` emits no ANSI anywhere,
