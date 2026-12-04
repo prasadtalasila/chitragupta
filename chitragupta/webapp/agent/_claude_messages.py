@@ -1,27 +1,15 @@
-"""Claude Code's stream-json, read into the agent's items, and a tool call
-into the `Action` that `decide` judges. Pure: no I/O, no process."""
+"""Claude Code's stream-json, read into the agent's items. Pure: no I/O, no process."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core.policy.actions import Action, Command, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.claude_calls import NETWORK, READS, WRITES, action
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Withdrawn
 
 OUTPUT_LIMIT = 16 * 1024
 
-READS = {"Read": "file_path", "NotebookRead": "notebook_path"}
-# Grep and Glob always ask: what they reach is set by a pattern, which glob
-# syntax can spell past any root, and Grep reads hidden files' contents.
-SEARCHES = frozenset({"Glob", "Grep"})
-WRITES = {
-    "Write": "file_path",
-    "Edit": "file_path",
-    "MultiEdit": "file_path",
-    "NotebookEdit": "notebook_path",
-}
-NETWORK = {"WebFetch": "url", "WebSearch": "query"}
 # The first key present names the call on its card.
 _SUBJECTS = {
     **{tool: (key,) for tool, key in {**READS, **WRITES, **NETWORK}.items()},
@@ -40,20 +28,6 @@ class Reply:
 
 def _text(value: object) -> str:
     return value if isinstance(value, str) else "" if value is None else str(value)
-
-
-def action(tool: str, tool_input: Mapping[str, object]) -> Action:
-    if tool == "Bash":
-        return Command(_text(tool_input.get("command")))
-    if tool in SEARCHES:
-        return Tool(tool)
-    if tool in READS:
-        return ReadFile(_text(tool_input.get(READS[tool])))
-    if tool in WRITES:
-        return WriteFile(_text(tool_input.get(WRITES[tool])))
-    if tool in NETWORK:
-        return Network(tool)
-    return Tool(tool)
 
 
 def subject(tool: str, tool_input: Mapping[str, object], root: Path | None = None) -> str:

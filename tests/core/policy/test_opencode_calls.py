@@ -8,7 +8,7 @@ import pytest
 
 from chitragupta.core.policy import private
 from chitragupta.core.policy.actions import Command, Layout, Network, ReadFile, Tool, WriteFile
-from chitragupta.webapp.agent import _opencode_actions as oa
+from chitragupta.core.policy import opencode_calls as oa
 from tests.conftest import load_hook
 
 ROOT = Path("/project").resolve()

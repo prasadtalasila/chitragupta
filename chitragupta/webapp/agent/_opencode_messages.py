@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from chitragupta.core.policy.actions import Layout, Tool
-from chitragupta.webapp.agent import _opencode_actions as oa
+from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent import _opencode_items as it
 from chitragupta.webapp.agent._codex_calls import REFUSED, Calls, Key
 from chitragupta.webapp.agent._codex_messages import clipped

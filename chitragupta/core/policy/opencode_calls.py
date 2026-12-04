@@ -56,7 +56,7 @@ def _text(args: object, key: str) -> str:
     return value if isinstance(value, str) else ""
 
 
-def _headers(text: str) -> list[tuple[str, str]] | None:
+def headers(text: str) -> list[tuple[str, str]] | None:
     if _BEGIN not in text:
         return None
     found = [(kind, path.strip()) for kind, path in _HEADER.findall(text)]
@@ -65,14 +65,14 @@ def _headers(text: str) -> list[tuple[str, str]] | None:
 
 def deleted_paths(text: str) -> list[str]:
     """The paths a patch deletes, in order, once each."""
-    return list(dict.fromkeys(path for kind, path in _headers(text) or [] if kind == "Delete File"))
+    return list(dict.fromkeys(path for kind, path in headers(text) or [] if kind == "Delete File"))
 
 
 def _patch(text: str) -> tuple[Action, ...] | Refused:
-    headers = _headers(text)
-    if headers is None:
+    found = headers(text)
+    if found is None:
         return Refused(UNREADABLE_PATCH)
-    return tuple(WriteFile(path) for path in dict.fromkeys(path for _, path in headers))
+    return tuple(WriteFile(path) for path in dict.fromkeys(path for _, path in found))
 
 
 def _literal(pattern: str) -> str:
