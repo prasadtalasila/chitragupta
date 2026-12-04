@@ -476,7 +476,8 @@ printed for them:
   /api/draft/unit/status` answer with what those commands print under
   `--json`, under the read-only scope. Each checks its path before the
   core runs (a draft as the agent's scope does, a book under
-  `content/drafts/` with no `..`) and refuses, with `422`, a query
+  `content/drafts/` with no `..`; the gate takes either, and for a book
+  gates the `book.tex` in its rendered mirror) and refuses, with `422`, a query
   parameter it does not declare, so `write` and `formats` never reach
   `review synthesis`. The gate runs with no `CHITRAGUPTA_GATE_CALLER`,
   so it records nothing, and a test compares the whole project tree

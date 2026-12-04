@@ -118,6 +118,27 @@ describe("the book at 1440px", () => {
     expect(dialogText()).toContain("A missing citekey");
   });
 
+  it.each(["assembled", "stale"] as const)("gates the book's book.tex from an Assemble stop that is %s", async (state) => {
+    const stops = pipeline().stops.map((found) => (found.id === "assemble" ? { ...found, state, detail: "content/rendered/twin-basics/book.tex is newer than every unit." } : found));
+    const { fetcher } = await bookAt(1440, { pipeline: pipeline({ stops }) }, "?stop=assemble");
+    expect(button("Gate").getAttribute("aria-disabled")).toBeNull();
+    button("Gate").click();
+    await settle();
+    expect(dialogText()).toContain("OK, 4 citations.");
+    expect(fetcher).toHaveBeenCalledWith(`/api/draft/gate?${new URLSearchParams({ book: BOOK })}`, expect.anything());
+  });
+
+  it.each(["blocked", "ready"] as const)("draws Gate disabled on an Assemble stop that is %s", async (state) => {
+    const stops = pipeline().stops.map((found) => (found.id === "assemble" ? { ...found, state } : found));
+    const { fetcher } = await bookAt(1440, { pipeline: pipeline({ stops }) }, "?stop=assemble");
+    expect(button("Gate").getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(button("Gate").getAttribute("aria-describedby")!)?.textContent).toBe("Not yet available in the webapp");
+    button("Gate").click();
+    await settle();
+    expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/gate"))).toHaveLength(0);
+    expectNoNumberedReference();
+  });
+
   it("says why a chapter's steps are not known, and an unknown gate", async () => {
     const unknown = stepsEntry({ known: false, reason: "No dossier for this draft.", stages: [], current: null, gate: null, gate_problem: "No ledger.", agenda: null });
     vi.spyOn(steps, "getSteps").mockResolvedValue(stepsAnswer(unknown));

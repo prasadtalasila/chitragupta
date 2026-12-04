@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
 import type { PipelineStop, SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 import ActionsBar from "@/actions/ActionsBar.vue";
 import type { ActionId } from "@/actions/actions";
 
 import { STOP_MARKS } from "./marks";
 
-defineProps<{ pipeline: SpecPipelinePayload; stop: PipelineStop; busy: Partial<Record<ActionId, boolean>> }>();
+const props = defineProps<{ pipeline: SpecPipelinePayload; stop: PipelineStop; busy: Partial<Record<ActionId, boolean>> }>();
 const emit = defineEmits<{ run: [id: ActionId] }>();
+// Gate reads `book.tex`, which exists only once the book is assembled.
+const off = computed<ActionId[]>(() => (props.stop.id === "assemble" && !["assembled", "stale"].includes(props.stop.state) ? ["gate"] : []));
 </script>
 
 <template>
@@ -25,6 +29,6 @@ const emit = defineEmits<{ run: [id: ActionId] }>();
     <ul v-if="stop.id === 'chapters' && pipeline.units" class="flex flex-col gap-1">
       <li v-for="row in pipeline.units.units" :key="row.id">{{ row.title }}: {{ row.state }} · {{ row.fingerprint }}</li>
     </ul>
-    <ActionsBar :where="stop.id" :busy="busy" @run="(id) => emit('run', id)" />
+    <ActionsBar :where="stop.id" :busy="busy" :off="off" @run="(id) => emit('run', id)" />
   </div>
 </template>

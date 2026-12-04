@@ -37,7 +37,7 @@ export const WHY_ID = "unavailable-why";
 export const ACTIONS: readonly Action[] = [
   { id: "status", label: "Status", kind: "read", where: [...STAGES, ...STOPS, "chapter"], ready: true },
   { id: "check-outline", label: "Check outline", kind: "read", where: ["outline"], ready: true },
-  { id: "gate", label: "Gate", kind: "read", where: ["outline", "draft", "check", "chapter"], ready: true },
+  { id: "gate", label: "Gate", kind: "read", where: ["outline", "draft", "check", "chapter", "assemble"], ready: true },
   { id: "show-agenda", label: "Show agenda", kind: "read", where: ["check", "chapter"], ready: true },
   { id: "synthesis", label: "Synthesis", kind: "read", where: ["check"], ready: true },
   { id: "spec-status", label: "Spec status", kind: "read", where: ["spec", "signoff_1"], ready: true },
