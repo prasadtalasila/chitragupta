@@ -247,12 +247,15 @@ def test_broken_pipe_exits_two(project, monkeypatch, capsys):
     assert stop.value.code == 2
 
 
-def test_opencode_glob_over_a_private_directory_is_denied(project, monkeypatch, capsys):
+def test_opencode_glob_over_a_private_directory_is_denied(project, tmp_path, monkeypatch, capsys):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
     code, out, _ = run(
         monkeypatch,
         capsys,
         "opencode",
-        {"tool": "glob", "args": {"pattern": "*", "path": str(Path.home())}},
+        {"tool": "glob", "args": {"pattern": "*", "path": str(home)}},
     )
     assert code == 0
     assert json.loads(out)["deny"] is True
@@ -265,7 +268,7 @@ def test_root_argument_end_to_end(tmp_path):
     payload = json.dumps(
         {
             "tool_name": "Write",
-            "tool_input": {"file_path": str(root / "papers" / "bibliography.bib"), "content": "x"},
+            "tool_input": {"file_path": str(root / "content" / "ledger.sqlite"), "content": "x"},
         }
     )
     done = run_python(
