@@ -11,7 +11,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": null
+      "help": "a draft, or any file, whose citekeys to check"
     }
   ]
 }

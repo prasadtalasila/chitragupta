@@ -193,10 +193,14 @@ def test_an_option_whose_default_comes_from_config_records_that_and_no_value(mon
 
 
 def test_the_gate_is_built_from_its_invocation_and_its_help_line():
+    (paths,) = results.INVOCATIONS["draft gate"].arguments
+    assert paths.help
     assert param_spec.spec("draft gate") == {
         "leaf": "draft gate",
         "help": HELP["draft"][1]["gate"],
-        "parameters": [_parameter("paths", None, "path", many=True, required=True)],
+        "parameters": [
+            _parameter("paths", None, "path", many=True, required=True, help=paths.help)
+        ],
     }
 
 

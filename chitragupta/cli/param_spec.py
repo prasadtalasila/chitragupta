@@ -153,7 +153,7 @@ def _by_hand(leaf: str) -> list[dict]:
             "choices": None,
             "default": None,
             "default_from": None,
-            "help": None,
+            "help": argument.help,
         }
         for argument in results.INVOCATIONS[leaf].arguments
     ]

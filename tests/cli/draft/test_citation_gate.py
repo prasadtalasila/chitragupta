@@ -161,6 +161,11 @@ class TestLedgerItCannotRead:
     def test_the_usage_documents_exit_3(self):
         assert "3 = the ledger could not be read" in gate.USAGE
 
+    def test_the_usage_gives_the_file_argument_its_invocation_help(self):
+        (paths,) = citation_gate.INVOCATION.arguments
+        assert paths.help
+        assert f"  FILE...     {paths.help}\n" in gate.USAGE
+
 
 class TestDeadLauncherWarning:
     @staticmethod

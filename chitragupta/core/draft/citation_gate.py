@@ -260,7 +260,10 @@ def file_result(label: str, result: GateResult) -> GateFile:
     )
 
 
-INVOCATION = Invocation("draft gate", Positional("paths", kind="path"))
+INVOCATION = Invocation(
+    "draft gate",
+    Positional("paths", kind="path", help="a draft, or any file, whose citekeys to check"),
+)
 
 
 @results.command(INVOCATION)
