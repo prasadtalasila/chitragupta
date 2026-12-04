@@ -2,9 +2,14 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
+import chitragupta
 from chitragupta.core import agent_layout, config
 from chitragupta.core.policy import claude_calls, codex_calls, opencode_calls, terminal
-from chitragupta.core.policy.actions import Action, Layout
+from chitragupta.core.policy.actions import Action, Layout, WriteFile
+
+PACKAGE_WRITE = (
+    "The chitragupta package in this project runs this hook, so the agent may not write it."
+)
 
 
 def claude_output(verdict: str, message: str) -> str:
@@ -29,6 +34,20 @@ def _actions(
     return opencode_calls.actions(payload["tool"], payload["args"], root, layout=layout)
 
 
+def package_dir() -> Path:
+    return Path(chitragupta.__file__).resolve().parent
+
+
+def _writes_the_package(found: tuple[Action, ...], root: Path) -> bool:
+    package = package_dir()
+    if not package.is_relative_to(root.resolve()):
+        return False
+    return any(
+        isinstance(action, WriteFile) and (root / action.path).resolve().is_relative_to(package)
+        for action in found
+    )
+
+
 def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str, str, int]:
     root = config.discover_project_root()
     if root is None:
@@ -37,6 +56,8 @@ def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str
     found = _actions(harness, payload, root, layout)
     if isinstance(found, opencode_calls.Refused):
         answer = terminal.Answer("deny", found.message)
+    elif _writes_the_package(found, root):
+        answer = terminal.Answer("deny", PACKAGE_WRITE)
     else:
         answer = terminal.answer(found, harness, environ, layout)
     if harness == "opencode":

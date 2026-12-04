@@ -345,3 +345,59 @@ def test_extra_arguments_refuse(project, monkeypatch, capsys):
     code, _, err = run(monkeypatch, capsys, "claude", BASH, "--bogus", "x")
     assert code == 2
     assert "ValueError" in err
+
+
+def test_write_into_the_in_tree_package_is_denied(project, monkeypatch, capsys):
+    package = project / "chitragupta"
+    package.mkdir()
+    monkeypatch.setattr(core_hook, "package_dir", lambda: package)
+    code, out, _ = run(
+        monkeypatch,
+        capsys,
+        "claude",
+        {"tool_name": "Write", "tool_input": {"file_path": str(package / "x.py"), "content": "x"}},
+    )
+    assert code == 0
+    decision = json.loads(out)["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "deny"
+    assert decision["permissionDecisionReason"] == core_hook.PACKAGE_WRITE
+
+
+def test_relative_write_into_the_in_tree_package_is_denied(project, monkeypatch, capsys):
+    package = project / "chitragupta"
+    package.mkdir()
+    monkeypatch.setattr(core_hook, "package_dir", lambda: package)
+    code, out, _ = run(
+        monkeypatch,
+        capsys,
+        "claude",
+        {"tool_name": "Write", "tool_input": {"file_path": "chitragupta/x.py", "content": "x"}},
+    )
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] == (
+        core_hook.PACKAGE_WRITE
+    )
+
+
+def test_write_beside_the_in_tree_package_is_not_the_package_rule(project, monkeypatch, capsys):
+    package = project / "chitragupta"
+    package.mkdir()
+    monkeypatch.setattr(core_hook, "package_dir", lambda: package)
+    code, out, _ = run(
+        monkeypatch,
+        capsys,
+        "claude",
+        {"tool_name": "Write", "tool_input": {"file_path": str(project / "n.txt"), "content": "x"}},
+    )
+    assert core_hook.PACKAGE_WRITE not in out
+
+
+def test_installed_package_outside_the_root_is_a_no_op(project, tmp_path, monkeypatch, capsys):
+    outside = tmp_path.parent / "site-packages" / "chitragupta"
+    monkeypatch.setattr(core_hook, "package_dir", lambda: outside)
+    code, out, _ = run(
+        monkeypatch,
+        capsys,
+        "claude",
+        {"tool_name": "Write", "tool_input": {"file_path": str(outside / "x.py"), "content": "x"}},
+    )
+    assert core_hook.PACKAGE_WRITE not in out
