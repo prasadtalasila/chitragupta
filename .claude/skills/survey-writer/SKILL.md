@@ -73,7 +73,11 @@ If asked what bears on a survey, read
    `problem.condition:`, `problem.consequence:`, `question:`,
    `key_terms:`, `objections:`. Skip each empty one; never write one.
    Done when `scope.md` records the reader, the scope and `language:`,
-   and each filled field is read.
+   and each filled field is read and, with a `style.md`,
+   `dossier style --check` has run. If the dossier has `style.md`, follow
+   `docs/writing-standards/styles/learnt-style.md` before drafting: its
+   `papers:`, `## Measured` ranges, `## Observed` and `## Conflicts` are the
+   fields it uses.
 1. **Retrieve broadly, over-fetching on purpose.** First check for an
    `outline.md`:
 

@@ -1,0 +1,7 @@
+extends: existence
+message: "'we' counted toward a learnt style (see docs/writing-standards/styles/); this rule measures, it does not judge."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/writing-standards/styles/
+level: suggestion
+ignorecase: true
+tokens:
+  - we

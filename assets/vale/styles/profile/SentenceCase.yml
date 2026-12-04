@@ -1,0 +1,6 @@
+extends: capitalization
+message: "Heading is not in sentence case; counted toward a learnt style (see docs/writing-standards/styles/)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/writing-standards/styles/
+level: suggestion
+scope: heading
+match: $sentence

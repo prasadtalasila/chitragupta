@@ -78,7 +78,11 @@ it: it governs the sentences around every symbol and derivation.
    you record anything in `evidence.md` or `rejected.md`, read
    `.claude/skills/textbook-chapter-writer/references/textbook.md` §4.
    Done when `scope.md` records the reader, what they already know, the
-   scope, the glossary and `language:`.
+   scope, the glossary and `language:` and, with a `style.md`,
+   `dossier style --check` has run. If the dossier has `style.md`, follow
+   `docs/writing-standards/styles/learnt-style.md` before drafting: its
+   `papers:`, `## Measured` ranges, `## Observed` and `## Conflicts` are the
+   fields it uses.
 1. **Establish the learning objectives** first: 3-5 concrete "students
    will be able to..." statements, each with an observable verb, and
    drop anything in the chapter that serves none of them. Before writing

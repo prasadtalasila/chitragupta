@@ -22,6 +22,7 @@ FILE_TOOL_DOSSIER = frozenset(
         "retrieval.md",
         "paper.md",
         "math.md",
+        "style.md",
     }
 )
 # `set-language`, which asks every time, and `stamp` write `scope.md`, and

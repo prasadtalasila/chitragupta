@@ -37,7 +37,7 @@ them costs.
 | `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates and revision log | Lost. A reviser no longer knows how the draft was made |
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
-| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/tldr/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
+| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
 | `content/rendered/` | PDFs and `.tex` built from your drafts | Run `chitragupta draft render` again |
 | `content/ledger.sqlite` | What `sync` knows about each paper | Run `chitragupta corpus sync` |
 | `content/parsed/` | The text extracted from each PDF | `corpus sync` re-parses; Docling's new text may differ slightly |
@@ -84,7 +84,8 @@ current directory.
 - `papers/bibliography.bib` and the PDFs, which belong with your
   reference manager's backup.
 - `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
-  `content/verbatim_allowlist.toml`, `content/tldr/` and `config.toml`.
+  `content/verbatim_allowlist.toml`, `content/tldr/`,
+  `content/style-notes/` and `config.toml`.
   Keep these with a [full backup](#-a-full-backup).
 
 On a machine that has never run `sync`, a restored draft is readable,

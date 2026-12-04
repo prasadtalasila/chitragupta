@@ -203,6 +203,8 @@ def test_a_sign_off_asks_with_no_grant_under_every_scope(layout, scope, number):
 
 EVERY_TIME_LINES = [
     (25, f"{PY}.draft dossier set-language content/drafts/rag/survey.md en-GB"),
+    (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-from a_2020,b_2021"),
+    (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-f a_2020"),
     (27, f"{PY}.draft dossier acronyms-suggest content/drafts/rag/survey.md --apply"),
     (27, f"{PY}.draft dossier acronyms-suggest content/drafts/rag/survey.md --app"),
     (30, f"{PY}.draft dossier export rag"),
@@ -270,6 +272,13 @@ def test_a_write_flag_also_narrows_an_ask_of_its_base_row(layout):
     )
 
 
+def test_style_from_is_a_write_under_read_and_check_is_not(layout):
+    measured = _line(f"{PY}.draft dossier style content/drafts/rag/survey.md --from a_2020", layout)
+    assert measured.verdict == "ask" and measured.row == 100
+    checked = _line(f"{PY}.draft dossier style content/drafts/rag/survey.md --check", layout)
+    assert _shape(checked) == ("allow", "listed")
+
+
 @pytest.mark.parametrize(
     "line",
     [
@@ -292,6 +301,7 @@ def test_a_write_flag_the_draft_scope_lists_stays_allowed(layout, line):
         f"{PY}.review coverage d.md --json",
         f"{PY}.figure sync --check content/drafts/rag/figures",
         f"{PY}.figure sync content/drafts/rag/figures",
+        f"{PY}.draft dossier style content/drafts/rag/survey.md --check",
     ],
 )
 def test_options_that_select_no_write_stay_allowed_under_read(layout, line):

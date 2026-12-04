@@ -8,6 +8,8 @@ NOTICES = REPO_ROOT / "THIRD-PARTY-NOTICES.md"
 
 VENDORED = ("assets/webapp/vendor/", "assets/csl/", "assets/vale/styles/")
 
+FIRST_PARTY = ("assets/vale/styles/profile/",)
+
 MARKER = re.compile(rb"Copyright \(c\)|Adapted from")
 
 
@@ -43,7 +45,10 @@ def test_every_vendored_file_is_named():
     loose = [
         p
         for p in release.tracked_files()
-        if p.startswith(VENDORED) and Path(p).name != "README.md" and not _covered(p, named)
+        if p.startswith(VENDORED)
+        and not p.startswith(FIRST_PARTY)
+        and Path(p).name != "README.md"
+        and not _covered(p, named)
     ]
     assert loose == []
 

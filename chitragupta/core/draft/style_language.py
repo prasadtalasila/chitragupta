@@ -8,6 +8,9 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.style_rules import _ALL_DIALECT_RULES, DIALECT_RULES
 
+PROFILE_RULES = ("profile.We", "profile.Passive", "profile.SentenceCase", "profile.TitleCase")
+PROFILE_FILTER = '.Name startsWith "profile."'
+
 
 def language_of(draft: Path) -> str | None:
     """The BCP-47 tag in this draft's dossier `scope.md`, or None.
@@ -66,4 +69,5 @@ def rule_filter(language: str | None) -> str:
     if isinstance(wanted, str):
         wanted = (wanted,)
     excluded = [rule for rule in _ALL_DIALECT_RULES if rule not in wanted]
+    excluded += PROFILE_RULES
     return " and ".join(f'.Name != "{rule}"' for rule in excluded)

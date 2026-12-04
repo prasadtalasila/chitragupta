@@ -34,6 +34,17 @@
       "default": false,
       "default_from": null,
       "help": "Also create outline.md, for a human to declare per-section brief/claim/queries before drafting"
+    },
+    {
+      "dest": "style_from",
+      "flag": "--style-from",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Learn the writing style from example papers: `collection \"<name>\"` or a comma-separated citekey list. Writes style.md, records the source in scope.md, and fills an unset language from the papers' dialect"
     }
   ]
 }

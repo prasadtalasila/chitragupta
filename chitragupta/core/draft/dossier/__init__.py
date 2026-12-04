@@ -74,6 +74,10 @@ OUTLINE_MD = "outline.md"
 # that genre; outside `FILES` for the reason above. See `_paper.py`.
 PAPER_MD = "paper.md"
 
+# `style.md`: what `dossier style --from` measured. Outside `FILES`, as
+# `paper.md` is. See `_style.py`.
+STYLE_MD = "style.md"
+
 
 # The files `init` writes, in `status` order; the value is how `status`
 # counts entries (advisory; see `_count`).

@@ -27,6 +27,7 @@ ORDER = {
         "unit",
         "registry",
         "tldr",
+        "style-notes",
         "figures",
         "diff",
     ],

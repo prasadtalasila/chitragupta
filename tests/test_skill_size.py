@@ -77,7 +77,9 @@ BUDGET = {
         "adds, and the target is a guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "thesis-chapter-writer": (
-        16_000,
+        17_000,
+        "#1181: +1000 for the step line that sends a dossier with style.md to "
+        "learnt-style.md; the procedure itself lives there. "
         "#1393: +1000 to name the five argument fields in the steps that read "
         "them and to write and reread the arc; the rest is in genre-steps.md. "
         "#1091: deduplicated from 34 KB with the critique loop behind its pointer; "
@@ -85,7 +87,9 @@ BUDGET = {
         "guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "tutorial-writer": (
-        17_000,
+        18_000,
+        "#1181: +1000 for the step line that sends a dossier with style.md to "
+        "learnt-style.md; the procedure itself lives there. "
         "#1091: deduplicated from 34 KB, critique loop behind its pointer; the "
         "rest is commands, the run-it step and tested text, and the target is a "
         "guideline (plans/1091-skill-shrink.md, Decision 1)",

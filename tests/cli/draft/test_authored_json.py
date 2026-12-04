@@ -8,11 +8,13 @@ import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft import spec as spec_cli
+from chitragupta.cli.draft import style_notes as style_notes_cli
 from chitragupta.cli.draft import tldr as tldr_cli
 from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core import config
-from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _versions
+from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import dossier, style_profile
+from chitragupta.core.draft.dossier import _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
@@ -76,7 +78,7 @@ class TestDossier:
         record = _record(capsys, written)
         document = assert_same_dict("draft dossier init", argv, capsys, between=record.between)
         changed = record.changed()
-        _keys(document, "dossier", "created", "fingerprinted", "ledger")
+        _keys(document, "dossier", "created", "fingerprinted", "ledger", "style", "language_set")
         assert document["command"] == (
             f"python -m chitragupta.draft dossier init {_q(dossier_draft)} "
             "--genre survey --outline --json"
@@ -208,6 +210,72 @@ class TestDossier:
         assert document["command"].endswith(f"set-language {_q(dossier_draft)} en-GB --json")
         assert [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
+    def test_style_prints_the_rows_it_wrote(self, dossier_draft, capsys, written, monkeypatch):
+        add_item("sample_dt_sync_2023")
+        monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: [])
+        monkeypatch.setattr(
+            style_profile,
+            "measure",
+            lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
+        )
+        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        argv = [str(dossier_draft), "--from", "sample_dt_sync_2023"]
+        dossier.init(dossier_draft, "survey")
+        assert dossier_cli.main(["style", *argv]) == 0
+        style = dossier.dossier_dir(dossier_draft) / "style.md"
+        style.write_text(
+            style.read_text(encoding="utf-8").replace(
+                "| avg-sentence-words | - | - |", "| avg-sentence-words | 10.0 | 30.0 |"
+            ),
+            encoding="utf-8",
+        )
+        record = _record(capsys, written)
+        document = assert_same_dict("draft dossier style", argv, capsys, between=record.between)
+        assert document["edited"][0].startswith("avg-sentence-words: kept your low 10.0")
+        _keys(
+            document, "path", "source", "papers", "rows", "edited", "check", "copied", "note_states"
+        )
+        assert record.changed() == []
+
+    def test_style_check_prints_findings_and_writes_nothing(
+        self, dossier_draft, capsys, written, monkeypatch
+    ):
+        key = "sample_dt_sync_2023"
+        add_item(key, "Clock drift between the physical asset and its twin grows slowly.")
+        con = ledger.connect()
+        con.execute("UPDATE items SET pdf_hash = 'h' WHERE citekey = ?", (key,))
+        con.commit()
+        con.close()
+        monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: [])
+        monkeypatch.setattr(
+            style_profile,
+            "measure",
+            lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
+        )
+        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        dossier.init(dossier_draft, "survey")
+        assert dossier_cli.main(["style", str(dossier_draft), "--from", key]) == 0
+        style = dossier.dossier_dir(dossier_draft) / "style.md"
+        style.write_text(
+            style.read_text(encoding="utf-8").replace(
+                "## Observed\n",
+                "## Observed\n\nClock drift between the physical asset and its twin grows.\n",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        record = _record(capsys, written)
+        argv = [str(dossier_draft), "--check"]
+        document = assert_same_dict("draft dossier style", argv, capsys, between=record.between)
+        assert document["check"] is True
+        assert document["note_states"] == {key: "missing"}
+        assert list(document["copied"]) == [key]
+        assert all(name.startswith("content/overlap/") for name in record.changed())
+        assert dossier_cli.main(["style", *argv]) == 0
+        out = capsys.readouterr().out
+        assert f"[copied] {key}: clock drift between the physical asset and its twin" in out
+        assert f"[note missing] {key}" in out
+
     @pytest.mark.parametrize("force", [[], ["--force"]])
     def test_restore_plans_or_writes_the_same_files(
         self, dossier_draft, force, tmp_path, capsys, written
@@ -242,6 +310,14 @@ class TestDossier:
             (["set-language", "{d}", "en-GB"], "draft dossier set-language", "not_found"),
             (["set-language", "{d}", "nonsense!"], "draft dossier set-language", "refused"),
             (["set-language", "{s}", "en-GB"], "draft dossier set-language", "refused"),
+            (["style", "{d}"], "draft dossier style", "refused"),
+            (["style", "{d}", "--check"], "draft dossier style", "refused"),
+            (
+                ["style", "{s}", "--check", "--from", "sample_dt_sync_2023"],
+                "draft dossier style",
+                "refused",
+            ),
+            (["style", "{s}", "--from", "nope_1"], "draft dossier style", "refused"),
             (["restore", "nope.tar.gz"], "draft dossier restore", "not_found"),
             (["restore", "{d}"], "draft dossier restore", "refused"),
         ],
@@ -354,6 +430,64 @@ class TestBook:
             unit_cli.main, argv, capsys, written(), "draft unit accept", "conflict", 1
         )
         assert "not_in_the_ledger_2030" in text.out
+
+
+class TestStyleNotes:
+    @pytest.fixture
+    def stdin(self, monkeypatch):
+        def feed(text="Short declarative sentences.\n"):
+            monkeypatch.setattr(sys, "stdin", io.StringIO(text))
+
+        feed()
+        return feed
+
+    def test_write_and_show_print_the_same_in_either_mode(self, ledger_con, stdin, capsys, written):
+        add_item("sample_dt_sync_2023", "Original parsed text for the paper.")
+        ledger_con.execute("UPDATE items SET pdf_hash = 'h' WHERE citekey = 'sample_dt_sync_2023'")
+        ledger_con.commit()
+        record = _record(capsys, written, stdin)
+        document = assert_same_dict(
+            "draft style-notes write", ["sample_dt_sync_2023"], capsys, between=record.between
+        )
+        assert list(document) == ["verb", "command", "version", "path", "notes"]
+        assert record.changed() == [
+            "content/overlap/docs/sample_dt_sync_2023.fpr",
+            f"content/{config.STYLE_NOTES_DIR.name}/sample_dt_sync_2023.md",
+        ]
+        shown = assert_same_dict("draft style-notes show", ["sample_dt_sync_2023"], capsys)
+        assert shown["state"] == "fresh"
+        config.PARSED_DIR.joinpath("sample_dt_sync_2023.txt").write_text("Other.", encoding="utf-8")
+        assert (
+            assert_same_dict("draft style-notes show", ["sample_dt_sync_2023"], capsys)["state"]
+            == "stale"
+        )
+        assert style_notes_cli.main(["show", "sample_dt_sync_2023"]) == 0
+        assert "[STALE" in capsys.readouterr().out
+
+    def test_show_of_nothing_says_so(self, ledger_con, capsys):
+        shown = assert_same_dict("draft style-notes show", ["sample_dt_sync_2023"], capsys)
+        assert shown["state"] == "missing"
+        assert style_notes_cli.main(["show", "sample_dt_sync_2023"]) == 0
+        assert capsys.readouterr().out == "no style note recorded for sample_dt_sync_2023\n"
+
+    @pytest.mark.parametrize(
+        "citekey, note", [("sample_dt_factory_2022", "A note.\n"), ("sample_dt_sync_2023", "  \n")]
+    )
+    def test_a_refused_note_is_one_document(
+        self, ledger_con, stdin, citekey, note, capsys, written
+    ):
+        add_item("sample_dt_sync_2023", "Original parsed text.")
+        stdin(note)
+        record = written()
+        text_code = style_notes_cli.main(["write", citekey])
+        text = capsys.readouterr()
+        record.between()
+        stdin(note)
+        assert style_notes_cli.main(["write", citekey, "--json"]) == text_code == 1
+        captured = capsys.readouterr()
+        assert json.loads(captured.out)["refusal"]["reason"] == "refused"
+        assert captured.err == text.err and text.out == ""
+        record.changed()
 
 
 class TestTldr:
