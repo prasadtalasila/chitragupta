@@ -11,7 +11,7 @@ from chitragupta.core.draft.spec._commands import build_spec_show, build_spec_st
 from chitragupta.core.draft.unit._commands import build_unit_status
 from chitragupta.core.policy.scope import READ
 from chitragupta.webapp import _executor
-from chitragupta.webapp._paths import MAX_PATH, refused
+from chitragupta.webapp._paths import MAX_PATH, confined, refused
 
 Book = Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
 Maybe = Annotated[str | None, Query(min_length=1, max_length=MAX_PATH)]
@@ -29,7 +29,7 @@ async def spec_status(
     payload = await _executor.call(
         request,
         build_spec_status,
-        book,
+        None if book is None else confined(book, "book"),
         pipeline=pipeline,
         all_books=all_books,
         write_scope=READ,
@@ -41,7 +41,9 @@ async def spec_show(request: Request, book: Book, unit: Maybe = None) -> JSONRes
     refusal = refused(request, ("book", "unit"), book=book)
     if refusal:
         return refusal
-    payload = await _executor.call(request, build_spec_show, book, unit=unit, write_scope=READ)
+    payload = await _executor.call(
+        request, build_spec_show, confined(book, "book"), unit=unit, write_scope=READ
+    )
     return JSONResponse(payload)
 
 
@@ -49,7 +51,9 @@ async def unit_status(request: Request, book: Book) -> JSONResponse:
     refusal = refused(request, ("book",), book=book)
     if refusal:
         return refusal
-    payload = await _executor.call(request, build_unit_status, book, write_scope=READ)
+    payload = await _executor.call(
+        request, build_unit_status, confined(book, "book"), write_scope=READ
+    )
     return JSONResponse(payload)
 
 

@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier set-language",
+  "help": "Record the draft's dialect, so `chitragupta.draft style` can check it",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "language",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "a BCP-47 tag: en-GB, en-US, en-IN"
+    }
+  ]
+}

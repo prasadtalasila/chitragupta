@@ -1,0 +1,50 @@
+{
+  "leaf": "review agenda",
+  "help": "one ranked, deduplicated worklist across every other aid",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Markdown draft to check"
+    },
+    {
+      "dest": "formats",
+      "flag": "--formats",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "md,tex,pdf",
+      "default_from": null,
+      "help": "Additional formats to render beside the Markdown report (default: md,tex,pdf). The .md is always written -- it is the report; tex and pdf are renders of it: tex needs pandoc, and pdf needs pandoc and LuaLaTeX with the fonts `chitragupta install os-deps` installs."
+    },
+    {
+      "dest": "accept",
+      "flag": "--accept",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Record this agenda item id as considered and accepted, so it stays off the worklist while the finding's identity is unchanged. Repeatable. Only claim-support, uncited-claim and unsupported-claim may be accepted; an edit to the accepted span brings the item back, the id being a hash of that span."
+    },
+    {
+      "dest": "baseline",
+      "flag": "--baseline",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Re-run the eight aids and compare the result against a previously written agenda .json, reporting resolved/persisting/new items and the objective count before and after. This is the only mode that runs another aid -- the bare command never does -- and it costs seconds rather than milliseconds."
+    }
+  ]
+}

@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from chitragupta.core.corpus.ledger_find import DEFAULT_LIMIT
 from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.core.draft.retrieve import build_retrieve_search
+from chitragupta.core.policy.scope import READ
 from chitragupta.webapp import _executor
 
 MAX_TEXT = 512
@@ -57,6 +58,7 @@ async def read_ledger(  # pylint: disable=too-many-arguments
         desc=desc,
         grouped=grouped,
         limit=limit,
+        write_scope=READ,
     )
     return JSONResponse(payload)
 
@@ -69,7 +71,13 @@ async def search(
     collection: Text = None,
 ) -> JSONResponse:
     payload = await _executor.call(
-        request, build_retrieve_search, q, k=k, chars=chars, collection=collection
+        request,
+        build_retrieve_search,
+        q,
+        k=k,
+        chars=chars,
+        collection=collection,
+        write_scope=READ,
     )
     return JSONResponse(payload)
 

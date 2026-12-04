@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier snapshot",
+  "help": "Keep the draft as it is now as a named version, for `draft diff --against`",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "label",
+      "flag": "--label",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The milestone's name, as the author gave it (not all digits)"
+    }
+  ]
+}

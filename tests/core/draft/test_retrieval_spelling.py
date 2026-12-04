@@ -113,6 +113,15 @@ class TestVocabulary:
     def test_it_is_empty_without_a_ledger(self, isolated_config):
         assert retrieval_spelling.vocabulary(retrieval._tokenize_item) == {}
 
+    def test_the_memo_is_one_value_holding_the_index_and_its_vocabulary(self, ledger_con):
+        add_citable(ledger_con, "a2024", title="Greenhouse twin")
+        vocab = retrieval_spelling.vocabulary(retrieval._tokenize_item)
+        index, memoised = retrieval_spelling._MEMO
+        assert memoised is vocab
+        assert index is retrieval_cache.read_only_index(
+            ledger.all_items(ledger_con), retrieval._tokenize_item
+        )
+
     def test_it_is_empty_for_an_unreadable_ledger(self, isolated_config):
         config.LEDGER_PATH.parent.mkdir(parents=True, exist_ok=True)
         config.LEDGER_PATH.write_bytes(b"not a database")

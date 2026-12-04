@@ -495,6 +495,14 @@ server's lock is held, and then `port` and `url` say where it serves
 (never with the token, which only the launch file holds). `init` and
 `install` print no document and have no schema.
 
+Beside each schema sits a parameter spec, `<verb>.params.json`: one
+per command, `init` and `install` included, generated from the
+command's parser. It lists each positional and option with its flag,
+kind, choices, default and help. The webapp draws a command's form
+from it, and its server validates what the form sends, never the spec.
+An option whose default comes from `config.toml` records
+`"default_from": "config"` instead of a value.
+
 What one file describes:
 
 - **The document `--json` prints**, envelope included, its properties

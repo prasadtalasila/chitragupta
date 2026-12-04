@@ -13,7 +13,7 @@ import { hostId } from "./panes";
 import StatusBar from "./StatusBar.vue";
 import { type Screen, SCREENS, type Tab, TAB_TITLES } from "./screens";
 
-const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book" };
+const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book", commands: "commands" };
 
 const props = defineProps<{ screen: Screen }>();
 const route = useRoute();

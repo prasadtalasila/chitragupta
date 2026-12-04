@@ -1,0 +1,24 @@
+{
+  "leaf": "install",
+  "help": "Run the install_full_pipeline.sh stage a pip install cannot do itself.",
+  "parameters": [
+    {
+      "dest": "stage",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": [
+        "all",
+        "dev-deps",
+        "enrich",
+        "gpu-torch",
+        "os-deps",
+        "python-deps"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "enrich/gpu-torch/os-deps run a stage; all/dev-deps/python-deps refuse by name and print the pip command that reaches them instead"
+    }
+  ]
+}

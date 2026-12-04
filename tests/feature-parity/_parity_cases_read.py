@@ -1,0 +1,480 @@
+from _parity_cases import Case
+from _parity_project import (
+    BOOK,
+    BOOK_TEX,
+    BOOK_UNIT,
+    BROKEN,
+    CHAPTER,
+    CURRENT,
+    FACTORY,
+    OUTLINED,
+    OVERVIEW,
+    PAPER,
+    STALE,
+    SURVEY,
+    SYNC,
+    TRUST,
+    TUTORIAL,
+    UNSIGNED,
+)
+
+LEDGER = "/api/corpus/ledger"
+SEARCH = "/api/draft/retrieve/search"
+DOSSIER_LIST = "/api/draft/dossier/list"
+STATUS = "/api/draft/dossier/status"
+OUTLINE = "/api/draft/dossier/outline"
+GATE = "/api/draft/gate"
+TLDR = "/api/draft/tldr/show"
+FIGURES = "/api/draft/figures"
+SYNTHESIS = "/api/review/synthesis"
+SPEC_STATUS = "/api/draft/spec/status"
+SPEC_SHOW = "/api/draft/spec/show"
+UNIT_STATUS = "/api/draft/unit/status"
+VERSIONS = "/api/draft/dossier/versions"
+SECTIONS = "/api/draft/dossier/sections"
+BRIEF = "/api/draft/dossier/brief"
+ACRONYMS = "/api/draft/dossier/acronyms-suggest"
+CHECK_EVIDENCE = "/api/draft/dossier/check-evidence"
+EVIDENCE = "/api/draft/retrieve/evidence"
+STYLE = "/api/draft/style"
+ALIGN = "/api/draft/spec/align"
+CONTRACT = "/api/draft/unit/contract"
+REGISTRY_CHECK = "/api/draft/registry/check"
+EXCERPT = "/api/draft/registry/excerpt"
+
+MISSING = "content/drafts/dt-overview/missing.md"
+NO_BOOK = "content/drafts/no-book"
+SECTION = "2. Keeping the twin true"
+
+STEPS_DRAFTS = (SURVEY, TUTORIAL, CHAPTER, TRUST, OUTLINED, PAPER)
+SORTS = ("citekey", "title", "authors", "year", "status")
+DESCENDING = ("match", "title", "authors", "year", "status")
+
+
+def _get(row, path, request, *argv):
+    return Case(row=row, method="GET", path=path, request=request, argv=argv)
+
+
+def _ledger(request, *flags):
+    return _get(4, LEDGER, request, "corpus", "ledger", *flags)
+
+
+LEDGER_CASES = (
+    _ledger({}),
+    _ledger({"list": "true"}, "--list"),
+    _ledger({"status": "parsed"}, "--status", "parsed"),
+    _ledger({"status": "parse_failed"}, "--status", "parse_failed"),
+    _ledger({"status": "parsed", "list": "true"}, "--list", "--status", "parsed"),
+    _ledger({"collection": "twins"}, "--collection", "twins"),
+    _ledger({"collections": "true"}, "--collections"),
+    _ledger({"citekey": OVERVIEW}, "--citekey", OVERVIEW),
+    _ledger({"find": "twin"}, "--find", "twin"),
+    _ledger({"find": "sample_dt", "in": "citekey"}, "--find", "sample_dt", "--in", "citekey"),
+    _ledger({"find": "gupta", "in": "author"}, "--find", "gupta", "--in", "author"),
+    _ledger({"find": "standards", "in": "title"}, "--find", "standards", "--in", "title"),
+    _ledger({"find": "twin", "status": "parsed"}, "--find", "twin", "--status", "parsed"),
+    _ledger({"author": "C. Chen"}, "--author", "C. Chen"),
+    *(_ledger({"sort": sort}, "--sort", sort) for sort in SORTS),
+    *(_ledger({"sort": sort, "desc": "true"}, "--sort", sort, "--desc") for sort in DESCENDING),
+    _ledger({"find": "sample", "grouped": "true"}, "--find", "sample", "--grouped"),
+    _ledger(
+        {"find": "d", "grouped": "true", "limit": "2"}, "--find", "d", "--grouped", "--limit", "2"
+    ),
+)
+
+
+def _search(request, *argv):
+    return _get(33, SEARCH, request, "draft", "retrieve", "search", *argv)
+
+
+SEARCH_DT = _search({"q": "DT"}, "DT")
+
+SEARCH_CASES = (
+    _search({"q": "synchronisation"}, "synchronisation"),
+    SEARCH_DT,
+    _search({"q": "digtial"}, "digtial"),
+    _search({"q": "the of x"}, "the of x"),
+    _search(
+        {"q": "digital twin", "k": "2", "chars": "40"}, "digital twin", "--k", "2", "--chars", "40"
+    ),
+    _search({"q": "digital", "collection": "twins"}, "digital", "--collection", "twins"),
+)
+
+
+def _draft(row, path, request, *argv):
+    return _get(row, path, request, "draft", *argv)
+
+
+DRAFT_CASES = (
+    _draft(29, DOSSIER_LIST, {}, "dossier", "list"),
+    _draft(13, STATUS, {"all": "true"}, "dossier", "status", "--all"),
+    _draft(13, STATUS, {"draft": SURVEY}, "dossier", "status", SURVEY),
+    *(
+        _draft(13, STATUS, {"draft": d, "steps": "true"}, "dossier", "status", d, "--steps")
+        for d in STEPS_DRAFTS
+    ),
+    _draft(
+        23, OUTLINE, {"draft": OUTLINED, "check": "true"}, "dossier", "outline", OUTLINED, "--check"
+    ),
+    _draft(23, OUTLINE, {"draft": OUTLINED}, "dossier", "outline", OUTLINED),
+    _draft(
+        23, OUTLINE, {"draft": SURVEY, "check": "true"}, "dossier", "outline", SURVEY, "--check"
+    ),
+    *(_draft(10, GATE, {"draft": d}, "gate", d) for d in (SURVEY, TRUST, OUTLINED)),
+    _draft(10, GATE, {"book": BOOK}, "gate", BOOK_TEX),
+    _draft(10, GATE, {"book": UNSIGNED}, "gate", "content/rendered/unsigned/book.tex"),
+    *(_draft(57, TLDR, {"citekey": key}, "tldr", "show", key) for key in (OVERVIEW, FACTORY)),
+    _draft(58, FIGURES, {"citekey": OVERVIEW}, "figures", OVERVIEW),
+)
+
+BOOK_CASES = (
+    *(
+        _draft(44, SPEC_STATUS, {"book": b, "pipeline": "true"}, "spec", "status", b, "--pipeline")
+        for b in (BOOK, UNSIGNED, BROKEN)
+    ),
+    _draft(44, SPEC_STATUS, {"book": BOOK}, "spec", "status", BOOK),
+    _draft(44, SPEC_STATUS, {"book": UNSIGNED}, "spec", "status", UNSIGNED),
+    _draft(44, SPEC_STATUS, {"all": "true"}, "spec", "status", "--all"),
+    _draft(42, SPEC_SHOW, {"book": BOOK}, "spec", "show", BOOK),
+    _draft(
+        42,
+        SPEC_SHOW,
+        {"book": BOOK, "unit": "ch-staleness"},
+        "spec",
+        "show",
+        BOOK,
+        "--unit",
+        "ch-staleness",
+    ),
+    _draft(
+        42, SPEC_SHOW, {"book": BOOK, "unit": "no-such"}, "spec", "show", BOOK, "--unit", "no-such"
+    ),
+    _draft(50, UNIT_STATUS, {"book": BOOK}, "unit", "status", BOOK),
+    _draft(50, UNIT_STATUS, {"book": UNSIGNED}, "unit", "status", UNSIGNED),
+)
+
+REVIEW_CASES = (
+    _get(69, SYNTHESIS, {"draft": SURVEY}, "review", "synthesis", SURVEY),
+    _get(
+        69,
+        SYNTHESIS,
+        {"draft": SURVEY, "unit": "section"},
+        "review",
+        "synthesis",
+        SURVEY,
+        "--unit",
+        "section",
+    ),
+)
+
+DOSSIER_CASES = (
+    *(_draft(17, VERSIONS, {"draft": d}, "dossier", "versions", d) for d in (SURVEY, MISSING)),
+    _draft(19, SECTIONS, {"draft": SURVEY}, "dossier", "sections", SURVEY),
+    _draft(
+        19,
+        SECTIONS,
+        {"draft": SURVEY, "citekeys": "true"},
+        "dossier",
+        "sections",
+        SURVEY,
+        "--citekeys",
+    ),
+    _draft(19, SECTIONS, {"draft": MISSING}, "dossier", "sections", MISSING),
+    _draft(24, BRIEF, {"draft": SURVEY, "citekeys": [SYNC]}, "dossier", "brief", SURVEY, SYNC),
+    _draft(
+        24,
+        BRIEF,
+        {"draft": SURVEY, "citekeys": [SYNC, OVERVIEW], "check": "true"},
+        "dossier",
+        "brief",
+        SURVEY,
+        SYNC,
+        OVERVIEW,
+        "--check",
+    ),
+    _draft(
+        24,
+        BRIEF,
+        {"draft": SURVEY, "section": SECTION},
+        "dossier",
+        "brief",
+        SURVEY,
+        "--section",
+        SECTION,
+    ),
+    _draft(24, BRIEF, {"draft": SURVEY}, "dossier", "brief", SURVEY),
+    _draft(26, ACRONYMS, {"draft": SURVEY}, "dossier", "acronyms-suggest", SURVEY),
+    _draft(28, CHECK_EVIDENCE, {"draft": SURVEY}, "dossier", "check-evidence", SURVEY),
+    _draft(
+        28,
+        CHECK_EVIDENCE,
+        {"draft": SURVEY, "score": "true"},
+        "dossier",
+        "check-evidence",
+        SURVEY,
+        "--score",
+    ),
+    _draft(28, CHECK_EVIDENCE, {"draft": MISSING}, "dossier", "check-evidence", MISSING),
+)
+
+
+def _evidence(request, *argv):
+    return _draft(35, EVIDENCE, request, "retrieve", "evidence", *argv)
+
+
+DRAFTING_CASES = (
+    _evidence({"query": "synchronisation", "citekey": SYNC}, "synchronisation", "--citekey", SYNC),
+    _evidence(
+        {"query": "staleness", "citekey": SYNC, "chars": "120", "windows": "3"},
+        "staleness",
+        "--citekey",
+        SYNC,
+        "--chars",
+        "120",
+        "--windows",
+        "3",
+    ),
+    _evidence({"query": "twin", "citekey": "no_such_key"}, "twin", "--citekey", "no_such_key"),
+    _draft(40, STYLE, {"drafts": [SURVEY, TUTORIAL]}, "style", SURVEY, TUTORIAL),
+    _draft(
+        40, STYLE, {"drafts": [TRUST], "language": "en-US"}, "style", TRUST, "--language", "en-US"
+    ),
+    _draft(40, STYLE, {"drafts": [MISSING]}, "style", MISSING),
+    *(_draft(45, ALIGN, {"book": b}, "spec", "align", b) for b in (BOOK, UNSIGNED, NO_BOOK)),
+    _draft(
+        48,
+        CONTRACT,
+        {"book": BOOK, "unit": "ch-staleness"},
+        "unit",
+        "contract",
+        BOOK,
+        "ch-staleness",
+    ),
+    _draft(
+        48,
+        CONTRACT,
+        {"book": BOOK, "unit": "ch-staleness", "sources": [SYNC, OVERVIEW]},
+        "unit",
+        "contract",
+        BOOK,
+        "ch-staleness",
+        "--source",
+        SYNC,
+        "--source",
+        OVERVIEW,
+    ),
+    _draft(48, CONTRACT, {"book": BOOK, "unit": "no-such"}, "unit", "contract", BOOK, "no-such"),
+    *(_draft(54, REGISTRY_CHECK, {"book": b}, "registry", "check", b) for b in (BOOK, NO_BOOK)),
+    _draft(
+        55,
+        EXCERPT,
+        {"book": BOOK, "unit": "ch-staleness"},
+        "registry",
+        "excerpt",
+        BOOK,
+        "ch-staleness",
+    ),
+    _draft(55, EXCERPT, {"book": NO_BOOK, "unit": "x"}, "registry", "excerpt", NO_BOOK, "x"),
+)
+
+VERBATIM = "/api/review/verbatim"
+TOPICS = "/api/corpus/topics"
+DOCTOR = "/api/doctor"
+FIGURE_SYNC = "/api/figure/sync/check"
+FIGURE_CHECK = "/api/figure/check"
+COVERAGE = "/api/review/coverage"
+UNFILED = ("provenance", "agenda", "digest")
+AIDS = ("figure", "uncited", "quotation", "support", "union")
+BASELINE = "content/review/dt-overview/survey.verbatim.json"
+
+
+def _review(row, path, request, *argv, scope="unrestricted"):
+    return Case(
+        row=row, method="GET", path=path, request=request, argv=("review", *argv), scope=scope
+    )
+
+
+VERBATIM_CASES = (
+    _review(
+        62,
+        f"{VERBATIM}/overlap",
+        {"draft": SURVEY, "citekey": SYNC},
+        "verbatim",
+        "overlap",
+        SURVEY,
+        SYNC,
+    ),
+    _review(
+        62,
+        f"{VERBATIM}/overlap",
+        {"draft": SURVEY, "citekey": SYNC, "n": "3"},
+        "verbatim",
+        "overlap",
+        SURVEY,
+        SYNC,
+        "--n",
+        "3",
+    ),
+    _review(
+        62,
+        f"{VERBATIM}/overlap",
+        {"draft": MISSING, "citekey": SYNC},
+        "verbatim",
+        "overlap",
+        MISSING,
+        SYNC,
+    ),
+    _review(63, f"{VERBATIM}/scan", {"draft": SURVEY}, "verbatim", "scan", SURVEY),
+    _review(
+        63,
+        f"{VERBATIM}/scan",
+        {"draft": TUTORIAL, "min_run": "4", "gap": "0", "limit": "2"},
+        "verbatim",
+        "scan",
+        TUTORIAL,
+        "--min-run",
+        "4",
+        "--gap",
+        "0",
+        "--limit",
+        "2",
+    ),
+    _review(63, f"{VERBATIM}/scan", {"draft": MISSING}, "verbatim", "scan", MISSING),
+    _review(
+        65,
+        f"{VERBATIM}/recheck",
+        {"draft": SURVEY, "baseline": BASELINE},
+        "verbatim",
+        "recheck",
+        SURVEY,
+        "--baseline",
+        BASELINE,
+    ),
+    _review(
+        65,
+        f"{VERBATIM}/recheck",
+        {"draft": SURVEY, "baseline": SURVEY},
+        "verbatim",
+        "recheck",
+        SURVEY,
+        "--baseline",
+        SURVEY,
+    ),
+    _review(
+        66,
+        f"{VERBATIM}/locate",
+        {"citekey": SYNC, "phrases": ["digital twin", "state"]},
+        "verbatim",
+        "locate",
+        SYNC,
+        "digital twin",
+        "state",
+    ),
+    _review(
+        66,
+        f"{VERBATIM}/locate",
+        {"citekey": "no_such_key", "phrases": ["x"]},
+        "verbatim",
+        "locate",
+        "no_such_key",
+        "x",
+    ),
+)
+
+AID_CASES = (
+    _review(
+        67,
+        COVERAGE,
+        {"draft": SURVEY, "queries": ["digital twin"]},
+        "coverage",
+        SURVEY,
+        "--query",
+        "digital twin",
+    ),
+    _review(
+        67,
+        COVERAGE,
+        {"draft": CHAPTER, "queries": ["staleness", "synchronisation"], "k": "2"},
+        "coverage",
+        CHAPTER,
+        "--query",
+        "staleness",
+        "--query",
+        "synchronisation",
+        "--k",
+        "2",
+    ),
+    _review(
+        67, COVERAGE, {"draft": MISSING, "queries": ["x"]}, "coverage", MISSING, "--query", "x"
+    ),
+    *(
+        _review(row, f"/api/review/{aid}", {"draft": d}, aid, d)
+        for row, aid in zip((71, 73, 75, 77, 79), AIDS, strict=True)
+        for d in (SURVEY, TRUST)
+    ),
+    _review(
+        73,
+        "/api/review/uncited",
+        {"draft": SURVEY, "genre": "tutorial"},
+        "uncited",
+        SURVEY,
+        "--genre",
+        "tutorial",
+    ),
+    _review(79, "/api/review/union", {"draft": BOOK_UNIT}, "union", BOOK_UNIT),
+    *(
+        _review(row, f"/api/review/{aid}", {"draft": d}, aid, d, scope="read")
+        for row, aid in zip((61, 81, 84), UNFILED, strict=True)
+        for d in (SURVEY, MISSING)
+    ),
+)
+
+PROJECT_CASES = (
+    _get(5, TOPICS, {}, "corpus", "topics"),
+    _get(5, TOPICS, {"topic": "digital twin"}, "corpus", "topics", "--topic", "digital twin"),
+    _get(5, TOPICS, {"topic": "no such topic"}, "corpus", "topics", "--topic", "no such topic"),
+    _get(89, DOCTOR, {}, "doctor"),
+    _get(92, FIGURE_SYNC, {}, "figure", "sync", "--check"),
+    *(
+        _get(92, FIGURE_SYNC, {"paths": [f]}, "figure", "sync", f, "--check")
+        for f in (CURRENT, STALE)
+    ),
+    _get(92, FIGURE_SYNC, {"paths": [CURRENT, STALE]}, "figure", "sync", CURRENT, STALE, "--check"),
+    _get(96, FIGURE_CHECK, {"figure": CURRENT}, "figure", "check", CURRENT),
+    _get(
+        96,
+        FIGURE_CHECK,
+        {"figure": CURRENT, "page": "book", "width": "300", "layout": "pipeline"},
+        "figure",
+        "check",
+        CURRENT,
+        "--page",
+        "book",
+        "--width",
+        "300",
+        "--layout",
+        "pipeline",
+    ),
+    _get(
+        96,
+        FIGURE_CHECK,
+        {"figure": "content/drafts/dt-overview/figures/none.tex"},
+        "figure",
+        "check",
+        "content/drafts/dt-overview/figures/none.tex",
+    ),
+)
+
+
+CASES = (
+    *LEDGER_CASES,
+    *SEARCH_CASES,
+    *DRAFT_CASES,
+    *BOOK_CASES,
+    *REVIEW_CASES,
+    *DOSSIER_CASES,
+    *DRAFTING_CASES,
+    *VERBATIM_CASES,
+    *AID_CASES,
+    *PROJECT_CASES,
+)

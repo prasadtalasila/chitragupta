@@ -77,14 +77,6 @@ def _same(response, cli, schema):
     return document
 
 
-@pytest.mark.parametrize(
-    "params, argv", LEDGER_INPUTS, ids=[" ".join(a) for _p, a in LEDGER_INPUTS]
-)
-def test_the_ledgers_search_answers_what_the_cli_prints(client, papers, params, argv):
-    response = _get(client, LEDGER, params)
-    _same(response, _cli(papers, "chitragupta.corpus", "ledger", *argv), "corpus/ledger")
-
-
 def test_each_field_finds_its_own_rows(client, papers):
     def keys(params):
         return [row["citekey"] for row in _get(client, LEDGER, params).json()["rows"]]
@@ -135,30 +127,11 @@ def test_dossier_status_reports_a_clean_dossier_and_a_missing_citekey(client, pr
     assert SYNC in json.dumps(gap["missing"])
 
 
-def test_dossier_status_of_one_draft_answers_what_the_cli_prints(client, papers):
-    draft = str(_draft("clean.md", f"# Clean\n\n## 1. One\n\nAs [@{OVERVIEW}] says.\n"))
-    response = _get(client, STATUS, {"draft": draft})
-    _same(
-        response,
-        _cli(papers, "chitragupta.draft", "dossier", "status", draft),
-        "draft/dossier/status",
-    )
-
-
 @pytest.mark.parametrize("params", [{}, {"all": "true", "draft": "content/drafts/clean.md"}])
 def test_dossier_status_needs_exactly_one_of_all_and_a_draft(client, papers, params):
     response = _get(client, STATUS, params)
     assert response.status_code == 400
     assert response.json()["refusal"]["reason"] == "usage"
-
-
-def test_tldr_show_answers_what_the_cli_prints(client, papers):
-    for key in (OVERVIEW, FACTORY):
-        response = _get(client, TLDR, {"citekey": key})
-        document = _same(
-            response, _cli(papers, "chitragupta.draft", "tldr", "show", key), "draft/tldr/show"
-        )
-        assert "requested" not in document
 
 
 def test_tldr_show_reports_a_recorded_summary(client, papers):

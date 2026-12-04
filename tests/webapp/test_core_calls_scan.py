@@ -1,0 +1,214 @@
+import ast
+import importlib
+import inspect
+
+import pytest
+
+from tests.conftest import REPO_ROOT
+
+WEBAPP = REPO_ROOT / "chitragupta" / "webapp"
+CORE = "chitragupta.core"
+WORKING_DIRECTORY = frozenset(
+    {"os.chdir", "os.fchdir", "os.getcwd", "os.getcwdb", "pathlib.Path.cwd"}
+)
+
+PURE = "pure: works on its arguments alone and reads no project file"
+POLICY = "the approval policy: judges a tool call from its words and the layout, reads no corpus"
+HOOK = "runs in OpenCode's hook process, which the server does not host"
+STARTUP = "runs at the server's start or in an agent's setup, before any core call of a route"
+RUNTIME = "the webapp's runtime folder or scope file, outside the project's corpus and drafts"
+SIGN_OFF = "reads one spec or unit file for a sign-off card's digest, never the ledger"
+WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run on the executor"
+CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
+CHOICES = "reads the shipped layout names once, at import, as a route's choices"
+CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
+
+REGISTER = {
+    ("_app.py", "chitragupta.core.version.installed_version"): PURE,
+    ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
+    ("_launch.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
+    ("_launch.py", "chitragupta.core._atomic_write.temp_sibling"): RUNTIME,
+    ("_launch.py", "chitragupta.core.webapp_runtime.read_server"): RUNTIME,
+    ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
+    ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
+    ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
+    ("_routes/project_reads.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
+    ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
+    ("agent/_approval.py", "chitragupta.core.policy.cards.why"): PURE,
+    ("agent/_approvals.py", "chitragupta.core.policy.several.decide_all"): POLICY,
+    ("agent/_codex_start.py", "chitragupta.core.version.installed_version"): PURE,
+    ("agent/_opencode_actions.py", "chitragupta.core.policy.private.owned"): POLICY,
+    ("agent/_opencode_actions.py", "chitragupta.core.policy.opencode.pattern_reaches"): POLICY,
+    ("agent/_opencode_actions.py", "chitragupta.core.policy.opencode.search_reaches"): POLICY,
+    ("agent/_opencode_actions.py", "chitragupta.core.policy.homes.expanded"): PURE,
+    ("agent/_opencode_hook.py", "chitragupta.core.policy.several.decide_all"): HOOK,
+    ("agent/_opencode_hook.py", "chitragupta.core.policy.scope.load"): HOOK,
+    ("agent/_signoff.py", "chitragupta.core.policy.cards.sign_off_subject"): PURE,
+    ("agent/_signoff.py", "chitragupta.core.policy.cards.sign_off_card"): PURE,
+    ("agent/_signoff.py", "chitragupta.core.draft.spec.digest"): PURE,
+    ("agent/_signoff.py", "chitragupta.core.draft.spec.spec_path"): SIGN_OFF,
+    ("agent/_signoff.py", "chitragupta.core.draft.unit.draft_path"): SIGN_OFF,
+    ("agent/draft_watch.py", "chitragupta.core.draft.citation_gate.build_gate"): WATCHED,
+    ("agent/draft_watch.py", "chitragupta.core.draft.citation_gate.gate_verdict"): PURE,
+    ("agent/harness.py", "chitragupta.core.launcher_configs.harnesses"): STARTUP,
+    ("agent/harness.py", "chitragupta.core.programs.resolve_program"): STARTUP,
+    ("agent/routes.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
+    ("agent/scope_files.py", "chitragupta.core._atomic_write.temp_sibling"): RUNTIME,
+    ("agent/scope_files.py", "chitragupta.core.policy.scope.parse"): PURE,
+    ("agent/sessions.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
+    ("drafts.py", "chitragupta.core.results.printed"): PURE,
+    ("drafts.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
+    ("drafts.py", "chitragupta.core.draft.spec._pipeline.book_tex"): PURE,
+    ("paper.py", "chitragupta.core.results.printed"): PURE,
+    ("serve.py", "chitragupta.core.config.discover_project_root"): STARTUP,
+    ("serve.py", "chitragupta.core.webapp_build.missing_build_message"): STARTUP,
+    ("serve.py", "chitragupta.core.policy.guard.refuse_always"): STARTUP,
+    ("serve.py", "chitragupta.core.webapp_runtime.serving"): RUNTIME,
+    ("serve.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
+    ("serve.py", "chitragupta.core.progname.prog_for_command"): PURE,
+}
+
+
+def _imported(tree: ast.Module) -> dict[str, str]:
+    names = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            for alias in node.names:
+                names[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                bound = alias.asname or alias.name.split(".")[0]
+                names[bound] = alias.name if alias.asname else bound
+    return names
+
+
+def _dotted(node: ast.expr, names: dict[str, str]) -> str | None:
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name) or node.id not in names:
+        return None
+    return ".".join([names[node.id], *reversed(parts)])
+
+
+def _resolved(dotted: str):
+    parts = dotted.split(".")
+    for cut in range(len(parts), 0, -1):
+        try:
+            found = importlib.import_module(".".join(parts[:cut]))
+        except ImportError:
+            continue
+        for part in parts[cut:]:
+            found = getattr(found, part)
+        return found
+    raise ImportError(dotted)
+
+
+def calls(source: str) -> list[tuple[str, int]]:
+    tree = ast.parse(source)
+    names = _imported(tree)
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            dotted = _dotted(node.func, names)
+            if dotted is not None:
+                found.append((dotted, node.lineno))
+    return found
+
+
+def core_calls(source: str) -> list[tuple[str, int]]:
+    return [
+        (dotted, line)
+        for dotted, line in calls(source)
+        if dotted.startswith(CORE + ".") and not inspect.isclass(_resolved(dotted))
+    ]
+
+
+def working_directory_calls(source: str) -> list[tuple[str, int]]:
+    return [(dotted, line) for dotted, line in calls(source) if dotted in WORKING_DIRECTORY]
+
+
+def _sources():
+    for path in sorted(WEBAPP.rglob("*.py")):
+        yield path.relative_to(WEBAPP).as_posix(), path.read_text(encoding="utf-8")
+
+
+def unregistered(relative: str, source: str) -> list[str]:
+    return [
+        f"{relative}:{line} calls {dotted} off the core executor"
+        for dotted, line in core_calls(source)
+        if (relative, dotted) not in REGISTER
+    ]
+
+
+def test_every_core_call_in_the_webapp_runs_on_the_executor_or_is_registered():
+    problems = [
+        problem for relative, source in _sources() for problem in unregistered(relative, source)
+    ]
+    assert problems == []
+
+
+def test_every_register_entry_is_still_called():
+    called = {
+        (relative, dotted) for relative, source in _sources() for dotted, _ in core_calls(source)
+    }
+    assert set(REGISTER) - called == set()
+
+
+WORKING_DIRECTORY_REGISTER = {("_paths.py", "os.getcwd"): CONFINED}
+
+
+def test_no_webapp_module_reads_or_moves_the_working_directory_but_confined():
+    found = {
+        (relative, dotted)
+        for relative, source in _sources()
+        for dotted, _ in working_directory_calls(source)
+    }
+    assert found == set(WORKING_DIRECTORY_REGISTER)
+
+
+PLANTED_BUILDER = """
+from chitragupta.core.corpus.ledger_view import build_ledger
+from chitragupta.webapp import _executor
+
+
+async def fine(request):
+    return await _executor.call(request, build_ledger, list_all=True)
+
+
+async def planted(request):
+    return build_ledger(list_all=True)
+"""
+
+
+def test_the_scan_finds_a_builder_called_outside_the_executor():
+    assert unregistered("planted.py", PLANTED_BUILDER) == [
+        "planted.py:11 calls chitragupta.core.corpus.ledger_view.build_ledger off the core executor"
+    ]
+
+
+def test_the_scan_finds_a_registered_helper_called_from_another_module():
+    source = "from chitragupta.core.results import printed\n\nprinted({}, ())\n"
+    assert unregistered("drafts.py", source) == []
+    assert unregistered("corpus.py", source) == [
+        "corpus.py:3 calls chitragupta.core.results.printed off the core executor"
+    ]
+
+
+def test_the_scan_passes_over_a_core_class():
+    source = "from chitragupta.core.refusals import UsageRefused\n\nraise UsageRefused('x')\n"
+    assert unregistered("planted.py", source) == []
+
+
+@pytest.mark.parametrize(
+    "source, dotted",
+    [
+        ("import os\n\nos.chdir('/')\n", "os.chdir"),
+        ("from os import getcwd\n\ngetcwd()\n", "os.getcwd"),
+        ("from pathlib import Path\n\nPath.cwd()\n", "pathlib.Path.cwd"),
+        ("import pathlib\n\npathlib.Path.cwd()\n", "pathlib.Path.cwd"),
+    ],
+)
+def test_the_scan_finds_a_planted_working_directory_call(source, dotted):
+    assert working_directory_calls(source) == [(dotted, 3)]

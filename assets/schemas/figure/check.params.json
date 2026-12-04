@@ -1,0 +1,65 @@
+{
+  "leaf": "figure check",
+  "help": "report every rule one figure file breaks",
+  "parameters": [
+    {
+      "dest": "figure",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the figure's .tex file"
+    },
+    {
+      "dest": "page",
+      "flag": "--page",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "article",
+        "book"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "the page to check against (default: book under a book's drafts, else article)"
+    },
+    {
+      "dest": "width",
+      "flag": "--width",
+      "kind": "float",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "target text width in pt (default: the page's)"
+    },
+    {
+      "dest": "layout",
+      "flag": "--layout",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "branching-tree",
+        "comparison",
+        "control-loop",
+        "hub-and-spoke-network",
+        "layered-stack",
+        "map",
+        "pipeline",
+        "sequence",
+        "state-machine",
+        "timeline",
+        "zoned-spine"
+      ],
+      "default": "",
+      "default_from": null,
+      "help": "read the size reports against this layout's reference ranges (default: the figure's own `% cg-layout:` line)"
+    }
+  ]
+}

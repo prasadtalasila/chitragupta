@@ -1,0 +1,28 @@
+{
+  "leaf": "draft spec sign",
+  "help": "Record that a human approved this outline",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/ (it need not exist yet)"
+    },
+    {
+      "dest": "by",
+      "flag": "--by",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "",
+      "default_from": null,
+      "help": "Who approved it"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ from typing import Annotated, Any, Literal, NotRequired, Required, TypedDict
 
 import pytest
 
+from chitragupta.cli import param_spec
 from chitragupta.core import envelope, results
 from chitragupta.core.review import AidEnvelope
 from scripts import gen_schemas
@@ -331,17 +332,45 @@ class TestRender:
         assert found["properties"]["verb"] == {"type": "string"}
 
 
+class TestParameters:
+    def test_there_is_one_spec_per_leaf_beside_its_schema(self, loaded):
+        found = gen_schemas.parameters()
+        expected = sorted(
+            "/".join(leaf.split()) + gen_schemas.PARAMS for leaf in param_spec.leaves()
+        )
+        assert sorted(found) == expected
+        assert "draft/gate.params.json" in found
+        assert "draft/dossier/acronyms-suggest.params.json" in found
+        assert "webapp.params.json" in found
+
+    def test_each_is_indented_json_with_a_final_newline_holding_its_leafs_spec(self, loaded):
+        found = gen_schemas.parameters()
+        text = found["corpus/ledger.params.json"]
+        assert text == json.dumps(param_spec.spec("corpus ledger"), indent=2) + "\n"
+        assert all(text.endswith("}\n") for text in found.values())
+
+    def test_the_files_are_the_schemas_and_the_specs(self, loaded):
+        assert gen_schemas.files() == {
+            **gen_schemas.render(),
+            **gen_schemas.parameters(),
+            **gen_schemas.views(),
+        }
+
+
 class TestWrite:
     def test_it_writes_every_file_and_removes_a_stale_one(self, loaded, tmp_path):
         stale = tmp_path / "corpus" / "gone.schema.json"
         stale.parent.mkdir()
         stale.write_text("{}\n", encoding="utf-8")
+        stale_spec = tmp_path / "corpus" / "gone.params.json"
+        stale_spec.write_text("{}\n", encoding="utf-8")
         kept = tmp_path / "README.md"
         kept.write_text("kept\n", encoding="utf-8")
         written = gen_schemas.write(tmp_path)
         assert not stale.exists()
+        assert not stale_spec.exists()
         assert kept.exists()
-        expected = gen_schemas.render()
+        expected = gen_schemas.files()
         assert written == list(expected)
         for path, text in expected.items():
             assert tmp_path.joinpath(*path.split("/")).read_bytes() == text.encode("utf-8")
@@ -349,8 +378,11 @@ class TestWrite:
     def test_main_writes_under_root_and_says_how_many(self, monkeypatch, tmp_path, capsys):
         monkeypatch.setattr(gen_schemas, "ROOT", tmp_path)
         assert gen_schemas.main() == 0
-        count = len(list(tmp_path.rglob("*" + gen_schemas.SUFFIX)))
-        assert capsys.readouterr().out == f"wrote {count} schemas under {tmp_path}\n"
+        schemas = len(list(tmp_path.rglob("*" + gen_schemas.SUFFIX)))
+        specs = len(list(tmp_path.rglob("*" + gen_schemas.PARAMS)))
+        assert capsys.readouterr().out == (
+            f"wrote {schemas} schemas and {specs} parameter specs under {tmp_path}\n"
+        )
 
     def test_a_second_run_keeps_every_file_byte_for_byte(self, loaded, tmp_path):
         gen_schemas.write(tmp_path)

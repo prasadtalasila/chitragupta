@@ -105,7 +105,9 @@ def payload(draft: Path, command: str, checked: Checked, rows: list[dict]) -> di
                 }
                 for span in checked.spans
             ],
-            "unverifiable": [asdict(run) for run in checked.unverifiable],
+            "unverifiable": [
+                {**asdict(run), "citekeys": list(run.citekeys)} for run in checked.unverifiable
+            ],
         }
     )
     return data

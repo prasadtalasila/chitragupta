@@ -42,8 +42,18 @@ export function adoptToken(win: Window): void {
   token = takeToken(win);
 }
 
+function entryOf(entry: unknown): string {
+  const { loc, msg } = (entry ?? {}) as { loc?: unknown; msg?: unknown };
+  if (typeof msg !== "string") return "";
+  // An item of a list field ends its `loc` with an index; the field is the last name.
+  const field = Array.isArray(loc) ? loc.findLast((part) => typeof part === "string") : undefined;
+  return field === undefined ? msg : `${String(field)}: ${msg}`;
+}
+
+// FastAPI's own 422 lists its errors; WA-1's routes send one sentence.
 function detailOf(body: unknown): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
+  if (Array.isArray(detail)) return detail.map(entryOf).filter(Boolean).join("; ");
   return typeof detail === "string" ? detail : "";
 }
 

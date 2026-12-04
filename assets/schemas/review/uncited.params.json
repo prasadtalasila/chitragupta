@@ -1,0 +1,58 @@
+{
+  "leaf": "review uncited",
+  "help": "which sentences of the draft carry no citation?",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft to check"
+    },
+    {
+      "dest": "genre",
+      "flag": "--genre",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "deep-research",
+        "digest",
+        "research-paper",
+        "survey",
+        "textbook-chapter",
+        "thesis-chapter",
+        "tutorial"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "Read the draft under this genre instead of the one its dossier records. The genre decides whether uncited prose raises findings at all; this is for a draft with no dossier, or to read one strictly on purpose."
+    },
+    {
+      "dest": "write",
+      "flag": "--write",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also write the report to content/review/, mirroring the draft's path. Off by default: printing is the usual use."
+    },
+    {
+      "dest": "formats",
+      "flag": "--formats",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "md,tex,pdf",
+      "default_from": null,
+      "help": "Additional formats to render beside the Markdown report (default: md,tex,pdf). The .md is always written -- it is the report; tex and pdf are renders of it: tex needs pandoc, and pdf needs pandoc and LuaLaTeX with the fonts `chitragupta install os-deps` installs."
+    }
+  ]
+}

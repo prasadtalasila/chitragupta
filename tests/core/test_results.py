@@ -282,3 +282,49 @@ def test_printed_drops_the_keys_not_yet_printed():
     payload = {"verb": "v", "view": "x", "dossiers": []}
     assert results.printed(payload, ("view",)) == {"verb": "v", "dossiers": []}
     assert results.printed(payload, ()) is payload
+
+
+class TestOnce:
+    def test_outside_a_call_a_key_is_new_once_per_process(self):
+        key = object()
+        assert results.once(key)
+        assert not results.once(key)
+
+    def test_a_key_is_new_once_per_builder_call(self, registry):
+        @results.command(LEDGER)
+        def build_ledger(citekey):
+            return {"seen": [results.once("a"), results.once("a"), results.once("b")]}
+
+        assert build_ledger("x")["seen"] == [True, False, True]
+        assert build_ledger("x")["seen"] == [True, False, True]
+
+    def test_a_nested_builder_shares_its_callers_keys(self, registry):
+        @results.command(AGENDA)
+        def build_agenda(draft):
+            return {"seen": [results.once("a")]}
+
+        @results.command(LEDGER)
+        def build_ledger(citekey):
+            first = results.once("a")
+            return {"seen": [first, *build_agenda("d")["seen"]]}
+
+        assert build_ledger("x")["seen"] == [True, False]
+
+    def test_a_call_scope_ends_with_its_block_and_nests_into_the_outer_one(self):
+        with results.calling():
+            assert results.once("a")
+            with results.calling():
+                assert not results.once("a")
+            assert not results.once("a")
+        key = object()
+        assert results.once(key)
+
+    def test_a_refused_call_still_ends_its_scope(self, registry):
+        @results.command(LEDGER)
+        def build_ledger(citekey):
+            results.once("a")
+            raise NotFound("gone")
+
+        with pytest.raises(NotFound):
+            build_ledger("x")
+        assert results.once("a")

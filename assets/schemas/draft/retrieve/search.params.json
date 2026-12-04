@@ -1,0 +1,101 @@
+{
+  "leaf": "draft retrieve search",
+  "help": "Rank the corpus and return a snippet per candidate",
+  "parameters": [
+    {
+      "dest": "query",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    },
+    {
+      "dest": "k",
+      "flag": "--k",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 5,
+      "default_from": null,
+      "help": "Results to return (default 5)"
+    },
+    {
+      "dest": "chars",
+      "flag": "--chars",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 500,
+      "default_from": null,
+      "help": "Snippet size (default 500)"
+    },
+    {
+      "dest": "unit",
+      "flag": "--unit",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "document",
+        "passage"
+      ],
+      "default": "document",
+      "default_from": null,
+      "help": "What a result is. `document` ranks whole sources and cuts a --chars window out of each afterwards, one result per source. `passage` ranks the corpus layer's reading-ordered paragraphs and hands back the paragraph that scored, with its page -- capped per source so one paper cannot fill the page. Scores from the two are on different scales and must not be compared"
+    },
+    {
+      "dest": "collection",
+      "flag": "--collection",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Only items in this collection or beneath it: a slug path, or a display path with '/' (`corpus ledger --collections` lists both); an unknown one exits 2"
+    },
+    {
+      "dest": "y_prev",
+      "flag": "--y-prev",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A hand-edited section's own prose (FEATURE-ROADMAP.md's E4: ITER-RETGEN with a human in the generation slot). Appended to the query for a second retrieval round, merged with the first and capped back to --k. Bounded to 1500 characters explicitly; omit for an ordinary single-round search"
+    },
+    {
+      "dest": "log",
+      "flag": "--log",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Record this call in DRAFT's dossier (content/dossiers/...), so the cost of retrieval for this draft is measured rather than estimated"
+    },
+    {
+      "dest": "origin",
+      "flag": "--origin",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "declared",
+        "extended",
+        "reground"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "With --log: this query came verbatim from outline.md (declared), was added because a declared section came up thin (extended), or is a --y-prev re-grounding round after a hand edit (reground). Omit for a call outline.md had no say in"
+    }
+  ]
+}

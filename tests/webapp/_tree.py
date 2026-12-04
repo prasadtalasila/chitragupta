@@ -21,14 +21,23 @@ def _excluded(relative: str, exclude: set[str]) -> bool:
     return any(relative == item or relative.startswith(item + "/") for item in exclude)
 
 
-def tree_state(root: Path, *, exclude=()) -> dict[str, tuple]:
+def _loose(entry: tuple) -> tuple:
+    kind, _, _, mode, digest = entry
+    return (kind, None, None, mode, digest)
+
+
+def tree_state(root: Path, *, exclude=(), parent_of=()) -> dict[str, tuple]:
     excluded = {Path(item).as_posix() for item in exclude}
+    parents = {Path(item).parent.as_posix() for item in parent_of}
     found = {".": _entry(root)}
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root).as_posix()
         if not _excluded(relative, excluded):
             found[relative] = _entry(path)
-    return found
+    return {
+        relative: _loose(entry) if relative in parents else entry
+        for relative, entry in found.items()
+    }
 
 
 def freeze(root: Path) -> None:

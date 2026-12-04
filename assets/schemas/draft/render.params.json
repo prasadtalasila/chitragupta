@@ -1,0 +1,127 @@
+{
+  "leaf": "draft render",
+  "help": "Render a Pandoc-markdown or LaTeX draft to tex/pdf/docx.",
+  "parameters": [
+    {
+      "dest": "input",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft file (Markdown or LaTeX)"
+    },
+    {
+      "dest": "output_format",
+      "flag": "--format",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "pdf",
+      "default_from": null,
+      "help": "Output format (default: pdf)"
+    },
+    {
+      "dest": "documentclass",
+      "flag": "--documentclass",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "article",
+      "default_from": null,
+      "help": "LaTeX documentclass (default: article)"
+    },
+    {
+      "dest": "fontsize",
+      "flag": "--fontsize",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "12pt",
+      "default_from": null,
+      "help": "LaTeX font size (default: 12pt)"
+    },
+    {
+      "dest": "papersize",
+      "flag": "--papersize",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "a4",
+      "default_from": null,
+      "help": "LaTeX paper size, without the \"paper\" suffix pandoc appends itself (default: a4)"
+    },
+    {
+      "dest": "margin",
+      "flag": "--margin",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "1in",
+      "default_from": null,
+      "help": "Page margin, passed to the geometry package (default: 1in)"
+    },
+    {
+      "dest": "csl",
+      "flag": "--csl",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "CSL style for citations and the bibliography (default: assets/csl/ieee.csl)"
+    },
+    {
+      "dest": "output_dir",
+      "flag": "--output-dir",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Write the output here instead of content/rendered/<mirrored path>, a pdf's figure looks included. A book's fragments need no override -- they mirror to the same directory book.tex is composed into. Confined to content/ like every other path this writes"
+    },
+    {
+      "dest": "fragment",
+      "flag": "--fragment",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Emit an \\input-able LaTeX fragment (no preamble) whose top heading is a chapter, for assembling a book -- see docs/WRITE-A-BOOK.md"
+    },
+    {
+      "dest": "index_terms",
+      "flag": "--index-terms",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --fragment: place the book index's entries, from the term table `registry build --index` wrote (docs/book/BOOK-INDEX.md)"
+    },
+    {
+      "dest": "collapse_citations",
+      "flag": "--no-collapse-citations",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Render a consecutive run as [3], [4], [5], [6] instead of [3]-[6] -- i.e. leave the CSL style exactly as it is on disk"
+    }
+  ]
+}

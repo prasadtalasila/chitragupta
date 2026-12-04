@@ -101,11 +101,11 @@ def _no_real_state_home(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _fresh_retrieval_memos():
+def _fresh_retrieval_memos(monkeypatch):
     from chitragupta.core.draft import retrieval_cache, retrieval_spelling
 
-    retrieval_cache._READ_ONLY_MEMO.clear()
-    retrieval_spelling._MEMO.clear()
+    monkeypatch.setattr(retrieval_cache, "_READ_ONLY_MEMO", None)
+    monkeypatch.setattr(retrieval_spelling, "_MEMO", None)
 
 
 # Stubbed at ensure_running, not prestart_pool, so the decision logic still
@@ -318,10 +318,7 @@ def spelling_on(monkeypatch):
 
 @pytest.fixture
 def vocabulary_corpus(ledger_con, monkeypatch):
-    from chitragupta.core.draft import acronyms
-
     monkeypatch.setattr(config, "ACRONYM_EXPANSION", True)
-    monkeypatch.setattr(acronyms, "_NOTED", set())
     parsed = parsed_file("a2024")
     parsed.write_text(
         "opening matter " * 60 + "the fidelity of the greenhouse twin", encoding="utf-8"

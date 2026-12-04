@@ -15,6 +15,7 @@ Kind = Literal["str", "path", "int", "float", "csv", "words", "append"]
 class Positional:
     name: str
     kind: Kind = "str"
+    help: str | None = None
 
 
 @dataclass(frozen=True)

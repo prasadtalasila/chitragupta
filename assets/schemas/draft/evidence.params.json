@@ -1,0 +1,39 @@
+{
+  "leaf": "draft evidence",
+  "help": "Render the evidence sidecar beside a draft: each cited source and the verbatim spans its dossier marked quotable.",
+  "parameters": [
+    {
+      "dest": "input",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft file (Markdown or LaTeX)"
+    },
+    {
+      "dest": "output_format",
+      "flag": "--format",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "md",
+      "default_from": null,
+      "help": "Output format (default: md)"
+    },
+    {
+      "dest": "output_dir",
+      "flag": "--output-dir",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Write the sidecar here instead of content/rendered/<mirrored path>. Confined to content/ like every other path this writes"
+    }
+  ]
+}

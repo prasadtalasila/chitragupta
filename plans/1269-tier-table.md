@@ -620,7 +620,12 @@ missing.
 **Decided (owner, 2026-12-01):** Option A, as recommended. The three
 rebuildable caches (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`) are named caches,
-excluded by name from #1269's no-write snapshot test.
+excluded by name from #1269's no-write snapshot test. A fourth name
+joined them on 2026-12-04 (owner): `content/chroma/`, which chromadb
+rewrites whenever a process opens the embedding index, a read
+included, as the CLI's own runs do. It is not a rebuildable cache, so
+the snapshot excludes it as a library's side effect rather than as a
+Q2 cache.
 
 ### Q3. What tier rewrites a generated region of an authored file?
 
@@ -705,7 +710,8 @@ bound to its draft, with no approval card.
 - **#1269** builds a `GET` route for each tier-1 row that has a view:
   all but `corpus discover` (R7) and the previews of R3, which need no
   page of their own, plus the unfiled views of the three always-filing
-  aids. Its no-write snapshot test excludes Q2's three named caches.
+  aids. Its no-write snapshot test excludes Q2's three named caches
+  and `content/chroma/` (Q2's decision, 2026-12-04).
 - **#1270** takes the 27 tier-2 rows (no longer `figure sync`; its
   issue text needs updating), **#1271** the four tier-3 rows, **#1272**
   the 22 tier-4 rows (now with `draft references` and `figure sync`,

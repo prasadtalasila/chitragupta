@@ -37,6 +37,17 @@ describe("the landing at 1440px", () => {
     expectNoNumberedReference();
   });
 
+  it("offers All commands under the Continue list", async () => {
+    const { router } = await landing();
+    const all = document.querySelector<HTMLAnchorElement>("[data-all-commands]")!;
+    expect(all.closest('[aria-labelledby="continue-title"]')).not.toBeNull();
+    expect(all.textContent).toBe("All commands");
+    all.click();
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(router.currentRoute.value.path).toBe("/commands");
+  });
+
   it("opens a book from its row", async () => {
     const { router } = await landing();
     const push = vi.spyOn(router, "push").mockResolvedValue(undefined);

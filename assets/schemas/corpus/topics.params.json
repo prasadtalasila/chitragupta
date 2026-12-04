@@ -1,0 +1,17 @@
+{
+  "leaf": "corpus topics",
+  "help": "Show which corpus papers each hand-authored seed topic matched.",
+  "parameters": [
+    {
+      "dest": "topic",
+      "flag": "--topic",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show only this seed topic's papers, instead of every topic"
+    }
+  ]
+}

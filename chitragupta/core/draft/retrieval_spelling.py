@@ -27,9 +27,10 @@ from chitragupta.core.ledger_citable import PARSED
 MIN_LENGTH = 5
 MIN_PAPERS = 2
 
-# Keyed on the index object's identity, which `read_only_index` keeps
-# while rows are unchanged; a file timestamp could miss two quick writes.
-_MEMO: dict = {}
+# `(index, vocabulary)`, keyed on the index object's identity, which
+# `read_only_index` keeps while rows are unchanged; a file timestamp could
+# miss two quick writes. One value, rebound whole, as `retrieval_cache._READ_ONLY_MEMO`.
+_MEMO: tuple | None = None
 
 
 def one_slip_variants(word: str) -> set[str]:
@@ -59,14 +60,17 @@ def vocabulary(tokenize_item) -> dict[str, int]:
     """Every word in the document index, with the number of papers it is in.
     `tokenize_item` is passed in because `retrieval` imports this module.
     """
+    global _MEMO
     index = retrieval_cache.read_only_index(_parsed_rows(), tokenize_item)
-    if _MEMO.get("index") is not index:
-        papers: dict[str, int] = {}
-        for entry in index.values():
-            for word in entry["term_freqs"]:
-                papers[word] = papers.get(word, 0) + 1
-        _MEMO.update(index=index, vocabulary=papers)
-    return _MEMO["vocabulary"]
+    memo = _MEMO
+    if memo is not None and memo[0] is index:
+        return memo[1]
+    papers: dict[str, int] = {}
+    for entry in index.values():
+        for word in entry["term_freqs"]:
+            papers[word] = papers.get(word, 0) + 1
+    _MEMO = (index, papers)
+    return papers
 
 
 def correct(typed: list[str], tokenize_item, excluded: frozenset[str]) -> list[tuple[str, str]]:

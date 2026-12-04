@@ -1,0 +1,54 @@
+{
+  "leaf": "init",
+  "help": "Scaffold a project directory -- config.toml, .claude/, papers/, content/, assets/, the prose docs, and each --agent's launcher.",
+  "parameters": [
+    {
+      "dest": "dir",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": ".",
+      "default_from": null,
+      "help": "Where to write the project (default: .)"
+    },
+    {
+      "dest": "force",
+      "flag": "--force",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Overwrite existing files, named one by one"
+    },
+    {
+      "dest": "dry_run",
+      "flag": "--dry-run",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Print the tree that would be written; write nothing"
+    },
+    {
+      "dest": "agents",
+      "flag": "--agent",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": [
+        "claude",
+        "codex",
+        "opencode"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "Harness to set up (default: claude); repeat for several"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "leaf": "review verbatim overlap",
+  "help": "per-citekey verbatim runs",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Markdown draft to check"
+    },
+    {
+      "dest": "citekey",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The cited source to compare against"
+    },
+    {
+      "dest": "n",
+      "flag": "--n",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 8,
+      "default_from": null,
+      "help": "Minimum run length in words (default: 8)"
+    }
+  ]
+}

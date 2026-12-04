@@ -13,6 +13,8 @@ from fastapi.responses import JSONResponse
 from chitragupta.core.draft.draft_figures import build_figures
 from chitragupta.core.draft.paper_passages import paper_passages
 from chitragupta.core.draft.tldr import NOT_YET_PRINTED, build_tldr_show
+from chitragupta.core.policy import scope
+from chitragupta.core.policy.scope import READ
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor
 
@@ -22,16 +24,16 @@ Citekey = Annotated[str, Query(min_length=1, max_length=MAX_CITEKEY)]
 
 
 async def read_paper(request: Request, citekey: Citekey) -> JSONResponse:
-    return JSONResponse(await _executor.call(request, paper_passages, citekey))
+    return JSONResponse(await _executor.call(request, scope.run, READ, paper_passages, citekey))
 
 
 async def tldr_show(request: Request, citekey: Citekey) -> JSONResponse:
-    payload = await _executor.call(request, build_tldr_show, citekey)
+    payload = await _executor.call(request, build_tldr_show, citekey, write_scope=READ)
     return JSONResponse(printed(payload, NOT_YET_PRINTED))
 
 
 async def figures(request: Request, citekey: Citekey) -> JSONResponse:
-    return JSONResponse(await _executor.call(request, build_figures, citekey))
+    return JSONResponse(await _executor.call(request, build_figures, citekey, write_scope=READ))
 
 
 def add(app: FastAPI) -> None:

@@ -115,11 +115,13 @@ def test_the_metadata_declares_the_licence_as_an_spdx_expression(built):
 
 
 @pytest.mark.parametrize("kind", ["wheel", "sdist"])
-def test_every_schema_is_inside(built, kind):
+def test_every_schema_and_parameter_spec_is_inside(built, kind):
     schemas = sorted(
         path.relative_to(REPO_ROOT).as_posix()
-        for path in (REPO_ROOT / "assets" / "schemas").rglob("*.schema.json")
+        for suffix in ("*.schema.json", "*.params.json")
+        for path in (REPO_ROOT / "assets" / "schemas").rglob(suffix)
     )
     assert "assets/schemas/corpus/ledger.schema.json" in schemas
     assert "assets/schemas/refusal.schema.json" in schemas
+    assert "assets/schemas/draft/gate.params.json" in schemas
     assert set(schemas) - set(built[kind]) == set()

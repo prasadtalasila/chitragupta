@@ -1,0 +1,43 @@
+{
+  "leaf": "webapp",
+  "help": "Serve the webapp on 127.0.0.1 only. The URL it prints carries a one-run token; open it in your browser. There is no way to bind another address: from another machine, use an SSH tunnel (ssh -L PORT:127.0.0.1:PORT HOST).",
+  "parameters": [
+    {
+      "dest": "port",
+      "flag": "--port",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 0,
+      "default_from": null,
+      "help": "Serve on this port (1-65535). Without it the OS picks a free one."
+    },
+    {
+      "dest": "no_browser",
+      "flag": "--no-browser",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Print the URL and do not open a browser."
+    },
+    {
+      "dest": "agent",
+      "flag": "--agent",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "claude",
+        "codex",
+        "opencode"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "The agent harness the webapp runs: claude (Claude Code), codex (Codex 0.173.0 or later) or opencode (OpenCode 1.19.6 or later, with ripgrep). Without it, the one this project is set up for; with more than one, it asks on a terminal."
+    }
+  ]
+}

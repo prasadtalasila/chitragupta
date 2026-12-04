@@ -1,0 +1,28 @@
+{
+  "leaf": "figure sync",
+  "help": "stamp, refresh and report the block in figure files",
+  "parameters": [
+    {
+      "dest": "paths",
+      "flag": null,
+      "kind": "path",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "files or directories (default: content/drafts/**/figures/*.tex)"
+    },
+    {
+      "dest": "check",
+      "flag": "--check",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "write nothing; exit 1 if any file is not current"
+    }
+  ]
+}

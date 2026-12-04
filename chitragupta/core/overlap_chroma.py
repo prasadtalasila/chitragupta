@@ -38,8 +38,20 @@ def built_collection(chromadb_module) -> Any:
     """
     if not config.CHROMA_DIR.is_dir():
         return None
+    _forget_open_indexes()
     collection = existing_collection(chromadb_module.PersistentClient(path=str(config.CHROMA_DIR)))
     return collection if collection is not None and collection.count() else None
+
+
+# chromadb keeps one open index per directory for the life of the process,
+# and it does not see what another process's `enrich` added since: a
+# long-running caller (the webapp) would query the index as it was (#1269 T2).
+def _forget_open_indexes() -> None:
+    try:
+        from chromadb.api.client import SharedSystemClient
+    except ImportError:
+        return
+    SharedSystemClient.clear_system_cache()
 
 
 def existing_collection(client) -> Any:

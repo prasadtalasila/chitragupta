@@ -8,7 +8,7 @@ import sys
 
 from chitragupta.core import events
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft.citation_gate import CHECKED, GatePayload, build_gate
+from chitragupta.core.draft.citation_gate import CHECKED, INVOCATION, GatePayload, build_gate
 from chitragupta.core.draft.citation_gate_report import format_file
 from chitragupta.core.refusals import NotFound, Refusal
 
@@ -22,7 +22,7 @@ COULD_NOT_READ = (
 REFUSALS = {ledger.NoLedger: (COULD_NOT_READ, "stderr"), NotFound: ("", "stderr")}
 
 # Laid out like argparse's --help (#1230), by hand: no non-stdlib imports.
-USAGE = """Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
+USAGE = f"""Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
 
   Fail if a draft cites a citekey the ledger doesn't hold as a parsed
   source: in the .bib, and its PDF parsed. Exit 0 = every citation
@@ -32,6 +32,9 @@ USAGE = """Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
   Every argument but --json is a file to check. Reads only
   content/ledger.sqlite via stdlib sqlite3, so it runs under a bare
   python3 with no venv.
+
+Arguments:
+  FILE...     {INVOCATION.arguments[0].help}
 
 Options:
   -h, --help  Show this message and exit.

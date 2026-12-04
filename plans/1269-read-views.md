@@ -1,6 +1,137 @@
 # WA-3: a webapp view for every CLI verb that only reads (#1269)
 
-Status: **design; written 2026-12-01, not yet approved**
+Status: **approved by the owner on 2026-12-04**, after a refresh of that
+day against `main` at `fee913e6c` (7.9.1; WA-1 closed by #1389). One PR
+and one MINOR release for the whole of #1269 (owner, 2026-12-04).
+
+**Outcome: closed by the PR for #1269.** What changed on the way:
+the refresh below (one PR, `write_scope=READ` on the five WA-1 routes
+that lacked it, the flat `webapp/_paths.py`, WA-1's `422` sentence,
+the `screens/` directory); the owner's decisions at S7 (items 10 to
+12); and what the slices found. S1 registered 39 core calls in
+`webapp/` that stay off the executor, each with its reason (42 once
+S3 and S4 added the routes' own), and `DIFFERENCES` is empty: no
+case needed a field left out, `dossier list`'s `draft` included. S2
+kept the memos' upper-case names (`_READ_ONLY_MEMO`, `_MEMO`) though
+each is now one rebound tuple, and the config stamp answers `409`.
+S3 chose the bounds: strings 1 to 512 characters (`MAX_PATH`), lists
+at most 64 items, counts 1 to 10,000, `chars` at most 20,000 and a
+figure's `width` above 0 and at most 10,000. S4's T2
+measurement found a long-running process missing embeddings another
+process added, so `overlap_chroma.built_collection` now forgets
+chromadb's cached index before it opens one. S4 also fixed `review
+digest` printing an unverifiable run's citekeys as a tuple. T1 to T4
+are recorded under "Facts to measure first".
+
+## Refresh of 2026-12-04: what shipped differently
+
+WA-1 landed after this plan was written. Where what shipped differs
+from what the sections below assumed, this list holds, and the sections
+are read through it.
+
+1. **One PR for the whole issue.** The owner's rule of 2026-12-02
+   ("one per issue") replaces "one PR each" in Slices and Versioning.
+   S1 to S7 become commits on one branch, `wa-1269`. A fresh subagent
+   builds one slice or two, and the full suite runs after each slice.
+   At most two subagents run at once. The one PR carries 7.10.0, the
+   issue's MINOR, and its release. The tag waits for the owner's
+   say-so.
+2. **Seven of the twelve WA-1 routes already pass
+   `write_scope=READ`** (`drafts.py`, `book.py`, `review.py`). Four
+   tier-1 routes do not: `corpus.py`'s ledger and search, and
+   `paper.py`'s `tldr/show` and `figures`. S1 adds `READ` to those
+   four, and to `GET /api/paper`, which is not a tier-1 row but makes a
+   core call all the same.
+3. **`webapp/_paths.py` already exists, flat, not under `_routes/`.**
+   It holds `MAX_PATH`, `book_problem` and `refused(request, allowed,
+   *, draft=, book=)`. `refused()` turns an undeclared query key, a bad
+   draft or a bad book into `422 {"detail": "<sentence>"}`. S3
+   extends this file and creates no `_routes/_paths.py`. 1270 B's
+   `confined()` and its `PROJECT` area go here too, beside
+   `refused()`, and #1270 adds `OUTPUTS` and `RENDERED` to the same
+   file.
+4. **The `422` shape follows what shipped.** WA-1 routes declare
+   `Annotated[..., Query()]` parameters and call `refused()`. A query
+   model with `extra="forbid"` would answer an unknown key with
+   FastAPI's list-shaped `detail` instead. `ReadRoute` keeps its query
+   model, since that is how 28 routes fit C2's 250 lines. Its one
+   handler runs `refused(request, model.model_fields, …)` before
+   validation, though, so every read route refuses `?write=true` with
+   the same body. B's step 1 changes to match.
+5. **The core state is unchanged.** On `main`, `_READ_ONLY_MEMO` is
+   still a dict (`retrieval_cache.py:103`, `.update` at `:126`), and
+   `_NOTED` is still per process (`acronyms.py:16`). There is no
+   `results.once` and no config stamp in `_executor.py`. S2 stands as
+   written.
+6. **The executor exists as planned.** `chitragupta-core` provides
+   `call()` and `submit()`. As the owner decided on 2026-12-02, it
+   does not wait for a running read at shutdown
+   (`shutdown(wait=False, cancel_futures=True)`). Point 5 (C) adds
+   nothing.
+7. **The front end has a `screens/` directory.** The landing,
+   explorer, reader, steps and book screens live in
+   `frontend/src/screens/`. The screen table is
+   `frontend/src/shell/screens.ts`, and payload calls go through
+   `frontend/src/api/client.ts`'s `getPayload(url, validator)`. So
+   `CommandsScreen.vue` goes in `screens/`, the `commands/` directory
+   keeps the view, form and report, and `api/commands.ts` calls
+   `getPayload` (E).
+8. **`tests/feature-parity/` does not exist yet**, but
+   `test_import_direction_scan.py:34` already names it as a layer. The
+   WA-1 parity assertions are still in `tests/webapp/test_webapp_corpus.py`,
+   `test_webapp_explorer.py` and `test_webapp_steps.py`.
+9. **`GET /api/draft/gate` takes `book` as well as `draft`** (#1400,
+   7.9.1). Exactly one of the two must be given. For a book, the route
+   gates the `book.tex` in the book's rendered mirror
+   (`draft_relpath(book_tex(book))`). The CLI has no `--book`: its
+   equivalent is `draft gate <that path>`. This affects two things:
+   - **Agreement test (B).** `book` is a query field with no parameter
+     in the leaf's spec. It goes in a short register of route-only
+     fields, each with its reason. Every other such field still fails.
+   - **Parity case (F).** Row 10 gets a second case. Its CLI side runs
+     `draft gate` on the resolved `book.tex`, and its route side sends
+     `?book=`.
+
+   The page's form for row 10 offers `book` as a second, exclusive
+   field. `CommandForm` shows it only because the register names it.
+
+10. **Decided by the owner at S7 (2026-12-04).**
+    - `scripts/api-codegen.ts` copies
+      `assets/schemas/webapp/read-views.json` to
+      `params/read-views.json`, so `READ_VIEWS` holds the 40 views and
+      the test that renders every entry runs over them.
+    - `content/chroma/` is the no-write test's fourth named exception
+      (G, decision 8): chromadb rewrites it whenever a process opens
+      the index, and the CLI does the same.
+    - `draft gate`'s file argument has a help string, carried by its
+      `Invocation`'s `Positional`, which the gate's usage and
+      `param_spec._by_hand` both print.
+    - `ReadView.single` names a query field the route takes once
+      although the leaf's parameter repeats: the gate's `draft`, whose
+      spec says `paths` is `many`. The generator writes it,
+      the agreement test fails on a field that should be named and is
+      not, or is named and should not be, and `fields.ts` draws one
+      text box for it.
+    - FastAPI's list-shaped `422` detail reaches the page as each
+      entry's last `loc` part and `msg`, joined by a semicolon, and
+      `CommandForm` shows each under the field it names.
+11. **The owner's other answers of 2026-12-04, recorded with no code.**
+    `corpus discover`'s `nargs=2` options stay `many: true`. A changed
+    `config.toml` also refusing the agent's draft-watch gate runs with
+    `409` is accepted. T1 is recorded below, and the process pool it
+    calls for is #1403.
+12. **What S7 found.** The screen's side pane is a new `commands` pane
+    (default 260px, minimum 200px), saved under
+    `chitragupta.layout.commands.commands`, since each side pane
+    belongs to one screen. The report's scrolling table and JSON are
+    focusable, since `axe` finds a scrolling region a keyboard cannot
+    reach a serious finding at 1024 and 375px. A step's command opens
+    its view with the draft in the view's `draft` field, or `drafts`
+    for `draft style`, from the payload's `draft`, never composed.
+
+The line numbers in sections B to D were checked on 2026-12-01. Of
+them, only items 3, 5 and 6 above were checked again on 2026-12-04.
+S1 checks the rest before it relies on them.
 
 Written on branch `1335-harness-approval-facts` (`38e6853db`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2), after the other
@@ -56,7 +187,7 @@ command's parser and a report drawn from the payload's shape. Tests
 prove each route equals the CLI's `--json`, under concurrent requests
 and across a corpus change; that every core call runs on the one
 executor with the root explicit; and that nothing under the project
-changes but the three named caches.
+changes but the three named caches and `content/chroma/`.
 
 ## Decisions this plan builds on
 
@@ -86,7 +217,9 @@ table; not reopened here.
    `webapp/` (`tests/test_import_direction_scan.py:30-35`).
 8. **The no-write test snapshots `content/` and `papers/`**, excluding
    by name `retrieval_index.json`, `retrieval_passage_index.json` and
-   `content/overlap/` (tier table Q2, R6).
+   `content/overlap/` (tier table Q2, R6), and, since 2026-12-04
+   (owner), `content/chroma/`, which chromadb rewrites whenever a
+   process opens the embedding index, as the CLI does.
 9. **One MINOR, on the last PR**; earlier PRs are PATCH; not part of
    \#1261 (owner, 2026-12-01).
 
@@ -172,10 +305,12 @@ class ReadRoute:
 
 The one handler in `_reads.py`:
 
-1. FastAPI validates the query against `query`, a query parameter
-   model (`Annotated[Model, Query()]`, supported by the pinned FastAPI
-   0.165, `pyproject.toml:52`); `extra="forbid"` makes `?write=true`,
-   `?formats=`, `?log=` or any unknown key a `422` before the core runs;
+1. `refused(request, query.model_fields, draft=…, book=…)` from
+   `webapp/_paths.py` refuses any unknown key, so `?write=true`,
+   `?formats=` and `?log=` all get WA-1's `422 {"detail": …}` before
+   the core runs (refresh, item 4). FastAPI then validates the rest
+   against `query`, a query parameter model
+   (`Annotated[Model, Query()]`, supported by the pinned FastAPI 0.165);
 2. `arguments(model)` builds the keyword arguments by hand, confining
    each path;
 3. `await _executor.call(request, builder, **arguments,
@@ -529,14 +664,19 @@ size, `st_mtime_ns`, mode and SHA-256 of every file and directory.
   mtime first set to a fixed past time, so a same-bytes rewrite shows.
 - **Run** all 40 views with every case input, cold, then warm.
 - **Exclude** `content/retrieval_index.json`,
-  `content/retrieval_passage_index.json` and `content/overlap/` by
-  name, nothing else. A cache created in `content/` changes that
-  directory's mtime, so `tree_state` gains `parent_mtime_of=exclude`:
-  an excluded path's parent is compared without its mtime, every other
-  field and directory in full.
+  `content/retrieval_passage_index.json`, `content/overlap/` and
+  `content/chroma/` by name, nothing else. The fourth was added on
+  2026-12-04 (owner): chromadb rewrites `chroma.sqlite3` and its
+  segment files whenever a process opens the index, a read included,
+  and the CLI does the same, so S4's strict `xfail` that recorded it
+  is gone. A cache created in `content/` changes that
+  directory's mtime, and on Windows its size, so `tree_state` gains
+  `parent_of=exclude`: an excluded path's parent is compared without
+  its size and mtime, every other field and directory in full.
 - **Two projects:** the synced copy, and one without `content/chroma/`,
   since `embed_index.get_client_and_model()` creates it
-  (`core/corpus/enrich/embed_index.py:77`). Where the `enrich` extra is
+  (`core/corpus/enrich/embed_index.py:77`), so that copy asserts it is
+  still absent afterwards. Where the `enrich` extra is
   installed, a third copy with an embedding index runs the verbatim
   aids against it.
 - **The CLI side is snapshot too**, so a write the CLI also makes is
@@ -557,11 +697,32 @@ slice that first relies on it and recorded in its PR.
 | T3 | the gzipped size of the Commands chunk and the specs | `vite build`'s report, beside the unchanged 150 KB initial budget |
 | T4 | `tests/feature-parity/`'s run time on CI's Linux leg | over 120 s, the staleness round keeps the cases whose builders reach a register memo, the list in the PR |
 
+**Recorded.**
+
+- **T1:** on the owner's corpus, a cold `review verbatim scan`
+  delays a queued `GET /api/doctor` by about 331 s at the 95th
+  percentile, against 5 s. The remedy, a process pool, is #1403
+  (filed 2026-12-04).
+- **T2:** a long-running process did not see embeddings an `enrich`
+  subprocess added; S4 added the reopen, with a test.
+- **T3:** the Commands screen's chunk is 7,664 B gzipped; the chunk it
+  shares with the steps screen (the store, the read-views table and
+  the specs' loader map) 3,365 B; the 68 parameter specs, one chunk
+  each and loaded only when their view opens, 28,174 B together. The
+  initial JS is 115,440 B against the unchanged 150,000 B budget, up
+  from 114,237 B: the routes and screen rows, and Vue's `v-model`
+  directives for a checkbox and a select, which `CommandForm` is the
+  first to use.
+- **T4:** 148 tests in 142 s serially on the owner's host; CI's leg
+  spreads them with `-n auto`, and its time goes in the PR.
+
 ## Slices
 
-One PR each, test-first (DEVELOPER-AGENTS.md, "Development process:
-agile, test-driven"), every local check run, the docs each touches
-swept. S1 needs #1261 closed.
+One commit or more each, on the one branch `wa-1269`, opened as one PR
+once S7 is done (refresh, item 1). Each slice is test-first
+(DEVELOPER-AGENTS.md, "Development process: agile, test-driven"), runs
+every local check and sweeps the docs it touches. #1261 is closed
+(#1389), so S1 can start.
 
 ### S1. The parity directory, the scope and the executor proof
 
@@ -569,7 +730,8 @@ swept. S1 needs #1261 closed.
   (the recorder), `_parity_cases_read.py` with the 12 WA-1 cases moved
   from `tests/webapp/test_webapp_corpus.py`, `test_webapp_explorer.py`,
   `test_webapp_steps.py` and #1339's tests, `test_parity_read.py`; the
-  WA-1 routes pass `write_scope=scope.READ`;
+  WA-1 routes that do not yet pass `write_scope=READ` start to, which
+  is four rows and `GET /api/paper` (refresh, item 2);
   `tests/webapp/test_core_calls_scan.py`.
 - **Tests first:** each moved case fails until its route passes `READ`;
   the scan fails on a planted builder call outside `call` and on a
@@ -617,7 +779,7 @@ swept. S1 needs #1261 closed.
 - **Files:** `review_reads.py` (rows 62, 63, 65, 66, 67, 71, 73, 75,
   77, 79; 61, 81, 84 unfiled), `project_reads.py` (5, 89, 92, 96);
   `VIEWS` complete; `test_read_no_write.py` (G), `_tree.py`'s
-  `parent_mtime_of`.
+  `parent_of`.
 - **Tests first:** the cases; the unfiled views against the CLI under
   a `read` scope file, with no report under `content/review/` after
   either; `review support` skipped where its model is absent, as its
@@ -626,7 +788,7 @@ swept. S1 needs #1261 closed.
   view. T1 and T2 measured.
 - **Done:** the route item complete, the unfiled payloads included;
   "No file under the project changes while any of these views is used,
-  apart from the three named caches".
+  apart from the three named caches" (and `content/chroma/`, G).
 
 ### S5. The parameter spec generator
 
@@ -670,8 +832,10 @@ swept. S1 needs #1261 closed.
 
 ## Versioning
 
-S1 to S6 are PATCH bumps, each from `main` when its PR opens; S7
-carries the issue's one MINOR and its release (owner, 2026-12-01). The
+One PR, one MINOR: 7.10.0 if `main` is still at 7.9.x when the PR
+opens, and the release goes with it. The tag waits for the owner's
+say-so (refresh, item 1). This replaces the 2026-12-01 scheme of a
+PATCH for each of S1 to S6. The
 routes, the generated files and the screen are additive. S2 changes
 what a long-running process says, not what a command prints: the
 acronym note already appears once per CLI run, and the `409` exists

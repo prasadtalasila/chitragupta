@@ -6,6 +6,7 @@ const ExplorerScreen = () => import("@/screens/ExplorerScreen.vue");
 const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
 const DraftStepsScreen = () => import("@/screens/DraftStepsScreen.vue");
 const BookScreen = () => import("@/screens/BookScreen.vue");
+const CommandsScreen = () => import("@/screens/CommandsScreen.vue");
 
 export function createAppRouter(): Router {
   return createRouter({
@@ -20,6 +21,8 @@ export function createAppRouter(): Router {
       // The path is the dossier list's `draft_relpath` as given: the page never composes a domain path.
       { path: "/draft/:draft(.*)", name: "draft", component: DraftStepsScreen, meta: { screen: "draft" } },
       { path: "/book/:book(.*)", name: "book", component: BookScreen, meta: { screen: "book" } },
+      // The leaf's words joined by "/", as `review/coverage`; one no view names draws the list alone.
+      { path: "/commands/:leaf(.*)?", name: "commands", component: CommandsScreen, meta: { screen: "commands" } },
       { path: "/:unknown(.*)*", redirect: "/" },
     ],
   });

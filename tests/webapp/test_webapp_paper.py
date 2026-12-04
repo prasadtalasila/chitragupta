@@ -1,7 +1,10 @@
+import threading
+
 import pytest
 
 from chitragupta.core import envelope
 from chitragupta.core.draft import paper_passages as builder
+from chitragupta.core.policy import scope
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import paper
 from tests.document_schemas import mismatch
@@ -45,6 +48,19 @@ def test_a_key_with_url_meaningful_characters_reaches_the_core_unchanged(client,
     monkeypatch.setattr(paper, "paper_passages", lambda key: seen.append(key) or {})
     _get(client, ":+.%2F/ x")
     assert seen == [":+.%2F/ x"]
+
+
+def test_the_paper_is_read_on_the_core_thread_under_the_read_scope(client, monkeypatch):
+    seen = []
+
+    def recorded(key):
+        seen.append((key, threading.current_thread().name, scope.load()))
+        return {}
+
+    monkeypatch.delenv(scope.VARIABLE, raising=False)
+    monkeypatch.setattr(paper, "paper_passages", recorded)
+    assert _get(client, OVERVIEW).json() == {}
+    assert seen == [(OVERVIEW, "chitragupta-core_0", scope.READ)]
 
 
 def _refusal(response):

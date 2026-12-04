@@ -1,0 +1,17 @@
+{
+  "leaf": "draft dossier stamp",
+  "help": "Record the draft's current text digest in scope.md, so `status` can tell a later hand edit from an unchanged draft",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    }
+  ]
+}

@@ -10,10 +10,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from chitragupta.core import config, events
-
-# Unreadable files already reported, so a sweep says so once.
-_NOTED: set[Path] = set()
+from chitragupta.core import config, events, results
 
 
 def _load(path: Path) -> dict[str, str]:
@@ -29,8 +26,8 @@ def _load(path: Path) -> dict[str, str]:
         with path.open("rb") as handle:
             parsed = tomllib.load(handle)
     except (tomllib.TOMLDecodeError, OSError) as exc:
-        if path not in _NOTED:
-            _NOTED.add(path)
+        # Once per builder call, as the CLI says it once per run.
+        if results.once(("acronyms skipped", path)):
             events.note(
                 f"  [note] acronym file skipped, it could not be parsed as TOML: {path}: {exc}"
             )

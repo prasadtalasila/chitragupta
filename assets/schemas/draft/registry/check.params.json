@@ -1,0 +1,17 @@
+{
+  "leaf": "draft registry check",
+  "help": "What the registries disagree on (always exits 0)",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/"
+    }
+  ]
+}

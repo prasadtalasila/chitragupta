@@ -116,9 +116,9 @@ describe("match", () => {
     expect(match(press({ key: ".", metaKey: true }), "mac")).toBe("stop");
   });
 
-  it("lists Ctrl+Enter's two targets, the prompt box and a focused passage", () => {
+  it("lists Ctrl+Enter's three targets, the prompt box, a focused passage and a command's form", () => {
     expect(SHORTCUTS.find((row) => row.action === "send")?.description).toBe(
-      "Send the message from the prompt box, or ask the agent about a focused passage",
+      "Send the message from the prompt box, ask the agent about a focused passage, or run the command whose form has focus",
     );
   });
 

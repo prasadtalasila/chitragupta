@@ -98,9 +98,10 @@ def _reusable(entry, fingerprint: list) -> bool:
     )
 
 
-# `read_only_index`'s last result, keyed on its rows: one process asks
-# about one corpus, twice (drift scan, then spelling vocabulary).
-_READ_ONLY_MEMO: dict = {}
+# `read_only_index`'s last `(key, index)`, keyed on its rows: one process asks
+# about one corpus, twice (drift scan, then spelling vocabulary). One value,
+# rebound whole, so no thread can read one call's key with another's index.
+_READ_ONLY_MEMO: tuple | None = None
 
 
 def read_only_index(rows: list, tokenize_item) -> dict:
@@ -110,18 +111,20 @@ def read_only_index(rows: list, tokenize_item) -> dict:
     change what it reports on. Reuses cache entries by `_load_index`'s
     rule; a cold cache costs one tokenization per process.
     """
+    global _READ_ONLY_MEMO
     fingerprints = [_fingerprint(row) for row in rows]
     # Sorted: callers read the same rows in different orders.
     key = (
         tokenize_item,
         tuple(sorted((row["citekey"], tuple(fp)) for row, fp in zip(rows, fingerprints))),
     )
-    if _READ_ONLY_MEMO.get("key") == key:
-        return _READ_ONLY_MEMO["index"]
+    memo = _READ_ONLY_MEMO
+    if memo is not None and memo[0] == key:
+        return memo[1]
     cached = _load_cache()
     index = {}
     for row, fingerprint in zip(rows, fingerprints):
         entry = cached.get(row["citekey"])
         index[row["citekey"]] = entry if _reusable(entry, fingerprint) else tokenize_item(row)
-    _READ_ONLY_MEMO.update(key=key, index=index)
+    _READ_ONLY_MEMO = (key, index)
     return index

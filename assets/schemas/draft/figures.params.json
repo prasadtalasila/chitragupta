@@ -1,0 +1,17 @@
+{
+  "leaf": "draft figures",
+  "help": "The figures of one synced paper: caption, page, the string to cite each by, and the crop to look at. A reading aid: a draft never reproduces a source figure, except a verbatim digest, which may place the crop beside the run it belongs to (docs/VERBATIM-DIGEST.md).",
+  "parameters": [
+    {
+      "dest": "citekey",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

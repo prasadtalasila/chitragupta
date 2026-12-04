@@ -1,5 +1,6 @@
 """Writes `assets/schemas/`, one JSON Schema per `--json` document, from the
-core's `TypedDict`s (#1276). Run from the repository root:
+core's `TypedDict`s (#1276), and beside it one parameter spec per leaf
+command, from its parser (#1269). Run from the repository root:
 
     python -m scripts.gen_schemas
 
@@ -18,8 +19,10 @@ from pathlib import Path
 from typing import Any
 
 import chitragupta.core
+from chitragupta.cli import param_spec
 from chitragupta.core import envelope, events, results, review, webapp_runtime
 from chitragupta.core.draft.paper_passages import PaperPayload
+from chitragupta.webapp._routes.read_views import VIEWS
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent.events import AgentEvent
 from chitragupta.webapp.agent.replies import (
@@ -33,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1] / "assets" / "schemas"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 URN = "urn:chitragupta:schema:"
 SUFFIX = ".schema.json"
+PARAMS = ".params.json"
 REFUSAL = "refusal"
 STATUS = "api/status"
 AGENT_EVENT = "webapp/agent-event"
@@ -43,6 +47,7 @@ AGENT_ROLLBACK = "api/agent-rollback"
 PAPER = "api/paper"
 ROUTE_REFUSAL = "api/refusal"
 WEBAPP = webapp_runtime.VERB
+READ_VIEWS = "webapp/read-views.json"
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -255,16 +260,33 @@ def render() -> dict[str, str]:
     found[PAPER] = plain(PAPER, PaperPayload)
     found[ROUTE_REFUSAL] = plain(ROUTE_REFUSAL, results.RouteRefusal)
     found[WEBAPP] = unregistered(WEBAPP, webapp_runtime.WebappPayload)
+    return {path + SUFFIX: text(schema) for path, schema in sorted(found.items())}
+
+
+def text(found: dict | list) -> str:
+    return json.dumps(found, indent=2, ensure_ascii=False) + "\n"
+
+
+def parameters() -> dict[str, str]:
+    """Every leaf's parameter spec, at its schema's path."""
     return {
-        path + SUFFIX: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
-        for path, schema in sorted(found.items())
+        "/".join(leaf.split()) + PARAMS: text(spec) for leaf, spec in param_spec.specs().items()
     }
 
 
+def views() -> dict[str, str]:
+    """The read views the page lists, in `VIEWS` order."""
+    return {READ_VIEWS: text([view.document() for view in VIEWS])}
+
+
+def files() -> dict[str, str]:
+    return {**render(), **parameters(), **views()}
+
+
 def write(root: Path) -> list[str]:
-    """Writes every file under `root` and removes any other schema there."""
-    rendered = render()
-    for stale in sorted(root.rglob("*" + SUFFIX)):
+    """Writes every file under `root` and removes any other schema or spec there."""
+    rendered = files()
+    for stale in sorted([*root.rglob("*" + SUFFIX), *root.rglob("*" + PARAMS)]):
         if stale.relative_to(root).as_posix() not in rendered:
             stale.unlink()
     for path, text in rendered.items():
@@ -277,7 +299,9 @@ def write(root: Path) -> list[str]:
 def main() -> int:
     load()
     written = write(ROOT)
-    print(f"wrote {len(written)} schemas under {ROOT}")
+    schemas = sum(path.endswith(SUFFIX) for path in written)
+    specs = sum(path.endswith(PARAMS) for path in written)
+    print(f"wrote {schemas} schemas and {specs} parameter specs under {ROOT}")
     return 0
 
 

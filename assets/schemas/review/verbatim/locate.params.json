@@ -1,0 +1,28 @@
+{
+  "leaf": "review verbatim locate",
+  "help": "which page a phrase is on",
+  "parameters": [
+    {
+      "dest": "citekey",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The source to search"
+    },
+    {
+      "dest": "phrases",
+      "flag": null,
+      "kind": "str",
+      "many": true,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Phrases to locate"
+    }
+  ]
+}

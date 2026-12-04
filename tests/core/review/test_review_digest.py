@@ -194,6 +194,14 @@ class TestPayload:
         assert data["unverifiable"] == []
         assert len(data["items"]) == 4
 
+    def test_an_unverifiable_runs_citekeys_are_a_list_as_its_schema_says(self):
+        checked = a_checked()
+        checked.unverifiable.append(match.Unverifiable(9, (KEY,), 4, "no passages"))
+        data = render.payload(a_digest(DIGEST), "cmd", checked, render.items(checked, DIGEST))
+        assert data["unverifiable"] == [
+            {"line": 9, "citekeys": [KEY], "words": 4, "reason": "no passages"}
+        ]
+
     def test_is_json_serialisable(self):
         draft = a_digest(DIGEST)
         json.dumps(render.payload(draft, "cmd", a_checked(), render.items(a_checked(), DIGEST)))

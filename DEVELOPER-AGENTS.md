@@ -241,8 +241,9 @@ spec, the topic artefacts). Two rules follow from what it is:
   [the shipping cycle](#-shipping-a-code-change-the-full-cycle)'s step 4
   covers those). `assets/schemas/` is held to the same rule outside
   this directory: `python -m scripts.gen_schemas` writes it from the
-  core's types, and `tests/test_schemas_current.py` fails on a file
-  edited by hand or left behind a type change.
+  core's types and the commands' parsers, and
+  `tests/test_schemas_current.py` fails on a file edited by hand or
+  left behind a type or parser change.
 - **The citekey invariant holds even here.** The sample citekeys
   (`sample_*`) exist in `docs/examples/sample-project/papers/bibliography.bib`
   and were synced from real (if synthetic) PDFs; a new sample citation
@@ -700,10 +701,12 @@ Before saying so, run, in this repo:
   directories in the scratch directory; `paper.test.ts`,
   `corpus.test.ts`, `search.test.ts`, `marks.test.ts`, `draft.test.ts`,
   `landing.test.ts`, `explorer.test.ts`, `reader.test.ts`,
-  `steps.test.ts` and `home.test.ts` also seed the sample project's
+  `steps.test.ts`, `home.test.ts` and `app.test.ts`'s Commands screen
+  also seed the sample project's
   papers with `tests/webapp/seed_reader_project.py` and put a stand-in
-  `pdftotext` there, and `draft.test.ts`, `book.test.ts` and
-  `home.test.ts` run on a copy of the sample project.
+  `pdftotext` there, and `draft.test.ts`, `book.test.ts`,
+  `home.test.ts` and that Commands screen run on a copy of the sample
+  project.
   `opencode.test.ts` needs a real `rg` on `PATH`
   (`bash scripts/install_full_pipeline.sh ripgrep`), since the
   webapp chooses OpenCode only with one. CI's `e2e` job runs
@@ -727,7 +730,8 @@ Before saying so, run, in this repo:
   `frontend/src/api/generated/` is built, never committed, and
   gitignored: `node scripts/gen-api.mjs`, from `frontend/`, writes one
   TypeScript types module and one Ajv standalone validator per file
-  under `assets/schemas/`, and deletes what it wrote before. The
+  under `assets/schemas/`, copies each `<verb>.params.json` to
+  `params/<verb>.json`, and deletes what it wrote before. The
   `dev`, `build`, `typecheck`, `lint` and `test` scripts run it first,
   so CI, `check_local.sh` and `scripts/release.py` regenerate with no
   step of their own. Run it by hand once in a fresh checkout before an

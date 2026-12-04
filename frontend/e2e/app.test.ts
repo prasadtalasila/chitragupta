@@ -1,7 +1,12 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, FIREFOX, launch, seriousViolations, textOf, watchedPage } from "./harness";
+import { type App, atWidth, FIREFOX, hasHorizontalScroll, launch, seriousViolations, textOf, watchedPage } from "./harness";
+import { smallTargets } from "./reads";
+
+const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
+const SURVEY = "content/drafts/dt-overview/survey.md";
+const HOST = "[data-command-host]";
 
 describe("the built webapp, served by chitragupta webapp, in a headless browser", () => {
   let app: App;
@@ -116,6 +121,91 @@ describe("the built webapp, served by chitragupta webapp, in a headless browser"
     }
     expect(seen).toEqual([`failed (${FIREFOX ? "NS_BINDING_ABORTED" : "net::ERR_ABORTED"}): ${notices}`]);
     await watched.close();
+  });
+
+  it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
+    expect(app.problems).toEqual([]);
+  });
+});
+
+async function openView(page: Page, hash: string, leaf: string, field?: string): Promise<void> {
+  await page.evaluate((to) => (location.hash = to), hash);
+  await page.waitForFunction((name) => document.querySelector("[data-command-host] h2")?.textContent === name, {}, leaf);
+  await page.waitForSelector(`${HOST} button[type="submit"]`);
+  if (field) await page.waitForSelector(`${HOST} [data-field="${field}"] input`);
+}
+
+async function ran(page: Page, leaf: string): Promise<string> {
+  return textOf(page, `${HOST} details code`, leaf);
+}
+
+describe("the Commands screen, on a copy of the sample project", () => {
+  let app: App;
+  let page: Page;
+
+  beforeAll(async () => {
+    app = await launch({ sample: true, papers: PAPERS, start: "#/commands" });
+    page = app.page;
+  });
+
+  afterAll(() => app?.close());
+
+  it.each([
+    [1440, "wide"],
+    [1024, "medium"],
+    [768, "narrow"],
+    [375, "narrow"],
+  ] as const)("runs doctor and review coverage at %ipx, with no horizontal scroll and no serious finding", async (width, tier) => {
+    await atWidth(page, width, tier);
+    await openView(page, "#/commands/doctor", "doctor");
+    await page.focus(`${HOST} button[type="submit"]`);
+    await page.keyboard.down("Control");
+    await page.keyboard.press("Enter");
+    await page.keyboard.up("Control");
+    expect(await ran(page, "doctor")).toContain("chitragupta");
+    await openView(page, `#/commands/review/coverage?draft=${SURVEY}&queries=digital%20twin`, "review coverage", "draft");
+    expect(await page.$eval(`${HOST} [data-field="draft"] input`, (input) => (input as HTMLInputElement).value)).toBe(SURVEY);
+    expect(await page.$(`${HOST} details`)).toBeNull();
+    await page.click(`${HOST} button[type="submit"]`);
+    expect(await ran(page, "review coverage")).toContain(SURVEY);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    expect(await seriousViolations(page)).toEqual([]);
+    if (width === 375) expect(await smallTargets(page)).toEqual([]);
+  });
+
+  it("opens the list in a sheet at 1024px, and a choice there opens its view", async () => {
+    await atWidth(page, 1024, "medium");
+    await openView(page, "#/commands/doctor", "doctor");
+    await page.locator('[data-pane="view"] button::-p-text(All commands)').click();
+    await page.waitForSelector('[role="dialog"][data-state="open"] [data-command-list]');
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator('[role="dialog"] a::-p-text(review agenda)').click();
+    await page.waitForFunction(() => !document.querySelector('[role="dialog"][data-state="open"]'));
+    expect(page.url()).toContain("#/commands/review/agenda");
+  });
+
+  it("has no serious or critical axe-core violation on a report in the dark theme", async () => {
+    await page.evaluate(() => localStorage.setItem("chitragupta.theme", "dark"));
+    await page.reload();
+    for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
+      await atWidth(page, width, tier);
+      await openView(page, "#/commands/doctor", "doctor");
+      await page.click(`${HOST} button[type="submit"]`);
+      await ran(page, "doctor");
+      expect(await seriousViolations(page)).toEqual([]);
+    }
+    await page.evaluate(() => localStorage.setItem("chitragupta.theme", "light"));
+  });
+
+  it("is the Commands tab beside the Agent below 900px", async () => {
+    await atWidth(page, 375, "narrow");
+    await page.evaluate(() => (location.hash = "#/commands"));
+    await page.waitForSelector("[data-command-list]");
+    const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));
+    expect(tabs).toEqual(["Commands", "Agent"]);
+    await page.locator('[aria-label="Screens"] [role="tab"]::-p-text(Agent)').click();
+    await page.waitForFunction(() => location.hash.includes("pane=agent"));
+    expect(await hasHorizontalScroll(page)).toBe(false);
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

@@ -42,7 +42,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "escape", keys: "Esc", description: "Close a drawer or dialog, leave a text box, or clear the search", key: "Escape" },
   { keys: "↑ ↓ Home End Enter", description: "Move between the Paper pane's passages, and select the focused one" },
   { action: "step", keys: "F3 / Shift+F3", description: "Go to the next or previous search match", key: "F3", shift: "either" },
-  { action: "send", keys: "Ctrl+Enter", description: "Send the message from the prompt box, or ask the agent about a focused passage", key: "Enter", primary: true },
+  { action: "send", keys: "Ctrl+Enter", description: "Send the message from the prompt box, ask the agent about a focused passage, or run the command whose form has focus", key: "Enter", primary: true },
   { action: "stop", keys: "Ctrl+.", description: "Stop the agent's turn", key: ".", primary: true },
   { action: "recall", keys: "↑", description: "Recall the last message, in an empty prompt box", key: "ArrowUp" },
   { keys: "← →", description: "Resize the pane, on a resize handle" },
