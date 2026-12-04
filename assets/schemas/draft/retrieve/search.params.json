@@ -47,7 +47,7 @@
       ],
       "default": "document",
       "default_from": null,
-      "help": "What a result is (#769). `document` ranks whole sources and cuts a --chars window out of each afterwards, one result per source. `passage` ranks the corpus layer's reading-ordered paragraphs and hands back the paragraph that scored, with its page -- capped per source so one paper cannot fill the page. Scores from the two are on different scales and must not be compared"
+      "help": "What a result is. `document` ranks whole sources and cuts a --chars window out of each afterwards, one result per source. `passage` ranks the corpus layer's reading-ordered paragraphs and hands back the paragraph that scored, with its page -- capped per source so one paper cannot fill the page. Scores from the two are on different scales and must not be compared"
     },
     {
       "dest": "collection",

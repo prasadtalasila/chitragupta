@@ -33,7 +33,7 @@
       "choices": null,
       "default": false,
       "default_from": null,
-      "help": "Also create outline.md, for a human to declare per-section brief/claim/queries before drafting (#455)"
+      "help": "Also create outline.md, for a human to declare per-section brief/claim/queries before drafting"
     }
   ]
 }

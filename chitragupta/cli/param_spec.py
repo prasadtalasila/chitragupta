@@ -7,6 +7,7 @@ JSON `scripts/gen_schemas.py` writes. It reads argparse's private
 import argparse
 import contextlib
 import io
+import re
 from pathlib import Path
 
 from chitragupta.cli import main as front
@@ -27,6 +28,7 @@ KEPT = (argparse._StoreAction, argparse._AppendAction, *BOOL)
 DROPPED = (argparse._HelpAction,)
 CLASSES = (*KEPT, *DROPPED)
 MANY = ("*", "+")
+ISSUE = re.compile(r"\s*\(#\d+\)")
 # A `type` callable's kind, keyed by its code object when it has one, so
 # every closure `verbatim._bounded_int` returns matches its one entry.
 KINDS: dict[object, str] = {
@@ -134,9 +136,10 @@ def _parameter(
     }
 
 
-# A default computed from the checkout (draft render --csl) would make the spec differ per machine.
+# A default computed from the checkout (draft render --csl) would make the spec differ per machine,
+# and the page shows no issue number.
 def _portable(text: str) -> str:
-    return text.replace(f"{config.PACKAGE_ROOT.parent}/", "")
+    return ISSUE.sub("", text.replace(f"{config.PACKAGE_ROOT.parent}/", ""))
 
 
 def _by_hand(leaf: str) -> list[dict]:

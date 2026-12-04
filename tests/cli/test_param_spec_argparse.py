@@ -1,4 +1,5 @@
 import argparse
+import re
 from pathlib import Path
 
 import pytest
@@ -227,3 +228,16 @@ def test_a_path_inside_the_checkout_is_written_relative_to_it():
 def test_no_spec_names_the_checkout_it_was_generated_in():
     root = str(config.PACKAGE_ROOT.parent)
     assert [leaf for leaf, spec in param_spec.specs().items() if root in str(spec)] == []
+
+
+def test_a_help_drops_its_issue_references():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--unit", help="What a result is (#769). More")
+    parser.add_argument("--outline", help="Also create outline.md (#455)")
+    unit, outline = param_spec.describe("probe", parser, "A probe.")["parameters"]
+    assert (unit["help"], outline["help"]) == ("What a result is. More", "Also create outline.md")
+
+
+def test_no_spec_names_an_issue():
+    found = [leaf for leaf, spec in param_spec.specs().items() if re.search(r"#\d", str(spec))]
+    assert found == []

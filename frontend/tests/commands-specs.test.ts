@@ -37,6 +37,11 @@ describe("the specs", () => {
     expect(loaded.map((spec) => spec.leaf)).toEqual(LEAVES);
   });
 
+  it("names no issue in any read view's spec, since the page shows none", async () => {
+    const specs = await Promise.all(READ_VIEWS.map((view) => specFor(view.leaf)));
+    expect(specs.filter((spec) => /#\d/.test(JSON.stringify(spec))).map((spec) => spec.leaf)).toEqual([]);
+  });
+
   it("names a generated spec for every read view", () => {
     expect(READ_VIEWS).toHaveLength(40);
     for (const view of READ_VIEWS) expect(LEAVES).toContain(view.leaf);
