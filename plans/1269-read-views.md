@@ -709,7 +709,7 @@ slice that first relies on it and recorded in its PR.
   shares with the steps screen (the store, the read-views table and
   the specs' loader map) 3,365 B; the 68 parameter specs, one chunk
   each and loaded only when their view opens, 28,174 B together. The
-  initial JS is 115,437 B against the unchanged 150,000 B budget, up
+  initial JS is 115,440 B against the unchanged 150,000 B budget, up
   from 114,237 B: the routes and screen rows, and Vue's `v-model`
   directives for a checkbox and a select, which `CommandForm` is the
   first to use.

@@ -96,6 +96,7 @@ describe("the status bar", () => {
     const check = [...document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] a')].find((found) => found.textContent === "Check the toolchain")!;
     expect(check.getAttribute("href")).toBe("#/commands/doctor");
     check.click();
+    await vi.dynamicImportSettled();
     await settle();
     expect(router.currentRoute.value.path).toBe("/commands/doctor");
     expect(document.querySelector('[role="dialog"]')).toBeNull();

@@ -97,6 +97,7 @@ describe("the draft steps at 1440px", () => {
     expect(open("draft gate")!.getAttribute("href")).toBe(`#/commands/draft/gate?draft=${DRAFT}`);
     expect(open("review agenda")!.getAttribute("href")).toBe(`#/commands/review/agenda?draft=${DRAFT}`);
     open("draft gate")!.click();
+    await vi.dynamicImportSettled();
     await settle();
     expect(router.currentRoute.value.fullPath).toBe(`/commands/draft/gate?draft=${DRAFT}`);
   });
