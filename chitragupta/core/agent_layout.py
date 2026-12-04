@@ -1,3 +1,5 @@
+"""The `Layout` the policy reads, for the webapp and the terminal hook."""
+
 import os
 from pathlib import Path
 

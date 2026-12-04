@@ -1,3 +1,5 @@
+"""The terminal policy hook: answers one harness call, and refuses on any failure (#1332)."""
+
 import json
 import os
 import sys

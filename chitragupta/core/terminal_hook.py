@@ -1,3 +1,5 @@
+"""Turns one harness call into the terminal policy's answer, in that harness's shape (#1332)."""
+
 import json
 from collections.abc import Mapping
 from pathlib import Path

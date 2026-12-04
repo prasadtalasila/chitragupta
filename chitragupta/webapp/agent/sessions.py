@@ -8,7 +8,6 @@ import functools
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from chitragupta.core.agent_layout import layout as layout
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
 from chitragupta.webapp.agent.draft_watch import DraftWatch

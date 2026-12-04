@@ -67,7 +67,16 @@ def _hook_argv(tmp_path):
         "import runpy, sys; sys.path.append(sys.argv[1]); sys.argv = ['hook'] + sys.argv[2:]; "
         "runpy.run_module('chitragupta.terminal_hook', run_name='__main__')"
     )
-    return [sys.executable, "-I", "-c", boot, str(REPO_ROOT), "opencode", "--root", str(tmp_path / "sample")]
+    return [
+        sys.executable,
+        "-I",
+        "-c",
+        boot,
+        str(REPO_ROOT),
+        "opencode",
+        "--root",
+        str(tmp_path / "sample"),
+    ]
 
 
 def test_the_real_plugin_and_hook_refuse_a_corpus_sync(tmp_path):
