@@ -3,7 +3,7 @@ import { type Payload, validatorFor } from "@/api/commands";
 import type { WriteView } from "@/commands/specs";
 
 // The route returns the builder's whole payload: the keys `--json` does not print yet are checked apart from the schema.
-function without(validate: Validator<Payload>, unprinted: readonly string[]): Validator<Payload> {
+export function without(validate: Validator<Payload>, unprinted: readonly string[]): Validator<Payload> {
   const check = ((doc: unknown): doc is Payload => {
     const shown = doc !== null && typeof doc === "object" ? Object.fromEntries(Object.entries(doc).filter(([key]) => !unprinted.includes(key))) : doc;
     const valid = validate(shown);

@@ -12,6 +12,7 @@ from chitragupta.webapp.agent import _codex_shell, claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions
 from tests.conftest import REPO_ROOT
+from tests.webapp._papers import KEYS, write
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 MEASURED_SHELLS = frozenset({"/bin/zsh", "/usr/bin/bash"})
@@ -98,3 +99,15 @@ def client(app_dir, sessions):
     app = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
     with TestClient(app, base_url=f"http://127.0.0.1:{PORT}") as found:
         yield found
+
+
+# The sample project's content and its five papers.
+@pytest.fixture
+def project(isolated_config, monkeypatch, tmp_path):
+    shutil.copyfile(REPO_ROOT / "config.toml", tmp_path / "config.toml")
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path.resolve())
+    monkeypatch.chdir(tmp_path)
+    for name in ("drafts", "dossiers", "review", "rendered", "specs"):
+        shutil.copytree(SAMPLE / "content" / name, config.CONTENT_DIR / name)
+    write(KEYS)
+    return tmp_path

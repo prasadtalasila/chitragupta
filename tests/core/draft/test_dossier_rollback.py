@@ -171,3 +171,11 @@ def test_rollback_refuses_a_missing_draft(isolated_config):
         _rollback.rollback(draft, snap.label)
 
     assert not draft.exists()
+
+
+def test_a_webapp_snapshot_names_its_kind_and_keeps_the_dossier(isolated_config):
+    draft = _draft()
+    dossier.init(draft, "survey")
+    snap = _rollback.take_webapp_snapshot(draft, "edit")
+    assert re.fullmatch(r"webapp-edit-\d{8}-\d{6}-[0-9a-f]{4}", snap.label)
+    assert (snap.path / _versions.DOSSIER_COPY / "scope.md").is_file()

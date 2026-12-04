@@ -14,10 +14,13 @@ export function useReads() {
   const busy = reactive<Partial<Record<ActionId, boolean>>>({});
   const flights = new Map<ActionId, Promise<void>>();
 
-  async function run(id: ActionId, title: string, fetch: () => Promise<Shown>): Promise<void> {
+  // A fetch that answers null was cancelled by the person: no sheet opens.
+  async function run(id: ActionId, title: string, fetch: () => Promise<Shown | null>): Promise<void> {
     busy[id] = true;
     try {
-      result.value = { title, ...(await fetch()), problem: null };
+      const shown = await fetch();
+      if (shown === null) return;
+      result.value = { title, ...shown, problem: null };
     } catch (error) {
       result.value = { title, lines: [], problem: loadProblem(error, "list") ?? OFFLINE };
     } finally {
@@ -27,7 +30,7 @@ export function useReads() {
   }
 
   // A write is single-flight the same way: the page asks no confirmation for a regenerable output.
-  function write(id: ActionId, title: string, fetch: () => Promise<Shown>): Promise<void> {
+  function write(id: ActionId, title: string, fetch: () => Promise<Shown | null>): Promise<void> {
     if (!flights.has(id)) flights.set(id, run(id, title, fetch).finally(() => flights.delete(id)));
     return flights.get(id)!;
   }

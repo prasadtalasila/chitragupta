@@ -56,6 +56,7 @@ PROJECT = Area("the project", lambda: (config.PROJECT_ROOT,))
 OUTPUTS = Area("the rendered and review folders", lambda: (config.RENDERED_DIR, config.REVIEW_DIR))
 RENDERED = Area("the rendered folder", lambda: (config.RENDERED_DIR,))
 DOSSIERS = Area("the dossiers folder", lambda: (config.DOSSIERS_DIR,))
+DRAFTS = Area("the drafts folder", lambda: (config.DRAFTS_DIR,))
 
 
 def _inside(joined: str, within: Area) -> bool:

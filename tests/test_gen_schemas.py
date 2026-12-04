@@ -6,6 +6,7 @@ import pytest
 from chitragupta.cli import param_spec
 from chitragupta.core import envelope, results
 from chitragupta.core.review import AidEnvelope
+from chitragupta.webapp import api_shapes
 from scripts import gen_schemas
 from scripts.gen_schemas import Untyped, Walker
 
@@ -270,7 +271,10 @@ class TestRender:
 
     def test_it_holds_every_verb_the_refusal_the_routes_and_the_agent_event(self, loaded):
         rendered = gen_schemas.render()
-        assert len(rendered) == len(results.REGISTRY) + 12
+        apis = len(api_shapes.SHAPES) + len(api_shapes.LOOSE)
+        assert len(rendered) == len(results.REGISTRY) + 4 + apis
+        assert "api/confirm.schema.json" in rendered
+        assert "api/authored.schema.json" in rendered
         assert "webapp.schema.json" in rendered
         assert "webapp/job-event.schema.json" in rendered
         assert "api/job.schema.json" in rendered

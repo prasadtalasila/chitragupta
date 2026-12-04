@@ -32,6 +32,8 @@ export interface WriteView extends ReadView {
   files: string[];
   unprinted: string[];
   beside: boolean;
+  // A tier-4 route, posted only through its confirmation.
+  confirm: boolean;
 }
 
 const ROOT = "../api/generated/params/";

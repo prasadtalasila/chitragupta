@@ -1,12 +1,14 @@
 """The read views of #1269 and the write routes of #1270, one module per
 layer, each a tuple of `ReadRoute`s or `WriteRoute`s, and the job routes
-of #1271."""
+of #1271, and the tier-4 routes of #1272 behind `POST /api/confirm`."""
 
 from fastapi import FastAPI
 
 from chitragupta.webapp._routes import (
+    _authored,
     _reads,
     _writes,
+    draft_authored,
     draft_reads,
     draft_writes,
     jobs,
@@ -25,5 +27,8 @@ def add(app: FastAPI) -> None:
     app.state.writing = set()
     for module in (draft_writes, review_writes, project_writes):
         _writes.add(app, module.ROUTES)
+    _authored.add_confirm(app)
+    for module in (draft_authored,):
+        _authored.add(app, module.ROUTES)
     output_files.add(app)
     jobs.add(app)

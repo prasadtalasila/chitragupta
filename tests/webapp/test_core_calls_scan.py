@@ -22,6 +22,7 @@ WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run
 CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
 CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
+AUTHORED = "inside confirming or perform, which a tier-4 route runs only on the executor"
 
 REGISTER = {
     ("_app.py", "chitragupta.core.version.installed_version"): PURE,
@@ -32,6 +33,13 @@ REGISTER = {
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
     ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
+    ("_routes/_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
+    ("_routes/_authored.py", "chitragupta.core.draft.citation_gate.build_gate"): AUTHORED,
+    (
+        "_routes/_authored.py",
+        "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
+    ): AUTHORED,
+    ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/draft_writes.py",

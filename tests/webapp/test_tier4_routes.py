@@ -1,0 +1,101 @@
+import inspect
+
+import pytest
+from fastapi.routing import APIRoute
+
+from chitragupta.core import config, results
+from chitragupta.core.policy import rows
+from chitragupta.core.refusals import OutsideProject
+from chitragupta.webapp._app import build_app
+from chitragupta.webapp._routes import _authored, draft_authored
+from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
+from tests.webapp.test_tier2_routes import _bound, _value
+
+MODULES = (draft_authored,)
+ROUTES = [route for module in MODULES for route in module.ROUTES]
+NOT_YET = {11, 12, 15, 22, 25, 27, 32, 34, 36, 37, 41, 43, 47, 49, 56, 83, 91, 93, 98}
+DEFERRED = {100: "#1181", 101: "#1181", 103: "#1181"}
+TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
+SAMPLES = {"draft": "content/drafts/a.md", "label": "a label"}
+
+
+@pytest.fixture
+def drafts(root, monkeypatch):
+    found = root / "content" / "drafts"
+    found.mkdir(parents=True)
+    monkeypatch.setattr(config, "DRAFTS_DIR", found)
+    return found
+
+
+def _row(route) -> rows.Row:
+    return next(row for row in rows.ROWS if row.number == route.row)
+
+
+def _model(route, *, full=False, **values):
+    fields = route.body.model_fields
+    chosen = {
+        name: SAMPLES.get(name) or _value(name, field.annotation)
+        for name, field in fields.items()
+        if full or field.is_required()
+    }
+    return route.body.model_validate({**chosen, **values})
+
+
+def test_every_tier_4_row_has_a_route_or_waits_for_a_named_slice_or_issue():
+    routed = [route.row for route in ROUTES]
+    assert len(routed) == len(set(routed))
+    assert set(routed) | NOT_YET | set(DEFERRED) == TIER_4
+    assert not set(routed) & (NOT_YET | set(DEFERRED))
+    assert len(TIER_4) == 25
+
+
+def test_each_route_is_one_post_the_app_registers_and_confirms(tmp_path):
+    app = build_app(
+        port=PORT,
+        token=TOKEN,
+        static_dir=make_app_dir(tmp_path / "app"),
+        sessions=idle_sessions(tmp_path),
+    )
+    posts = {r.path for r in app.app.routes if isinstance(r, APIRoute) and "POST" in r.methods}
+    assert {route.path for route in ROUTES} | {"/api/confirm"} <= posts
+    assert set(app.app.state.authored) == {route.path for route in ROUTES}
+
+
+@pytest.mark.parametrize("route", ROUTES, ids=lambda route: route.path)
+def test_each_route_is_an_authored_route_calling_its_rows_builder(route):
+    assert isinstance(route, _authored.AuthoredRoute)
+    assert route.builder in results.REGISTRY[_row(route).verb]
+
+
+@pytest.mark.parametrize("full", [False, True], ids=["least", "every-field"])
+@pytest.mark.parametrize("route", ROUTES, ids=lambda route: route.path)
+def test_a_bodys_arguments_select_its_row_and_the_verbs_base_only(drafts, route, full):
+    verb = _row(route).verb
+    bound = _bound(route, _model(route, full=full))
+    assert sorted(found.number for found in rows.matching(verb, bound)) == sorted(
+        {route.row, rows.base_row(verb).number}
+    )
+
+
+@pytest.mark.parametrize("route", ROUTES, ids=lambda route: route.path)
+def test_a_bodys_fields_are_its_builders_own_parameter_names(route):
+    parameters = inspect.signature(route.builder).parameters
+    assert set(route.body.model_fields) <= set(parameters)
+    assert "expect" not in route.body.model_fields
+
+
+@pytest.mark.parametrize("route", ROUTES, ids=lambda route: route.path)
+def test_no_body_takes_a_write_selector(route):
+    assert not {"outline", "apply", "force", "check", "dry_run", "write"} & set(
+        route.body.model_fields
+    )
+
+
+DRAFT_ROUTES = [route for route in ROUTES if "draft" in route.body.model_fields]
+
+
+@pytest.mark.parametrize("route", DRAFT_ROUTES, ids=lambda route: route.path)
+def test_every_draft_a_body_takes_is_confined_to_the_drafts_folder(root, drafts, route):
+    (drafts / "out").symlink_to(root)
+    with pytest.raises(OutsideProject, match="^`draft` resolves outside the drafts folder"):
+        route.arguments(_model(route, full=True, draft="content/drafts/out/a.md"))

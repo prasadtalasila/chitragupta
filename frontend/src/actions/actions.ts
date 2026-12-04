@@ -45,7 +45,7 @@ export const ACTIONS: readonly Action[] = [
   { id: "synthesis", label: "Synthesis", kind: "read", where: ["check"], ready: true },
   { id: "spec-status", label: "Spec status", kind: "read", where: ["spec", "signoff_1"], ready: true },
   { id: "show-outline", label: "Show outline", kind: "read", where: ["spec", "signoff_1"], ready: true },
-  { id: "snapshot", label: "Snapshot", kind: "write", where: STAGES, ready: false },
+  { id: "snapshot", label: "Snapshot", kind: "write", where: STAGES, ready: true },
   { id: "render", label: "Render", kind: "write", where: ["output"], ready: true },
   { id: "redline", label: "Redline", kind: "write", where: ["output"], ready: true },
   { id: "evidence", label: "Evidence", kind: "write", where: ["output"], ready: true },

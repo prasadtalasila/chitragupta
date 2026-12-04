@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/confirm",
+  "title": "ConfirmPayload",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "details": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "choices": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expect": {
+      "type": "string"
+    },
+    "snapshot": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "title",
+    "text",
+    "details",
+    "choices",
+    "expect",
+    "snapshot"
+  ],
+  "additionalProperties": false
+}

@@ -155,18 +155,9 @@ describe("the draft steps at 1440px", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("One: no queries");
   });
 
-  it("draws every write disabled and focusable, and a click does nothing", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=output");
-    const before = fetcher.mock.calls.length;
-    for (const name of ["Snapshot"]) {
-      const found = button(name);
-      expect(found.getAttribute("aria-disabled")).toBe("true");
-      expect(found.disabled).toBe(false);
-      expect(found.className).toContain("border-dashed");
-      found.click();
-    }
-    await settle();
-    expect(fetcher.mock.calls.length).toBe(before);
+  it("draws every write of a stage ready", async () => {
+    await stepsAt(observer, 1440, {}, "?step=output");
+    for (const name of ["Snapshot", "Render", "Redline", "Evidence"]) expect(button(name).getAttribute("aria-disabled")).toBeNull();
     expectNoNumberedReference();
   });
 

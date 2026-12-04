@@ -72,7 +72,7 @@ describe("actions", () => {
     expect(ACTIONS.filter(unavailable).every((found) => found.kind === "write")).toBe(true);
     expect(unavailable(action("status"))).toBe(false);
     expect(unavailable({ ...action("snapshot"), ready: true })).toBe(false);
-    expect(ACTIONS.filter((found) => found.kind === "write" && found.ready).map((found) => found.id)).toEqual(["render", "redline", "evidence", "rerun-agenda", "recheck-agenda", "sync"]);
+    expect(ACTIONS.filter((found) => found.kind === "write" && found.ready).map((found) => found.id)).toEqual(["snapshot", "render", "redline", "evidence", "rerun-agenda", "recheck-agenda", "sync"]);
   });
 
   it("draws each stage's and stop's own actions", () => {

@@ -9,7 +9,7 @@ spec, and scripts/gen_schemas.py writes `documents()` to
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from chitragupta.webapp._routes import draft_writes, project_writes, review_writes
+from chitragupta.webapp._routes import draft_authored, draft_writes, project_writes, review_writes
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,8 @@ class WriteView:
     # Drawn as a second button on the read view of the same leaf, which
     # sends that view's values the route takes; otherwise its own entry.
     beside: bool = False
+    # A tier-4 route: the page posts it only through its confirmation.
+    confirm: bool = False
 
     def document(self, unprinted: tuple[str, ...]) -> dict:
         return {
@@ -35,6 +37,7 @@ class WriteView:
             "files": list(self.files),
             "unprinted": list(unprinted),
             "beside": self.beside,
+            "confirm": self.confirm,
         }
 
 
@@ -157,10 +160,25 @@ VIEWS = (
 )
 
 
+def _asks(path: str, leaf: str, label: str, *names: str) -> WriteView:
+    return WriteView(path, leaf, label, _same(*names), confirm=True)
+
+
+AUTHORED = (
+    _asks(
+        "/api/draft/dossier/mark-revision",
+        "draft dossier mark-revision",
+        "Mark a revision",
+        "draft",
+        "label",
+    ),
+    _asks("/api/draft/dossier/snapshot", "draft dossier snapshot", "Snapshot", "draft", "label"),
+    _asks("/api/draft/dossier/stamp", "draft dossier stamp", "Stamp", "draft"),
+)
+
+MODULES = (draft_writes, review_writes, project_writes, draft_authored)
+
+
 def documents() -> list[dict]:
-    routes = {
-        route.path: route
-        for module in (draft_writes, review_writes, project_writes)
-        for route in module.ROUTES
-    }
-    return [view.document(routes[view.path].unprinted) for view in VIEWS]
+    routes = {route.path: route for module in MODULES for route in module.ROUTES}
+    return [view.document(routes[view.path].unprinted) for view in (*VIEWS, *AUTHORED)]

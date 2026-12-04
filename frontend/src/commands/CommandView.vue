@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 import { Refusal } from "@/api/client";
 import { getView, type Payload } from "@/api/commands";
 import { postWrite } from "@/api/outputs";
+import { confirmThen } from "@/authored/confirm";
 import { loadProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { filesOf } from "@/outputs/files";
@@ -63,9 +64,13 @@ function refuse(error: unknown): void {
   problem.value = said ?? "";
 }
 
-function ask(target: View, query: Query): Promise<Payload> {
+// Null: a tier-4 write the person cancelled in its confirmation.
+async function ask(target: View, query: Query): Promise<Payload | null> {
   if (!isWrite(target)) return getView(target, query);
-  return postWrite(target, Object.fromEntries(Object.entries(query).filter(([name]) => name in target.fields)));
+  const body = Object.fromEntries(Object.entries(query).filter(([name]) => name in target.fields));
+  if (!target.confirm) return postWrite(target, body);
+  const result = await confirmThen(target.path, body, { action: target.label });
+  return result && result.payload;
 }
 
 async function run(target: View = props.view): Promise<void> {
@@ -75,7 +80,7 @@ async function run(target: View = props.view): Promise<void> {
   const query = toQuery(fields.value, values.value);
   const sent = JSON.stringify(query);
   busy.value = true;
-  let answer: { payload: Payload } | { error: unknown };
+  let answer: { payload: Payload | null } | { error: unknown };
   try {
     answer = { payload: await ask(target, query) };
   } catch (error) {
@@ -85,6 +90,7 @@ async function run(target: View = props.view): Promise<void> {
   // An answer for values no longer in the form is dropped.
   if (asked.value !== sent) return;
   if ("error" in answer) return refuse(answer.error);
+  if (answer.payload === null) return;
   payload.value = answer.payload;
   files.value = isWrite(target) ? filesOf(answer.payload, target.files) : [];
   outcome.value = "ready";

@@ -9,6 +9,7 @@ import { gateLines, outlineLines, synthesisLines } from "@/actions/lines";
 import ResultSheet from "@/actions/ResultSheet.vue";
 import { useReads } from "@/actions/useReads";
 import { postWrite } from "@/api/outputs";
+import { authoredShown, confirmThen } from "@/authored/confirm";
 import { checkOutline, gate, synthesis } from "@/api/reads";
 import { writeView } from "@/commands/specs";
 import { filesOf } from "@/outputs/files";
@@ -108,8 +109,17 @@ async function written(path: string, body: Record<string, unknown>) {
   return { lines: payload.notes as string[], files: filesOf(payload, view.files) };
 }
 
+async function snapshot() {
+  const label = { name: "label", label: "Label", required: true };
+  const result = await confirmThen("/api/draft/dossier/snapshot", { draft: draft.value }, { action: "Take snapshot", field: label });
+  if (result === null) return null;
+  void steps.refresh(draft.value);
+  return authoredShown(result, `Snapshot ${String(result.payload.label)} taken.`);
+}
+
 function run(id: ActionId): void {
   if (id === "status") void steps.refresh(draft.value);
+  else if (id === "snapshot") void reads.write(id, "Snapshot", snapshot);
   else if (id === "show-agenda") agendaOpen.value = true;
   else if (WRITES[id]) {
     const [title, path, body] = WRITES[id];
