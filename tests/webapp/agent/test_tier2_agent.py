@@ -38,7 +38,8 @@ class Waiting:
 @pytest.fixture
 def waiting(monkeypatch):
     builder = Waiting()
-    route = dataclasses.replace(draft_writes.ROUTES[0], builder=builder)
+    render = next(r for r in draft_writes.ROUTES if r.path == "/api/draft/render")
+    route = dataclasses.replace(render, builder=builder)
     monkeypatch.setattr(draft_writes, "ROUTES", (route,))
     return builder
 

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from chitragupta.core import config
 from chitragupta.core.policy.scope import UNRESTRICTED
+from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _writes, draft_writes
@@ -45,7 +46,8 @@ def root(tmp_path, monkeypatch):
 @pytest.fixture
 def held(monkeypatch, root):
     builder = Held()
-    route = dataclasses.replace(draft_writes.ROUTES[0], builder=builder)
+    render = next(r for r in draft_writes.ROUTES if r.path == "/api/draft/render")
+    route = dataclasses.replace(render, builder=builder)
     monkeypatch.setattr(draft_writes, "ROUTES", (route,))
     return builder
 
@@ -204,3 +206,31 @@ def test_a_cancelled_call_frees_its_output_too():
         return writing
 
     assert asyncio.run(body()) == set()
+
+
+def _diff_route():
+    return next(route for route in draft_writes.ROUTES if route.path == "/api/draft/diff")
+
+
+@pytest.mark.parametrize("against", ["2", "first draft", "content/drafts/gone.md"])
+def test_against_naming_no_file_reaches_the_core_as_a_snapshot_reference(root, against):
+    route = _diff_route()
+    arguments = route.arguments(route.body(draft=DRAFT, against=against))
+    assert arguments == {"draft": DRAFT, "against": against, "output_format": "md"}
+
+
+def test_against_naming_a_file_in_the_project_is_confined(root):
+    (root / "content" / "drafts" / "old.md").write_text("# Old\n", encoding="utf-8")
+    route = _diff_route()
+    body = route.body(draft=DRAFT, against=str(root / "content" / "drafts" / "old.md"))
+    assert route.arguments(body)["against"] == "content/drafts/old.md"
+
+
+@pytest.mark.parametrize("spelling", ["../old.md", "absolute"])
+def test_against_naming_a_file_outside_the_project_is_refused(root, spelling):
+    outside = root.parent / "old.md"
+    outside.write_text("# Old\n", encoding="utf-8")
+    against = str(outside) if spelling == "absolute" else spelling
+    route = _diff_route()
+    with pytest.raises(OutsideProject, match="^`against` resolves outside the project.$"):
+        route.arguments(route.body(draft=DRAFT, against=against))

@@ -2,14 +2,20 @@
 book the person owns. Each lands where the CLI writes it, so no route
 takes `output_dir`."""
 
+from collections.abc import Callable
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import StringConstraints
 
+from chitragupta.core import config
+from chitragupta.core.draft.dossier._sections import build_dossier_sections
+from chitragupta.core.draft.draft_diff._command import build_diff
 from chitragupta.core.draft.render import build_render
+from chitragupta.core.evidence_appendix import build_evidence
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import Text, given
-from chitragupta.webapp._routes._writes import Body, WriteRoute
+from chitragupta.webapp._routes._writes import Body, DraftBody, WriteRoute
 
 # Pandoc infers the writer, so this is no allowlist; it becomes the output's
 # suffix, so it holds no separator, and the CLI refuses a comma.
@@ -50,4 +56,53 @@ def _render(body: Render) -> dict:
     }
 
 
-ROUTES = (WriteRoute("/api/draft/render", 39, Render, build_render, _render),)
+class Evidence(DraftBody):
+    output_format: Format | None = None
+
+
+class Diff(DraftBody):
+    against: Text | None = None
+
+
+def _draft(body: DraftBody) -> str:
+    return confined(body.draft, "draft")
+
+
+# The core reads `against` as a file when one is there, so a file is
+# confined like any other path; anything else is a snapshot's number or label.
+def _against(value: str | None) -> str | None:
+    if value is None or not (Path(value).is_file() or (config.PROJECT_ROOT / value).is_file()):
+        return value
+    return confined(value, "against")
+
+
+def _diff(output_format: str) -> Callable[[Diff], dict]:
+    def arguments(body: Diff) -> dict:
+        return {
+            "draft": _draft(body),
+            "against": _against(body.against),
+            "output_format": output_format,
+        }
+
+    return arguments
+
+
+ROUTES = (
+    WriteRoute(
+        "/api/draft/dossier/sections/write",
+        20,
+        DraftBody,
+        build_dossier_sections,
+        lambda b: {"draft": _draft(b), "citekeys": True, "write": True},
+    ),
+    WriteRoute(
+        "/api/draft/evidence",
+        38,
+        Evidence,
+        build_evidence,
+        lambda b: {"draft": _draft(b), **given(output_format=b.output_format)},
+    ),
+    WriteRoute("/api/draft/render", 39, Render, build_render, _render),
+    WriteRoute("/api/draft/diff", 59, Diff, build_diff, _diff("md")),
+    WriteRoute("/api/draft/diff/redline", 60, Diff, build_diff, _diff("pdf")),
+)

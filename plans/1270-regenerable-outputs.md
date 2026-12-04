@@ -141,6 +141,12 @@ holds, and the sections are read through it.
     refusal's status. The parity test normalises the first and checks
     the second against the CLI's exit code. Neither is this issue's to
     change.
+19. **`draft diff --against` names a file or a snapshot.** The core
+    reads it as a file whenever one is there (`_baseline`), so from the
+    browser it could read any file the server can. The route confines
+    it like a path when it names a file, from the working directory or
+    the root, and passes anything else on as a snapshot's number or
+    label, which the core resolves or refuses.
 
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones items 3, 5, 6 and 10 above name were checked again

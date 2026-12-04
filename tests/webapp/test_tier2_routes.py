@@ -13,8 +13,7 @@ from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 
 MODULES = (draft_writes,)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET = {7, 20, 30, 38, 51, 52, 53, 59, 60, 61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82}
-NOT_YET |= {84, 85, 94, 95}
+NOT_YET = {7, 30, 51, 52, 53, 61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85, 94, 95}
 DEFERRED = {8: "#1277", 9: "#1277"}
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
 OUTSIDE = "../outside"

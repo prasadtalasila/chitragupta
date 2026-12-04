@@ -3,9 +3,10 @@ import re
 import shutil
 import subprocess
 import zipfile
+from pathlib import Path
 
 import pytest
-from _parity_cases_write import CASES, LOOSE, MISSING
+from _parity_cases_write import CASES, LOOSE, REDLINE
 from _parity_project import change_the_corpus
 from _parity_run import cli, compare, request
 
@@ -19,6 +20,8 @@ PDFTOTEXT = shutil.which("pdftotext") or "pdftotext"
 DATED = ("docProps/core.xml",)
 # Pandoc records the CSL file render copies into a fresh temporary folder.
 TEMPORARY = re.compile(rb"tmp[a-z0-9_]{8}")
+# latexdiff dates each side's file in the redline's header.
+STAMPED = re.compile(rb"%DIF (?:DEL|ADD) [^\n]*")
 CACHES = ("content/retrieval_index.json", "content/retrieval_passage_index.json")
 
 
@@ -49,6 +52,8 @@ SETUPS = {
 
 
 def _digest(path):
+    if path.suffix == ".log":
+        return "a compiler's log, dated"
     if path.suffix == ".pdf":
         done = subprocess.run([PDFTOTEXT, str(path), "-"], capture_output=True, check=True)
         return hashlib.sha256(done.stdout).hexdigest()
@@ -59,7 +64,8 @@ def _digest(path):
                 for name in archive.namelist()
                 if name not in DATED
             }
-    return hashlib.sha256(TEMPORARY.sub(b"tmp", path.read_bytes())).hexdigest()
+    text = STAMPED.sub(b"%DIF", TEMPORARY.sub(b"tmp", path.read_bytes()))
+    return hashlib.sha256(text).hexdigest()
 
 
 def files(root):
@@ -109,14 +115,6 @@ def both(case, client, recorder, project, synced_sample, monkeypatch):
     return response.status_code, body, changes
 
 
-STATUSES = {
-    MISSING: 404,
-    "loose": 403,
-    "no_ledger": 409,
-    "corpus_changed": 422,
-    "no_tools": 503,
-}
-
 FAST = [case for case in CASES if not case.slow]
 SLOW = [case for case in CASES if case.slow]
 
@@ -126,7 +124,7 @@ def test_each_write_route_answers_and_writes_what_the_cli_does(
     client, recorder, project, synced_sample, monkeypatch, case
 ):
     status, _, _ = both(case, client, recorder, project, synced_sample, monkeypatch)
-    assert status == STATUSES.get(case.setup or case.request.get("input_path"), 200)
+    assert status == case.status
 
 
 @pytest.mark.slow
@@ -134,5 +132,8 @@ def test_each_write_route_answers_and_writes_what_the_cli_does(
 def test_each_compiling_write_route_answers_and_writes_what_the_cli_does(
     client, recorder, project, synced_sample, monkeypatch, case
 ):
-    status, _, _ = both(case, client, recorder, project, synced_sample, monkeypatch)
+    status, body, changes = both(case, client, recorder, project, synced_sample, monkeypatch)
     assert status == 200
+    if case.path == REDLINE:
+        redline = Path(body["redline"]).relative_to(project).as_posix()
+        assert redline.endswith(".diff.pdf") and changes[redline]
