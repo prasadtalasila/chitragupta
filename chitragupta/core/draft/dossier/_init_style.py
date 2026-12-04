@@ -12,13 +12,8 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._language import set_language
-from chitragupta.core.draft.dossier._style import (
-    learnt_from,
-    read_doc,
-    record_style,
-    remeasure,
-    source_line,
-)
+from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
+from chitragupta.core.draft.dossier._style_scope import record_style, source_line
 from chitragupta.core.draft.style_language import language_of
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional

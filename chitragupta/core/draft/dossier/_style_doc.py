@@ -5,6 +5,7 @@ them (#1181). Pure functions; `_style.py` reads the ledger and writes the file.
 import re
 import tomllib
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft import style_profile
@@ -227,3 +228,19 @@ def parse(text: str) -> StyleDoc:
         conflicts=_conflicts(sections[_HEADINGS[2]]),
         measured_with=header["measured-with"],
     )
+
+
+def read_doc(target: Path) -> tuple[str, StyleDoc]:
+    """`style.md`'s text and parsed form; a file that cannot be read says
+    how to recover."""
+    try:
+        text = target.read_text(encoding="utf-8")
+        return text, parse(text)
+    except (StyleError, UnicodeDecodeError) as exc:
+        problem = (
+            "is not valid UTF-8" if isinstance(exc, UnicodeDecodeError) else str(exc).rstrip(".")
+        )
+        raise StyleError(
+            f"{target} cannot be read: {problem}. Fix the line it names, or delete "
+            "style.md and re-run `dossier style --from`."
+        ) from exc

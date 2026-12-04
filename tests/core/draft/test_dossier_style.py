@@ -7,7 +7,7 @@ import pytest
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier, style_check, style_profile
-from chitragupta.core.draft.dossier import _style, _style_doc
+from chitragupta.core.draft.dossier import _style, _style_doc, _style_scope
 from chitragupta.core.draft.dossier._style import (
     Row,
     StyleDoc,
@@ -626,7 +626,7 @@ def test_record_style_replaces_inserts_or_appends(draft, before, after):
     folder = dossier.dossier_dir(draft)
     folder.mkdir(parents=True)
     (folder / "scope.md").write_text(f"# Scope\n\n{before}", encoding="utf-8")
-    _style.record_style(draft, "- style: L")
+    _style_scope.record_style(draft, "- style: L")
     assert (folder / "scope.md").read_text(encoding="utf-8") == f"# Scope\n\n{after}"
 
 

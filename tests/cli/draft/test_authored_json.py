@@ -13,8 +13,8 @@ from chitragupta.cli.draft import tldr as tldr_cli
 from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _versions
+from chitragupta.core.draft import dossier, style_profile
+from chitragupta.core.draft.dossier import _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
@@ -211,9 +211,6 @@ class TestDossier:
         assert [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
     def test_style_prints_the_rows_it_wrote(self, dossier_draft, capsys, written, monkeypatch):
-        from chitragupta.core.draft import style_profile
-        from chitragupta.core.draft.dossier import _style
-
         add_item("sample_dt_sync_2023")
         monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: [])
         monkeypatch.setattr(
@@ -243,9 +240,6 @@ class TestDossier:
     def test_style_check_prints_findings_and_writes_nothing(
         self, dossier_draft, capsys, written, monkeypatch
     ):
-        from chitragupta.core.draft import style_profile
-        from chitragupta.core.draft.dossier import _style
-
         key = "sample_dt_sync_2023"
         add_item(key, "Clock drift between the physical asset and its twin grows slowly.")
         con = ledger.connect()

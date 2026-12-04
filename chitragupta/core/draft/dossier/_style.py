@@ -25,9 +25,11 @@ from chitragupta.core.draft.dossier._style_doc import (
     derived_bounds,
     aggregate,
     parse,
+    read_doc,
     render,
     table_conflicts,
 )
+from chitragupta.core.draft.dossier._style_scope import record_style, source_line
 from chitragupta.core.draft.style_profile import Measures
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -40,6 +42,7 @@ __all__ = [
     "StyleError",
     "aggregate",
     "parse",
+    "read_doc",
     "render",
     "table_conflicts",
 ]
@@ -51,44 +54,6 @@ OBSERVED_TEMPLATE = (
 
 _COLLECTION = re.compile(r'^collection\s+"?(.+?)"?$')
 _VERSION = re.compile(r"(\d+\.\d+\.\d+)")
-_STYLE_LINE = re.compile(r"^- style:.*$", re.MULTILINE)
-_LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
-_BULLETS = re.compile(r"(?:^- .*\n?)+", re.MULTILINE)
-
-
-def source_line(doc: StyleDoc) -> str:
-    return f"{doc.source} ({len(doc.papers)} papers)"
-
-
-def record_style(draft: Path, line: str) -> None:
-    """Make `scope.md`'s `- style:` line `line`: replaced if present, else
-    placed after `- language:`, else after the header bullets."""
-    scope = dossier_dir(draft) / SCOPE_MD
-    text = scope.read_text(encoding="utf-8")
-    if _STYLE_LINE.search(text):
-        text = _STYLE_LINE.sub(lambda _: line, text, count=1)
-    elif _LANGUAGE_LINE.search(text):
-        text = _LANGUAGE_LINE.sub(lambda found: f"{found.group(0)}\n{line}", text, count=1)
-    else:
-        bullets = _BULLETS.search(text)
-        end = bullets.end() if bullets else len(text)
-        lead = "" if text[:end].endswith("\n") else "\n"
-        text = f"{text[:end]}{lead}{line}\n{text[end:]}"
-    scope.write_text(text, encoding="utf-8")
-
-
-def read_doc(target: Path) -> tuple[str, StyleDoc]:
-    """`style.md`'s text and parsed form; a file that cannot be read says
-    how to recover."""
-    try:
-        text = target.read_text(encoding="utf-8")
-        return text, parse(text)
-    except (StyleError, UnicodeDecodeError) as exc:
-        problem = "is not valid UTF-8" if isinstance(exc, UnicodeDecodeError) else str(exc).rstrip(".")
-        raise StyleError(
-            f"{target} cannot be read: {problem}. Fix the line it names, or delete "
-            "style.md and re-run `dossier style --from`."
-        ) from exc
 
 
 def resolve_papers(con, spec: str) -> tuple[str, list[str]]:
@@ -138,14 +103,34 @@ def _measured(con, keys: list[str]) -> dict[str, Measures]:
     return {key: style_profile.measure(style_profile.paper_blocks(con, key)) for key in keys}
 
 
+def _carried_over(
+    rows: list[Row], old: StyleDoc | None
+) -> tuple[str, list[dict[str, str]], list[str]]:
+    """What a re-measure keeps of `old`: `## Observed`, the skill's
+    conflicts, and any `low`/`high` the author edited (written into `rows`)."""
+    if old is None:
+        return OBSERVED_TEMPLATE, [], []
+    kept = [c for c in old.conflicts if c.get("found-by") == "skill"]
+    notices: list[str] = []
+    previous = {row.feature: row for row in old.rows}
+    for index, row in enumerate(rows):
+        before = previous.get(row.feature)
+        if before and (before.low, before.high) != derived_bounds(before):
+            rows[index] = replace(row, low=before.low, high=before.high)
+            notices.append(
+                f"{row.feature}: kept your low {before.low} and high {before.high}; "
+                f"this run measured {row.low} to {row.high}."
+            )
+    return old.observed, kept, notices
+
+
 def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
     """Write `style.md` for `draft`; returns it and one notice per feature
     whose `low`/`high` the author had edited."""
     folder = dossier_dir(draft)
     if not (folder / SCOPE_MD).is_file():
         raise StyleError(
-            f"{draft} has no dossier ({folder / SCOPE_MD} is missing) -- "
-            "run `dossier init` first."
+            f"{draft} has no dossier ({folder / SCOPE_MD} is missing) -- run `dossier init` first."
         )
     target = folder / STYLE_MD
     old = read_doc(target)[1] if target.is_file() else None
@@ -156,21 +141,7 @@ def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
             version = _vale_version()
         except style_profile.ProfileValeMissing as exc:
             raise StyleError(str(exc)) from exc
-    notices: list[str] = []
-    observed = OBSERVED_TEMPLATE
-    kept: list[dict[str, str]] = []
-    if old is not None:
-        observed = old.observed
-        kept = [c for c in old.conflicts if c.get("found-by") == "skill"]
-        previous = {row.feature: row for row in old.rows}
-        for index, row in enumerate(rows):
-            before = previous.get(row.feature)
-            if before and (before.low, before.high) != derived_bounds(before):
-                rows[index] = replace(row, low=before.low, high=before.high)
-                notices.append(
-                    f"{row.feature}: kept your low {before.low} and high {before.high}; "
-                    f"this run measured {row.low} to {row.high}."
-                )
+    observed, kept, notices = _carried_over(rows, old)
     doc = StyleDoc(source, keys, rows, observed, table_conflicts(rows) + kept, version)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(render(doc), encoding="utf-8")
