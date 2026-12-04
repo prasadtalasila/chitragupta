@@ -41,8 +41,18 @@ def test_a_draft_command_without_a_draft_asks(layout):
     assert decide(Command(f"{PY}.draft references"), TERMINAL, layout).verdict == "ask"
 
 
-def test_a_figures_command_is_not_listed(layout):
+def test_a_figures_command_in_any_drafts_figures_is_allowed(layout):
     line = f"{PY}.figure new content/drafts/a/figures/f"
+    assert decide(Command(line), TERMINAL, layout).verdict == "allow"
+
+
+@pytest.mark.parametrize("path", ["content/other/figures/f", "content/drafts/a/f", "f"])
+def test_a_figures_command_outside_a_drafts_figures_asks(layout, path):
+    assert decide(Command(f"{PY}.figure new {path}"), TERMINAL, layout).verdict == "ask"
+
+
+def test_a_figures_command_with_a_path_outside_the_figures_asks(layout):
+    line = f"{PY}.figure new content/drafts/a/figures/f ../x.tex"
     assert decide(Command(line), TERMINAL, layout).verdict == "ask"
 
 
