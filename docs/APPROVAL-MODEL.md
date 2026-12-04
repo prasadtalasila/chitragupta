@@ -1,19 +1,18 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
 Status: **decided 2026-12-01; implemented for the webapp's Claude Code,
-Codex and OpenCode sessions.** `decide`, the scope file and the scope
-guard are in `chitragupta/core/policy/`; the three adapters, Claude
+Codex and OpenCode sessions, and for terminal sessions of all three.**
+`decide`, the scope file, the scope guard and the terminal's answer
+(`terminal.py`) are in `chitragupta/core/policy/`; the three adapters, Claude
 Code's ask hook, OpenCode's gate plugin and the webapp's agent session,
 which writes the scope file and answers every call with `decide`, are
 in `chitragupta/webapp/agent/`, with the *for this draft* answer, the
 draft selector's binding, the bind snapshot, the gate after every edit
 and the [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
-The terminal is not yet. It is built by the webapp agent session
-([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
-its draft grant
-([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
-and the terminal adapters
-([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332)).
+The terminal's hook, OpenCode plugin and static rules
+([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332))
+are written by `chitragupta init` and shipped in the release zip; the
+section [In the terminal](#in-the-terminal) describes them.
 The tier table it reads is [plans/1269-tier-table.md][tiers], the canonical
 table for
 [issue 1269](https://github.com/prasadtalasila/chitragupta/issues/1269).
@@ -554,24 +553,99 @@ How each harness is made to send every call to the webapp:
 
 ### In the terminal
 
-No server rewrites a scope file in the terminal, so the terminal's scope
-is fixed: the draft scope's rows for any draft under `content/drafts/`.
-Whether the guard also acts there, through a fixed scope file each
-harness names in the agent's environment, is measured in #1332's plan.
-Until it is, the terminal relies on `decide` and the static rules. Each
-harness's hook or plugin calls `decide` with that grant, and *ask*
-becomes the harness's own prompt:
+A terminal session has no server, so nothing rewrites a scope file and
+there is no card. The terminal's scope is fixed, `terminal`: the draft
+scope's rows for any draft under `content/drafts/` and its dossier under
+`content/dossiers/`. `decide` reads it as it reads `draft:<path>`, with
+the path left free: a call's draft is the one the call names. No scope
+file parses to `terminal`, and it never binds a draft. One function in
+`core/policy/terminal.py` turns `decide_all`'s verdict into each
+harness's answer; the hook and the plugin only convert the harness's
+call into actions and print that answer.
 
-| | *deny* | *ask* | Sign-offs |
-| --- | --- | --- | --- |
-| Claude Code | `PreToolUse` hook; it blocks in bypass mode too | the hook's *ask*: the prompt shows the reason, with Yes or No | ask, with the sign-off text |
-| Codex | a trusted `preToolUse` hook; it blocks with approvals off too | command rules generated from `core/` with `decision = "prompt"` and the reason as `justification` (a hook's *ask* is ignored) | ask, with the sign-off text |
-| OpenCode | the `tool.execute.before` plugin, by throwing | `"ask"` permission patterns | **refused** by the plugin, with "Sign-offs are yours to run: `<command>`". The prompt cannot show the sign-off text, and one "Allow always" would open every `chitragupta` command |
+| | Adapter | *deny* | *ask* | Sign-offs |
+| --- | --- | --- | --- | --- |
+| Claude Code | `PreToolUse` hook, matcher `*`, in `.claude/settings.json` | the hook's `deny`, with the reason; it blocks in bypass mode too | the hook's `ask`, with the reason, for every call `decide` asks about, `pytest` and `git` included; it still asks in bypass mode | ask, with the sign-off text |
+| Codex | `PreToolUse` hook on `Bash`, `apply_patch`, `Edit` and `Write` in `.codex/hooks.json`, once the person has trusted it | exit 2, with the reason on stderr and a `deny` on stdout; it blocks with approvals off too | none: the call falls to Codex's own approval mode | **refused**, with "Sign-offs are yours to run: `<command>`" |
+| OpenCode | `tool.execute.before` in `.opencode/plugins/chitragupta-policy.js`, which runs the Python hook that `.opencode/chitragupta/policy.json` names | the plugin throws | `bash` `"*": "ask"` in `.opencode/opencode.json`: every shell call asks, and the prompt shows no reason | **refused** by the plugin, with the same message |
 
-**Generated static deny rules are a second line in the terminal**, made
-from the same `core/` data: a `permissions.deny` block for Claude Code,
-`forbidden` rules for Codex, and `deny` patterns for OpenCode. They are
-there because a terminal hook can fail open (next section).
+- **Codex has no *ask* and no command rules** (owner, 1a). A Codex
+  hook's *ask* is ignored ([HARNESS.md](HARNESS.md#the-per-call-hook-or-plugin)).
+  Command rules could ask, but the webapp refuses Codex in a project
+  that holds any, and rules in `~/.codex/rules/` would apply to every
+  project the person opens. So a call `decide` would ask about goes to
+  Codex's approval mode: under `on-request` or `untrusted` Codex asks,
+  without the reason, and with approvals off it runs. Since nothing can
+  make Codex ask with the sign-off text, the hook refuses both sign-offs
+  (`draft spec sign`, `draft unit accept`) with the exact command for
+  the person to run. Adding the hook changes `.codex/hooks.json`'s
+  hash, and until the person trusts it again no Codex hook runs:
+  `chitragupta doctor` reports it.
+- **Chitragupta's own commands under Codex and OpenCode.** Neither can
+  ask with a reason, and one OpenCode "Allow always" on a `chitragupta`
+  line grants `chitragupta *`. So a line that may run chitragupta,
+  however it is spelled (`cg`, a path ending in `chitragupta`,
+  `python -m chitragupta...`, or a glob or variable that could expand
+  to one of them), passes the hook only when it is a plain command on
+  the tier table's list with no sign-off and no always-denied mode.
+  Any other such line is refused: "Chitragupta commands this harness
+  cannot ask about are yours to run: `<line>`". Other lines that
+  `decide` asks about go to the harness's own approval.
+- **No scope guard in the terminal** (owner, 2026-12-04, option i). The
+  terminal sets no `CHITRAGUPTA_WRITE_SCOPE_FILE`, no harness config
+  names it, and the guard stays unrestricted there. `decide`'s
+  write-flag rule already turns a write mode's flag, any abbreviation of
+  it, or either with `=`, into *ask* (see
+  [`decide`, and the tier table](#decide-and-the-tier-table)).
+  Where that *ask* reaches a person, a guard would add nothing. Where it
+  does not (Codex with approvals off, OpenCode after "Allow always"), a
+  guard that admits what the person approved would admit the same line.
+- **The adapters step aside inside a webapp session.** A webapp session
+  loads the project's harness config, so the terminal's hook and plugin
+  run there too. When `CHITRAGUPTA_WRITE_SCOPE_FILE` names a webapp
+  scope file (a regular file named `scope-<16 hex digits>` in a
+  directory whose name starts `chitragupta-webapp-`), each adapter
+  checks the call against that scope file and only denies: it never
+  asks, never allows and never refuses a sign-off, since the webapp's
+  own channel asks and its card takes sign-offs. A variable that names
+  anything else is treated as absent, so a stray `export` in a
+  person's shell does not switch the terminal policy off.
+- **A project's own copy of chitragupta is not the agent's to write.**
+  When the package the hook loaded lies inside the project, as in a
+  project unpacked from the release zip, the hook refuses any file
+  write into it.
+
+**Generated static deny rules are a second line**, there because a
+harness can skip or lose its hook. They are made from the always-denied
+list only: a webapp session loads them too and keeps every configured
+deny, so a static rule broader than what `decide` denies under every
+scope would change a webapp outcome. Each command rule matches whole
+words: Claude Code's `permissions.deny` holds `Bash(<cmd>)` and
+`Bash(<cmd> *)`, and the always-denied paths as `Edit(...)` and
+`Write(...)`, plus `WebFetch` and `WebSearch`; OpenCode's `permission`
+holds `<cmd>` and `<cmd> *` as `deny` under `bash`, beside `"*": "ask"`,
+the same paths under `edit`, and `webfetch: deny`. OpenCode never gets
+a top-level `permission["*"]` nor an `allow`, since patterns cannot
+express a draft's paths. Codex gets none (1a). A release-zip project's
+rules also deny writes to `chitragupta/**`, `pyproject.toml` and
+`scripts/**`.
+
+**Where they come from.** `chitragupta init` writes every harness's
+tree (`.claude/`, `.codex/`, `.agents/`, `.opencode/`) with the hook,
+the plugin and the static rules; it has no `--agent` option. Each
+hook runs the absolute path of the interpreter that ran `init`, with
+`-I`, so neither the project directory nor the environment can put a
+planted `chitragupta/` ahead of the installed package, and passes
+`--root` with the project's path. On an existing config, `init` adds
+the policy only after the person confirms, and never removes a rule or
+hook the person added. `scripts/release.py` writes the same into the
+release zip, which has no recorded interpreter and so runs `python`
+with the zip's own package. `chitragupta doctor` reports a harness
+config without the policy, a recorded interpreter that cannot run or is
+not the one `doctor` runs under (it never runs that interpreter), and a
+Codex hook that is not trusted. The hook keeps a 5-second deadline
+under its 10-second timeout, and answers *deny* on its deadline, on any
+error, and when chitragupta cannot be imported at all.
 
 ## 🔒 Failing closed
 
@@ -610,7 +684,8 @@ there because a terminal hook can fail open (next section).
 | Write misleading prose into the bound draft | Only a person reading the draft catches it; the gate catches only a fabricated citekey |
 | Read anything in the read tier | Reads are allowed by design |
 
-It cannot:
+In the webapp, it cannot (the terminal's limits are in
+[SECURITY.md](SECURITY.md#prompt-injection-in-the-webapp-and-the-terminal)):
 
 - run `corpus sync` or `enrich`, or reach the network from the agent's
   shell;
