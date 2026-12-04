@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.review.synthesis import build_synthesis
 from chitragupta.webapp import _executor
-from chitragupta.webapp._paths import MAX_PATH, refused
+from chitragupta.webapp._paths import MAX_PATH, confined, refused
 
 Path = Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
 Unit = Literal["paragraph", "section", "document"]
@@ -19,7 +19,9 @@ async def synthesis(request: Request, draft: Path, unit: Unit | None = None) -> 
     refusal = refused(request, ("draft", "unit"), draft=draft)
     if refusal:
         return refusal
-    payload = await _executor.call(request, build_synthesis, draft, unit=unit, write_scope=READ)
+    payload = await _executor.call(
+        request, build_synthesis, confined(draft, "draft"), unit=unit, write_scope=READ
+    )
     return JSONResponse(payload)
 
 

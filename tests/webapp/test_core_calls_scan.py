@@ -19,6 +19,8 @@ STARTUP = "runs at the server's start or in an agent's setup, before any core ca
 RUNTIME = "the webapp's runtime folder or scope file, outside the project's corpus and drafts"
 SIGN_OFF = "reads one spec or unit file for a sign-off card's digest, never the ledger"
 WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run on the executor"
+CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
+CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
 
 REGISTER = {
     ("_app.py", "chitragupta.core.version.installed_version"): PURE,
@@ -27,6 +29,8 @@ REGISTER = {
     ("_launch.py", "chitragupta.core._atomic_write.temp_sibling"): RUNTIME,
     ("_launch.py", "chitragupta.core.webapp_runtime.read_server"): RUNTIME,
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
+    ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
+    ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.cards.why"): PURE,
     ("agent/_approvals.py", "chitragupta.core.policy.several.decide_all"): POLICY,
@@ -150,13 +154,16 @@ def test_every_register_entry_is_still_called():
     assert set(REGISTER) - called == set()
 
 
-def test_no_webapp_module_reads_or_moves_the_working_directory():
-    found = [
-        (relative, call)
+WORKING_DIRECTORY_REGISTER = {("_paths.py", "os.getcwd"): CONFINED}
+
+
+def test_no_webapp_module_reads_or_moves_the_working_directory_but_confined():
+    found = {
+        (relative, dotted)
         for relative, source in _sources()
-        for call in working_directory_calls(source)
-    ]
-    assert found == []
+        for dotted, _ in working_directory_calls(source)
+    }
+    assert found == set(WORKING_DIRECTORY_REGISTER)
 
 
 PLANTED_BUILDER = """

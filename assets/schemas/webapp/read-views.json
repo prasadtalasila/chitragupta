@@ -1,0 +1,219 @@
+[
+  {
+    "path": "/api/corpus/ledger",
+    "leaf": "corpus ledger",
+    "fields": {
+      "list": "list",
+      "status": "status",
+      "collection": "collection",
+      "citekey": "citekey",
+      "collections": "collections",
+      "find": "find",
+      "in": "field",
+      "author": "author",
+      "sort": "sort",
+      "desc": "desc",
+      "grouped": "grouped",
+      "limit": "limit"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/gate",
+    "leaf": "draft gate",
+    "fields": {
+      "draft": "paths"
+    },
+    "only": {
+      "book": "Gates the book.tex in the book's rendered mirror; the CLI names that file instead."
+    }
+  },
+  {
+    "path": "/api/draft/dossier/status",
+    "leaf": "draft dossier status",
+    "fields": {
+      "all": "all",
+      "draft": "draft",
+      "steps": "steps"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/dossier/versions",
+    "leaf": "draft dossier versions",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/dossier/sections",
+    "leaf": "draft dossier sections",
+    "fields": {
+      "draft": "draft",
+      "citekeys": "citekeys"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/dossier/outline",
+    "leaf": "draft dossier outline",
+    "fields": {
+      "draft": "draft",
+      "check": "check"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/dossier/brief",
+    "leaf": "draft dossier brief",
+    "fields": {
+      "draft": "draft",
+      "citekeys": "citekeys",
+      "section": "section",
+      "check": "check"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/dossier/acronyms-suggest",
+    "leaf": "draft dossier acronyms-suggest",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/dossier/check-evidence",
+    "leaf": "draft dossier check-evidence",
+    "fields": {
+      "draft": "draft",
+      "score": "score"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/dossier/list",
+    "leaf": "draft dossier list",
+    "fields": {},
+    "only": {}
+  },
+  {
+    "path": "/api/draft/retrieve/search",
+    "leaf": "draft retrieve search",
+    "fields": {
+      "q": "query",
+      "k": "k",
+      "chars": "chars",
+      "collection": "collection"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/retrieve/evidence",
+    "leaf": "draft retrieve evidence",
+    "fields": {
+      "query": "query",
+      "citekey": "citekey",
+      "chars": "chars",
+      "windows": "windows"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/style",
+    "leaf": "draft style",
+    "fields": {
+      "drafts": "draft",
+      "language": "language"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/spec/show",
+    "leaf": "draft spec show",
+    "fields": {
+      "book": "book",
+      "unit": "unit"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/spec/status",
+    "leaf": "draft spec status",
+    "fields": {
+      "book": "book",
+      "pipeline": "pipeline",
+      "all": "all"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/spec/align",
+    "leaf": "draft spec align",
+    "fields": {
+      "book": "book"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/unit/contract",
+    "leaf": "draft unit contract",
+    "fields": {
+      "book": "book",
+      "unit": "unit",
+      "sources": "source"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/unit/status",
+    "leaf": "draft unit status",
+    "fields": {
+      "book": "book"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/registry/check",
+    "leaf": "draft registry check",
+    "fields": {
+      "book": "book"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/registry/excerpt",
+    "leaf": "draft registry excerpt",
+    "fields": {
+      "book": "book",
+      "unit": "unit"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/tldr/show",
+    "leaf": "draft tldr show",
+    "fields": {
+      "citekey": "citekey"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/draft/figures",
+    "leaf": "draft figures",
+    "fields": {
+      "citekey": "citekey"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/synthesis",
+    "leaf": "review synthesis",
+    "fields": {
+      "draft": "draft",
+      "unit": "unit"
+    },
+    "only": {}
+  }
+]

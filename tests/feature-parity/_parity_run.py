@@ -1,4 +1,5 @@
 import contextlib
+import dataclasses
 import functools
 import inspect
 import io
@@ -90,6 +91,17 @@ def webapp_modules():
     ]
 
 
+def _routes_with(value, built, wrapped):
+    if not isinstance(value, tuple) or all(getattr(i, "builder", None) is not built for i in value):
+        return None
+    return tuple(
+        dataclasses.replace(item, builder=wrapped)
+        if getattr(item, "builder", None) is built
+        else item
+        for item in value
+    )
+
+
 def record(monkeypatch) -> Recorder:
     recorder = Recorder()
     for verb, registered in results.REGISTRY.items():
@@ -97,8 +109,9 @@ def record(monkeypatch) -> Recorder:
             wrapped = _recording(recorder, verb, built)
             for module in webapp_modules():
                 for name, value in vars(module).copy().items():
-                    if value is built:
-                        monkeypatch.setattr(module, name, wrapped)
+                    swapped = _routes_with(value, built, wrapped)
+                    if value is built or swapped is not None:
+                        monkeypatch.setattr(module, name, wrapped if value is built else swapped)
     return recorder
 
 

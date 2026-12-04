@@ -13,11 +13,13 @@ def rendered():
 
 
 def _on_disk(root):
-    return {
+    found = {
         path.relative_to(root).as_posix(): path
         for suffix in SUFFIXES
         for path in sorted(root.rglob("*" + suffix))
     }
+    views = root / gen_schemas.READ_VIEWS
+    return {**found, gen_schemas.READ_VIEWS: views} if views.is_file() else found
 
 
 def _missing_and_left_over(root, rendered):
@@ -52,3 +54,12 @@ def test_a_hand_edited_spec_is_stale_and_a_removed_one_missing(rendered, tmp_pat
     (tmp_path / "draft" / "gate.params.json").unlink()
     assert _stale(tmp_path, rendered) == ["corpus/ledger.params.json"]
     assert _missing_and_left_over(tmp_path, rendered) == (["draft/gate.params.json"], [])
+
+
+def test_a_hand_edited_read_views_file_is_stale_and_a_removed_one_missing(rendered, tmp_path):
+    gen_schemas.write(tmp_path)
+    views = tmp_path / gen_schemas.READ_VIEWS
+    views.write_text(views.read_text(encoding="utf-8").replace("/api/", "/apx/", 1))
+    assert _stale(tmp_path, rendered) == [gen_schemas.READ_VIEWS]
+    views.unlink()
+    assert _missing_and_left_over(tmp_path, rendered) == ([gen_schemas.READ_VIEWS], [])

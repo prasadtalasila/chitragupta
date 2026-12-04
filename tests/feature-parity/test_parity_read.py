@@ -1,9 +1,11 @@
 import asyncio
+import dataclasses
+import os
 import threading
 
 import httpx
 import pytest
-from _parity_cases_read import CASES, SEARCH_DT
+from _parity_cases_read import CASES, DOSSIER_CASES, DRAFTING_CASES, SEARCH_DT
 from _parity_project import change_the_corpus, lock_held_elsewhere
 from _parity_run import (
     BASE,
@@ -21,10 +23,13 @@ from fastapi.testclient import TestClient
 
 from chitragupta.core import config
 from chitragupta.core.policy import scope
+from chitragupta.webapp._routes.read_views import VIEWS
 from tests.webapp.conftest import AUTH
 
 WA1_ROWS = {4, 10, 13, 23, 29, 33, 42, 44, 50, 57, 58, 69}
-PATHLESS = [case for case in CASES if not {"draft", "book"} & set(case.request)]
+DRAFTING_ROWS = {17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55}
+PATH_FIELDS = {"draft", "drafts", "book", "baseline", "figure", "paths"}
+ELSEWHERE = "content/drafts"
 
 
 @pytest.mark.parametrize("case", CASES, ids=[case.label for case in CASES])
@@ -32,8 +37,9 @@ def test_each_read_route_answers_what_the_cli_prints(client, recorder, case):
     run(client, recorder, case)
 
 
-def test_every_wa1_read_row_has_a_case():
-    assert {case.row for case in CASES} == WA1_ROWS
+def test_every_read_row_and_every_view_has_a_case():
+    assert {case.row for case in CASES} == WA1_ROWS | DRAFTING_ROWS
+    assert {case.path for case in CASES} == {view.path for view in VIEWS}
 
 
 def test_the_gate_has_a_case_for_a_draft_and_one_for_a_book():
@@ -42,16 +48,29 @@ def test_the_gate_has_a_case_for_a_draft_and_one_for_a_book():
     assert any("book" in request for request in gates)
 
 
-def test_a_server_started_in_another_directory_answers_as_the_cli_from_the_root(
+def _as_seen_from(directory, case):
+    argv = [
+        os.path.relpath(word, directory) if word.startswith("content/") else word
+        for word in case.argv
+    ]
+    return dataclasses.replace(case, argv=tuple(argv))
+
+
+def test_a_server_started_in_another_directory_resolves_every_path_against_the_root(
     project, recorder, tmp_path, monkeypatch
 ):
-    monkeypatch.chdir(project / "content" / "drafts")
+    monkeypatch.chdir(project / ELSEWHERE)
     with TestClient(app_for(tmp_path), base_url=BASE) as client:
-        answers = [(case, request(client, case), recorder.taken()) for case in PATHLESS]
+        answers = [(case, request(client, case), recorder.taken()) for case in CASES]
+    taking = [answer for answer in answers if PATH_FIELDS & set(answer[0].request)]
+    for case, response, calls in taking:
+        seen = _as_seen_from(ELSEWHERE, case)
+        compare(seen, response.status_code, response.json(), cli(seen), calls)
     monkeypatch.chdir(project)
     for case, response, calls in answers:
-        compare(case, response.status_code, response.json(), cli(case), calls)
-    assert {case.row for case in PATHLESS} == {4, 13, 29, 33, 44, 57, 58}
+        if not PATH_FIELDS & set(case.request):
+            compare(case, response.status_code, response.json(), cli(case), calls)
+    assert {case.row for case, _, _ in taking} >= {10, 13, 17, 23, 40, 42, 44, 45, 48, 69}
 
 
 def _held_to_the_end(recorder, count):
@@ -151,3 +170,10 @@ def test_reads_while_another_process_holds_the_pipeline_lock_answer_as_the_cli(
 ):
     with lock_held_elsewhere(config.PIPELINE_LOCK_PATH):
         _round(client, recorder, project, CASES)
+
+
+def test_reads_with_no_ledger_answer_as_the_cli(client, recorder, project):
+    config.LEDGER_PATH.unlink()
+    documents = [run(client, recorder, case) for case in (*DOSSIER_CASES, *DRAFTING_CASES)]
+    reasons = {document["refusal"]["reason"] for document in documents if "refusal" in document}
+    assert "no_ledger" in reasons

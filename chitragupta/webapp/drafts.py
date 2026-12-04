@@ -19,7 +19,7 @@ from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor
-from chitragupta.webapp._paths import MAX_PATH, refused
+from chitragupta.webapp._paths import MAX_PATH, confined, refused
 
 
 async def list_dossiers(request: Request) -> JSONResponse:
@@ -35,7 +35,7 @@ async def dossier_status(
     payload = await _executor.call(
         request,
         build_dossier_status,
-        draft,
+        None if draft is None else confined(draft, "draft"),
         all_dossiers=all_dossiers,
         steps=steps,
         as_json=True,
@@ -52,7 +52,7 @@ async def dossier_outline(request: Request, draft: Draft, check: bool = False) -
     if refusal:
         return refusal
     payload = await _executor.call(
-        request, build_dossier_outline, draft, check=check, write_scope=READ
+        request, build_dossier_outline, confined(draft, "draft"), check=check, write_scope=READ
     )
     return JSONResponse(payload)
 
@@ -69,7 +69,10 @@ async def gate(request: Request, draft: Maybe = None, book: Maybe = None) -> JSO
     refusal = refused(request, ("draft", "book"), draft=draft, book=book)
     if refusal:
         return refusal
-    path = draft if book is None else draft_relpath(book_tex(Path(book)))
+    if book is None:
+        path = confined(draft, "draft")
+    else:
+        path = confined(draft_relpath(book_tex(Path(confined(book, "book")))), "book")
     payload = await _executor.call(request, build_gate, [path], write_scope=READ)
     return JSONResponse(payload)
 

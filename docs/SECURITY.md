@@ -482,6 +482,26 @@ printed for them:
   `review synthesis`. The gate runs with no `CHITRAGUPTA_GATE_CALLER`,
   so it records nothing, and a test compares the whole project tree
   before and after every input.
+- **Every other read view takes only what its command reads**
+  (#1269). The routes under `chitragupta/webapp/_routes/` share one
+  handler. It refuses, with `422`, a query parameter the route does
+  not declare before anything else runs, so `write`, `apply`, `log`,
+  `origin`, `formats`, `accept` and `baseline` never reach a builder
+  that would write. It bounds every value (a string 1 to 512
+  characters, a list at most 64 items, a number within a ceiling) and
+  calls the command's builder on the one core thread, under the
+  read-only scope. A test fails when a route accepts a field that
+  selects one of the command's write rows in the tier table.
+- **Every path a read route takes is confined to the project.**
+  `confined()` (`webapp/_paths.py`) joins the path to the project
+  root, resolves its links, and refuses with `403` one that lands
+  outside (`..`, an absolute path, a symlink out, a symlink loop, a
+  NUL byte). The core resolves a relative path against the working
+  directory, which the server never changes, so the path reaches the
+  builder as seen from there: a server started in another directory
+  reads the same files as the CLI run from the root, and a test proves
+  it for every route that takes a path. A draft outside `content/`
+  still reaches the core, which refuses it as the CLI does.
 - **One server per project.** A lock in the project's runtime folder
   refuses a second start. A start that finds a live server says so,
   with its port, before it resolves an agent or asks for one. It is not

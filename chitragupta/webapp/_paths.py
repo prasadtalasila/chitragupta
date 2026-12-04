@@ -1,12 +1,17 @@
 """Bounds on a route's path and query, checked before the core runs: a
 route holds no other logic (#1269)."""
 
-from collections.abc import Collection
+import os
+from collections.abc import Callable, Collection
+from dataclasses import dataclass
+from pathlib import Path
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from chitragupta.core import config
 from chitragupta.core.policy.scope import draft_problem
+from chitragupta.core.refusals import OutsideProject
 
 MAX_PATH = 512
 
@@ -37,3 +42,29 @@ def refused(
         or (book is not None and book_problem(book))
     )
     return JSONResponse({"detail": problem}, status_code=422) if problem else None
+
+
+@dataclass(frozen=True)
+class Area:
+    name: str
+    root: Callable[[], Path]
+
+
+PROJECT = Area("the project", lambda: config.PROJECT_ROOT)
+
+
+# The core resolves a relative path against the working directory, which the
+# server never moves: the check is made on the root-joined path, and the
+# builder gets that same path as seen from where it will resolve it.
+def confined(value: str, field: str, within: Area = PROJECT) -> str:
+    joined = os.path.normpath(config.PROJECT_ROOT / value)
+    try:
+        inside = config.resolves_inside(Path(joined), within.root())
+    except (OSError, ValueError):
+        inside = False
+    if not inside:
+        raise OutsideProject(f"`{field}` resolves outside {within.name}.")
+    try:
+        return os.path.relpath(joined, os.getcwd())
+    except ValueError:  # another Windows drive: no relative path exists
+        return joined

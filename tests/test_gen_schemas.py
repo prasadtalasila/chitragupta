@@ -350,7 +350,11 @@ class TestParameters:
         assert all(text.endswith("}\n") for text in found.values())
 
     def test_the_files_are_the_schemas_and_the_specs(self, loaded):
-        assert gen_schemas.files() == {**gen_schemas.render(), **gen_schemas.parameters()}
+        assert gen_schemas.files() == {
+            **gen_schemas.render(),
+            **gen_schemas.parameters(),
+            **gen_schemas.views(),
+        }
 
 
 class TestWrite:

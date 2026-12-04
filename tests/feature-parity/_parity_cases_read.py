@@ -9,6 +9,7 @@ from _parity_project import (
     OVERVIEW,
     PAPER,
     SURVEY,
+    SYNC,
     TRUST,
     TUTORIAL,
     UNSIGNED,
@@ -26,6 +27,21 @@ SYNTHESIS = "/api/review/synthesis"
 SPEC_STATUS = "/api/draft/spec/status"
 SPEC_SHOW = "/api/draft/spec/show"
 UNIT_STATUS = "/api/draft/unit/status"
+VERSIONS = "/api/draft/dossier/versions"
+SECTIONS = "/api/draft/dossier/sections"
+BRIEF = "/api/draft/dossier/brief"
+ACRONYMS = "/api/draft/dossier/acronyms-suggest"
+CHECK_EVIDENCE = "/api/draft/dossier/check-evidence"
+EVIDENCE = "/api/draft/retrieve/evidence"
+STYLE = "/api/draft/style"
+ALIGN = "/api/draft/spec/align"
+CONTRACT = "/api/draft/unit/contract"
+REGISTRY_CHECK = "/api/draft/registry/check"
+EXCERPT = "/api/draft/registry/excerpt"
+
+MISSING = "content/drafts/dt-overview/missing.md"
+NO_BOOK = "content/drafts/no-book"
+SECTION = "2. Keeping the twin true"
 
 STEPS_DRAFTS = (SURVEY, TUTORIAL, CHAPTER, TRUST, OUTLINED, PAPER)
 SORTS = ("citekey", "title", "authors", "year", "status")
@@ -148,4 +164,122 @@ REVIEW_CASES = (
     ),
 )
 
-CASES = (*LEDGER_CASES, *SEARCH_CASES, *DRAFT_CASES, *BOOK_CASES, *REVIEW_CASES)
+DOSSIER_CASES = (
+    *(_draft(17, VERSIONS, {"draft": d}, "dossier", "versions", d) for d in (SURVEY, MISSING)),
+    _draft(19, SECTIONS, {"draft": SURVEY}, "dossier", "sections", SURVEY),
+    _draft(
+        19,
+        SECTIONS,
+        {"draft": SURVEY, "citekeys": "true"},
+        "dossier",
+        "sections",
+        SURVEY,
+        "--citekeys",
+    ),
+    _draft(19, SECTIONS, {"draft": MISSING}, "dossier", "sections", MISSING),
+    _draft(24, BRIEF, {"draft": SURVEY, "citekeys": [SYNC]}, "dossier", "brief", SURVEY, SYNC),
+    _draft(
+        24,
+        BRIEF,
+        {"draft": SURVEY, "citekeys": [SYNC, OVERVIEW], "check": "true"},
+        "dossier",
+        "brief",
+        SURVEY,
+        SYNC,
+        OVERVIEW,
+        "--check",
+    ),
+    _draft(
+        24,
+        BRIEF,
+        {"draft": SURVEY, "section": SECTION},
+        "dossier",
+        "brief",
+        SURVEY,
+        "--section",
+        SECTION,
+    ),
+    _draft(24, BRIEF, {"draft": SURVEY}, "dossier", "brief", SURVEY),
+    _draft(26, ACRONYMS, {"draft": SURVEY}, "dossier", "acronyms-suggest", SURVEY),
+    _draft(28, CHECK_EVIDENCE, {"draft": SURVEY}, "dossier", "check-evidence", SURVEY),
+    _draft(
+        28,
+        CHECK_EVIDENCE,
+        {"draft": SURVEY, "score": "true"},
+        "dossier",
+        "check-evidence",
+        SURVEY,
+        "--score",
+    ),
+    _draft(28, CHECK_EVIDENCE, {"draft": MISSING}, "dossier", "check-evidence", MISSING),
+)
+
+
+def _evidence(request, *argv):
+    return _draft(35, EVIDENCE, request, "retrieve", "evidence", *argv)
+
+
+DRAFTING_CASES = (
+    _evidence({"query": "synchronisation", "citekey": SYNC}, "synchronisation", "--citekey", SYNC),
+    _evidence(
+        {"query": "staleness", "citekey": SYNC, "chars": "120", "windows": "3"},
+        "staleness",
+        "--citekey",
+        SYNC,
+        "--chars",
+        "120",
+        "--windows",
+        "3",
+    ),
+    _evidence({"query": "twin", "citekey": "no_such_key"}, "twin", "--citekey", "no_such_key"),
+    _draft(40, STYLE, {"drafts": [SURVEY, TUTORIAL]}, "style", SURVEY, TUTORIAL),
+    _draft(
+        40, STYLE, {"drafts": [TRUST], "language": "en-US"}, "style", TRUST, "--language", "en-US"
+    ),
+    _draft(40, STYLE, {"drafts": [MISSING]}, "style", MISSING),
+    *(_draft(45, ALIGN, {"book": b}, "spec", "align", b) for b in (BOOK, UNSIGNED, NO_BOOK)),
+    _draft(
+        48,
+        CONTRACT,
+        {"book": BOOK, "unit": "ch-staleness"},
+        "unit",
+        "contract",
+        BOOK,
+        "ch-staleness",
+    ),
+    _draft(
+        48,
+        CONTRACT,
+        {"book": BOOK, "unit": "ch-staleness", "sources": [SYNC, OVERVIEW]},
+        "unit",
+        "contract",
+        BOOK,
+        "ch-staleness",
+        "--source",
+        SYNC,
+        "--source",
+        OVERVIEW,
+    ),
+    _draft(48, CONTRACT, {"book": BOOK, "unit": "no-such"}, "unit", "contract", BOOK, "no-such"),
+    *(_draft(54, REGISTRY_CHECK, {"book": b}, "registry", "check", b) for b in (BOOK, NO_BOOK)),
+    _draft(
+        55,
+        EXCERPT,
+        {"book": BOOK, "unit": "ch-staleness"},
+        "registry",
+        "excerpt",
+        BOOK,
+        "ch-staleness",
+    ),
+    _draft(55, EXCERPT, {"book": NO_BOOK, "unit": "x"}, "registry", "excerpt", NO_BOOK, "x"),
+)
+
+CASES = (
+    *LEDGER_CASES,
+    *SEARCH_CASES,
+    *DRAFT_CASES,
+    *BOOK_CASES,
+    *REVIEW_CASES,
+    *DOSSIER_CASES,
+    *DRAFTING_CASES,
+)
