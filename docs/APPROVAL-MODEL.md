@@ -597,7 +597,34 @@ Code's `Agent` tool outside a webapp session.
   the tier table's list with no sign-off and no always-denied mode.
   Any other such line is refused: "Chitragupta commands this harness
   cannot ask about are yours to run: `<line>`". Other lines that
-  `decide` asks about go to the harness's own approval.
+  `decide` asks about go to the harness's own approval, except one
+  whose words name a protected path: a `.bib` file, anything under
+  `papers/`, the ledger and its `-wal` and `-shm` files, `.claude`,
+  `.codex`, `.agents` or `.opencode` under the root, the root's
+  `AGENTS.md` or `CLAUDE.md`, or its `opencode.json` or
+  `opencode.jsonc`. Each word is read from the root and from every
+  directory the line `cd`s to, so a line from a subdirectory is judged
+  where it runs. Such a line is refused: "Refused: this line names a
+  protected path (`<word>`), which this harness cannot ask about." A
+  plain read on the read list (`cat`, `ls`, `grep` with listed options)
+  may name one. What stays possible is a protected path the line
+  computes rather than names: a name the shell builds from variables,
+  or code handed to an interpreter or written to a script and run.
+- **Relative paths are the session's, not the root's.** A file tool's
+  relative path is read from the working directory the harness reports
+  with the call (`cwd` in a Claude Code or Codex hook's input; the
+  OpenCode plugin sends OpenCode's directory), or the hook's own when
+  none is given. A command line run anywhere but the root is judged as
+  `cd <directory> && <line>`, the same as the webapp judges a Codex
+  command with a `cwd`; such a line is no longer a plain command, so
+  Claude Code asks about it and Codex and OpenCode refuse a chitragupta
+  line in it.
+- **A hook judges only its own project.** When `chitragupta init`'s
+  `--root` is given and the hook runs outside that directory (or, for
+  Claude Code, `CLAUDE_PROJECT_DIR` lies outside it), the hook refuses
+  every call and names `chitragupta init`: a copied project still names
+  the original's root until `init` runs in the copy. `chitragupta
+  doctor` reports a recorded `--root` that is not the project it checks.
 - **No scope guard in the terminal** (owner, 2026-12-04, option i). The
   terminal sets no `CHITRAGUPTA_WRITE_SCOPE_FILE`, no harness config
   names it, and the guard stays unrestricted there. `decide`'s
@@ -624,8 +651,9 @@ Code's `Agent` tool outside a webapp session.
   so such a write is refused there instead of asked.
 - **A project's own copy of chitragupta is not the agent's to write.**
   When the package the hook loaded lies inside the project, as in a
-  project unpacked from the release zip, the hook refuses any file
-  write into it.
+  project unpacked from the release zip or one whose chitragupta is
+  installed in an in-project `.venv`, the hook refuses any file write
+  into it, in a webapp session too.
 
 **Generated static deny rules are a second line**, there because a
 harness can skip or lose its hook. They are made from the always-denied
@@ -658,11 +686,23 @@ writes neither the OpenCode plugin nor a new `policy.json`.
 recorded interpreter and so runs `python` with the zip's own package.
 `chitragupta doctor` reports a harness config without the policy, a
 recorded interpreter that cannot run or is not the one `doctor` runs
-under (it never runs that interpreter), and a Codex `PreToolUse` hook
-that is not trusted; in chitragupta's own source checkout, whose configs
-carry no policy, it says nothing about it. The hook keeps a 5-second
-deadline under its 10-second timeout, and answers *deny* on its
-deadline, on any error, and when chitragupta cannot be imported at all.
+under (compared by path, never resolved through links, since two
+virtual environments' `python` can link to one base interpreter; it
+never runs that interpreter), a running chitragupta with no
+`terminal_hook.py`, a recorded `--root` naming another project, and a
+Codex `PreToolUse` hook that is not trusted. A Codex trust record is
+reported as existing, not as current: Codex keys it to a hash of the
+hook that `doctor` cannot recompute, so a record made before the hook
+last changed reads the same, and Codex skips the hook until the person
+trusts it again after `chitragupta init`. In chitragupta's own source
+checkout, whose configs carry no policy, it says nothing about it. The
+hook's 5-second deadline starts once its own code runs, under the
+harness's 10-second timeout; it answers *deny* on that deadline, on any
+error, and when chitragupta cannot be imported at all. A stall before
+the deadline starts (the interpreter starting, loading the hook's entry
+module) falls to the
+harness's timeout, which Claude Code and Codex treat as non-blocking
+and the OpenCode plugin treats as a refusal.
 The Claude Code and Codex hook command ends `|| exit 2`, so a recorded
 interpreter that is gone (the shell's exit 127, which both harnesses
 would let through) refuses too; `doctor` reports a release-zip project

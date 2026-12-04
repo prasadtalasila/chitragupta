@@ -564,6 +564,7 @@ class TestQuotedLaunchers:
         spaced = tmp_path / "my py" / "python"
         spaced.parent.mkdir()
         spaced.symlink_to(sys.executable)
+        monkeypatch.setattr(terminal_policy_check.sys, "executable", str(spaced))
         root = tmp_path / "project root"
         rel = terminal_profile.PROFILED[0]
         (root / ".claude").mkdir(parents=True)

@@ -25,9 +25,9 @@ function build({ policy = { argv: ARGV }, read, answer } = {}) {
   };
 }
 
-async function hooks(options) {
+async function hooks(options, context = { directory: "/project/content" }) {
   const made = build(options);
-  return { ...made, hooks: await ChitraguptaPolicy({}, made.deps) };
+  return { ...made, hooks: await ChitraguptaPolicy(context, made.deps) };
 }
 
 test("a call the hook passes runs, with the argv spawned and no shell", async () => {
@@ -37,7 +37,12 @@ test("a call the hook passes runs, with the argv spawned and no shell", async ()
   assert.equal(seen.read, "/p/policy.json");
   assert.equal(program, ARGV[0]);
   assert.deepEqual(argv, ARGV.slice(1));
-  assert.deepEqual(JSON.parse(options.input), { tool: "bash", args: { command: "ls" } });
+  assert.deepEqual(JSON.parse(options.input), {
+    tool: "bash",
+    args: { command: "ls" },
+    cwd: "/project/content",
+  });
+  assert.equal(options.cwd, "/project/content");
   assert.equal(options.timeout, 10_000);
   assert.equal(options.shell, undefined);
 });
@@ -45,8 +50,22 @@ test("a call the hook passes runs, with the argv spawned and no shell", async ()
 test("a call with no arguments sends an empty object", async () => {
   const { hooks: h, seen } = await hooks();
   await h["tool.execute.before"](CALL, undefined);
-  assert.deepEqual(JSON.parse(seen.spawned[0][2].input), { tool: "bash", args: {} });
+  assert.deepEqual(JSON.parse(seen.spawned[0][2].input).args, {});
 });
+
+for (const [name, context] of [
+  ["no context", null],
+  ["no directory", {}],
+  ["an empty directory", { directory: "" }],
+]) {
+  test(`a plugin with ${name} sends its own working directory`, async () => {
+    const { hooks: h, seen } = await hooks({}, context);
+    await h["tool.execute.before"](CALL, ARGS);
+    const [[, , options]] = seen.spawned;
+    assert.equal(JSON.parse(options.input).cwd, process.cwd());
+    assert.equal(options.cwd, process.cwd());
+  });
+}
 
 test("a deny throws the hook's message", async () => {
   const answer = { status: 0, stdout: '{"deny": true, "message": "Refused: no."}' };

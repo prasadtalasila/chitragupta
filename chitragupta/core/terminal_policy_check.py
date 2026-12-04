@@ -2,15 +2,23 @@
 
 import json
 import os
+import re
 import shlex
 import sys
 import tomllib
 from pathlib import Path
 
+import chitragupta
 from chitragupta.core import programs, terminal_profile
 
 OPENCODE_PLUGIN = ".opencode/plugins/chitragupta-policy.js"
 OPENCODE_POLICY = ".opencode/chitragupta/policy.json"
+# Codex's hash of a hook is its own; doctor cannot recompute it, so a record
+# for an older hook reads the same as one for the current hook.
+CODEX_TRUST = (
+    "[ok] a Codex trust record exists for the policy hook (Codex skips it if the hook "
+    "changed since; re-trust after chitragupta init)"
+)
 NO_PYTHON = "[policy] no `python` on PATH, so the terminal policy hook cannot start"
 HARNESS_OF = {
     terminal_profile.PROFILED[0]: "Claude Code",
@@ -31,23 +39,68 @@ def _carries_policy(rel: str, root: Path, data: object) -> bool:
     return isinstance(entries, list) and any(terminal_profile.ours(entry) for entry in entries)
 
 
-def _recorded_interpreter(root: Path) -> str | None:
+_QUOTED_WORD = re.compile(r'"([^"]*)"|(\S+)')
+
+
+# `terminal_profile.quoted` writes double quotes on Windows, where shlex misreads backslashes.
+def _words(command: str) -> list[str]:
+    if os.name == "nt":
+        return [quoted or bare for quoted, bare in _QUOTED_WORD.findall(command)]
+    try:
+        return shlex.split(command)
+    except ValueError:
+        return command.split()
+
+
+def _policy_argv(root: Path) -> list[str] | None:
     try:
         argv = json.loads((root / OPENCODE_POLICY).read_text(encoding="utf-8"))["argv"]
-        return str(argv[0])
-    except (OSError, ValueError, KeyError, IndexError, TypeError):
-        pass
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return [str(word) for word in argv] if isinstance(argv, list) and argv else None
+
+
+def _hook_commands(root: Path, rel: str) -> list[str]:
     try:
-        settings = json.loads((root / terminal_profile.PROFILED[0]).read_text(encoding="utf-8"))
-        for entry in settings["hooks"]["PreToolUse"]:
-            for hook in entry["hooks"]:
-                if terminal_profile.MARKER in hook["command"]:
-                    return shlex.split(hook["command"])[0]
+        settings = json.loads((root / rel).read_text(encoding="utf-8"))
+        return [
+            hook["command"]
+            for entry in settings["hooks"]["PreToolUse"]
+            for hook in entry["hooks"]
+            if terminal_profile.MARKER in hook["command"]
+        ]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pass
-    return None
+        return []
 
 
+def _recorded_interpreter(root: Path) -> str | None:
+    argv = _policy_argv(root)
+    if argv is not None:
+        return argv[0]
+    commands = _hook_commands(root, terminal_profile.PROFILED[0])
+    return _words(commands[0])[0] if commands else None
+
+
+def _recorded_roots(root: Path) -> list[str]:
+    argvs = [_policy_argv(root) or []]
+    for rel in terminal_profile.PROFILED[:2]:
+        argvs.extend(_words(command) for command in _hook_commands(root, rel))
+    return list(
+        dict.fromkeys(
+            argv[at + 1] for argv in argvs for at, word in enumerate(argv[:-1]) if word == "--root"
+        )
+    )
+
+
+def _same_file_name(one: str, other: str) -> bool:
+    return os.path.normcase(os.path.abspath(one)) == os.path.normcase(os.path.abspath(other))
+
+
+def _same_dir(one: str | Path, other: str | Path) -> bool:
+    return os.path.normcase(os.path.realpath(one)) == os.path.normcase(os.path.realpath(other))
+
+
+# Never resolved: two venvs' `python` links to one base interpreter import different packages.
 def _interpreter_fault(interpreter: str) -> str | None:
     path = Path(interpreter)
     if not (path.is_file() and os.access(path, os.X_OK)):
@@ -55,12 +108,27 @@ def _interpreter_fault(interpreter: str) -> str | None:
             f"[policy] the hook interpreter {interpreter} cannot be run "
             "-- run chitragupta init again"
         )
-    if path.resolve() != Path(sys.executable).resolve():
+    if not _same_file_name(interpreter, sys.executable):
         return (
             f"[policy] the hook interpreter {interpreter} is not this chitragupta's "
             f"({sys.executable}) -- run chitragupta init again"
         )
+    package = Path(chitragupta.__file__).parent
+    if not (package / "terminal_hook.py").is_file():
+        return (
+            f"[policy] this chitragupta ({package}) has no terminal_hook.py, so the hook "
+            "cannot start -- reinstall chitragupta and run chitragupta init again"
+        )
     return None
+
+
+def _root_faults(root: Path) -> list[str]:
+    return [
+        f"[policy] the terminal policy names another project's root ({named}) "
+        "-- run chitragupta init"
+        for named in _recorded_roots(root)
+        if not _same_dir(named, root)
+    ]
 
 
 def _codex_trusted(root: Path) -> bool:
@@ -105,11 +173,8 @@ def _launch_fault(interpreter: str | None) -> str | None:
     return _interpreter_fault(interpreter)
 
 
-def check(root: Path) -> list[str]:
-    if _source_checkout(root):
-        return []
-    found = []
-    present = []
+def _configs(root: Path) -> tuple[list[str], list[str]]:
+    found, present = [], []
     for rel in terminal_profile.PROFILED:
         path = root / rel
         if not path.is_file():
@@ -123,6 +188,14 @@ def check(root: Path) -> list[str]:
             present.append(HARNESS_OF[rel])
         else:
             found.append(f"[policy] {rel} has no terminal policy -- run chitragupta init")
+    return found, present
+
+
+def check(root: Path) -> list[str]:
+    if _source_checkout(root):
+        return []
+    found, present = _configs(root)
+    found.extend(_root_faults(root))
     fault = _launch_fault(_recorded_interpreter(root))
     if fault:
         found.append(fault)
@@ -135,4 +208,5 @@ def check(root: Path) -> list[str]:
         return found
     if not present:
         return []
-    return [f"[ok] terminal policy present for {', '.join(present)}"]
+    ok = [f"[ok] terminal policy present for {', '.join(present)}"]
+    return [*ok, CODEX_TRUST] if "Codex" in present else ok

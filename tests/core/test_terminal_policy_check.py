@@ -1,11 +1,12 @@
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core import terminal_policy_check
+from chitragupta.core import terminal_policy_check, terminal_profile
 from chitragupta.core.doctor import build_doctor
 from chitragupta.core.terminal_policy_check import check
 
@@ -42,7 +43,11 @@ class TestCheckTerminalPolicy:
     def test_a_sound_project_is_one_ok_line(self, tmp_path, monkeypatch):
         self.profile(tmp_path, sys.executable)
         self.trust(tmp_path, monkeypatch, tmp_path)
-        assert check(tmp_path) == ["[ok] terminal policy present for Claude Code, Codex, OpenCode"]
+        assert check(tmp_path) == [
+            "[ok] terminal policy present for Claude Code, Codex, OpenCode",
+            "[ok] a Codex trust record exists for the policy hook (Codex skips it if the hook "
+            "changed since; re-trust after chitragupta init)",
+        ]
 
     def test_a_settings_file_without_our_entry_is_named(self, tmp_path):
         (tmp_path / ".claude").mkdir()
@@ -250,3 +255,93 @@ class TestCheckTerminalPolicy:
         self.profile(tmp_path, None, ("claude",))
         report = build_doctor(tmp_path)
         assert any(c["message"].startswith("terminal policy present") for c in report["checks"])
+
+
+class TestRecordedInterpreterAndRoot:
+    profile = staticmethod(TestCheckTerminalPolicy.profile)
+
+    @pytest.mark.skipif(os.name == "nt", reason="symbolic links")
+    def test_two_links_to_one_base_are_not_the_same_interpreter(self, tmp_path, monkeypatch):
+        base = tmp_path / "base-python"
+        base.write_text("#!/bin/sh\n", encoding="utf-8")
+        base.chmod(0o755)
+        ours, theirs = tmp_path / "venv-a" / "python", tmp_path / "venv-b" / "python"
+        for link in (ours, theirs):
+            link.parent.mkdir()
+            link.symlink_to(base)
+        monkeypatch.setattr(terminal_policy_check.sys, "executable", str(ours))
+        self.profile(tmp_path, str(theirs), ("claude",))
+        assert check(tmp_path) == [
+            f"[policy] the hook interpreter {theirs} is not this chitragupta's "
+            f"({ours}) -- run chitragupta init again"
+        ]
+
+    def test_this_interpreter_without_the_hook_module_is_named(self, tmp_path, monkeypatch):
+        package = tmp_path / "pkg" / "chitragupta"
+        package.mkdir(parents=True)
+        monkeypatch.setattr(
+            terminal_policy_check.chitragupta, "__file__", str(package / "__init__.py")
+        )
+        self.profile(tmp_path, sys.executable, ("claude",))
+        assert check(tmp_path) == [
+            f"[policy] this chitragupta ({package}) has no terminal_hook.py, so the hook "
+            "cannot start -- reinstall chitragupta and run chitragupta init again"
+        ]
+
+    def test_a_case_or_dot_spelling_of_this_interpreter_is_this_one(self, tmp_path, monkeypatch):
+        spelled = str(Path(sys.executable).parent / "." / Path(sys.executable).name)
+        self.profile(tmp_path, spelled, ("claude",))
+        assert check(tmp_path)[0].startswith("[ok]")
+
+    @pytest.mark.parametrize("harnesses", [("claude",), ("codex",), ("opencode",)])
+    def test_a_policy_naming_another_root_is_named(self, tmp_path, monkeypatch, harnesses):
+        original = tmp_path / "original"
+        copy = tmp_path / "copy"
+        original.mkdir()
+        self.profile(original, sys.executable, harnesses)
+        shutil.copytree(original, copy)
+        monkeypatch.setenv("CODEX_HOME", str(tmp_path / "nowhere"))
+        found = check(copy)
+        assert (
+            f"[policy] the terminal policy names another project's root ({original.resolve()}) "
+            "-- run chitragupta init"
+        ) in found
+        assert not any(
+            line.startswith("[policy] the terminal policy names") for line in check(original)
+        )
+
+    def test_a_policy_without_a_root_names_none(self, tmp_path):
+        (tmp_path / ".claude").mkdir()
+        rel = terminal_profile.PROFILED[0]
+        data = terminal_profile.merged(rel, {}, None, None)
+        (tmp_path / rel).write_text(json.dumps(data), encoding="utf-8")
+        assert terminal_policy_check._recorded_roots(tmp_path) == []
+
+    def test_a_root_flag_with_nothing_after_it_names_none(self, tmp_path):
+        (tmp_path / ".opencode" / "chitragupta").mkdir(parents=True)
+        (tmp_path / ".opencode" / "chitragupta" / "policy.json").write_text(
+            json.dumps({"argv": ["python", "--root"]}), encoding="utf-8"
+        )
+        assert terminal_policy_check._recorded_roots(tmp_path) == []
+
+    def test_an_unparseable_command_falls_back_to_its_words(self, tmp_path):
+        (tmp_path / ".claude").mkdir()
+        command = "/some/python 'chitragupta.terminal_hook --root /x"
+        settings = {"hooks": {"PreToolUse": [{"hooks": [{"command": command}]}]}}
+        (tmp_path / ".claude" / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+        assert terminal_policy_check._recorded_interpreter(tmp_path) == "/some/python"
+        assert terminal_policy_check._recorded_roots(tmp_path) == ["/x"]
+
+    def test_a_windows_quoted_command_is_read_by_its_quotes(self, tmp_path, monkeypatch):
+        (tmp_path / ".claude").mkdir()
+        command = (
+            '"C:\\Program Files\\Python\\python.exe" "-I" "-c" '
+            '"import runpy;chitragupta.terminal_hook" "claude" "--root" "C:\\proj" || exit 2'
+        )
+        settings = {"hooks": {"PreToolUse": [{"hooks": [{"command": command}]}]}}
+        (tmp_path / ".claude" / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+        monkeypatch.setattr(terminal_policy_check.os, "name", "nt")
+        assert terminal_policy_check._recorded_interpreter(tmp_path) == (
+            "C:\\Program Files\\Python\\python.exe"
+        )
+        assert terminal_policy_check._recorded_roots(tmp_path) == ["C:\\proj"]

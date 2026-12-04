@@ -11,6 +11,14 @@ DEADLINE = 5.0
 HARNESSES = ("claude", "codex", "opencode")
 MARKER = "config.toml"
 FAILED = "chitragupta: the terminal policy hook failed ({}); refused. Run chitragupta doctor.\n"
+ELSEWHERE = (
+    "chitragupta: the terminal policy hook names another project's root ({}); refused. "
+    "Run chitragupta init in this project.\n"
+)
+
+
+class OtherProject(Exception):
+    pass
 
 
 def fail(why: str) -> None:
@@ -30,6 +38,18 @@ def _project(path: str) -> Path | None:
     return named if named.is_absolute() and (named / MARKER).is_file() else None
 
 
+def _inside(path: str, root: Path) -> bool:
+    folded = Path(os.path.normcase(os.path.realpath(path)))
+    return folded.is_relative_to(Path(os.path.normcase(os.path.realpath(root))))
+
+
+# A copied project keeps the original's --root: judging it there would guard the wrong tree.
+def _same_project(harness: str, root: Path, environ: Mapping[str, str]) -> None:
+    named = environ.get("CLAUDE_PROJECT_DIR") if harness == "claude" else None
+    if not _inside(os.getcwd(), root) or (named and not _inside(named, root)):
+        raise OtherProject(str(root))
+
+
 def chosen_root(args: list[str], environ: Mapping[str, str]) -> Path | None:
     if not args or args[0] not in HARNESSES:
         raise ValueError("harness")
@@ -37,6 +57,7 @@ def chosen_root(args: list[str], environ: Mapping[str, str]) -> Path | None:
         root = _project(args[2])
         if root is None:
             raise ValueError("root")
+        _same_project(args[0], root, environ)
         return root
     if len(args) != 1:
         raise ValueError("arguments")
@@ -66,7 +87,11 @@ def main(argv: list[str] | None = None) -> None:
     except BaseException as exc:  # noqa: BLE001
         timer.cancel()
         try:
-            fail(type(exc).__name__)
+            if isinstance(exc, OtherProject):
+                sys.stderr.write(ELSEWHERE.format(exc))
+                sys.stderr.flush()
+            else:
+                fail(type(exc).__name__)
         finally:
             sys.exit(2)
     timer.cancel()

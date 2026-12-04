@@ -26,7 +26,8 @@ function load(path, read) {
 
 function hookAnswer(state, tool, args, env, spawn) {
   const result = spawn(state.argv[0], state.argv.slice(1), {
-    input: JSON.stringify({ tool, args: args ?? {} }),
+    input: JSON.stringify({ tool, args: args ?? {}, cwd: state.cwd }),
+    cwd: state.cwd,
     encoding: "utf8",
     timeout: HOOK_TIMEOUT_MS,
     env,
@@ -53,10 +54,12 @@ function before(state, input, output, env, spawn) {
   if (answer.deny) throw new Error(isText(answer.message) ? answer.message : `${PREFIX} by its policy.`);
 }
 
-export const ChitraguptaPolicy = async (_context, deps = {}) => {
+// Relative paths in a call are OpenCode's directory's, which the hook resolves them against.
+export const ChitraguptaPolicy = async (context, deps = {}) => {
   const env = deps.env ?? process.env;
   const spawn = deps.spawn ?? spawnSync;
-  const state = load(deps.policy ?? POLICY, deps.read ?? readFileSync);
+  const cwd = isText(context?.directory) ? context.directory : process.cwd();
+  const state = { ...load(deps.policy ?? POLICY, deps.read ?? readFileSync), cwd };
   return {
     "tool.execute.before": async (input, output) => before(state, input, output, env, spawn),
   };

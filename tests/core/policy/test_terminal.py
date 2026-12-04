@@ -331,3 +331,62 @@ def test_a_sign_off_through_xargs_passes_in_the_webapp(layout, webapp):
 )
 def test_the_quoted_sign_off_is_cut_only_between_commands(layout, line, quoted):
     assert _codex(layout, line).message == f"Sign-offs are yours to run: `{quoted}`"
+
+
+PROTECTED_LINES = [
+    ("echo x > refs.bib", "refs.bib"),
+    ("echo x >> .claude/settings.json", ".claude/settings.json"),
+    ("rm -rf .opencode/plugins", ".opencode/plugins"),
+    ("cp /tmp/x papers/a.pdf", "papers/a.pdf"),
+    ("tee refs.bib < /tmp/x", "refs.bib"),
+    ("echo x>.claude/x", ".claude/x"),
+    ("echo x > '.agents/skills/x'", ".agents/skills/x"),
+    ("echo x > AGENTS.md", "AGENTS.md"),
+    ("echo x > CLAUDE.md", "CLAUDE.md"),
+    ("echo x > opencode.jsonc", "opencode.jsonc"),
+    ("echo x > content/ledger.sqlite-wal", "content/ledger.sqlite-wal"),
+    ("cd content && echo x > ledger.sqlite", "ledger.sqlite"),
+    ("dd of=content/ledger.sqlite if=/dev/zero", "content/ledger.sqlite"),
+]
+
+
+def protected(word):
+    return (
+        f"Refused: this line names a protected path ({word}), which this harness cannot ask about."
+    )
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(("line", "word"), PROTECTED_LINES)
+def test_a_line_naming_a_protected_path_is_refused(layout, harness, line, word):
+    assert answer([Command(line)], harness, {}, layout) == Answer("deny", protected(word))
+
+
+@pytest.mark.parametrize(("line", "word"), PROTECTED_LINES)
+def test_claude_still_asks_about_a_line_naming_a_protected_path(layout, line, word):
+    assert answer([Command(line)], "claude", {}, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "echo x > content/drafts/rag/x.md",
+        "cd content && echo x > drafts/rag/x.md",
+        "cd && echo x > AGENTS.md.bak",
+        "echo x > ledger.sqlite",
+    ],
+)
+def test_a_line_naming_only_unprotected_paths_passes(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_line_naming_a_protected_path_passes_in_a_webapp(layout, webapp, harness):
+    assert answer([Command("echo x > refs.bib")], harness, webapp, layout) == Answer("pass", "")
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", ["cat papers/bibliography.bib", "ls papers", "grep x CLAUDE.md"])
+def test_a_listed_read_naming_a_protected_path_passes(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")

@@ -1,6 +1,8 @@
 """Turns one harness call into the terminal policy's answer, in that harness's shape (#1332)."""
 
 import json
+import os
+import shlex
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -9,11 +11,12 @@ from chitragupta.core import agent_layout, config
 from chitragupta.core.policy import (
     claude_calls,
     codex_calls,
+    homes,
     opencode_calls,
     terminal,
 )
 from chitragupta.core.policy import decide as policy
-from chitragupta.core.policy.actions import Action, Layout, Tool, WriteFile
+from chitragupta.core.policy.actions import Action, Command, Layout, ReadFile, Tool, WriteFile
 
 PACKAGE_WRITE = (
     "The chitragupta package in this project runs this hook, so the agent may not write it."
@@ -48,8 +51,49 @@ def claude_output(verdict: str, message: str) -> str:
     )
 
 
-def _actions(
-    harness: str, payload: dict, root: Path, layout: Layout, webapp: bool
+def _cwd(payload: dict) -> Path:
+    named = payload.get("cwd")
+    return Path(named) if isinstance(named, str) and os.path.isabs(named) else Path.cwd()
+
+
+def _elsewhere(cwd: Path, root: Path) -> bool:
+    return cwd.resolve() != root.resolve()
+
+
+def _opencode_args(tool: str, args: object, cwd: Path, root: Path) -> object:
+    if not isinstance(args, dict):
+        return args
+    placed = dict(args)
+    if tool == "bash":
+        workdir = placed.get("workdir")
+        if isinstance(workdir, str) and workdir:
+            placed["workdir"] = os.path.join(cwd, workdir)
+        elif _elsewhere(cwd, root):
+            placed["workdir"] = str(cwd)
+    elif tool in ("glob", "grep"):
+        path = placed.get("path")
+        placed["path"] = os.path.join(cwd, path) if isinstance(path, str) and path else str(cwd)
+    return placed
+
+
+def _anchored(path: str, layout: Layout) -> bool:
+    return not path or os.path.isabs(path) or homes.expanded(path, layout.home) != path
+
+
+# Relative paths and lines run where the session is, not at the root `decide` judges from.
+def _placed(action: Action, harness: str, cwd: Path, layout: Layout) -> Action:
+    match action:
+        case ReadFile(path) if not _anchored(path, layout):
+            return ReadFile(os.path.join(cwd, path))
+        case WriteFile(path) if not _anchored(path, layout):
+            return WriteFile(os.path.join(cwd, path))
+        case Command(line) if harness != "opencode" and _elsewhere(cwd, layout.root):
+            return Command(f"cd {shlex.quote(str(cwd))} && {line}")
+    return action
+
+
+def _converted(
+    harness: str, payload: dict, cwd: Path, layout: Layout, webapp: bool
 ) -> tuple[Action, ...] | opencode_calls.Refused:
     if harness == "claude":
         return (claude_calls.action(payload["tool_name"], payload["tool_input"]),)
@@ -57,10 +101,20 @@ def _actions(
         return codex_calls.actions(payload["tool_name"], payload["tool_input"])
     if payload["tool"] == "task" and not webapp:
         return (Tool("Agent"),)
-    found = opencode_calls.actions(payload["tool"], payload["args"], root, layout=layout)
-    if isinstance(found, opencode_calls.Refused) and not webapp:
+    args = _opencode_args(payload["tool"], payload["args"], cwd, layout.root)
+    return opencode_calls.actions(payload["tool"], args, layout.root, layout=layout)
+
+
+def _actions(
+    harness: str, payload: dict, layout: Layout, webapp: bool
+) -> tuple[Action, ...] | opencode_calls.Refused:
+    cwd = _cwd(payload)
+    found = _converted(harness, payload, cwd, layout, webapp)
+    if isinstance(found, opencode_calls.Refused):
+        if webapp:
+            return found
         return opencode_calls.Refused(TERMINAL_REFUSALS.get(found.message, found.message))
-    return found
+    return tuple(_placed(action, harness, cwd, layout) for action in found)
 
 
 def package_dir() -> Path:
@@ -84,7 +138,7 @@ def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str
         raise RuntimeError("no project found")
     layout = agent_layout.terminal_layout(root)
     webapp = terminal.in_webapp(environ) is not None
-    found = _actions(harness, payload, root, layout, webapp)
+    found = _actions(harness, payload, layout, webapp)
     if isinstance(found, opencode_calls.Refused):
         answer = terminal.Answer("deny", found.message)
     elif _writes_the_package(found, layout):

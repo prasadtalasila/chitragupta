@@ -45,7 +45,7 @@ def _install(tmp_path, argv):
     return root, plugin
 
 
-def _drive(tmp_path, argv, tool, args):
+def _drive(tmp_path, argv, tool, args, under=""):
     root, plugin = _install(tmp_path, argv)
     env = {k: v for k, v in os.environ.items() if not _IS_COVERAGE_BOOTSTRAP(k)}
     done = subprocess.run(
@@ -53,7 +53,7 @@ def _drive(tmp_path, argv, tool, args):
         capture_output=True,
         text=True,
         env=env,
-        cwd=root,
+        cwd=root / under,
         stdin=subprocess.DEVNULL,
         timeout=120,
         check=False,
@@ -94,3 +94,14 @@ def test_a_project_with_no_policy_file_refuses_every_call(tmp_path):
     found = _drive(tmp_path, None, "read", {"filePath": "content/notes.md"})
     assert found["refused"] is True
     assert "chitragupta doctor" in found["message"]
+
+
+def test_a_relative_write_from_a_subdirectory_is_judged_where_it_lands(tmp_path):
+    found = _drive(
+        tmp_path,
+        _hook_argv(tmp_path),
+        "write",
+        {"filePath": "../.claude/settings.json", "content": "{}"},
+        under="content",
+    )
+    assert found["refused"] is True

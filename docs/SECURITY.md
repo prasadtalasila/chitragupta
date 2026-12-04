@@ -860,11 +860,14 @@ can be told by a passage to do something the person never asked for.
 In the webapp and in a terminal session of Claude Code, Codex or
 OpenCode, every tool call the agent makes is checked by the same policy
 in `chitragupta/core/policy/` before it runs
-([APPROVAL-MODEL.md](APPROVAL-MODEL.md)): `corpus sync` and `enrich`,
-the network, `.bib` files, `papers/`, the ledger, and the hooks, skills
-and agent configuration are denied outright. Whether the rest of what
-lies outside the read tier asks a person depends on where the agent
-runs, as below.
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md)): `corpus sync` and `enrich`
+and the network are denied outright, and so is a file tool's write to a
+`.bib` file, `papers/`, the ledger, or the hooks, skills and agent
+configuration, its relative path read from the session's working
+directory. A shell line that writes one of those is denied outright
+only under Codex and OpenCode, and only when the line names it (see
+below). Whether the rest of what lies outside the read tier asks a
+person depends on where the agent runs, as below.
 
 - **In the webapp** the server answers every call: what is not
   allowed shows a card, and a sign-off is recorded only through a card
@@ -879,7 +882,12 @@ runs, as below.
   asking. OpenCode's plugin denies and refuses sign-offs, and every
   shell call and file edit asks through OpenCode's own patterns until
   the person answers "Allow always". A chitragupta command line under
-  Codex or OpenCode passes only as a plain command on the policy's list.
+  Codex or OpenCode passes only as a plain command on the policy's list,
+  and a line the policy would ask about is refused there when any of its
+  words, read from the line's working directory or a directory it `cd`s
+  to, names a `.bib` file, `papers/`, the ledger, `.claude`, `.codex`,
+  `.agents`, `.opencode`, the root's `AGENTS.md` or `CLAUDE.md`, or its
+  `opencode.json[c]`. Claude Code asks about such a line instead.
   Static deny rules generated from the same data stand behind the hook,
   for Claude Code and OpenCode.
 
@@ -893,7 +901,10 @@ What remains, and what to do about it:
   `base64 -d | sh`, `perl -e`), or by writing a script and then running
   it, because what that code does is not in the line. Such a call asks a
   person under Claude Code, under Codex's `untrusted` approvals, and in
-  OpenCode before any "Allow always"; anywhere else it runs. **Run Codex
+  OpenCode before any "Allow always"; anywhere else it runs. The same
+  holds for a protected path the line computes rather than names (a
+  name the shell builds from variables, a script that opens the file):
+  only a named path is refused. **Run Codex
   with `untrusted` approvals, and never answer "Allow always" in
   OpenCode**: its grant is wider than the command it was offered on
   ([HARNESS.md](HARNESS.md#what-the-terminal-prompt-shows)).

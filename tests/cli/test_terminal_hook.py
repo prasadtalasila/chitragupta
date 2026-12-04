@@ -10,6 +10,7 @@ import pytest
 from chitragupta.cli import terminal_hook
 from chitragupta.core import terminal_hook as core_hook
 from chitragupta.core.policy import opencode_calls, terminal
+from chitragupta.core.policy.actions import Command
 
 from tests.conftest import run_python
 
@@ -18,10 +19,12 @@ PY = "python -m chitragupta"
 
 
 @pytest.fixture
-def project(tmp_path, monkeypatch):
+def project(tmp_path, monkeypatch, isolated_config):
     (tmp_path / "config.toml").write_text("", encoding="utf-8")
     monkeypatch.setenv("CHITRAGUPTA_PROJECT", str(tmp_path))
     monkeypatch.delenv("CHITRAGUPTA_WRITE_SCOPE_FILE", raising=False)
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
     return tmp_path
 
 
@@ -190,6 +193,7 @@ BASH = {"tool_name": "Bash", "tool_input": {"command": "ls"}}
 
 def test_root_argument_names_the_project(project, tmp_path, monkeypatch, capsys):
     other = other_project(tmp_path)
+    monkeypatch.chdir(other)
     code, _, _ = run(monkeypatch, capsys, "claude", BASH, "--root", str(other))
     assert code == 0
     assert terminal_hook.os.environ["CHITRAGUPTA_PROJECT"] == str(other)
@@ -263,8 +267,6 @@ def test_opencode_glob_over_a_private_directory_is_denied(project, tmp_path, mon
 
 def test_root_argument_end_to_end(tmp_path):
     root = other_project(tmp_path)
-    elsewhere = tmp_path / "elsewhere"
-    elsewhere.mkdir()
     payload = json.dumps(
         {
             "tool_name": "Write",
@@ -280,7 +282,7 @@ def test_root_argument_end_to_end(tmp_path):
         "claude",
         "--root",
         str(root),
-        cwd=elsewhere,
+        cwd=root,
         env={"PATH": "/usr/bin"},
         input=payload,
         check=False,
@@ -503,3 +505,283 @@ def test_opencode_private_search_has_terminal_wording(project, tmp_path, monkeyp
 
 def test_every_terminal_refusal_avoids_the_webapp():
     assert all("webapp" not in text for text in core_hook.TERMINAL_REFUSALS.values())
+
+
+FROM_CONTENT = [
+    "../.codex/hooks.json",
+    "../.claude/settings.json",
+    "../.opencode/chitragupta/policy.json",
+    "../papers/a.pdf",
+    "../AGENTS.md",
+    "ledger.sqlite",
+]
+
+
+def patch_text(path):
+    return f"*** Begin Patch\n*** Add File: {path}\n+x\n*** End Patch\n"
+
+
+def codex_patch(project, path, cwd=True):
+    fixture = json.loads(
+        (REPO / "tests" / "fixtures" / "harness_payloads" / "codex_apply_patch.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    fixture["hook_event_name"] = "PreToolUse"
+    fixture["tool_input"] = {"command": patch_text(path)}
+    if cwd:
+        fixture["cwd"] = str(project / "content")
+    else:
+        del fixture["cwd"]
+    return fixture
+
+
+@pytest.mark.parametrize("path", FROM_CONTENT)
+def test_codex_patch_from_content_is_judged_where_it_lands(project, monkeypatch, capsys, path):
+    code, out, _ = run(monkeypatch, capsys, "codex", codex_patch(project, path))
+    assert code == 2
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+@pytest.mark.parametrize("path", FROM_CONTENT)
+def test_codex_without_a_cwd_uses_the_hooks_own(project, monkeypatch, capsys, path):
+    (project / "content").mkdir()
+    monkeypatch.chdir(project / "content")
+    code, _, _ = run(monkeypatch, capsys, "codex", codex_patch(project, path, cwd=False))
+    assert code == 2
+
+
+def test_codex_patch_from_content_to_a_draft_passes(project, monkeypatch, capsys):
+    code, out, err = run(monkeypatch, capsys, "codex", codex_patch(project, "drafts/x.md"))
+    assert (code, out, err) == (0, "", "")
+
+
+@pytest.mark.parametrize("path", FROM_CONTENT)
+def test_opencode_from_content_is_judged_where_it_lands(project, monkeypatch, capsys, path):
+    cwd = str(project / "content")
+    for payload in (
+        {"tool": "write", "args": {"filePath": path, "content": "x"}, "cwd": cwd},
+        {"tool": "apply_patch", "args": {"patchText": patch_text(path)}, "cwd": cwd},
+    ):
+        _, out, _ = run(monkeypatch, capsys, "opencode", payload)
+        assert json.loads(out)["deny"] is True
+
+
+@pytest.mark.parametrize("path", FROM_CONTENT)
+def test_claude_from_content_is_judged_where_it_lands(project, monkeypatch, capsys, path):
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {"file_path": path, "content": "x"},
+        "cwd": str(project / "content"),
+    }
+    _, out, _ = run(monkeypatch, capsys, "claude", payload)
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_a_relative_read_resolves_against_the_cwd(project, monkeypatch, capsys):
+    payload = {
+        "tool_name": "Read",
+        "tool_input": {"file_path": "../../outside.txt"},
+        "cwd": str(project / "content"),
+    }
+    _, out, _ = run(monkeypatch, capsys, "claude", payload)
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "ask"
+
+
+def test_a_command_from_another_directory_runs_there(project, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(
+        terminal, "answer", lambda found, *a: seen.extend(found) or terminal.Answer("pass", "")
+    )
+    content = project / "content"
+    run(monkeypatch, capsys, "claude", {**BASH, "cwd": str(content)})
+    run(monkeypatch, capsys, "codex", {**BASH, "cwd": str(project)})
+    run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "bash", "args": {"command": "ls"}, "cwd": str(content)},
+    )
+    run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "bash", "args": {"command": "ls", "workdir": "drafts"}, "cwd": str(content)},
+    )
+    assert [action.line for action in seen] == [
+        f"cd {content} && ls",
+        "ls",
+        f"cd {content} && ls",
+        f"cd {content / 'drafts'} && ls",
+    ]
+
+
+def test_opencode_search_defaults_to_its_directory(project, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(
+        terminal, "answer", lambda found, *a: seen.extend(found) or terminal.Answer("pass", "")
+    )
+    content = project / "content"
+    run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "glob", "args": {"pattern": "*"}, "cwd": str(content)},
+    )
+    run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "grep", "args": {"pattern": "x", "path": "drafts"}, "cwd": str(content)},
+    )
+    assert [action.path for action in seen] == [str(content), str(content / "drafts")]
+
+
+def test_an_anchored_or_empty_path_is_kept(project, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(
+        terminal, "answer", lambda found, *a: seen.extend(found) or terminal.Answer("pass", "")
+    )
+    cwd = str(project / "content")
+    for path in ("~/x", "/abs/x", ""):
+        run(
+            monkeypatch,
+            capsys,
+            "claude",
+            {"tool_name": "Write", "tool_input": {"file_path": path}, "cwd": cwd},
+        )
+    assert [action.path for action in seen] == ["~/x", "/abs/x", ""]
+
+
+def test_a_relative_cwd_in_the_payload_is_ignored(project, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(
+        terminal, "answer", lambda found, *a: seen.extend(found) or terminal.Answer("pass", "")
+    )
+    run(
+        monkeypatch,
+        capsys,
+        "claude",
+        {"tool_name": "Write", "tool_input": {"file_path": "x"}, "cwd": "content"},
+    )
+    assert [action.path for action in seen] == [str(project / "x")]
+
+
+def test_codex_unreadable_patch_has_terminal_wording(project, monkeypatch, capsys):
+    _, _, err = run(
+        monkeypatch, capsys, "codex", {"tool_name": "apply_patch", "tool_input": {"command": "x"}}
+    )
+    assert err.strip() == core_hook.TERMINAL_REFUSALS[opencode_calls.UNREADABLE_PATCH]
+
+
+def test_a_hook_run_outside_its_root_refuses(project, tmp_path_factory, monkeypatch, capsys):
+    monkeypatch.chdir(other_project(tmp_path_factory.mktemp("copy")))
+    code, out, err = run(monkeypatch, capsys, "claude", BASH, "--root", str(project))
+    assert (code, out) == (2, "")
+    assert "chitragupta init" in err
+    assert str(project) in err
+
+
+def test_a_hook_run_inside_its_root_passes(project, monkeypatch, capsys):
+    (project / "content").mkdir()
+    monkeypatch.chdir(project / "content")
+    code, _, _ = run(monkeypatch, capsys, "claude", BASH, "--root", str(project))
+    assert code == 0
+
+
+def test_claude_project_dir_outside_the_root_refuses(
+    project, tmp_path_factory, monkeypatch, capsys
+):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(other_project(tmp_path_factory.mktemp("copy"))))
+    code, _, err = run(monkeypatch, capsys, "claude", BASH, "--root", str(project))
+    assert code == 2
+    assert "chitragupta init" in err
+
+
+def test_claude_project_dir_is_not_checked_for_the_others(
+    project, tmp_path_factory, monkeypatch, capsys
+):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(other_project(tmp_path_factory.mktemp("copy"))))
+    code, _, _ = run(monkeypatch, capsys, "codex", BASH, "--root", str(project))
+    assert code == 0
+
+
+def test_a_copied_project_refuses_end_to_end(tmp_path):
+    root = other_project(tmp_path)
+    copy = tmp_path / "copy"
+    copy.mkdir()
+    (copy / "config.toml").write_text("", encoding="utf-8")
+    payload = json.dumps(
+        {"tool_name": "Write", "tool_input": {"file_path": str(copy / "refs.bib"), "content": "x"}}
+    )
+    done = run_python(
+        "-I",
+        "-c",
+        "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
+        "runpy.run_module('chitragupta.terminal_hook', run_name='__main__')",
+        str(REPO),
+        "claude",
+        "--root",
+        str(root),
+        cwd=copy,
+        env={"PATH": "/usr/bin"},
+        input=payload,
+        check=False,
+    )
+    assert done.returncode == 2
+    assert "chitragupta init" in done.stderr
+
+
+PROBE_LINES = [
+    "echo x > refs.bib",
+    "echo x >> .claude/settings.json",
+    "rm -rf .opencode/plugins",
+    "cp /tmp/x papers/a.pdf",
+    "tee refs.bib < /tmp/x",
+]
+
+
+@pytest.mark.parametrize("line", PROBE_LINES)
+def test_a_shell_write_to_a_protected_path_is_refused(project, monkeypatch, capsys, line):
+    code, _, err = run(
+        monkeypatch, capsys, "codex", {"tool_name": "Bash", "tool_input": {"command": line}}
+    )
+    assert code == 2
+    assert "names a protected path" in err
+    _, out, _ = run(monkeypatch, capsys, "opencode", {"tool": "bash", "args": {"command": line}})
+    assert "names a protected path" in json.loads(out)["message"]
+    _, out, _ = run(
+        monkeypatch, capsys, "claude", {"tool_name": "Bash", "tool_input": {"command": line}}
+    )
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "ask"
+
+
+def test_a_shell_write_from_content_to_the_ledger_is_refused(project, monkeypatch, capsys):
+    payload = {
+        "tool_name": "Bash",
+        "tool_input": {"command": "echo x > ledger.sqlite"},
+        "cwd": str(project / "content"),
+    }
+    code, _, err = run(monkeypatch, capsys, "codex", payload)
+    assert code == 2
+    assert "(ledger.sqlite)" in err
+
+
+def test_a_shell_write_to_a_draft_passes(project, monkeypatch, capsys):
+    line = "echo x > content/drafts/x.md"
+    code, out, err = run(
+        monkeypatch, capsys, "codex", {"tool_name": "Bash", "tool_input": {"command": line}}
+    )
+    assert (code, out, err) == (0, "", "")
+
+
+def test_opencode_arguments_that_are_not_an_object_are_judged_as_given(
+    project, monkeypatch, capsys
+):
+    seen = []
+    monkeypatch.setattr(
+        terminal, "answer", lambda found, *a: seen.extend(found) or terminal.Answer("pass", "")
+    )
+    code, _, _ = run(monkeypatch, capsys, "opencode", {"tool": "bash", "args": None})
+    assert code == 0
+    assert seen == [Command("")]

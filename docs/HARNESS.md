@@ -354,7 +354,10 @@ is relied on.
 - **Codex skips project hooks until they are trusted**, each against
   its current hash, so a changed hook is skipped until trusted again.
   An untrusted gate looks like one that passed, which is why the
-  liveness warning exists.
+  liveness warning exists. `chitragupta doctor` cannot recompute that
+  hash, so for the terminal policy hook it reports only that a trust
+  record exists; after `chitragupta init` rewrites the hook, trust it
+  again in Codex.
 - **Codex reads skills from `.agents/skills/`**
   ([Codex skills](https://developers.openai.com/codex/skills)), and
   `AGENTS.md` natively.
@@ -862,6 +865,10 @@ installed package, then:
   `claude.cmd`, the npm shim `PATH` finds, passes the session's flags
   and stdin through. Both are recorded as risks in
   [the #1335 plan](https://github.com/prasadtalasila/chitragupta/blob/main/plans/1335-agent-session.md).
+- The terminal policy hook command in the release zip: it is written
+  on the build host, so it carries POSIX quoting and ends `|| exit 2`.
+  How Claude Code's and Codex's hook shells on Windows run it is
+  untested.
 - A real model: the stand-in fixes the calls, so how a model behaves
   after a refusal is untested.
 - Whether Claude Code's hooks see a command the person types after `!`.
