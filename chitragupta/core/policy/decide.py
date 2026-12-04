@@ -128,12 +128,17 @@ def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
         return _deny("scope_file")
     if _protected(path, layout):
         return _deny("protected")
-    bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
-    if bound is not None and draft_paths.file_writable(bound, path):
+    bind = draft_paths.draft_named(layout.roots, path)
+    if scope.terminal:
+        bound = bind and draft_paths.of(layout.roots, bind)
+    else:
+        bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
+    if bound and draft_paths.file_writable(bound, path):
         return _allow("listed")
     grant = ("write", str(path))
-    bind = draft_paths.draft_named(layout.roots, path)
-    return _ask("outside_scope", grant) if bind is None else _rebind(scope, bind, grant)
+    if bind is None or scope.terminal:
+        return _ask("outside_scope", grant)
+    return _rebind(scope, bind, grant)
 
 
 def _tool(name: str) -> Decision:
@@ -254,7 +259,7 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
 # The draft a row's first word names, which *for this draft* would bind,
 # offered only when the call, judged under it, writes nowhere else.
 def _named(row: rows.Row, call: _Call) -> str | None:
-    if row.draft_arg != rows.DRAFT or not call.rest:
+    if row.draft_arg != rows.DRAFT or not call.rest or call.scope.terminal:
         return None
     bind = draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
     paths = bind and draft_paths.of(call.layout.roots, bind)
@@ -264,9 +269,21 @@ def _named(row: rows.Row, call: _Call) -> str | None:
     return bind if _listed(row, under) and not _flagged(under) else None
 
 
+def _terminal_listed(row: rows.Row, call: _Call) -> bool:
+    if row.draft_arg != rows.DRAFT or not call.rest:
+        return False
+    bind = draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
+    paths = bind and draft_paths.of(call.layout.roots, bind)
+    return bool(paths) and binding.words_kept(paths, call.layout.root, call.rest[1:])
+
+
 def _listed(row: rows.Row, call: _Call) -> bool:
+    if row.read:
+        return True
+    if call.scope.terminal:
+        return row.draft and _terminal_listed(row, call)
     bound = call.scope.draft
-    return row.read or (bound is not None and row.draft and _bound(row, call, bound))
+    return bound is not None and row.draft and _bound(row, call, bound)
 
 
 def _entry(base: rows.Row, call: _Call) -> Decision:

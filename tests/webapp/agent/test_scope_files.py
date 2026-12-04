@@ -117,3 +117,15 @@ def test_a_bind_that_cannot_be_written_changes_nothing(directory, monkeypatch):
         scope_file.bind("content/drafts/a.md")
     assert scope_file.first == "read"
     assert scope_file.path.read_text(encoding="utf-8") == "read\n"
+
+
+def test_no_scope_file_parses_as_terminal(directory):
+    scope_file = directory.new_file()
+    texts = [scope_file.text]
+    scope_file.add_once(WORDS)
+    texts.append(scope_file.text)
+    scope_file.bind("content/drafts/a/a.md")
+    texts.append(scope_file.text)
+    scope_file.remove_once(next(iter(scope_file._once)))
+    texts.append(scope_file.text)
+    assert all(not scope.parse(text).terminal for text in texts)

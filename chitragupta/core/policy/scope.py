@@ -31,6 +31,7 @@ class Scope:
     # POSIX, relative to the project root, under `content/drafts/`.
     draft: str | None = None
     unrestricted: bool = False
+    terminal: bool = False
     once: tuple[Once, ...] = field(default=(), compare=False)
     # The scope file, beside which a used one-shot entry leaves its marker.
     file: str | None = field(default=None, compare=False)
@@ -40,6 +41,7 @@ T = TypeVar("T")
 
 READ = Scope()
 UNRESTRICTED = Scope(unrestricted=True)
+TERMINAL = Scope(terminal=True)
 
 # Opening a FIFO for reading waits for a writer unless it is non-blocking;
 # O_BINARY keeps Windows from translating the bytes under the text layer.
