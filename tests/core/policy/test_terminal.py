@@ -1,5 +1,6 @@
 import os
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -499,7 +500,7 @@ CLEANS = [
     "git clean --dry-run -d",
     "git clean -e -n -fdx",
     "git -C content clean -fd",
-    "env git clean -fdX",
+    "nice git clean -fdX",
     "cd content && /usr/bin/git clean -fd",
     "git status; git clean -f",
     "git --attr-source x clean -fdx",
@@ -664,3 +665,92 @@ def test_a_line_writing_git_config_is_refused(layout, harness, line):
 def test_a_draft_write_beside_git_files_passes(layout, harness):
     write = WriteFile(str(layout.root / "content" / "drafts" / "rag" / "x.md"))
     assert answer([write], harness, {}, layout).message != terminal.GIT_WRITE
+
+
+ROUND_SEVEN_UNREAD = [
+    "git log -m --output=x",
+    "git diff -F --ext-diff",
+    "export PAGER=sh; git log",
+    "PAGER=sh; git log",
+    "declare -x EDITOR=x; git commit",
+    "set -a; VISUAL=x; git commit",
+    "setenv HOME /tmp/h; git log",
+    "env PATH=/tmp git status",
+    "readonly LESSOPEN=x; git log",
+]
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", ROUND_SEVEN_UNREAD)
+def test_git_with_its_environment_set_is_refused(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+    assert terminal_paths.refusal(line, layout) == terminal_git.GIT_UNREAD
+
+
+@pytest.mark.parametrize("line", ROUND_SEVEN_UNREAD)
+def test_claude_is_unchanged_by_the_git_environment_rule(layout, line):
+    assert answer([Command(line)], "claude", {}, layout).message != terminal_git.GIT_UNREAD
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "line",
+    ['git commit -m "x=1 is set"', "git commit -F msg.txt", "export PAGER=less", "git log -p"],
+)
+def test_a_commit_message_or_a_line_without_git_passes(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
+
+
+def person_layout(layout, tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / ".config" / "git").mkdir(parents=True)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    return replace(layout, home=home)
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "path",
+    [
+        "home/.gitconfig",
+        "home/.config/git/config",
+        "home/.config/git/attributes",
+        "xdg/git/config",
+        "project/content/sub/.git/config",
+        "project/content/.GIT/HEAD",
+        "elsewhere/.gitconfig",
+    ],
+)
+def test_a_write_to_any_git_config_is_refused(layout, tmp_path, monkeypatch, harness, path):
+    placed = person_layout(layout, tmp_path, monkeypatch)
+    found = answer([WriteFile(str(tmp_path / path))], harness, {}, placed)
+    assert found == Answer("deny", terminal.GIT_WRITE)
+
+
+def test_the_system_git_config_is_git_config(layout, monkeypatch):
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    assert terminal_paths.git_config(Path("/etc/gitconfig").resolve(), layout)
+    assert not terminal_paths.git_config(Path("/etc/hosts").resolve(), layout)
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "echo x >> ~/.gitconfig",
+        "cp /tmp/x ~/.config/git/config",
+        "echo x > content/sub/.git/config",
+        "echo x > content/sub/.gi?/config",
+        "echo x > content/[.]git/config",
+    ],
+)
+def test_a_line_writing_any_git_config_is_refused(layout, tmp_path, monkeypatch, harness, line):
+    placed = person_layout(layout, tmp_path, monkeypatch)
+    assert answer([Command(line)], harness, {}, placed).verdict == "deny"
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_glob_that_skips_hidden_names_passes(layout, harness):
+    assert answer([Command("rm content/drafts/*/old.md")], harness, {}, layout) == Answer(
+        "pass", ""
+    )

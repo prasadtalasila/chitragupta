@@ -24,7 +24,8 @@ _GLOB = frozenset("*?[]{}$`~")
 _EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
 _NAMES = ("chitragupta", "cg")
 GIT_WRITE = (
-    "Refused: git runs programs that `.git/`, `.gitattributes` and `.gitmodules` name, "
+    "Refused: git runs programs that its config names (a `.git` directory, "
+    "`.gitattributes`, `.gitmodules`, `.gitconfig` or the person's git config), "
     "so the agent may not write them under this harness."
 )
 CANNOT_ASK = "Chitragupta commands this harness cannot ask about are yours to run: "

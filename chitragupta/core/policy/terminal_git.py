@@ -28,22 +28,39 @@ _LISTING = frozenset(
 _TAINTS = ("alias", "git_config", "include.path", "includeif")
 _SUBSTITUTION = ("<(", ">(")
 _MESSAGE = frozenset({"-m", "--message", "-F", "--file"})
+_SETTERS = frozenset({"export", "declare", "typeset", "local", "readonly", "setenv", "set", "env"})
 
 
 def _runs_git(word: str) -> bool:
     return any(name == "git" or name.startswith("git-") for name in lines.names(word))
 
 
-# The words git reads before `--`, without a commit message's value.
+def _subcommand_at(after: list[str]) -> int:
+    at = 0
+    while at < len(after) and after[at] in _GLOBALS:
+        at += 1
+    return at
+
+
+# The words git reads before `--`, without a commit message's value: only
+# `commit` and `tag` take one; elsewhere `-m` is a flag and the next word is read.
 def _read_by_git(after: list[str]) -> list[str]:
+    at = _subcommand_at(after)
+    messages = after[at : at + 1] in (["commit"], ["tag"])
     found, skip = [], False
     for word in after:
         if word == "--":
             break
         if not skip:
             found.append(word)
-        skip = not skip and word in _MESSAGE
+        skip = messages and not skip and word in _MESSAGE
     return found
+
+
+# Git reads PAGER, EDITOR, HOME, PATH and more, so a line that runs git may
+# set no variable for it.
+def _sets_environment(parts: list[list[str]]) -> bool:
+    return any(part and (lines.ASSIGNMENT.match(part[0]) or part[0] in _SETTERS) for part in parts)
 
 
 def _runs_program(word: str) -> bool:
@@ -54,9 +71,7 @@ def _runs_program(word: str) -> bool:
 
 def _plain(words: list[str]) -> bool:
     after = words[1:]
-    at = 0
-    while at < len(after) and after[at] in _GLOBALS:
-        at += 1
+    at = _subcommand_at(after)
     if words[0] != "git" or sum(map(_runs_git, words)) > 1:
         return False
     if at == len(after):
@@ -79,7 +94,7 @@ def refusal(line: str, parts: list[list[str]]) -> str | None:
         return None
     if any(taint in word for word in words for taint in _TAINTS):
         return GIT_UNREAD
-    if any(mark in line for mark in _SUBSTITUTION):
+    if any(mark in line for mark in _SUBSTITUTION) or _sets_environment(parts):
         return GIT_UNREAD
     for part in parts:
         for at, word in enumerate(part):

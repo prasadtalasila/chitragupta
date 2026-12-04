@@ -623,27 +623,36 @@ Code's `Agent` tool outside a webapp session.
     `includeIf` (any case) is refused whatever the subcommand, since
     each can rename one, and so is any line, git or not, with a word
     starting `GIT_` (`GIT_PAGER=`, `export GIT_EXTERNAL_DIFF`,
-    `env GIT_SSH_COMMAND=`), since git runs the programs they name.
-    So `git grep`, `git -C`, `git -c`, `git reset`, `git stash`,
+    `env GIT_SSH_COMMAND=`), since git runs the programs they name. A
+    line that runs git and sets any variable (a command starting
+    `NAME=`, or `export`, `declare`, `typeset`, `local`, `readonly`,
+    `setenv`, `set` or `env`) is refused too, since git also reads
+    `PAGER`, `EDITOR`, `HOME`, `PATH` and others. So `git grep`,
+    `git -C`, `git -c`, `git reset`, `git stash`,
     `git checkout`, `git restore`, a git behind `xargs`, `find -exec`,
     `parallel` or `watch`, and `/usr/bin/git` are refused: "Refused: this line runs
     git in a form the policy cannot read (only a plain `git` with a
     listed subcommand passes), which this harness cannot ask about.";
   - a word git reads before `--`, other than a commit message's value
-    (after `-m`, `--message`, `-F` or `--file`), is `clean`, dry runs
+    (after `-m`, `--message`, `-F` or `--file`, and only for `commit`
+    and `tag`; for any other subcommand the next word is read and
+    checked for the options above), is `clean`, dry runs
     included, since `git clean` deletes untracked files and the ledger,
     drafts and `papers/` are git-ignored: "Refused: `git clean` deletes
     untracked files, the ledger and drafts among them; run it
     yourself." Quotes are not read, so `git commit -m "tidy and clean"`
     is refused too;
-  - a word names, or could glob, the root's `.git/` or anything in it,
-    or a `.gitattributes` or `.gitmodules` in any directory, since git
-    runs the pagers, diff drivers and filters they name (the line gets
-    the protected-path message below). A file tool's write there is
-    refused too: "Refused: git runs programs that
-    `.git/`, `.gitattributes` and `.gitmodules` name, so the agent may
-    not write them under this harness." Claude Code asks about both, and
-    the webapp keeps its own rules;
+  - a word names, or could glob, a path with any component named
+    `.git` (the root's, a nested repository's), a `.gitattributes`,
+    `.gitmodules` or `.gitconfig` in any directory, the person's
+    `~/.gitconfig`, `~/.config/git/` or `$XDG_CONFIG_HOME/git/`, or
+    `/etc/gitconfig`, since git runs the pagers, diff drivers and
+    filters they name (the line gets the protected-path message below).
+    A file tool's write there is refused too: "Refused: git runs
+    programs that its config names (a `.git` directory,
+    `.gitattributes`, `.gitmodules`, `.gitconfig` or the person's git
+    config), so the agent may not write them under this harness."
+    Claude Code asks about both, and the webapp keeps its own rules;
   - it changes directory in any way but a plain `cd <path>` or
     `pushd <path>` with a literal path: `cd` alone, `cd -`, `cd --`,
     a `cd` to a glob or variable, `popd`, `builtin cd`, `command cd`,
@@ -670,7 +679,12 @@ Code's `Agent` tool outside a webapp session.
   (`<word>`), which this harness cannot ask about." A command that is a
   plain read on the read list (`cat`, `ls`, `head`, `tail`, `sed -n`,
   `grep` with listed options, globs included) writes nothing and is
-  not checked. The rule over-refuses: a commit message that mentions
+  not checked. These rules are best-effort checks of a line's text,
+  which cannot match what a shell does exactly: under Codex with
+  approvals off and OpenCode after "Allow always" they narrow what an
+  injected agent can do but do not make those modes safe, so use
+  Codex's `untrusted` approvals and OpenCode's prompts. The rule
+  over-refuses: a commit message that mentions
   `papers` is refused too. What stays possible is a protected path the
   line computes rather than names or globs (code handed to an
   interpreter, a script written and then run) and a program that

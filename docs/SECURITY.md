@@ -900,7 +900,11 @@ What remains, and what to do about it:
 
 - **Under Codex with any approvals but `untrusted`, and in OpenCode
   after "Allow always", only the literal denies hold.** The policy
-  denies what it can see in a command line. An injected agent can still
+  denies what it can see in a command line. Its line rules are
+  best-effort checks of the text, which cannot match what a shell does
+  exactly: they narrow what an injected agent can do in those modes but
+  do not make them safe, so use Codex's `untrusted` approvals and
+  OpenCode's prompts. An injected agent can still
   reach the network or record a sign-off through code it hands to an
   interpreter (`python -c` with names built from encoded strings,
   `base64 -d | sh`, `perl -e`), or by writing a script and then running
@@ -916,8 +920,10 @@ What remains, and what to do about it:
   `add`, `commit`, `log`, `diff`, `show`, `rm`, `mv`, listing `branch`
   and `tag`, and a few other reads), with no option that runs a program
   or writes a file, no `clean`, alias or config word and no `GIT_*`
-  variable on the line, and the agent may not write `.git/`,
-  `.gitattributes` or `.gitmodules`; any other git line is refused.
+  variable on the line, no other variable set on a line that runs git,
+  and the agent may not write any `.git` directory, a `.gitattributes`,
+  `.gitmodules` or `.gitconfig`, the person's `~/.config/git/` or
+  `/etc/gitconfig`; any other git line is refused.
   Git still honours the person's own global and system git config, and
   any `GIT_*` variable set outside the session, so a pager, diff driver
   or alias configured there runs. **Run Codex

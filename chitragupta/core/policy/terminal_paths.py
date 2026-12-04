@@ -24,7 +24,7 @@ _GLOB_LETTERS = str.maketrans("*?[]", "xxxx")
 _UNSURE = frozenset("{}$`")
 _MOVERS = frozenset({"cd", "pushd", "popd", "chdir"})
 _SHORT_MOVE = re.compile(r"-[A-Za-z]*C")
-_GIT_FILES = (".gitattributes", ".gitmodules")
+_GIT_FILES = (".gitattributes", ".gitmodules", ".gitconfig")
 _LEDGER_FILES = ("", "-wal", "-shm", "-journal")
 
 
@@ -34,13 +34,24 @@ def _folded(path: Path | str) -> tuple[str, ...]:
 
 # Git runs programs its config and attributes name, so under a harness that
 # cannot ask these are not the agent's to write either.
+def _person_git(layout: Layout) -> list[Path]:
+    found = [Path("/etc/gitconfig")]
+    if layout.home is not None:
+        found += [layout.home / ".gitconfig", layout.home / ".config" / "git"]
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    if xdg:
+        found.append(Path(xdg) / "git")
+    return [path.resolve() for path in found]
+
+
 def git_config(path: Path, layout: Layout) -> bool:
-    """Whether a resolved path is the root's `.git/` or within it, or any
-    `.gitattributes` or `.gitmodules`."""
-    inside = Path(str(path).casefold()).is_relative_to(
-        Path(str((layout.root / ".git").resolve()).casefold())
-    )
-    return inside or path.name.casefold() in _GIT_FILES
+    """Whether a resolved path is in any `.git` directory, is a
+    `.gitattributes`, `.gitmodules` or `.gitconfig`, or is the person's or
+    the system's git config."""
+    folded = Path(str(path).casefold())
+    if ".git" in folded.parts or folded.name in _GIT_FILES:
+        return True
+    return any(folded.is_relative_to(str(p).casefold()) for p in _person_git(layout))
 
 
 def _targets(layout: Layout) -> list[tuple[str, ...]]:
@@ -54,6 +65,7 @@ def _targets(layout: Layout) -> list[tuple[str, ...]]:
         *(root / name for name in homes.INSTRUCTIONS),
         *(root / name for name in opencode.ROOT_CONFIGS),
         root / ".git",
+        *_person_git(layout),
     ]
     return [_folded(path) for path in named]
 
@@ -133,7 +145,10 @@ def _may_be_bib(pattern: str) -> bool:
 def _glob_reaches(pattern: str, layout: Layout, targets: list[tuple[str, ...]]) -> bool:
     folded = _folded(os.path.normpath(pattern))
     named = _may_be_bib(folded[-1]) or any(fnmatch.fnmatchcase(n, folded[-1]) for n in _GIT_FILES)
-    if named or any(_matches(folded, target) for target in targets):
+    dotted = (part for part in folded if part[:1] in ".?[")
+    if named or any(fnmatch.fnmatchcase(".git", part) for part in dotted):
+        return True
+    if any(_matches(folded, target) for target in targets):
         return True
     found = glob.iglob(pattern, include_hidden=True)
     for count, match in enumerate(found, start=1):
