@@ -184,11 +184,28 @@ def _recording(
 EXIT_INTERRUPTED = 130
 
 
+@contextmanager
+def _sigint_held() -> Iterator[None]:
+    # A SIGINT that lands inside the write would run the pools' guard with
+    # stdout's buffer locked, its `interrupted` line would fail as a
+    # reentrant write, and the run would end with no last line.
+    mask = getattr(signal, "pthread_sigmask", None)
+    if mask is None:
+        yield
+        return
+    previous = mask(signal.SIG_BLOCK, {signal.SIGINT})
+    try:
+        yield
+    finally:
+        mask(signal.SIG_SETMASK, previous)
+
+
 def write_line(line: Mapping[str, Any]) -> None:
     """One JSON Lines object in one write, flushed, so a signal handler
     cannot split it and a pipe reader gets it at once (#1275 E1)."""
-    sys.stdout.write(json.dumps(line) + "\n")
-    sys.stdout.flush()
+    with _sigint_held():
+        sys.stdout.write(json.dumps(line) + "\n")
+        sys.stdout.flush()
 
 
 def write_event(event: events.Event) -> None:

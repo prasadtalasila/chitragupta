@@ -1,5 +1,6 @@
 import ast
 import json
+import signal
 import sys
 from pathlib import Path
 
@@ -255,3 +256,26 @@ def test_run_with_a_document_shown_by_an_event_prints_it_once_and_no_refusal_aft
     assert _run.run("x run", lambda: build(False), _render, **options) == 0
     assert _run.run("x run", lambda: build(True), _render, **options) == 3
     assert capsys.readouterr() == ('{"n": 3}\n{"n": 3}\n', "no draft at x.md\n")
+
+
+START = {"kind": "start", "verb": "corpus sync", "command": "c", "version": "v"}
+
+
+def test_a_line_is_written_with_sigint_held_off_and_the_mask_put_back(monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(signal, "SIG_BLOCK", "block", raising=False)
+    monkeypatch.setattr(signal, "SIG_SETMASK", "set", raising=False)
+
+    def mask(how, signals):
+        seen.append((how, set(signals), capsys.readouterr().out))
+        return {"before"}
+
+    monkeypatch.setattr(signal, "pthread_sigmask", mask, raising=False)
+    _run.write_line(START)
+    assert seen == [("block", {signal.SIGINT}, ""), ("set", {"before"}, json.dumps(START) + "\n")]
+
+
+def test_with_no_signal_mask_a_line_is_written_all_the_same(monkeypatch, capsys):
+    monkeypatch.delattr(signal, "pthread_sigmask", raising=False)
+    _run.write_line(START)
+    assert capsys.readouterr().out == json.dumps(START) + "\n"
