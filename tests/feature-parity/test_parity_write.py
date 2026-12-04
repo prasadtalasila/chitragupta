@@ -22,6 +22,8 @@ ROUTES = {
     for route in module.ROUTES
 }
 PDFTOTEXT = shutil.which("pdftotext") or "pdftotext"
+# Windows' CI leg has no pandoc: there both sides refuse alike, which the case still compares.
+PANDOC = shutil.which("pandoc") is not None
 DATED = ("docProps/core.xml",)
 # Pandoc records the CSL file render copies into a fresh temporary folder.
 TEMPORARY = re.compile(rb"tmp[a-z0-9_]{8}")
@@ -142,7 +144,7 @@ def test_each_write_route_answers_and_writes_what_the_cli_does(
     client, recorder, project, monkeypatch, tmp_path, case
 ):
     status, _, _ = both(case, client, recorder, project, monkeypatch, tmp_path)
-    assert status == case.status
+    assert status == (case.status if PANDOC or not case.pandoc else 503)
 
 
 @pytest.mark.slow

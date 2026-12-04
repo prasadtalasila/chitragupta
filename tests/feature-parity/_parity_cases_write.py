@@ -35,14 +35,16 @@ def _md(draft, **extra):
 
 
 RENDER_CASES = (
+    _md(SURVEY),
     *(
-        _render({"input_path": SURVEY, "output_format": f}, SURVEY, "--format", f)
-        for f in ("md", "tex", "docx")
+        _render({"input_path": SURVEY, "output_format": f}, SURVEY, "--format", f, pandoc=True)
+        for f in ("tex", "docx")
     ),
-    _md(TRUST),
+    _md(TRUST, pandoc=True),
     _render(
         {"input_path": SURVEY, "output_format": "tex", "fragment": True},
         *(SURVEY, "--format", "tex", "--fragment"),
+        pandoc=True,
     ),
     _render({"input_path": SURVEY}, SURVEY, slow=True),
     _md(MISSING, status=404),
@@ -78,7 +80,7 @@ DRAFT_CASES = (
     _sections(SURVEY),
     _sections(MISSING, status=404),
     _evidence(SURVEY),
-    _evidence(SURVEY, "--format", "tex"),
+    _evidence(SURVEY, "--format", "tex", pandoc=True),
     _evidence(SURVEY, "--format", "pdf", slow=True),
     _evidence(MISSING, status=404),
     _evidence(SURVEY, setup="no_ledger", status=409),
