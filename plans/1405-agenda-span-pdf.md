@@ -1,6 +1,6 @@
 # 1405: an agenda's pdf fails on a prose finding that quotes a wrapped span
 
-Status: **built** in the PR closing #1405 (8.3.1). Built as written,
+Status: **built** in the PR closing #1405 (8.4.1). Built as written,
 except the cut to 80 characters adds no ellipsis, as before. The
 sample project's agenda reports still show the old summary form until
 they are next regenerated. Written 2026-12-04 for issue #1405.
