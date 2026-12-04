@@ -217,6 +217,39 @@ def test_deny_rules_come_from_the_data(monkeypatch):
     assert opencode_deny()["bash"]["cg frobnicate *"] == "deny"
 
 
+RELEASE_RULES = {
+    "Edit(chitragupta/**)",
+    "Write(chitragupta/**)",
+    "Edit(pyproject.toml)",
+    "Write(pyproject.toml)",
+    "Edit(scripts/**)",
+    "Write(scripts/**)",
+}
+
+
+def test_the_release_form_denies_writes_to_its_own_tree():
+    claude = merged(".claude/settings.json", {}, None, None)
+    assert RELEASE_RULES <= set(claude["permissions"]["deny"])
+    edit = merged(OC, {}, None, None)["permission"]["edit"]
+    for path in terminal_profile.RELEASE_PATHS:
+        assert edit[path] == "deny"
+
+
+def test_the_init_form_leaves_its_tree_alone():
+    claude = merged(".claude/settings.json", {}, PYTHON, ROOT)
+    assert not RELEASE_RULES & set(claude["permissions"]["deny"])
+    edit = merged(OC, {}, PYTHON, ROOT)["permission"]["edit"]
+    assert not set(terminal_profile.RELEASE_PATHS) & set(edit)
+
+
+@pytest.mark.parametrize("rel", PROFILED)
+@pytest.mark.parametrize("base", ["empty", "own"])
+def test_the_release_form_is_idempotent(rel, base):
+    current = {} if base == "empty" else _own(rel)
+    once = merged(rel, current, None, None)
+    assert merged(rel, once, None, None) == once
+
+
 def test_opencode_deny_mirrors_claude():
     deny = opencode_deny()
     assert deny["bash"]["curl"] == "deny"

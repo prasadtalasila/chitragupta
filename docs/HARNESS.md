@@ -742,7 +742,8 @@ section C starts it: `opencode serve --port 0 --hostname 127.0.0.1` in
 a copy of `docs/examples/sample-project` scaffolded by `chitragupta
 init --agent opencode` (an option since removed), with a random
 `OPENCODE_SERVER_PASSWORD` and the three XDG variables pointing into a
-webapp home built as section B builds it. Every session was created with section C's ruleset. A
+webapp home built as section B builds it. Every session was created
+with section C's ruleset. A
 stand-in model served the chat completions API from a `provider` in the
 home's config and logged the tools and skills it was offered and each
 tool result it received; a stub `chitragupta` logged `sys.orig_argv`

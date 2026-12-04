@@ -291,7 +291,7 @@ class TestTheReleaseCarriesTheTerminalPolicy:
 class TestTheProfileComesFromThisCheckout:
     def test_a_bare_interpreter_finds_it_through_the_checkout(self, monkeypatch):
         monkeypatch.setattr(sys, "path", [p for p in sys.path if p != str(release.CHECKOUT)])
-        assert release.terminal_profile() is terminal_profile
+        assert release.checkout_module("terminal_profile") is terminal_profile
         assert sys.path[0] == str(release.CHECKOUT)
 
 

@@ -203,24 +203,25 @@ def built_app_files() -> list[str]:
     return sorted(p.relative_to(REPO_ROOT).as_posix() for p in app.rglob("*") if p.is_file())
 
 
-def terminal_profile():
+def checkout_module(name: str):
     if str(CHECKOUT) not in sys.path:
         sys.path.insert(0, str(CHECKOUT))
-    return importlib.import_module("chitragupta.core.terminal_profile")
+    return importlib.import_module(f"chitragupta.core.{name}")
 
 
 def finish_staging(staging: Path) -> None:
     for empty_dir in EMPTY_TOP_LEVEL:
         (staging / empty_dir).mkdir(parents=True, exist_ok=True)
-    profile = terminal_profile()
+    profile = checkout_module("terminal_profile")
+    write = checkout_module("_atomic_write").write_atomically
     for rel in profile.PROFILED:
         path = staging / rel
         if path.is_file():
             want = profile.merged(rel, json.loads(path.read_text(encoding="utf-8")), None, None)
-            path.write_bytes((json.dumps(want, indent=2, ensure_ascii=False) + "\n").encode())
+            write(path, json.dumps(want, indent=2, ensure_ascii=False) + "\n")
     for rel, data in profile.extra_files(None, None).items():
         (staging / rel).parent.mkdir(parents=True, exist_ok=True)
-        (staging / rel).write_bytes(data)
+        write(staging / rel, data)
 
 
 def build_release() -> tuple[Path, int]:

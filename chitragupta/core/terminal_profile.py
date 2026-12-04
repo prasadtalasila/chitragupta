@@ -13,6 +13,9 @@ TIMEOUT = 10
 CODEX_MATCHER = "Bash|apply_patch|Edit|Write"
 LEDGER = "content/ledger.sqlite"
 PLUGIN = Path(__file__).with_name("terminal_plugin.js")
+# A release zip's hook runs the unpacked tree's own package, so an agent
+# that could edit it could rewrite the policy that judges it.
+RELEASE_PATHS = ("chitragupta/**", "pyproject.toml", "scripts/**")
 
 # Exit 2 on any failure, an import of chitragupta included: Claude Code and
 # Codex fail open on exit 1. One line with no double quote, for Windows.
@@ -65,26 +68,35 @@ def _commands() -> list[str]:
     return found
 
 
-def _paths() -> list[str]:
+def _paths(release: bool) -> list[str]:
     ledger = [LEDGER, f"{LEDGER}-wal", f"{LEDGER}-shm"]
     agent = [f"{home}/**" for home in decide.AGENT_HOMES]
-    return ["**/*.bib", "papers/**", *ledger, *agent, *homes.INSTRUCTIONS, *opencode.ROOT_CONFIGS]
+    tree = list(RELEASE_PATHS) if release else []
+    return [
+        "**/*.bib",
+        "papers/**",
+        *ledger,
+        *agent,
+        *homes.INSTRUCTIONS,
+        *opencode.ROOT_CONFIGS,
+        *tree,
+    ]
 
 
 def _words(command: str) -> tuple[str, str]:
     return command, f"{command} *"
 
 
-def claude_deny() -> list[str]:
+def claude_deny(release: bool = False) -> list[str]:
     rules = [f"Bash({word})" for command in _commands() for word in _words(command)]
-    rules += [f"{tool}({path})" for path in _paths() for tool in ("Edit", "Write")]
+    rules += [f"{tool}({path})" for path in _paths(release) for tool in ("Edit", "Write")]
     return [*rules, "WebFetch", "WebSearch"]
 
 
-def opencode_deny() -> dict[str, dict[str, str]]:
+def opencode_deny(release: bool = False) -> dict[str, dict[str, str]]:
     return {
         "bash": {word: "deny" for command in _commands() for word in _words(command)},
-        "edit": dict.fromkeys(_paths(), "deny"),
+        "edit": dict.fromkeys(_paths(release), "deny"),
     }
 
 
@@ -118,7 +130,7 @@ def _claude(rel: str, out: dict, python: str | None, root: Path | None) -> dict:
     permissions = _shaped(rel, out, "permissions", dict, {})
     deny = _shaped(rel, permissions, "deny", list, [])
     _hooked(rel, out, _entry("claude", "*", python, root))
-    deny.extend(rule for rule in claude_deny() if rule not in deny)
+    deny.extend(rule for rule in claude_deny(python is None) if rule not in deny)
     return out
 
 
@@ -138,12 +150,12 @@ def _ordered(person: dict, ours: dict, missing: str) -> dict:
     return {**kept, **ours}
 
 
-def _opencode(rel: str, out: dict) -> dict:
+def _opencode(rel: str, out: dict, release: bool) -> dict:
     permission = out.setdefault("permission", {})
     if permission == "deny":
         return out
     _shaped(rel, out, "permission", dict, {})
-    deny = opencode_deny()
+    deny = opencode_deny(release)
     strict = "deny" if permission.get("*") == "deny" else None
     bash = _patterns(rel, permission, "bash")
     edit = _patterns(rel, permission, "edit")
@@ -167,7 +179,7 @@ def merged(rel: str, current: dict, python: str | None, root: Path | None) -> di
     if rel == PROFILED[1]:
         return _hooked(rel, out, _entry("codex", CODEX_MATCHER, python, root))
     if rel == PROFILED[2]:
-        return _opencode(rel, out)
+        return _opencode(rel, out, python is None)
     raise ValueError(rel)
 
 

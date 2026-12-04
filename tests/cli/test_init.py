@@ -127,15 +127,22 @@ class TestConfirm:
     )
     def test_on_a_terminal_it_asks(self, monkeypatch, tmp_path, capsys, answer, said):
         monkeypatch.setattr(sys, "stdin", Terminal(answer))
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
         path = tmp_path / "settings.json"
         assert init.confirm(path) is said
         assert capsys.readouterr().out == f"Add chitragupta's terminal policy to {path}? [y/N] "
+
+    def test_output_that_is_not_a_terminal_says_no(self, monkeypatch, tmp_path, capsys):
+        monkeypatch.setattr(sys, "stdin", Terminal("y\n"))
+        assert init.confirm(tmp_path / "settings.json") is False
+        assert capsys.readouterr() == ("", "")
 
     def test_main_asks_about_an_existing_config(self, source, monkeypatch, tmp_path, capsys):
         settings = tmp_path / ".claude" / "settings.json"
         settings.parent.mkdir(parents=True)
         settings.write_text('{"permissions": {}}', encoding="utf-8")
         monkeypatch.setattr(sys, "stdin", Terminal("y\n"))
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
         assert init.main([str(tmp_path)]) == 0
         assert "chitragupta.terminal_hook" in settings.read_text(encoding="utf-8")
         assert f"added the terminal policy: {settings}" in capsys.readouterr().out

@@ -26,6 +26,7 @@ from typing import TypedDict
 
 import chitragupta
 from chitragupta.core import terminal_profile
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.developer_skills import developer_skills, is_developer_only
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal
@@ -211,11 +212,11 @@ def _settle(
     path: Path, data: bytes, *, fresh: bool, dry_run: bool, confirm: Callable[[Path], bool]
 ) -> str:
     if dry_run:
-        return f"would add the terminal policy: {path}"
+        return f"would {'add' if fresh else 'ask to add'} the terminal policy: {path}"
     if not fresh and not confirm(path):
         return f"left without the terminal policy: {path} ({LEFT_OUT})"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    write_atomically(path, data)
     return f"added the terminal policy: {path}"
 
 
@@ -226,7 +227,7 @@ def _profiled(
     try:
         current = json.loads((SOURCE_ROOT / rel if fresh else path).read_text(encoding="utf-8"))
         want = terminal_profile.merged(rel, current, sys.executable, dest.resolve())
-    except terminal_profile.ProfileUnmergeable as exc:
+    except (OSError, terminal_profile.ProfileUnmergeable) as exc:
         return [f"left without the terminal policy: {path} ({exc})"]
     except ValueError as exc:
         return [f"left without the terminal policy: {path} (not valid JSON: {exc})"]

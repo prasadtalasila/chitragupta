@@ -59,7 +59,7 @@ def main(argv=None) -> int:
 
 
 def confirm(path: Path) -> bool:
-    if not sys.stdin.isatty():
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
         return False
     try:
         answer = input(f"Add chitragupta's terminal policy to {path}? [y/N] ")

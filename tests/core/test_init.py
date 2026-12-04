@@ -511,7 +511,44 @@ class TestTerminalPolicy:
         report = init.scaffold(dest, dry_run=True, confirm=asked.append)
         assert asked == []
         assert _json(settings) == {}
-        assert f"would add the terminal policy: {settings}" in report
+        assert f"would ask to add the terminal policy: {settings}" in report
+
+    def test_an_unreadable_config_is_reported_not_raised(self, source, tmp_path):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.mkdir(parents=True)
+        report = init.scaffold(dest, confirm=lambda _: True)
+        assert settings.is_dir()
+        assert any(
+            line.startswith(f"left without the terminal policy: {settings} (") for line in report
+        )
+
+    def test_a_source_missing_a_profiled_file_is_reported_not_raised(self, source, tmp_path):
+        (source / ".codex" / "hooks.json").unlink()
+        dest = tmp_path / "project"
+        report = init.scaffold(dest)
+        hooks = dest / ".codex" / "hooks.json"
+        assert not hooks.exists()
+        assert any(
+            line.startswith(f"left without the terminal policy: {hooks} (") for line in report
+        )
+        assert terminal_profile.MARKER in (dest / ".claude" / "settings.json").read_text(
+            encoding="utf-8"
+        )
+
+    def test_a_failed_write_leaves_the_config_whole(self, source, tmp_path, monkeypatch):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True)
+        settings.write_text('{"permissions": {}}', encoding="utf-8")
+
+        def torn(path, data):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(init, "write_atomically", torn)
+        with pytest.raises(OSError, match="disk full"):
+            init.scaffold(dest, confirm=lambda _: True)
+        assert settings.read_text(encoding="utf-8") == '{"permissions": {}}'
 
     def test_a_moved_interpreter_rewrites_policy_json_only_when_confirmed(self, source, tmp_path):
         dest = tmp_path / "project"
