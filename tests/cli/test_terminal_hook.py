@@ -9,7 +9,7 @@ import pytest
 
 from chitragupta.cli import terminal_hook
 from chitragupta.core import terminal_hook as core_hook
-from chitragupta.core.policy import terminal
+from chitragupta.core.policy import opencode_calls, terminal
 
 from tests.conftest import run_python
 
@@ -439,3 +439,67 @@ def test_upper_cased_component_into_the_package_is_denied(project, monkeypatch, 
     assert json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] == (
         core_hook.PACKAGE_WRITE
     )
+
+
+def webapp_session(tmp_path, monkeypatch):
+    folder = tmp_path / "chitragupta-webapp-a1b2c3"
+    folder.mkdir()
+    file = folder / "scope-0123456789abcdef"
+    file.write_text("read\n", encoding="utf-8")
+    monkeypatch.setenv("CHITRAGUPTA_WRITE_SCOPE_FILE", str(file))
+
+
+TASK = {"tool": "task", "args": {"description": "x", "prompt": "y", "subagent_type": "general"}}
+
+
+def test_opencode_task_passes_in_the_terminal(project, monkeypatch, capsys):
+    code, out, _ = run(monkeypatch, capsys, "opencode", TASK)
+    assert code == 0
+    assert json.loads(out) == {"deny": False, "message": ""}
+
+
+def test_opencode_task_is_refused_in_a_webapp_session(project, tmp_path, monkeypatch, capsys):
+    webapp_session(tmp_path, monkeypatch)
+    code, out, _ = run(monkeypatch, capsys, "opencode", TASK)
+    assert code == 0
+    assert json.loads(out) == {"deny": True, "message": opencode_calls.NO_SUBAGENT}
+
+
+SKILL = {"tool": "skill", "args": {"name": "customize-opencode"}}
+PATCH = {"tool": "apply_patch", "args": {"patchText": "garbage"}}
+
+
+@pytest.mark.parametrize(
+    ("payload", "webapp_wording"),
+    [(SKILL, opencode_calls.OWN_SKILL), (PATCH, opencode_calls.UNREADABLE_PATCH)],
+)
+def test_opencode_refusals_have_terminal_wording(
+    project, tmp_path, monkeypatch, capsys, payload, webapp_wording
+):
+    _, out, _ = run(monkeypatch, capsys, "opencode", payload)
+    answer = json.loads(out)
+    assert answer["deny"] is True
+    assert answer["message"] == core_hook.TERMINAL_REFUSALS[webapp_wording]
+    assert "webapp" not in answer["message"]
+    webapp_session(tmp_path, monkeypatch)
+    _, out, _ = run(monkeypatch, capsys, "opencode", payload)
+    assert json.loads(out)["message"] == webapp_wording
+
+
+def test_opencode_private_search_has_terminal_wording(project, tmp_path, monkeypatch, capsys):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _, out, _ = run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "glob", "args": {"pattern": "*", "path": str(home)}},
+    )
+    message = json.loads(out)["message"]
+    assert message == core_hook.TERMINAL_REFUSALS[opencode_calls.SEARCH_REACHES]
+    assert "webapp" not in message
+
+
+def test_every_terminal_refusal_avoids_the_webapp():
+    assert all("webapp" not in text for text in core_hook.TERMINAL_REFUSALS.values())

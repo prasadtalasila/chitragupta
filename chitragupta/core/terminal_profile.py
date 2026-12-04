@@ -53,8 +53,11 @@ def quoted(word: str) -> str:
     return f'"{word}"' if os.name == "nt" else shlex.quote(word)
 
 
+# The shell exits 127 when the interpreter is gone, which both harnesses
+# treat as non-blocking, so any exit but 0 or 2 becomes 2.
 def hook_command(harness: Harness, python: str | None, root: Path | None) -> str:
-    return " ".join(quoted(word) for word in launcher_argv(harness, python, root))
+    words = " ".join(quoted(word) for word in launcher_argv(harness, python, root))
+    return f"{words} || exit 2"
 
 
 def _commands() -> list[str]:
@@ -162,12 +165,7 @@ def _opencode(rel: str, out: dict, release: bool) -> dict:
     bash = _patterns(rel, permission, "bash")
     edit = _patterns(rel, permission, "edit")
     permission["bash"] = _ordered(bash, deny["bash"], strict or "ask")
-    if strict and "*" not in edit:
-        edit = {"*": strict, **edit}
-    permission["edit"] = {
-        **{k: v for k, v in edit.items() if k not in deny["edit"]},
-        **deny["edit"],
-    }
+    permission["edit"] = _ordered(edit, deny["edit"], strict or "ask")
     permission["webfetch"] = "deny"
     return out
 

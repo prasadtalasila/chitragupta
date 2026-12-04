@@ -7,10 +7,11 @@ import sys
 import tomllib
 from pathlib import Path
 
-from chitragupta.core import terminal_profile
+from chitragupta.core import programs, terminal_profile
 
 OPENCODE_PLUGIN = ".opencode/plugins/chitragupta-policy.js"
 OPENCODE_POLICY = ".opencode/chitragupta/policy.json"
+NO_PYTHON = "[policy] no `python` on PATH, so the terminal policy hook cannot start"
 HARNESS_OF = {
     terminal_profile.PROFILED[0]: "Claude Code",
     terminal_profile.PROFILED[1]: "Codex",
@@ -72,14 +73,41 @@ def _codex_trusted(root: Path) -> bool:
     state = hooks.get("state") if isinstance(hooks, dict) else None
     if not isinstance(state, dict):
         return False
-    prefix = f"{root.resolve() / '.codex' / 'hooks.json'}:"
+    prefix = f"{root.resolve() / '.codex' / 'hooks.json'}:pre_tool_use:"
     return any(
         key.startswith(prefix) and isinstance(table, dict) and "trusted_hash" in table
         for key, table in state.items()
     )
 
 
+# This repository's own agent config is left unprofiled (decision 2a). A
+# release zip carries the same package and pyproject.toml, but neither
+# `tests/` nor `.github/`.
+def _source_checkout(root: Path) -> bool:
+    try:
+        project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    except (OSError, ValueError, KeyError):
+        return False
+    return (
+        isinstance(project, dict)
+        and project.get("name") == "chitragupta-cli"
+        and (root / "chitragupta" / "__init__.py").is_file()
+        and (root / "tests").is_dir()
+        and (root / ".github").is_dir()
+    )
+
+
+def _launch_fault(interpreter: str | None) -> str | None:
+    if not interpreter:
+        return None
+    if interpreter == "python":
+        return None if programs.resolve_program("python") else NO_PYTHON
+    return _interpreter_fault(interpreter)
+
+
 def check(root: Path) -> list[str]:
+    if _source_checkout(root):
+        return []
     found = []
     present = []
     for rel in terminal_profile.PROFILED:
@@ -95,14 +123,13 @@ def check(root: Path) -> list[str]:
             present.append(HARNESS_OF[rel])
         else:
             found.append(f"[policy] {rel} has no terminal policy -- run chitragupta init")
-    interpreter = _recorded_interpreter(root)
-    fault = _interpreter_fault(interpreter) if interpreter and interpreter != "python" else None
+    fault = _launch_fault(_recorded_interpreter(root))
     if fault:
         found.append(fault)
     if "Codex" in present and not _codex_trusted(root):
         found.append(
-            "[policy] Codex has not trusted .codex/hooks.json -- open the project in Codex "
-            "and trust its hooks"
+            "[policy] Codex has not trusted the PreToolUse hook in .codex/hooks.json -- "
+            "open the project in Codex and trust its hooks"
         )
     if found:
         return found

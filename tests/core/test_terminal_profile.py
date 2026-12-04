@@ -4,6 +4,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -97,7 +98,7 @@ def test_merged_keeps_the_persons_keys():
     opencode = {"permission": {"bash": {"ls*": "allow"}, "edit": "allow", "skill": {"x": "deny"}}}
     out = merged(".opencode/opencode.json", opencode, PYTHON, ROOT)
     assert out["permission"]["bash"]["ls*"] == "allow"
-    assert out["permission"]["edit"]["*"] == "allow"
+    assert out["permission"]["edit"]["*"] == "ask"
     assert out["permission"]["skill"] == {"x": "deny"}
 
 
@@ -170,7 +171,8 @@ def test_no_allow_and_no_star():
     assert list(out["permission"]["bash"].items())[-1] == ("git submodule *", "deny")
     assert out["permission"]["webfetch"] == "deny"
     assert set(out["permission"]["bash"].values()) == {"ask", "deny"}
-    assert set(out["permission"]["edit"].values()) == {"deny"}
+    assert set(out["permission"]["edit"].values()) == {"ask", "deny"}
+    assert list(out["permission"]["edit"].items())[0] == ("*", "ask")
 
 
 def test_the_hook_entries():
@@ -264,14 +266,28 @@ def test_opencode_deny_mirrors_claude():
 def test_hook_command_quotes_spaces_and_quotes():
     python = '/a b/c"d/python'
     words = shlex.split(hook_command("codex", python, Path("/p q/r")))
-    assert words == [python, "-I", "-c", GUARD, "codex", "--root", "/p q/r"]
+    assert words == [python, "-I", "-c", GUARD, "codex", "--root", "/p q/r", "||", "exit", "2"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell")
+@pytest.mark.parametrize("python", ["/no/such/python", None])
+def test_a_missing_interpreter_still_exits_two(tmp_path, monkeypatch, python):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    done = subprocess.run(
+        ["/bin/sh", "-c", hook_command("claude", python, None)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2
 
 
 def test_hook_command_on_windows(monkeypatch):
     monkeypatch.setattr(terminal_profile.os, "name", "nt")
     command = hook_command("claude", "C:/py/python.exe", None)
     assert command.startswith('"C:/py/python.exe" "-I" "-c" "')
-    assert command.endswith('" "claude"')
+    assert command.endswith('" "claude" || exit 2')
     assert not {'"', "%"} & set(GUARD + RELEASE_GUARD)
     assert quoted("a b") == '"a b"'
 
@@ -429,6 +445,37 @@ def test_a_persons_allow_star_becomes_ask_in_place():
     out = merged(OC, current, PYTHON, ROOT)
     assert list(out["permission"]["bash"].items())[:2] == [("ls *", "allow"), ("*", "ask")]
     assert merged(OC, out, PYTHON, ROOT) == out
+
+
+@pytest.mark.parametrize("edit", ["deny", {"*": "deny", "x/**": "ask"}])
+def test_a_persons_edit_deny_is_never_loosened(edit):
+    out = merged(OC, {"permission": {"edit": edit}}, PYTHON, ROOT)
+    assert out["permission"]["edit"]["*"] == "deny"
+    assert out["permission"]["edit"]["papers/**"] == "deny"
+    assert merged(OC, out, PYTHON, ROOT) == out
+
+
+def test_a_persons_late_edit_star_keeps_its_place():
+    current = {"permission": {"edit": {"notes/**": "allow", "*": "deny"}}}
+    out = merged(OC, current, PYTHON, ROOT)
+    edit = out["permission"]["edit"]
+    assert list(edit)[:2] == ["notes/**", "*"]
+    assert edit["*"] == "deny"
+    assert list(edit.values())[-1] == "deny"
+    assert merged(OC, out, PYTHON, ROOT) == out
+
+
+@pytest.mark.parametrize("edit", ["allow", {"notes/**": "allow", "*": "allow"}])
+def test_a_persons_edit_allow_star_becomes_ask(edit):
+    out = merged(OC, {"permission": {"edit": edit}}, PYTHON, ROOT)
+    assert out["permission"]["edit"]["*"] == "ask"
+    assert "allow" not in {v for k, v in out["permission"]["edit"].items() if k == "*"}
+    assert merged(OC, out, PYTHON, ROOT) == out
+
+
+def test_a_persons_edit_without_a_star_gets_ask_first():
+    out = merged(OC, {"permission": {"edit": {"notes/**": "allow"}}}, PYTHON, ROOT)
+    assert list(out["permission"]["edit"].items())[:2] == [("*", "ask"), ("notes/**", "allow")]
 
 
 def test_a_persons_pattern_named_like_ours_moves_after_theirs():

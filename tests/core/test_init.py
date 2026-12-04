@@ -458,6 +458,28 @@ class TestTerminalPolicy:
         assert _json(hooks) == {}
         assert LEFT.format(hooks) in report
 
+    def test_declining_opencode_leaves_out_its_plugin_and_policy_file(self, source, tmp_path):
+        dest = tmp_path / "project"
+        config = dest / ".opencode" / "opencode.json"
+        config.parent.mkdir(parents=True)
+        config.write_text("{}", encoding="utf-8")
+        report = init.scaffold(dest, confirm=lambda path: path != config)
+        assert _json(config) == {}
+        assert not (dest / PLUGIN).exists()
+        assert not (dest / POLICY).exists()
+        for path in (config, dest / PLUGIN, dest / POLICY):
+            assert LEFT.format(path) in report
+        assert f"added the terminal policy: {dest / '.claude' / 'settings.json'}" in report
+
+    def test_declining_another_harness_still_writes_the_opencode_files(self, source, tmp_path):
+        dest = tmp_path / "project"
+        hooks = dest / ".codex" / "hooks.json"
+        hooks.parent.mkdir(parents=True)
+        hooks.write_text("{}", encoding="utf-8")
+        init.scaffold(dest)
+        assert (dest / PLUGIN).is_file()
+        assert (dest / POLICY).is_file()
+
     def test_force_merges_the_overwritten_file_silently(self, source, tmp_path):
         dest = tmp_path / "project"
         settings = dest / ".claude" / "settings.json"

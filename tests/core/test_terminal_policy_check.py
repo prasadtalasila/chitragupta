@@ -88,9 +88,61 @@ class TestCheckTerminalPolicy:
         ]
         assert not (tmp_path / "ran").exists() and not (Path.cwd() / "ran").exists()
 
-    def test_the_release_form_is_not_checked(self, tmp_path):
+    def test_the_release_form_runs_the_python_on_path(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(terminal_policy_check.programs, "resolve_program", "/usr/bin/{}".format)
         self.profile(tmp_path, None, ("claude",))
         assert check(tmp_path)[0].startswith("[ok]")
+
+    @pytest.mark.parametrize("harness", ["claude", "opencode"])
+    def test_the_release_form_without_a_python_on_path_is_named(
+        self, tmp_path, monkeypatch, harness
+    ):
+        monkeypatch.setattr(terminal_policy_check.programs, "resolve_program", lambda name: None)
+        self.profile(tmp_path, None, (harness,))
+        assert check(tmp_path) == [
+            "[policy] no `python` on PATH, so the terminal policy hook cannot start"
+        ]
+
+    def test_an_empty_recorded_interpreter_is_not_checked(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(terminal_policy_check, "_recorded_interpreter", lambda root: "")
+        self.profile(tmp_path, None, ("claude",))
+        assert check(tmp_path)[0].startswith("[ok]")
+
+    @staticmethod
+    def checkout(root, name="chitragupta-cli", markers=("tests", ".github")):
+        (root / "pyproject.toml").write_text(f'[project]\nname = "{name}"\n', encoding="utf-8")
+        (root / "chitragupta").mkdir()
+        (root / "chitragupta" / "__init__.py").write_text("", encoding="utf-8")
+        for marker in markers:
+            (root / marker).mkdir()
+        (root / ".claude").mkdir()
+        (root / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+
+    def test_this_repositorys_own_checkout_says_nothing(self, tmp_path):
+        self.checkout(tmp_path)
+        assert check(tmp_path) == []
+
+    def test_the_real_checkout_says_nothing(self):
+        assert check(Path(__file__).resolve().parents[2]) == []
+
+    @pytest.mark.parametrize(
+        ("name", "markers"),
+        [("other", ("tests", ".github")), ("chitragupta-cli", ("tests",)), ("chitragupta-cli", ())],
+    )
+    def test_a_release_or_another_project_is_still_checked(self, tmp_path, name, markers):
+        self.checkout(tmp_path, name, markers)
+        assert "has no terminal policy" in check(tmp_path)[0]
+
+    @pytest.mark.parametrize("text", ["nope = [", "[tool]\n", "project = 1\n"])
+    def test_a_pyproject_without_a_project_table_is_not_the_checkout(self, tmp_path, text):
+        self.checkout(tmp_path)
+        (tmp_path / "pyproject.toml").write_text(text, encoding="utf-8")
+        assert "has no terminal policy" in check(tmp_path)[0]
+
+    def test_a_checkout_without_the_package_is_still_checked(self, tmp_path):
+        self.checkout(tmp_path)
+        (tmp_path / "chitragupta" / "__init__.py").unlink()
+        assert "has no terminal policy" in check(tmp_path)[0]
 
     def test_the_interpreter_comes_from_the_claude_command_without_opencode(self, tmp_path):
         self.profile(tmp_path, sys.executable, ("claude",))
@@ -158,9 +210,20 @@ class TestCheckTerminalPolicy:
         self.profile(tmp_path, None, ("codex",))
         self.trust(tmp_path, monkeypatch, tmp_path, trusted=False)
         assert check(tmp_path) == [
-            "[policy] Codex has not trusted .codex/hooks.json -- open the project in Codex "
-            "and trust its hooks"
+            "[policy] Codex has not trusted the PreToolUse hook in .codex/hooks.json -- "
+            "open the project in Codex and trust its hooks"
         ]
+
+    @pytest.mark.parametrize("event", ["post_tool_use", "session_start"])
+    def test_trust_of_another_codex_hook_is_not_trust_of_ours(self, tmp_path, monkeypatch, event):
+        self.profile(tmp_path, None, ("codex",))
+        home = tmp_path / "codex-home"
+        home.mkdir()
+        key = f"{tmp_path.resolve() / '.codex' / 'hooks.json'}:{event}:0:0"
+        body = f'[hooks.state."{key}"]\ntrusted_hash = "sha256:x"\n'
+        (home / "config.toml").write_text(body, encoding="utf-8")
+        monkeypatch.setenv("CODEX_HOME", str(home))
+        assert "Codex has not trusted" in check(tmp_path)[0]
 
     def test_codex_with_no_config_is_not_trusted(self, tmp_path, monkeypatch):
         self.profile(tmp_path, None, ("codex",))

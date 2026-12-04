@@ -528,3 +528,46 @@ class TestTheProbeNeverImportsAPlantedPackage:
 
         assert hook_launchers.faults(settings_path) == []
         assert not sentinel.exists(), "the probe imported the planted chitragupta/"
+
+
+class TestQuotedLaunchers:
+    def test_a_posix_quoted_path_with_a_space_is_one_word(self, monkeypatch):
+        monkeypatch.setattr(hook_launchers.os, "name", "posix")
+        hook = {"command": "'/opt/my py/python' -I -c x"}
+        assert hook_launchers._program_name(hook) == "/opt/my py/python"
+
+    def test_an_unbalanced_quote_falls_back_to_the_first_word(self, monkeypatch):
+        monkeypatch.setattr(hook_launchers.os, "name", "posix")
+        assert hook_launchers._program_name({"command": "python3 'oops"}) == "python3"
+
+    def test_an_empty_quoted_first_word_falls_back(self, monkeypatch):
+        monkeypatch.setattr(hook_launchers.os, "name", "posix")
+        assert hook_launchers._program_name({"command": "'' x"}) == "''"
+
+    @pytest.mark.parametrize(
+        ("command", "program"),
+        [
+            ('"C:/Program Files/py/python.exe" "-I" "-c" "x"', "C:/Program Files/py/python.exe"),
+            ("python -I", "python"),
+        ],
+    )
+    def test_the_windows_form_strips_surrounding_quotes(self, monkeypatch, command, program):
+        monkeypatch.setattr(hook_launchers.os, "name", "nt")
+        assert hook_launchers._program_name({"command": command}) == program
+
+    @pytest.mark.skipif(os.name == "nt", reason="POSIX quoting")
+    def test_a_profiled_settings_file_with_a_spaced_interpreter_is_clean(
+        self, tmp_path, monkeypatch
+    ):
+        from chitragupta.core import terminal_policy_check, terminal_profile
+
+        spaced = tmp_path / "my py" / "python"
+        spaced.parent.mkdir()
+        spaced.symlink_to(sys.executable)
+        root = tmp_path / "project root"
+        rel = terminal_profile.PROFILED[0]
+        (root / ".claude").mkdir(parents=True)
+        data = terminal_profile.merged(rel, {}, str(spaced), root)
+        (root / rel).write_text(json.dumps(data), encoding="utf-8")
+        assert hook_launchers.faults(root / rel) == []
+        assert terminal_policy_check.check(root) == ["[ok] terminal policy present for Claude Code"]

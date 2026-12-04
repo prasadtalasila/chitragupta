@@ -560,26 +560,33 @@ scope's rows for any draft under `content/drafts/` and its dossier under
 the path left free: a call's draft is the one the call names. No scope
 file parses to `terminal`, and it never binds a draft. One function in
 `core/policy/terminal.py` turns `decide_all`'s verdict into each
-harness's answer; the hook and the plugin only convert the harness's
-call into actions and print that answer.
+harness's answer; the hook and the plugin convert the harness's call
+into actions, refuse a write into the chitragupta package the hook runs
+from when that package lies inside the project, and print the answer.
+OpenCode's `task` call, which starts a subagent, is judged as Claude
+Code's `Agent` tool outside a webapp session.
 
 | | Adapter | *deny* | *ask* | Sign-offs |
 | --- | --- | --- | --- | --- |
-| Claude Code | `PreToolUse` hook, matcher `*`, in `.claude/settings.json` | the hook's `deny`, with the reason; it blocks in bypass mode too | the hook's `ask`, with the reason, for every call `decide` asks about, `pytest` and `git` included; it still asks in bypass mode | ask, with the sign-off text |
+| Claude Code | `PreToolUse` hook, matcher `*`, in `.claude/settings.json` | the hook's `deny`, with the reason; it blocks in bypass mode too | the hook's `ask`, with the reason, for every call `decide` asks about, `pytest` and `git` included; it still asks in bypass mode | ask, with the sign-off text when the line spells the command `python -m chitragupta.draft ...`; another spelling (`chitragupta draft ...`, `cg draft ...`) asks with the generic reason |
 | Codex | `PreToolUse` hook on `Bash`, `apply_patch`, `Edit` and `Write` in `.codex/hooks.json`, once the person has trusted it | exit 2, with the reason on stderr and a `deny` on stdout; it blocks with approvals off too | none: the call falls to Codex's own approval mode | **refused**, with "Sign-offs are yours to run: `<command>`" |
-| OpenCode | `tool.execute.before` in `.opencode/plugins/chitragupta-policy.js`, which runs the Python hook that `.opencode/chitragupta/policy.json` names | the plugin throws | `bash` `"*": "ask"` in `.opencode/opencode.json`: every shell call asks, and the prompt shows no reason | **refused** by the plugin, with the same message |
+| OpenCode | `tool.execute.before` in `.opencode/plugins/chitragupta-policy.js`, which runs the Python hook that `.opencode/chitragupta/policy.json` names | the plugin throws | `"*": "ask"` under `bash` and under `edit` in `.opencode/opencode.json`: every shell call and file edit asks until the person answers "Allow always", and the prompt shows no reason | **refused** by the plugin, with the same message |
 
 - **Codex has no *ask* and no command rules** (owner, 1a). A Codex
   hook's *ask* is ignored ([HARNESS.md](HARNESS.md#the-per-call-hook-or-plugin)).
   Command rules could ask, but the webapp refuses Codex in a project
   that holds any, and rules in `~/.codex/rules/` would apply to every
   project the person opens. So a call `decide` would ask about goes to
-  Codex's approval mode: under `on-request` or `untrusted` Codex asks,
-  without the reason, and with approvals off it runs. Since nothing can
+  Codex's approval mode: under `untrusted` Codex asks, without the
+  reason; under `on-request` a command or write inside the sandbox runs
+  without asking; with approvals off it runs. Since nothing can
   make Codex ask with the sign-off text, the hook refuses both sign-offs
   (`draft spec sign`, `draft unit accept`) with the exact command for
-  the person to run. Adding the hook changes `.codex/hooks.json`'s
-  hash, and until the person trusts it again no Codex hook runs:
+  the person to run. Codex trusts each hook on its own, by a key naming
+  the file, the event and the hook's place
+  (`<root>/.codex/hooks.json:pre_tool_use:0:0`) and a hash of the hook,
+  so trusting the gate's `PostToolUse` hook does not trust this one.
+  Until the person trusts the `PreToolUse` hook it does not run, and
   `chitragupta doctor` reports it.
 - **Chitragupta's own commands under Codex and OpenCode.** Neither can
   ask with a reason, and one OpenCode "Allow always" on a `chitragupta`
@@ -598,8 +605,9 @@ call into actions and print that answer.
   it, or either with `=`, into *ask* (see
   [`decide`, and the tier table](#decide-and-the-tier-table)).
   Where that *ask* reaches a person, a guard would add nothing. Where it
-  does not (Codex with approvals off, OpenCode after "Allow always"), a
-  guard that admits what the person approved would admit the same line.
+  does not (Codex under `on-request` or with approvals off, OpenCode
+  after "Allow always"), a guard that admits what the person approved
+  would admit the same line.
 - **The adapters step aside inside a webapp session.** A webapp session
   loads the project's harness config, so the terminal's hook and plugin
   run there too. When `CHITRAGUPTA_WRITE_SCOPE_FILE` names a webapp
@@ -609,7 +617,11 @@ call into actions and print that answer.
   asks, never allows and never refuses a sign-off, since the webapp's
   own channel asks and its card takes sign-offs. A variable that names
   anything else is treated as absent, so a stray `export` in a
-  person's shell does not switch the terminal policy off.
+  person's shell does not switch the terminal policy off. In a project
+  unpacked from the release zip, the static rules' denies on
+  `chitragupta/**`, `pyproject.toml` and `scripts/**` and the hook's
+  refusal of a write into the package hold inside a webapp session too,
+  so such a write is refused there instead of asked.
 - **A project's own copy of chitragupta is not the agent's to write.**
   When the package the hook loaded lies inside the project, as in a
   project unpacked from the release zip, the hook refuses any file
@@ -624,11 +636,11 @@ words: Claude Code's `permissions.deny` holds `Bash(<cmd>)` and
 `Bash(<cmd> *)`, and the always-denied paths as `Edit(...)` and
 `Write(...)`, plus `WebFetch` and `WebSearch`; OpenCode's `permission`
 holds `<cmd>` and `<cmd> *` as `deny` under `bash`, beside `"*": "ask"`,
-the same paths under `edit`, and `webfetch: deny`. OpenCode never gets
-a top-level `permission["*"]` nor an `allow`, since patterns cannot
-express a draft's paths. Codex gets none (1a). A release-zip project's
-rules also deny writes to `chitragupta/**`, `pyproject.toml` and
-`scripts/**`.
+the same paths under `edit`, also beside `"*": "ask"`, and `webfetch:
+deny`. OpenCode never gets a top-level `permission["*"]` nor an `allow`,
+since patterns cannot express a draft's paths. Codex gets none (1a). A
+release-zip project's rules also deny writes to `chitragupta/**`,
+`pyproject.toml` and `scripts/**`.
 
 **Where they come from.** `chitragupta init` writes every harness's
 tree (`.claude/`, `.codex/`, `.agents/`, `.opencode/`) with the hook,
@@ -637,15 +649,24 @@ hook runs the absolute path of the interpreter that ran `init`, with
 `-I`, so neither the project directory nor the environment can put a
 planted `chitragupta/` ahead of the installed package, and passes
 `--root` with the project's path. On an existing config, `init` adds
-the policy only after the person confirms, and never removes a rule or
-hook the person added. `scripts/release.py` writes the same into the
-release zip, which has no recorded interpreter and so runs `python`
-with the zip's own package. `chitragupta doctor` reports a harness
-config without the policy, a recorded interpreter that cannot run or is
-not the one `doctor` runs under (it never runs that interpreter), and a
-Codex hook that is not trusted. The hook keeps a 5-second deadline
-under its 10-second timeout, and answers *deny* on its deadline, on any
-error, and when chitragupta cannot be imported at all.
+the policy only after the person confirms, and never loosens a rule the
+person set (it may tighten one: a `bash` or `edit` `*` allow becomes
+ask, and a hook entry carrying the policy marker is replaced). When the
+person declines it for an existing `.opencode/opencode.json`, `init`
+writes neither the OpenCode plugin nor a new `policy.json`.
+`scripts/release.py` writes the same into the release zip, which has no
+recorded interpreter and so runs `python` with the zip's own package.
+`chitragupta doctor` reports a harness config without the policy, a
+recorded interpreter that cannot run or is not the one `doctor` runs
+under (it never runs that interpreter), and a Codex `PreToolUse` hook
+that is not trusted; in chitragupta's own source checkout, whose configs
+carry no policy, it says nothing about it. The hook keeps a 5-second
+deadline under its 10-second timeout, and answers *deny* on its
+deadline, on any error, and when chitragupta cannot be imported at all.
+The Claude Code and Codex hook command ends `|| exit 2`, so a recorded
+interpreter that is gone (the shell's exit 127, which both harnesses
+would let through) refuses too; `doctor` reports a release-zip project
+with no `python` on `PATH`.
 
 ## 🔒 Failing closed
 

@@ -862,8 +862,9 @@ OpenCode, every tool call the agent makes is checked by the same policy
 in `chitragupta/core/policy/` before it runs
 ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)): `corpus sync` and `enrich`,
 the network, `.bib` files, `papers/`, the ledger, and the hooks, skills
-and agent configuration are denied outright, and anything outside the
-read tier asks a person or is refused.
+and agent configuration are denied outright. Whether the rest of what
+lies outside the read tier asks a person depends on where the agent
+runs, as below.
 
 - **In the webapp** the server answers every call: what is not
   allowed shows a card, and a sign-off is recorded only through a card
@@ -873,24 +874,28 @@ read tier asks a person or is refused.
   with the reason, sign-offs included. Codex cannot be made to ask, so
   its hook only denies, refuses sign-offs with the command for the
   person to run, and leaves everything else to Codex's own approval
-  mode. OpenCode's plugin denies and refuses sign-offs, and every shell
-  call asks. A chitragupta command line under Codex or OpenCode passes
-  only as a plain command on the policy's list. Static deny rules
-  generated from the same data stand behind the hook, for Claude Code
-  and OpenCode.
+  mode, which asks for every command and patch only under `untrusted`:
+  under `on-request` a command or write inside the sandbox runs without
+  asking. OpenCode's plugin denies and refuses sign-offs, and every
+  shell call and file edit asks through OpenCode's own patterns until
+  the person answers "Allow always". A chitragupta command line under
+  Codex or OpenCode passes only as a plain command on the policy's list.
+  Static deny rules generated from the same data stand behind the hook,
+  for Claude Code and OpenCode.
 
 What remains, and what to do about it:
 
-- **Under Codex with approvals off, and in OpenCode after "Allow
-  always", only the literal denies hold.** The policy denies what it can
-  see in a command line. An injected agent can still reach the network
-  or record a sign-off through code it hands to an interpreter
-  (`python -c` with names built from encoded strings, `base64 -d | sh`,
-  `perl -e`), or by writing a script and then running it, because what
-  that code does is not in the line. Where a person sees each such call,
-  the call asks; where nobody does, it runs. **Run Codex with
-  `on-request` or `untrusted` approvals, and never answer "Allow always"
-  in OpenCode**: its grant is wider than the command it was offered on
+- **Under Codex with any approvals but `untrusted`, and in OpenCode
+  after "Allow always", only the literal denies hold.** The policy
+  denies what it can see in a command line. An injected agent can still
+  reach the network or record a sign-off through code it hands to an
+  interpreter (`python -c` with names built from encoded strings,
+  `base64 -d | sh`, `perl -e`), or by writing a script and then running
+  it, because what that code does is not in the line. Such a call asks a
+  person under Claude Code, under Codex's `untrusted` approvals, and in
+  OpenCode before any "Allow always"; anywhere else it runs. **Run Codex
+  with `untrusted` approvals, and never answer "Allow always" in
+  OpenCode**: its grant is wider than the command it was offered on
   ([HARNESS.md](HARNESS.md#what-the-terminal-prompt-shows)).
 - **A project-local `chitragupta/` package shadows the installed one**
   for `python -m chitragupta...` run from the project root, the same
@@ -905,18 +910,22 @@ What remains, and what to do about it:
 - **`config.toml` is not a protected write.** It says where the
   bibliography, the ledger and the content directory are, so an agent
   that edits it can move the paths the policy protects. Claude Code
-  asks before such an edit; Codex's hook, which cannot ask, passes it to
-  Codex's own approval mode, which with approvals off runs it. Read any change to
-  `config.toml` before keeping it.
+  asks before such an edit, and OpenCode asks until the person answers
+  "Allow always" on an edit; Codex's hook, which cannot ask, passes it
+  to Codex's own approval mode, which asks only under `untrusted`. Read
+  any change to `config.toml` before keeping it.
 - **Misleading prose in a draft is caught only by a person reading
   it.** The policy limits what the agent can *do*; the citation gate
   catches only a citekey that is not in the ledger. Neither can tell
   that a sentence misstates a paper.
 - **The hook must run.** A Codex project hook does nothing until the
-  person trusts it, and an edit to `.codex/hooks.json` needs trusting
-  again. `chitragupta doctor` reports an untrusted Codex hook, a harness
-  config without the policy, and a hook interpreter that is missing or
-  is not the one chitragupta runs under.
+  person trusts it; Codex trusts each hook in `.codex/hooks.json` on
+  its own, and a changed hook needs trusting again.
+  `chitragupta doctor` reports an untrusted Codex hook, a harness config
+  without the policy, a hook interpreter that is missing or is not the
+  one chitragupta runs under, and a release-zip project with no
+  `python` on `PATH`. A Claude Code or Codex hook whose interpreter is
+  gone refuses every call, since its command ends `|| exit 2`.
 
 ### Optional external AI sessions may create egress
 

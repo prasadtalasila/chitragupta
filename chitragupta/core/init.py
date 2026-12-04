@@ -241,12 +241,18 @@ def _terminal_policy(
     dest: Path, existed: set[str], *, force: bool, dry_run: bool, confirm: Callable[[Path], bool]
 ) -> list[str]:
     report = []
+    declined = False
     for rel in terminal_profile.PROFILED:
         fresh = force or rel not in existed
-        report.extend(_profiled(dest, rel, fresh=fresh, dry_run=dry_run, confirm=confirm))
+        lines = _profiled(dest, rel, fresh=fresh, dry_run=dry_run, confirm=confirm)
+        if rel == terminal_profile.PROFILED[2]:
+            declined = any(line.endswith(f"({LEFT_OUT})") for line in lines)
+        report.extend(lines)
     for rel, data in terminal_profile.extra_files(sys.executable, dest.resolve()).items():
         path = dest / rel
-        if rel != POLICY_FILE:
+        if declined:
+            report.append(f"left without the terminal policy: {path} ({LEFT_OUT})")
+        elif rel != POLICY_FILE:
             report.append(_write_data(data, path, force=force, dry_run=dry_run))
         elif rel in existed and not force and path.read_bytes() == data:
             report.append(f"exists, unchanged: {path}")
