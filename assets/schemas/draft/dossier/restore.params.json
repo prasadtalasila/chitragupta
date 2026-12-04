@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier restore",
+  "help": "Unpack a bundle (dry run unless --force)",
+  "parameters": [
+    {
+      "dest": "archive",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to a tar.gz written by `export`"
+    },
+    {
+      "dest": "force",
+      "flag": "--force",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Actually write, overwriting what is already there"
+    }
+  ]
+}

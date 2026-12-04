@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier export",
+  "help": "Back up drafts and dossiers to a tar.gz",
+  "parameters": [
+    {
+      "dest": "names",
+      "flag": null,
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Draft names to include (default: everything)"
+    },
+    {
+      "dest": "out",
+      "flag": "--out",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Archive path (default: drafts-<name>-<date>.tar.gz)"
+    },
+    {
+      "dest": "with_rendered",
+      "flag": "--with-rendered",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Include content/rendered/, and the .tex/.pdf renders of content/review/'s reports (large: PDFs)"
+    }
+  ]
+}

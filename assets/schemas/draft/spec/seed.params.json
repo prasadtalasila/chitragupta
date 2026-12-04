@@ -1,0 +1,39 @@
+{
+  "leaf": "draft spec seed",
+  "help": "Write each chapter's declared sections into its dossier outline",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/ (it need not exist yet)"
+    },
+    {
+      "dest": "genre",
+      "flag": "--genre",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The genre for any dossier this creates"
+    },
+    {
+      "dest": "dry_run",
+      "flag": "--dry-run",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Say what it would write, and write nothing"
+    }
+  ]
+}

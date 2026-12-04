@@ -1,0 +1,39 @@
+{
+  "leaf": "draft spec init",
+  "help": "Write an outline skeleton for a book",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/ (it need not exist yet)"
+    },
+    {
+      "dest": "title",
+      "flag": "--title",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's title (default: the directory's name)"
+    },
+    {
+      "dest": "author",
+      "flag": "--author",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The name on the title and copyright pages"
+    }
+  ]
+}

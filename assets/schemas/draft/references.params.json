@@ -1,0 +1,28 @@
+{
+  "leaf": "draft references",
+  "help": "Append/replace a References section built from a Markdown draft's own cited citekeys.",
+  "parameters": [
+    {
+      "dest": "input",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft file (Markdown)"
+    },
+    {
+      "dest": "heading",
+      "flag": "--heading",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "References",
+      "default_from": null,
+      "help": "Heading text, e.g. \"6. References\" to match a draft's own numbered headings (default: \"References\")"
+    }
+  ]
+}

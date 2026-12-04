@@ -1,0 +1,17 @@
+{
+  "leaf": "draft tldr write",
+  "help": "Record a summary for one citekey, read from stdin",
+  "parameters": [
+    {
+      "dest": "citekey",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

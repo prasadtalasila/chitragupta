@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier sections",
+  "help": "Heading -> line range, for reading and editing one section",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    },
+    {
+      "dest": "citekeys",
+      "flag": "--citekeys",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Print the dossier's sections.md table -- heading -> the citekeys cited under it -- derived from the draft instead of by hand"
+    },
+    {
+      "dest": "write",
+      "flag": "--write",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "With --citekeys: write the table to the dossier's sections.md"
+    }
+  ]
+}

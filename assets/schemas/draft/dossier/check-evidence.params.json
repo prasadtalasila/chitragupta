@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier check-evidence",
+  "help": "Advisory: does any claim: read like its own quote: with the words moved",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "score",
+      "flag": "--score",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also print the overlap score -- off by default so there is nothing to reword against until it drops (see _evidence_check.py)"
+    }
+  ]
+}

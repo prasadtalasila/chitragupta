@@ -241,7 +241,7 @@ spec, the topic artefacts). Two rules follow from what it is:
   [the shipping cycle](#-shipping-a-code-change-the-full-cycle)'s step 4
   covers those). `assets/schemas/` is held to the same rule outside
   this directory: `python -m scripts.gen_schemas` writes it from the
-  core's types, and `tests/test_schemas_current.py` fails on a file
+  core's types and the commands' parsers, and `tests/test_schemas_current.py` fails on a file
   edited by hand or left behind a type change.
 - **The citekey invariant holds even here.** The sample citekeys
   (`sample_*`) exist in `docs/examples/sample-project/papers/bibliography.bib`
@@ -727,7 +727,8 @@ Before saying so, run, in this repo:
   `frontend/src/api/generated/` is built, never committed, and
   gitignored: `node scripts/gen-api.mjs`, from `frontend/`, writes one
   TypeScript types module and one Ajv standalone validator per file
-  under `assets/schemas/`, and deletes what it wrote before. The
+  under `assets/schemas/`, copies each `<verb>.params.json` to
+  `params/<verb>.json`, and deletes what it wrote before. The
   `dev`, `build`, `typecheck`, `lint` and `test` scripts run it first,
   so CI, `check_local.sh` and `scripts/release.py` regenerate with no
   step of their own. Run it by hand once in a fresh checkout before an

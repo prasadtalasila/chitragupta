@@ -1,0 +1,17 @@
+{
+  "leaf": "draft dossier apply-renames",
+  "help": "Swap citekeys sync recorded as renamed, in the draft and its dossier",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    }
+  ]
+}

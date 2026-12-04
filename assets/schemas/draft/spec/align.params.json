@@ -1,0 +1,17 @@
+{
+  "leaf": "draft spec align",
+  "help": "Whether each authored chapter still matches the outline",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/ (it need not exist yet)"
+    }
+  ]
+}

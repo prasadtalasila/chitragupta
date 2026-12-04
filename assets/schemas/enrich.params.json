@@ -1,0 +1,42 @@
+{
+  "leaf": "enrich",
+  "help": "The enrichment layer: Docling -> embeddings/Chroma -> BERTopic -> keywords -> seeded topics -> converged topic set -> topic graph. Each stage probes its own prerequisites and reports honestly.",
+  "parameters": [
+    {
+      "dest": "target",
+      "flag": "--target",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "host",
+        "docker"
+      ],
+      "default": "host",
+      "default_from": null,
+      "help": "Informational only -- stages self-probe regardless of this flag."
+    },
+    {
+      "dest": "stages",
+      "flag": "--stages",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Comma-separated subset of: docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph (default: all seven, or docling alone with --for-draft)"
+    },
+    {
+      "dest": "for_draft",
+      "flag": "--for-draft",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Scope the docling stage to the papers this draft cites, instead of the whole corpus. Refused together with an explicit --stages naming embed or bertopic or extract-keywords or seed-topics or converge or topic-graph."
+    }
+  ]
+}

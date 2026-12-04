@@ -191,7 +191,7 @@ this installed package has no built webapp: <site-packages>/assets/webapp/app ha
 has why the webapp serves only a build, never a development server.
 
 The JSON Schemas of the `--json` documents, `assets/schemas/`
-([CLI.md](CLI.md#-schemas)), are committed rather than built, so the
+([CLI.md](CLI.md#-schemas)), and the parameter specs beside them, are committed rather than built, so the
 wheel, the sdist, the release zip and a git checkout all carry them;
 `tests/test_wheel_contents.py` fails if the wheel or the sdist lacks
 one.

@@ -1,0 +1,39 @@
+{
+  "leaf": "draft spec status",
+  "help": "What the outline holds, and whether it is signed off",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/ (it need not exist yet)"
+    },
+    {
+      "dest": "pipeline",
+      "flag": "--pipeline",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "The book's stops: spec, both sign-offs, chapters and assembly, with their state"
+    },
+    {
+      "dest": "all",
+      "flag": "--all",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Every book a spec describes"
+    }
+  ]
+}

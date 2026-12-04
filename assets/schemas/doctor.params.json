@@ -1,0 +1,5 @@
+{
+  "leaf": "doctor",
+  "help": "Report the toolchain's state -- OS binaries, the enrich extra, torch vs. the GPU driver, a competing distribution, hook launchers, the webapp build.",
+  "parameters": []
+}

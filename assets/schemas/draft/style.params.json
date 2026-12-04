@@ -1,0 +1,28 @@
+{
+  "leaf": "draft style",
+  "help": "Check a draft's prose against docs/WRITING-STANDARDS.md. A review aid: it exits 0 whatever it finds.",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": true,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "draft(s) under content/"
+    },
+    {
+      "dest": "language",
+      "flag": "--language",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "check against this dialect for this run only, ahead of scope.md and config.toml; writes nothing"
+    }
+  ]
+}

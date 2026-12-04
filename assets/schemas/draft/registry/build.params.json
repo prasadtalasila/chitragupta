@@ -1,0 +1,50 @@
+{
+  "leaf": "draft registry build",
+  "help": "Rebuild the three registries from accepted units",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/"
+    },
+    {
+      "dest": "glossary",
+      "flag": "--glossary",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also write the book's Glossary as LaTeX to PATH"
+    },
+    {
+      "dest": "notation",
+      "flag": "--notation",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also write the book's List of Symbols as LaTeX to PATH"
+    },
+    {
+      "dest": "index",
+      "flag": "--index",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also write the index's term table (index-terms.json) to PATH"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier mark-revision",
+  "help": "Record a revision-session boundary, so retrieval cost totals per revision",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "label",
+      "flag": "--label",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "",
+      "default_from": null,
+      "help": "Short name for this revision (the date is already recorded)"
+    }
+  ]
+}

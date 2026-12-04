@@ -1,0 +1,17 @@
+{
+  "leaf": "draft dossier versions",
+  "help": "Every snapshot of the draft the dossier holds, oldest first",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    }
+  ]
+}

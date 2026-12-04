@@ -1,0 +1,17 @@
+{
+  "leaf": "draft gate",
+  "help": "verify every citekey in a draft against the ledger",
+  "parameters": [
+    {
+      "dest": "paths",
+      "flag": null,
+      "kind": "path",
+      "many": true,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

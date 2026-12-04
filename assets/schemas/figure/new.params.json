@@ -1,0 +1,39 @@
+{
+  "leaf": "figure new",
+  "help": "start a figure from a layout's scaffold",
+  "parameters": [
+    {
+      "dest": "figures_dir",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the draft's figures/ directory"
+    },
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the figure's file stem, e.g. flow for flow.tex"
+    },
+    {
+      "dest": "layout",
+      "flag": "--layout",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the scaffold's layout id, e.g. pipeline"
+    }
+  ]
+}
