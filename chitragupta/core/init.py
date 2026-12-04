@@ -1,4 +1,4 @@
-"""`chitragupta init [DIR] [--force] [--dry-run] [--agent NAME]`: scaffold a project directory.
+"""`chitragupta init [DIR] [--force] [--dry-run]`: scaffold a project directory.
 
 A wheel installs modules but no `config.toml`, skills, hooks (so no
 citation gate), `content/` or `AGENTS.md`; this writes the same project
@@ -7,17 +7,26 @@ directory the release zip ships. It reads from `SOURCE_ROOT`, the seam
 and editing; the pipeline keeps reading the installed copies until
 `config.toml` is repointed (docs/CONFIG.md).
 
+Every harness's tree is written, each with chitragupta's terminal policy
+(`terminal_profile`) merged into its config. A config the person already
+had gets it only after `confirm` says yes, and keeps their own entries.
+
 `TOP_LEVEL` is an allowlist, `scripts/release.py`'s `EXCLUDE_TOP_LEVEL` a
 denylist, and two such lists drift (#208). `DELIBERATE_DIFFERENCES` is
 the named set `tests/core/test_init.py` checks both against.
 """
 
+import json
 import re
 import shutil
+import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import TypedDict
 
 import chitragupta
+from chitragupta.core import terminal_profile
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.developer_skills import developer_skills, is_developer_only
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal
@@ -42,11 +51,12 @@ COPY_VERBATIM = (
 )
 
 
-# Each harness's trees on top of the shared core (#812, #900). `.claude/`
-# goes to every harness: it holds the hook scripts all three launch. The
-# skill copies are kept in step by tests/test_skill_harness_copies.py.
-AGENT_TREES = {"claude": (), "codex": (".codex", ".agents"), "opencode": (".opencode",)}
-DEFAULT_AGENTS = ("claude",)
+# Codex's and OpenCode's trees beside `.claude/`, which holds the hook
+# scripts all three harnesses launch (#812, #900). The skill copies are
+# kept in step by tests/test_skill_harness_copies.py.
+HARNESS_TREES = (".codex", ".agents", ".opencode")
+POLICY_FILE = ".opencode/chitragupta/policy.json"
+LEFT_OUT = "run chitragupta init again to add it"
 
 
 class ScaffoldSourceMissing(Refusal):
@@ -93,12 +103,7 @@ EMPTY_DIRS = (
     "content/rendered",
 )
 
-# Everything a scaffold can write, with every harness named. The default,
-# `--agent claude`, writes all of it bar the other harnesses' trees.
-TOP_LEVEL = frozenset(
-    {CONFIG_DEST, *COPY_VERBATIM, *(t for trees in AGENT_TREES.values() for t in trees)}
-    | {"papers", "content"}
-)
+TOP_LEVEL = frozenset({CONFIG_DEST, *COPY_VERBATIM, *HARNESS_TREES} | {"papers", "content"})
 
 # What release.py's zip ships that `init` deliberately does not scaffold
 # (see the module docstring).
@@ -192,6 +197,71 @@ def _write_tree(src: Path, dst: Path, *, force: bool, dry_run: bool) -> list[str
     ]
 
 
+def _write_data(data: bytes, dst: Path, *, force: bool, dry_run: bool) -> str:
+    existed = dst.exists()
+    if existed and not force:
+        return f"exists, unchanged: {dst}"
+    if dry_run:
+        return f"would {'overwrite' if existed else 'create'}: {dst}"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(data)
+    return f"{'overwrote' if existed else 'created'}: {dst}"
+
+
+def _settle(
+    path: Path, data: bytes, *, fresh: bool, dry_run: bool, confirm: Callable[[Path], bool]
+) -> str:
+    if dry_run:
+        return f"would {'add' if fresh else 'ask to add'} the terminal policy: {path}"
+    if not fresh and not confirm(path):
+        return f"left without the terminal policy: {path} ({LEFT_OUT})"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_atomically(path, data)
+    return f"added the terminal policy: {path}"
+
+
+def _profiled(
+    dest: Path, rel: str, *, fresh: bool, dry_run: bool, confirm: Callable[[Path], bool]
+) -> list[str]:
+    path = dest / rel
+    try:
+        current = json.loads((SOURCE_ROOT / rel if fresh else path).read_text(encoding="utf-8"))
+        want = terminal_profile.merged(rel, current, sys.executable, dest.resolve())
+    except (OSError, terminal_profile.ProfileUnmergeable) as exc:
+        return [f"left without the terminal policy: {path} ({exc})"]
+    except ValueError as exc:
+        return [f"left without the terminal policy: {path} (not valid JSON: {exc})"]
+    if want == current:
+        return []
+    data = (json.dumps(want, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    return [_settle(path, data, fresh=fresh, dry_run=dry_run, confirm=confirm)]
+
+
+def _terminal_policy(
+    dest: Path, existed: set[str], *, force: bool, dry_run: bool, confirm: Callable[[Path], bool]
+) -> list[str]:
+    report = []
+    declined = False
+    for rel in terminal_profile.PROFILED:
+        fresh = force or rel not in existed
+        lines = _profiled(dest, rel, fresh=fresh, dry_run=dry_run, confirm=confirm)
+        if rel == terminal_profile.PROFILED[2]:
+            declined = any(line.endswith(f"({LEFT_OUT})") for line in lines)
+        report.extend(lines)
+    for rel, data in terminal_profile.extra_files(sys.executable, dest.resolve()).items():
+        path = dest / rel
+        if declined:
+            report.append(f"left without the terminal policy: {path} ({LEFT_OUT})")
+        elif rel != POLICY_FILE:
+            report.append(_write_data(data, path, force=force, dry_run=dry_run))
+        elif rel in existed and not force and path.read_bytes() == data:
+            report.append(f"exists, unchanged: {path}")
+        else:
+            fresh = force or rel not in existed
+            report.append(_settle(path, data, fresh=fresh, dry_run=dry_run, confirm=confirm))
+    return report
+
+
 def _write_empty_dir(dst: Path, *, dry_run: bool) -> str:
     if dst.is_dir():
         return f"exists, unchanged: {dst}/"
@@ -200,18 +270,25 @@ def _write_empty_dir(dst: Path, *, dry_run: bool) -> str:
     return f"{'would create' if dry_run else 'created'}: {dst}/"
 
 
+def _no(_path: Path) -> bool:
+    return False
+
+
 def scaffold(
-    dest: Path, *, force: bool = False, dry_run: bool = False, agents=DEFAULT_AGENTS
+    dest: Path,
+    *,
+    force: bool = False,
+    dry_run: bool = False,
+    confirm: Callable[[Path], bool] = _no,
 ) -> list[str]:
     """Write (or, with `dry_run`, describe) the project scaffold into `dest`.
 
     Returns the report in every mode, so `--dry-run` prints exactly the
     tree a real run writes.
     """
-    trees = list(dict.fromkeys(tree for agent in agents for tree in AGENT_TREES[agent]))
     missing = [
         name
-        for name in (*COPY_VERBATIM, *trees, CONFIG_EXAMPLE, ACRONYMS_EXAMPLE)
+        for name in (*COPY_VERBATIM, *HARNESS_TREES, CONFIG_EXAMPLE, ACRONYMS_EXAMPLE)
         if not (SOURCE_ROOT / name).exists()
     ]
     if missing:
@@ -233,9 +310,11 @@ def scaffold(
             "Move it aside, or scaffold into another directory."
         )
 
+    existed = {rel for rel in (*terminal_profile.PROFILED, POLICY_FILE) if (dest / rel).exists()}
     report = []
-    for name in (*COPY_VERBATIM, *trees):
+    for name in (*COPY_VERBATIM, *HARNESS_TREES):
         report.extend(_write_tree(SOURCE_ROOT / name, dest / name, force=force, dry_run=dry_run))
+    report.extend(_terminal_policy(dest, existed, force=force, dry_run=dry_run, confirm=confirm))
     report.append(
         _write_one(SOURCE_ROOT / CONFIG_EXAMPLE, dest / CONFIG_DEST, force=force, dry_run=dry_run)
     )
@@ -254,7 +333,11 @@ class InitPayload(TypedDict):
 
 
 def build_init(
-    dest: Path, *, force: bool = False, dry_run: bool = False, agents=DEFAULT_AGENTS
+    dest: Path,
+    *,
+    force: bool = False,
+    dry_run: bool = False,
+    confirm: Callable[[Path], bool] = _no,
 ) -> InitPayload:
     guard.refuse_always("init")
-    return InitPayload(report=scaffold(dest, force=force, dry_run=dry_run, agents=agents))
+    return InitPayload(report=scaffold(dest, force=force, dry_run=dry_run, confirm=confirm))

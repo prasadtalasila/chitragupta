@@ -142,11 +142,11 @@ def _steered(line: str) -> bool:
     return False
 
 
-def _outside(word: str, root: Path, home: Path | None) -> bool:
+def _outside(word: str, root: Path, home: Path | None, base: Path) -> bool:
     if homes.unexpanded(word, home):
         return True
     try:
-        found = (root / homes.expanded(word, home)).resolve()
+        found = (base / homes.expanded(word, home)).resolve()
     except (OSError, ValueError):
         return True
     return not found.is_relative_to(root.resolve())
@@ -161,6 +161,6 @@ def judged(line: str, searches, layout) -> str:
         return "read"
     values = [w.partition("=")[2] for text in lines.spellings(line) for w in text.split()]
     words = [w.partition("=")[2] if w.startswith("-") else w for _, args in found for w in args]
-    if any(_outside(w, layout.root, layout.home) for w in (*values, *words) if w):
+    if any(_outside(w, layout.root, layout.home, layout.base) for w in (*values, *words) if w):
         return "outside"
     return "other"

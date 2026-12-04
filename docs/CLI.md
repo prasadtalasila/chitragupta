@@ -45,8 +45,8 @@ the shell you launch Claude Code from, the hooks can import
 `chitragupta init DIR` writes the same project directory a checkout
 gives you (`config.toml`, `.claude/`, `papers/`,
 `content/{drafts,dossiers,specs,review,rendered}/`, `assets/` and the
-prose docs). Add `--agent codex` or `--agent opencode`, repeatable, to
-write that harness's folders too ([LLM-AGENTS.md](LLM-AGENTS.md)).
+prose docs), with every harness's folders and its terminal policy
+([LLM-AGENTS.md](LLM-AGENTS.md)).
 
 The base `pip install chitragupta-cli` covers tiers 1 and 2
 ([Which interpreter](#-which-interpreter)), everything except the
@@ -594,16 +594,18 @@ behind them.
 
 Scaffolds a project directory: `config.toml` (from
 `config.toml.example`), `.claude/`, `papers/`,
-`content/{drafts,dossiers,specs,review,rendered}/`, `assets/` and the
-prose docs. Exits `1`, writing nothing, when the source files are
-missing or the target is unsafe.
+`content/{drafts,dossiers,specs,review,rendered}/`, `assets/`, the
+prose docs, and every harness's folders (`.codex/`, `.agents/`,
+`.opencode/`) with chitragupta's terminal policy in each harness's
+config. A config that already exists gets the policy only if you say
+yes when asked, on a terminal. Exits `1`, writing nothing, when the
+source files are missing or the target is unsafe.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `[DIR]` | `.` | Where to write the project |
 | `--force` | off | Overwrite existing files, named one by one |
 | `--dry-run` | off | Print the tree that would be written; write nothing |
-| `--agent {claude,codex,opencode}` | `claude` | Harness to set up; repeat for several ([LLM-AGENTS.md](LLM-AGENTS.md)) |
 
 ### 🩺 `chitragupta doctor`
 

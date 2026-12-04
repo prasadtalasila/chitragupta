@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chitragupta.core import config, webapp_build, webapp_runtime
+from chitragupta.core import agent_layout, config, webapp_build, webapp_runtime
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal, WriteScopeRefused
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
@@ -41,9 +41,7 @@ def _refuse(message: str, code: int = EXIT_REFUSED) -> int:
     return code
 
 
-def serve(
-    *, port: int, open_browser: bool, agent: str | None = None, ask: harness.Ask | None = None
-) -> int:
+def serve(*, port: int, open_browser: bool, agent: str | None = None) -> int:
     try:
         guard.refuse_always("webapp")
     except WriteScopeRefused as exc:
@@ -51,8 +49,8 @@ def serve(
     root = config.discover_project_root()
     if root is None:
         return _refuse("not inside a chitragupta project (no config.toml); run 'chitragupta init'")
-    # Early, so a running server is named before any agent is resolved or
-    # asked for; the lock `_run` takes still decides a race.
+    # Early, so a running server is named before any agent is resolved;
+    # the lock `_run` takes still decides a race.
     if webapp_runtime.serving(webapp_runtime.folder(root)) is not None:
         return _already_running(webapp_runtime.folder(root))
     missing = missing_extra()
@@ -63,7 +61,7 @@ def serve(
     if problem:
         return _refuse(problem)
     try:
-        chosen = harness.resolve(root, agent, ask)
+        chosen = harness.resolve(root, agent)
         home = _codex_home(root) if chosen.name == "codex" else None
     except Refusal as exc:
         return _refuse(str(exc), exc.exit_code)
@@ -163,7 +161,7 @@ def _agent_sessions(agent: Agent, scopes: "ScopeDirectory") -> "Sessions":
             agent.harness.program, cwd=agent.root, settings=settings, scope_file=scope_file.path
         )
 
-    return sessions.Sessions(spawn, scopes, sessions.layout(agent.root, scopes.path))
+    return sessions.Sessions(spawn, scopes, agent_layout.layout(agent.root, scopes.path))
 
 
 def _codex_sessions(agent: Agent, home: "Home", scopes: "ScopeDirectory") -> "Sessions":
@@ -174,7 +172,7 @@ def _codex_sessions(agent: Agent, home: "Home", scopes: "ScopeDirectory") -> "Se
             agent.harness.program, cwd=agent.root, home=home.path, scope_file=scope_file.path
         )
 
-    layout = sessions.layout(agent.root, scopes.path, home.path)
+    layout = agent_layout.layout(agent.root, scopes.path, home.path)
     return sessions.Sessions(spawn, scopes, layout, on_stop=lambda: codex_home.settle(home))
 
 
@@ -182,7 +180,7 @@ def _opencode_sessions(agent: Agent, scopes: "ScopeDirectory") -> "Sessions":
     from chitragupta.webapp.agent import opencode, opencode_home, sessions
 
     home = opencode_home.prepare()
-    layout = sessions.layout(agent.root, scopes.path, opencode_home=home.path)
+    layout = agent_layout.layout(agent.root, scopes.path, opencode_home=home.path)
 
     def spawn(scope_file: "ScopeFile") -> opencode.OpenCodeAdapter:
         return opencode.OpenCodeAdapter(

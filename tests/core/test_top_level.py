@@ -13,6 +13,7 @@ SHIM_FILES = {
     "corpus.py",
     "sync.py",
     "draft.py",
+    "terminal_hook.py",
 }
 PARTS = {"cli", "core", "webapp"}
 TOP_LEVEL = {"__init__.py", "__main__.py", *SHIM_FILES, *PARTS}

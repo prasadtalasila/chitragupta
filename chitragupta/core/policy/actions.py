@@ -67,6 +67,13 @@ class Layout:
     opencode_home: Path | None = None
     # The person's OpenCode data and config directories, denied whole.
     opencode_dirs: tuple[Path, ...] = ()
+    # A terminal session's working directory, when it is not the root:
+    # relative words are read from it. The webapp never sets it.
+    cwd: Path | None = None
+
+    @property
+    def base(self) -> Path:
+        return self.root if self.cwd is None else self.cwd
 
     @property
     def roots(self) -> draft_paths.Roots:

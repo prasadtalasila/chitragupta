@@ -11,9 +11,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from chitragupta.core._atomic_write import temp_sibling
-from chitragupta.core.policy import scope
+from chitragupta.core.policy import scope, terminal
 
-PREFIX = "chitragupta-webapp-"
+PREFIX = terminal.WEBAPP_DIR_PREFIX
 READ = "read"
 _BINARY = getattr(os, "O_BINARY", 0)
 

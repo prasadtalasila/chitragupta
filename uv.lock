@@ -545,7 +545,7 @@ wheels = [
 
 [[package]]
 name = "chitragupta-cli"
-version = "7.11.0"
+version = "8.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "bibtexparser" },
@@ -614,7 +614,7 @@ requires-dist = [
     { name = "torch", marker = "extra == 'enrich'", specifier = ">=2.14,<2.15" },
     { name = "torch", marker = "extra == 'images'", specifier = ">=2.14,<2.15" },
     { name = "torchvision", marker = "extra == 'enrich'", specifier = ">=0.29,<1.0" },
-    { name = "transformers", marker = "extra == 'images'", specifier = ">=4.57.6,<6.0" },
+    { name = "transformers", marker = "extra == 'images'", specifier = ">=4.57.6,<4.58" },
     { name = "uvicorn", marker = "extra == 'webapp'", specifier = ">=0.54,<0.55" },
 ]
 provides-extras = ["enrich", "images", "webapp", "dev", "docs"]

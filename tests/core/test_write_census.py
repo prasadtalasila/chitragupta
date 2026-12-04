@@ -125,6 +125,8 @@ REGISTER = {
     "init.py::_copy": (87,),
     "init.py::_write_one": (87,),
     "init.py::_write_empty_dir": (87,),
+    "init.py::_settle": (87,),
+    "init.py::_write_data": (87,),
     "ledger_paths.py::mark_parsed": SYNC,
     "ledger_tables.py::replace_collection_names": SYNC,
     "ledger_tables.py::replace_stale": SYNC,

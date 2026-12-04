@@ -76,17 +76,17 @@ def _private_names(layout) -> set[str]:
     return _FIXED_NAMES | {d.name.casefold() for d in private.owned(layout)}
 
 
-def _inside(word: str, root: Path) -> bool:
+def _inside(word: str, root: Path, base: Path) -> bool:
     if word in ("", "-") or (_GLOB | {"$", "`"}) & set(word) or word.startswith("~"):
         return False
     try:
-        return (root / word).resolve().is_relative_to(root.resolve())
+        return (base / word).resolve().is_relative_to(root.resolve())
     except (OSError, ValueError):
         return False
 
 
 # Where the line moves to, when no program or word says, is not known.
-def _moved_away(line: str, root: Path) -> bool:
+def _moved_away(line: str, root: Path, base: Path) -> bool:
     if lines.plain(line) is None and _SUBSHELL.search(line):
         return True
     if _DIRECTORY_FLAG.search(line) or any(".." in re.split(r"[/\\]", t) for t in line.split()):
@@ -95,7 +95,7 @@ def _moved_away(line: str, root: Path) -> bool:
         if program in ("popd", "exec"):
             return True
         targets = [a for a in args if a == "-" or not a.startswith("-")]
-        if program in ("cd", "pushd") and not (targets and _inside(targets[0], root)):
+        if program in ("cd", "pushd") and not (targets and _inside(targets[0], root, base)):
             return True
     return False
 
@@ -136,7 +136,7 @@ def _search_start_reaches(start: str, layout, hidden) -> bool:
     if homes.unexpanded(start, layout.home):
         return True
     try:
-        resolved = (layout.root / homes.expanded(start, layout.home)).resolve()
+        resolved = (layout.base / homes.expanded(start, layout.home)).resolve()
     except (OSError, ValueError):
         return True
     return search_reaches(resolved, hidden)
@@ -214,7 +214,7 @@ def _changes_directory(line: str) -> bool:
 
 # A search starts where the line moved to, which the rule does not track.
 def _moves_or_searches(line: str, layout) -> bool:
-    moved = _moves(line) and _moved_away(line, layout.root)
+    moved = _moves(line) and _moved_away(line, layout.root, layout.base)
     if moved and _names_relative(line, _private_names(layout)):
         return True
     if any(recursive(program, args) for program, args in lines.programs(line)):
@@ -231,7 +231,7 @@ def names_secrets(line: str, layout) -> bool:
     if _moves_or_searches(line, layout):
         return True
     dirs = private.person(layout)
-    return bool(dirs) and homes.names_codex_dirs(line, layout.root, layout.home, dirs)
+    return bool(dirs) and homes.names_codex_dirs(line, layout.base, layout.home, dirs)
 
 
 def names_password(line: str) -> bool:

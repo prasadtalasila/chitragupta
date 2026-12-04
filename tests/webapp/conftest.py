@@ -6,10 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
+from chitragupta.core.agent_layout import layout
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp.agent import _codex_shell, claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
-from chitragupta.webapp.agent.sessions import Sessions, layout
+from chitragupta.webapp.agent.sessions import Sessions
 from tests.conftest import REPO_ROOT
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"

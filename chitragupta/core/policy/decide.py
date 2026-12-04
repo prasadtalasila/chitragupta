@@ -7,7 +7,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from chitragupta.core.policy import (
-    binding,
     cards,
     draft_paths,
     homes,
@@ -19,6 +18,7 @@ from chitragupta.core.policy import (
     rows,
     search_options,
     state_home,
+    terminal_rows,
 )
 from chitragupta.core.policy.actions import (
     Action,
@@ -86,7 +86,7 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
 
 
 def _resolved(layout: Layout, path: str) -> Path:
-    return (layout.root / homes.expanded(path, layout.home)).resolve()
+    return (layout.base / homes.expanded(path, layout.home)).resolve()
 
 
 def _within(path: Path, base: Path) -> bool:
@@ -103,7 +103,7 @@ def _read(path: Path, layout: Layout) -> Decision:
     if reach.private_path(path, layout):
         return _deny("scope_file")
     roots = reach.read_roots(layout)
-    if any(_within(path, root) for root in roots) or path == _resolved(layout, "AGENTS.md"):
+    if any(_within(path, root) for root in roots) or path == (layout.root / "AGENTS.md").resolve():
         return _allow("read_root")
     return _ask("read_outside")
 
@@ -128,12 +128,17 @@ def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
         return _deny("scope_file")
     if _protected(path, layout):
         return _deny("protected")
-    bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
-    if bound is not None and draft_paths.file_writable(bound, path):
+    bind = draft_paths.draft_named(layout.roots, path)
+    if scope.terminal:
+        bound = bind and draft_paths.of(layout.roots, bind)
+    else:
+        bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
+    if bound and draft_paths.file_writable(bound, path):
         return _allow("listed")
     grant = ("write", str(path))
-    bind = draft_paths.draft_named(layout.roots, path)
-    return _ask("outside_scope", grant) if bind is None else _rebind(scope, bind, grant)
+    if bind is None or scope.terminal:
+        return _ask("outside_scope", grant)
+    return _rebind(scope, bind, grant)
 
 
 def _tool(name: str) -> Decision:
@@ -155,7 +160,7 @@ def _names_webapp_files(line: str, layout: Layout) -> bool:
         return True
     if opencode.names_secrets(line, layout):
         return True
-    return opencode.glob_reaches(line, layout.root, private.owned(layout))
+    return opencode.glob_reaches(line, layout.base, private.owned(layout))
 
 
 def _always_denied(line: str) -> bool:
@@ -245,7 +250,7 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
     if not call.rest:
         return False
     first = _resolved(call.layout, call.rest[0])
-    draft = _resolved(call.layout, bound)
+    draft = (call.layout.root / bound).resolve()
     if row.draft_arg == rows.DRAFT:
         return first == draft
     return first.is_relative_to(draft.parent / "figures")
@@ -254,19 +259,23 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
 # The draft a row's first word names, which *for this draft* would bind,
 # offered only when the call, judged under it, writes nowhere else.
 def _named(row: rows.Row, call: _Call) -> str | None:
-    if row.draft_arg != rows.DRAFT or not call.rest:
+    if row.draft_arg != rows.DRAFT or not call.rest or call.scope.terminal:
         return None
     bind = draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
-    paths = bind and draft_paths.of(call.layout.roots, bind)
-    if not paths or not binding.words_kept(paths, call.layout.root, call.rest[1:]):
+    if not terminal_rows.kept(call.layout, bind, call.rest[1:]):
         return None
     under = replace(call, scope=Scope(bind))
     return bind if _listed(row, under) and not _flagged(under) else None
 
 
 def _listed(row: rows.Row, call: _Call) -> bool:
+    if row.read:
+        return True
+    if call.scope.terminal:
+        first = call.rest and _resolved(call.layout, call.rest[0])
+        return terminal_rows.listed(row, call.layout, first, call.rest[1:])
     bound = call.scope.draft
-    return row.read or (bound is not None and row.draft and _bound(row, call, bound))
+    return bound is not None and row.draft and _bound(row, call, bound)
 
 
 def _entry(base: rows.Row, call: _Call) -> Decision:

@@ -15,6 +15,9 @@ which would break the tier-1 promise and the preflight in a fresh clone.
 """
 
 import json
+import os
+import re
+import shlex
 import shutil
 from pathlib import Path
 
@@ -117,4 +120,17 @@ def _program_name(hook: dict) -> str | None:
     command = hook.get("command")
     if not isinstance(command, str) or not command.split():
         return None
-    return command if "args" in hook else command.split()[0]
+    return command if "args" in hook else _first_word(command)
+
+
+_QUOTED = re.compile(r'\s*"([^"]+)"')
+
+
+def _first_word(command: str) -> str:
+    if os.name == "nt":
+        quoted = _QUOTED.match(command)
+        return quoted.group(1) if quoted else command.split()[0]
+    try:
+        return shlex.split(command)[0] or command.split()[0]
+    except ValueError:
+        return command.split()[0]

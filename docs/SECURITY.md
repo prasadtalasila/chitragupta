@@ -875,11 +875,8 @@ who cannot read your files. They do not stop:
   remain decisive").
 - **Browser extensions** with access to all sites, which can read the
   page and its `sessionStorage`.
-- **Prompt injection** from parsed PDF text, once WA-1 adds the agent:
-  every tool call is checked before it runs, and anything outside the
-  read tier asks a person
-  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). That cannot stop the agent
-  saying something misleading about a paper.
+- **Prompt injection** from parsed PDF text: see the next section,
+  which covers the webapp and the terminal together.
 - **Native Windows specifics.** File modes are no-ops there, so the launch
   file relies on the user-profile ACLs, and Ctrl-C is the only way to stop
   the server. Codex on Windows is not measured, and the webapp runs it
@@ -887,6 +884,113 @@ who cannot read your files. They do not stop:
   `cmd.exe`, which re-reads its arguments, so it is refused by name.
   OpenCode on Windows is not measured either: its XDG directories, the
   login link and the plugin's `shell.env` there are untested.
+
+### Prompt injection, in the webapp and the terminal
+
+Parsed PDF passages are untrusted text, and an agent drafting from them
+can be told by a passage to do something the person never asked for.
+In the webapp and in a terminal session of Claude Code, Codex or
+OpenCode, every tool call the agent makes is checked by the same policy
+in `chitragupta/core/policy/` before it runs
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md)): `corpus sync` and `enrich`
+and the network are denied outright, and so is a file tool's write to a
+`.bib` file, `papers/`, the ledger, or the hooks, skills and agent
+configuration, its relative path read from the session's working
+directory. A shell line that writes one of those is denied outright
+only under Codex and OpenCode, and only when the line names it (see
+below). Whether the rest of what lies outside the read tier asks a
+person depends on where the agent runs, as below.
+
+- **In the webapp** the server answers every call: what is not
+  allowed shows a card, and a sign-off is recorded only through a card
+  a person answers.
+- **In a terminal** the hook or plugin that `chitragupta init` writes
+  denies what the policy denies, in bypass mode too. Claude Code asks
+  with the reason, sign-offs included. Codex cannot be made to ask, so
+  its hook only denies, refuses sign-offs with the command for the
+  person to run, and leaves everything else to Codex's own approval
+  mode, which asks for every command and patch only under `untrusted`:
+  under `on-request` a command or write inside the sandbox runs without
+  asking. OpenCode's plugin denies and refuses sign-offs, and every
+  shell call and file edit asks through OpenCode's own patterns until
+  the person answers "Allow always". A chitragupta command line under
+  Codex or OpenCode passes only as a plain command on the policy's list,
+  and a line the policy would ask about is refused there when one of
+  its words, read from the session's directory or one a plain `cd`
+  moves to, names or could glob a `.bib` file, `papers/`, the ledger,
+  `.claude`, `.codex`, `.agents`, `.opencode`, the root's `AGENTS.md`
+  or `CLAUDE.md`, its `opencode.json[c]`, the root itself or a
+  directory holding one of them, holds an expansion the policy cannot
+  read, or when the line changes directory in a way the policy cannot
+  follow (`cd -`, `git -C`, `env -C`, ...). A plain read on the read
+  list is not checked. Claude Code asks about such a line instead
+  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#in-the-terminal)).
+  Static deny rules generated from the same data stand behind the hook,
+  for Claude Code and OpenCode.
+
+What remains, and what to do about it:
+
+- **Under Codex with any approvals but `untrusted`, and in OpenCode
+  after "Allow always", only the literal denies hold.** The policy
+  denies what it can see in a command line. Its line rules are
+  best-effort checks of the text, which cannot match what a shell does
+  exactly: they narrow what an injected agent can do in those modes but
+  do not make them safe, so use Codex's `untrusted` approvals and
+  OpenCode's prompts. An injected agent can still
+  reach the network or record a sign-off through code it hands to an
+  interpreter (`python -c` with names built from encoded strings,
+  `base64 -d | sh`, `perl -e`), or by writing a script and then running
+  it, because what that code does is not in the line. Such a call asks a
+  person under Claude Code, under Codex's `untrusted` approvals, and in
+  OpenCode before any "Allow always"; anywhere else it runs. The same
+  holds for a protected path the line computes rather than names or
+  globs (code handed to an interpreter, a script that opens the file)
+  and for a program that changes files it was not told about
+  (an archive unpacked over them with `tar xf` or `unzip -o`): only
+  what the line names or globs is refused. Git under Codex and OpenCode
+  is limited to a plain `git` with a listed subcommand (`status`,
+  `add`, `commit`, `log`, `diff`, `show`, `rm`, `mv`, listing `branch`
+  and `tag`, and a few other reads), with no option that runs a program
+  or writes a file, no `clean`, alias or config word and no `GIT_*`
+  variable on the line, no other variable set on a line that runs git,
+  and the agent may not write any `.git` directory, a `.gitattributes`,
+  `.gitmodules` or `.gitconfig`, the person's `~/.config/git/` or
+  `/etc/gitconfig`; any other git line is refused.
+  Git still honours the person's own global and system git config, and
+  any `GIT_*` variable set outside the session, so a pager, diff driver
+  or alias configured there runs. **Run Codex
+  with `untrusted` approvals, and never answer "Allow always" in
+  OpenCode**: its grant is wider than the command it was offered on
+  ([HARNESS.md](HARNESS.md#what-the-terminal-prompt-shows)).
+- **A project-local `chitragupta/` package shadows the installed one**
+  for `python -m chitragupta...` run from the project root, the same
+  class of risk as
+  [issue 891](https://github.com/prasadtalasila/chitragupta/issues/891).
+  The hook that `chitragupta init` writes runs the installed package with
+  `python -I`, so it is not exposed. In a project unpacked from the
+  release zip the hook itself runs the project's own package: writes to
+  it are denied by the static rules and by the hook, but a Codex shell
+  line that writes there is not seen as a file write and remains
+  possible.
+- **`config.toml` is not a protected write.** It says where the
+  bibliography, the ledger and the content directory are, so an agent
+  that edits it can move the paths the policy protects. Claude Code
+  asks before such an edit, and OpenCode asks until the person answers
+  "Allow always" on an edit; Codex's hook, which cannot ask, passes it
+  to Codex's own approval mode, which asks only under `untrusted`. Read
+  any change to `config.toml` before keeping it.
+- **Misleading prose in a draft is caught only by a person reading
+  it.** The policy limits what the agent can *do*; the citation gate
+  catches only a citekey that is not in the ledger. Neither can tell
+  that a sentence misstates a paper.
+- **The hook must run.** A Codex project hook does nothing until the
+  person trusts it; Codex trusts each hook in `.codex/hooks.json` on
+  its own, and a changed hook needs trusting again.
+  `chitragupta doctor` reports an untrusted Codex hook, a harness config
+  without the policy, a hook interpreter that is missing or is not the
+  one chitragupta runs under, and a release-zip project with no
+  `python` on `PATH`. A Claude Code or Codex hook whose interpreter is
+  gone refuses every call, since its command ends `|| exit 2`.
 
 ### Optional external AI sessions may create egress
 

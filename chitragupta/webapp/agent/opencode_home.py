@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from chitragupta.core.agent_layout import person_config, person_data
 from chitragupta.webapp.agent import _auth_link, _opencode_plugin_files
 
 DIRECTORY = "chitragupta-webapp"
@@ -42,19 +43,6 @@ class Home:
     path: Path
     # The person's OpenCode data directory, which holds their login.
     person: Path
-
-
-def _xdg(name: str, fallback: str) -> Path:
-    value = os.environ.get(name)
-    return Path(value) if value else Path.home() / fallback
-
-
-def person_data() -> Path:
-    return _xdg("XDG_DATA_HOME", ".local/share") / "opencode"
-
-
-def person_config() -> Path:
-    return _xdg("XDG_CONFIG_HOME", ".config") / "opencode"
 
 
 def home_path() -> Path:

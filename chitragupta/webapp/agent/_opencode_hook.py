@@ -15,7 +15,7 @@ from pathlib import Path
 from chitragupta.core.policy import scope
 from chitragupta.core.policy.actions import Layout
 from chitragupta.core.policy.several import decide_all
-from chitragupta.webapp.agent import _opencode_actions
+from chitragupta.core.policy import opencode_calls
 
 DEADLINE = 5.0
 LAYOUT_SUFFIX = ".layout.json"
@@ -56,8 +56,8 @@ def read_layout(document: dict) -> Layout:
 
 def answer(call: dict, scope_file: str) -> dict:
     layout = read_layout(json.loads(Path(scope_file + LAYOUT_SUFFIX).read_text(encoding="utf-8")))
-    found = _opencode_actions.actions(call["tool"], call["args"], layout.root, layout=layout)
-    if isinstance(found, _opencode_actions.Refused):
+    found = opencode_calls.actions(call["tool"], call["args"], layout.root, layout=layout)
+    if isinstance(found, opencode_calls.Refused):
         return {"deny": True, "message": found.message}
     decided = decide_all(found, scope.load(), layout)
     if decided.verdict == "deny":

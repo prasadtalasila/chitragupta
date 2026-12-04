@@ -9,13 +9,13 @@ import contextlib
 import itertools
 import json
 import os
-import shlex
 import sys
 from asyncio.subprocess import PIPE, Process
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
 from chitragupta.core.policy.scope import VARIABLE
+from chitragupta.core.terminal_profile import quoted
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import _pipes, _resume
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
@@ -42,13 +42,9 @@ LINE_LIMIT = 1 << 26
 _END = object()
 
 
-def _quoted(word: str) -> str:
-    return f'"{word}"' if os.name == "nt" else shlex.quote(word)
-
-
 def hook_command(python: str = sys.executable) -> str:
     # -I -S: a module planted in the project cannot shadow the hook's imports.
-    return " ".join((_quoted(python), "-I", "-S", _quoted(str(HOOK))))
+    return " ".join((quoted(python), "-I", "-S", quoted(str(HOOK))))
 
 
 def write_settings(directory: Path) -> Path:

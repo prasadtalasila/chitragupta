@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, Tool, WriteFile
-from chitragupta.webapp.agent import _opencode_actions as oa
+from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent import _opencode_items as oi
 from chitragupta.webapp.agent._codex_messages import OUTPUT_LIMIT
 from chitragupta.webapp.agent import _opencode_messages as om

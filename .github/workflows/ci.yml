@@ -248,6 +248,7 @@ jobs:
         run: >-
           node --test --experimental-test-coverage
           --test-coverage-include="chitragupta/webapp/agent/opencode_plugin.js"
+          --test-coverage-include="chitragupta/core/terminal_plugin.js"
           --test-coverage-lines=100
           tests/opencode/*.test.mjs
 

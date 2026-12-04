@@ -40,31 +40,27 @@ def project(tmp_path):
     return root
 
 
-def _never(names):
-    pytest.fail(f"asked for {names}")
-
-
 def test_the_one_harness_the_project_is_set_up_for_is_used(project, installed):
-    chosen = harness.resolve(_set_up(project, "claude"), ask=_never)
+    chosen = harness.resolve(_set_up(project, "claude"))
     assert (chosen.name, chosen.title) == ("claude", "Claude Code")
     assert Path(chosen.program[0]).parent == installed
 
 
 def test_the_flag_wins_over_the_project(project, installed):
-    chosen = harness.resolve(_set_up(project, "claude", "codex"), "claude", ask=_never)
+    chosen = harness.resolve(_set_up(project, "claude", "codex"), "claude")
     assert chosen.name == "claude"
 
 
-def test_several_ask_on_a_terminal(project, installed):
-    seen = []
-    chosen = harness.resolve(
-        _set_up(project, "claude", "codex"), ask=lambda names: seen.append(names) or "claude"
-    )
-    assert seen == [["claude", "codex"]]
-    assert chosen.name == "claude"
+def test_all_three_refuse_with_the_several_message(project, installed):
+    with pytest.raises(UsageRefused) as refused:
+        harness.resolve(_set_up(project, "claude", "codex", "opencode"))
+    names = "claude, codex, opencode"
+    flags = "--agent claude, --agent codex or --agent opencode"
+    assert str(refused.value) == harness.SEVERAL.format(names=names, flags=flags)
+    assert refused.value.exit_code == 2
 
 
-def test_several_with_no_terminal_refuse_naming_the_flag(project, installed):
+def test_several_refuse_naming_the_flag(project, installed):
     with pytest.raises(UsageRefused) as refused:
         harness.resolve(_set_up(project, "claude", "codex"))
     message = str(refused.value)
@@ -72,15 +68,9 @@ def test_several_with_no_terminal_refuse_naming_the_flag(project, installed):
     assert refused.value.exit_code == 2
 
 
-def test_several_and_no_answer_refuse(project, installed):
-    with pytest.raises(UsageRefused) as refused:
-        harness.resolve(_set_up(project, "claude", "codex"), ask=lambda names: None)
-    assert "no agent was chosen" in str(refused.value)
-
-
 def test_none_refuses_naming_the_flag(project, installed):
     with pytest.raises(UsageRefused) as refused:
-        harness.resolve(project, ask=_never)
+        harness.resolve(project)
     message = str(refused.value)
     assert "--agent claude" in message
     assert refused.value.exit_code == 2
@@ -169,7 +159,7 @@ def codex_prints(installed, monkeypatch):
 @pytest.mark.skipif(os.name == "nt", reason="a shell script stands in for codex")
 def test_a_real_codex_program_is_asked_its_version(project, installed):
     _codex(installed, "codex-cli 0.173.0")
-    chosen = harness.resolve(_set_up(project, "claude", "codex"), ask=lambda names: "codex")
+    chosen = harness.resolve(_set_up(project, "claude", "codex"), "codex")
     assert (chosen.name, chosen.title) == ("codex", "Codex")
     assert Path(chosen.program[0]).parent == installed
 
@@ -243,15 +233,7 @@ def test_a_shim_only_in_a_relative_path_entry_on_windows_is_not_named(
 
 def test_a_project_set_up_only_for_opencode_is_detected(project, opencode_prints):
     opencode_prints("1.19.6")
-    assert harness.resolve(_set_up(project, "opencode"), ask=_never).name == "opencode"
-
-
-def test_an_opencode_project_beside_claude_asks_which(project, installed):
-    seen = []
-    harness.resolve(
-        _set_up(project, "claude", "opencode"), ask=lambda names: seen.append(names) or "claude"
-    )
-    assert seen == [["claude", "opencode"]]
+    assert harness.resolve(_set_up(project, "opencode")).name == "opencode"
 
 
 def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch):
@@ -267,7 +249,7 @@ def test_claude_missing_from_path_refuses_clearly(project, tmp_path, monkeypatch
 
 
 def test_no_user_facing_text_names_an_issue():
-    texts = [*harness.TITLES.values(), harness.NONE, harness.SEVERAL, harness.UNCHOSEN]
+    texts = [*harness.TITLES.values(), harness.NONE, harness.SEVERAL]
     texts += [harness.RIPGREP, harness.MISSING, harness.TOO_OLD, harness.SHIM_ONLY]
     texts += [*harness.INSTALL.values()]
     assert not [text for text in texts if "#" in text]

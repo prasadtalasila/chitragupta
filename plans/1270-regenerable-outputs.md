@@ -2,7 +2,8 @@
 
 Status: **approved by the owner on 2026-12-04**, after a refresh of that
 day against `main` at `e0c9e2b98` (7.10.0). One PR and one MINOR
-release (7.11.0) for the whole of #1270.
+release for the whole of #1270: 7.11.0 as planned, 8.1.0 once `main`
+reached 8.0.0 (#1406) while the PR was open (item 29).
 
 **Outcome: closed by the PR for #1270.** Every tier-2 row has a `POST`
 route but `corpus discover --html` and `--app`, which wait for #1277;
@@ -22,7 +23,7 @@ holds, and the sections are read through it.
 1. **One PR for the whole issue.** The owner's rule of 2026-12-02
    ("one per issue") replaces "one PR each" in Slices and Versioning.
    S1 to S6 become commits on one branch, `wa-1270`, and the full
-   suite and vitest pass after each slice. The one PR carries 7.11.0,
+   suite and vitest pass after each slice. The one PR carries 8.1.0,
    the issue's MINOR, and its CHANGELOG entry; no slice takes a PATCH
    of its own. The tag waits for the owner's say-so.
 2. **The assumptions about #1261 and #1269 hold, under #1269's names.**
@@ -201,6 +202,9 @@ holds, and the sections are read through it.
     7.3 s, and a read queued behind it waits 6.8 s. Reported to the
     owner for the process pool (#1403), and nothing changed here, as F
     says.
+29. **The MINOR is 8.1.0.** `main` moved to 8.0.0 (#1406, a MAJOR)
+    while this PR was open, so the branch merged it and takes the next
+    MINOR above it rather than 7.11.0.
 
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones items 3, 5, 6 and 10 above name were checked again

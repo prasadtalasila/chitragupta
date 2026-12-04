@@ -21,6 +21,9 @@ status word and a detail per line; only a `PATH` probe can say
    empty font package as installed.
 8. Is the webapp built, and in a checkout, is the build older than
    `frontend/src/`? (#1283)
+9. Does each harness's settings file carry the terminal policy, can its
+   recorded interpreter import `chitragupta`, and has Codex trusted the
+   hooks? (#1332)
 """
 
 import importlib.metadata
@@ -29,7 +32,15 @@ import json
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import install, launcher_configs, pdf_fonts, programs, results, webapp_build
+from chitragupta.core import (
+    install,
+    launcher_configs,
+    pdf_fonts,
+    programs,
+    results,
+    terminal_policy_check,
+    webapp_build,
+)
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation
 
@@ -171,7 +182,7 @@ def _check_launchers(root: Path) -> list[str]:
     if (root / ".opencode").is_dir() and not (root / plugin).is_file():
         found.append(
             f"[launcher] .opencode/ exists but {plugin} does not, so "
-            "OpenCode runs no citation gate -- chitragupta init --agent opencode"
+            "OpenCode runs no citation gate -- chitragupta init"
         )
     return found or ["[ok] every hook launcher found can start"]
 
@@ -199,7 +210,7 @@ def _check_opencode_skills(root: Path) -> list[str]:
     return [
         f"[skills] {OPENCODE_CONFIG.as_posix()} does not deny {', '.join(allowed)}, so OpenCode "
         "may load the Claude Code or Codex wording of those skills -- restore the deny list "
-        "chitragupta init --agent opencode writes"
+        "chitragupta init writes"
     ]
 
 
@@ -272,6 +283,7 @@ def build_doctor(root: Path) -> DoctorPayload:
         _check_gpu_torch(),
         _check_competing_distribution(),
         *_check_launchers(root),
+        *terminal_policy_check.check(root),
         *_check_opencode_skills(root),
         *_check_pdf_fonts(),
         _check_webapp_build(),

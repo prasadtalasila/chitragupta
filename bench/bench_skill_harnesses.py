@@ -205,6 +205,24 @@ def without_git(env: dict, shim_root: Path) -> dict:
     return {**env, "PATH": os.pathsep.join(parts)}
 
 
+def init_argv(harness: str, project: Path, source: Path) -> list:
+    """`init` for `harness`, in whichever shape `source`'s init takes.
+
+    A pinned `--source` may predate #1332, whose init writes only
+    `.claude/` unless given `--agent`; a later one writes every harness
+    and refuses `--agent`.
+    """
+    shown = subprocess.run(
+        [sys.executable, "-m", "chitragupta.init", "--help"],
+        cwd=source,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    agent = ["--agent", harness] if "--agent" in shown else []
+    return [sys.executable, "-m", "chitragupta.init", *agent, str(project)]
+
+
 def scaffold(harness: str, project: Path, sync: bool, source: Path = REPO_ROOT) -> Path:
     """A fresh project from `source`'s tree, not an installed one.
 
@@ -218,7 +236,7 @@ def scaffold(harness: str, project: Path, sync: bool, source: Path = REPO_ROOT) 
         shutil.rmtree(project)
     project.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        [sys.executable, "-m", "chitragupta.init", "--agent", harness, str(project)],
+        init_argv(harness, project, source),
         cwd=source,
         check=True,
         stdout=subprocess.DEVNULL,
@@ -781,6 +799,24 @@ def self_check() -> None:
         assert sorted(p.name for p in shim.iterdir()) == ["python"], "only git is hidden"
         _check_harness_env(project)
         _check_flag_guards(project)
+        _check_init_argv(project)
+
+
+def _check_init_argv(where: Path) -> None:
+    for name, usage in (
+        ("older", "usage: init [--agent NAME] [DIR]"),
+        ("newer", "usage: init [DIR]"),
+    ):
+        package = where / name / "chitragupta"
+        package.mkdir(parents=True)
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "init.py").write_text(f"print({usage!r})\n", encoding="utf-8")
+    project = where / "p"
+    tail = [str(project)]
+    older = init_argv("codex", project, where / "older")
+    assert older[1:] == ["-m", "chitragupta.init", "--agent", "codex", *tail], older
+    newer = init_argv("codex", project, where / "newer")
+    assert newer[1:] == ["-m", "chitragupta.init", *tail], "a newer init has no --agent"
 
 
 def _check_tier1_reads(project: Path, log: Path) -> None:

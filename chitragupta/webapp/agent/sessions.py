@@ -5,14 +5,10 @@ and its process stops. Every process stops with the server."""
 import asyncio
 import contextlib
 import functools
-import os
 from collections.abc import Awaitable, Callable
-from pathlib import Path
 from typing import Any
 
-from chitragupta.core import config, webapp_runtime
 from chitragupta.core.policy.actions import Layout
-from chitragupta.webapp.agent import opencode_home as opencode_home_module
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
 from chitragupta.webapp.agent.draft_watch import DraftWatch
 from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
@@ -29,36 +25,6 @@ class NoSession(LookupError):
 
 class Stopping(RuntimeError):
     pass
-
-
-def layout(
-    root: Path,
-    scope_dir: Path,
-    codex_home: Path | None = None,
-    *,
-    opencode_home: Path | None = None,
-) -> Layout:
-    home = Path.home()
-    named = os.environ.get("CODEX_HOME")
-    dirs = (home / ".codex", *([Path(named)] if named else []))
-    return Layout(
-        root=root,
-        content=config.CONTENT_DIR,
-        papers=root / "papers",
-        bib=config.BIB_FILE_PATH,
-        ledger=config.LEDGER_PATH,
-        scope_dir=scope_dir,
-        drafts=config.DRAFTS_DIR,
-        dossiers=config.DOSSIERS_DIR,
-        rendered=config.RENDERED_DIR,
-        review=config.REVIEW_DIR,
-        runtime_dir=webapp_runtime.folder(root),
-        codex_home=codex_home,
-        home=home,
-        codex_dirs=tuple(dict.fromkeys(dirs)),
-        opencode_home=opencode_home,
-        opencode_dirs=(opencode_home_module.person_data(), opencode_home_module.person_config()),
-    )
 
 
 class Sessions:

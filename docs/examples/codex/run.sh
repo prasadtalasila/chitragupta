@@ -24,7 +24,7 @@ fi
 BASE_URL="${BASE_URL:-http://127.0.0.1:18080/v1}"
 MODEL="${MODEL:-qwen3.6-35b-a3b}"
 
-chitragupta init --agent codex "$work" > /dev/null
+chitragupta init "$work" > /dev/null
 cp -r "$here/papers/." "$work/papers/"
 cp "$here/config.toml" "$work/config.toml"
 cd "$work"

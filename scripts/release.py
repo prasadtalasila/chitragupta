@@ -55,17 +55,23 @@ GitHub repo at all, so a relative `docs/GENRE.md` link or an
 never git-tracked (.gitignore), and this is the one place it is written.
 
 Stdlib only (tomllib, zipfile, shutil, re) -- runs with bare `python3`,
-no venv, same as citation_gate.py/references.py. Needs `git` on PATH to
-list tracked files, and Node with `npm` to build the webapp; nothing else.
+no venv, same as citation_gate.py/references.py. The terminal policy it
+merges into the staged harness configs comes from this checkout's own
+`chitragupta.core.terminal_profile`, which is stdlib-only too. Needs
+`git` on PATH to list tracked files, and Node with `npm` to build the
+webapp; nothing else.
 
 Usage:
     python3 scripts/release.py
 """
 
+import importlib
 import importlib.util
+import json
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 import zipfile
 from pathlib import Path
@@ -82,6 +88,7 @@ _DEV_SPEC = importlib.util.spec_from_file_location(
 )
 developer_skills = importlib.util.module_from_spec(_DEV_SPEC)
 _DEV_SPEC.loader.exec_module(developer_skills)
+CHECKOUT = REPO_ROOT
 
 # Developer-only / this-repo-only material a release doesn't need to ship
 # -- everything else git-tracks is fair game (see module docstring).
@@ -196,6 +203,27 @@ def built_app_files() -> list[str]:
     return sorted(p.relative_to(REPO_ROOT).as_posix() for p in app.rglob("*") if p.is_file())
 
 
+def checkout_module(name: str):
+    if str(CHECKOUT) not in sys.path:
+        sys.path.insert(0, str(CHECKOUT))
+    return importlib.import_module(f"chitragupta.core.{name}")
+
+
+def finish_staging(staging: Path) -> None:
+    for empty_dir in EMPTY_TOP_LEVEL:
+        (staging / empty_dir).mkdir(parents=True, exist_ok=True)
+    profile = checkout_module("terminal_profile")
+    write = checkout_module("_atomic_write").write_atomically
+    for rel in profile.PROFILED:
+        path = staging / rel
+        if path.is_file():
+            want = profile.merged(rel, json.loads(path.read_text(encoding="utf-8")), None, None)
+            write(path, json.dumps(want, indent=2, ensure_ascii=False) + "\n")
+    for rel, data in profile.extra_files(None, None).items():
+        (staging / rel).parent.mkdir(parents=True, exist_ok=True)
+        write(staging / rel, data)
+
+
 def build_release() -> tuple[Path, int]:
     version = get_version()
     name = f"chitragupta-{version}"
@@ -213,8 +241,7 @@ def build_release() -> tuple[Path, int]:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
 
-    for empty_dir in EMPTY_TOP_LEVEL:
-        (staging / empty_dir).mkdir(parents=True, exist_ok=True)
+    finish_staging(staging)
 
     zip_path = release_dir / f"{name}.zip"
     if zip_path.exists():

@@ -260,7 +260,10 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   const page = await watchedPage(browser, problems, expected);
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(url);
-  await goToStart(page, options.start ?? OUTLINE);
+  const start = options.start ?? OUTLINE;
+  await goToStart(page, start);
+  // The Outline step's Paper pane is a lazily loaded chunk that can arrive after the heading takes focus.
+  if (start === OUTLINE) await page.waitForSelector('[data-pane="paper"]');
   const close = async () => {
     await browser.close();
     await stop(started.server);

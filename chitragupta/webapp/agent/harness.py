@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,7 +24,6 @@ WINDOWS = sys.platform == "win32"
 
 NONE = "this project is set up for no agent; choose one with {flags}"
 SEVERAL = "this project is set up for more than one agent ({names}); choose one with {flags}"
-UNCHOSEN = "no agent was chosen; choose one with {flags}"
 RIPGREP = (
     "OpenCode needs ripgrep (`rg`) on PATH for its glob, grep and skill tools. "
     "Install the `ripgrep` package (`sudo apt-get install ripgrep`, `brew install ripgrep` "
@@ -41,8 +40,6 @@ SHIM_ONLY = (
     "{title}'s `{program}.exe` on PATH, or use --agent claude"
 )
 
-Ask = Callable[[Sequence[str]], str | None]
-
 
 @dataclass(frozen=True)
 class Harness:
@@ -56,24 +53,18 @@ def _flags(names: Sequence[str]) -> str:
     return ", ".join(flags[:-1]) + " or " + flags[-1]
 
 
-def _chosen(root: Path, ask: Ask | None) -> str:
+def _chosen(root: Path) -> str:
     found = launcher_configs.harnesses(root)
     if not found:
         raise UsageRefused(NONE.format(flags=_flags(NAMES)))
     if len(found) == 1:
         return found[0]
-    if ask is None:
-        raise UsageRefused(SEVERAL.format(names=", ".join(found), flags=_flags(found)))
-    answer = ask(found)
-    if answer not in found:
-        raise UsageRefused(UNCHOSEN.format(flags=_flags(found)))
-    return answer
+    raise UsageRefused(SEVERAL.format(names=", ".join(found), flags=_flags(found)))
 
 
-def resolve(root: Path, requested: str | None = None, ask: Ask | None = None) -> Harness:
-    """The harness named by `--agent`, else the one `root` is set up for;
-    `ask` chooses among several, and is `None` without a terminal."""
-    name = requested or _chosen(root, ask)
+def resolve(root: Path, requested: str | None = None) -> Harness:
+    """The harness named by `--agent`, else the one `root` is set up for."""
+    name = requested or _chosen(root)
     title = TITLES[name]
     if name in FLOORS:
         program = _floored(name, title, FLOORS[name])

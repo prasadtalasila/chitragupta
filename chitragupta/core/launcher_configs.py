@@ -14,7 +14,7 @@ from chitragupta.core import hook_launchers
 
 HARNESSES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json"}
 CONFIGS = tuple(HARNESSES.values())
-# What `chitragupta init --agent opencode` writes: a plugin, not a hooks config.
+# What `chitragupta init` writes for OpenCode: a plugin, not a hooks config.
 OPENCODE_PLUGIN = ".opencode/plugins/chitragupta-gate.js"
 
 
