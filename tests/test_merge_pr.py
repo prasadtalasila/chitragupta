@@ -70,6 +70,75 @@ class TestCommitBodyAccepts:
             assert parsed.stdout == "", body
 
 
+HUMAN = "Co-authored-by: Ada Lovelace <1+ada@users.noreply.github.com>"
+
+
+class TestCommitBodyCoauthors:
+    def test_a_person_after_a_blank_line_is_kept_as_the_only_git_trailer(self, merge_pr):
+        body = f"{GOOD}\n\n{HUMAN}\nCo-authored-by: Grace Hopper <grace@example.org>"
+        assert str(merge_pr.CommitBody(body)) == body
+        parsed = subprocess.run(
+            ["git", "interpret-trailers", "--parse"],
+            input=f"Title\n\n{body}\n",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        assert parsed.stdout == f"{HUMAN}\nCo-authored-by: Grace Hopper <grace@example.org>\n"
+
+    def test_a_co_author_line_longer_than_a_bullet_may_be_is_not_wrapped(self, merge_pr):
+        line = f"Co-authored-by: {'A' * merge_pr.MAX_LINE} <a@example.org>"
+        merge_pr.CommitBody(f"- Fix the thing.\n\n{line}")
+
+    @pytest.mark.parametrize(
+        "agent",
+        [
+            "Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+            "Co-authored-by: Someone <someone@openai.com>",
+            "Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
+            "Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+            "Co-authored-by: codex <codex@example.org>",
+            "Co-authored-by: Gemini Code Assist <gca@example.org>",
+        ],
+    )
+    def test_an_ai_agent_or_a_bot_is_refused(self, merge_pr, agent):
+        with pytest.raises(merge_pr.FormatError) as caught:
+            merge_pr.CommitBody(f"- Fix the thing.\n\n{agent}")
+        assert "line 3" in str(caught.value)
+        assert "a co-author is a person" in str(caught.value)
+
+    @pytest.mark.parametrize(
+        ("body", "line"),
+        [
+            ("- Fix the thing.\n\nSigned-off-by: Ada <ada@example.org>", 2),
+            ("- Fix the thing.\n\n- Add another thing.", 2),
+            ("- Fix the thing.\n\n", 2),
+            (f"- Fix the thing.\n\n\n{HUMAN}", 2),
+            ("- Fix the thing.\n\nCo-authored-by: Ada", 2),
+            ("- Fix the thing.\n\nCo-authored-by:  <ada@example.org>", 2),
+            ("- Fix the thing.\n\nCo-authored-by: Ada <ada at example.org>", 2),
+            (f"- Fix the thing.\n\n{HUMAN}\n\n{HUMAN}", 4),
+            (f"- Fix the thing.\n\n{HUMAN}\nSigned-off-by: Ada <ada@example.org>", 4),
+        ],
+    )
+    def test_anything_but_co_authors_after_the_blank_line_is_refused(self, merge_pr, body, line):
+        with pytest.raises(merge_pr.FormatError) as caught:
+            merge_pr.CommitBody(body)
+        assert f"line {line}:" in str(caught.value)
+        assert "Co-authored-by: Name <email>" in str(caught.value)
+
+    def test_an_invisible_character_in_a_co_author_is_refused(self, merge_pr):
+        with pytest.raises(merge_pr.FormatError) as caught:
+            merge_pr.CommitBody("- Fix the thing.\n\nCo-authored-by: Ada\u200b <ada@example.org>")
+        assert "invisible" in str(caught.value)
+
+    def test_a_blank_line_between_bullets_is_still_refused(self, merge_pr):
+        with pytest.raises(merge_pr.FormatError) as caught:
+            merge_pr.CommitBody("- Fix the thing.\n\n- Add another.\n\n" + HUMAN)
+        assert "line 2:" in str(caught.value)
+
+
 class TestCommitBodyRefuses:
     def _refusal(self, merge_pr, text):
         with pytest.raises(merge_pr.FormatError) as caught:
@@ -324,7 +393,7 @@ class TestInertClosingKeywords:
 
 class TestVersionRules:
     def test_it_loads_the_real_check_by_path(self, merge_pr):
-        rules = merge_pr._version_rules()
+        rules = merge_pr._sibling("check_version_bump")
         assert callable(rules.blocks_a_merge)
         assert callable(rules.problems)
         assert rules.parse("6.10.0") > rules.parse("6.9.0")  # the real module, not a stub
@@ -333,7 +402,8 @@ class TestVersionRules:
         import sys
 
         before = list(sys.path)
-        merge_pr._version_rules()
+        merge_pr._sibling("check_version_bump")
+        merge_pr._sibling("coauthors")
         assert sys.path == before
 
 
@@ -343,8 +413,10 @@ class TestMain:
         order = []
         monkeypatch.setattr(
             merge_pr,
-            "_version_rules",
-            lambda: types.SimpleNamespace(blocks_a_merge=lambda: order.append("check") or blocks),
+            "_sibling",
+            lambda name: types.SimpleNamespace(
+                blocks_a_merge=lambda: order.append("check") or blocks
+            ),
         )
         monkeypatch.setattr(merge_pr, "_merge", lambda n, text: order.append((n, text)))
         return order
@@ -415,8 +487,14 @@ class TestCheck:
         def boom(*args, **kwargs):
             raise AssertionError("--check must not reach this")
 
-        for name in ("_gh", "_pr_body", "_version_rules", "_merge"):
+        for name in ("_gh", "_pr_body", "_merge"):
             monkeypatch.setattr(merge_pr, name, boom)
+        real = merge_pr._sibling
+        monkeypatch.setattr(
+            merge_pr,
+            "_sibling",
+            lambda name: boom() if name == "check_version_bump" else real(name),
+        )
 
     def test_a_conforming_body_passes(self, merge_pr, monkeypatch, capsys):
         self._forbid_the_rest(merge_pr, monkeypatch)

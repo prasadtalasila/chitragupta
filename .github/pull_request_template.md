@@ -23,7 +23,9 @@ issue number where one exists.]
 main. Write it inside the fence below: "- Verb ..." bullets (Fix, Add,
 Remove), continuation lines indented two spaces, every line at most 72
 characters, no closing keywords (put "Closes #N" in the Description).
-Keep the section to the fence alone; CI checks it with
+To credit a person whose work it builds on, end with one blank line and
+a "Co-authored-by: Name <email>" line each, unwrapped; never an AI
+agent or a bot. Keep the section to the fence alone; CI checks it with
 `python scripts/merge_pr.py --check`. Nothing else in this description
 is copied into the commit. -->
 

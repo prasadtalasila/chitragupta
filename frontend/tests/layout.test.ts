@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { restoreMoves } from "@/layout/restore";
 import { clamped, DEFAULTS, MINIMUMS, parseWidth, STRIP, toPercent } from "@/layout/sizes";
 import { fit, HANDLE, PAPER_MIN, tierFor } from "@/layout/tiers";
 
@@ -71,5 +72,40 @@ describe("fit", () => {
     expect(clamped("detail", 100, false)).toBe(240);
     expect(clamped("detail", 500, false)).toBe(500);
     expect(clamped("detail", 500, true)).toBe(STRIP);
+  });
+});
+
+describe("restoreMoves", () => {
+  it("moves nothing when the drag left every far panel as it was", () => {
+    expect(restoreMoves([260, 798, 380], [260, 578, 600.3], 1)).toEqual([]);
+  });
+
+  it("gives a collapsed Corpus its width back from the Agent dragged over it, step before Corpus", () => {
+    expect(restoreMoves([56, 260, 742, 380], [56, 40, 380, 962], 2)).toEqual([
+      { panel: 2, px: 600 },
+      { panel: 1, px: 260 },
+    ]);
+  });
+
+  it("gives the Agent its width back from the pane before it, left edges first", () => {
+    expect(restoreMoves([260, 798, 380], [1018, 380, 40], 0)).toEqual([
+      { panel: 0, px: 678 },
+      { panel: 1, px: 380 },
+    ]);
+  });
+
+  it("moves left edges left to right and then right edges right to left", () => {
+    expect(restoreMoves([100, 300, 400, 300], [50, 500, 300, 250], 1)).toEqual([
+      { panel: 1, px: 450 },
+      { panel: 2, px: 300 },
+      { panel: 0, px: 100 },
+    ]);
+  });
+
+  it("takes the Agent's width back from the table when the details collapsed under their own handle", () => {
+    expect(restoreMoves([738, 320, 380], [1218, 40, 180], 0)).toEqual([
+      { panel: 0, px: 1018 },
+      { panel: 1, px: 40 },
+    ]);
   });
 });
