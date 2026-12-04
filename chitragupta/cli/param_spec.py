@@ -49,10 +49,10 @@ class _Caught(Exception):
     pass
 
 
-def _parser(path):
+def _parser(path: list[str]) -> argparse.ArgumentParser | None:
     caught = []
 
-    def grab(parser, file=None):
+    def grab(parser: argparse.ArgumentParser, file: object = None) -> None:
         caught.append(parser)
         raise _Caught
 
@@ -66,7 +66,7 @@ def _parser(path):
     return caught[-1] if caught else None
 
 
-def _walk(path, parser):
+def _walk(path: list[str], parser: argparse.ArgumentParser) -> list[str]:
     subparsers = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
     if not subparsers:
         return [" ".join(path)]
@@ -75,7 +75,7 @@ def _walk(path, parser):
     ]
 
 
-def leaves():
+def leaves() -> list[str]:
     found = []
     for name, (_, verbs) in HELP.items():
         for path in [[name, verb] for verb in verbs] or [[name]]:
