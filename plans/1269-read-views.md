@@ -1,6 +1,69 @@
 # WA-3: a webapp view for every CLI verb that only reads (#1269)
 
-Status: **design; written 2026-12-01, not yet approved**
+Status: **design; written 2026-12-01, refreshed 2026-12-04 against
+`main` at `a54697f82` (7.9.0, WA-1 closed by #1389); not yet approved**
+
+## Refresh of 2026-12-04: what shipped differently
+
+WA-1 landed after this plan was written. Where what shipped differs
+from what the sections below assumed, this list holds, and the sections
+are read through it.
+
+1. **One PR for the whole issue.** The owner's rule of 2026-12-02
+   ("one per issue") replaces "one PR each" in Slices and Versioning.
+   S1 to S7 become commits on one branch, `wa-1269`. A fresh subagent
+   builds one slice or two, and the full suite runs after each slice.
+   At most two subagents run at once. The one PR carries 7.10.0, the
+   issue's MINOR, and its release. The tag waits for the owner's
+   say-so.
+2. **Seven of the twelve WA-1 routes already pass
+   `write_scope=READ`** (`drafts.py`, `book.py`, `review.py`). Four
+   tier-1 routes do not: `corpus.py`'s ledger and search, and
+   `paper.py`'s `tldr/show` and `figures`. S1 adds `READ` to those
+   four, and to `GET /api/paper`, which is not a tier-1 row but makes a
+   core call all the same.
+3. **`webapp/_paths.py` already exists, flat, not under `_routes/`.**
+   It holds `MAX_PATH`, `book_problem` and `refused(request, allowed,
+   *, draft=, book=)`. `refused()` turns an undeclared query key, a bad
+   draft or a bad book into `422 {"detail": "<sentence>"}`. S3
+   extends this file and creates no `_routes/_paths.py`. 1270 B's
+   `confined()` and its `PROJECT` area go here too, beside
+   `refused()`, and #1270 adds `OUTPUTS` and `RENDERED` to the same
+   file.
+4. **The `422` shape follows what shipped.** WA-1 routes declare
+   `Annotated[..., Query()]` parameters and call `refused()`. A query
+   model with `extra="forbid"` would answer an unknown key with
+   FastAPI's list-shaped `detail` instead. `ReadRoute` keeps its query
+   model, since that is how 28 routes fit C2's 250 lines. Its one
+   handler runs `refused(request, model.model_fields, …)` before
+   validation, though, so every read route refuses `?write=true` with
+   the same body. B's step 1 changes to match.
+5. **The core state is unchanged.** On `main`, `_READ_ONLY_MEMO` is
+   still a dict (`retrieval_cache.py:103`, `.update` at `:126`), and
+   `_NOTED` is still per process (`acronyms.py:16`). There is no
+   `results.once` and no config stamp in `_executor.py`. S2 stands as
+   written.
+6. **The executor exists as planned.** `chitragupta-core` provides
+   `call()` and `submit()`. As the owner decided on 2026-12-02, it
+   does not wait for a running read at shutdown
+   (`shutdown(wait=False, cancel_futures=True)`). Point 5 (C) adds
+   nothing.
+7. **The front end has a `screens/` directory.** The landing,
+   explorer, reader, steps and book screens live in
+   `frontend/src/screens/`. The screen table is
+   `frontend/src/shell/screens.ts`, and payload calls go through
+   `frontend/src/api/client.ts`'s `getPayload(url, validator)`. So
+   `CommandsScreen.vue` goes in `screens/`, the `commands/` directory
+   keeps the view, form and report, and `api/commands.ts` calls
+   `getPayload` (E).
+8. **`tests/feature-parity/` does not exist yet**, but
+   `test_import_direction_scan.py:34` already names it as a layer. The
+   WA-1 parity assertions are still in `tests/webapp/test_webapp_corpus.py`,
+   `test_webapp_explorer.py` and `test_webapp_steps.py`.
+
+The line numbers in sections B to D were checked on 2026-12-01. Of
+them, only items 3, 5 and 6 above were checked again on 2026-12-04.
+S1 checks the rest before it relies on them.
 
 Written on branch `1335-harness-approval-facts` (`38e6853db`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2), after the other
@@ -172,10 +235,12 @@ class ReadRoute:
 
 The one handler in `_reads.py`:
 
-1. FastAPI validates the query against `query`, a query parameter
-   model (`Annotated[Model, Query()]`, supported by the pinned FastAPI
-   0.165, `pyproject.toml:52`); `extra="forbid"` makes `?write=true`,
-   `?formats=`, `?log=` or any unknown key a `422` before the core runs;
+1. `refused(request, query.model_fields, draft=…, book=…)` from
+   `webapp/_paths.py` refuses any unknown key, so `?write=true`,
+   `?formats=` and `?log=` all get WA-1's `422 {"detail": …}` before
+   the core runs (refresh, item 4). FastAPI then validates the rest
+   against `query`, a query parameter model
+   (`Annotated[Model, Query()]`, supported by the pinned FastAPI 0.165);
 2. `arguments(model)` builds the keyword arguments by hand, confining
    each path;
 3. `await _executor.call(request, builder, **arguments,
@@ -559,9 +624,11 @@ slice that first relies on it and recorded in its PR.
 
 ## Slices
 
-One PR each, test-first (DEVELOPER-AGENTS.md, "Development process:
-agile, test-driven"), every local check run, the docs each touches
-swept. S1 needs #1261 closed.
+One commit or more each, on the one branch `wa-1269`, opened as one PR
+once S7 is done (refresh, item 1). Each slice is test-first
+(DEVELOPER-AGENTS.md, "Development process: agile, test-driven"), runs
+every local check and sweeps the docs it touches. #1261 is closed
+(#1389), so S1 can start.
 
 ### S1. The parity directory, the scope and the executor proof
 
@@ -569,7 +636,8 @@ swept. S1 needs #1261 closed.
   (the recorder), `_parity_cases_read.py` with the 12 WA-1 cases moved
   from `tests/webapp/test_webapp_corpus.py`, `test_webapp_explorer.py`,
   `test_webapp_steps.py` and #1339's tests, `test_parity_read.py`; the
-  WA-1 routes pass `write_scope=scope.READ`;
+  WA-1 routes that do not yet pass `write_scope=READ` start to, which
+  is four rows and `GET /api/paper` (refresh, item 2);
   `tests/webapp/test_core_calls_scan.py`.
 - **Tests first:** each moved case fails until its route passes `READ`;
   the scan fails on a planted builder call outside `call` and on a
@@ -670,8 +738,10 @@ swept. S1 needs #1261 closed.
 
 ## Versioning
 
-S1 to S6 are PATCH bumps, each from `main` when its PR opens; S7
-carries the issue's one MINOR and its release (owner, 2026-12-01). The
+One PR, one MINOR: 7.10.0 if `main` is still at 7.9.x when the PR
+opens, and the release goes with it. The tag waits for the owner's
+say-so (refresh, item 1). This replaces the 2026-12-01 scheme of a
+PATCH for each of S1 to S6. The
 routes, the generated files and the screen are additive. S2 changes
 what a long-running process says, not what a command prints: the
 acronym note already appears once per CLI run, and the `409` exists
