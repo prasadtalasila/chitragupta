@@ -156,11 +156,10 @@ That holds per project, with no environment variable. The OpenCode
 copies refer to one another by the suffixed names; `AGENTS.md` says so
 in one line.
 
-For `init --agent`, `claude` (the default) writes `.claude/` and the
-shared core; `codex` adds `.codex/` and `.agents/`; `opencode` adds
-`.opencode/`. `.claude/` is written for every harness because it holds
-the hook scripts Codex and OpenCode launch too; Codex never reads its
-skills and OpenCode denies them.
+`init` writes `.claude/`, the shared core, `.codex/`, `.agents/` and
+`.opencode/`. `.claude/` serves every harness because it holds the hook
+scripts Codex and OpenCode launch too; Codex never reads its skills and
+OpenCode denies them.
 
 The copies are edited by hand. `tests/test_skill_harness_copies.py`
 normalises each copy through `tests/fixtures/skill_harness_phrases.toml`,
@@ -211,8 +210,8 @@ ordinary file tools (the Claude Code skills docs, Codex's
 `ext/skills/src/catalog_prompt.rs`, OpenCode's
 `packages/opencode/src/tool/skill.ts`). Codex resolves a relative path
 against the skill's folder first, which is why the paths are written
-from the project root and say so. `.claude/` is scaffolded for every
-`--agent`, so the files are always there.
+from the project root and say so. `.claude/` is always scaffolded, so
+the files are always there.
 
 deep-research's agent definitions in `.claude/agents/` work the same
 way: Codex does each agent's work itself and OpenCode dispatches a
@@ -741,9 +740,9 @@ Facts OC1 to OC10 of
 measured on 2026-12-02 with OpenCode 1.19.6, started as the plan's
 section C starts it: `opencode serve --port 0 --hostname 127.0.0.1` in
 a copy of `docs/examples/sample-project` scaffolded by `chitragupta
-init --agent opencode`, with a random `OPENCODE_SERVER_PASSWORD` and the
-three XDG variables pointing into a webapp home built as section B
-builds it. Every session was created with section C's ruleset. A
+init --agent opencode` (an option since removed), with a random
+`OPENCODE_SERVER_PASSWORD` and the three XDG variables pointing into a
+webapp home built as section B builds it. Every session was created with section C's ruleset. A
 stand-in model served the chat completions API from a `provider` in the
 home's config and logged the tools and skills it was offered and each
 tool result it received; a stub `chitragupta` logged `sys.orig_argv`

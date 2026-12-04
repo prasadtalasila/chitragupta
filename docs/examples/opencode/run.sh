@@ -25,7 +25,7 @@ fi
 export BASE_URL="${BASE_URL:-http://127.0.0.1:18080/v1}"
 export OPENCODE_CONFIG="$here/opencode-provider.json"
 
-chitragupta init --agent opencode "$work" > /dev/null
+chitragupta init "$work" > /dev/null
 cp -r "$here/papers/." "$work/papers/"
 cp "$here/config.toml" "$work/config.toml"
 cd "$work"

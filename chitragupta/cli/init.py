@@ -1,4 +1,4 @@
-"""`chitragupta init [DIR] [--force] [--dry-run] [--agent NAME]`: scaffold a project."""
+"""`chitragupta init [DIR] [--force] [--dry-run]`: scaffold a project."""
 
 import argparse
 import sys
@@ -6,8 +6,6 @@ from pathlib import Path
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.init import (
-    AGENT_TREES,
-    DEFAULT_AGENTS,
     InitPayload,
     ScaffoldSourceMissing,
     ScaffoldTargetUnsafe,
@@ -21,7 +19,8 @@ BUILD = build_init  # pylint: disable=invalid-name
 # Not `description=__doc__` (#152, tests/cli/test_cli_help_is_short.py).
 DESCRIPTION = (
     "Scaffold a project directory -- config.toml, .claude/, "
-    "papers/, content/, assets/, the prose docs, and each --agent's launcher."
+    "papers/, content/, assets/, the prose docs, and every harness's launcher "
+    "with chitragupta's terminal policy."
 )
 
 REFUSALS = {Refusal: ("[error] ", "stderr")}
@@ -38,13 +37,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dry-run", action="store_true", help="Print the tree that would be written; write nothing"
     )
-    parser.add_argument(
-        "--agent",
-        action="append",
-        choices=sorted(AGENT_TREES),
-        dest="agents",
-        help="Harness to set up (default: claude); repeat for several",
-    )
     return parser
 
 
@@ -58,12 +50,22 @@ def main(argv=None) -> int:
             args.dir,
             force=args.force,
             dry_run=args.dry_run,
-            agents=tuple(args.agents or DEFAULT_AGENTS),
+            confirm=confirm,
         ),
         render_text,
         refusals=REFUSALS,
         catch=(ScaffoldSourceMissing, ScaffoldTargetUnsafe),
     )
+
+
+def confirm(path: Path) -> bool:
+    if not sys.stdin.isatty():
+        return False
+    try:
+        answer = input(f"Add chitragupta's terminal policy to {path}? [y/N] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
 
 
 def render_text(payload: InitPayload) -> str:

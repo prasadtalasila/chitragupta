@@ -44,10 +44,10 @@ speaks OpenAI's Responses API. The recorded run used:
 BASE_URL=http://127.0.0.1:18080/v1 MODEL=qwen3.6-35b-a3b bash run.sh /tmp/codex-run
 ```
 
-`run.sh` scaffolds a fresh project with `chitragupta init --agent
-codex` in the directory you give it, copies `papers/` and `config.toml`
-in, runs a real `corpus sync`, and starts Codex. It never writes into
-this directory.
+`run.sh` scaffolds a fresh project with `chitragupta init` in the
+directory you give it, copies `papers/` and `config.toml` in, runs a
+real `corpus sync`, and starts Codex. It never writes into this
+directory.
 
 It runs Codex with `--dangerously-bypass-approvals-and-sandbox` and
 `--dangerously-bypass-hook-trust`. The first is needed on any host

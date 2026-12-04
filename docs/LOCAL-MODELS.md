@@ -27,13 +27,13 @@ over the five-paper sample corpus, so it makes no general quality claim.
 | Context | 131,072 tokens |
 | Speed | about 88 tokens/s prompt, 14 tokens/s output |
 
-Each run scaffolded a fresh project with `chitragupta init --agent
-<harness>`, copied in the sample project's papers and `config.toml`, ran
-a real `corpus sync`, and asked the harness's own `survey-writer` for a
-survey, with the scoping questions answered up front. Each example's
-`run.sh` is the script that ran. A logging proxy between harness and
-server recorded every request, which is where the tool lists and context
-sizes come from.
+Each run scaffolded a fresh project with `chitragupta init` (then `init
+--agent <harness>`, an option since removed), copied in the sample
+project's papers and `config.toml`, ran a real `corpus sync`, and asked
+the harness's own `survey-writer` for a survey, with the scoping
+questions answered up front. Each example's `run.sh` is the script that
+ran. A logging proxy between harness and server recorded every request,
+which is where the tool lists and context sizes come from.
 
 ## 📊 Where each check fired
 

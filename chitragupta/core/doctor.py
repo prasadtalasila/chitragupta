@@ -171,7 +171,7 @@ def _check_launchers(root: Path) -> list[str]:
     if (root / ".opencode").is_dir() and not (root / plugin).is_file():
         found.append(
             f"[launcher] .opencode/ exists but {plugin} does not, so "
-            "OpenCode runs no citation gate -- chitragupta init --agent opencode"
+            "OpenCode runs no citation gate -- chitragupta init"
         )
     return found or ["[ok] every hook launcher found can start"]
 
@@ -199,7 +199,7 @@ def _check_opencode_skills(root: Path) -> list[str]:
     return [
         f"[skills] {OPENCODE_CONFIG.as_posix()} does not deny {', '.join(allowed)}, so OpenCode "
         "may load the Claude Code or Codex wording of those skills -- restore the deny list "
-        "chitragupta init --agent opencode writes"
+        "chitragupta init writes"
     ]
 
 
