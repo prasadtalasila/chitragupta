@@ -1,5 +1,3 @@
-import os
-
 import pytest
 
 from chitragupta.core import config
@@ -21,24 +19,22 @@ def root(tmp_path, monkeypatch):
 
 
 def test_a_path_inside_the_project_reaches_the_core_unchanged_from_the_root(root):
-    assert confined("content/drafts/a.md", "draft") == os.path.join("content", "drafts", "a.md")
+    assert confined("content/drafts/a.md", "draft") == "content/drafts/a.md"
 
 
 def test_a_path_is_stated_from_the_working_directory_below_the_root(root, monkeypatch):
     monkeypatch.chdir(root / "content" / "drafts")
     assert confined("content/drafts/a.md", "draft") == "a.md"
-    assert confined("content/drafts/../../x.md", "draft") == os.path.join("..", "..", "x.md")
+    assert confined("content/drafts/../../x.md", "draft") == "../../x.md"
 
 
 def test_an_absolute_path_inside_the_project_is_kept(root):
     absolute = str(root / "content" / "drafts" / "a.md")
-    assert confined(absolute, "draft") == os.path.join("content", "drafts", "a.md")
+    assert confined(absolute, "draft") == "content/drafts/a.md"
 
 
 def test_a_missing_path_inside_the_project_is_left_to_the_core(root):
-    assert confined("content/drafts/nope.md", "draft") == os.path.join(
-        "content", "drafts", "nope.md"
-    )
+    assert confined("content/drafts/nope.md", "draft") == "content/drafts/nope.md"
 
 
 def _symlinked(root, tmp_path):

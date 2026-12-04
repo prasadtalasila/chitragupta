@@ -1,6 +1,6 @@
 import argparse
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -223,6 +223,14 @@ def test_a_path_inside_the_checkout_is_written_relative_to_it():
     )
     (style,) = param_spec.describe("probe", parser, "A probe.")["parameters"]
     assert style["help"] == "Style (default: assets/a.csl)"
+
+
+def test_a_windows_path_inside_the_checkout_is_written_relative_with_slashes(monkeypatch):
+    monkeypatch.setattr(config, "PACKAGE_ROOT", PureWindowsPath("C:\\work\\repo\\chitragupta"))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--style", help="Style (default: C:\\work\\repo\\assets\\csl\\a.csl)")
+    (style,) = param_spec.describe("probe", parser, "A probe.")["parameters"]
+    assert style["help"] == "Style (default: assets/csl/a.csl)"
 
 
 def test_no_spec_names_the_checkout_it_was_generated_in():

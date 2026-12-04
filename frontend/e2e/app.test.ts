@@ -128,10 +128,11 @@ describe("the built webapp, served by chitragupta webapp, in a headless browser"
   });
 });
 
-async function openView(page: Page, hash: string, leaf: string): Promise<void> {
+async function openView(page: Page, hash: string, leaf: string, field?: string): Promise<void> {
   await page.evaluate((to) => (location.hash = to), hash);
   await page.waitForFunction((name) => document.querySelector("[data-command-host] h2")?.textContent === name, {}, leaf);
   await page.waitForSelector(`${HOST} button[type="submit"]`);
+  if (field) await page.waitForSelector(`${HOST} [data-field="${field}"] input`);
 }
 
 async function ran(page: Page, leaf: string): Promise<string> {
@@ -162,7 +163,7 @@ describe("the Commands screen, on a copy of the sample project", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.up("Control");
     expect(await ran(page, "doctor")).toContain("chitragupta");
-    await openView(page, `#/commands/review/coverage?draft=${SURVEY}&queries=digital%20twin`, "review coverage");
+    await openView(page, `#/commands/review/coverage?draft=${SURVEY}&queries=digital%20twin`, "review coverage", "draft");
     expect(await page.$eval(`${HOST} [data-field="draft"] input`, (input) => (input as HTMLInputElement).value)).toBe(SURVEY);
     expect(await page.$(`${HOST} details`)).toBeNull();
     await page.click(`${HOST} button[type="submit"]`);

@@ -139,7 +139,9 @@ def _parameter(
 # A default computed from the checkout (draft render --csl) would make the spec differ per machine,
 # and the page shows no issue number.
 def _portable(text: str) -> str:
-    return ISSUE.sub("", text.replace(f"{config.PACKAGE_ROOT.parent}/", ""))
+    inside = re.compile(re.escape(str(config.PACKAGE_ROOT.parent)) + r"[\\/](\S*)")
+    relative = inside.sub(lambda found: found[1].replace("\\", "/"), text)
+    return ISSUE.sub("", relative)
 
 
 def _by_hand(leaf: str) -> list[dict]:

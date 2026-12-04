@@ -65,6 +65,6 @@ def confined(value: str, field: str, within: Area = PROJECT) -> str:
     if not inside:
         raise OutsideProject(f"`{field}` resolves outside {within.name}.")
     try:
-        return os.path.relpath(joined, os.getcwd())
+        return Path(os.path.relpath(joined, os.getcwd())).as_posix()
     except ValueError:  # another Windows drive: no relative path exists
         return joined
