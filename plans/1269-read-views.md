@@ -1,7 +1,8 @@
 # WA-3: a webapp view for every CLI verb that only reads (#1269)
 
-Status: **design; written 2026-12-01, refreshed 2026-12-04 against
-`main` at `fee913e6c` (7.9.1; WA-1 closed by #1389); not yet approved**
+Status: **approved by the owner on 2026-12-04**, after a refresh of that
+day against `main` at `fee913e6c` (7.9.1; WA-1 closed by #1389). One PR
+and one MINOR release for the whole of #1269 (owner, 2026-12-04).
 
 ## Refresh of 2026-12-04: what shipped differently
 
