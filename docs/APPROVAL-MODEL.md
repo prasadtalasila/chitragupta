@@ -606,11 +606,18 @@ Code's `Agent` tool outside a webapp session.
   (split at `;`, `&`, `|`, `&&`, `||` and newlines) is read in turn,
   and a line is refused when:
   - a command runs `git` (in any position, after `env`, `-C <dir>` or
-    another wrapper) with a later `clean` and no `-n` or `--dry-run`,
-    since `git clean` deletes untracked files, and the ledger, drafts
-    and `papers/` are git-ignored: "Refused: `git clean` deletes
-    untracked files, the ledger and drafts among them; run it yourself
-    if you mean it.";
+    another wrapper) whose subcommand is `clean`, or with `clean`
+    among its global options' words, dry runs included (an option's
+    value can look like `-n`), since `git clean` deletes untracked
+    files, and the ledger, drafts and `papers/` are git-ignored:
+    "Refused: `git clean` deletes untracked files, the ledger and
+    drafts among them; run it yourself.";
+  - a command runs `git` with a subcommand the rule cannot read: an
+    `alias.` setting anywhere after `git` (`-c alias.x=clean`,
+    `--config-env`), `git` run by `xargs`, or a subcommand holding a
+    glob or an expansion: "Refused: this line runs git with a
+    subcommand the policy cannot read (an alias, `xargs` or an
+    expansion), which this harness cannot ask about.";
   - it changes directory in any way but a plain `cd <path>` or
     `pushd <path>` with a literal path: `cd` alone, `cd -`, `cd --`,
     a `cd` to a glob or variable, `popd`, `builtin cd`, `command cd`,

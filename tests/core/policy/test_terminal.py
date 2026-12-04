@@ -495,10 +495,23 @@ def test_a_word_the_rule_cannot_expand_is_refused(layout, line):
 CLEANS = [
     "git clean -fdx",
     "git clean -f",
+    "git clean -n",
+    "git clean --dry-run -d",
+    "git clean -e -n -fdx",
     "git -C content clean -fd",
     "env GIT_DIR=.git git clean -fdX",
     "cd content && /usr/bin/git clean -fd",
     "git status; git clean -f",
+    "git --git-dir clean status",
+]
+UNREAD_GIT = [
+    "git -c alias.x=clean x -fdx",
+    "git -c ALIAS.y=clean y",
+    "echo clean | xargs git",
+    "xargs -a list git",
+    "git --config-env=alias.z=V z",
+    "git *",
+    "git c?ean -f",
 ]
 
 
@@ -509,11 +522,30 @@ def test_a_git_clean_is_refused(layout, harness, line):
 
 
 @pytest.mark.parametrize("harness", OTHERS)
-@pytest.mark.parametrize("line", ["git clean -n", "git clean --dry-run -d", "git clean -dn"])
-def test_a_dry_run_git_clean_passes(layout, harness, line):
+@pytest.mark.parametrize("line", UNREAD_GIT)
+def test_a_git_subcommand_the_rule_cannot_read_is_refused(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+    assert terminal_paths.refusal(line, layout) == terminal_paths.GIT_UNREAD
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "git status",
+        "git add content/drafts/rag/x.md",
+        'git commit -m "clean up the draft"',
+        "git log",
+        "git diff",
+        "git --no-pager log -p",
+        "git",
+    ],
+)
+def test_ordinary_git_passes(layout, harness, line):
     assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
 
 
-@pytest.mark.parametrize("line", CLEANS)
-def test_claude_is_unchanged_by_the_git_clean_rule(layout, line):
-    assert answer([Command(line)], "claude", {}, layout).message != terminal_paths.GIT_CLEAN
+@pytest.mark.parametrize("line", [*CLEANS, *UNREAD_GIT])
+def test_claude_is_unchanged_by_the_git_rules(layout, line):
+    message = answer([Command(line)], "claude", {}, layout).message
+    assert message not in (terminal_paths.GIT_CLEAN, terminal_paths.GIT_UNREAD)
