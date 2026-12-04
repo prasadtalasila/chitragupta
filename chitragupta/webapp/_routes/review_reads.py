@@ -3,6 +3,7 @@
 the read scope the three aids that always file (`provenance`, `agenda`,
 `digest`) run with filing off."""
 
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import Field
@@ -42,6 +43,12 @@ Genre = Literal[tuple(sorted(_units.UNCITED_PROSE))]  # type: ignore[valid-type]
 Gap = Annotated[int, Field(ge=0, le=MAX_COUNT)]
 
 
+# Every review aid's CLI hands its builder `Path(draft)`, which Windows
+# prints with backslashes; a route hands it the same, so the two agree.
+def aid_draft(model: Draft) -> Path:
+    return Path(draft(model))
+
+
 class Overlap(Draft):
     citekey: Text
     n: Count | None = None
@@ -72,7 +79,7 @@ class Uncited(Draft):
 
 
 def _drafted(path: str, builder) -> ReadRoute:
-    return ReadRoute(path, Draft, builder, lambda q: {"draft": draft(q)})
+    return ReadRoute(path, Draft, builder, lambda q: {"draft": aid_draft(q)})
 
 
 ROUTES = (
@@ -81,20 +88,20 @@ ROUTES = (
         "/api/review/verbatim/overlap",
         Overlap,
         build_verbatim_overlap,
-        lambda q: {"draft": draft(q), "citekey": q.citekey, **given(n=q.n)},
+        lambda q: {"draft": aid_draft(q), "citekey": q.citekey, **given(n=q.n)},
     ),
     ReadRoute(
         "/api/review/verbatim/scan",
         Scan,
         build_verbatim_scan,
-        lambda q: {"draft": draft(q), **given(min_run=q.min_run, gap=q.gap, limit=q.limit)},
+        lambda q: {"draft": aid_draft(q), **given(min_run=q.min_run, gap=q.gap, limit=q.limit)},
         SCAN_HIDDEN,
     ),
     ReadRoute(
         "/api/review/verbatim/recheck",
         Recheck,
         build_verbatim_recheck,
-        lambda q: {"draft": draft(q), "baseline": confined(q.baseline, "baseline")},
+        lambda q: {"draft": aid_draft(q), "baseline": confined(q.baseline, "baseline")},
     ),
     ReadRoute(
         "/api/review/verbatim/locate",
@@ -106,20 +113,20 @@ ROUTES = (
         "/api/review/coverage",
         Coverage,
         build_coverage,
-        lambda q: {"draft": draft(q), "queries": list(q.queries), **given(k=q.k)},
+        lambda q: {"draft": aid_draft(q), "queries": list(q.queries), **given(k=q.k)},
     ),
     ReadRoute(
         "/api/review/figure",
         Draft,
         build_figure,
-        lambda q: {"draft": draft(q)},
+        lambda q: {"draft": aid_draft(q)},
         FIGURE_HIDDEN,
     ),
     ReadRoute(
         "/api/review/uncited",
         Uncited,
         build_uncited,
-        lambda q: {"draft": draft(q), "genre": q.genre},
+        lambda q: {"draft": aid_draft(q), "genre": q.genre},
     ),
     _drafted("/api/review/quotation", build_quotation),
     _drafted("/api/review/support", build_support),

@@ -59,6 +59,7 @@ def _as_seen_from(directory, case):
     return dataclasses.replace(case, argv=tuple(argv))
 
 
+@pytest.mark.timeout(300)
 def test_a_server_started_in_another_directory_resolves_every_path_against_the_root(
     project, recorder, tmp_path, monkeypatch
 ):
@@ -108,6 +109,7 @@ async def _all_at_once(app, cases):
         return await asyncio.gather(*(client.get(c.path, params=dict(c.request)) for c in cases))
 
 
+@pytest.mark.timeout(300)
 def test_every_case_sent_at_once_answers_as_the_cli_one_call_at_a_time(project, recorder, tmp_path):
     app = app_for(tmp_path)
     try:
@@ -157,6 +159,7 @@ def test_calls_queued_behind_a_held_call_run_in_arrival_order(
     assert [call.raw for call in calls] == arrived
 
 
+@pytest.mark.timeout(300)
 def test_answers_follow_a_corpus_change_made_by_another_process(client, recorder, project):
     before = _round(client, recorder, project, CASES)
     change_the_corpus(project)
@@ -170,6 +173,7 @@ def test_answers_follow_a_corpus_change_made_by_another_process(client, recorder
     assert recorder.taken() == []
 
 
+@pytest.mark.timeout(300)
 def test_reads_while_another_process_holds_the_pipeline_lock_answer_as_the_cli(
     client, recorder, project
 ):

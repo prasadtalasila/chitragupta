@@ -2,6 +2,7 @@ import dataclasses
 import inspect
 import json
 import typing
+from pathlib import Path
 
 import pytest
 from fastapi.routing import APIRoute
@@ -377,3 +378,14 @@ def test_a_path_outside_the_project_is_403_before_the_core(client, root):
             "exit_code": 1,
         }
     }
+
+
+REVIEW_DRAFT_ROUTES = [r for r in review_reads.ROUTES if "draft" in r.query.model_fields]
+SAMPLE = {"draft": "content/drafts/a.md", "baseline": "b.json", "citekey": "k", "queries": ("q",)}
+
+
+@pytest.mark.parametrize("route", REVIEW_DRAFT_ROUTES, ids=lambda route: route.path)
+def test_a_review_route_hands_its_builder_the_draft_as_a_path_as_the_cli_does(root, route):
+    fields = route.query.model_fields
+    model = route.query.model_validate({k: v for k, v in SAMPLE.items() if k in fields})
+    assert isinstance(route.arguments(model)["draft"], Path)
