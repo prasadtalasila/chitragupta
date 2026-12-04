@@ -32,6 +32,37 @@ function widths(page: Page): Promise<Record<string, number>> {
   return page.$$eval("[data-panel]", (panels) => Object.fromEntries(panels.map((panel) => [panel.id, Math.round(panel.getBoundingClientRect().width)])));
 }
 
+const SEEDED: Readonly<Record<string, string>> = {
+  "chitragupta.layout.agent": "380",
+  "chitragupta.layout.draft.rail": "280",
+  "chitragupta.layout.draft.corpus": "260",
+  "chitragupta.layout.reader.list": "260",
+  "chitragupta.layout.explorer.detail": "320",
+  ...Object.fromEntries(
+    ["draft.rail", "draft.corpus", "reader.list", "explorer.detail", "draft.agent", "reader.agent", "explorer.agent"].map((pane) => [
+      `chitragupta.layout.${pane}.collapsed`,
+      "false",
+    ]),
+  ),
+};
+
+function layoutKeys(page: Page, panes: readonly string[]): Promise<Record<string, string>> {
+  const keys = Object.keys(SEEDED).filter((key) => panes.some((pane) => key.includes(`.${pane}`)));
+  return page.evaluate((wanted) => Object.fromEntries(wanted.map((key) => [key, localStorage.getItem(key) ?? ""])), keys);
+}
+
+async function mouseDrag(page: Page, name: string, toX: number): Promise<void> {
+  const box = await page.$eval(`[aria-label="${name}"]`, (handle) => {
+    const rect = handle.getBoundingClientRect();
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  });
+  await page.mouse.move(box.x, box.y);
+  await page.mouse.down();
+  await page.mouse.move(toX, box.y, { steps: 12 });
+  await page.mouse.up();
+  await page.mouse.move(toX, box.y + 300);
+}
+
 describe("the screens and their pane widths", () => {
   let app: App;
   let page: Page;
@@ -109,5 +140,43 @@ describe("the screens and their pane widths", () => {
     expect(after.corpus).toBeGreaterThan(before.corpus! + 50);
     expect(before.step! - after.step!).toBeCloseTo(after.corpus! - before.corpus!, -1);
     await page.click('[aria-label="Resize Corpus pane"]', { count: 2 });
+  });
+
+  it.each([
+    [OUTLINE, "Resize Agent pane", "agent", 5, ["corpus"], ["rail", "corpus"]],
+    [OUTLINE, "Resize Corpus pane", "corpus", 1435, ["agent"], ["rail", "agent"]],
+    ["#/corpus", "Resize Agent pane", "agent", 5, ["table"], []],
+    ["#/corpus", "Resize details", "detail", 1435, ["agent"], ["agent"]],
+    [`#/paper/${OVERVIEW}`, "Resize Agent pane", "agent", 5, ["list"], ["list"]],
+    [`#/paper/${OVERVIEW}`, "Resize results list", "list", 1435, ["agent"], ["agent"]],
+  ] as const)("on %s, a mouse drag of %s past the flexible pane's minimum leaves every far pane drawn and stored as it was", async (hash, handle, own, toX, drawn, stored) => {
+    await atWidth(page, 1440, "wide");
+    await page.evaluate((seeded) => Object.entries(seeded).forEach(([key, value]) => localStorage.setItem(key, value)), SEEDED);
+    await page.reload();
+    await page.waitForSelector("[data-screen-heading]");
+    await visit(page, hash);
+    const before = await widths(page);
+    const saved = await layoutKeys(page, stored);
+    await mouseDrag(page, handle, toX);
+    const after = await widths(page);
+    for (const pane of drawn) expect(Math.abs(after[pane]! - before[pane]!)).toBeLessThan(2);
+    expect(Math.abs(after[own]! - before[own]!)).toBeGreaterThan(100);
+    expect(await layoutKeys(page, stored)).toEqual(saved);
+    await page.reload();
+    await page.waitForSelector("[data-screen-heading]");
+    await visit(page, hash);
+    const reloaded = await widths(page);
+    for (const pane of drawn) expect(Math.abs(reloaded[pane]! - before[pane]!)).toBeLessThan(2);
+  });
+
+  it("still collapses a pane dragged to its outer edge by its own handle", async () => {
+    await atWidth(page, 1440, "wide");
+    await visit(page, OUTLINE);
+    const before = await widths(page);
+    await mouseDrag(page, "Resize Corpus pane", 5);
+    await page.waitForSelector('[aria-label="Show the Corpus pane"]');
+    expect(Math.abs((await widths(page)).agent! - before.agent!)).toBeLessThan(2);
+    await page.click('[aria-label="Show the Corpus pane"]');
+    await page.waitForFunction(() => (document.querySelector("#corpus")?.getBoundingClientRect().width ?? 0) > 199);
   });
 });

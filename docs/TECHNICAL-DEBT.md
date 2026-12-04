@@ -151,7 +151,7 @@ deletes its entry, in the PR that pays it.
   the report headers name different versions.
   *Refactor:* one reader, in `core/version.py`.
 - **R12.** **Two subprocess wrappers in `scripts/`:**
-  `check_version_bump.py:168` (`_git`) and `merge_pr.py:197` (`_gh`); a
+  `check_version_bump.py:168` (`_git`) and `merge_pr.py:202` (`_gh`); a
   third, `relock.py`'s `_run`, went with that script in the move to uv.
   Each re-derives "decode UTF-8, not the locale", and `merge_pr`
   documents this by pointing at `check_version_bump`. *Refactor:* one
@@ -191,10 +191,11 @@ deletes its entry, in the PR that pays it.
   `core/review/verbatim_check/__init__.py::build_parser` and
   `scripts/check_version_bump.py::main`. A further 92 sit at 20 to 24.
 - **R17.** **No module is at exactly 250 code lines now, but 35 sit between
-  200 and 249,** the largest `scripts/generate_unicode_sty.py` (248),
-  `merge_pr.py` (245), `check_version_bump.py` (244) and `code_standards.py`
-  (243). The cost is already visible: R14's scattered code, and
-  `tests/conftest.py`'s table, which exists to dodge C1.
+  200 and 249,** the largest `scripts/generate_unicode_sty.py` and
+  `merge_pr.py` (248 each), `check_version_bump.py` (244) and
+  `code_standards.py` (243). The cost is already visible: R14's
+  scattered code, and `tests/conftest.py`'s table, which exists to dodge
+  C1.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
   path:** 247 code lines, `render` at 25 statements and 10 parameters, and 50
   private names imported from its own siblings. *Refactor:* a

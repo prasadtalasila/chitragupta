@@ -32,7 +32,7 @@ function reset(): void {
   layout.handle(false);
 }
 
-defineExpose({ reset });
+defineExpose({ reset, resize: (px: number) => panel.value!.resize(px) });
 </script>
 
 <template>

@@ -65,7 +65,7 @@ class CommitBody:
 
     The grammar, one line at a time::
 
-        body         := bullet+                  (no blank lines)
+        body         := bullet+ ("" coauthor+)?  (scripts/coauthors.py)
         bullet       := "- " Verb rest
         continuation := "  " non-space rest      (exactly two spaces)
         Verb         := letters only, first one upper-case
@@ -76,9 +76,9 @@ class CommitBody:
     hand-written code-point range to fall behind Unicode), every line at
     most `MAX_LINE` characters, and no closing keyword anywhere.
 
-    The verb rule is what keeps trailers out: `Co-authored-by:`,
-    `Signed-off-by:` and `Closes:` each carry a hyphen or a colon, so none
-    is a word of letters. It does not check that the word is really a
+    The verb rule keeps every other trailer out: `Signed-off-by:` and
+    `Closes:` carry a hyphen or a colon, so neither is a word of letters,
+    and only co-authors may follow a blank line. It does not check that the word is really a
     verb -- "Fix" against "Fixed" is a review question, and a word list
     would refuse real verbs nobody thought to add.
 
@@ -92,11 +92,16 @@ class CommitBody:
     def __init__(self, text: str):
         if not text:
             raise FormatError("the commit message is empty: write at least one `- Verb ...` bullet")
-        lines = text.split("\n")
+        bullets, blank, coauthors = text.partition("\n\n")
+        lines = bullets.split("\n")
         for number, line in enumerate(lines, start=1):
             problem = _line_problem(line, first=number == 1)
             if problem:
                 raise FormatError(f"commit message line {number}: {problem}: {line!r}")
+        found = blank and _sibling("coauthors").first_problem(coauthors.split("\n"), len(lines) + 1)
+        if found:
+            number, problem, line = found
+            raise FormatError(f"commit message line {number}: {problem}: {line!r}")
         keyword = _CLOSING_RE.search(text)
         if keyword:
             number = text.count("\n", 0, keyword.start()) + 1
@@ -238,16 +243,14 @@ def _merge(pr_number: int, body: str) -> None:
         )
 
 
-def _version_rules():
-    """`scripts/check_version_bump.py`, loaded by path -- the two ways
+def _sibling(name: str):
+    """`scripts/<name>.py`, loaded by path -- the two ways
     this file runs put different directories on `sys.path`, so no plain
     `import` works in both. Inside a function so importing this module
     never mutates `sys.path`: a stray entry shadowing the stdlib has
     cost this repository once (`pdf_text.drop_stdlib_shadowing_path_entries`).
     """
-    spec = importlib.util.spec_from_file_location(
-        "check_version_bump", REPO_ROOT / "scripts" / "check_version_bump.py"
-    )
+    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -310,7 +313,7 @@ def main(argv: "list[str] | None" = None) -> int:
     # that nothing happens between it and `gh pr merge`. `--dry-run`
     # reports it too, since that is where a person looks first and a
     # body for a merge that would be refused is misleading.
-    if _version_rules().blocks_a_merge():
+    if _sibling("check_version_bump").blocks_a_merge():
         return 1
     if args.dry_run:
         return 0

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { useEventListener } from "@vueuse/core";
+import { type ComponentPublicInstance, useTemplateRef } from "vue";
 
 import { ResizableHandle } from "@/components/ui/resizable";
 import { type SidePane, STRIP } from "@/layout/sizes";
 import { useLayoutStore } from "@/stores/layout";
 
 const props = defineProps<{ pane: SidePane }>();
-const emit = defineEmits<{ reset: [] }>();
+const emit = defineEmits<{ reset: []; drag: [handle: HTMLElement, dragging: boolean] }>();
 const layout = useLayoutStore();
+const root = useTemplateRef<ComponentPublicInstance>("root");
 
 const NAMES: Readonly<Record<SidePane, string>> = {
   corpus: "Resize Corpus pane",
@@ -20,7 +22,7 @@ const NAMES: Readonly<Record<SidePane, string>> = {
 };
 
 // Keyboard only: Reka 2.12 lays the whole group out afresh on any change of a panel's minimum, which would
-// drop a pointer drag in progress, so a drag keeps Reka's own behaviour.
+// drop a pointer drag in progress, so a drag is undone beyond the neighbours when it ends (farRestore.ts).
 let pointing = false;
 function release(): void {
   pointing = false;
@@ -57,6 +59,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <ResizableHandle
+    ref="root"
     with-handle
     :aria-label="NAMES[pane]"
     @keydown="onKeydown"
@@ -68,5 +71,6 @@ function onKeydown(event: KeyboardEvent): void {
       layout.handle(true);
     "
     @focus="pinFar"
+    @dragging="(dragging: boolean) => emit('drag', root!.$el, dragging)"
   />
 </template>

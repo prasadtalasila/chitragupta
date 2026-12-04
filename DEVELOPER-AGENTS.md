@@ -1061,6 +1061,15 @@ Fix reconcile drift detection, secret handling, and stale config warnings
   dead code no longer reachable after the above.
 ```
 
+**Co-authors are the one trailer, and only people.** A change built on
+someone else's work credits them after the bullets: one blank line, then
+one `Co-authored-by: Name <email>` line per person, unwrapped, using
+their GitHub noreply address (`ID+login@users.noreply.github.com`)
+rather than a personal one. git reads these as trailers and GitHub shows
+each person as a co-author. No LLM, AI agent or bot is ever a co-author,
+in this body or in a branch commit, and `merge_pr.py` refuses a trailer
+that names one. Nothing else may follow the blank line.
+
 **You write the body, in the PR description's `## Commit message`
 section**, as one ```` ```text ```` fence holding exactly the text above
 minus the title; the template carries the empty fence. That text lands
