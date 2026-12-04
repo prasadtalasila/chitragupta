@@ -5,9 +5,10 @@ final shape is the builder's (#1275 attaches the envelope there).
 """
 
 import json
+import signal
 import sys
-from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import AbstractContextManager, contextmanager
 from functools import partial
 from typing import Any, TextIO
 
@@ -200,6 +201,19 @@ def _error_line(exc: Exception) -> None:
     write_line(ErrorLine(kind="error", message=f"{type(exc).__name__}: {exc}"))
 
 
+@contextmanager
+def _break_interrupts() -> Iterator[None]:
+    """Windows' Ctrl-Break, which the webapp sends a job's group for Stop,
+    ends the run as SIGINT does: the `interrupted` line and 130."""
+    sig = getattr(signal, "SIGBREAK", None)
+    previous = None if sig is None else signal.signal(sig, signal.default_int_handler)
+    try:
+        yield
+    finally:
+        if previous is not None:
+            signal.signal(sig, previous)
+
+
 def run_lines(
     build: Callable[..., Mapping[str, Any]],
     options: Mapping[str, Any],
@@ -214,7 +228,8 @@ def run_lines(
     start = envelope_of(build, **options)
     write_line({"kind": "start", **start})
     try:
-        payload = build(**options, on_event=write_event)
+        with _break_interrupts():
+            payload = build(**options, on_event=write_event)
     except KeyboardInterrupt:
         write_line({"kind": "interrupted", "detail": "stopped by SIGINT"})
         return EXIT_INTERRUPTED

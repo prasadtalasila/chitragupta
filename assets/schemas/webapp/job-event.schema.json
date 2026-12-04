@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:webapp/job-event",
+  "title": "RunnerEvent",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/JobEvent"
+    },
+    {
+      "$ref": "#/$defs/GapEvent"
+    },
+    {
+      "$ref": "#/$defs/OutputEvent"
+    },
+    {
+      "$ref": "#/$defs/ClosedEvent"
+    }
+  ],
+  "$defs": {
+    "ClosedEvent": {
+      "title": "ClosedEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "closed",
+          "type": "string"
+        },
+        "why": {
+          "enum": [
+            "slow",
+            "server_stopping"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "GapEvent": {
+      "title": "GapEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "gap",
+          "type": "string"
+        },
+        "missed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "missed"
+      ],
+      "additionalProperties": false
+    },
+    "JobEvent": {
+      "title": "JobEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "job",
+          "type": "string"
+        },
+        "job": {
+          "$ref": "#/$defs/JobState"
+        }
+      },
+      "required": [
+        "kind",
+        "job"
+      ],
+      "additionalProperties": false
+    },
+    "JobState": {
+      "title": "JobState",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "verb": {
+          "enum": [
+            "corpus sync",
+            "enrich"
+          ],
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "running",
+            "cancelling",
+            "ended"
+          ],
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "result",
+                "refusal",
+                "interrupted",
+                "error",
+                "stopped"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_id": {
+          "type": "integer"
+        },
+        "stderr_tail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "verb",
+        "command",
+        "pid",
+        "started_at",
+        "ended_at",
+        "state",
+        "outcome",
+        "exit_code",
+        "last_id",
+        "stderr_tail"
+      ],
+      "additionalProperties": false
+    },
+    "OutputEvent": {
+      "title": "OutputEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "output",
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

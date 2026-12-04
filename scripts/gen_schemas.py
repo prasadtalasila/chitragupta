@@ -22,16 +22,12 @@ import chitragupta.core
 from chitragupta.cli import param_spec
 from chitragupta.core import envelope, events, results, review, webapp_runtime
 from chitragupta.core.draft.paper_passages import PaperPayload
+from chitragupta.webapp._jobs_events import CurrentJob, RunnerEvent
 from chitragupta.webapp._routes import write_views
 from chitragupta.webapp._routes.read_views import VIEWS
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent.events import AgentEvent
-from chitragupta.webapp.agent.replies import (
-    ApprovalAnswered,
-    PromptAccepted,
-    RolledBack,
-    ScopeChosen,
-)
+from chitragupta.webapp.agent import replies
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "schemas"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
@@ -41,6 +37,8 @@ PARAMS = ".params.json"
 REFUSAL = "refusal"
 STATUS = "api/status"
 AGENT_EVENT = "webapp/agent-event"
+JOB_EVENT = "webapp/job-event"
+JOB = "api/job"
 AGENT_PROMPT = "api/agent-prompt"
 AGENT_APPROVAL = "api/agent-approval"
 AGENT_SCOPE = "api/agent-scope"
@@ -255,10 +253,12 @@ def render() -> dict[str, str]:
     found[REFUSAL] = plain(REFUSAL, results.RefusalDocument)
     found[STATUS] = plain(STATUS, StatusPayload)
     found[AGENT_EVENT] = union(AGENT_EVENT, "AgentEvent", AgentEvent)
-    found[AGENT_PROMPT] = plain(AGENT_PROMPT, PromptAccepted)
-    found[AGENT_APPROVAL] = plain(AGENT_APPROVAL, ApprovalAnswered)
-    found[AGENT_SCOPE] = plain(AGENT_SCOPE, ScopeChosen)
-    found[AGENT_ROLLBACK] = plain(AGENT_ROLLBACK, RolledBack)
+    found[JOB_EVENT] = union(JOB_EVENT, "RunnerEvent", RunnerEvent)
+    found[JOB] = plain(JOB, CurrentJob)
+    found[AGENT_PROMPT] = plain(AGENT_PROMPT, replies.PromptAccepted)
+    found[AGENT_APPROVAL] = plain(AGENT_APPROVAL, replies.ApprovalAnswered)
+    found[AGENT_SCOPE] = plain(AGENT_SCOPE, replies.ScopeChosen)
+    found[AGENT_ROLLBACK] = plain(AGENT_ROLLBACK, replies.RolledBack)
     found[PAPER] = plain(PAPER, PaperPayload)
     found[ROUTE_REFUSAL] = plain(ROUTE_REFUSAL, results.RouteRefusal)
     found[WEBAPP] = unregistered(WEBAPP, webapp_runtime.WebappPayload)

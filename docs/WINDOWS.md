@@ -141,6 +141,23 @@ CUDA.
 Native Windows is CPU-only for this pipeline. The `enrich` layer still
 runs, more slowly; [PERFORMANCE.md](PERFORMANCE.md) has the numbers.
 
+## 🛑 Stopping a sync or enrich the webapp started
+
+Windows has no SIGINT to send a process group, so the webapp stops a
+job there the way a console stops it. It starts `corpus sync` or
+`enrich` in a new process group (`CREATE_NEW_PROCESS_GROUP`); Stop
+sends that group Ctrl-Break (`CTRL_BREAK_EVENT`), which the command
+reads as Ctrl-C under `--json` and in its parse pool, so the run ends
+with its `interrupted` line and exit code 130, keeping every paper
+parsed before it. If the child is still running 10 s later, or the
+server has no console to send the break on, `taskkill /PID <pid> /T /F`
+ends it and every worker it started, and the job's outcome is
+`stopped`. Stopping the webapp runs the same steps first. CI's Windows
+leg runs these for real: a Ctrl-Break to a job in its pool ends
+`interrupted` with 130 and leaves no worker, `taskkill` ends the whole
+tree and frees the writer lock at once, and a job starts and streams on
+the event loop the real server runs.
+
 ## 🚫 Why there is no PowerShell installer
 
 `DEVELOPER-AGENTS.md` forbids a second install path: there is one place

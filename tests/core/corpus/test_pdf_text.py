@@ -1609,6 +1609,19 @@ class TestInterruptGuard:
             assert signal.getsignal(signal.SIGINT) is not before
         assert signal.getsignal(signal.SIGINT) is before
 
+    def test_it_takes_ctrl_break_too_where_windows_has_it(self, monkeypatch):
+        if not hasattr(signal, "SIGBREAK"):
+            monkeypatch.setattr(signal, "SIGBREAK", signal.SIGUSR1, raising=False)
+        before = signal.getsignal(signal.SIGBREAK)
+        with pdf_text.interrupt_guard(types.SimpleNamespace(), lambda: "0/0") as guard:
+            assert signal.getsignal(signal.SIGBREAK) == guard._on_sigint
+        assert signal.getsignal(signal.SIGBREAK) is before
+
+    def test_with_no_ctrl_break_it_takes_sigint_alone(self, monkeypatch):
+        monkeypatch.delattr(signal, "SIGBREAK", raising=False)
+        with pdf_text.interrupt_guard(types.SimpleNamespace(), lambda: "0/0") as guard:
+            assert guard._break is None
+
     def test_off_the_main_thread_it_degrades_instead_of_raising(self, monkeypatch):
         def refuse(*args):
             raise ValueError("signal only works in main thread")
