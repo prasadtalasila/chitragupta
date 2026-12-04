@@ -1334,6 +1334,9 @@ aid: it exits 0 whatever it finds**, and nothing blocks on it.
 | Rule | What it means |
 | --- | --- |
 | `chitragupta.TableNoCaption`, `TableNoId`, `TableDuplicateId`, `TableMalformedId`, `TableUnreferenced`, `TableUnknownRef`, `TableRefOutsideSection` | A table with no caption, no `<!-- table: <id> -->`, a duplicate or malformed id, no reference, a `tableref` to nothing, or references only from another section (§13) |
+| `chitragupta.TableNumberAbsent`, `CaptionInterprets` | A sentence that discusses a table and states a number found nowhere in it, and a table or figure caption that interprets the result instead of describing the table (§13). Both are `review` |
+| `chitragupta.KeyTermsAbsent` | A section that uses none of the key terms `scope.md` lists. Always `review` |
+| `chitragupta.ResearchNarrative`, `CitationAsSubject`, `WeakEnding` | A "First I searched, then I read" narrative, a paragraph whose sentences keep opening with a citation as their subject, and a draft whose last section closes on a gesture instead of a concrete next question (§4, §7, §11). All `review` |
 | `chitragupta.FigureNoCaption`, `FigureDuplicateId`, `FigureMalformedId`, `FigureUnreferenced`, `FigureUnknownRef`, `FigureRefOutsideSection` | The same contract for `<!-- figure: -->` markers and `figureref`s (§10) |
 | `chitragupta.EquationOrphanMarker`, `EquationDuplicateId`, `EquationMalformedId`, `EquationUnreferenced`, `EquationUnknownRef`, `EquationRefOutsideSection` | The same for an equation opted in with `<!-- equation: id -->`; an orphan marker has no `<!-- math -->` block below it (§12) |
 | `chitragupta.AcronymCase` | An acronym's expansion written in a different case from `content/acronyms.toml`. A capital at a sentence, line or heading start is accepted. Always `review` |
@@ -1929,7 +1932,8 @@ object per uncited sentence (`id`, `line`, `sentence`, `block_cites`).
 
 ### 📖 `chitragupta review quotation`
 
-Does each **quoted span** in a draft's dossier appear in the source it
+Does each **quoted span** in a draft's dossier, and each prose quotation
+of four or more words in a sentence that cites, appear in the source it
 is attributed to? A misattributed quotation is the one part of the
 fabricated-citekey failure class
 [`chitragupta draft gate`](#-chitragupta-draft-gate) cannot see,

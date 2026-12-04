@@ -1,0 +1,16 @@
+extends: existence
+message: "'%s' has a shorter word, unless it is a technical term here (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+# Not as the second half of a compound ("kiln-assistance"), and not
+# "utilization" as a measured quantity ("bandwidth utilization").
+tokens:
+  - (?<!-)assistance
+  - remainder
+  - (?<!-)(?<!\b(?:resource|cpu|gpu|bandwidth|memory|server|link|channel|capacity|equipment|machine|processor|core|network|disk|storage) )utili[sz]ation
+  - numerous
+  - facilitate
+  - facilitates
+  - facilitated
+  - facilitating

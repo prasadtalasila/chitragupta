@@ -143,3 +143,25 @@ class TestMessagesCiteTheFiguresFile:
         }
         for finding in found:
             assert "(docs/writing-standards/figures.md §10)." in finding["message"], finding
+
+
+class TestCaptionInterprets:
+    def test_an_interpreting_caption_is_reported(self, tmp_path):
+        body = (
+            "# S\n\nAs <!-- figureref: fig1 --> shows.\n\n"
+            "<!-- figure: figures/fig1 -->\nThis demonstrates a better path.\n"
+        )
+        found = style_figures.findings(draft_with(body, tmp_path))
+        assert rules(found) == ["chitragupta.CaptionInterprets"]
+        assert (found[0]["match"], found[0]["repair"]) == ("demonstrates", "review")
+
+    def test_a_descriptive_caption_passes(self, tmp_path):
+        body = f"# S\n\nAs <!-- figureref: fig1 --> shows.\n\n{CAPTIONED}"
+        assert style_figures.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_word_inside_another_word_is_not_evaluative(self, tmp_path):
+        body = (
+            "# S\n\nAs <!-- figureref: fig1 --> shows.\n\n"
+            "<!-- figure: figures/fig1 -->\nA significantly wider path.\n"
+        )
+        assert style_figures.findings(draft_with(body, tmp_path)) == []

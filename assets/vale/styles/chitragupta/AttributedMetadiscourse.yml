@@ -1,0 +1,14 @@
+extends: existence
+message: "'%s' says someone showed it without saying who: cite the source, or state the claim as yours (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+ignorecase: true
+nonword: true
+# Not when the sentence already carries a pandoc citation.
+tokens:
+  - ^It has been (?:shown|suggested|argued|proposed) that\b(?![^\n]*\[@)
+  - \bthere is evidence that\b(?![^\n]*\[@)
+tests:
+  - input: It has been shown that the bound holds.
+  - input: There is evidence that the bound holds.

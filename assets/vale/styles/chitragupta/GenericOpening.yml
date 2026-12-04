@@ -1,0 +1,21 @@
+extends: existence
+message: "'%s' opens on a generality the reader already grants: start from the specific claim (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - \bin recent years\b
+  - \bin today's\b
+  - \bnowadays\b
+  - \bfor centuries\b
+  - \bsince the dawn of\b
+  - \bthroughout history\b
+  - \bha(?:s|ve) received (?:considerable|growing|increasing) attention\b
+  - \bha(?:s|ve) become increasingly\b
+  - \bis defined by (?:Webster|Oxford)\b
+  - \b(?:Webster's|Oxford) (?:dictionary )?defines\b
+  - \bthis (?:paper|chapter|report|section) (?:discusses|explores|looks at|is about)\b
+tests:
+  - input: In recent years, twins have spread.
+  - input: This chapter discusses twins.

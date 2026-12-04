@@ -69,7 +69,11 @@ If asked what bears on a survey, read
    python -m chitragupta.draft dossier init content/drafts/<slug>.md --genre survey
    ```
 
-   Done when `scope.md` records the reader, the scope and `language:`.
+   Then read the author's argument fields in `scope.md`'s header:
+   `problem.condition:`, `problem.consequence:`, `question:`,
+   `key_terms:`, `objections:`. Skip each empty one; never write one.
+   Done when `scope.md` records the reader, the scope and `language:`,
+   and each filled field is read.
 1. **Retrieve broadly, over-fetching on purpose.** First check for an
    `outline.md`:
 
@@ -125,16 +129,23 @@ If asked what bears on a survey, read
 3. **Reformulate and re-search if a sub-theme comes up thin.** When one
    does, read `.claude/skills-common/references/genre-steps.md` §6.
    Done when each is covered, or reported thin after real attempts.
-4. **Cluster by judgment.** With a small corpus there's no BERTopic
-   step: group the kept citekeys into themes by what the evidence says.
-   Done when each sits in a theme.
+4. **Cluster by judgment, then write the arc.** With a small corpus
+   there's no BERTopic step: group the kept citekeys into themes by
+   what the evidence says. Then read
+   `.claude/skills-common/references/genre-steps.md` §8 and write
+   `## Arc` into `scope.md`, before `## Glossary`: **Opening.**,
+   **Challenge.**, **Action.**, **Resolution.** Done when each citekey
+   sits in a theme and the arc is written.
 5. **Check for disagreement across sources before writing.** When two
    kept sources conflict, read
    `.claude/skills-common/references/genre-steps.md` §6. Done when each
    conflict is noted for the draft.
 6. **Draft**, in Markdown, citing as `[@citekey]` or `[@key1; @key2]`
    only from `evidence.md`: a framing paragraph, one subsection per
-   theme, a comparison table and a gap-analysis paragraph. Before the
+   theme, a comparison table and a gap-analysis paragraph. Where
+   filled, frame the problem from `problem.condition:` and
+   `problem.consequence:`, state `question:` before what the survey
+   covers, and answer each `objections:` entry in the section it names. Before the
    table, read `.claude/skills/survey-writer/references/survey.md` §2.
    The table carries a caption and an id
    (`docs/writing-standards/tables.md` §13):
@@ -244,7 +255,10 @@ If asked what bears on a survey, read
     `.claude/skills/survey-writer/references/survey.md` §3. Done when
     each command has run or its warning is reported.
 14. **Read it once as the reader, and record any steering.** Reread
-    against the checklist in `docs/writing-standards/genres/survey.md`.
+    against the checklist in `docs/writing-standards/genres/survey.md`,
+    and check that the arc's Opening, Challenge and Resolution alone
+    carry the key points
+    (`.claude/skills-common/references/genre-steps.md` §8).
     If the user shaped this draft in chat, append that to the dossier's
     `steering.md`, dated; read
     `.claude/skills-common/references/genre-steps.md` §2 if unsure what

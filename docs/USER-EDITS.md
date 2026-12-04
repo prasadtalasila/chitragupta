@@ -178,9 +178,10 @@ these while you type:
   still points at, or copying one along with its id.
 - **These are caught only after you hand the draft back.**
   `python -m chitragupta.draft style` surfaces `TableUnreferenced`,
-  `TableUnknownRef`, `TableDuplicateId`, `FigureUnreferenced`,
-  `FigureUnknownRef`, `FigureDuplicateId`, `EquationUnreferenced`,
-  `EquationUnknownRef` and `EquationDuplicateId`, and
+  `TableUnknownRef`, `TableDuplicateId`, `TableNumberAbsent`,
+  `CaptionInterprets`, `FigureUnreferenced`, `FigureUnknownRef`,
+  `FigureDuplicateId`, `EquationUnreferenced`, `EquationUnknownRef` and
+  `EquationDuplicateId`, and
   `python -m chitragupta.draft render` prints the `[math]` warnings.
 - **Ask a skill for a whole-document pass (grammar, dialect, hedging).**
   `draft-reviser`'s copy-edit mode applies `scope.md`'s recorded

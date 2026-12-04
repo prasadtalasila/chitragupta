@@ -1,0 +1,15 @@
+extends: substitution
+message: "Use '%s' rather than '%s': a range after 'from' or 'between' is written in words (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+action:
+  name: replace
+# Numerals on both sides only, and not where a second range or bound
+# follows ("between 45-50 and 60-70", "between 1990-1994, 1995-1999"),
+# nor for a year range written short ("from 2011-19").
+swap:
+  ([Ff]rom) (?!\d{4}[–-]\d{1,2}(?!\d))(\d+(?:\.\d+)?)[–-](\d+(?:\.\d+)?)(?![.,]?\d|[–-]\w| (?:to|and)\b|,\s*\d+(?:\.\d+)?[–-]\d): $1 $2 to $3
+  ([Bb]etween) (?!\d{4}[–-]\d{1,2}(?!\d))(\d+(?:\.\d+)?)[–-](\d+(?:\.\d+)?)(?![.,]?\d|[–-]\w| (?:to|and)\b|,\s*\d+(?:\.\d+)?[–-]\d): $1 $2 and $3
+tests:
+  - input: Latency fell from 45–50 ms.
+  - input: Latency was between 45-50 ms.

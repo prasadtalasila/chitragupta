@@ -5,7 +5,8 @@ under `content/review/` from it, and the `finding_id` both the payload and
 Absent findings lead: they answer the reader's one question. Confirmed
 and unverifiable counts still print, since "nineteen checked, all clean"
 and "nineteen not checked" differ; the `- Universe:` line says whether
-there was a dossier and a quote to check at all (#838).
+there was a dossier and a quote to check at all (#838), and `- Prose
+universe:` the same for the draft's own quotations, listed after.
 """
 
 import hashlib
@@ -54,9 +55,9 @@ def _near(finding) -> str:
     )
 
 
-def _finding_lines(payload) -> list[str]:
+def _finding_lines(found: list) -> list[str]:
     out = []
-    for finding in payload["findings"]:
+    for finding in found:
         out += [
             f"### {_key(finding)}",
             "",
@@ -68,21 +69,21 @@ def _finding_lines(payload) -> list[str]:
     return out
 
 
-def _of(payload, verdict: str) -> list:
-    return [quote for quote in payload["quotes"] if quote["verdict"] == verdict]
+def _of(quotes: list, verdict: str) -> list:
+    return [quote for quote in quotes if quote["verdict"] == verdict]
 
 
-def _confirmed_lines(payload) -> list[str]:
-    return [f"- {_key(c)} -- {_where(c)}" for c in _of(payload, "found")]
+def _confirmed_lines(quotes: list) -> list[str]:
+    return [f"- {_key(c)} -- {_where(c)}" for c in _of(quotes, "found")]
 
 
-def _skipped_lines(payload) -> list[str]:
-    return [f"- {_key(c)} -- {c['reason']}" for c in _of(payload, "unverifiable")]
+def _skipped_lines(quotes: list) -> list[str]:
+    return [f"- {_key(c)} -- {c['reason']}" for c in _of(quotes, "unverifiable")]
 
 
 _EMPTY = {
     "no-dossier": [
-        "No dossier for this draft, so there is nothing to check.",
+        "No dossier for this draft, so there is no `quote:` to check.",
         "",
         "A draft outside `content/drafts/`, or one no genre skill wrote a "
         "dossier for, has no `quote:` to read. It is not a clean bill of health.",
@@ -96,37 +97,83 @@ _EMPTY = {
     ],
 }
 
+_PROSE_EMPTY = {
+    "no-prose-quotes": "The draft quotes no span of four or more words in a "
+    "sentence that cites, so no prose quotation was checked.",
+    "digest": "A digest's copied text is checked by `review digest`, not here.",
+}
 
-def _clean(payload) -> list[str]:
+_ALL_IN_DOSSIER = (
+    "Every prose quotation repeats a dossier `quote:` of a key it cites, "
+    "so it is reported above under the dossier."
+)
+
+
+def _clean(quotes: list) -> list[str]:
     """The no-absent-span paragraph, which must not claim an unchecked
     quote was found."""
-    if not payload["unverifiable"]:
+    skipped = len(_of(quotes, "unverifiable"))
+    if not skipped:
         return ["Every checked quote was found in its cited source."]
-    return [
-        f"None was absent; {payload['found']} found, "
-        f"{payload['unverifiable']} could not be checked from this parse."
-    ]
+    found = len(_of(quotes, "found"))
+    return [f"None was absent; {found} found, {skipped} could not be checked from this parse."]
+
+
+def _origin(items: list, origin: str) -> list:
+    # `.get`: a report filed before prose quotations has no `origin`.
+    return [item for item in items if item.get("origin", "dossier") == origin]
+
+
+def _dossier_lines(payload) -> list[str]:
+    if payload["universe"] in _EMPTY:
+        return _EMPTY[payload["universe"]] + [""]
+    quotes = _origin(payload["quotes"], "dossier")
+    found = _origin(payload["findings"], "dossier")
+    if found:
+        out = ["## Absent from the source they cite", ""] + _finding_lines(found)
+    else:
+        out = ["## No absent span", ""] + _clean(quotes) + [""]
+    for title, lines in (
+        ("Confirmed", _confirmed_lines(quotes)),
+        ("Not checkable from this parse", _skipped_lines(quotes)),
+    ):
+        if lines:
+            out += [f"## {title}", ""] + lines + [""]
+    return out
+
+
+def _prose_lines(payload) -> list[str]:
+    """The draft's own quotations, after the dossier's."""
+    out = ["## Prose quotations", ""]
+    if payload["prose_universe"] in _PROSE_EMPTY:
+        return out + [_PROSE_EMPTY[payload["prose_universe"]], ""]
+    quotes = _origin(payload["quotes"], "prose")
+    if not quotes:
+        return out + [_ALL_IN_DOSSIER, ""]
+    found = _origin(payload["findings"], "prose")
+    if not found:
+        out += _clean(quotes) + [""]
+    out += _finding_lines(found)
+    for title, lines in (
+        ("Confirmed", _confirmed_lines(quotes)),
+        ("Not checkable from this parse", _skipped_lines(quotes)),
+    ):
+        if lines:
+            out += [f"{title}:", ""] + lines + [""]
+    return out
 
 
 def body(payload) -> list[str]:
     """Everything below the header, shared by the filed Markdown and the
     printed text. The universe line leads, so `grep '^- Universe:'` tells
     #838's three zero-findings cases apart."""
-    universe = f"- Universe: `{payload['universe']}`"
-    if payload["universe"] in _EMPTY:
-        return [universe, ""] + _EMPTY[payload["universe"]]
-    out = [universe] + _tally(payload) + ["", _NOT_A_VERDICT, ""]
-    if payload["findings"]:
-        out += ["## Absent from the source they cite", ""] + _finding_lines(payload)
-    else:
-        out += ["## No absent span", ""] + _clean(payload) + [""]
-    for title, lines in (
-        ("Confirmed", _confirmed_lines(payload)),
-        ("Not checkable from this parse", _skipped_lines(payload)),
-    ):
-        if lines:
-            out += [f"## {title}", ""] + lines + [""]
-    return out
+    out = [
+        f"- Universe: `{payload['universe']}`",
+        f"- Prose universe: `{payload['prose_universe']}`",
+    ]
+    if payload["quotes_total"]:
+        out += _tally(payload) + ["", _NOT_A_VERDICT]
+    return out + [""] + _dossier_lines(payload) + _prose_lines(payload)
 
 
 def render_markdown(payload) -> str:
@@ -154,6 +201,7 @@ def quotation_payload(report, command: str, found: list[dict]) -> dict:
     payload.update(
         {
             "universe": report.universe,
+            "prose_universe": report.prose_universe,
             "quotes_total": len(report.checked),
             "found": len(report.of("found")),
             "absent": len(report.of("absent")),
@@ -168,6 +216,7 @@ def quotation_payload(report, command: str, found: list[dict]) -> dict:
                     "reason": c.reason,
                     "index": c.index,
                     "of": c.of,
+                    "origin": c.origin,
                 }
                 for c in report.checked
             ],

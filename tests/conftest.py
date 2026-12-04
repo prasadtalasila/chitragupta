@@ -15,6 +15,7 @@ from chitragupta.core import config
 from chitragupta.core import events
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.style_language import rule_filter
 from tests import content_guard, timeouts
 from tests._ledger_items import add_item as add_item
 from tests._ledger_items import parsed_file
@@ -209,6 +210,13 @@ def ledger_con(isolated_config):
 def content_draft(cfg, name: str) -> Path:
     path = cfg.CONTENT_DIR / name
     path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def drafted_as(body: str, name: str = "survey.md") -> Path:
+    path = config.DRAFTS_DIR / "dt" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
     return path
 
 
@@ -1989,3 +1997,20 @@ def jsonl_lines(state, name):
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def vale_json(paths: list) -> dict:
+    result = subprocess.run(
+        [
+            "vale",
+            f"--config={config.VALE_CONFIG_PATH}",
+            "--output=JSON",
+            "--no-exit",
+            f"--filter={rule_filter(None)}",
+            *map(str, paths),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(result.stdout or "{}")

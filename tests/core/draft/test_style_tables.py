@@ -145,3 +145,64 @@ class TestManyTablesReportTheSameAsFew:
         body = f"# S\n\n{TABLE}\nAs <!-- tableref: start-here --> shows.\n\n{TABLE}\n{CAPTION}"
         found = style_tables.findings(draft_with(body, tmp_path))
         assert rules(found) == ["chitragupta.TableNoCaption"]
+
+
+NUMBERS = "| Run | Score |\n|---|---|\n| A | 0.50 |\n| B | 1,200 |\n| C | 50% |\n"
+NUMBERS_CAPTION = ": Scores per run.\n<!-- table: scores -->\n"
+
+
+def numbered(sentence: str) -> str:
+    return f"# S\n\n{sentence}\n\n{NUMBERS}\n{NUMBERS_CAPTION}"
+
+
+class TestTableNumber:
+    def test_a_number_absent_from_the_table_is_reported(self, tmp_path):
+        body = numbered("In <!-- tableref: scores --> run A scored 0.7 overall.")
+        found = style_tables.findings(draft_with(body, tmp_path))
+        assert rules(found) == ["chitragupta.TableNumberAbsent"]
+        assert (found[0]["match"], found[0]["line"], found[0]["repair"]) == ("0.7", 3, "review")
+
+    def test_a_number_present_in_another_form_passes(self, tmp_path):
+        body = numbered("In <!-- tableref: scores --> run A scored .5, B 1200 and C 50.")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_sentence_without_a_tableref_is_not_checked(self, tmp_path):
+        body = numbered("Run A scored 0.7 overall. See <!-- tableref: scores --> for more.")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_years_and_section_numbers_in_the_sentence_are_ignored(self, tmp_path):
+        body = numbered("Since 2019, §3 and [@key] note <!-- tableref: scores --> run A at 0.5.")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_list_enumerator_is_not_a_stated_number(self, tmp_path):
+        body = numbered("7) In <!-- tableref: scores --> run A scored 0.5.")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_bulleted_enumerator_is_not_a_stated_number(self, tmp_path):
+        body = numbered("- 3) In <!-- tableref: scores --> run A scored 0.5.")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_footnote_marker_is_not_a_stated_number(self, tmp_path):
+        body = numbered("In <!-- tableref: scores --> run A scored 0.5.[^2]")
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_number_after_an_enumerator_is_still_checked(self, tmp_path):
+        body = numbered("7) In <!-- tableref: scores --> run A scored 0.7.")
+        assert [f["match"] for f in style_tables.findings(draft_with(body, tmp_path))] == ["0.7"]
+
+
+class TestTableCaptionInterprets:
+    def test_an_interpreting_caption_is_reported(self, tmp_path):
+        body = "# S\n\nSee <!-- tableref: scores -->.\n\n" + NUMBERS
+        body += "\n: Run A clearly outperforms the rest.\n<!-- table: scores -->\n"
+        found = style_tables.findings(draft_with(body, tmp_path))
+        assert rules(found) == ["chitragupta.CaptionInterprets"]
+        assert found[0]["match"].lower() == "clearly"
+
+    def test_a_descriptive_caption_passes(self, tmp_path):
+        body = f"# S\n\nSee <!-- tableref: scores -->.\n\n{NUMBERS}\n{NUMBERS_CAPTION}"
+        assert style_tables.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_table_at_the_very_start_of_the_file_is_read(self, tmp_path):
+        body = f"{NUMBERS}\n{NUMBERS_CAPTION}\nIn <!-- tableref: scores --> run A scored 0.5.\n"
+        assert style_tables.findings(draft_with(body, tmp_path)) == []

@@ -1,0 +1,21 @@
+extends: substitution
+message: "Use '%s' rather than '%s' (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+action:
+  name: replace
+# "prior to" is not listed: "prior" is also a noun ("a horseshoe prior
+# to the weights"), and Microsoft.Wordiness reports it for a person.
+# "in the event that" is matched only before the subject of a clause, so
+# "the event that triggered it" is left alone.
+swap:
+  for the purpose of: for
+  For the purpose of: For
+  with the exception of: except for
+  With the exception of: Except for
+  in the event that(?= (?:the|a|an|it|they|we|you|he|she|this|these|those|one|no|any|some|its|their|our|your|his|her)\b): if
+  In the event that(?= (?:the|a|an|it|they|we|you|he|she|this|these|those|one|no|any|some|its|their|our|your|his|her)\b): If
+  subsequent to: after
+  Subsequent to: After
+tests:
+  - input: Stop in the event that it fails.

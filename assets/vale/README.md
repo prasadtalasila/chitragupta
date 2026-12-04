@@ -1,15 +1,17 @@
 # The vendored prose style
 
-What `python -m chitragupta.draft style` checks a draft against. Read by
-`chitragupta/core/draft/style_check.py`; not meant to be run with a bare `vale`, which would
-enable all three dialect rules at once and report every draft as wrong in
-two directions.
+What `python -m chitragupta.draft style` checks a draft against. Read
+by `chitragupta/core/draft/style_check.py`; not meant to be run with a
+bare `vale`, which would enable all three dialect rules at once and
+report every draft as wrong in two directions.
 
 ## Provenance
 
-- **Vale**, <https://vale.sh>, [vale-cli/vale](https://github.com/vale-cli/vale) (formerly errata-ai/vale),
-  MIT. Pinned to **v3.26.0**; `scripts/install_full_pipeline.sh` fetches
-  that exact release and verifies it against a recorded sha256.
+- **Vale**, <https://vale.sh>,
+  [vale-cli/vale](https://github.com/vale-cli/vale) (formerly
+  errata-ai/vale), MIT. Pinned to **v3.26.0**;
+  `scripts/install_full_pipeline.sh` fetches that exact release and
+  verifies it against a recorded sha256.
 - **The rules in `styles/chitragupta/` are original to this repository.**
   Each one implements a numbered section of
   [docs/WRITING-STANDARDS.md](../../docs/WRITING-STANDARDS.md) and names
@@ -32,13 +34,13 @@ whose rules differ between two clones is not a check.
 ## The rules
 
 | File | Implements | Level |
-|---|---|---|
-| `DefectMarkers.yml` | §2 -- obviously, simply, of course, clearly, easy | warning |
+| --- | --- | --- |
+| `DefectMarkers.yml` | §2 -- obviously, simply, of course, clearly, easy, undoubtedly (lower case; "Undoubtedly," is `EvaluativeOpener`), there is no question that | warning |
 | `Just.yml` | §2 -- "just", separately | suggestion |
 | `DialectGB.yml` | §8 -- en-US spellings in an en-GB draft | warning |
 | `DialectUS.yml` | §8 -- en-GB spellings in an en-US draft | warning |
 | `DialectIN.yml` | §8 -- Oxford `-ize` in an en-IN draft | warning |
-| `Acronyms.yml` | §2 -- expansion at first use | suggestion |  <!-- see the exceptions note below -->
+| `Acronyms.yml` | §2 -- expansion at first use (see the exceptions note below) | suggestion |
 | `BorrowedAuthority.yml` | §4 -- an unnamed authority ("experts argue") | suggestion |
 | `DeepSaying.yml` | §4 -- a saying that only sounds deep ("at its core") | suggestion |
 | `Inflated.yml` | §4 -- importance claimed, not shown ("plays a pivotal role") | suggestion |
@@ -46,8 +48,39 @@ whose rules differ between two clones is not a check.
 | `PlainVerbs.yml` | §4 -- "serves as" or "stands as" where "is" will do | suggestion |
 | `RunUp.yml` | §4 -- a run-up before the point ("here's the thing") | suggestion |
 | `Strawman.yml` | §4 -- an answer to an objection nobody raised ("this is not to say") | suggestion |
+| `Metadiscourse.yml` | §4 -- "it is worth noting that" and four more forms ending in "that", ", I might add,"; deleted | warning |
+| `EvaluativeOpener.yml` | §4 -- "Interestingly,", "Importantly,", "Notably,", "Undoubtedly," opening a sentence; deleted | warning |
+| `Redundancy.yml` | §4 -- "each and every", "end result", "revert back" and four more; the one word kept | warning |
+| `WordyPhrases.yml` | §4 -- "in the event that", "with the exception of" and two more; the short form ("prior to" is left to `Microsoft.Wordiness`) | warning |
+| `LightVerbs.yml` | §4 -- "make a decision", "has an effect on" and three more, each tense listed; the verb | warning |
+| `RangeWords.yml` | §4 -- "from 45–50", "between 45–50"; "to", "and" | warning |
+| `EtcAfterExample.yml` | §4 -- "etc." after "such as", "including", "e.g."; deleted | warning |
+| `AdverbHyphen.yml` | §4 -- "highly-cited"; the hyphen becomes a space | warning |
+| `DecadeApostrophe.yml` | §4 -- "the 1990's"; the apostrophe dropped | warning |
+| `ComprisedOf.yml` | §4 -- "is comprised of"; "comprises" | warning |
+| `Amplifiers.yml` | §4 -- "substantially", "dramatically", "highly" and two more, where the number belongs | suggestion |
+| `Qualifiers.yml` | §4 -- "somewhat", "kind of" as a hedge, "arguably", "surprisingly" and four more | suggestion |
+| `AttributedMetadiscourse.yml` | §4 -- "It has been shown that" opening a sentence, "there is evidence that", with no citation in the sentence | suggestion |
+| `GenericOpening.yml` | §4 -- "in recent years", "has received considerable attention", "this chapter discusses" and more | suggestion |
+| `OpinionMarkers.yml` | §4 -- "In my opinion", "I think that" opening a sentence | suggestion |
+| `EffectSize.yml` | §7 -- "significant" with a p-value but no other number; "no significant difference" | suggestion |
+| `DashOveruse.yml` | §4 -- three or more em dashes in one sentence | suggestion |
+| `BlockListColon.yml` | §4 -- "are:" before a displayed list | suggestion |
+| `VagueGap.yml` | §7 -- "little is known", "remains poorly understood" and two more | suggestion |
+| `LightVerbsGeneric.yml` | §4 -- "conducted an analysis of" and its kin, "is capable of" | suggestion |
+| `LongWord.yml` | §4 -- assistance, remainder, utilization, numerous, facilitate | suggestion |
+| `Agentless.yml` | §4 -- "a decision was made", "mistakes were made", "it was decided" | suggestion |
+| `TrailingHedge.yml` | §4 -- ", however." and two more ending a sentence | suggestion |
+| `DoubleNegative.yml` | §4 -- "not unlike", "not insignificant", "not without", "not fail to" | suggestion |
+| `ObservedAtEnd.yml` | §4 -- "was observed." ending a sentence | suggestion |
+| `ChainedWhich.yml` | §4 -- ", which ..., which" in one sentence | suggestion |
+| `SentenceNumeral.yml` | §4 -- a sentence opening with a numeral | suggestion |
+| `PositionalRef.yml` | §4 -- "the table below", "shown above", "see above" | suggestion |
+| `Exclamation.yml` | §4 -- "!" in prose | suggestion |
+| `EmptyAmplifiers.yml` | §4 -- "really", "certainly", unless it means "in fact" | suggestion |
+| `InlineListColon.yml` | §4 -- "are: a, b" on one line, unless the colon opens a clause | suggestion |
 
-`Just.yml` is separate from the other five markers because
+`Just.yml` is separate from the other markers because
 [§9](../../docs/WRITING-STANDARDS.md) says it is: the adverb ("just add
 the flag") is a defect marker and the adjective ("a just outcome") is not,
 and no string match separates them. It is reported for a human eye and
@@ -64,15 +97,111 @@ sentence. Phrases that `ai-tells.PromotionalPuffery` or
 `Microsoft.Wordiness` already lists were removed from `Inflated.yml`,
 so no two files carry the same phrase.
 
-**The dialect rules are mutually exclusive.** `chitragupta/core/draft/style_check.py` enables
-exactly one set per draft, chosen from the `language:` line in the draft's
-dossier `scope.md`, using Vale's `--filter`. A draft with no recorded
+The ten rules from `Metadiscourse` to `ComprisedOf` are the
+opposite case: each has one fixed rewrite that cannot change what the
+sentence claims, so each is `edit` and declares it as a Vale `action`
+(`remove`, or `replace` with the one suggestion). Their patterns are
+narrower than the phrase alone, and each exclusion is commented in its
+file: "the event that triggered it" is a relative clause, "make a
+decision tree" and "period of time series" are compounds, "an effect on
+the order of 5%" is a size, and "from 2011-19" is a year range written
+short. "prior to" is not in `WordyPhrases` at all: "prior" is also a
+noun ("a horseshoe prior to the weights"), and distribution names are
+an open class. Where a vendored rule reports the same words, `chitragupta/core/draft/style_vendored.py`
+records which finding is kept: `WordyPhrases` over `Microsoft.Wordiness`,
+and every existing rule over `EmptyAmplifiers`.
+
+The twenty-one rules from `Amplifiers` to `InlineListColon` report a
+phrase the four references condemn whose repair needs a person: a number from
+the evidence, a citation, a reordered sentence, or a judgement that the
+phrase is a term here ("highly conserved", "the remainder" in division,
+"not independent" as a statistical claim). `EmptyAmplifiers` and
+`InlineListColon` are here for a different reason: their fix is a
+deletion, but "really" can mean "in fact" and a colon after "is" can
+open a clause, and no pattern tells the senses apart, so calibration
+moved them from `edit`. Each is in `_ALWAYS_REVIEW` and has no
+`action`. Three more need more than a line pattern and live in
+`chitragupta/core/draft/style_rules.py`'s Python checks
+(`style_argument.py`): `ResearchNarrative` ("First, we searched ...
+Then we ...", silent in a tutorial), `CitationAsSubject` (two or more
+sentences in one paragraph opening with a citation) and `WeakEnding`
+("more research is needed" in the last section only). Where they meet
+an existing rule on the same words, the existing rule's finding is
+kept: `Journals.Significant` over `EffectSize`, `Microsoft.Wordiness`
+over `LightVerbsGeneric`, `AdverbHyphen` over `Amplifiers` ("highly-cited"),
+`proselint.Hyperbole` over `Exclamation` ("!!"), and `LightVerbs` and
+`proselint.Cliches` over `LongWord`. `EffectSize` is not a duplicate of
+`Journals.Significant`, so it is kept: that rule asks for the test where
+the sentence has none, and this one fires only where a p-value is the
+sentence's sole number ("significant (p < 0.01)"), which the vendored
+rule passes.
+
+**The dialect rules are mutually exclusive.**
+`chitragupta/core/draft/style_check.py` enables exactly one set per
+draft, chosen from the `language:` line in the draft's dossier
+`scope.md`, using Vale's `--filter`. A draft with no recorded
 dialect gets none of them and is told so.
 
 `en-IN` is not an alias for `en-GB`. British English accepts both `-ise`
 and Oxford `-ize`, so `DialectGB` cannot flag `-ize` without reporting
 correct prose; Indian English prefers `-ise`, and `DialectIN` is that one
 extra check layered on `DialectGB`.
+
+### Calibration (2026-12)
+
+Each rule added for issue 1393 was run over parsed corpus text, where
+the patterns occur, and over the owner's drafts: 638 parsed papers
+(about 9.18 million words) and 28 drafts (about 297,000 words). The
+script read private paths and is not committed, and no text from
+either is quoted here. It ran Vale on the raw files, without
+`draft style`'s quotation exemption or LaTeX blanking, so a draft hit
+inside a quotation is counted although `draft style` drops it. About 30
+hits per rule were read (all of them where there were fewer) and their
+false positives sorted into classes. A class that an exclusion removes
+was excluded, with a leave case in the rule's test. An `edit` rule left
+with a class no exclusion removes moved to `review`, as
+[§9](../../docs/WRITING-STANDARDS.md) requires. Rates are hits per
+100,000 words after the change, with the rate before it in brackets
+where it moved. "Corpus only" marks a class from PDF parsing that a
+draft written by this pipeline cannot contain.
+
+| Rule | Tier | Corpus | Drafts | False-positive classes | Action |
+| --- | --- | --- | --- | --- | --- |
+| `DefectMarkers` (the two new phrases) | edit | 0.5 | 0.0 | none found | kept |
+| `Metadiscourse` | edit | 3.3 | 0.0 | none found | kept |
+| `EvaluativeOpener` | edit | 3.0 | 0.7 | none found | kept |
+| `Redundancy` | edit | 1.8 | 0.7 | none found; "period" alone read as the duration in every hit read | kept |
+| `WordyPhrases` | edit | 1.9 | 0.3 | none found | kept |
+| `LightVerbs` | edit | 0.2 | 0.0 | none found | kept |
+| `RangeWords` | edit | 0.3 (0.4) | 0.0 | a year range written short; the first of a series of ranges; corpus only: an exponent lost in parsing | the first two excluded |
+| `EtcAfterExample` | edit | 8.8 | 0.3 | none found | kept |
+| `AdverbHyphen` | edit | 3.0 (3.2) | 2.0 | a hyphen standing for a lost dash before a function word; a run-together "-friendly" name; corpus only: a lost dash before a content word | the first two excluded |
+| `DecadeApostrophe` | edit | 0.3 | 0.0 | none found | kept |
+| `ComprisedOf` | edit | 0.5 | 0.3 | none found (the draft hit is a quotation) | kept |
+| `EmptyAmplifiers` | review (was edit) | 2.6 | 5.7 | "really" meaning "in fact", set against an estimate or a belief, in 5 of the 13 draft hits; "certainly" as a graded answer beside "probably" | moved to `review`: no pattern separates the senses |
+| `InlineListColon` | review (was edit) | 2.0 | 0.3 | after "is" or "are", an article opening a clause rather than a list; the same after a reference marker comment | moved to `review`: no pattern separates a clause from a list |
+| `Amplifiers` | review | 18.7 | 6.4 | none: "highly likely" is a hedge the rule rightly asks about | none |
+| `Qualifiers` | review | 2.9 | 1.3 | a survey's scale labels; "kind of" after an adjective naming a category | none |
+| `AttributedMetadiscourse` | review | 0.1 | 0.0 | corpus only: a numbered citation | none |
+| `GenericOpening` | review | 7.8 | 4.4 | none found | none |
+| `OpinionMarkers` | review | 0.1 | 0.0 | interview transcripts, which a draft quotes | none |
+| `EffectSize` | review | 0.1 (30.2) | 0.0 (2.7) | "significant" in a sentence with no p-value, which `Journals.Significant` already reports | a p-value in the sentence required |
+| `DashOveruse` | review | 0.0 | 0.3 | none found (the draft hit is a quotation) | none |
+| `BlockListColon` | review | 5.3 | 1.0 | none found | none |
+| `VagueGap` | review | 0.1 | 0.0 | none found | none |
+| `LightVerbsGeneric` | review | 1.8 | 0.0 | none found | none |
+| `LongWord` | review | 41.1 (43.7) | 3.4 | the second half of a compound; "utilization" as a measured quantity; a life-cycle stage's name | the first two excluded |
+| `Agentless` | review | 0.1 | 0.0 | none found | none |
+| `TrailingHedge` | review | 0.0 | 0.7 | none found | none |
+| `DoubleNegative` | review | 0.6 (0.8) | 1.0 | an "un" or "in" that is not a negating prefix ("under", "individual", "invertible") | excluded for the words found |
+| `ObservedAtEnd` | review | 0.1 (0.2) | 0.0 | the verb ending a subordinate clause, not the sentence's news | excluded after "when", "where" and similar |
+| `ChainedWhich` | review | 1.1 (1.7) | 2.7 (3.4) | two parallel clauses on nouns joined by "and" or "or"; an interrogative "which" before a noun; a parallel pair joined by "with" | the first excluded |
+| `SentenceNumeral` | review | 121.7 (455.2) | 0.7 (26.9) | list items; lines wrapped before a numeral; an abbreviation's full stop ("Fig. 4"); a bold enumerated label; a line after a leading marker comment, which CommonMark starts as a new block; corpus only: page numbers, footnote and affiliation markers, section numbers | paragraph scope; abbreviations and enumerators excluded |
+| `PositionalRef` | review | 1.2 | 0.7 | none found | none |
+| `Exclamation` | review | 2.1 | 0.0 | corpus only: chat transcripts, a product name, an arrow lost in parsing | none |
+| `ResearchNarrative` | review | 0.0 | 0.0 | no hits | none |
+| `CitationAsSubject` | review | 0.7 | 1.0 | none found | none |
+| `WeakEnding` | review | 0.0 | 0.0 | no hits; a paper whose last `##` section is an appendix or acknowledgements hides its conclusion (a missed finding, not a false one) | none |
 
 ### The `Acronyms` exceptions, and why they are grouped
 
@@ -113,7 +242,7 @@ gets a line. `VENDORED.sha256` records every file's hash, and
 its hash or its row in `chitragupta/core/draft/style_vendored.py` disagree.
 
 | Package | Release | Licence | Directory |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [vale-cli/proselint](https://github.com/vale-cli/proselint) | v0.3.4 | BSD-3-Clause | `styles/proselint/` |
 | [tbhb/vale-ai-tells](https://github.com/tbhb/vale-ai-tells) | v1.37.0 | MIT | `styles/ai-tells/` |
 | [jdkato/journals](https://github.com/jdkato/journals) | v0.1.0 | MIT | `styles/Journals/`, and `styles/PLOS/` for one rule |
@@ -138,7 +267,7 @@ two meanings for some words.
 the packages' messages name none and the files are not edited.
 
 | Rule | Catches | Section |
-|---|---|---|
+| --- | --- | --- |
 | `proselint.Cliches` | stock phrases ("a far cry") | §4 |
 | `proselint.Hedging` | three fixed hedges ("so to speak"); a modal is never flagged | §4 |
 | `proselint.Hyperbole` | repeated `!` or `?` | §4 |
@@ -182,7 +311,7 @@ words on one line. The winner is the more specific check, or the one
 that says what to write instead.
 
 | Dropped | When it overlaps | Example |
-|---|---|---|
+| --- | --- | --- |
 | `proselint.Cliches` | `ai-tells.ConclusionMarkers`, `Microsoft.Wordiness` | "at the end of the day", "this day and age" |
 | `proselint.Needless` | `proselint.Nonwords` | "minimalize" |
 | `proselint.Skunked` | `ai-tells.ClosingPleasantries` | "Hopefully this helps" |
@@ -205,7 +334,7 @@ Each package was measured over two real drafts (#1183, #1186) and the
 choice recorded here; `bench/RESULTS.md` (2026-11-20) has this run.
 
 | Left out | Why |
-|---|---|
+| --- | --- |
 | `ai-tells.VerbTricolon` | 70 findings over the two drafts and the sample project, nearly all real three-item lists; §4 covers the forced triad in the drafting rules instead |
 | `Microsoft.Adverbs` | 57 findings ("roughly", "deliberately", "separately"), field-blind, and it repeats `proselint.Very`, `ai-tells.StackedHedges` and `proselint.Skunked` |
 | `proselint.Annotations` | `Journals.Placeholder` reports the same markers and more (`[cite]`, `??`) |
@@ -246,7 +375,7 @@ only asset is being believed.
 Omitted because **no string match can decide them**:
 
 | Pair | Why |
-|---|---|
+| --- | --- |
 | `licence` / `license` | part of speech: en-GB uses `licence` for the noun and `license` for the verb |
 | `practice` / `practise` | same, in the same direction |
 | `program` / `programme` | domain: en-GB uses `program` for software and `programme` for a broadcast or a plan |

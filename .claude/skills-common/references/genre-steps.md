@@ -83,6 +83,23 @@ A draft that cites nothing still gets a dossier and a section map: the
 reader, the scope, the glossary and the rejected candidates are what a
 revision needs, whether or not a single citation exists.
 
+**The argument fields are the author's, filled before you start.**
+`scope.md`'s header ships five empty bullets: `problem.condition:` and
+`problem.consequence:` (the problem, as a condition and what it costs),
+`question:` (the research question), `key_terms:` (the claim's four or
+five terms) and `objections:` (each `- objection -> Section`). The
+author runs `dossier init` before calling a drafting skill and fills
+them then. Your own `dossier init` creates only missing files, so it
+leaves them as written, and still works when no dossier exists. Read
+them right after that call, in a genre whose step says to. Skip each
+empty one; a dossier created before these bullets existed has none,
+which reads as all empty. **Never write, fill or reword one**: if one
+would help, say so to the user. Where they are filled, the opening
+frames the problem from `problem.condition:` and
+`problem.consequence:`, the draft states `question:` before its
+objectives, and each `objections:` entry is answered in the section it
+names. The prose check reads `key_terms:` itself.
+
 ## 3. Opening the dossier
 
 Read this before creating the dossier: it covers everything the creation
@@ -264,3 +281,41 @@ fresh run would re-retrieve and re-judge everything and discard the
 rejected list. `content/drafts/` and `content/dossiers/` are gitignored,
 so the export the step names is how a draft and its working state get
 backed up.
+
+## 8. The arc
+
+Read this at the outline step, before drafting, in a genre whose step
+writes an arc; and again at the reread.
+
+**Write the argument's shape into `scope.md` before drafting**, as a
+`## Arc` section placed directly before `## Glossary`, so the glossary
+stays the file's last section. Four labelled paragraphs, a few
+sentences each:
+
+```markdown
+## Arc
+
+**Opening.** The context the reader already accepts.
+
+**Challenge.** What that context leaves out: the problem, as a
+condition and what it costs, and the question it raises.
+
+**Action.** What the draft does about it, section by section.
+
+**Resolution.** The answer, sharper than the opening's claim, why it
+matters, and the concrete next question.
+```
+
+Where the argument fields are filled (§2), the Opening and Challenge
+come from `problem.condition:`, `problem.consequence:` and `question:`,
+and the Action names the section that answers each `objections:` entry.
+The arc is yours and the argument fields are the author's: write the
+one, never the other. Insert the section without touching the header
+bullets or the glossary.
+
+**The reread checks the arc against the draft.** Read the Opening,
+Challenge and Resolution alone, without the Action: together they
+should carry every key point of the draft, and the draft's opening and
+ending should say what they say. A key point that only the Action or
+the body holds means the opening or the ending is missing it; fix the
+draft, or the arc where it misdescribes a sound draft.

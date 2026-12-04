@@ -1,0 +1,12 @@
+extends: existence
+message: "More than one pair of dashes in one sentence: turn a pair into commas or parentheses (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+nonword: true
+# Three em dashes, typed or as Markdown/LaTeX's `---`, from the first to
+# the third.
+tokens:
+  - (?:—|(?<!-)---(?!-))(?:[^—]*?(?:—|(?<!-)---(?!-))){2}
+tests:
+  - input: The run—slow as ever—failed—again—today.

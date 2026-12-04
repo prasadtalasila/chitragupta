@@ -122,6 +122,26 @@ Its `universe` is
 that publishes no quote the draft cites, and `checked` otherwise. Only
 `checked` means a quote was looked at.
 
+It also checks the draft's own quotations, as a second universe beside
+the dossier's. A prose quotation is a double-quoted span, or LaTeX's
+``` ``...'' ```, of four or more words in a sentence that cites at least
+one citekey. A block quotation counts when its paragraph or the
+sentence that introduces it cites. Fewer than four words is a scare
+quote or a quoted term and is skipped, and so is an inline quotation
+ending in "?", read as the author's own question. A paraphrase put in
+quotation marks is still checked, and comes back absent. Each is
+matched against the parsed text of the keys its sentence cites, with
+an ellipsis and square-bracketed insertions allowed. It is found if
+any cited key contains it, absent if a checkable key lacks it, and not
+checkable otherwise. A quotation that drops a "not" is the case this catches. A
+prose quotation equal to a dossier `quote:` of one of its keys is
+checked once, under the dossier, so one error is one finding. Its
+`prose_universe` is `no-prose-quotes`, `checked`, or `digest`, since
+a digest's copied text is `review digest`'s to check. A draft with no
+dossier is still checked for prose quotations. Each quote and finding
+carries an `origin`, `dossier` or `prose`, and the report lists prose
+quotations after the dossier's.
+
 **`review agenda`: one ranked, deduplicated worklist across the eight
 it reads.** It reads eight of the other ten aids (not `union`, which
 reads a book, nor `digest`, whose classes mean nothing outside a

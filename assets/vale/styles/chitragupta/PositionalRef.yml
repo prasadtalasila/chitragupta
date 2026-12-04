@@ -1,0 +1,13 @@
+extends: existence
+message: "'%s' points by position, which moves when the page breaks: refer by id with tableref or figureref (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - \b(?:tables?|figures?) (?:below|above)\b
+  - \bshown (?:below|above)\b
+  - \bsee (?:above|below)\b
+tests:
+  - input: The table below lists the runs.
+  - input: For the setup, see above.

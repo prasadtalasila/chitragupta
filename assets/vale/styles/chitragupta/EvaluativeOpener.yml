@@ -1,0 +1,13 @@
+extends: existence
+message: "'%s' tells the reader how to feel about the sentence: delete it (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+nonword: true
+action:
+  name: remove
+# Case-sensitive on purpose: only the capitalised, sentence-opening form
+# with its comma is matched.
+tokens:
+  - \b(?:Interestingly|Importantly|Notably|Undoubtedly),
+tests:
+  - input: Interestingly, the bound holds.

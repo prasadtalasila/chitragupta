@@ -43,6 +43,34 @@ It matters most in the chapter most exposed to transcription, related
 work, because a paragraph that fuses several sources cannot be a copy of
 any one of them.
 
+## 🧱 The argument's shape
+
+An examiner looks first for the problem and the question, then for
+whether the ending answers them. Make both easy to find.
+
+- **Open in four moves.** Start from the context the examiner shares,
+  then turn: say what that context leaves unresolved. State the problem
+  as a condition and its consequence, the cost of leaving it as it is,
+  and then the chapter's claim about it.
+- **The question comes before the objectives.** State the research
+  question first, then the objectives that serve it ("to learn X, the
+  study did Y"), ordered by how much each matters to the question, not
+  by the order the work was done.
+- **State the gap as a specific unknown.** Name what is not known and
+  for which case; "remains poorly understood" asks the examiner to
+  supply the gap ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §7).
+- **Put the limitations early.** A limitation stated beside the scope
+  reads as judgement; the same limitation in the last paragraph reads
+  as a concession the examiner had to wait for
+  ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §3).
+- **Answer the objection where it arises.** Each objection an examiner
+  would raise is met in the section where the examiner would raise it,
+  not collected at the end.
+- **End on the opening's problem.** The closing section returns to the
+  problem the chapter opened on, with a sharper claim than the opening
+  could make, its significance and a concrete next question. It brings
+  in no new idea and no new source.
+
 ## 📐 Figures are occasional
 
 A figure earns its place beside the framework, architecture or study
@@ -75,7 +103,11 @@ adversarial form). Check specifically for:
 - a section that summarises rather than argues;
 - notation or terminology that shifts mid-chapter;
 - any claim carrying no citation that is not genuinely the author's own
-  contribution.
+  contribution;
+- an ending that restates the opening instead of sharpening it, or
+  introduces an idea the body never argued;
+- a key point that the opening, the turn and the ending, read without
+  the body, do not carry.
 
 Where you find overreach, weaken the claim rather than adding a
 citation that does not quite support it.

@@ -46,6 +46,21 @@ SECTIONS = {
     "Microsoft.Wordiness": 4,
 }
 
+MESSAGES = {
+    "ai-tells.NegatedPair": (
+        "A negated pair is fine once; repeated in a passage it is a habit. "
+        "Keep it where a reader really holds the view it denies"
+    ),
+    "ai-tells.PseudoCleft": (
+        "A 'What X does is ...' sentence is fine once; repeated in a passage it is a habit. "
+        "Lead with the claim instead"
+    ),
+    "ai-tells.ConclusionMarkers": (
+        "A closing restatement is expected at the end of a section or document; "
+        "the fault is one that adds nothing the reader does not already have"
+    ),
+}
+
 # Rule -> the rules that win over it on an overlapping span, same line:
 # the more specific check, or the one that says what to write instead.
 SHADOWED_BY = {
@@ -54,9 +69,24 @@ SHADOWED_BY = {
     "proselint.Skunked": ("ai-tells.ClosingPleasantries",),
     "proselint.Very": ("proselint.Uncomparables",),
     "chitragupta.Strawman": ("ai-tells.ContrastiveFormulas",),
-    "Microsoft.Wordiness": ("ai-tells.ClosingPleasantries", "ai-tells.ConclusionMarkers"),
+    "Microsoft.Wordiness": (
+        "ai-tells.ClosingPleasantries",
+        "ai-tells.ConclusionMarkers",
+        "chitragupta.WordyPhrases",
+    ),
     "Journals.Prove": ("ai-tells.ClosingPleasantries",),
     "ai-tells.SycophancyMarkers": ("chitragupta.DefectMarkers", "ai-tells.ClosingPleasantries"),
+    "chitragupta.EmptyAmplifiers": (
+        "ai-tells.SycophancyMarkers",
+        "ai-tells.PseudoCleft",
+        "ai-tells.ContrastiveFormulas",
+        "chitragupta.DeepSaying",
+    ),
+    "chitragupta.EffectSize": ("Journals.Significant",),
+    "chitragupta.LightVerbsGeneric": ("Microsoft.Wordiness",),
+    "chitragupta.Amplifiers": ("chitragupta.AdverbHyphen",),
+    "chitragupta.Exclamation": ("proselint.Hyperbole",),
+    "chitragupta.LongWord": ("chitragupta.LightVerbs", "proselint.Cliches"),
 }
 
 
@@ -76,7 +106,9 @@ def reconcile(findings: list[dict]) -> list[dict]:
     """
     kept = [f for f in findings if not _shadowed(f, findings)]
     for finding in kept:
-        section = SECTIONS.get(finding.get("Check", ""))
+        check = finding.get("Check", "")
+        section = SECTIONS.get(check)
         if section:
-            finding["Message"] = f"{finding.get('Message', '')} (WRITING-STANDARDS.md §{section})"
+            message = MESSAGES.get(check) or finding.get("Message", "")
+            finding["Message"] = f"{message} (WRITING-STANDARDS.md §{section})"
     return kept

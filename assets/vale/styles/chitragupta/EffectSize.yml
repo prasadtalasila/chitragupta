@@ -1,0 +1,16 @@
+extends: existence
+message: "'%s' with only a p-value beside it: give the effect size, or the test's power for a null result (WRITING-STANDARDS.md §7)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+ignorecase: true
+nonword: true
+# Only in a sentence that gives a p-value: "significant" with no test at
+# all is Journals.Significant's finding. A digit that is not part of a
+# p-value is taken as the effect size.
+tokens:
+  - (?:(?<=\bp\s*[<>=≤].*)|(?=.*\bp\s*[<>=≤]))(?<!(?<!\bp\s*[<>=≤]\s*[\d.]*)\d.*)\bsignificant(?:ly)?\b(?!.*(?<!\bp\s*[<>=≤]\s*[\d.]*)\d)
+  - \bno significant (?:effect|difference)\b
+tests:
+  - input: The effect was significant (p < 0.01).
+  - input: There was no significant difference.

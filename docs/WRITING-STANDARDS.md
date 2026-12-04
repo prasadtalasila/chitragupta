@@ -86,10 +86,11 @@ Concrete guards:
   names for one concept, never one name for two concepts.
 - Expand an acronym at first use, then use the acronym. Don't reintroduce the
   expansion later, and don't drift back to the long form.
-- Treat **"obviously", "simply", "just", "of course", "clearly", "easy"** as
-  defect markers. When the thing isn't obvious, the reader concludes the
-  failure is theirs. Delete the word; if the sentence then looks like it's
-  asserting too much, that's the actual problem showing through.
+- Treat **"obviously", "simply", "just", "of course", "clearly", "easy",
+  "undoubtedly", "there is no question that"** as defect markers. When
+  the thing isn't obvious, the reader concludes the failure is theirs.
+  Delete the word; if the sentence then looks like it's asserting too
+  much, that's the actual problem showing through.
 - Label each textbook exercise
   `**Exercise N (Objective M, easy|medium|hard).**`, where `M` is the
   learning objective it exercises. The grade in that label is a difficulty
@@ -107,28 +108,53 @@ equipped for it.
 
 ## 🖋 4. Sentence-level craft
 
-*Source: Google, Technical Writing One (short sentences, active voice,
-consistent terms, defining terms once); Last, TWE §2.2 "Communicating with
-Precision" and §7.7 "Writing Style" on the passive-voice failure. The
-concrete-instance rule, which `textbook-chapter-writer` leans on hardest,
+*Source: Williams and Bizup, Style: Lessons in Clarity and Grace (old
+before new, topic strings, cohesion, concision); Schimel, Writing Science
+(the shape of a paragraph, tense, the claim stated affirmatively);
+Zinsser, On Writing Well (clutter, the empty closer); Turabian, A Manual
+for Writers (the reader's question, the objection a reader really
+holds); Google, Technical Writing One (consistent terms, defining terms
+once); Last, TWE §2.2 "Communicating with Precision" and §7.7 "Writing
+Style". The concrete-instance rule, which `textbook-chapter-writer` leans on hardest,
 is Wilson's, TTT "Expertise and Memory", and the Carpentries' (a worked
 example before the exercise that practises it). The habits of
 machine-written prose are humanizer's, after Wikipedia's "Signs of AI
-writing"; see [INSPIRATION.md][inspiration].*
+writing"; see [INSPIRATION.md][inspiration] for what each work
+supplied.*
 
 In a verbatim digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) these
 rules bind the drafter's own sentences only; copied text keeps its
 source's style.
 
-- Short sentences, one idea each. If a sentence must be reread to parse,
-  split it.
-- Active voice with a named actor: "the scheduler discards the packet", not
-  "the packet is discarded".
+- Put old information before new. Begin a sentence with what the reader
+  already has (the topic, a term just used, a point just made) and end
+  it on what is new, so the stress falls on the news. Name a thing the
+  same way each time it comes back, so the reader knows it is old. This
+  is the first rule here, and most of the others follow from it.
+- Put the main clause early. A long sentence is fine when its subject
+  and verb arrive soon and it does not sprawl; split one the reader
+  must reread to parse. Length is not the fault.
+- Active voice is the default, with a named actor: "the scheduler
+  discards the packet", not "the packet is discarded". Use the passive
+  when the actor is unknown or beside the point, when it keeps the
+  topic in the subject position from one sentence to the next, or to
+  describe a method a reader should be able to repeat ("the samples
+  were heated to 80 °C").
+- Put a paragraph's point in its first or its last sentence, never the
+  middle. A reader skimming only first sentences should still get the
+  argument.
+- Use a connective ("therefore", "however", "because") only where the
+  relation it names holds. A "however" with nothing to contrast, or a
+  "therefore" with nothing to follow from, misleads.
+- State a claim affirmatively. "The method is reliable" beats "the
+  method is not unreliable", and a stack of negatives makes the reader
+  do the algebra.
+- Keep one tense frame. Past for what was done and found, present for
+  what the work or the literature states, and move between them only
+  when the time really changes.
 - Prefer a concrete instance over an abstract statement of the general case,
   then generalize from it. Readers build general rules from instances, not
   the reverse.
-- Lead each paragraph with its point. A reader skimming only first sentences
-  should still get the argument.
 - Cut hedging that carries no information. "It may be argued that X is
   possibly a factor" says less than "X is a factor" and is no more
   cautious. State real uncertainty once, precisely.
@@ -146,18 +172,25 @@ rewrite the sentence around its claim rather than patching the phrase:
 
 - A contrast whose negative half denies something no reader believed:
   "not just a cache but a coordination layer", including the version
-  split over two sentences ("X is not the goal. Y is."). Keep a contrast
-  when the reader really does hold the view it rejects.
+  split over two sentences ("X is not the goal. Y is."). One contrast is
+  fine when the reader really does hold the view it rejects. The fault
+  is frequency: the same turn, or a "What X does is ..." pseudo-cleft,
+  repeated through a passage.
 - A line that closes a paragraph by repeating its point ("That
-  distinction matters."), and a closing "In conclusion" or "Overall"
-  that restates a verdict already given.
+  distinction matters."). A closing restatement is expected at the end
+  of a section or a document, and a conclusion may restate; the fault
+  is one that adds nothing the reader did not already have.
 - A run-up before the point ("Here's the thing", "Let's break this
   down"), and a saying that only sounds deep ("At its core", "The real
   question is").
 - A reply to an objection nobody raised ("This is not to say that ...",
-  "One might be tempted to ...").
+  "One might be tempted to ..."). An objection no reader holds is cut.
+  One a reader really holds, and above all the strongest, is answered,
+  and a draft that leaves it out is the weaker for it.
 - Three items because three sounds complete, and a run of sentences that
-  open the same way. Keep three when the meaning has three.
+  open the same way. Keep three when the meaning has three. The fault
+  is again repetition: one such opening is fine, a paragraph of them is
+  not.
 - Importance asserted instead of shown ("plays a pivotal role", "a
   testament to"), and an authority with no name ("experts argue"). The
   second is an uncited claim: name the source and cite it, or cut it.
@@ -193,6 +226,17 @@ Before presenting anything, reread the draft as the reader defined in §1,
 not as yourself. Flag every point where a term arrives undefined, a step
 skips reasoning, notation changes meaning mid-document, or a claim assumes
 something never established.
+
+Three more questions belong to the same pass:
+
+- Do the opening words of each sentence in a paragraph, read in a row,
+  name what the paragraph is about? If the subject wanders, the
+  paragraph has no topic string, and the reader loses the thread.
+- Does each sentence link back to the one before it, by a repeated term
+  or a stated relation, or does the reader have to supply the link?
+- Where the draft reports a result, can you tell which words give the
+  data and which give the author's inference from it? Say "the
+  measurement shows" for the first and "this suggests" for the second.
 
 This pass catches more real problems than any other single step. It
 stands in for a usability test with a real reader, which a drafting run
@@ -243,30 +287,74 @@ draft in another language needs them adapted, not transliterated.
 ## ✅ 9. What is checked mechanically, and what is not
 
 Some rules above have a decidable answer and some do not, and putting a
-rule on the wrong side fails either way: mechanising §4's "short
-sentences" over-splits sentences, and leaving §2's literals to memory
+rule on the wrong side fails either way: mechanising a rule
+about sentence length over-splits sentences, and leaving §2's literals to memory
 means they are rarely checked.
+
+A rule is `edit` only when all four hold. The check is binary: a match
+is wrong or it is not, with no degree. There is one fixed rewrite of the
+match. That rewrite cannot change what the sentence claims. And the
+right form does not depend on a venue choice, so a rule whose right form
+depends on a venue choice is not `edit`. A rule that fails any of the
+four is `review`.
 
 | Rule | Section | Decidable? | Checked by, and may a machine repair it unattended? |
 | --- | --- | --- | --- |
 | Dialect matches `scope.md`'s `language:` | §8 | yes | `DialectGB`/`DialectUS`/`DialectIN`: yes when the dialect came from `scope.md` or `--language` and the match is lower case; no (`review`) when it came from `config.toml` or the match starts with a capital letter, which may be a name ([§8](#-8-dialect-and-house-style)) |
-| No defect markers: "obviously", "simply", "of course", "clearly", "easy" | §2 | yes | `DefectMarkers`: yes |
+| No defect markers: "obviously", "simply", "of course", "clearly", "easy", "undoubtedly", "there is no question that" | §2 | yes | `DefectMarkers`: yes |
 | "just", specifically | §2 | no: the adverb ("just add the flag") and the adjective ("a just outcome") are not separable by string match | `Just`: no (`review`). The finding asks which one it is; only the adverb is a defect, so a person decides |
 | Each term defined once, then used consistently | §2 | yes, given the dossier's glossary | not checked for a plain term; only acronyms are (next two rows) |
 | Acronym expanded at first use, then not re-expanded | §2 | yes: first occurrence is computable | `Acronyms`: yes |
 | An acronym's expansion is written in the case the vocabulary gives it | §2 | yes, given `[style].acronyms` | `AcronymCase`: no (`review`). Whether the vocabulary or the draft has the wrong case is a person's call |
 | A glossary's acronym expansion still matches the current acronym vocabulary | §2 | yes, given the dossier's glossary and `[style].acronyms`; only the glossary is compared, not the draft's prose | `AcronymDrift`: yes |
-| Active voice with a named actor | §4 | detectable | not checked: the fix is a judgement |
-| Each paragraph leads with its point | §4 | heuristic only | not checked |
+| Active voice by default, the passive for topic continuity or a repeatable method | §4 | detectable | not checked: whether a passive is justified is a judgement |
+| A paragraph's point in its first or last sentence | §4 | heuristic only | not checked |
 | Hedging that carries no information | §4 | detectable for fixed phrases only | `proselint.Hedging` (three fixed phrases, "so to speak") and `ai-tells.StackedHedges` (a doubled hedge, "could potentially"): no (`review`). A single modal is never flagged, since a research claim uses one deliberately |
 | No emphasis or length that adds nothing: "very", clichés, hype, stock phrases with a shorter form, needless variants, malapropisms, non-words | §4 | yes, for a fixed list | proselint, `Journals.Hype`, `Microsoft.Wordiness`, `Plurals`, `Uppercase`, `chitragupta.PlainVerbs` (listed in `assets/vale/README.md`): no (`review`) |
+| No word that adds only emphasis: "really", "certainly" | §4 | detectable, outside "not really", "almost certainly" and the like; "really" also means "in fact" | `EmptyAmplifiers`: no (`review`): where "really" means "in fact" ("the kiln really reached 900, not the 950 we set"), deleting it drops a contrast the claim needs. A "certainly" `ai-tells.SycophancyMarkers` also reports is left to it |
+| No announcement of the point: "it is worth noting that", "it should be noted that", ", I might add," | §4 | yes, for the forms ending in "that"; "note that" alone is never matched | `Metadiscourse`: yes, delete it and capitalise what opens the sentence; not before a comma ("it is worth noting that, unlike ...") |
+| No evaluative opener: "Interestingly,", "Importantly,", "Notably,", "Undoubtedly," opening a sentence | §4 | yes, capitalised and with its comma | `EvaluativeOpener`: yes, delete it and capitalise the next word. "Surprisingly" is not matched: it asserts an expectation |
+| No redundant pair: "each and every", "period of time", "end result", "revert back", "combine together" and a few more | §4 | yes, for a fixed list | `Redundancy`: yes, the one word that carries the meaning |
+| No wordy phrase with a short form: "for the purpose of", "with the exception of", "in the event that", "subsequent to" | §4 | yes, for a fixed list | `WordyPhrases`: yes, "for", "except for", "if", "after". Where `Microsoft.Wordiness` reports the same words, this rule's finding is the one kept. "prior to" is not listed, since "prior" is also a noun ("a horseshoe prior to the weights"); `Microsoft.Wordiness` reports it as `review` |
+| No verb hidden in a noun, for a fixed list: "make a decision", "reach a conclusion", "give consideration to", "provide assistance to", "has an effect on" | §4 | yes, exact forms only | `LightVerbs`: yes, "decide", "conclude", "consider", "help", "affects", each in the tense of the match |
+| A range after "from" or "between" written in words: "from 45 to 50", not "from 45–50" | §4 | yes, numerals on both sides | `RangeWords`: yes |
+| No "etc." after "such as", "including" or "e.g." | §4 | yes, within one sentence and not before a comma | `EtcAfterExample`: yes, delete it with the comma before it |
+| No hyphen after an -ly adverb: "highly cited", not "highly-cited" | §4 | yes, outside a list of -ly words that are not adverbs ("family", "early", "only", "friendly", "supply") | `AdverbHyphen`: yes; a term in `content/style_exceptions.toml` is never reported |
+| A decade without an apostrophe: "the 1990s" | §4 | yes, after "the", "early", "mid" or "late" | `DecadeApostrophe`: yes |
+| "Comprises", not "is comprised of" | §4 | yes | `ComprisedOf`: yes |
+| No colon between a verb and the list it already introduces, on one line | §4 | detectable, after "include(s)", "such as", "consists of", and after "is" or "are" before an article or a number; there an article can open a clause instead | `InlineListColon`: no (`review`): the colon goes only if a list follows. A colon before a displayed list is not matched |
+| A colon after "are", "is" or "include(s)" before a displayed list | §4 | detectable | `BlockListColon`: no (`review`): the repair is "the following" or a new lead-in |
+| No size word in place of the number: "substantially", "dramatically", "highly", "considerably", "markedly" | §4 | detectable; "highly conserved" and "highly parallel" are terms | `Amplifiers`: no (`review`): the repair is the number, from the evidence |
+| No qualifier that weakens a claim for no reason: "somewhat", "kind of", "more or less", "in a sense", "arguably", "surprisingly", "decidedly" | §4 | detectable | `Qualifiers`: no (`review`): deleting one strengthens the claim |
+| No unattributed "It has been shown that" or "there is evidence that" | §4 | detectable | `AttributedMetadiscourse`: no (`review`): the repair is a citation |
+| No generic opening: "in recent years", "nowadays", "has received considerable attention", "this chapter discusses" | §4 | detectable | `GenericOpening`: no (`review`): the repair is a new first sentence |
+| No opinion marker opening a sentence: "In my opinion", "I think that" | §4 | detectable | `OpinionMarkers`: no (`review`) |
+| Ordered by the reader's logic, not the order the work was done: "First, we searched ... Then we ..." | §4 | detectable across two sentences; tutorials exempt | `ResearchNarrative`: no (`review`) |
+| At most one pair of dashes in a sentence | §4 | yes | `DashOveruse`: no (`review`): which pair changes is a choice |
+| No verb hidden in a noun, generically: "conducted an analysis of", "is capable of" | §4 | detectable | `LightVerbsGeneric`: no (`review`): the verb's form and spelling depend on the sentence |
+| The short word where it means the same: assistance, remainder, utilization, numerous, facilitate | §4 | detectable; "remainder" is a term in division | `LongWord`: no (`review`); not in a hyphenated compound, nor "utilization" after "resource", "bandwidth" and similar measured quantities |
+| The actor named: "a decision was made", "mistakes were made", "it was decided" | §4 | detectable | `Agentless`: no (`review`) |
+| No hedge tacked on the end: ", however.", ", it would seem.", ", at least." | §4 | detectable | `TrailingHedge`: no (`review`) |
+| No double negative: "not unlike", "not without", "not fail to" | §4 | detectable; "not independent" may be the claim | `DoubleNegative`: no (`review`); not where "un" or "in" is no prefix ("understandable", "individual", "invertible") |
+| The new information at the end, not "was observed." | §4 | detectable | `ObservedAtEnd`: no (`review`); not at the end of a clause after "when", "where" or similar |
+| No chained "which" clauses | §4 | detectable | `ChainedWhich`: no (`review`); not two parallel clauses on nouns joined by "and" or "or" |
+| No sentence opening with a numeral | §4 | yes; a list item, a wrapped line, "Fig. 4" and an enumerator ("3.") are not sentences | `SentenceNumeral`: no (`review`): the repair is a recast |
+| A table or figure referred to by id, not by position ("the table below") | §4 | detectable | `PositionalRef`: no (`review`): the repair needs the id |
+| No exclamation mark in prose | §4 | yes | `Exclamation`: no (`review`) |
 | A number reported as measured: exact p-values, one case for *p*, units spaced and in symbols, "et al." | §4 | yes | `Journals.PValueZero`, `PValueCase`, `UnitSpacing`, `UnitSymbols`, `EtAl`, `PLOS.PValues`: no (`review`) |
 | Habits of machine-written prose | §4 | detectable for fixed phrases; the split contrast, the repeated closer and the forced triad are not | ai-tells' formula rules and `chitragupta.RunUp`, `Strawman`, `DeepSaying`, `Inflated`, `BorrowedAuthority`: no (`review`) |
 | A claim no stronger than its evidence, and no placeholder for a gap | §7 | detectable for fixed words | `Journals.Prove`, `Significant`, `Placeholder`, `chitragupta.KnowledgeLimit`: no (`review`) |
-| Short sentences, one idea each | §4 | **no: this is a score** | not checked |
+| A significant result with its effect size, and a null result with its power | §7 | detectable: "significant" with only a p-value beside it, "no significant difference" | `EffectSize`: no (`review`): the repair is evidence. Where `Journals.Significant` reports the same word, that finding is kept |
+| A gap names what is unknown: not "little is known", "remains poorly understood" | §7 | detectable | `VagueGap`: no (`review`) |
+| Each body section uses at least one of the author's key terms | §3 | detectable, given `scope.md`'s `key_terms` field; skipped when it is empty | `KeyTermsAbsent`: no (`review`): a section may rightly stand apart, so a person decides whether it serves the argument |
+| The draft ends on a concrete next question, not "more research is needed" | §7 | detectable in the last section | `WeakEnding`: no (`review`) |
+| Sources are not the subjects of a paragraph's sentences | §11 | detectable: two or more sentences in a paragraph opening with a citation | `CitationAsSubject`: no (`review`): a two-author contrast is legitimate |
+| Main clause early | §4 | **no: length is a score** | not checked |
 | Citekeys per unit, and how many units rest on one source | §11 | yes | `review synthesis` counts it; never acted on, because a thin corpus legitimately produces single-source units |
 | Whether a sentence carries a citation at all | §11 | yes, per sentence; *whether it needs one* is not | `review uncited` surfaces it; never acted on, because the fix is evidence, not wording |
 | A table has a caption and an id, and every reference resolves | §13 | yes | `TableNoCaption`, `TableNoId`, `TableMalformedId`, `TableDuplicateId`, `TableUnknownRef`, `TableRefOutsideSection`: yes |
+| A sentence that refers to a table states only numbers the table holds | §13 | detectable: each numeral compared, normalised, with the table's cells; years and `§N` skipped | `TableNumberAbsent`: no (`review`): the number may be derived from the cells |
+| A caption describes what the figure or table holds and leaves the interpretation to the prose | §10, §13 | detectable for fixed words ("shows that", "demonstrates", "outperforms", "better", "clearly", "significant") | `CaptionInterprets`: no (`review`) |
 | Some sentence refers to each table | §13 | yes; **whether that sentence explains the table is not** | `TableUnreferenced`: yes, for the reference only |
 | A captioned figure's id is unique and kebab-case, and every `figureref` resolves | §10 | yes | `FigureNoCaption`, `FigureMalformedId`, `FigureDuplicateId`, `FigureUnknownRef`, `FigureRefOutsideSection`: yes |
 | Some sentence refers to each captioned figure | §10 | yes; whether that sentence explains the figure is not | `FigureUnreferenced`: yes, for the reference only |

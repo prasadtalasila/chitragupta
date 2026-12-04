@@ -1,0 +1,11 @@
+extends: substitution
+message: "Use '%s' rather than '%s': the whole comprises its parts (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+action:
+  name: replace
+swap:
+  is comprised of: comprises
+  are comprised of: comprise
+  was comprised of: comprised
+  were comprised of: comprised

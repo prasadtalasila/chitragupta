@@ -13,7 +13,7 @@ and id and reference checks are `style_elements.py`'s.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import citation_gate, style_elements
+from chitragupta.core.draft import citation_gate, style_captions, style_elements
 from chitragupta.core.draft.render_output import _paths, _tables
 
 RULES = {
@@ -24,7 +24,17 @@ RULES = {
     "unreferenced": "chitragupta.TableUnreferenced",
     "unknown-ref": "chitragupta.TableUnknownRef",
     "ref-outside-section": "chitragupta.TableRefOutsideSection",
+    "number-absent": "chitragupta.TableNumberAbsent",
+    "caption-interprets": "chitragupta.CaptionInterprets",
 }
+
+_NUMBER_RE = re.compile(r"(?<![\w.])(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?%?(?![\w])")
+_SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
+_BLANK_LINES_RE = re.compile(r"\n[ \t]*\n")
+_NOISE_RE = re.compile(
+    r"<!--.*?-->|\[[^\]]*@[^\]]*\]|§\s*\d+(?:\.\d+)*|\[\^[^\]]+\]|^\s*(?:[-*+]\s+)?\d+[.)]\s",
+    re.DOTALL,
+)
 
 # A pipe table's row plus separator; the header row is what a finding
 # points at.
@@ -34,9 +44,9 @@ _TABLE_HEAD_RE = re.compile(r"^[ \t]*\|.*\|[ \t]*\n[ \t]*\|[ \t:|-]+\|[ \t]*$", 
 _CAPTION_RE = re.compile(r"^[ \t]*:[ \t]*\S.*$", re.MULTILINE)
 
 
-def _finding(rule: str, match: str, line: int, message: str) -> dict:
+def _finding(rule: str, match: str, line: int, message: str, repair: str = "edit") -> dict:
     """One finding in `style_check.collapse()`'s shape, bound to `RULES`."""
-    return style_elements.finding(RULES, rule, match, line, message)
+    return style_elements.finding(RULES, rule, match, line, message, repair)
 
 
 def _uncaptioned(text: str, tables: "list[_tables.Table]") -> "list[dict]":
@@ -83,6 +93,79 @@ def _uncaptioned(text: str, tables: "list[_tables.Table]") -> "list[dict]":
     return found
 
 
+def _number_key(token: str) -> str:
+    """`0.50`, `.5` and `0.5` agree, as do `50%` and `50`."""
+    token = token.replace(",", "").rstrip("%")
+    if token.startswith("."):
+        token = "0" + token
+    if "." in token:
+        token = token.rstrip("0").rstrip(".")
+    return token
+
+
+def _numbers(text: str) -> "list[str]":
+    return [m.group(0) for m in _NUMBER_RE.finditer(text) if any(c.isdigit() for c in m.group(0))]
+
+
+def _is_year(token: str) -> bool:
+    return token.isdigit() and 1900 <= int(token) <= 2099
+
+
+def _cells(text: str, table: "_tables.Table") -> "set[str]":
+    """The normalised numbers in the pipe rows above `table`'s caption."""
+    rows = []
+    for row in reversed(text.splitlines()[: table.line - 1]):
+        if row.lstrip().startswith("|"):
+            rows.append(row)
+        elif row.strip() or rows:
+            break
+    return {_number_key(token) for row in rows for token in _numbers(row)}
+
+
+def _sentences(text: str) -> "list[tuple[int, str]]":
+    """Each sentence of each paragraph with the 1-based line it starts on."""
+    found = []
+    offset = 0
+    for paragraph in _BLANK_LINES_RE.split(text):
+        start = text.index(paragraph, offset)
+        offset = start + len(paragraph)
+        position = 0
+        for sentence in _SENTENCE_END_RE.split(paragraph):
+            at = paragraph.index(sentence, position)
+            position = at + len(sentence)
+            found.append((_tables.line_of(text, start + at), sentence))
+    return found
+
+
+def _number_problems(text: str, tables: "list[_tables.Table]") -> "list[dict]":
+    by_id = {table.id: table for table in tables}
+    found = []
+    for line, sentence in _sentences(text):
+        refs = [m.group("id") for m in _tables._REF_RE.finditer(sentence)]
+        cited = [by_id[ref] for ref in refs if ref in by_id]
+        if not cited:
+            continue
+        present = {key for table in cited for key in _cells(text, table)}
+        seen = set()
+        for token in _numbers(_NOISE_RE.sub(" ", sentence)):
+            key = _number_key(token)
+            if _is_year(token) or key in present or key in seen:
+                continue
+            seen.add(key)
+            found.append(
+                _finding(
+                    "number-absent",
+                    token,
+                    line,
+                    f"this sentence refers to a table and states `{token}`, "
+                    "which is in none of that table's cells. Check the number "
+                    "against the table (docs/writing-standards/tables.md §13).",
+                    repair="review",
+                )
+            )
+    return found
+
+
 def findings(draft: Path) -> "list[dict]":
     """Every table finding for `draft`, ordered by where it is."""
     # `render`'s own Markdown test, so a draft is checked and rendered
@@ -103,6 +186,10 @@ def findings(draft: Path) -> "list[dict]":
             _tables.references(text),
             "table",
             "docs/writing-standards/tables.md §13",
+        )
+        + _number_problems(text, tables)
+        + style_captions.caption_problems(
+            RULES, tables, "table", "docs/writing-standards/tables.md §13"
         )
     )
     return sorted(found, key=lambda finding: (finding["line"], finding["rule"]))

@@ -1,5 +1,5 @@
 extends: existence
-message: "'%s' answers an objection nobody raised: keep it only if the text says who holds that view (WRITING-STANDARDS.md §4)."
+message: "'%s' answers an objection nobody raised: cut it unless the text says who holds that view; answering a real, strong objection is required (WRITING-STANDARDS.md §4)."
 link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
 level: suggestion
 ignorecase: true

@@ -1,0 +1,25 @@
+extends: substitution
+message: "Use '%s' rather than '%s': the extra word repeats the meaning (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+action:
+  name: replace
+# Never before a hyphen or a compound noun ("period of time-varying",
+# "period of time series"), and "end result"
+# never in the plural, which can be a noun and a verb ("the loop's end
+# results in").
+swap:
+  ([Ee]ach) and every: $1
+  ([Pp]eriod) of time(?!-| (?:series|steps?|scales?|windows?|domains?|intervals?|units?|frames?|horizons?|slots?|stamps?|points?|lags?|delays?|constants?|zones?|budgets?|limits?|travel)\b): $1
+  past history(?!-): history
+  Past history(?!-): History
+  end result(?![-s]): result
+  End result(?![-s]): Result
+  close proximity(?!-): proximity
+  ([Rr]evert(?:s|ed|ing)?) back: $1
+  ([Cc]ombin(?:e|es|ed|ing)) together: $1
+tests:
+  - input: We test each and every case.
+  - input: It ran for a period of time.
+  - input: The flag will revert back to off.
+  - input: We combine together two runs.

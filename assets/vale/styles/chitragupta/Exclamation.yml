@@ -1,0 +1,11 @@
+extends: existence
+message: "An exclamation mark in prose: let the sentence carry the weight (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+nonword: true
+# Code and $math$ are already outside Vale's view; "!=" and an image's
+# "![" are not prose.
+tokens:
+  - '!(?![=\[])'
+tests:
+  - input: The run works!

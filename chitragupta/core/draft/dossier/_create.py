@@ -78,6 +78,11 @@ settled with the reader; docs/WRITING-STANDARDS.md section 8
 - created: {date.today().isoformat()}
 {corpus_line}
 - draft digest: not recorded (run `dossier stamp` once the draft is ready)
+- problem.condition:
+- problem.consequence:
+- question:
+- key_terms:
+- objections:
 
 ## Reader
 

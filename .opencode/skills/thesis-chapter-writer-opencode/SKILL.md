@@ -78,9 +78,14 @@ If asked what bears on a thesis chapter, read
    python -m chitragupta.draft dossier init content/drafts/<slug>.tex --genre thesis-chapter
    ```
 
-   Done when `scope.md` records the reader, the scope and `language:`.
-1. **Clarify the research question** the chapter serves, if the user has
-   not given it. Done when it is stated in one sentence.
+   Then read the author's argument fields in `scope.md`'s header:
+   `problem.condition:`, `problem.consequence:`, `question:`,
+   `key_terms:`, `objections:`. Skip each empty one; never write one.
+   Done when `scope.md` records the reader, the scope and `language:`,
+   and each filled field is read.
+1. **Clarify the research question** the chapter serves: `question:` if
+   the author filled it, otherwise ask, if the user has not given it.
+   Done when it is stated in one sentence.
 2. **Retrieve broadly, then filter.** First check for an `outline.md`:
 
    ```bash
@@ -129,12 +134,19 @@ If asked what bears on a thesis chapter, read
    a point relevant to the research question, read
    `.claude/skills-common/references/genre-steps.md` §6. Done when each
    conflict is noted for the chapter.
-5. **Draft** as a LaTeX fragment, with no `\documentclass` and no
-   `\begin{document}`, citing as `\citep{key}` or `\citet{key}` only
-   from `evidence.md`, in sections that build an argument toward the
-   research question. A body paragraph closes on two or more citekeys
-   wherever the evidence allows, or carries `% single-source: why` on
-   the line above or below it, with no blank line between
+5. **Write the arc, then draft.** Read
+   `.claude/skills-common/references/genre-steps.md` §8 and write
+   `## Arc` into `scope.md`, before `## Glossary`: **Opening.**,
+   **Challenge.**, **Action.**, **Resolution.** Then draft as a LaTeX
+   fragment, with no `\documentclass` and no `\begin{document}`,
+   citing as `\citep{key}` or `\citet{key}` only from `evidence.md`, in
+   sections that build an argument toward the research question. Where
+   filled, frame the problem from `problem.condition:` and
+   `problem.consequence:`, state `question:` before the objectives, and
+   answer each `objections:` entry in the section it names. A body paragraph closes
+   on two or more citekeys wherever the evidence allows, or carries
+   `% single-source: why` on the line above or below it, with no blank
+   line between
    (`docs/WRITING-STANDARDS.md` §11;
    `python -m chitragupta.review synthesis <draft>` reports it). A table
    is real LaTeX with no marker (`docs/writing-standards/tables.md` §13):
@@ -142,7 +154,7 @@ If asked what bears on a thesis chapter, read
    to as `Table~\ref{tab:<id>}`. Before writing a table, a figure
    float or a numbered equation, read
    `.claude/skills/thesis-chapter-writer/references/thesis.md` §1. Done
-   when every section is drafted.
+   when the arc is written and every section is drafted.
 6. **Never write a citekey you didn't get from a retrieval result.** If
    a citation would strengthen the argument but isn't in the synced
    library, tell the user in prose rather than inventing a key. Done
@@ -256,8 +268,11 @@ If asked what bears on a thesis chapter, read
 13. **Read it once as the examiner, and record any steering.** Reread
     against the checklist in
     `docs/writing-standards/genres/thesis-chapter.md`, weakening any
-    claim that outruns its evidence. If the user shaped this chapter in
-    chat, append that to the dossier's `steering.md`, dated; read
+    claim that outruns its evidence, and check that the arc's Opening,
+    Challenge and Resolution alone carry the key points
+    (`.claude/skills-common/references/genre-steps.md` §8). If the
+    user shaped this chapter in chat, append that to the dossier's
+    `steering.md`, dated; read
     `.claude/skills-common/references/genre-steps.md` §2 if unsure what
     counts. If the reread changes a citation, run step 11's gate again.
     Done when both are done.

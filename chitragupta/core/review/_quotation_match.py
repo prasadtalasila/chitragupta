@@ -170,6 +170,7 @@ class Checked:
     # Its place among its block's distinct `quote:` lines (#1174).
     index: int = 1
     of: int = 1
+    origin: str = "dossier"
 
 
 def check_one(citekey: str, quote: str, found: list, reason: str | None) -> Checked:

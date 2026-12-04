@@ -1,0 +1,13 @@
+extends: substitution
+message: "Use '%s' rather than '%s': a decade takes no apostrophe (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: warning
+ignorecase: true
+action:
+  name: replace
+# Only a decade (a year ending in 0) after "the", "early", "late" or
+# "mid", so a year's possessive ("2021's results") is never matched.
+swap:
+  "\\b((?:the|early|late|mid)[ -])(\\d{3}0|\\d0)['’]s": $1$2s
+tests:
+  - input: It began in the 1990's.

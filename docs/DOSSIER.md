@@ -36,7 +36,7 @@ question the draft itself cannot.
 | File | What it holds |
 | --- | --- |
 | `README.md` | what the directory is and how to back it up; for a person, parsed by nothing |
-| `scope.md` | genre, reader, dialect (`language:`), what the draft covers and excludes, glossary (terms only), corpus fingerprint, draft fingerprint |
+| `scope.md` | genre, reader, dialect (`language:`), the author's argument fields, what the draft covers and excludes, the argument's arc, glossary (terms only), corpus fingerprint, draft fingerprint |
 | `evidence.md` | each kept citekey, why it was kept, and its claim |
 | `rejected.md` | candidates retrieved and turned down, with the reason |
 | `sections.md` | section heading -> the citekeys cited under it, and while a run is still going, the ones it plans to cite |
@@ -74,10 +74,10 @@ back.
 fingerprint), then by the genre skill as it settles the draft with you:
 the reader, the dialect (`language:`, so an en-GB draft stays en-GB
 through a later revision), what the draft covers, what it deliberately
-excludes, any House style it commits to, and a glossary. `dossier stamp`
-writes the draft digest line. **Read** by every reviser before any edit,
-by `dossier status` (both fingerprints), by the acronym checks,
-`draft style`, a book's `registry`, and `render`.
+excludes, any House style it commits to, the arc, and a glossary.
+`dossier stamp` writes the draft digest line. **Read** by every reviser
+before any edit, by `dossier status` (both fingerprints), by the
+acronym checks, `draft style`, a book's `registry`, and `render`.
 
 ```markdown
 # Scope
@@ -93,11 +93,52 @@ An engineer joining a digital-twin project who has read none of the corpus.
 
 ## Covers
 ## Does not cover
+## Arc
+
+**Opening.** Teams already mirror a physical asset in software.
+
+**Challenge.** ...
+
+**Action.** ...
+
+**Resolution.** ...
+
 ## Glossary
 
 - **Digital shadow (DS)** -- an automated flow from PT to DO, and a
   return flow that exists but is carried by a person.
 ```
+
+**The argument fields** are five bullets in the header block, shipped
+empty: `problem.condition`, `problem.consequence`, `question`,
+`key_terms` and `objections`. They are yours: no skill writes them,
+`agenda-reviser` may not touch `scope.md` at all, and empty or absent
+means the checks that read them are skipped. `key_terms` is one term
+per indented sub-bullet, or a comma list on one line; `objections` is
+one `- objection -> Section` sub-bullet each (the section part is
+optional). `draft style` reports a body section, Markdown or LaTeX,
+that uses none of the key terms (`KeyTermsAbsent`).
+
+Fill them before the drafting skill runs: run `dossier init` yourself,
+fill the fields, then ask for the draft. The skill's own `dossier init`
+creates only missing files, so it leaves yours as written, and it
+still works when there is no dossier yet. `survey-writer`,
+`thesis-chapter-writer` and `deep-research` read the fields right after
+that call and skip each empty one: the opening frames the problem from
+`problem.condition` and `problem.consequence`, the draft states
+`question` before its objectives, and each objection is answered in the
+section it names. A dossier created before these bullets existed has
+none, and `init` does not add them; that reads as empty, and you may
+type them into the header block yourself.
+
+**The arc** is the skill's: a `## Arc` section of four labelled
+paragraphs, **Opening.**, **Challenge.**, **Action.** and
+**Resolution.**, which those three skills write at their outline step,
+before drafting, placed directly before `## Glossary` so the glossary
+stays the last section. Where the argument fields are filled, the arc
+is built from them. The skill's reread checks that the Opening,
+Challenge and Resolution alone carry the draft's key points. Nothing
+parses it, and a digest has none.
 
 **The glossary** is one bullet per term, `- **Term** -- definition`, with
 a wrapped definition indented and a trailing abbreviation in brackets

@@ -33,6 +33,36 @@ A survey's unit for multi-source synthesis is the paragraph
 ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §11): a body
 paragraph closes on two or more citekeys wherever the evidence allows.
 
+## 🧱 The argument's shape
+
+A survey has no thesis to defend, but it still has an argument: this
+field leaves this question open, for this reason. Shape it the same way
+a thesis chapter and a report do.
+
+- **Open in four moves.** Start from what the reader already accepts
+  about the field, then turn: name what that account leaves out. Give
+  the problem as a condition and what it costs the reader, then say
+  what the survey claims about it. A survey that opens on the field's
+  growth in recent years has spent its first sentence on nothing.
+- **Ask before you list.** State the question the survey answers before
+  what it covers ("to see whether X holds, this survey compares Y"),
+  and order what it covers by importance to that question, not by the
+  order the papers were found.
+- **Order the sections by concept.** A section is a theme, an approach
+  or a disagreement; never one paper per section, and never a
+  chronology unless the field's history is itself the question.
+- **State the gap as a specific unknown.** "Little is known about
+  calibration" names no gap; "no source measures calibration drift past
+  one year" does ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §7).
+- **Put the limits early.** What the corpus does not cover, and the
+  sub-themes that came back thin, belong beside the scope in the
+  opening ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §3),
+  not in a closing caveat.
+- **End on the opening's problem.** The last section returns to the
+  question with a sharper answer than the opening could give, says why
+  it matters, and names a concrete next question. It introduces no
+  source and no idea the body has not discussed.
+
 ## 📐 Figures are the rarest of any genre
 
 The comparison table already carries a survey's structural work, so a
@@ -77,4 +107,7 @@ check specifically for:
 - a theme heading that doesn't match what the subsection actually
   argues;
 - a comparison-table row that repeats prose already above it;
-- any paragraph whose first sentence doesn't carry its point.
+- any paragraph whose first sentence doesn't carry its point;
+- a section that walks through papers one at a time;
+- a key point that the opening, the turn and the ending, read without
+  the body, do not carry.

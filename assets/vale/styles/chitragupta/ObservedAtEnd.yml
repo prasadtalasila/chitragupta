@@ -1,0 +1,13 @@
+extends: existence
+message: "'%s' closes the sentence on the least informative words: lead with what was observed (WRITING-STANDARDS.md §4)."
+link: https://github.com/prasadtalasila/chitragupta/blob/main/docs/WRITING-STANDARDS.md
+level: suggestion
+scope: sentence & ~heading & ~table.cell
+ignorecase: true
+nonword: true
+# Not at the end of a subordinate clause ("where the crack was
+# found"), whose verb is not the sentence's news.
+tokens:
+  - '(?<!\b(?:when|where|whenever|wherever|once|after|before|until|unless|if|because|since|as soon as)\b[^,;]*)\b(?:was|were) (?:observed|found|detected)(?=\.?\s*$)'
+tests:
+  - input: A sharp peak at 5 K was observed.

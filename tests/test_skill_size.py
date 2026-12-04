@@ -36,7 +36,9 @@ BUDGET = {
         "closing steps' commands and tested text (plans/1091-ledger-corpus-reviser.md)",
     ),
     "deep-research": (
-        20_000,
+        20_500,
+        "#1393: +500 to name the five argument fields in the steps that read "
+        "them and to write and reread the arc; the rest is in genre-steps.md. "
         "#1091: deduplicated from 41 KB against genre-steps, its agents' own files "
         "and report.md, the critique loop behind its pointer; seven phases of "
         "dispatch packets, transcription and commands remain, and the target is "
@@ -52,14 +54,18 @@ BUDGET = {
     ),
     "figure-drawer": (7_500, None),
     "review-digest": (
-        17_000,
+        17_500,
+        "#1393: +500 for the one line saying a digest takes no arc and no "
+        "argument framing from survey-writer's steps. "
         "#1091: deduplicated, then the six passages #1173 cut restored; the rest is "
         "commands, the digest format and tested text, and the target is a guideline "
         "(plans/1091-skill-shrink.md, Decision 1)",
     ),
     "skill-bench": (5_000, None),
     "survey-writer": (
-        14_000,
+        15_000,
+        "#1393: +1000 to name the five argument fields in the steps that read "
+        "them and to write and reread the arc; the rest is in genre-steps.md. "
         "#1091: deduplicated from 32 KB, then the critique loop moved behind its "
         "pointer; the rest is commands and tested text, and the target is a "
         "guideline (plans/1091-skill-shrink.md, Decision 1)",
@@ -71,7 +77,9 @@ BUDGET = {
         "adds, and the target is a guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "thesis-chapter-writer": (
-        15_000,
+        16_000,
+        "#1393: +1000 to name the five argument fields in the steps that read "
+        "them and to write and reread the arc; the rest is in genre-steps.md. "
         "#1091: deduplicated from 34 KB with the critique loop behind its pointer; "
         "the rest is commands, the figure stub and tested text, and the target is a "
         "guideline (plans/1091-skill-shrink.md, Decision 1)",

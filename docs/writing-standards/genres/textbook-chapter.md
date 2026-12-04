@@ -47,6 +47,20 @@ one name for two. The core's §2 lists the words that mark a skipped
 step; in a chapter, a sentence carrying one of them is a candidate for
 expansion, not for the chapter.
 
+## 🪜 Teaching order
+
+A chapter is ordered by what the student can learn next, not by how
+the field is usually presented or how the sources are arranged.
+
+- **Start from the one fact everything else needs.** Find the idea the
+  student cannot do without before any other section makes sense, teach
+  it first, and widen from there: each section uses only what an
+  earlier one taught.
+- **Gather more examples than the section needs, then keep the best.**
+  Collect several candidate examples for each idea and choose the one
+  that shows it most plainly and fails in the most instructive way; the
+  first example that came to mind is rarely that one.
+
 ## 🖋 House style for this genre
 
 Beyond [WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §4:

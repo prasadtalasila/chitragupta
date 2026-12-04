@@ -21,7 +21,7 @@ def tokens_in(rule_file: str) -> set[str]:
     for line in lines[start + 1 :]:
         if not line.startswith("  - "):
             break
-        tokens.add(line[4:].strip().lower())
+        tokens.add(re.sub(r"^\(\?-i:(.*)\)$", r"\1", line[4:].strip()).lower())
     return tokens
 
 
