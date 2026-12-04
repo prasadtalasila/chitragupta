@@ -37,6 +37,8 @@ const ROOT = {
   },
 };
 
+const SPEC = { leaf: "x ping", help: "ping it", parameters: [] };
+
 let work: string;
 let schemas: string;
 let out: string;
@@ -53,6 +55,7 @@ beforeEach(() => {
   put(path.join(schemas, "x", "ping.schema.json"), JSON.stringify(PING));
   put(path.join(schemas, "root.schema.json"), JSON.stringify(ROOT));
   put(path.join(schemas, "README.md"), "not a schema");
+  put(path.join(schemas, "x", "ping.params.json"), `${JSON.stringify(SPEC, null, 2)}\n`);
 });
 
 afterEach(() => {
@@ -70,6 +73,13 @@ describe("generate", () => {
     expect(declaration).toContain('import type { PingPayload } from "./ping";');
     expect(declaration).toContain("(doc: unknown) => doc is PingPayload");
     expect(existsSync(path.join(out, "README.ts"))).toBe(false);
+  });
+
+  it("copies each parameter spec under params/, mirroring the path, and compiles none", async () => {
+    await generate(schemas, out);
+    const copied = path.join(out, "params", "x", "ping.json");
+    expect(readFileSync(copied, "utf8")).toBe(readFileSync(path.join(schemas, "x", "ping.params.json"), "utf8"));
+    expect(existsSync(path.join(out, "x", "ping.params.ts"))).toBe(false);
   });
 
   it("writes a standalone validator that imports nothing and checks the schema", async () => {

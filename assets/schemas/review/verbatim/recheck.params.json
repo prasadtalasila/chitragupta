@@ -1,0 +1,28 @@
+{
+  "leaf": "review verbatim recheck",
+  "help": "this scan against a recorded one",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Markdown draft to re-scan"
+    },
+    {
+      "dest": "baseline",
+      "flag": "--baseline",
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A scan payload to compare against, as written by `scan --write`. Its --min-run and --gap are reused, so the two scans are comparable."
+    }
+  ]
+}

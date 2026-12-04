@@ -1,0 +1,28 @@
+{
+  "leaf": "corpus sync",
+  "help": "Sync content/ledger.sqlite from the bib file (the corpus layer -- deterministic).",
+  "parameters": [
+    {
+      "dest": "reparse",
+      "flag": "--reparse",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Re-extract every PDF, ignoring the ledger's record of what is already parsed (use when output is recorded as fine but you have reason to doubt it)"
+    },
+    {
+      "dest": "remove_stale",
+      "flag": "--remove-stale",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Delete ledger rows for citekeys no longer in the bib file (default: report only, don't delete)"
+    }
+  ]
+}

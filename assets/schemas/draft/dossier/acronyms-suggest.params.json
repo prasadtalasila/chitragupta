@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier acronyms-suggest",
+  "help": "Acronyms this draft's glossary or prose defines that aren't in your vocabulary yet",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "apply",
+      "flag": "--apply",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "write the suggestions to your [style].acronyms file (fails if that key is unset -- see docs/CONFIG.md)"
+    }
+  ]
+}

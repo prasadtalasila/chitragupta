@@ -1,0 +1,76 @@
+{
+  "leaf": "draft retrieve evidence",
+  "help": "The passages of one document that bear on the query",
+  "parameters": [
+    {
+      "dest": "query",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    },
+    {
+      "dest": "citekey",
+      "flag": "--citekey",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    },
+    {
+      "dest": "chars",
+      "flag": "--chars",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 600,
+      "default_from": null,
+      "help": "Window size (default 600)"
+    },
+    {
+      "dest": "windows",
+      "flag": "--windows",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 2,
+      "default_from": null,
+      "help": "Passages to return (default 2)"
+    },
+    {
+      "dest": "log",
+      "flag": "--log",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Record this call in DRAFT's dossier (content/dossiers/...), so the cost of retrieval for this draft is measured rather than estimated"
+    },
+    {
+      "dest": "origin",
+      "flag": "--origin",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "declared",
+        "extended",
+        "reground"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "With --log: this query came verbatim from outline.md (declared), was added because a declared section came up thin (extended), or is a --y-prev re-grounding round after a hand edit (reground). Omit for a call outline.md had no say in"
+    }
+  ]
+}

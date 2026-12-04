@@ -1,0 +1,28 @@
+{
+  "leaf": "draft spec show",
+  "help": "The outline as a tree, or one unit's slice",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/ (it need not exist yet)"
+    },
+    {
+      "dest": "unit",
+      "flag": "--unit",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Print this unit's slice instead of the whole tree"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "leaf": "corpus ledger",
+  "help": "Show what the corpus layer holds. Read-only, takes no lock, and runs with the bare system python3.",
+  "parameters": [
+    {
+      "dest": "list",
+      "flag": "--list",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "List every item"
+    },
+    {
+      "dest": "status",
+      "flag": "--status",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "List only items with this status (parsed, no_pdf, discovered, parse_failed)"
+    },
+    {
+      "dest": "citekey",
+      "flag": "--citekey",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Show one item in full"
+    },
+    {
+      "dest": "collection",
+      "flag": "--collection",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "List only items in this Zotero collection, or one beneath it (docs/ZOTERO.md)"
+    },
+    {
+      "dest": "collections",
+      "flag": "--collections",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "List every collection the corpus holds, and stop"
+    },
+    {
+      "dest": "find",
+      "flag": "--find",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "List only items where every word of TEXT is in the citekey, title or an author"
+    },
+    {
+      "dest": "field",
+      "flag": "--in",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "all",
+        "citekey",
+        "author",
+        "title"
+      ],
+      "default": "all",
+      "default_from": null,
+      "help": "Which field --find searches (default: all)"
+    },
+    {
+      "dest": "author",
+      "flag": "--author",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "List only this author's items, by exact name"
+    },
+    {
+      "dest": "sort",
+      "flag": "--sort",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "match",
+        "citekey",
+        "title",
+        "authors",
+        "year",
+        "status"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "Order the list by this column (default: match with --find, else citekey)"
+    },
+    {
+      "dest": "desc",
+      "flag": "--desc",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Reverse the order"
+    },
+    {
+      "dest": "grouped",
+      "flag": "--grouped",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "With --find: the matching citekeys, authors and titles, each group counted"
+    },
+    {
+      "dest": "limit",
+      "flag": "--limit",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 5,
+      "default_from": null,
+      "help": "With --grouped: show at most this many per group (default: 5)"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "leaf": "corpus discover",
+  "help": "Discover topics in the synced corpus: resolve a phrase to a topic, list its papers and linked topics, show one paper's topics -- or explore the stored graph analytics: the merge-tree cut (--groups), family disagreement (--clusters), typed paths (--path), absence verdicts (--why), set comparison (--compare) and hop rings (--hops).",
+  "parameters": [
+    {
+      "dest": "phrase",
+      "flag": null,
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "a topic to look up -- a known label, a near-miss, or any free phrase"
+    },
+    {
+      "dest": "paper",
+      "flag": "--paper",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show this paper's topics instead of resolving a phrase"
+    },
+    {
+      "dest": "why",
+      "flag": "--why",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "why is there no overlap edge between these two topics? shared papers, the hypergeometric tail, and the gate's verdict"
+    },
+    {
+      "dest": "groups",
+      "flag": "--groups",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "cut the stored merge tree into as close to N groups as it allows -- the app's resolution slider, as a view"
+    },
+    {
+      "dest": "compare",
+      "flag": "--compare",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "compare two or more topics: pairwise shared papers, the papers held by all, the bridges held by several, and the edges among them"
+    },
+    {
+      "dest": "hops",
+      "flag": "--hops",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "with a phrase: the topic's neighbourhood as rings by hop distance (a count, or 'all' for everything reachable); add --family to measure over one family"
+    },
+    {
+      "dest": "clusters",
+      "flag": "--clusters",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "the stored MCL partitions of both edge families and where they disagree -- the app's disagreement grid, as a view"
+    },
+    {
+      "dest": "inflation",
+      "flag": "--inflation",
+      "kind": "float",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 2.0,
+      "default_from": null,
+      "help": "which stored inflation --clusters reads (default: 2.0)"
+    },
+    {
+      "dest": "path",
+      "flag": "--path",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the strongest chain between two topics over one family (--family required), each hop with its evidence"
+    },
+    {
+      "dest": "family",
+      "flag": "--family",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "overlap",
+        "semantic"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "which edge family --path walks and --hops measures over -- never one fused weight"
+    },
+    {
+      "dest": "out",
+      "flag": "--out",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "also write the topic view as a Markdown overview file"
+    },
+    {
+      "dest": "k",
+      "flag": "--k",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 5,
+      "default_from": null,
+      "help": "results to show when falling back to paper search (default: 5)"
+    },
+    {
+      "dest": "html",
+      "flag": "--html",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "write the whole topic graph as one self-contained HTML page and exit"
+    },
+    {
+      "dest": "origins",
+      "flag": "--origins",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show only topics of these origins, comma-separated: seed, keyword, corroborated, emergent (a corroborated topic -- named by hand and extracted from the corpus -- is shown by seed and by keyword too)"
+    },
+    {
+      "dest": "app",
+      "flag": "--app",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "write the topic graph as an interactive app directory (open its index.html from file://) and exit"
+    }
+  ]
+}

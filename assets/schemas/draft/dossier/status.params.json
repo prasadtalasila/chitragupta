@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier status",
+  "help": "What a dossier holds, and corpus drift since",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Draft path, or the dossier directory itself"
+    },
+    {
+      "dest": "all",
+      "flag": "--all",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "One drift report over every dossier instead"
+    },
+    {
+      "dest": "steps",
+      "flag": "--steps",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "The draft's genre steps as a checklist, each task done, pending or not used"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier init",
+  "help": "Create a dossier skeleton for a draft",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "genre",
+      "flag": "--genre",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "survey, thesis-chapter, textbook-chapter, tutorial, deep-research, digest, research-paper"
+    },
+    {
+      "dest": "outline",
+      "flag": "--outline",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also create outline.md, for a human to declare per-section brief/claim/queries before drafting (#455)"
+    }
+  ]
+}

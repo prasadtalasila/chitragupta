@@ -1,0 +1,39 @@
+{
+  "leaf": "figure look",
+  "help": "see one figure as it will print",
+  "parameters": [
+    {
+      "dest": "figure",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the figure's .tex file"
+    },
+    {
+      "dest": "draft",
+      "flag": "--draft",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "also render this draft to pdf and picture the page that holds the figure"
+    },
+    {
+      "dest": "output_dir",
+      "flag": "--output-dir",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "write the look here instead of content/rendered/<mirrored path>; with --draft, the render too. Required for a figure outside content/drafts/. Confined to content/"
+    }
+  ]
+}

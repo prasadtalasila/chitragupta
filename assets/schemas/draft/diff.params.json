@@ -1,0 +1,42 @@
+{
+  "leaf": "draft diff",
+  "help": "What changed in a draft since a snapshot: a change report, and with --format pdf a redline. A review copy, never a deliverable.",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The draft, under content/drafts/"
+    },
+    {
+      "dest": "against",
+      "flag": "--against",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A snapshot number, a snapshot label, or a file (default: the latest snapshot)"
+    },
+    {
+      "dest": "output_format",
+      "flag": "--format",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "md",
+        "pdf"
+      ],
+      "default": "md",
+      "default_from": null,
+      "help": "md writes the report; pdf adds a redline PDF (default: md)"
+    }
+  ]
+}

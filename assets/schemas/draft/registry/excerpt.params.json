@@ -1,0 +1,28 @@
+{
+  "leaf": "draft registry excerpt",
+  "help": "What one unit's generation should be told about the rest",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/"
+    },
+    {
+      "dest": "unit",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The section's `{#id}` from the outline"
+    }
+  ]
+}

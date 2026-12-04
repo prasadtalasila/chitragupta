@@ -1,0 +1,28 @@
+{
+  "leaf": "draft registry index",
+  "help": "Turn a typeset book's .idx into its index, and report on it",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/"
+    },
+    {
+      "dest": "idx",
+      "flag": "--idx",
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's .idx, after its second pass"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "leaf": "draft unit accept",
+  "help": "Record a generated unit as accepted, once the gate passes",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/"
+    },
+    {
+      "dest": "unit",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The section's `{#id}` from the outline"
+    },
+    {
+      "dest": "source",
+      "flag": "--source",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": [],
+      "default_from": null,
+      "help": "A citekey this unit is grounded in -- repeatable. Part of the input digest, so re-running with a different set is a different unit to generate"
+    }
+  ]
+}

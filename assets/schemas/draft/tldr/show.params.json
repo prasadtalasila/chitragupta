@@ -1,0 +1,17 @@
+{
+  "leaf": "draft tldr show",
+  "help": "Print the recorded summary, if any, and its staleness",
+  "parameters": [
+    {
+      "dest": "citekey",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

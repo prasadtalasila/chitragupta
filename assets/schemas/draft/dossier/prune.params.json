@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier prune",
+  "help": "Remove an evidence.md block for a citekey the draft no longer cites (dry run unless --apply)",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "citekey",
+      "flag": "--citekey",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Prune only this citekey (repeatable). Default: every recorded-but-uncited evidence.md block"
+    },
+    {
+      "dest": "apply",
+      "flag": "--apply",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Actually write. Off by default because a recorded-but-uncited block may be a candidate that was never cited rather than a citation you deleted, and only you can tell which"
+    }
+  ]
+}

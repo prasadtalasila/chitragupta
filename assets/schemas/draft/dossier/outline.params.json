@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier outline",
+  "help": "Read and validate outline.md -- the human's own per-section brief/claim/queries",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Draft path, or the dossier directory itself"
+    },
+    {
+      "dest": "check",
+      "flag": "--check",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Report shape problems without printing the sections"
+    }
+  ]
+}
