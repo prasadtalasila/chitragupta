@@ -56,6 +56,7 @@ beforeEach(() => {
   put(path.join(schemas, "root.schema.json"), JSON.stringify(ROOT));
   put(path.join(schemas, "README.md"), "not a schema");
   put(path.join(schemas, "x", "ping.params.json"), `${JSON.stringify(SPEC, null, 2)}\n`);
+  put(path.join(schemas, "webapp", "read-views.json"), "[]\n");
 });
 
 afterEach(() => {
@@ -80,6 +81,11 @@ describe("generate", () => {
     const copied = path.join(out, "params", "x", "ping.json");
     expect(readFileSync(copied, "utf8")).toBe(readFileSync(path.join(schemas, "x", "ping.params.json"), "utf8"));
     expect(existsSync(path.join(out, "x", "ping.params.ts"))).toBe(false);
+  });
+
+  it("copies the read-views table to params/read-views.json", async () => {
+    await generate(schemas, out);
+    expect(readFileSync(path.join(out, "params", "read-views.json"), "utf8")).toBe("[]\n");
   });
 
   it("writes a standalone validator that imports nothing and checks the schema", async () => {
