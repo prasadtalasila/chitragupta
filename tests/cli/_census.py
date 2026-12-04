@@ -1,54 +1,12 @@
-import argparse
-import contextlib
 import importlib
-import io
 import typing
 
 from chitragupta.cli import corpus, draft
 from chitragupta.cli import main as front
-from chitragupta.cli.command_help import HELP
+from chitragupta.cli.param_spec import _parser, leaves
 from chitragupta.cli.review._registry import AIDS
 
 DROPPED_LAYERS = ("corpus", "draft", "review")
-
-
-class _Caught(Exception):
-    pass
-
-
-def _parser(path):
-    caught = []
-
-    def grab(parser, file=None):
-        caught.append(parser)
-        raise _Caught
-
-    with contextlib.ExitStack() as stack:
-        stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
-        stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
-        stack.enter_context(contextlib.suppress(_Caught, SystemExit))
-        real, argparse.ArgumentParser.print_help = argparse.ArgumentParser.print_help, grab
-        stack.callback(setattr, argparse.ArgumentParser, "print_help", real)
-        front.main([*path, "--help"])
-    return caught[-1] if caught else None
-
-
-def _walk(path, parser):
-    subparsers = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
-    if not subparsers:
-        return [" ".join(path)]
-    return [
-        leaf for name, sub in subparsers[0].choices.items() for leaf in _walk([*path, name], sub)
-    ]
-
-
-def leaves():
-    found = []
-    for name, (_, verbs) in HELP.items():
-        for path in [[name, verb] for verb in verbs] or [[name]]:
-            parser = _parser(path)
-            found.extend(_walk(path, parser) if parser else [" ".join(path)])
-    return found
 
 
 def verb_module(path):
