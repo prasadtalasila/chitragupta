@@ -1,7 +1,9 @@
 import copy
 import json
 import os
+import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,7 +20,10 @@ from chitragupta.core.terminal_profile import (
     hook_command,
     launcher_argv,
     merged,
+    ProfileUnmergeable,
+    RELEASE_GUARD,
     opencode_deny,
+    quoted,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -96,15 +101,62 @@ def test_merged_keeps_the_persons_keys():
     assert out["permission"]["skill"] == {"x": "deny"}
 
 
-def test_merged_tolerates_odd_shapes():
-    claude = merged(".claude/settings.json", {"hooks": {"PreToolUse": [{"x": 1}, 3]}}, None, None)
+MALFORMED = [
+    (".claude/settings.json", {"hooks": []}),
+    (".claude/settings.json", {"hooks": None}),
+    (".claude/settings.json", {"hooks": {"PreToolUse": None}}),
+    (".claude/settings.json", {"permissions": []}),
+    (".claude/settings.json", {"permissions": {"deny": "x"}}),
+    (".codex/hooks.json", {"hooks": {"PreToolUse": None}}),
+    (".codex/hooks.json", {"hooks": {"PreToolUse": {"a": 1}}}),
+    (".opencode/opencode.json", {"permission": ["x"]}),
+    (".opencode/opencode.json", {"permission": "ask"}),
+    (".opencode/opencode.json", {"permission": {"bash": 4}}),
+    (".opencode/opencode.json", {"permission": {"edit": None}}),
+]
+
+
+@pytest.mark.parametrize(("rel", "current"), MALFORMED)
+def test_a_malformed_shape_is_unmergeable(rel, current):
+    before = copy.deepcopy(current)
+    with pytest.raises(ProfileUnmergeable, match=rel):
+        merged(rel, current, PYTHON, ROOT)
+    assert current == before
+
+
+def test_odd_entries_in_a_hook_list_are_kept():
+    current = {"hooks": {"PreToolUse": [{"x": 1}, 3]}}
+    claude = merged(".claude/settings.json", current, None, None)
     assert claude["hooks"]["PreToolUse"][:2] == [{"x": 1}, 3]
-    opencode = merged(".opencode/opencode.json", {"permission": "ask", "$schema": "s"}, None, None)
-    assert opencode["permission"]["*"] == "ask"
-    assert opencode["permission"]["bash"]["*"] == "ask"
-    assert opencode["$schema"] == "s"
-    weird = merged(".opencode/opencode.json", {"permission": {"bash": 4}}, None, None)
-    assert weird["permission"]["bash"]["*"] == "ask"
+
+
+OC = ".opencode/opencode.json"
+
+
+def test_a_persons_deny_everything_is_kept():
+    assert merged(OC, {"permission": "deny"}, PYTHON, ROOT) == {"permission": "deny"}
+
+
+@pytest.mark.parametrize("bash", ["deny", {"*": "deny", "ls*": "ask"}])
+def test_a_persons_bash_deny_is_never_loosened(bash):
+    out = merged(OC, {"permission": {"bash": bash}}, PYTHON, ROOT)
+    assert out["permission"]["bash"]["*"] == "deny"
+    assert out["permission"]["bash"]["curl"] == "deny"
+    assert merged(OC, out, PYTHON, ROOT) == out
+
+
+def test_a_persons_top_level_deny_is_never_loosened():
+    out = merged(OC, {"permission": {"*": "deny", "read": "ask"}}, PYTHON, ROOT)
+    assert out["permission"]["*"] == "deny"
+    assert out["permission"]["bash"]["*"] == "deny"
+    assert out["permission"]["edit"]["*"] == "deny"
+    assert out["permission"]["read"] == "ask"
+    assert merged(OC, out, PYTHON, ROOT) == out
+
+
+def test_a_persons_edit_deny_is_kept():
+    out = merged(OC, {"permission": {"edit": "deny"}}, PYTHON, ROOT)
+    assert out["permission"]["edit"]["*"] == "deny"
 
 
 def test_no_allow_and_no_star():
@@ -115,6 +167,7 @@ def test_no_allow_and_no_star():
     assert "allow" not in values
     assert out["permission"]["bash"]["*"] == "ask"
     assert list(out["permission"]["bash"])[0] == "*"
+    assert list(out["permission"]["bash"].items())[-1] == ("git submodule *", "deny")
     assert out["permission"]["webfetch"] == "deny"
     assert set(out["permission"]["bash"].values()) == {"ask", "deny"}
     assert set(out["permission"]["edit"].values()) == {"deny"}
@@ -139,12 +192,14 @@ def test_the_hook_entries():
 def test_deny_rules_come_from_the_data(monkeypatch):
     rules = claude_deny()
     for rule in (
-        "Bash(python -m chitragupta.corpus sync:*)",
-        "Bash(chitragupta corpus sync:*)",
-        "Bash(cg corpus sync:*)",
-        "Bash(curl:*)",
-        "Bash(git push:*)",
-        "Bash(chitragupta draft dossier skeleton:*)",
+        "Bash(python -m chitragupta.corpus sync)",
+        "Bash(python -m chitragupta.corpus sync *)",
+        "Bash(chitragupta corpus sync *)",
+        "Bash(cg corpus sync *)",
+        "Bash(curl)",
+        "Bash(curl *)",
+        "Bash(git push *)",
+        "Bash(chitragupta draft dossier skeleton *)",
         "Edit(**/*.bib)",
         "Write(**/*.bib)",
         "Edit(papers/**)",
@@ -156,16 +211,17 @@ def test_deny_rules_come_from_the_data(monkeypatch):
     ):
         assert rule in rules
     assert len(rules) == len(set(rules))
-    assert "Bash(chitragupta frobnicate:*)" not in rules
+    assert "Bash(chitragupta frobnicate *)" not in rules
     monkeypatch.setattr(decide, "DENIED_VERBS", decide.DENIED_VERBS | {"frobnicate"})
-    assert "Bash(chitragupta frobnicate:*)" in claude_deny()
-    assert opencode_deny()["bash"]["cg frobnicate*"] == "deny"
+    assert "Bash(chitragupta frobnicate *)" in claude_deny()
+    assert opencode_deny()["bash"]["cg frobnicate *"] == "deny"
 
 
 def test_opencode_deny_mirrors_claude():
     deny = opencode_deny()
-    assert deny["bash"]["curl*"] == "deny"
-    assert deny["bash"]["python -m chitragupta.corpus sync*"] == "deny"
+    assert deny["bash"]["curl"] == "deny"
+    assert deny["bash"]["curl *"] == "deny"
+    assert deny["bash"]["python -m chitragupta.corpus sync *"] == "deny"
     assert deny["edit"]["**/*.bib"] == "deny"
     assert deny["edit"][".claude/**"] == "deny"
     assert set(deny) == {"bash", "edit"}
@@ -183,11 +239,13 @@ def test_hook_command_on_windows(monkeypatch):
     command = hook_command("claude", "C:/py/python.exe", None)
     assert command.startswith('"C:/py/python.exe" "-I" "-c" "')
     assert command.endswith('" "claude"')
-    assert '"' not in GUARD
+    assert not {'"', "%"} & set(GUARD + RELEASE_GUARD)
+    assert quoted("a b") == '"a b"'
 
 
 def test_launcher_argv_without_an_interpreter():
-    assert launcher_argv("opencode", None, None) == ["python", "-I", "-c", GUARD, "opencode"]
+    argv = launcher_argv("opencode", None, None)
+    assert argv == ["python", "-I", "-c", RELEASE_GUARD, "opencode"]
     assert hook_command("claude", None, None).startswith("python -I -c ")
 
 
@@ -224,3 +282,77 @@ def test_guard_passes_a_system_exit_through(tmp_path):
     argv[3] = f"import sys; sys.path.insert(0, {str(stub)!r})\n" + argv[3]
     done = subprocess.run(argv, cwd=tmp_path, capture_output=True, text=True, timeout=60)
     assert done.returncode == 7
+
+
+def _opencode_matches(pattern, command):
+    return re.fullmatch(re.escape(pattern).replace(r"\*", ".*"), command, re.DOTALL) is not None
+
+
+def _claude_matches(rule, command):
+    inner = rule.removeprefix("Bash(").removesuffix(")")
+    if inner.endswith(" *"):
+        return command == inner[:-2] or command.startswith(inner[:-1])
+    return command == inner
+
+
+@pytest.mark.parametrize(
+    "command", ["ncdump x", "ssh-keygen", "curl-config --libs", "gitk", "cg x"]
+)
+def test_whole_word_patterns_under_opencode_glob_and_claude_prefix_semantics_miss(command):
+    assert not any(_opencode_matches(p, command) for p in opencode_deny()["bash"])
+    bash = [rule for rule in claude_deny() if rule.startswith("Bash(")]
+    assert not any(_claude_matches(rule, command) for rule in bash)
+
+
+@pytest.mark.parametrize(
+    "command", ["nc host 1", "curl x", "curl", "git push origin", "cg corpus sync --all"]
+)
+def test_whole_word_patterns_under_opencode_glob_and_claude_prefix_semantics_hit(command):
+    assert any(_opencode_matches(p, command) for p in opencode_deny()["bash"])
+    bash = [rule for rule in claude_deny() if rule.startswith("Bash(")]
+    assert any(_claude_matches(rule, command) for rule in bash)
+
+
+def _release(tmp_path, package):
+    release = tmp_path / "release"
+    release.mkdir()
+    (release / "pyproject.toml").write_text("")
+    (release / "chitragupta").symlink_to(package, target_is_directory=True)
+    (release / "sub" / "deeper").mkdir(parents=True)
+    return release
+
+
+def _bare(harness):
+    argv = launcher_argv(harness, None, None)
+    return [sys.executable, *argv[1:]]
+
+
+def test_the_release_guard_puts_the_unpacked_release_first(tmp_path):
+    stub = tmp_path / "stub"
+    stub.mkdir()
+    (stub / "__init__.py").write_text("")
+    hook = "import chitragupta, sys\nprint(chitragupta.__file__)\nsys.exit(0)\n"
+    (stub / "terminal_hook.py").write_text(hook)
+    release = _release(tmp_path, stub)
+    cwd = release / "sub" / "deeper"
+    done = subprocess.run(_bare("claude"), cwd=cwd, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0
+    assert done.stdout.strip() == str(release / "chitragupta" / "__init__.py")
+
+
+def test_the_release_guard_reaches_the_real_hook(tmp_path):
+    release = _release(tmp_path, REPO / "chitragupta")
+    shutil.copy(REPO / "config.toml.example", release / "config.toml")
+    payload = json.dumps({"tool_name": "TodoWrite", "tool_input": {}})
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "CHITRAGUPTA"))}
+    done = subprocess.run(
+        _bare("claude"),
+        cwd=release / "sub",
+        input=payload,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "allow"

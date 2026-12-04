@@ -1,7 +1,3 @@
-"""What `init` and the release write so a terminal session runs the policy
-hook: the hook entries, the deny-only static rules, and OpenCode's plugin.
-Computes dicts only; never writes this repository's own config."""
-
 import copy
 import json
 import os
@@ -20,26 +16,38 @@ PLUGIN = Path(__file__).with_name("terminal_plugin.js")
 
 # Exit 2 on any failure, an import of chitragupta included: Claude Code and
 # Codex fail open on exit 1. One line with no double quote, for Windows.
-GUARD = (
+_EXIT_2 = (
     "import os,runpy,sys;"
     "sys.excepthook=lambda t,v,b:(sys.stderr.write('chitragupta: the terminal policy hook"
     " failed ('+t.__name__+'); refused. Run chitragupta doctor.'+chr(10)),sys.stderr.flush(),"
     "os._exit(2));"
-    f"runpy.run_module('{MARKER}',run_name='__main__',alter_sys=True)"
 )
+_RUN = f"runpy.run_module('{MARKER}',run_name='__main__',alter_sys=True)"
+GUARD = _EXIT_2 + _RUN
+# A release zip runs bare `python`, where -I keeps the unpacked package off sys.path.
+RELEASE_GUARD = (
+    _EXIT_2 + "from pathlib import Path as P;c=P(os.getcwd());"
+    "r=next((d for d in (c,*c.parents) if (d/'pyproject.toml').is_file()"
+    " and (d/'chitragupta'/'__init__.py').is_file()),None);"
+    "r and sys.path.insert(0,str(r));" + _RUN
+)
+
+
+class ProfileUnmergeable(ValueError):
+    pass
 
 
 def launcher_argv(harness: Harness, python: str | None, root: Path | None) -> list[str]:
     where = ["--root", str(root)] if root else []
-    return [python or "python", "-I", "-c", GUARD, harness, *where]
+    return [python or "python", "-I", "-c", GUARD if python else RELEASE_GUARD, harness, *where]
 
 
-def _quoted(word: str) -> str:
+def quoted(word: str) -> str:
     return f'"{word}"' if os.name == "nt" else shlex.quote(word)
 
 
 def hook_command(harness: Harness, python: str | None, root: Path | None) -> str:
-    return " ".join(_quoted(word) for word in launcher_argv(harness, python, root))
+    return " ".join(quoted(word) for word in launcher_argv(harness, python, root))
 
 
 def _commands() -> list[str]:
@@ -61,17 +69,28 @@ def _paths() -> list[str]:
     return ["**/*.bib", "papers/**", *ledger, *agent, *homes.INSTRUCTIONS, *opencode.ROOT_CONFIGS]
 
 
+def _words(command: str) -> tuple[str, str]:
+    return command, f"{command} *"
+
+
 def claude_deny() -> list[str]:
-    rules = [f"Bash({command}:*)" for command in _commands()]
+    rules = [f"Bash({word})" for command in _commands() for word in _words(command)]
     rules += [f"{tool}({path})" for path in _paths() for tool in ("Edit", "Write")]
     return [*rules, "WebFetch", "WebSearch"]
 
 
 def opencode_deny() -> dict[str, dict[str, str]]:
     return {
-        "bash": {f"{command}*": "deny" for command in _commands()},
+        "bash": {word: "deny" for command in _commands() for word in _words(command)},
         "edit": dict.fromkeys(_paths(), "deny"),
     }
+
+
+def _shaped(rel: str, holder: dict, key: str, kind: type, default: object) -> object:
+    value = holder.setdefault(key, default)
+    if not isinstance(value, kind):
+        raise ProfileUnmergeable(f"{rel}: `{key}` is not a {kind.__name__}; left as it is")
+    return value
 
 
 def _entry(harness: Harness, matcher: str, python: str | None, root: Path | None) -> dict:
@@ -86,47 +105,52 @@ def _ours(entry: object) -> bool:
     )
 
 
-def _hooked(current: dict, entry: dict) -> dict:
-    out = copy.deepcopy(current)
-    events = out.setdefault("hooks", {})
-    kept = [old for old in events.get("PreToolUse", []) if not _ours(old)]
+def _hooked(rel: str, out: dict, entry: dict) -> dict:
+    events = _shaped(rel, out, "hooks", dict, {})
+    kept = [old for old in _shaped(rel, events, "PreToolUse", list, []) if not _ours(old)]
     events["PreToolUse"] = [*kept, entry]
     return out
 
 
-def _claude(current: dict, python: str | None, root: Path | None) -> dict:
-    out = _hooked(current, _entry("claude", "*", python, root))
-    permissions = out.setdefault("permissions", {})
-    deny = permissions.setdefault("deny", [])
+def _claude(rel: str, out: dict, python: str | None, root: Path | None) -> dict:
+    permissions = _shaped(rel, out, "permissions", dict, {})
+    deny = _shaped(rel, permissions, "deny", list, [])
+    _hooked(rel, out, _entry("claude", "*", python, root))
     deny.extend(rule for rule in claude_deny() if rule not in deny)
     return out
 
 
-def _patterns(value: object) -> dict:
-    if isinstance(value, dict):
-        return dict(value)
-    return {"*": value} if isinstance(value, str) else {}
+def _patterns(rel: str, permission: dict, key: str) -> dict:
+    value = permission.get(key, {})
+    if isinstance(value, str):
+        return {"*": value}
+    return dict(_shaped(rel, permission, key, dict, {}))
 
 
-def _opencode(current: dict) -> dict:
-    out = copy.deepcopy(current)
-    permission = _patterns(out.get("permission"))
+def _opencode(rel: str, out: dict) -> dict:
+    permission = out.setdefault("permission", {})
+    if permission == "deny":
+        return out
+    _shaped(rel, out, "permission", dict, {})
     deny = opencode_deny()
-    bash = {key: value for key, value in _patterns(permission.get("bash")).items() if key != "*"}
-    permission["bash"] = {"*": "ask", **bash, **deny["bash"]}
-    permission["edit"] = {**_patterns(permission.get("edit")), **deny["edit"]}
+    strict = {"*": "deny"} if permission.get("*") == "deny" else {}
+    bash = {**strict, **_patterns(rel, permission, "bash")}
+    star = "deny" if bash.pop("*", None) == "deny" else "ask"
+    edit = {**strict, **_patterns(rel, permission, "edit")}
+    permission["bash"] = {"*": star, **bash, **deny["bash"]}
+    permission["edit"] = {**edit, **deny["edit"]}
     permission["webfetch"] = "deny"
-    out["permission"] = permission
     return out
 
 
 def merged(rel: str, current: dict, python: str | None, root: Path | None) -> dict:
+    out = copy.deepcopy(current)
     if rel == PROFILED[0]:
-        return _claude(current, python, root)
+        return _claude(rel, out, python, root)
     if rel == PROFILED[1]:
-        return _hooked(current, _entry("codex", CODEX_MATCHER, python, root))
+        return _hooked(rel, out, _entry("codex", CODEX_MATCHER, python, root))
     if rel == PROFILED[2]:
-        return _opencode(current)
+        return _opencode(rel, out)
     raise ValueError(rel)
 
 
