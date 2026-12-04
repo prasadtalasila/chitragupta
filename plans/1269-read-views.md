@@ -1,7 +1,7 @@
 # WA-3: a webapp view for every CLI verb that only reads (#1269)
 
 Status: **design; written 2026-12-01, refreshed 2026-12-04 against
-`main` at `a54697f82` (7.9.0, WA-1 closed by #1389); not yet approved**
+`main` at `fee913e6c` (7.9.1; WA-1 closed by #1389); not yet approved**
 
 ## Refresh of 2026-12-04: what shipped differently
 
@@ -60,6 +60,20 @@ are read through it.
    `test_import_direction_scan.py:34` already names it as a layer. The
    WA-1 parity assertions are still in `tests/webapp/test_webapp_corpus.py`,
    `test_webapp_explorer.py` and `test_webapp_steps.py`.
+9. **`GET /api/draft/gate` takes `book` as well as `draft`** (#1400,
+   7.9.1). Exactly one of the two must be given. For a book, the route
+   gates the `book.tex` in the book's rendered mirror
+   (`draft_relpath(book_tex(book))`). The CLI has no `--book`: its
+   equivalent is `draft gate <that path>`. This affects two things:
+   - **Agreement test (B).** `book` is a query field with no parameter
+     in the leaf's spec. It goes in a short register of route-only
+     fields, each with its reason. Every other such field still fails.
+   - **Parity case (F).** Row 10 gets a second case. Its CLI side runs
+     `draft gate` on the resolved `book.tex`, and its route side sends
+     `?book=`.
+
+   The page's form for row 10 offers `book` as a second, exclusive
+   field. `CommandForm` shows it only because the register names it.
 
 The line numbers in sections B to D were checked on 2026-12-01. Of
 them, only items 3, 5 and 6 above were checked again on 2026-12-04.
