@@ -316,7 +316,11 @@ class TestDossier:
             (["set-language", "{s}", "en-GB"], "draft dossier set-language", "refused"),
             (["style", "{d}"], "draft dossier style", "refused"),
             (["style", "{d}", "--check"], "draft dossier style", "refused"),
-            (["style", "{s}", "--check", "--from", "k"], "draft dossier style", "refused"),
+            (
+                ["style", "{s}", "--check", "--from", "sample_dt_sync_2023"],
+                "draft dossier style",
+                "refused",
+            ),
             (["style", "{s}", "--from", "nope_1"], "draft dossier style", "refused"),
             (["restore", "nope.tar.gz"], "draft dossier restore", "not_found"),
             (["restore", "{d}"], "draft dossier restore", "refused"),
@@ -442,36 +446,41 @@ class TestStyleNotes:
         return feed
 
     def test_write_and_show_print_the_same_in_either_mode(self, ledger_con, stdin, capsys, written):
-        add_item("smith2024", "Original parsed text for the paper.")
-        ledger_con.execute("UPDATE items SET pdf_hash = 'h' WHERE citekey = 'smith2024'")
+        add_item("sample_dt_sync_2023", "Original parsed text for the paper.")
+        ledger_con.execute("UPDATE items SET pdf_hash = 'h' WHERE citekey = 'sample_dt_sync_2023'")
         ledger_con.commit()
         record = _record(capsys, written, stdin)
         document = assert_same_dict(
-            "draft style-notes write", ["smith2024"], capsys, between=record.between
+            "draft style-notes write", ["sample_dt_sync_2023"], capsys, between=record.between
         )
         assert list(document) == ["verb", "command", "version", "path", "notes"]
         assert record.changed() == [
-            "content/overlap/docs/smith2024.fpr",
-            f"content/{config.STYLE_NOTES_DIR.name}/smith2024.md",
+            "content/overlap/docs/sample_dt_sync_2023.fpr",
+            f"content/{config.STYLE_NOTES_DIR.name}/sample_dt_sync_2023.md",
         ]
-        shown = assert_same_dict("draft style-notes show", ["smith2024"], capsys)
+        shown = assert_same_dict("draft style-notes show", ["sample_dt_sync_2023"], capsys)
         assert shown["state"] == "fresh"
-        config.PARSED_DIR.joinpath("smith2024.txt").write_text("Other.", encoding="utf-8")
-        assert assert_same_dict("draft style-notes show", ["smith2024"], capsys)["state"] == "stale"
-        assert style_notes_cli.main(["show", "smith2024"]) == 0
+        config.PARSED_DIR.joinpath("sample_dt_sync_2023.txt").write_text("Other.", encoding="utf-8")
+        assert (
+            assert_same_dict("draft style-notes show", ["sample_dt_sync_2023"], capsys)["state"]
+            == "stale"
+        )
+        assert style_notes_cli.main(["show", "sample_dt_sync_2023"]) == 0
         assert "[STALE" in capsys.readouterr().out
 
     def test_show_of_nothing_says_so(self, ledger_con, capsys):
-        shown = assert_same_dict("draft style-notes show", ["smith2024"], capsys)
+        shown = assert_same_dict("draft style-notes show", ["sample_dt_sync_2023"], capsys)
         assert shown["state"] == "missing"
-        assert style_notes_cli.main(["show", "smith2024"]) == 0
-        assert capsys.readouterr().out == "no style note recorded for smith2024\n"
+        assert style_notes_cli.main(["show", "sample_dt_sync_2023"]) == 0
+        assert capsys.readouterr().out == "no style note recorded for sample_dt_sync_2023\n"
 
-    @pytest.mark.parametrize("citekey, note", [("bogus2099", "A note.\n"), ("smith2024", "  \n")])
+    @pytest.mark.parametrize(
+        "citekey, note", [("sample_dt_factory_2022", "A note.\n"), ("sample_dt_sync_2023", "  \n")]
+    )
     def test_a_refused_note_is_one_document(
         self, ledger_con, stdin, citekey, note, capsys, written
     ):
-        add_item("smith2024", "Original parsed text.")
+        add_item("sample_dt_sync_2023", "Original parsed text.")
         stdin(note)
         record = written()
         text_code = style_notes_cli.main(["write", citekey])

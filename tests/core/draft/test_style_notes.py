@@ -80,7 +80,7 @@ def test_an_empty_note_refuses(paper):
 
 def test_an_unknown_citekey_refuses(paper):
     with pytest.raises(StyleNotesError, match="not in the ledger"):
-        style_notes.write(paper, "nobody_2020", NOTE)
+        style_notes.write(paper, "sample_dt_factory_2022", NOTE)
 
 
 def test_an_unparsed_citekey_refuses(paper):
