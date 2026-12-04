@@ -33,7 +33,7 @@ class TestCheckTerminalPolicy:
         home = tmp_path / "codex-home"
         home.mkdir()
         key = f"{root.resolve() / '.codex' / 'hooks.json'}:pre_tool_use:0:0"
-        body = f'[hooks.state."{key}"]\ntrusted_hash = "sha256:x"\n' if trusted else ""
+        body = f'[hooks.state.{json.dumps(key)}]\ntrusted_hash = "sha256:x"\n' if trusted else ""
         (home / "config.toml").write_text(body, encoding="utf-8")
         monkeypatch.setenv("CODEX_HOME", str(home))
 
@@ -211,6 +211,12 @@ class TestCheckTerminalPolicy:
         (tmp_path / ".opencode" / "chitragupta" / "policy.json").write_text("x", encoding="utf-8")
         assert terminal_policy_check._recorded_interpreter(tmp_path) == "/some/python"
 
+    def test_a_trust_key_is_compared_as_the_platform_spells_paths(self, tmp_path, monkeypatch):
+        self.profile(tmp_path, None, ("codex",))
+        monkeypatch.setattr(terminal_policy_check.os.path, "normcase", str.lower)
+        self.trust(tmp_path, monkeypatch, Path(str(tmp_path).upper()))
+        assert check(tmp_path)[-1].startswith("[ok] a Codex trust record exists")
+
     def test_codex_not_trusted_is_named(self, tmp_path, monkeypatch):
         self.profile(tmp_path, None, ("codex",))
         self.trust(tmp_path, monkeypatch, tmp_path, trusted=False)
@@ -225,7 +231,7 @@ class TestCheckTerminalPolicy:
         home = tmp_path / "codex-home"
         home.mkdir()
         key = f"{tmp_path.resolve() / '.codex' / 'hooks.json'}:{event}:0:0"
-        body = f'[hooks.state."{key}"]\ntrusted_hash = "sha256:x"\n'
+        body = f'[hooks.state.{json.dumps(key)}]\ntrusted_hash = "sha256:x"\n'
         (home / "config.toml").write_text(body, encoding="utf-8")
         monkeypatch.setenv("CODEX_HOME", str(home))
         assert "Codex has not trusted" in check(tmp_path)[0]
@@ -247,7 +253,9 @@ class TestCheckTerminalPolicy:
         home = tmp_path / "codex-home"
         home.mkdir()
         key = f"{tmp_path.resolve() / '.codex' / 'hooks.json'}:x"
-        (home / "config.toml").write_text(f'[hooks.state]\n"{key}" = 1\n', encoding="utf-8")
+        (home / "config.toml").write_text(
+            f"[hooks.state]\n{json.dumps(key)} = 1\n", encoding="utf-8"
+        )
         monkeypatch.setenv("CODEX_HOME", str(home))
         assert "Codex has not trusted" in check(tmp_path)[0]
 

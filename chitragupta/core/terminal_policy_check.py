@@ -150,9 +150,12 @@ def _codex_trusted(root: Path) -> bool:
     state = hooks.get("state") if isinstance(hooks, dict) else None
     if not isinstance(state, dict):
         return False
-    prefix = f"{root.resolve() / '.codex' / 'hooks.json'}:pre_tool_use:"
+    hooks_file = root.resolve() / ".codex" / "hooks.json"
+    prefix = os.path.normcase(f"{hooks_file}:pre_tool_use:")
     return any(
-        key.startswith(prefix) and isinstance(table, dict) and "trusted_hash" in table
+        os.path.normcase(key).startswith(prefix)
+        and isinstance(table, dict)
+        and "trusted_hash" in table
         for key, table in state.items()
     )
 

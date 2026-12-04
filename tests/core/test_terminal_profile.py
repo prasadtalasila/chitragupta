@@ -74,7 +74,7 @@ def test_a_moved_interpreter_replaces_our_entry():
         moved = merged(rel, first, "/elsewhere/python", ROOT)
         ours = _ours(moved["hooks"][event])
         assert len(ours) == 1
-        assert ours[0]["hooks"][0]["command"].startswith("/elsewhere/python ")
+        assert ours[0]["hooks"][0]["command"].startswith(quoted("/elsewhere/python") + " ")
     first = merged(".opencode/opencode.json", {}, PYTHON, ROOT)
     assert merged(".opencode/opencode.json", first, "/elsewhere/python", ROOT) == first
 
@@ -295,7 +295,7 @@ def test_hook_command_on_windows(monkeypatch):
 def test_launcher_argv_without_an_interpreter():
     argv = launcher_argv("opencode", None, None)
     assert argv == ["python", "-I", "-c", RELEASE_GUARD, "opencode"]
-    assert hook_command("claude", None, None).startswith("python -I -c ")
+    assert hook_command("claude", None, None).startswith(" ".join(map(quoted, argv[:3])) + " ")
 
 
 def test_extra_files():

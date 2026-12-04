@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import runpy
 import sys
 import threading
@@ -16,6 +17,10 @@ from tests.conftest import run_python
 
 REPO = Path(__file__).resolve().parents[2]
 PY = "python -m chitragupta"
+BARE = {
+    "PATH": "/usr/bin",
+    **{key: os.environ[key] for key in ("SYSTEMROOT", "USERPROFILE") if key in os.environ},
+}
 
 
 @pytest.fixture
@@ -255,6 +260,7 @@ def test_opencode_glob_over_a_private_directory_is_denied(project, tmp_path, mon
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
     code, out, _ = run(
         monkeypatch,
         capsys,
@@ -283,7 +289,7 @@ def test_root_argument_end_to_end(tmp_path):
         "--root",
         str(root),
         cwd=root,
-        env={"PATH": "/usr/bin"},
+        env=BARE,
         input=payload,
         check=False,
     )
@@ -327,7 +333,7 @@ def test_planted_package_in_cwd_is_ignored(tmp_path):
         str(REPO),
         "claude",
         cwd=tmp_path,
-        env={"PATH": "/usr/bin", "CHITRAGUPTA_PROJECT": str(tmp_path)},
+        env={**BARE, "CHITRAGUPTA_PROJECT": str(tmp_path)},
         input=payload,
         check=False,
     )
@@ -409,6 +415,7 @@ def test_tilde_spelled_write_into_the_package_is_denied(project, monkeypatch, ca
     package = project / "chitragupta"
     package.mkdir()
     monkeypatch.setenv("HOME", str(project.parent))
+    monkeypatch.setenv("USERPROFILE", str(project.parent))
     monkeypatch.setattr(core_hook, "package_dir", lambda: package)
     spelled = f"~/{project.name}/chitragupta/x.py"
     code, out, _ = run(
@@ -492,6 +499,7 @@ def test_opencode_private_search_has_terminal_wording(project, tmp_path, monkeyp
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
     _, out, _ = run(
         monkeypatch,
         capsys,
@@ -734,7 +742,7 @@ def test_a_copied_project_refuses_end_to_end(tmp_path):
         "--root",
         str(root),
         cwd=copy,
-        env={"PATH": "/usr/bin"},
+        env=BARE,
         input=payload,
         check=False,
     )
