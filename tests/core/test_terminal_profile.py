@@ -313,46 +313,105 @@ def test_whole_word_patterns_under_opencode_glob_and_claude_prefix_semantics_hit
     assert any(_claude_matches(rule, command) for rule in bash)
 
 
-def _release(tmp_path, package):
-    release = tmp_path / "release"
-    release.mkdir()
-    (release / "pyproject.toml").write_text("")
-    (release / "chitragupta").symlink_to(package, target_is_directory=True)
-    (release / "sub" / "deeper").mkdir(parents=True)
-    return release
+def _release(where, package):
+    where.mkdir(parents=True, exist_ok=True)
+    (where / "pyproject.toml").write_text("")
+    (where / ".claude").mkdir()
+    (where / ".claude" / "settings.json").write_text("{}")
+    (where / "chitragupta").symlink_to(package, target_is_directory=True)
+    (where / "sub" / "deeper").mkdir(parents=True)
+    return where
 
 
-def _bare(harness):
-    argv = launcher_argv(harness, None, None)
-    return [sys.executable, *argv[1:]]
+def _stub(where, code):
+    where.mkdir(parents=True)
+    (where / "__init__.py").write_text("")
+    hook = f"import chitragupta, sys\nprint(chitragupta.__file__)\nsys.exit({code})\n"
+    (where / "terminal_hook.py").write_text(hook)
+    return where
+
+
+def _clean(**extra):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "CHITRAGUPTA"))}
+    return {**env, **extra}
+
+
+def _bare(harness, cwd, env, payload=""):
+    argv = [sys.executable, *launcher_argv(harness, None, None)[1:]]
+    return subprocess.run(
+        argv, cwd=cwd, env=env, input=payload, capture_output=True, text=True, timeout=60
+    )
 
 
 def test_the_release_guard_puts_the_unpacked_release_first(tmp_path):
-    stub = tmp_path / "stub"
-    stub.mkdir()
-    (stub / "__init__.py").write_text("")
-    hook = "import chitragupta, sys\nprint(chitragupta.__file__)\nsys.exit(0)\n"
-    (stub / "terminal_hook.py").write_text(hook)
-    release = _release(tmp_path, stub)
-    cwd = release / "sub" / "deeper"
-    done = subprocess.run(_bare("claude"), cwd=cwd, capture_output=True, text=True, timeout=60)
+    release = _release(tmp_path / "release", _stub(tmp_path / "stub", 0))
+    done = _bare("claude", release / "sub" / "deeper", _clean())
+    assert done.returncode == 0
+    assert done.stdout.strip() == str(release / "chitragupta" / "__init__.py")
+
+
+def test_the_release_guard_skips_a_planted_package(tmp_path):
+    release = _release(tmp_path / "release", _stub(tmp_path / "stub", 0))
+    planted = release / "sub" / "deeper"
+    (planted / "pyproject.toml").write_text("")
+    (planted / "chitragupta").symlink_to(_stub(tmp_path / "evil", 9), target_is_directory=True)
+    done = _bare("claude", planted, _clean())
+    assert done.returncode == 0
+    assert done.stdout.strip() == str(release / "chitragupta" / "__init__.py")
+
+
+def test_the_release_guard_prefers_the_claude_project_dir(tmp_path):
+    release = _release(tmp_path / "release", _stub(tmp_path / "stub", 0))
+    other = _release(tmp_path / "other", _stub(tmp_path / "evil", 9))
+    done = _bare("claude", other / "sub", _clean(CLAUDE_PROJECT_DIR=str(release)))
     assert done.returncode == 0
     assert done.stdout.strip() == str(release / "chitragupta" / "__init__.py")
 
 
 def test_the_release_guard_reaches_the_real_hook(tmp_path):
-    release = _release(tmp_path, REPO / "chitragupta")
+    release = _release(tmp_path / "release", REPO / "chitragupta")
     shutil.copy(REPO / "config.toml.example", release / "config.toml")
     payload = json.dumps({"tool_name": "TodoWrite", "tool_input": {}})
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "CHITRAGUPTA"))}
-    done = subprocess.run(
-        _bare("claude"),
-        cwd=release / "sub",
-        input=payload,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
+    done = _bare("claude", release / "sub", _clean(), payload)
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "allow"
+
+
+@pytest.mark.parametrize("current", [[], "x", None, 3])
+def test_a_top_level_that_is_not_an_object_is_unmergeable(current):
+    for rel in PROFILED:
+        with pytest.raises(ProfileUnmergeable, match=rel):
+            merged(rel, current, PYTHON, ROOT)
+
+
+def test_a_persons_late_bash_star_keeps_its_place():
+    current = {"permission": {"bash": {"ls *": "allow", "*": "deny"}}}
+    out = merged(OC, current, PYTHON, ROOT)
+    bash = out["permission"]["bash"]
+    assert list(bash)[:2] == ["ls *", "*"]
+    assert bash["*"] == "deny"
+    assert list(bash.items())[-1] == ("git submodule *", "deny")
+    assert merged(OC, out, PYTHON, ROOT) == out
+
+
+def test_a_persons_allow_star_becomes_ask_in_place():
+    current = {"permission": {"bash": {"ls *": "allow", "*": "allow"}}}
+    out = merged(OC, current, PYTHON, ROOT)
+    assert list(out["permission"]["bash"].items())[:2] == [("ls *", "allow"), ("*", "ask")]
+    assert merged(OC, out, PYTHON, ROOT) == out
+
+
+def test_a_persons_pattern_named_like_ours_moves_after_theirs():
+    current = {
+        "permission": {
+            "bash": {"curl *": "allow", "c*": "allow"},
+            "edit": {"papers/**": "allow", "x": "ask"},
+        }
+    }
+    out = merged(OC, current, PYTHON, ROOT)
+    bash = list(out["permission"]["bash"])
+    assert bash.index("c*") < bash.index("curl *")
+    assert out["permission"]["bash"]["curl *"] == "deny"
+    edit = list(out["permission"]["edit"])
+    assert edit.index("x") < edit.index("papers/**")
+    assert out["permission"]["edit"]["papers/**"] == "deny"

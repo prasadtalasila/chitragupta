@@ -26,9 +26,11 @@ _RUN = f"runpy.run_module('{MARKER}',run_name='__main__',alter_sys=True)"
 GUARD = _EXIT_2 + _RUN
 # A release zip runs bare `python`, where -I keeps the unpacked package off sys.path.
 RELEASE_GUARD = (
-    _EXIT_2 + "from pathlib import Path as P;c=P(os.getcwd());"
+    _EXIT_2 + "from pathlib import Path as P;"
+    "c=P(os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd());"
     "r=next((d for d in (c,*c.parents) if (d/'pyproject.toml').is_file()"
-    " and (d/'chitragupta'/'__init__.py').is_file()),None);"
+    " and (d/'chitragupta'/'__init__.py').is_file()"
+    " and (d/'.claude'/'settings.json').is_file()),None);"
     "r and sys.path.insert(0,str(r));" + _RUN
 )
 
@@ -127,23 +129,38 @@ def _patterns(rel: str, permission: dict, key: str) -> dict:
     return dict(_shaped(rel, permission, key, dict, {}))
 
 
+def _ordered(person: dict, ours: dict, missing: str) -> dict:
+    kept = {key: value for key, value in person.items() if key not in ours}
+    if "*" in kept:
+        kept["*"] = "deny" if kept["*"] == "deny" else "ask"
+    else:
+        kept = {"*": missing, **kept}
+    return {**kept, **ours}
+
+
 def _opencode(rel: str, out: dict) -> dict:
     permission = out.setdefault("permission", {})
     if permission == "deny":
         return out
     _shaped(rel, out, "permission", dict, {})
     deny = opencode_deny()
-    strict = {"*": "deny"} if permission.get("*") == "deny" else {}
-    bash = {**strict, **_patterns(rel, permission, "bash")}
-    star = "deny" if bash.pop("*", None) == "deny" else "ask"
-    edit = {**strict, **_patterns(rel, permission, "edit")}
-    permission["bash"] = {"*": star, **bash, **deny["bash"]}
-    permission["edit"] = {**edit, **deny["edit"]}
+    strict = "deny" if permission.get("*") == "deny" else None
+    bash = _patterns(rel, permission, "bash")
+    edit = _patterns(rel, permission, "edit")
+    permission["bash"] = _ordered(bash, deny["bash"], strict or "ask")
+    if strict and "*" not in edit:
+        edit = {"*": strict, **edit}
+    permission["edit"] = {
+        **{k: v for k, v in edit.items() if k not in deny["edit"]},
+        **deny["edit"],
+    }
     permission["webfetch"] = "deny"
     return out
 
 
 def merged(rel: str, current: dict, python: str | None, root: Path | None) -> dict:
+    if not isinstance(current, dict):
+        raise ProfileUnmergeable(f"{rel}: the top level is not an object; left as it is")
     out = copy.deepcopy(current)
     if rel == PROFILED[0]:
         return _claude(rel, out, python, root)
