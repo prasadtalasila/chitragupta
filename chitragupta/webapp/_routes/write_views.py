@@ -9,7 +9,13 @@ spec, and scripts/gen_schemas.py writes `documents()` to
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from chitragupta.webapp._routes import draft_authored, draft_writes, project_writes, review_writes
+from chitragupta.webapp._routes import (
+    book_authored,
+    draft_authored,
+    draft_writes,
+    project_writes,
+    review_writes,
+)
 
 
 @dataclass(frozen=True)
@@ -183,9 +189,17 @@ AUTHORED = (
     ),
     _asks("/api/draft/dossier/snapshot", "draft dossier snapshot", "Snapshot", "draft", "label"),
     _asks("/api/draft/dossier/stamp", "draft dossier stamp", "Stamp", "draft"),
+    _asks("/api/draft/spec/sign", "draft spec sign", "Sign the outline", "book", "by"),
+    WriteView(
+        "/api/draft/unit/accept",
+        "draft unit accept",
+        "Accept",
+        {"book": "book", "unit": "unit", "sources": "source"},
+        confirm=True,
+    ),
 )
 
-MODULES = (draft_writes, review_writes, project_writes, draft_authored)
+MODULES = (draft_writes, review_writes, project_writes, draft_authored, book_authored)
 
 
 def documents() -> list[dict]:

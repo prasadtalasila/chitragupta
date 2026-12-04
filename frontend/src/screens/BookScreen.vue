@@ -7,6 +7,7 @@ import { UNAVAILABLE, WHY_ID } from "@/actions/actions";
 import { gateLines } from "@/actions/lines";
 import ResultSheet from "@/actions/ResultSheet.vue";
 import { useReads } from "@/actions/useReads";
+import { authoredShown, confirmThen } from "@/authored/confirm";
 import { getSpecStatus, showSpec } from "@/api/book";
 import type { SpecStatusPayload } from "@/api/generated/draft/spec/status";
 import { gate, gateBook } from "@/api/reads";
@@ -59,8 +60,29 @@ const READS: Partial<Record<ActionId, [string, () => Promise<readonly string[]>]
   gate: ["Gate", async () => gateLines(await (draft.value ? gate(draft.value) : gateBook(book.value)))],
 };
 
+// The name is remembered per browser, a convenience only: the dialog shows the words recorded with it.
+const SIGNER = { name: "by", label: "Signed as", required: false, remember: "chitragupta.signoff.by" };
+
+async function sign() {
+  const result = await confirmThen("/api/draft/spec/sign", { book: book.value }, { action: "Sign the outline", field: SIGNER });
+  if (result === null) return null;
+  void books.refresh(book.value);
+  return authoredShown(result, `Signed at digest ${String(result.payload.digest)}.`);
+}
+
+// One unit per click: each record carries its own digest. The sources are ticked by the person, none by default.
+async function accept() {
+  const unit = chapter.value!.units[0]!;
+  const result = await confirmThen("/api/draft/unit/accept", { book: book.value, unit }, { action: "Accept", choose: "sources" });
+  if (result === null) return null;
+  void books.refresh(book.value);
+  return authoredShown(result, `Accepted ${unit} at digest ${String(result.payload.input_digest)}.`);
+}
+
 function run(id: ActionId): void {
-  if (id === "status") {
+  if (id === "sign-outline") void reads.write(id, "Sign the outline", sign);
+  else if (id === "accept-chapter") void reads.write(id, "Accept chapter", accept);
+  else if (id === "status") {
     void books.refresh(book.value);
     if (draft.value) void steps.refresh(draft.value);
   } else {

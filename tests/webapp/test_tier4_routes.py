@@ -7,16 +7,16 @@ from chitragupta.core import config, results
 from chitragupta.core.policy import rows
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import _authored, draft_authored
+from chitragupta.webapp._routes import _authored, book_authored, draft_authored
 from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 from tests.webapp.test_tier2_routes import _bound, _value
 
-MODULES = (draft_authored,)
+MODULES = (draft_authored, book_authored)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET = {15, 22, 25, 27, 32, 34, 36, 37, 41, 43, 47, 49, 56, 83, 91, 93}
+NOT_YET = {15, 22, 25, 27, 32, 34, 36, 37, 41, 47, 56, 83, 91, 93}
 DEFERRED = {100: "#1181", 101: "#1181", 103: "#1181"}
 TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
-SAMPLES = {"draft": "content/drafts/a.md", "label": "a label"}
+SAMPLES = {"draft": "content/drafts/a.md", "label": "a label", "book": "content/drafts/b"}
 
 
 @pytest.fixture

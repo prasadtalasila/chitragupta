@@ -56,7 +56,7 @@ describe("the book at 1440px", () => {
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸Digital Twin Basics · Book");
     expect(text()).toContain("Chapters changed: ch-staleness");
     expect(text()).toContain("No longer in the outline: ch-old");
-    expect(button("Sign the outline").getAttribute("aria-disabled")).toBe("true");
+    expect(button("Sign the outline").getAttribute("aria-disabled")).toBeNull();
     expectNoNumberedReference();
   });
 
@@ -85,7 +85,7 @@ describe("the book at 1440px", () => {
     expect(text()).toContain("Gate: FAIL");
     expect(text()).toContain("Agenda: 2 open");
     expect(text()).toContain("Draft: current");
-    expect(button("Accept chapter").getAttribute("aria-disabled")).toBe("true");
+    expect(button("Accept chapter").getAttribute("aria-disabled")).toBeNull();
     button("Open chapter ▸").click();
     await settle();
     button("Open read-only").click();

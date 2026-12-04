@@ -576,5 +576,38 @@
     "unprinted": [],
     "beside": false,
     "confirm": true
+  },
+  {
+    "path": "/api/draft/spec/sign",
+    "leaf": "draft spec sign",
+    "label": "Sign the outline",
+    "fields": {
+      "book": "book",
+      "by": "by"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/unit/accept",
+    "leaf": "draft unit accept",
+    "label": "Accept",
+    "fields": {
+      "book": "book",
+      "unit": "unit",
+      "sources": "source"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
   }
 ]
