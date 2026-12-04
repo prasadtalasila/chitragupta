@@ -8,7 +8,7 @@ whole of #1271: 8.4.0, once `main` reached 8.2.0 (#1410) and then
 **Outcome: built by the PR for #1271.** Sync and enrich run from the
 status bar as a child the server owns, stream their JSON Lines, stop on
 Stop and with the server, and refuse a terminal writer and each other
-through the CLI's own lock. What changed on the way is items 18 to 34;
+through the CLI's own lock. What changed on the way is items 18 to 35;
 the facts measured are under "Facts measured, 2026-12-04".
 
 ## Refresh of 2026-12-04: what shipped differently
@@ -198,6 +198,16 @@ and the sections are read through it.
 34. **The start line names the command at once.** The job's state
     carries it only from its next `job` event, so the page takes it
     from the start line.
+
+35. **`write_line` holds SIGINT off while it writes.** CI's Linux leg
+    (Python 3.14) once ended a stopped pool job `stopped` with exit 130
+    and no `interrupted` line. A SIGINT landing inside a JSON line's
+    write ran the pools' guard with stdout's buffer locked; its own
+    line then failed as a reentrant write, and `os._exit(130)` followed.
+    A child writing lines in a loop lost its last line on 100 of 100
+    stops before the fix and on none after. `cli/_run.write_line` now
+    blocks SIGINT for the write where `pthread_sigmask` exists; on
+    Windows no write is interrupted, so Ctrl-Break meets no such window.
 
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones the items above name were checked again on
