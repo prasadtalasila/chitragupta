@@ -910,8 +910,9 @@ What remains, and what to do about it:
   holds for a protected path the line computes rather than names or
   globs (code handed to an interpreter, a script that opens the file)
   and for a program that changes files it was not told about
-  (`git clean`, `git reset --hard`): only what the line names or globs is
-  refused. **Run Codex
+  (`git reset --hard`, `git stash --all`, an archive unpacked over them
+  with `tar xf` or `unzip -o`): only what the line names or globs is
+  refused, and `git clean` without a dry run. **Run Codex
   with `untrusted` approvals, and never answer "Allow always" in
   OpenCode**: its grant is wider than the command it was offered on
   ([HARNESS.md](HARNESS.md#what-the-terminal-prompt-shows)).

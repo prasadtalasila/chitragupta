@@ -490,3 +490,30 @@ def test_a_glob_that_may_name_a_bib(pattern, may):
 @pytest.mark.parametrize("line", ["rm ${x}", "rm $x", "rm ~other/x", "rm x}"])
 def test_a_word_the_rule_cannot_expand_is_refused(layout, line):
     assert "names a protected path" in terminal_paths.refusal(line, layout)
+
+
+CLEANS = [
+    "git clean -fdx",
+    "git clean -f",
+    "git -C content clean -fd",
+    "env GIT_DIR=.git git clean -fdX",
+    "cd content && /usr/bin/git clean -fd",
+    "git status; git clean -f",
+]
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", CLEANS)
+def test_a_git_clean_is_refused(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("deny", terminal_paths.GIT_CLEAN)
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", ["git clean -n", "git clean --dry-run -d", "git clean -dn"])
+def test_a_dry_run_git_clean_passes(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
+
+
+@pytest.mark.parametrize("line", CLEANS)
+def test_claude_is_unchanged_by_the_git_clean_rule(layout, line):
+    assert answer([Command(line)], "claude", {}, layout).message != terminal_paths.GIT_CLEAN

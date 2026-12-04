@@ -605,6 +605,12 @@ Code's `Agent` tool outside a webapp session.
   `opencode.json` and `opencode.jsonc`. Each command of the line
   (split at `;`, `&`, `|`, `&&`, `||` and newlines) is read in turn,
   and a line is refused when:
+  - a command runs `git` (in any position, after `env`, `-C <dir>` or
+    another wrapper) with a later `clean` and no `-n` or `--dry-run`,
+    since `git clean` deletes untracked files, and the ledger, drafts
+    and `papers/` are git-ignored: "Refused: `git clean` deletes
+    untracked files, the ledger and drafts among them; run it yourself
+    if you mean it.";
   - it changes directory in any way but a plain `cd <path>` or
     `pushd <path>` with a literal path: `cd` alone, `cd -`, `cd --`,
     a `cd` to a glob or variable, `popd`, `builtin cd`, `command cd`,
@@ -627,7 +633,7 @@ Code's `Agent` tool outside a webapp session.
   - a word holds a brace, a `$`, a backtick or a `~` the rule cannot
     expand.
 
-  The last three say "Refused: this line names a protected path
+  The last three of these say "Refused: this line names a protected path
   (`<word>`), which this harness cannot ask about." A command that is a
   plain read on the read list (`cat`, `ls`, `head`, `tail`, `sed -n`,
   `grep` with listed options, globs included) writes nothing and is
@@ -635,7 +641,17 @@ Code's `Agent` tool outside a webapp session.
   `papers` is refused too. What stays possible is a protected path the
   line computes rather than names or globs (code handed to an
   interpreter, a script written and then run) and a program that
-  changes files it was not told about (`git clean`, `git reset --hard`).
+  changes files it was not told about (`git reset --hard`,
+  `git stash --all`, an archive unpacked over them with `tar xf` or
+  `unzip -o`).
+- **A session inside a nested project is refused.** A directory under
+  the root that holds its own `config.toml` (a copy of the project, or
+  a sample project such as `docs/examples/*` kept inside it) is another
+  project, so a
+  session whose directory is inside it gets every call refused by the
+  hook, which names `chitragupta init`. Start the session in that
+  project's own directory instead, and run `chitragupta init` there if
+  its harness config does not carry the policy yet.
 - **Relative paths are the session's, not the root's.** A file tool's
   relative path is read from the working directory the harness reports
   with the call (`cwd` in a Claude Code or Codex hook's input; the

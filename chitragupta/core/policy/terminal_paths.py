@@ -16,7 +16,12 @@ UNPLACED = (
     "Refused: this line changes directory in a way the policy cannot follow, which this "
     "harness cannot ask about: `{}`"
 )
+GIT_CLEAN = (
+    "Refused: `git clean` deletes untracked files, the ledger and drafts among them; "
+    "run it yourself if you mean it."
+)
 EXPANSION_LIMIT = 1_000
+_DRY_RUN = re.compile(r"-[A-Za-z]*n[A-Za-z]*|--dry?(?:-(?:r(?:un?)?)?)?")
 _WORDS = re.compile(r"[\s;&|()<>]+")
 _UNQUOTED = str.maketrans("", "", "'\"\\")
 _PATTERN = frozenset("*?[]")
@@ -143,10 +148,20 @@ def _read(part: str) -> bool:
     return lines.read_line(part.strip().translate(_GLOB_LETTERS)) is not None
 
 
+# Wherever `git` sits in a command (after `env`, `-C <dir>`, ...), a later
+# `clean` without a dry run deletes the ignored ledger, drafts and papers.
+def _cleans(words: list[str]) -> bool:
+    at = next((i for i, word in enumerate(words) if "git" in lines.names(word)), None)
+    later = [] if at is None else [word.casefold() for word in words[at + 1 :]]
+    return "clean" in later and not any(_DRY_RUN.fullmatch(word) for word in later)
+
+
 def refusal(line: str, layout: Layout) -> str | None:
     """Why a line `decide` asks about is refused under a harness that cannot
     ask, or None."""
     parts = re.split(r"\|\||&&|[;&|\r\n]", line.replace("\\\r\n", "").replace("\\\n", ""))
+    if any(_cleans(_words(part)) for part in parts):
+        return GIT_CLEAN
     bases, operands, unplaced = _bases(parts, layout)
     if unplaced is not None:
         return UNPLACED.format(unplaced)
