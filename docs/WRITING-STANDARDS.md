@@ -104,7 +104,8 @@ Concrete guards:
 
 Say what the document covers, what it deliberately does not, and what the
 reader is assumed to know already, so a reader can tell whether they are
-equipped for it.
+equipped for it. A textbook chapter meets this rule differently: see
+[its genre file](writing-standards/genres/textbook-chapter.md#-before-you-start).
 
 ## 🖋 4. Sentence-level craft
 
