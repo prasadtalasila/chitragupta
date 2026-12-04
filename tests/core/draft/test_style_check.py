@@ -89,7 +89,8 @@ class TestRuleFilter:
         assert "DialectUS" in expression
 
     def test_the_filter_names_exclusions_so_a_new_rule_is_on_by_default(self):
-        assert style_language.rule_filter("en-GB").count("!=") == 2
+        expression = style_language.rule_filter("en-GB")
+        assert expression.count("!=") == 2 + len(style_language.PROFILE_RULES)
 
 
 class TestRunVale:
