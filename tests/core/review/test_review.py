@@ -193,10 +193,14 @@ class TestWrite:
         assert set(written) == {"md"}
         assert "WARNING: skipped tex" in _noted(emitted)
 
-    def test_a_skipped_format_removes_its_earlier_render(self, isolated_config, monkeypatch, emitted):
+    def test_a_skipped_format_removes_its_earlier_render(
+        self, isolated_config, monkeypatch, emitted
+    ):
         def refuse_pdf(path, fmt, **kwargs):
             if fmt == "pdf":
-                raise subprocess.CalledProcessError(1, ["pandoc"], stderr="Undefined control sequence")
+                raise subprocess.CalledProcessError(
+                    1, ["pandoc"], stderr="Undefined control sequence"
+                )
             out = kwargs["output_dir"] / f"survey.agenda.{fmt}"
             out.write_text("fresh", encoding="utf-8")
             return out

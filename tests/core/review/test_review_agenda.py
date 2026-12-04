@@ -564,9 +564,9 @@ class TestDraftTextInSummaries:
             "uncited-claim": _items_findings.uncited_claim_items(
                 self._aid(sentence=text, line=3), []
             )[0].summary,
-            "misquoted": _items_findings.misquoted_items(
-                self._aid(citekey="a2024", quote=text)
-            )[0].summary,
+            "misquoted": _items_findings.misquoted_items(self._aid(citekey="a2024", quote=text))[
+                0
+            ].summary,
         }
 
     @pytest.mark.parametrize(
