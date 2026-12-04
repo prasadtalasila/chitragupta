@@ -49,8 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=AGENTS,
         help="The agent harness the webapp runs: claude (Claude Code), codex (Codex "
         "0.173.0 or later) or opencode (OpenCode 1.19.6 or later, with ripgrep). "
-        "Without it, the one this project is set up for; with more than one, it asks "
-        "on a terminal.",
+        "Without it, the one this project is set up for.",
     )
     parser.add_argument(
         "--json",
@@ -59,17 +58,6 @@ def build_parser() -> argparse.ArgumentParser:
         "as JSON, and exit without serving.",
     )
     return parser
-
-
-def ask_agent(names) -> str | None:
-    question = f"This project is set up for {', '.join(names)}. Which agent should the webapp run?"
-    while True:
-        try:
-            answer = input(f"{question} [{'/'.join(names)}] ").strip()
-        except (EOFError, KeyboardInterrupt):
-            return None
-        if answer in names:
-            return answer
 
 
 def main(argv=None) -> int:
@@ -88,7 +76,6 @@ def _serve(_parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             port=args.port,
             open_browser=not args.no_browser,
             agent=args.agent,
-            ask=ask_agent if sys.stdin.isatty() else None,
         )
 
 

@@ -41,9 +41,7 @@ def _refuse(message: str, code: int = EXIT_REFUSED) -> int:
     return code
 
 
-def serve(
-    *, port: int, open_browser: bool, agent: str | None = None, ask: harness.Ask | None = None
-) -> int:
+def serve(*, port: int, open_browser: bool, agent: str | None = None) -> int:
     try:
         guard.refuse_always("webapp")
     except WriteScopeRefused as exc:
@@ -51,8 +49,8 @@ def serve(
     root = config.discover_project_root()
     if root is None:
         return _refuse("not inside a chitragupta project (no config.toml); run 'chitragupta init'")
-    # Early, so a running server is named before any agent is resolved or
-    # asked for; the lock `_run` takes still decides a race.
+    # Early, so a running server is named before any agent is resolved;
+    # the lock `_run` takes still decides a race.
     if webapp_runtime.serving(webapp_runtime.folder(root)) is not None:
         return _already_running(webapp_runtime.folder(root))
     missing = missing_extra()
@@ -63,7 +61,7 @@ def serve(
     if problem:
         return _refuse(problem)
     try:
-        chosen = harness.resolve(root, agent, ask)
+        chosen = harness.resolve(root, agent)
         home = _codex_home(root) if chosen.name == "codex" else None
     except Refusal as exc:
         return _refuse(str(exc), exc.exit_code)

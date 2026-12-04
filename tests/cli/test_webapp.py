@@ -82,20 +82,15 @@ def test_the_agent_flag_is_handed_to_the_webapp(project, capsys):
     assert "Codex is not installed" in capsys.readouterr().err
 
 
-def test_with_no_terminal_the_webapp_does_not_ask(project, monkeypatch, capsys):
+@pytest.mark.parametrize("terminal", [False, True])
+def test_several_harnesses_refuse_with_or_without_a_terminal(
+    project, monkeypatch, capsys, terminal
+):
     _set_up_two(project)
-    monkeypatch.setattr(sys, "stdin", Terminal(False))
+    monkeypatch.setattr(sys, "stdin", Terminal(terminal))
     monkeypatch.setattr("builtins.input", lambda prompt: pytest.fail("asked"))
     assert webapp.main([]) == 2
     assert "--agent claude or --agent codex" in capsys.readouterr().err
-
-
-def test_on_a_terminal_the_webapp_asks(project, monkeypatch, capsys):
-    _set_up_two(project)
-    monkeypatch.setattr(sys, "stdin", Terminal(True))
-    monkeypatch.setattr("builtins.input", lambda prompt: "codex")
-    assert webapp.main([]) == 2
-    assert "Codex is not installed" in capsys.readouterr().err
 
 
 def test_the_agent_flag_takes_only_a_known_harness(capsys):
@@ -115,23 +110,6 @@ def test_the_help_names_the_three_harnesses_the_webapp_runs():
 
 def test_the_cli_offers_the_three_harnesses():
     assert webapp.AGENTS == ("claude", "codex", "opencode")
-
-
-def test_asking_repeats_until_a_listed_agent_is_named(monkeypatch):
-    answers, prompts = iter(["", "gpt", " codex "]), []
-    monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or next(answers))
-    assert webapp.ask_agent(["claude", "codex"]) == "codex"
-    assert len(prompts) == 3
-    assert "set up for claude, codex" in prompts[0] and prompts[0].endswith("[claude/codex] ")
-
-
-@pytest.mark.parametrize("stop", [EOFError, KeyboardInterrupt])
-def test_asking_ends_with_no_choice_when_input_ends(monkeypatch, stop):
-    def ended(prompt):
-        raise stop
-
-    monkeypatch.setattr("builtins.input", ended)
-    assert webapp.ask_agent(["claude", "codex"]) is None
 
 
 def test_json_prints_the_runtime_folder_and_its_files_and_serves_nothing(project, capsys):
