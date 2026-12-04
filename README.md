@@ -97,3 +97,35 @@ Not yet selected: drawn 2026-12-03 for discussion on the issues. Numbered orange
 ![#1397 the draft's name](wireframes/proposals/draft-name-1397.png)
 
 #1397's open question: label a draft by its first heading (A) or by its file name (B).
+
+## Proposals for #1272
+
+Not yet selected: drawn 2026-12-04 for discussion on the issue. Two open questions about Pick in the Paper pane: how a pick knows its section (Q1, options 1–4), and how the draft is chosen when the Paper pane is opened with no draft in context (Q2, designs A–C). Numbered orange markers point at what changes; they are not part of the design. Rendered from `wireframes/src/proposals-1272.html#<board>` (boards `P1`, `P2`, `P3`, `P4`, `QA`, `QB`, `QC`) with headless Chrome at device scale factor 2.
+
+![Q1 option 1: a chooser on every pick](wireframes/proposals/pick-chooser-1272.png)
+
+Q1 option 1: Pick opens a list of the draft's sections, from `outline.md`, or from the draft's headings when there is none (and then says the pick writes the skeleton outline). Nothing is preselected.
+
+![Q1 option 2: a current section](wireframes/proposals/pick-current-section-1272.png)
+
+Q1 option 2: a section selector beside the draft selector; Pick reads "Pick → §2" and files there in one click until the section is changed. On a phone the section sits in the ☰ menu sheet.
+
+![Q1 option 3: combined](wireframes/proposals/pick-combined-1272.png)
+
+Q1 option 3: picks go to the current section, with a toast naming it; with none set, the chooser appears and can set one ("Send later picks here too").
+
+![Q1 option 4: last-used preselected](wireframes/proposals/pick-last-used-1272.png)
+
+Q1 option 4, recommended: option 1's chooser with the last-used section preselected, so Pick then Enter files it. Shows the picked state (where it was filed, with Open outline) and a duplicate pick reporting "already picked", which adds nothing.
+
+![Q2 A: the draft from context](wireframes/proposals/pick-draft-context-1272.png)
+
+Q2 A: the draft screen you are on, else the top-bar selector (#1397), names the draft; with neither, Pick is disabled with a hint. The selector is also the agent's write scope.
+
+![Q2 B: draft then section](wireframes/proposals/pick-draft-two-step-1272.png)
+
+Q2 B: Pick ▾ asks for the draft, then the section, in one popover, with the context draft preselected. A file with no dossier offers Create dossier, and the pick waits.
+
+![Q2 C: a target strip and picks tray](wireframes/proposals/pick-target-strip-1272.png)
+
+Q2 C: a "Picking for: draft ▸ section" strip pinned in the Paper pane, set once, with a tray of this session's picks; Pick is disabled until a target is set.

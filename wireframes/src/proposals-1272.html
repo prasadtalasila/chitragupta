@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#eef1f5;--pane:#fff;--bd:#d5dae1;--tx:#1f2933;--mu:#8a94a3;--ln:#e3e7ec;--ac:#4f6bed;--acl:#e6ebfd;--ok:#2f9e66;--okl:#e2f4ea;--wa:#d9822b;--wal:#fbeedd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","Segoe UI",Helvetica,Arial,sans-serif;color:var(--tx);background:#fafbfc;padding:28px 32px;width:1640px}
+h1{font-size:26px;font-weight:700}
+.sub{color:#52606d;font-size:15px;margin:4px 0 18px}
+.row{display:flex;gap:28px;align-items:flex-start}
+.cap{font-size:13px;color:#52606d;font-weight:600;margin-bottom:6px}
+.wrap{overflow:hidden;border-radius:10px;box-shadow:0 1px 0 #c9cfd8,0 6px 18px rgba(30,40,60,.10);border:1px solid #c9cfd8}
+.dev{transform-origin:0 0;background:var(--bg);display:flex;flex-direction:column;font-size:14px}
+.notes{display:flex;gap:28px;margin-top:16px}
+.notes div{flex:1;font-size:14px;line-height:1.45;color:#323f4b;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.notes b{display:block;margin-bottom:2px}
+/* app pieces */
+.top{white-space:nowrap;height:52px;flex:none;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 16px}
+.logo{font-weight:700}.mu{color:var(--mu)}
+.crumb{margin-left:14px;padding:4px 10px;border-radius:6px;background:var(--bg);font-size:13px}
+.sp{flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+.ico{width:30px;height:30px;border:1px solid var(--bd);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#52606d}
+.body{flex:1;display:flex;min-height:0;gap:8px;padding:8px}
+.pane{background:var(--pane);border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+.ph{height:40px;flex:none;border-bottom:1px solid var(--ln);display:flex;align-items:center;padding:0 12px;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#52606d}
+.pb{padding:12px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.ln{height:8px;border-radius:4px;background:var(--ln)}
+.ln.d{background:#cdd3db}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:#fff;color:#323f4b;white-space:nowrap}
+.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.in{height:32px;border:1px solid var(--bd);border-radius:6px;display:flex;align-items:center;padding:0 10px;color:var(--mu);font-size:13px;flex:none}
+.chip{display:inline-flex;height:22px;align-items:center;padding:0 8px;border-radius:11px;font-size:11px;background:var(--bg);color:#52606d}
+.chip.ok{background:var(--okl);color:var(--ok)}.chip.wa{background:var(--wal);color:var(--wa)}.chip.ac{background:var(--acl);color:var(--ac)}
+.rowi{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px}
+.rowi.sel{background:var(--acl)}
+.psg{border:1px solid var(--ln);border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.psg.sel{border:2px solid var(--ac);background:#f7f9ff}
+.msg{border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.msg.u{background:var(--acl);align-self:flex-end;width:78%}
+.msg.t{background:var(--bg);font-size:11px;color:#52606d;padding:6px 8px}
+.prompt{border-top:1px solid var(--ln);padding:10px;display:flex;gap:6px;align-items:center;flex:none}
+.prompt .in{flex:1}
+/* steps */
+.num{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--bd);color:var(--mu);background:#fff}
+.num.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.num.cur{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs{height:58px;flex:none;background:#fff;border-top:1px solid var(--bd);display:flex}
+.tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#52606d}
+.tabs div i{width:18px;height:18px;border-radius:5px;background:var(--ln);display:block}
+.tabs div.on{color:var(--ac);font-weight:700}.tabs div.on i{background:var(--ac)}
+.scrim{position:absolute;inset:0;background:rgba(20,30,45,.35)}
+.sheet{position:absolute;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.node{border:1.5px solid var(--bd);background:#fff;border-radius:8px;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.node.done{border-color:var(--ok)}.node.cur{border-color:var(--ac);border-width:2.5px;background:#f7f9ff}
+.badge{font-size:10px;color:var(--mu)}
+.btn.off{border-style:dashed;color:#a3abb6;background:#f4f6f8}
+</style></head><body><div id="out"></div>
+<style>
+.pk{position:absolute;z-index:6;border:1px solid var(--bd);border-radius:8px;padding:8px;gap:2px;font-size:13px}
+.pk .rowi{height:32px;font-size:13px}
+.pk .hd{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.ft{display:flex;align-items:center;gap:6px;border-top:1px solid var(--ln);margin-top:6px;padding-top:8px}
+.tip{position:absolute;z-index:6;background:#1f2933;color:#fff;font-size:12px;border-radius:6px;padding:6px 9px;white-space:nowrap}
+.toast{position:absolute;z-index:6;left:50%;transform:translateX(-50%);background:#1f2933;color:#fff;border-radius:8px;padding:9px 12px;font-size:13px;display:flex;gap:12px;align-items:center;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.toast .btn{height:24px}
+.strip{flex:none;border-bottom:1px solid var(--ln);background:#f7f9ff;padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.cb{width:14px;height:14px;border:1.5px solid var(--bd);border-radius:3px;display:inline-block;background:#fff;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+.kbd{font-family:monospace;font-size:11px;border:1px solid var(--bd);border-radius:4px;padding:0 4px;background:#fff;color:#52606d}
+</style></head><body><div id="out"></div>
+<script>
+const W=[[1440,900,.5],[1024,768,.5],[375,760,.62]];
+const CAPS=["Desktop ≥1200px (1440)","Tablet 900–1199px (1024)","Phone <900px (375)"];
+const L=(w,d)=>`<div class="ln${d?' d':''}" style="width:${w}%"></div>`;
+const lines=(ws)=>ws.map(w=>L(w)).join('');
+const NEW='#e8590c';
+const mk=n=>`<span style="display:inline-flex;width:18px;height:18px;border-radius:50%;background:${NEW};color:#fff;font:700 11px system-ui;align-items:center;justify-content:center;flex:none">${n}</span>`;
+const mkA=(n,css)=>`<span style="position:absolute;z-index:9;${css}">${mk(n)}</span>`;
+const crumbs=(xs)=>`<span class="crumb" style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;max-width:440px">${xs.map((x,i)=>i<xs.length-1?`<span style="color:#52606d">${x}</span><span class="mu">▸</span>`:`<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${x}</span>`).join('')}</span>`;
+const DT="Digital twins for software engineers: a survey through a potted plant";
+const DTs="Digital twins for software engineers: a survey…";
+const CO="Co-simulation for digital twins: a survey";
+const SECS=[[1,"Introduction",0],[2,"Coupling error",4],[3,"Sensor streams",1],[4,"Model types",0],[5,"Gaps",0],[6,"Conclusion",0]];
+const SECS_CO=[[1,"Introduction"],[2,"Co-simulation standards"],[3,"Master algorithms"],[4,"Open problems"]];
+const EXP=['Home','Corpus','“step size”','paper'];
+const selBtn=(t,m)=>`<span class="btn" style="max-width:250px"><span style="overflow:hidden;text-overflow:ellipsis">${t}</span> ▾</span>${m?mk(m):''}`;
+function topbar(crumb,right){return `<div class="top"><span class="logo">chitragupta</span><span class="mu">· ~/thesis</span>${crumbs(crumb)}<span class="sp"></span>${right||selBtn(DTs)}<div class="in" style="width:170px">Search  Ctrl K</div><span class="dot"></span><span style="font-size:12px">Connected</span><div class="ico">◐</div><div class="ico">?</div></div>`}
+function phoneTop(title,extra){return `<div class="top" style="height:56px"><div class="ico" style="width:44px;height:44px">←</div><b>${title}</b><span class="sp"></span>${extra||''}<div class="ico" style="width:44px;height:44px">☰</div></div>`}
+const phoneTabs=(on,labels=["Home","Corpus","Agent"])=>`<div class="tabs">${labels.map(l=>`<div class="${l==on?'on':''}"><i></i>${l}</div>`).join('')}</div>`;
+function agent(w){return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">AGENT <span class="mu" style="font-weight:400">session 7b01…</span><span class="sp"></span><span class="btn">New</span></div>
+<div class="pb"><div class="msg u">${L(90,1)}${L(60,1)}</div><div class="msg t">▸ ran draft retrieve …</div><div class="msg">${lines([95,88,92,70])}</div><div class="msg u">${L(70,1)}</div><div class="msg">${lines([90,60])}</div></div>
+<div class="prompt"><div class="in">Type a prompt…</div><span class="btn p">Send</span><span class="btn">■</span></div></div>`}
+function results(w){return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">RESULTS<span class="sp"></span><span class="chip">12</span></div><div class="pb" style="gap:4px"><div class="in">⌕ step size</div>${Array.from({length:12},(_,i)=>`<div class="rowi${i==1?' sel':''}" style="flex-direction:column;align-items:flex-start;gap:5px">${L(80-(i*9)%30,1)}${L(55-(i*7)%20)}</div>`).join('')}<span class="mu" style="font-size:11px">↑↓ next paper · Esc back to table</span></div></div>`}
+// the paper pane: o.pick = the Pick button, o.after = text after it, o.pop = popover anchored to the passage, o.strip, o.over = overlay on the pane
+function paper(o={}){const pick=o.pick??`<span class="btn p">Pick</span>`;
+ return `<div class="pane" style="flex:1;${o.css||''}"><div class="ph" style="letter-spacing:0;font-size:13px;color:var(--tx)">${o.start||''}<b>PAPER</b><span class="mu" style="font-weight:400;font-size:12px">citekey · docling · 38 passages</span><span class="sp"></span><span class="btn">Ask agent</span></div>${o.strip||''}
+ <div class="pb" style="overflow:visible">${L(60,1)}<div style="display:flex;gap:6px"><span class="chip ok">parsed</span><span class="chip">4 figures</span><span class="chip">cited in 2 drafts</span></div><div class="psg">${lines([96,92,60])}</div>
+ <div class="psg sel" style="position:relative"><span class="mu" style="font-size:11px">p. 4 · lines 12–19</span>${lines([94,97,88,80])}<div style="display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap"><span class="btn">Ask agent</span>${pick}${o.after||''}</div>${o.pop||''}</div>
+ <div class="psg">${lines([90,95,40])}</div><div class="psg">${lines([92,85,70])}</div><div class="psg">${lines([88,94,50])}</div></div>${o.over||''}</div>`}
+const secRow=(s,o={})=>`<div class="rowi${o.sel?' sel':''}" style="${o.big?'height:44px;':''}">${o.radio?`<span style="width:14px;height:14px;border-radius:50%;border:${o.sel?'4.5px solid var(--ac)':'1.5px solid var(--bd)'};flex:none"></span>`:''}<span class="mu" style="width:18px">§${s[0]}</span><span style="${o.sel?'font-weight:700':''}">${s[1]}</span><span class="sp"></span>${o.last?'<span class="chip ac">last used</span>':''}${s[2]?`<span class="chip">${s[2]} pick${s[2]>1?'s':''}</span>`:''}</div>`;
+function secList(secs,o={}){return secs.map((s,i)=>secRow(s,{sel:i===o.sel,last:i===o.last,big:o.big,radio:o.radio})).join('')}
+const footer=(o={})=>`<div class="ft">${o.left||'<span class="mu" style="font-size:11px">↑↓ choose · <span class="kbd">Enter</span> picks · <span class="kbd">Esc</span> cancels</span>'}<span class="sp"></span><span class="btn">Cancel</span><span class="btn p">${o.go||'Pick'}</span></div>`;
+// chooser popover (option 1)
+function chooser(o={}){const secs=o.secs||SECS;return `<div class="sheet pk" style="left:${o.x??90}px;top:calc(100% - 4px);width:${o.w||420}px"><div class="hd"><b>Pick into which section?</b></div><span class="mu" style="font-size:11px;margin-bottom:4px">${o.draft||DTs} · ${o.src||'outline.md'}</span>${o.note||''}${secList(secs,o)}${o.extra||''}${footer(o)}</div>`}
+function bottomSheet(inner,h){return `<div class="scrim"></div><div class="sheet" style="left:0;right:0;bottom:0;${h?`height:${h}px;`:''}border-radius:14px 14px 0 0;padding:14px;gap:4px;z-index:7"><div style="width:40px;height:4px;border-radius:2px;background:var(--bd);align-self:center;margin-bottom:6px"></div>${inner}</div>`}
+const toast=(txt,btn,bottom=70)=>`<div class="toast" style="bottom:${bottom}px">${txt}${btn?`<span class="btn">${btn}</span>`:''}</div>`;
+const picked=(s)=>`<span class="chip ok" style="font-weight:600">✓ Picked into §${s}</span>`;
+const dup=(s)=>`<span class="chip wa" style="font-weight:600">Already picked under §${s}: nothing added</span>`;
+const explorer=(p,right,agentW=330)=>`<div style="position:relative;display:flex;flex-direction:column;height:100%">${topbar(EXP,right)}<div class="body">${results(250)}${p}${agent(agentW)}</div></div>`;
+const tabletExplorer=(p,right)=>`<div style="position:relative;display:flex;flex-direction:column;height:100%">${topbar(EXP,right)}<div class="body"><div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0"><div style="display:flex;gap:6px"><span class="btn">☰ Results · 12</span><span class="btn">◂ Prev</span><span class="btn">Next ▸</span></div>${p}</div>${agent(280)}</div></div>`;
+const phone=(p,over,top)=>`<div style="position:relative;display:flex;flex-direction:column;height:100%">${top||phoneTop('Results')}<div class="body" style="flex-direction:column">${p}</div>${phoneTabs('Corpus')}${over||''}</div>`;
+function frame(i,html){const [w,h,s]=W[i];return `<div><div class="cap">${CAPS[i]}</div><div class="wrap" style="width:${w*s}px;height:${h*s}px"><div class="dev" style="width:${w}px;height:${h}px;transform:scale(${s})">${html}</div></div></div>`}
+const tag=(t,rec)=>`<span style="display:inline-block;background:${rec?'#1d5a34':'#323f4b'};color:#fff;border-radius:6px;padding:2px 10px;font-size:15px;margin-right:10px;vertical-align:4px">${t}</span>`;
+function board(t,title,sub,frames,notes,rec){return `<h1>${tag(t,rec)}${title}</h1><div class="sub">${sub}</div><div class="row">${frames.map((f,i)=>frame(i,f)).join('')}</div><div class="notes">${notes.map(n=>`<div><b>${n[0]}</b>${n[1]}</div>`).join('')}</div>`}
+
+// ---------- Q1 option 1: a chooser on every pick
+const P1=[
+ explorer(paper({pick:`<span class="btn p">Pick ▾</span>${mk(1)}`,pop:chooser({})})),
+ tabletExplorer(paper({pick:'<span class="btn p">Pick ▾</span>',pop:chooser({draft:CO,src:'no outline.md yet: its headings',secs:SECS_CO,note:`<div style="border:1px solid var(--wa);background:var(--wal);border-radius:6px;padding:6px 8px;font-size:12px;margin-bottom:4px">${mk(2)} This creates <code>outline.md</code> from the draft's headings, then adds the pick.</div>`,w:440,x:60})}),selBtn(CO)),
+ phone(paper({pick:'<span class="btn p" style="height:40px">Pick ▾</span>'}),bottomSheet(`<b style="font-size:15px">Pick into which section?</b><span class="mu" style="font-size:12px">${DTs} · outline.md</span>${secList(SECS,{big:1,sel:1})}<div style="display:flex;gap:8px;margin-top:8px"><span class="btn" style="height:44px;flex:1;justify-content:center">Cancel</span><span class="btn p" style="height:44px;flex:1;justify-content:center">Pick into §2</span></div>`))];
+// ---------- Q1 option 2: a persistent current section
+const secBtn=(t,m)=>`<span class="btn" style="border-color:var(--ac);color:var(--ac)">§ ${t} ▾</span>${m?mk(m):''}`;
+const P2=[
+ explorer(paper({pick:`<span class="btn p">Pick → §2</span>${mk(2)}`,after:picked('2 Coupling error')}),selBtn(DTs)+secBtn('2 Coupling error',1)),
+ `<div style="position:relative;display:flex;flex-direction:column;height:100%">${tabletExplorer(paper({pick:'<span class="btn p">Pick → §2</span>'}),selBtn(DTs)+secBtn('2 Coupling error'))}<div class="sheet pk" style="right:330px;top:46px;width:330px"><b>Picks go to</b><span class="mu" style="font-size:11px;margin-bottom:4px">${DTs} · outline.md</span>${secList(SECS,{sel:1})}<div class="ft"><span class="mu" style="font-size:11px">Kept until you change it, or the draft</span></div></div>${mkA(3,'right:322px;top:40px')}</div>`,
+ phone(paper({pick:'<span class="btn p" style="height:40px">Pick → §2</span>'}),`<div class="scrim"></div><div class="sheet" style="right:0;top:0;bottom:0;width:300px;padding:14px;gap:6px;z-index:7"><b>Menu</b><span class="mu" style="font-size:12px">Draft</span><div class="rowi sel" style="height:44px;font-weight:600">${DTs}</div><span class="mu" style="font-size:12px;margin-top:6px">Picks go to ${mk(4)}</span>${secList(SECS,{big:1,sel:1})}<span class="btn" style="height:44px;margin-top:auto">◐ Theme</span></div>`)];
+// ---------- Q1 option 3: combined
+const P3=[
+ `<div style="position:relative;display:flex;flex-direction:column;height:100%">${explorer(paper({pick:'<span class="btn p">Pick → §2</span>',after:picked('2 Coupling error')}),selBtn(DTs)+secBtn('2 Coupling error'))}${toast('Picked into §2 Coupling error · outline.md','Change section')}${mkA(1,'left:1000px;bottom:78px')}</div>`,
+ tabletExplorer(paper({pick:'<span class="btn p">Pick ▾</span>',pop:chooser({sel:2,w:440,x:60,go:'Pick',extra:`<div class="rowi" style="height:30px;font-size:12px"><span class="cb on"></span>Send later picks here too ${mk(2)}</div>`})}),selBtn(DTs)+`<span class="btn mu">§ No section ▾</span>`),
+ phone(paper({pick:'<span class="btn p" style="height:40px">Pick ▾</span>'}),bottomSheet(`<b style="font-size:15px">Pick into which section?</b><span class="mu" style="font-size:12px">No current section is set</span>${secList(SECS,{big:1,sel:2})}<div class="rowi" style="height:44px"><span class="cb on"></span>Send later picks here too</div><div style="display:flex;gap:8px;margin-top:6px"><span class="btn" style="height:44px;flex:1;justify-content:center">Cancel</span><span class="btn p" style="height:44px;flex:1;justify-content:center">Pick into §3</span></div>`))];
+// ---------- Q1 option 4: chooser with the last-used section preselected, and the outcome
+const P4=[
+ explorer(paper({pick:'<span class="btn p">Pick ▾</span>',pop:chooser({sel:1,last:1,x:90,w:440})+mkA(1,'left:520px;top:120px')})),
+ `<div style="position:relative;display:flex;flex-direction:column;height:100%">${tabletExplorer(paper({pick:'<span class="btn">Pick ▾</span>',after:`${picked('2 Coupling error')}${mk(2)}`}))}${toast('Picked into §2 Coupling error · outline.md','Open outline')}</div>`,
+ phone(paper({pick:'<span class="btn" style="height:40px">Pick ▾</span>',after:`<div style="width:100%;margin-top:4px;display:flex;gap:6px;align-items:center">${dup('2 Coupling error')}${mk(3)}</div>`}))];
+
+// ---------- Q2 A: the draft comes from context
+const offPick=(why)=>`<span class="btn off">Pick</span>`;
+const QA=[
+ `<div style="position:relative;display:flex;flex-direction:column;height:100%">${explorer(paper({pick:offPick(),after:`<div class="tip" style="left:150px;top:calc(100% - 2px)">Choose a draft in the top bar to pick passages into it</div>`}),selBtn('No draft: reading only',1))}${mkA(2,'left:430px;top:290px')}</div>`,
+ `<div style="position:relative;display:flex;flex-direction:column;height:100%">${topbar(['Home','Survey',DT],selBtn(DTs))}<div class="body"><div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0"><div class="pane" style="flex:none"><div class="strip" style="background:#fff">The agent may not write this draft. <span class="btn">Let the agent write ${DTs}</span>${mk(3)}</div></div><div style="display:flex;gap:6px"><span class="btn">☰ Steps</span><span class="btn">☰ Corpus · 412</span><span class="chip ac">Step 3 of 6 · Outline</span></div>${paper({pick:'<span class="btn p">Pick ▾</span>',pop:chooser({sel:1,last:1,w:440,x:60,draft:DTs+' (this screen\'s draft)'})})}</div>${agent(280)}</div></div>`,
+ phone(paper({pick:offPick(),after:`<div style="width:100%;font-size:12px;color:#52606d;margin-top:4px">Pick needs a draft: choose one in ☰ ${mk(4)}</div>`}))];
+// ---------- Q2 B: two steps in one popover
+const DTREE=[["Survey",[[DT,1,"outline.md"],[CO,0,"no outline.md yet"]]],["Tutorial",[["Build a Digital Twin for a Potted Plant",0,"outline.md"]]],["Textbook chapter",[["Introduction to Digital Twins for Software Engineers",0,"outline.md"]]],["Deep research",[["Digital Twins for Software Engineers — A Seven-Stage Deep Research…",0,"outline.md"]]]];
+function draftStep(o={}){return `<div class="sheet pk" style="left:${o.x??90}px;top:calc(100% - 4px);width:${o.w||460}px"><div class="hd"><span class="chip ac">1 Draft</span><span class="mu">▸</span><span class="chip">2 Section</span></div><b style="margin:4px 0">Pick for which draft?</b><div class="in" style="margin-bottom:4px">Filter drafts…</div><div class="rowi sel" style="height:40px;flex-direction:column;align-items:flex-start;gap:0;justify-content:center"><span style="font-weight:700;font-size:12px">${DTs}</span><span class="mu" style="font-size:11px">last picked into · §2 Coupling error ${mk(1)}</span></div>${DTREE.map(([g,ds])=>`<div class="rowi" style="height:26px;font-weight:700;font-size:12px"><span class="mu">▾</span>${g}</div>${ds.map(d=>`<div class="rowi" style="height:30px;padding-left:22px;font-size:12px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${d[0]}</span><span class="mu" style="font-size:11px">${d[2]}</span></div>`).join('')}`).join('')}<div class="rowi" style="height:26px;font-weight:700;font-size:12px"><span class="mu">▾</span>Files with no dossier</div><div class="rowi" style="height:30px;padding-left:22px;font-size:12px;color:var(--mu)">notes.md</div>${footer({go:'Next ▸',left:'<span class="mu" style="font-size:11px"><span class="kbd">Enter</span> next · <span class="kbd">Esc</span> cancels</span>'})}</div>`}
+const stepHd=(d)=>`<div class="hd"><span class="chip">1 Draft</span><span class="mu">▸</span><span class="chip ac">2 Section</span></div><div class="rowi" style="height:30px;font-size:12px"><span class="btn" style="height:24px">◂ Drafts</span><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d}</b></div>`;
+const QB=[
+ explorer(paper({pick:'<span class="btn p">Pick ▾</span>',pop:draftStep()}),selBtn('No draft: reading only')),
+ tabletExplorer(paper({pick:'<span class="btn p">Pick ▾</span>',pop:`<div class="sheet pk" style="left:60px;top:calc(100% - 4px);width:460px">${stepHd(CO)}<div style="border:1px solid var(--wa);background:var(--wal);border-radius:6px;padding:6px 8px;font-size:12px;margin:4px 0">${mk(2)} No <code>outline.md</code> yet: this pick creates it from the draft's headings.</div>${secList(SECS_CO,{sel:1})}${footer()}</div>`}),selBtn('No draft: reading only')),
+ phone(paper({pick:'<span class="btn p" style="height:40px">Pick ▾</span>'}),bottomSheet(`<div class="hd"><span class="chip">1 Draft</span><span class="mu">▸</span><span class="chip ac">2 Section</span></div><div class="rowi" style="height:44px"><span class="btn" style="height:36px">◂ Drafts</span><b>notes.md</b></div><div style="border:2px solid var(--wa);background:#fffaf3;border-radius:8px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:8px"><span><b>No dossier for notes.md.</b> Create one first; the pick waits here.</span>${mk(3)}<span class="btn p" style="height:44px;justify-content:center">Create dossier…</span></div><span class="btn" style="height:44px;justify-content:center;margin-top:8px">Cancel</span>`,420))];
+// ---------- Q2 C: a target strip and a picks tray
+const tray=`<div style="flex:none;border-bottom:1px solid var(--ln);padding:6px 12px 8px;display:flex;flex-direction:column;gap:3px;font-size:12px;background:#fbfcfe">${[["citekey","p. 4","§2 Coupling error","just now"],["citekey","p. 11","§2 Coupling error","4 min"],["citekey","p. ?","§3 Sensor streams","12 min"]].map(r=>`<div style="display:flex;gap:8px;align-items:center"><span class="chip ok">✓</span><code>${r[0]}</code><span class="mu">${r[1]}</span>${L(30)}<span class="sp"></span><span>${r[2]}</span><span class="mu">${r[3]}</span></div>`).join('')}</div>`;
+const stripSet=(m)=>`<div class="strip"><b>Picking for</b><span class="btn">${DTs} ▾</span><span class="mu">▸</span><span class="btn">§2 Coupling error ▾</span>${m?mk(1):''}<span class="sp"></span><span class="chip ac">3 picks this session ▴</span>${m?mk(2):''}</div>`;
+const QC=[
+ explorer(paper({strip:stripSet(1)+tray,pick:'<span class="btn p">Pick</span>',after:picked('2 Coupling error')}),selBtn('No draft: reading only')),
+ tabletExplorer(paper({strip:`<div class="strip" style="position:relative"><b>Picking for</b><span class="mu">nothing yet</span><span class="btn p">Set target ▾</span>${mk(3)}<span class="sp"></span><span class="chip">0 picks</span><div class="sheet pk" style="left:12px;top:40px;width:420px"><b>Set where picks go</b><span class="mu" style="font-size:11px;margin:4px 0 2px">Draft</span><div class="in" style="color:var(--tx)">${DTs} ▾</div><span class="mu" style="font-size:11px;margin:6px 0 2px">Section · outline.md</span>${secList(SECS,{sel:1,radio:1})}${footer({go:'Set',left:'<span class="mu" style="font-size:11px">Kept for this paper and the next</span>'})}</div></div>`,pick:'<span class="btn off">Pick</span>'}),selBtn('No draft: reading only')),
+ phone(paper({strip:`<div class="strip" style="padding:6px 10px"><span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">→ <b>Digital twins…</b> ▸ §2 Coupling error</span><span class="chip ac">3 ▴</span></div>`,pick:'<span class="btn p" style="height:40px">Pick</span>'}),bottomSheet(`<b style="font-size:15px">Picks this session · 3 ${mk(4)}</b><span class="mu" style="font-size:12px">→ ${DTs} ▸ §2 Coupling error</span>${[["p. 4","§2"],["p. 11","§2"],["p. ?","§3"]].map(r=>`<div class="rowi" style="height:44px;gap:8px"><span class="chip ok">✓</span><code>citekey</code><span class="mu">${r[0]}</span><span class="sp"></span>${r[1]}</div>`).join('')}<span class="btn" style="height:44px;justify-content:center;margin-top:6px">Change target</span>`,330))];
+
+const BX={
+ P1:board("Q1 · 1","A chooser on every pick","Pick opens a list of the open draft's sections: from outline.md, or from the draft's headings when there is no outline yet. Nothing is preselected. Orange markers are annotations, not design.",P1,[["≥1200px · chooser open","① Pick ▾ opens the draft's sections, with each section's pick count. ↑↓ and Enter pick without the mouse."],["900–1199px · no outline.md yet","② The list is the draft's own headings, and the chooser says the first pick writes the skeleton outline.md."],["<900px · bottom sheet","The same list as a sheet with 44px rows, shown after tapping §2: the button names the section it will pick into."],["Trade-off","Never misfiles, and needs no state. But every pick costs two decisions, even ten picks in a row into one section."]]),
+ P2:board("Q1 · 2","A current section, set beside the draft selector","The top bar holds the draft and the section picks go to. Pick files straight there, one click, until the section is changed.",P2,[["≥1200px · one-click pick","① The section selector sits beside the draft selector. ② Pick names its target, “Pick → §2”, and files there at once."],["900–1199px · changing the section","③ The section menu lists the outline's (or the draft's headings') sections; the choice stays until changed or the draft changes."],["<900px · ☰ menu","④ No top-bar room, so the section sits under the draft in the menu sheet, two taps away from the paper."],["Trade-off","Fastest for a run of picks. But the target is out of sight of the passage, so a forgotten section silently misfiles."]]),
+ P3:board("Q1 · 3","Combined: the current section, or a chooser when none is set","Picks go to the current section; the chooser appears only when no section is set, and choosing in it can set one.",P3,[["≥1200px · section set","Pick files at once into §2. ① A toast says where, with Change section, which is the only safeguard against a stale target."],["900–1199px · none set","The chooser appears. ② “Send later picks here too” sets the current section; unticked, it files this one pick only."],["<900px · none set","The same chooser as a bottom sheet."],["Trade-off","One click once set, a prompt only at the start. But two behaviours behind one button, and the misfiling risk of option 2 returns once a section is set."]]),
+ P4:board("Q1 · 4","Recommended: the chooser, with the last-used section preselected","Option 1's chooser, with the section picked into last already highlighted: Pick then Enter files it there. One extra keypress per pick, and never a silent misfile.",P4,[["≥1200px · chooser open","① §2 is preselected and marked “last used”; Enter confirms. Another section is one ↓ away."],["900–1199px · picked","② The passage shows “✓ Picked into §2 Coupling error”, and a toast names the section and outline.md, with Open outline."],["<900px · already picked","③ The same citekey and passage already in §2: the route answers added: false, the file is unchanged, and the page says “already picked”."],["Trade-off","Costs one Enter per pick over options 2 and 3. Every pick shows its target at the moment of picking, and the plan's route needs no client state beyond “last used”."]],1),
+ QA:board("Q2 · A","The draft comes from context","The draft screen you are on, else the top-bar draft selector (#1397), names the draft. With neither, Pick is disabled with a hint.",QA,[["≥1200px · from the explorer, no draft","① The selector reads “No draft: reading only”. ② Pick is disabled; its tooltip says to choose a draft in the top bar."],["900–1199px · from a draft's Outline step","The route's draft is the target, so the chooser lists its sections. ③ Picking does not need the agent bound: the bind banner stays as it is."],["<900px · no draft","④ The hint is shown as text under Pick, since a phone has no hover."],["Trade-off","Nothing new to learn and no extra step. But the selector is the agent's write scope (“the draft the conversation may write”), so binding just to pick widens what the agent may do."]]),
+ QB:board("Q2 · B","Two steps in one popover: draft, then section","Pick ▾ asks for the draft, then the section, in the same popover. No draft context is needed; one is used as the default.",QB,[["≥1200px · step 1, draft","① The draft screen's draft, else the bound draft, else the last draft picked into, is first and preselected with its last-used section, so Enter Enter picks. Files with no dossier are listed last."],["900–1199px · step 2, section","◂ Drafts goes back. ② A draft with no outline.md lists its headings and says the pick creates the skeleton."],["<900px · no dossier","③ notes.md has no dossier: the route's NotFound becomes “Create dossier…”, the plan's offered action, and the pick waits."],["Trade-off","Works from any screen and keeps picking apart from the agent's scope. But a pick into a non-default draft costs three choices."]]),
+ QC:board("Q2 · C","A target strip and a picks tray in the Paper pane","“Picking for: draft ▸ section” is pinned above the passages. It is set once, and Pick files there in one click. The tray lists this session's picks.",QC,[["≥1200px · target set","① The strip names the draft and section; each is a menu. ② The tray lists picks made this session: citekey, page, section."],["900–1199px · nothing set","③ Pick is disabled until Set target is used. The setter takes a draft and a section, kept for this paper and the next."],["<900px · tray as a sheet","The strip collapses to one line; tapping the count opens the tray. ④ Change target is at the foot."],["Trade-off","The target is always in sight beside the passages, and the tray shows what was filed. But it is a third draft context beside the selector and the route, and it takes a row of the reader."]])};
+document.getElementById('out').innerHTML=BX[location.hash.slice(1)];
+</script></body></html>
