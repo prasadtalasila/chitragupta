@@ -241,8 +241,9 @@ spec, the topic artefacts). Two rules follow from what it is:
   [the shipping cycle](#-shipping-a-code-change-the-full-cycle)'s step 4
   covers those). `assets/schemas/` is held to the same rule outside
   this directory: `python -m scripts.gen_schemas` writes it from the
-  core's types and the commands' parsers, and `tests/test_schemas_current.py` fails on a file
-  edited by hand or left behind a type change.
+  core's types and the commands' parsers, and
+  `tests/test_schemas_current.py` fails on a file edited by hand or
+  left behind a type or parser change.
 - **The citekey invariant holds even here.** The sample citekeys
   (`sample_*`) exist in `docs/examples/sample-project/papers/bibliography.bib`
   and were synced from real (if synthetic) PDFs; a new sample citation
