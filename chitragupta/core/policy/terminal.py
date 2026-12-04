@@ -9,13 +9,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import cards, lines, rows, scope
+from chitragupta.core.policy import cards, decide, lines, rows, scope
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout
 from chitragupta.core.policy.several import decide_all
 
 WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
 _SCOPE_FILE = re.compile(r"scope-[0-9a-f]{16}")
 _SIGN_OFFS = tuple(tuple(row.verb.split()) for row in rows.ROWS if row.sign_off)
+_DENIED = (
+    tuple((verb,) for verb in sorted(decide.DENIED_VERBS))
+    + tuple(sorted(decide.DENIED_PAIRS))
+    + tuple(sorted(decide.DENIED_LEAVES))
+)
+_GLOB = frozenset("*?[")
 
 Harness = Literal["claude", "codex", "opencode"]
 
@@ -45,20 +51,76 @@ def in_webapp(environ: Mapping[str, str]) -> str | None:
     return path if regular and shaped else None
 
 
-def _signs_off(part: str) -> bool:
-    for words in lines.invocations(part):
-        head = tuple(word.lower() for word in words if not word.startswith("-"))
+def _heads(part: str) -> list[tuple[str, ...]]:
+    return [
+        tuple(word.lower() for word in words if not word.startswith("-"))
+        for words in lines.invocations(part)
+    ]
+
+
+def _proper_prefix(cut: tuple[str, ...], verbs: tuple[tuple[str, ...], ...]) -> bool:
+    return any(len(cut) < len(verb) and verb[: len(cut)] == cut for verb in verbs)
+
+
+# On a line that is not plain, a head that stops short of a sign-off or an
+# always-denied verb, or holds a glob, may become one when the shell runs it
+# (`xargs`, `si?n`), so Codex and OpenCode, which do not ask, refuse it.
+def _refusal(part: str, plain: bool) -> str | None:
+    for head in _heads(part):
         if any(head[: len(verb)] == verb for verb in _SIGN_OFFS):
-            return True
-    return False
+            return "sign_off"
+        if plain:
+            continue
+        cut = head[: next((at for at, word in enumerate(head) if _GLOB & set(word)), len(head))]
+        if _proper_prefix(cut, _SIGN_OFFS):
+            return "sign_off"
+        if _proper_prefix(cut, _DENIED):
+            return "always_denied"
+    return None
 
 
-def _sign_off(actions: Sequence[Action]) -> str | None:
+# Cut only between commands: never inside quotes, a subshell, a backtick or a
+# redirect such as `2>&1`, so the quoted part is as the agent wrote it.
+def _commands(line: str) -> list[str]:
+    parts, start, quote, depth, at = [], 0, None, 0, 0
+    while at < len(line):
+        char = line[at]
+        if quote == "'":
+            quote = None if char == "'" else quote
+        elif char == "\\":
+            at += 1
+        elif quote is not None:
+            quote = None if char == quote else quote
+        elif char in "'\"`":
+            quote = char
+        elif char in "()":
+            depth += 1 if char == "(" else -1
+        elif depth == 0 and _boundary(line, at):
+            parts.append(line[start:at])
+            start = at + 1
+        at += 1
+    return [*parts, line[start:]]
+
+
+def _boundary(line: str, at: int) -> bool:
+    char = line[at]
+    if char in ";\n\r":
+        return True
+    redirect = line[at - 1 : at] in ("<", ">") or line[at : at + 2] == "&>"
+    return char in "&|" and not redirect
+
+
+def _refused(actions: Sequence[Action]) -> Answer | None:
     for action in actions:
-        if isinstance(action, Command):
-            for part in lines.SEPARATOR.split(action.line):
-                if _signs_off(part):
-                    return part.strip()
+        if not isinstance(action, Command):
+            continue
+        plain = lines.plain(action.line) is not None
+        for part in _commands(action.line):
+            found = _refusal(part, plain)
+            if found == "sign_off":
+                return Answer("deny", f"Sign-offs are yours to run: `{part.strip()}`")
+            if found == "always_denied":
+                return Answer("deny", cards.MESSAGES["always_denied"])
     return None
 
 
@@ -70,23 +132,17 @@ def _scope_text(path: str) -> str:
 
 
 def _terminal(actions: Sequence[Action], harness: Harness, decided: Decision) -> Answer:
-    signed = _sign_off(actions)
-    if signed is not None:
-        if harness == "claude":
-            return Answer("ask", decided.card or cards.why("sign_off"))
-        return Answer("deny", f"Sign-offs are yours to run: `{signed}`")
-    if harness != "claude":
-        return Answer("pass", "")
-    if decided.verdict == "ask":
-        return Answer("ask", decided.card or "")
-    return Answer("allow", "")
+    if harness == "claude":
+        if decided.verdict == "ask":
+            return Answer("ask", decided.card or "")
+        return Answer("allow", "")
+    return _refused(actions) or Answer("pass", "")
 
 
 def answer(
     actions: Sequence[Action], harness: Harness, environ: Mapping[str, str], layout: Layout
 ) -> Answer:
-    """*deny* from `decide_all` everywhere; in a webapp session nothing else,
-    since its own channel asks and takes sign-offs."""
+    # In a webapp session only a deny: its own channel asks and takes sign-offs.
     file = in_webapp(environ)
     current = scope.TERMINAL if file is None else scope.parse(_scope_text(file), file)
     decided = decide_all(actions, current, layout)

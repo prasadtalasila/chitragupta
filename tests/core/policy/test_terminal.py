@@ -209,3 +209,79 @@ def test_network_line_is_denied_in_both_modes(layout, webapp, environ, harness):
 def test_in_webapp_reads_the_given_mapping_only(webapp, monkeypatch):
     monkeypatch.setitem(os.environ, VARIABLE, webapp[VARIABLE])
     assert in_webapp({}) is None
+
+
+XARGS_SIGN = f"echo spec sign content/drafts/book | xargs {PY}.draft"
+
+
+def _refused_as(layout, line, harness="codex"):
+    return answer([Command(line)], harness, {}, layout)
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_sign_off_through_xargs_is_refused(layout, harness):
+    decided = _refused_as(layout, XARGS_SIGN, harness)
+    assert decided == Answer("deny", f"Sign-offs are yours to run: `xargs {PY}.draft`")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.draft spec si?n content/drafts/book",
+        f"{PY}.draft spec si[g]n content/drafts/book",
+        f"{PY}.dr*ft spec sign content/drafts/book",
+    ],
+)
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_globbed_sign_off_is_refused(layout, line, harness):
+    assert _refused_as(layout, line, harness) == Answer(
+        "deny", f"Sign-offs are yours to run: `{line}`"
+    )
+
+
+def test_a_bare_invocation_through_xargs_is_refused(layout):
+    assert _refused_as(layout, f"echo x | xargs {PY}").verdict == "deny"
+
+
+def test_a_denied_verb_through_xargs_is_refused(layout):
+    decided = _refused_as(layout, f"echo sync | xargs {PY}.corpus")
+    assert decided == Answer("deny", cards.MESSAGES["always_denied"])
+
+
+def test_a_globbed_denied_verb_is_refused(layout):
+    decided = _refused_as(layout, f"ls; {PY}.corpus s*nc")
+    assert decided == Answer("deny", cards.MESSAGES["always_denied"])
+
+
+def test_a_sign_off_through_xargs_asks_under_claude(layout):
+    assert _refused_as(layout, XARGS_SIGN, "claude").verdict == "ask"
+
+
+def test_a_sign_off_through_xargs_passes_in_the_webapp(layout, webapp):
+    assert answer([Command(XARGS_SIGN)], "codex", webapp, layout) == Answer("pass", "")
+
+
+def test_a_quoted_glob_on_a_plain_line_passes(layout):
+    assert _refused_as(layout, f"{PY}.draft spec 'si?n' content/drafts/book").verdict == "pass"
+
+
+def test_a_glob_in_another_commands_arguments_passes(layout):
+    line = f"ls; {PY}.review coverage content/drafts/*.md"
+    assert _refused_as(layout, line).verdict == "pass"
+
+
+@pytest.mark.parametrize(
+    ("line", "quoted"),
+    [
+        (f"{SIGN} 2>&1", f"{SIGN} 2>&1"),
+        (f"ls &>/dev/null; {SIGN}", SIGN),
+        (f"ls >| out; {SIGN}", SIGN),
+        (f'sh -c "ls; {SIGN}"', f'sh -c "ls; {SIGN}"'),
+        (f"(ls; {PY}.draft spec sign x) | cat", f"(ls; {PY}.draft spec sign x)"),
+        (f"echo `ls; {PY}.draft spec sign x`; ls", f"echo `ls; {PY}.draft spec sign x`"),
+        (f"echo a\\;b; {SIGN}", SIGN),
+        (f"ls\n{SIGN}", SIGN),
+    ],
+)
+def test_the_quoted_sign_off_is_cut_only_between_commands(layout, line, quoted):
+    assert _refused_as(layout, line).message == f"Sign-offs are yours to run: `{quoted}`"
