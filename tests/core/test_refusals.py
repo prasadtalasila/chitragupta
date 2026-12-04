@@ -8,7 +8,15 @@ import pytest
 from chitragupta.core import config_path, refusals, results, runlock
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
 from chitragupta.core.corpus.discover import _data
-from chitragupta.core.draft import dossier, draft_figures, spec, style_check, tldr, unit
+from chitragupta.core.draft import (
+    dossier,
+    draft_figures,
+    spec,
+    style_check,
+    style_profile,
+    tldr,
+    unit,
+)
 from chitragupta.core.draft.dossier import _renames, _versions
 from chitragupta.core.draft.render_output import _errors
 from chitragupta.core.figure import _new
@@ -35,6 +43,7 @@ CODES = {
     "chitragupta.core.draft.render_output._errors.MissingBinary": (1, 503),
     "chitragupta.core.draft.render_output._errors.ConversionError": (1, 422),
     "chitragupta.core.draft.style_check.MissingBinary": (1, 503),
+    "chitragupta.core.draft.style_profile.ProfileValeMissing": (1, 503),
     "chitragupta.core.draft.dossier.DossierError": (1, 422),
     "chitragupta.core.draft.dossier._renames.RenamesRefused": (1, 422),
     "chitragupta.core.draft.dossier._versions.VersionError": (1, 422),
@@ -85,6 +94,7 @@ REASONS = {
     "chitragupta.core.refusals.ToolMissing": "tool_missing",
     "chitragupta.core.draft.render_output._errors.MissingBinary": "tool_missing",
     "chitragupta.core.draft.style_check.MissingBinary": "tool_missing",
+    "chitragupta.core.draft.style_profile.ProfileValeMissing": "tool_missing",
     "chitragupta.core.figure._commands.FigureToolMissing": "tool_missing",
     "chitragupta.core.refusals.WriterBusy": "writer_busy",
     "chitragupta.core.runlock.AlreadyRunning": "writer_busy",
@@ -122,6 +132,7 @@ BASES = {
     _errors.MissingBinary: (refusals.ToolMissing, RuntimeError),
     _errors.ConversionError: (refusals.Refusal, RuntimeError),
     style_check.MissingBinary: (refusals.ToolMissing, RuntimeError),
+    style_profile.ProfileValeMissing: (refusals.ToolMissing, RuntimeError),
     dossier.DossierError: (refusals.Refusal,),
     _renames.RenamesRefused: (dossier.DossierError,),
     _versions.VersionError: (refusals.Refusal, ValueError),
@@ -147,6 +158,7 @@ BEFORE = {
     _errors.MissingBinary: RuntimeError,
     _errors.ConversionError: RuntimeError,
     style_check.MissingBinary: RuntimeError,
+    style_profile.ProfileValeMissing: RuntimeError,
     dossier.DossierError: Exception,
     _renames.RenamesRefused: dossier.DossierError,
     _versions.VersionError: ValueError,
