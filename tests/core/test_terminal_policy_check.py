@@ -332,7 +332,12 @@ class TestRecordedInterpreterAndRoot:
         )
         assert terminal_policy_check._recorded_roots(tmp_path) == []
 
-    def test_an_unparseable_command_falls_back_to_its_words(self, tmp_path):
+    def test_a_posix_command_is_read_by_shlex(self, monkeypatch):
+        monkeypatch.setattr(terminal_policy_check.os, "name", "posix")
+        assert terminal_policy_check._words("'/a b/python' -I x") == ["/a b/python", "-I", "x"]
+
+    def test_an_unparseable_command_falls_back_to_its_words(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(terminal_policy_check.os, "name", "posix")
         (tmp_path / ".claude").mkdir()
         command = "/some/python 'chitragupta.terminal_hook --root /x"
         settings = {"hooks": {"PreToolUse": [{"hooks": [{"command": command}]}]}}
