@@ -111,7 +111,7 @@ THESIS = (
 TEXTBOOK = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
-    _t("scope", "objectives", "Objectives, scope and prerequisites", "", "1 2", "unrecorded"),
+    _t("scope", "objectives", "Objectives and background", "", "1 2", "unrecorded"),
     _t("evidence", "retrieve", "Retrieve for the motivation", _SEARCH, "3", "retrieved"),
     _t("evidence", "score", "Keep diverse evidence per section", "", "4", "scored"),
     _t("outline", "queries", "Run the declared queries", _QUERIES, "3", "outline"),

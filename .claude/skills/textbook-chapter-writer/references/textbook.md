@@ -18,11 +18,17 @@ statements, each with an observable verb (*derive*, *compare*,
 exercise can assess. A section, example or exercise that serves none of
 them is dropped.
 
-**Scope and prerequisites sit near the top.** Say what the chapter
-covers, what it deliberately leaves out, and what the student is assumed
-to know already. A student who cannot tell whether they are equipped
-for a chapter either bounces off it or loses an hour discovering the
-background they lacked.
+**Before You Start holds two parts: Background, then the objectives.**
+The Background is one or two paragraphs, at most 150 words in total,
+describing the concepts and ideas the chapter relies on as one connected
+summary: not bullets, and not "you are assumed to know" or "you are not
+assumed to know" sentences. Nothing else goes in Before You Start: no
+"this chapter covers" or "does not cover" lines. A connected summary
+tells the student whether they are ready faster than four lists they
+have to put together themselves, and a student who cannot tell either
+bounces off the chapter or loses an hour discovering the background they
+lacked. The covers and does-not-cover boundary still exists; it lives in
+`scope.md` (§4).
 
 **Establish the need before the mechanism.** The motivation section is
 short, says why the topic matters, and is pitched at an undergraduate
@@ -116,6 +122,10 @@ evidence table to build, and padding one out is not the job. What a
 later revision needs is in `scope.md` (the reader, the prior knowledge
 assumed, the covers and does-not-cover line, and the glossary that
 keeps notation stable across a revision) and in `rejected.md`.
+`scope.md` records the covers, does-not-cover and assumed-knowledge
+lines even though the chapter no longer prints them: its Before You
+Start carries only the Background and the objectives (§1), and a
+revision needs the boundary to stay the same.
 
 **A source worth recording gets the full block.** On the rare occasion
 one is kept, it gets the same `relevance:`/`claim:`/optional `quote:`

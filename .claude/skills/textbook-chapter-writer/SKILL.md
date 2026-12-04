@@ -85,9 +85,14 @@ it: it governs the sentences around every symbol and derivation.
    them, read
    `.claude/skills/textbook-chapter-writer/references/textbook.md` §1.
    Done when each objective names something an exercise can assess.
-2. **State scope and prerequisites** near the top: what the chapter
-   covers, what it deliberately doesn't, and what the student is assumed
-   to know. Done when the opening says all three.
+2. **Write the Background**, the first part of the chapter's "Before
+   You Start": one or two paragraphs, at most 150 words in total,
+   describing the concepts and ideas the chapter relies on, as one
+   connected summary rather than a list of what the student does or does
+   not know. The learning objectives from step 1 follow it. What the
+   chapter covers, leaves out and assumes stays in `scope.md` and is not
+   printed. Done when Before You Start holds Background then Learning
+   Objectives, and nothing else.
 3. **Motivation: establish the need before the mechanism.** Before
    writing it, read
    `.claude/skills/textbook-chapter-writer/references/textbook.md` §1

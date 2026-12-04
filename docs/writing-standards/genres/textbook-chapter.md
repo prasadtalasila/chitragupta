@@ -47,6 +47,26 @@ one name for two. The core's §2 lists the words that mark a skipped
 step; in a chapter, a sentence carrying one of them is a candidate for
 expansion, not for the chapter.
 
+## 🧭 Before You Start
+
+In this genre, core §3 is met by Background plus Learning Objectives
+([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §3). A chapter's
+"Before You Start" holds exactly two parts, in this order:
+
+1. **Background**: one or two paragraphs, at most 150 words in total,
+   describing the concepts and ideas the chapter relies on as one
+   connected summary, not bullets and not "you are (not) assumed to
+   know" sentences.
+2. **Learning Objectives**: 3 to 5 "students will be able to..."
+   statements, each with an observable verb.
+
+The chapter prints no "covers" or "does not cover" lines and no
+"assumed" or "not assumed to know" lines. A student reads one connected
+summary and knows whether they are ready; four lists leave them to
+assemble that picture themselves. The scope boundary is still decided:
+it is recorded in the dossier's `scope.md` (reader, prior knowledge,
+covers and does-not-cover, glossary), so a revision keeps it.
+
 ## 🪜 Teaching order
 
 A chapter is ordered by what the student can learn next, not by how
@@ -113,6 +133,9 @@ Read the draft once as the student named in `scope.md` before presenting
 it ([WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) §6), not as
 yourself. In a textbook chapter, check specifically for:
 
+- a Before You Start that holds anything but Background and
+  Learning Objectives, or a Background over 150 words or written as a
+  list;
 - a term that arrives before it is defined;
 - a step in a worked example that skips its reasoning;
 - notation that changes meaning partway through the chapter.
