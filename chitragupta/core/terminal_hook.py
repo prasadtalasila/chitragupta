@@ -4,7 +4,13 @@ from pathlib import Path
 
 import chitragupta
 from chitragupta.core import agent_layout, config
-from chitragupta.core.policy import claude_calls, codex_calls, opencode_calls, terminal
+from chitragupta.core.policy import (
+    claude_calls,
+    codex_calls,
+    opencode_calls,
+    terminal,
+)
+from chitragupta.core.policy import decide as policy
 from chitragupta.core.policy.actions import Action, Layout, WriteFile
 
 PACKAGE_WRITE = (
@@ -38,12 +44,13 @@ def package_dir() -> Path:
     return Path(chitragupta.__file__).resolve().parent
 
 
-def _writes_the_package(found: tuple[Action, ...], root: Path) -> bool:
+def _writes_the_package(found: tuple[Action, ...], layout: Layout) -> bool:
     package = package_dir()
-    if not package.is_relative_to(root.resolve()):
+    if not package.is_relative_to(layout.root.resolve()):
         return False
     return any(
-        isinstance(action, WriteFile) and (root / action.path).resolve().is_relative_to(package)
+        isinstance(action, WriteFile)
+        and policy._within_folded(policy._resolved(layout, action.path), package)
         for action in found
     )
 
@@ -56,7 +63,7 @@ def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str
     found = _actions(harness, payload, root, layout)
     if isinstance(found, opencode_calls.Refused):
         answer = terminal.Answer("deny", found.message)
-    elif _writes_the_package(found, root):
+    elif _writes_the_package(found, layout):
         answer = terminal.Answer("deny", PACKAGE_WRITE)
     else:
         answer = terminal.answer(found, harness, environ, layout)

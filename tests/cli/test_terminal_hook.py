@@ -401,3 +401,41 @@ def test_installed_package_outside_the_root_is_a_no_op(project, tmp_path, monkey
         {"tool_name": "Write", "tool_input": {"file_path": str(outside / "x.py"), "content": "x"}},
     )
     assert core_hook.PACKAGE_WRITE not in out
+
+
+def test_tilde_spelled_write_into_the_package_is_denied(project, monkeypatch, capsys):
+    package = project / "chitragupta"
+    package.mkdir()
+    monkeypatch.setenv("HOME", str(project.parent))
+    monkeypatch.setattr(core_hook, "package_dir", lambda: package)
+    spelled = f"~/{project.name}/chitragupta/x.py"
+    code, out, _ = run(
+        monkeypatch,
+        capsys,
+        "claude",
+        {"tool_name": "Write", "tool_input": {"file_path": spelled, "content": "x"}},
+    )
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] == (
+        core_hook.PACKAGE_WRITE
+    )
+
+
+def test_upper_cased_component_into_the_package_is_denied(project, monkeypatch, capsys):
+    package = project / "chitragupta"
+    package.mkdir()
+    monkeypatch.setattr(core_hook, "package_dir", lambda: package)
+    code, out, _ = run(
+        monkeypatch,
+        capsys,
+        "claude",
+        {
+            "tool_name": "Write",
+            "tool_input": {
+                "file_path": str(package).replace("chitragupta", "CHITRAGUPTA") + "/x.py",
+                "content": "x",
+            },
+        },
+    )
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] == (
+        core_hook.PACKAGE_WRITE
+    )
