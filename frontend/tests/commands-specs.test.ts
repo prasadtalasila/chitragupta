@@ -17,7 +17,7 @@ function squash(text: string): string {
 }
 
 const LEAVES = filesUnder(PARAMS)
-  .filter((name) => name !== "read-views.json")
+  .filter((name) => !["read-views.json", "write-views.json"].includes(name))
   .map((name) => (JSON.parse(readFileSync(path.join(PARAMS, name), "utf8")) as { leaf: string }).leaf);
 
 describe("the specs", () => {

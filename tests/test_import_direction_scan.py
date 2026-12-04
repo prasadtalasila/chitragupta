@@ -250,7 +250,10 @@ def violations(source, path):
             ),
         }
     elif layer == "webapp":
-        rules = {"webapp imports the cli layer": "cli" in layers}
+        rules = {
+            "webapp imports the cli layer": "cli" in layers,
+            "webapp imports argparse": "argparse" in layers,
+        }
     elif layer == "shim":
         rules = {
             "shim imports outside the cli layer": any(target_layer(n) != "cli" for n in names),
@@ -295,7 +298,7 @@ def test_no_module_breaks_an_import_direction_rule():
         + "\n\ncore/ imports neither argparse, the CLI nor the webapp and does not "
         "print, exit or write a standard stream; cli/ reaches chitragupta.webapp only "
         "inside a function; "
-        "webapp/ imports nothing from the CLI. Move the code to the layer that "
+        "webapp/ imports neither argparse nor anything from the CLI. Move the code to the layer that "
         "owns it. See docs/CODE-STANDARDS.md."
     )
 
@@ -313,6 +316,7 @@ PLANTED = {
         "from chitragupta.webapp import app\n",
     ),
     "webapp imports the cli layer": ("chitragupta/webapp/app.py", "from chitragupta import cli\n"),
+    "webapp imports argparse": ("chitragupta/webapp/_routes/x.py", "import argparse\n"),
     "shim imports outside the cli layer": (
         "chitragupta/corpus.py",
         "from chitragupta import ledger\n",
@@ -619,7 +623,7 @@ def test_webapp_importing_the_cli_layer_is_a_violation():
 
 
 def test_clean_webapp_is_not_a_violation():
-    source = "import argparse\nimport fastapi\nfrom chitragupta import ledger\nprint('x')\n"
+    source = "import fastapi\nfrom chitragupta import ledger\nprint('x')\n"
     assert violations(source, "chitragupta/webapp/app.py") == set()
 
 

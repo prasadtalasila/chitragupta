@@ -1,9 +1,11 @@
+import os
+
 import pytest
 
 from chitragupta.core import config
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _paths
-from chitragupta.webapp._paths import PROJECT, confined
+from chitragupta.webapp._paths import OUTPUTS, PROJECT, RENDERED, confined
 
 
 @pytest.fixture
@@ -80,3 +82,55 @@ def test_a_path_that_cannot_be_resolved_is_refused(root, monkeypatch):
     monkeypatch.setattr(config, "resolves_inside", unreadable)
     with pytest.raises(OutsideProject):
         confined("content/drafts/a.md", "draft")
+
+
+@pytest.fixture
+def mirrors(root, monkeypatch):
+    for name, folder in (("RENDERED_DIR", "rendered"), ("REVIEW_DIR", "review")):
+        monkeypatch.setattr(config, name, root / "content" / folder)
+    return root
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "content/rendered/dt/survey.pdf",
+        "content/review/dt/survey.agenda.md",
+        "content/rendered",
+        "./content/review/../rendered/x.md",
+    ],
+)
+def test_a_path_in_either_output_mirror_is_inside_the_outputs(mirrors, value):
+    assert confined(value, "out", OUTPUTS) == os.path.normpath(value).replace(os.sep, "/")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "content/drafts/a.md",
+        "content/renderedx/a.md",
+        "content/rendered/../drafts/a.md",
+        "config.toml",
+        "../outside/secret.md",
+    ],
+)
+def test_a_path_outside_both_mirrors_is_refused_naming_the_outputs(mirrors, value):
+    with pytest.raises(
+        OutsideProject, match="^`out` resolves outside the rendered and review folders.$"
+    ):
+        confined(value, "out", OUTPUTS)
+
+
+def test_a_symlink_from_a_mirror_into_the_drafts_is_outside_the_outputs(mirrors):
+    (mirrors / "content" / "rendered").mkdir(parents=True)
+    (mirrors / "content" / "rendered" / "a.md").symlink_to(mirrors / "content" / "drafts" / "a.md")
+    with pytest.raises(OutsideProject):
+        confined("content/rendered/a.md", "out", OUTPUTS)
+
+
+def test_the_rendered_area_holds_the_rendered_mirror_alone(mirrors):
+    assert confined("content/rendered/b/glossary.tex", "glossary", RENDERED) == (
+        "content/rendered/b/glossary.tex"
+    )
+    with pytest.raises(OutsideProject, match="^`glossary` resolves outside the rendered folder.$"):
+        confined("content/review/b/glossary.tex", "glossary", RENDERED)

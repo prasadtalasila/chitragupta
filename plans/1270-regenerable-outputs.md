@@ -1,6 +1,214 @@
 # WA-4: regenerable outputs from the webapp (#1270)
 
-Status: **design; written 2026-12-01, not yet approved**
+Status: **approved by the owner on 2026-12-04**, after a refresh of that
+day against `main` at `e0c9e2b98` (7.10.0). One PR and one MINOR
+release for the whole of #1270: 7.11.0 as planned, 8.1.0 once `main`
+reached 8.0.0 (#1406) while the PR was open (item 29).
+
+**Outcome: closed by the PR for #1270.** Every tier-2 row has a `POST`
+route but `corpus discover --html` and `--app`, which wait for #1277;
+each is proven against the CLI's `--json` and the files it writes. The
+draft's Output step lights Render, Redline and Evidence, its Check step
+Rerun agenda and Recheck agenda, and the Commands screen files each
+aid's report beside its view and lists the other writes. What changed on
+the way is items 19 to 28 below. V1 to V4 hold in Chrome and Firefox,
+so Open ships; R1 is above 5 s and went to the owner.
+
+## Refresh of 2026-12-04: what shipped differently
+
+WA-1 (#1261) and WA-3 (#1269) landed after this plan was written. Where
+what shipped differs from what the sections below assumed, this list
+holds, and the sections are read through it.
+
+1. **One PR for the whole issue.** The owner's rule of 2026-12-02
+   ("one per issue") replaces "one PR each" in Slices and Versioning.
+   S1 to S6 become commits on one branch, `wa-1270`, and the full
+   suite and vitest pass after each slice. The one PR carries 8.1.0,
+   the issue's MINOR, and its CHANGELOG entry; no slice takes a PATCH
+   of its own. The tag waits for the owner's say-so.
+2. **The assumptions about #1261 and #1269 hold, under #1269's names.**
+   #1269 shipped as `plans/1269-read-views.md` describes:
+   `_routes/_reads.py` holds `ReadRoute` and the one `GET` handler,
+   `draft_reads.py`, `review_reads.py` and `project_reads.py` hold the
+   routes as data, `_routes/read_views.py` lists the views, which
+   `scripts/gen_schemas.py` writes to
+   `assets/schemas/webapp/read-views.json`, and the page's
+   `CommandView.vue` and `CommandForm.vue` draw them. The parity tests
+   live in `tests/feature-parity/`, whose `Case` already has a
+   `method`. S6 follows these names.
+3. **`confined()` is in the flat `webapp/_paths.py`**, with `Area` and
+   its `PROJECT` area, not in `_routes/_paths.py` (#1269 refresh, item
+   3). S1 adds `OUTPUTS` and `RENDERED` to the same file. `OUTPUTS` has
+   two roots (`content/rendered/` and `content/review/`), so an `Area`
+   holds a tuple of roots and a path is inside when it is inside any.
+4. **The write routes follow the read routes' layout.** A's helper and
+   C's in-flight set are one module, `_routes/_writes.py`: `WriteRoute`
+   (a path, a body model, a builder, the arguments it builds), the one
+   `POST` handler, and the in-flight keys. The routes are data in
+   `draft_writes.py` (rows 20, 30, 38, 39, 51 to 53, 59 and 60: the
+   book track sits with the drafting layer, as its reads do in
+   `draft_reads.py`), `review_writes.py` (the thirteen review rows) and
+   `project_writes.py` (rows 7, 94 and 95), in place of A and the
+   slices' `draft_outputs.py`, `review_outputs.py`,
+   `figure_outputs.py`, `book_outputs.py` and `corpus_outputs.py`.
+   `_routes/__init__.add` registers them with `add_api_route`, so the
+   route census covers each. D's route is `_routes/output_files.py`,
+   as planned. The decision, not the file names, is what A and C
+   recorded, and it is unchanged.
+5. **The two CLI refusals of A are already fixed.** `build_render` and
+   `build_evidence` call `require_files` (`config_path.py:106`), which
+   raises `NotFound` with exit code 2 for a path that names no file
+   (#1302). S1 changes no core module for them; its parity cases show
+   the route's `404` beside the CLI's exit 2.
+6. **The key is released when the core's call ends, not when the
+   route's coroutine does.** `_executor.submit` shields the core's
+   future, so a client that leaves cancels the route's `await` while
+   the call runs on. A `finally` in the route would then release the
+   key early, and a reload's click would queue a second run behind the
+   first, which C rules out. S1 splits `submit`: `_executor.begin`
+   checks the config stamp and returns the core's future, `submit`
+   awaits it shielded as before, and `_writes` releases its key from
+   that future's done-callback. `submit`'s behaviour is unchanged.
+7. **`rows.matching` is added.** The guard's predicate (`_holds`) is
+   private to `guard.py`, so S1 moves it to `rows.holds(row,
+   arguments)`, adds `rows.matching(verb, arguments)`, and the guard
+   calls `rows.holds`. The guard's behaviour is unchanged; A's
+   row-selection test uses `rows.matching`.
+8. **A body's `422` is FastAPI's list.** A body model with
+   `extra="forbid"` answers an unknown field (`write`, `accept`,
+   `output_dir`) with FastAPI's list-shaped `detail`, each entry's
+   `loc` naming `body` and the field. WA-1's one-sentence `422` is for
+   a query key, which a `POST` route does not read, so no write route
+   calls `refused()`. The page's `detailOf` and `placed` (#1269
+   refresh, item 10) already show each entry under its field.
+9. **A write route returns the builder's whole payload** (A, step 5),
+   where a read route returns `printed()`, `--json`'s document. The two
+   differ only in the keys a verb has not yet printed
+   (`NOT_YET_PRINTED`); among the tier-2 verbs they are `draft diff`'s
+   `redline`, `review verbatim scan`'s `allowlist`, `review figure`'s
+   `geometry_skipped` and `finding_figure`, and `corpus discover`'s
+   `out_error`. `draft diff --json` prints the report as filed, before
+   the redline exists, and names the redline on stderr; without the key
+   the Redline button could not offer the PDF it made, and the page
+   would have to compose its path, which the page never does. The
+   parity cases leave those keys out on the route's side, and the page
+   validates the document without them before it reads them.
+10. **POST parity needs an `Origin`.** The middleware refuses a `POST`
+    with no `Origin` (`_guards.py:51`), and `_parity_run.request` sends
+    none, since no `POST` case existed. S1 adds the header for `POST`
+    cases, and a write's `proven()` expects `UNRESTRICTED`, not `READ`.
+    Write cases live in `_parity_cases_write.py` and
+    `test_parity_write.py`, beside the read ones.
+11. **`/api/output` is a `GET` with no read view.** `test_read_views`
+    fails on a `GET` route that the views do not list, so S5 adds the
+    download route to its `NO_VIEW` register with the reason: it serves
+    a file a write produced, and no CLI leaf prints it.
+12. **The actions table has no `run` field.** `actions.ts` holds
+    `ready`; the draft-steps screen's `run(id)` dispatches each action
+    by its id. S5 and S6 set `ready` and add their branch there. The
+    result sheet is `actions/ResultSheet.vue`, whose `Result` holds a
+    title, lines and a problem; S5 adds the payload's files to
+    `Result` and lists them in the sheet with
+    `outputs/OutputFiles.vue`, in place of D's `OutputResult.vue`.
+13. **The page's write views are data, as its read views are.** S6
+    adds `_routes/write_views.py`, `WRITE_VIEWS`, which
+    `scripts/gen_schemas.py` writes to
+    `assets/schemas/webapp/write-views.json` and the page's codegen
+    copies beside `read-views.json`. An entry holds the route, its
+    leaf, each body field's parameter in the leaf's spec, the button's
+    words, the payload keys that name a file the download route serves,
+    and the keys from item 9. A write view whose fields are all among a
+    read view's of the same leaf is drawn as a second button on that
+    view (File the report, Write sections.md), sending the same values;
+    every other one is its own entry in the Commands list, keyed by its
+    route's path, so no key meets a read view's.
+14. **CI's end-to-end job has no pandoc or LuaLaTeX.** Its Render step
+    can only meet the core's `tool_missing` refusal there, so the smoke
+    test accepts either answer for Render and proves the download on a
+    file every host can write (the filed agenda). V1 to V4 need a PDF
+    and full Chrome, so a local script beside `paper-measure.ts`
+    measures them, and `frontend/e2e/README.md` records what it found.
+15. **The agent test binds `bound_app.py`'s draft.** G's end-to-end
+    case on the fake Claude Code runs on `bound_app.py`'s copy of the
+    sample, as #1339's scope tests do, and binds the draft they bind
+    (`twin-basics/ch-staleness.md`), whose gate passes. The other draft,
+    for `bind`, is that copy's `staleness-tutorial.md`.
+16. **The process pool is #1403**, open. R1 reports a queued read's
+    delay and changes nothing (F).
+17. **G's table, as `decide` answers it.** `decide` is unchanged, and
+    S1's census records what it answers. Two cells read differently
+    from G's table: the three always-filing aids (61, 81 and 84) allow
+    under a draft scope on any draft, as under `read`, since the guard
+    files nothing outside the bound draft; and a `figure look` at
+    another draft's figure asks without `bind`, since `binding.py`
+    places a figure row by its figures folder, not by a draft. The
+    other sixteen of the nineteen draft-scope rows ask with `bind` on
+    another draft, as G says.
+18. **Two quirks the parity test meets, left alone.** A render to `md`
+    or `docx` records the temporary copy of the CSL file pandoc read
+    (`/tmp/tmpXXXXXXXX/ieee.csl`) in its metadata, so two runs differ
+    there; and a refused gate is `RenderRefused`'s `422`, the base
+    refusal's status. The parity test normalises the first and checks
+    the second against the CLI's exit code. Neither is this issue's to
+    change.
+19. **`draft diff --against` names a file or a snapshot.** The core
+    reads it as a file whenever one is there (`_baseline`), so from the
+    browser it could read any file the server can. The route confines
+    it like a path when it names a file, from the working directory or
+    the root, and passes anything else on as a snapshot's number or
+    label, which the core resolves or refuses.
+20. **The archive's `out` is named only away from the root.** C has
+    the route pass the default name joined to the root. Passed always,
+    it would put `--out` in the envelope's `command`, which a CLI run
+    from the root does not print. So the route passes `out` only when
+    the server's working directory is not the root, and otherwise lets
+    the builder's default land it in the same place.
+21. **`registry index`'s parity case is its refusal.** A `.idx` needs a
+    typeset book, which the sample does not hold, so the parity case
+    is the core's own refusal with no `index-terms.json` beside the
+    `.idx` (`409`, as the CLI's exit 1). The core's tests with the
+    faked `upmendex` already prove the index itself; the census binds
+    the route's arguments to the builder and confines `idx`.
+22. **A test-ordering leak, fixed.** `tests/core/test_config.py`'s
+    reload tests reloaded `config` before `monkeypatch` restored the
+    environment, so a later test in the same worker could meet a
+    `BIB_FILE_PATH` of `/tmp/other.bib`. The new parity cases make that
+    meeting likely under `-n auto`; the fixture now restores the
+    environment itself before it reloads.
+23. **The write views come with S5, not S6.** Render, Redline and
+    Evidence need each route's file keys and its not-yet-printed keys,
+    so `write_views.py` and `write-views.json` land with the download
+    route, and S6 uses the same table for the Commands screen. A file
+    key may be dotted (`look.pdf`, `page.png`) to reach into a nested
+    payload.
+24. **`formats` takes the CLI's text too.** A view's form draws the
+    leaf's `--formats` as one text box, so a review route accepts the
+    comma-separated text as well as a list, read as the CLI reads it.
+25. **The facts were measured with Puppeteer.** Playwright is not
+    installed on this host; Chrome for Testing 157 (new headless mode)
+    and the pinned Firefox 161 ran through `puppeteer-core`, as the
+    smoke test does. V1 holds in both, so Open ships beside Download.
+    `pdf-facts.test.ts` holds the by-hand measurement.
+26. **The smoke test reruns the agenda but does not recheck it.** On a
+    fresh copy, `review agenda --baseline` refreshes `review support`,
+    which loads the entailment model, for minutes on this host; the
+    CLI does the same. vitest proves what Recheck agenda sends, and the
+    parity cases prove the route.
+27. **There is no CHANGELOG file.** Release notes go in the GitHub
+    Release body (DEVELOPER-AGENTS.md, "Versioning and releases"), so
+    this PR's description and commit body carry the change list, and
+    the notes are written at the tag.
+28. **R1 is above 5 s.** A PDF render of the sample's survey takes
+    7.3 s, and a read queued behind it waits 6.8 s. Reported to the
+    owner for the process pool (#1403), and nothing changed here, as F
+    says.
+29. **The MINOR is 8.1.0.** `main` moved to 8.0.0 (#1406, a MAJOR)
+    while this PR was open, so the branch merged it and takes the next
+    MINOR above it rather than 7.11.0.
+
+The line numbers in sections A to G were checked on 2026-12-01. Of
+them, only the ones items 3, 5, 6 and 10 above name were checked again
+on 2026-12-04.
 
 Written on branch `1335-harness-approval-facts` (`f3fdc5099`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2). It is the tenth of

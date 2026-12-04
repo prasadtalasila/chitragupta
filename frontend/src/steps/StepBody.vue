@@ -46,6 +46,6 @@ async function copy(command: string): Promise<void> {
         <p v-if="entry.agenda.older_than_draft">The draft changed after this agenda was filed.</p>
       </template>
     </div>
-    <ActionsBar :where="stage.id" :busy="busy" @run="(id) => emit('run', id)" />
+    <ActionsBar :where="stage.id" :busy="busy" :hidden="entry.agenda ? [] : ['recheck-agenda']" @run="(id) => emit('run', id)" />
   </div>
 </template>

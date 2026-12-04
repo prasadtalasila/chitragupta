@@ -18,14 +18,6 @@ Roots = Callable[[], draft_paths.Roots]
 _RUN: ContextVar[bool | None] = ContextVar("chitragupta_guard_run", default=None)
 
 
-def _holds(row: rows.Row, arguments: Mapping[str, object]) -> bool:
-    for name, wanted in row.when.items():
-        value = arguments.get(name)
-        if (bool(value) != wanted) if isinstance(wanted, bool) else (value != wanted):
-            return False
-    return not row.when_any or any(arguments.get(name) for name in row.when_any)
-
-
 def _mode(row: rows.Row) -> str:
     return f"{row.verb} {'/'.join(row.flags)}" if row.flags else row.verb
 
@@ -93,7 +85,7 @@ def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> 
     current = scope.load()
     if current.unrestricted:
         return True
-    writes = [row for row in rows.rows_of(verb) if row.tier != 1 and _holds(row, arguments)]
+    writes = [row for row in rows.rows_of(verb) if row.tier != 1 and rows.holds(row, arguments)]
     if any(row.always_denied for row in writes):
         raise _never(verb)
     bound = current.draft and roots and draft_paths.of(roots(), current.draft)

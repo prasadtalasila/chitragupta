@@ -3,18 +3,23 @@ import { computed, ref, watch } from "vue";
 
 import { Refusal } from "@/api/client";
 import { getView, type Payload } from "@/api/commands";
+import { postWrite } from "@/api/outputs";
 import { loadProblem } from "@/api/problems";
+import { Button } from "@/components/ui/button";
+import { filesOf } from "@/outputs/files";
+import OutputFiles from "@/outputs/OutputFiles.vue";
 import { useConnectionStore } from "@/stores/connection";
+import { isWrite, nameOf, type View } from "@/stores/commands";
 
 import CommandForm from "./CommandForm.vue";
 import { type Field, fieldsOf, fromQuery, placed, problemsOf, type Query, toQuery, type Values } from "./fields";
 import PayloadReport from "./PayloadReport.vue";
-import { type ReadView, specFor } from "./specs";
+import { specFor, WRITE_VIEWS } from "./specs";
 
 type Outcome = "idle" | "ready" | "refused" | "offline";
 
 // The screen keys this by the view's path, so a view is loaded once per instance.
-const props = defineProps<{ view: ReadView; query: Record<string, unknown> }>();
+const props = defineProps<{ view: View; query: Record<string, unknown> }>();
 const emit = defineEmits<{ change: [query: Query] }>();
 
 const connection = useConnectionStore();
@@ -26,6 +31,9 @@ const busy = ref(false);
 const outcome = ref<Outcome>("idle");
 const problem = ref("");
 const payload = ref<Payload | null>(null);
+const files = ref<string[]>([]);
+// A read view's writes, each a second button sending the values its route takes; a write view runs itself.
+const beside = computed(() => (isWrite(props.view) ? [] : WRITE_VIEWS.filter((write) => write.beside && write.leaf === props.view.leaf)));
 const offline = computed(() => connection.link === "offline" || outcome.value === "offline");
 
 const asked = computed(() => JSON.stringify(toQuery(fields.value, values.value)));
@@ -55,7 +63,12 @@ function refuse(error: unknown): void {
   problem.value = said ?? "";
 }
 
-async function run(): Promise<void> {
+function ask(target: View, query: Query): Promise<Payload> {
+  if (!isWrite(target)) return getView(target, query);
+  return postWrite(target, Object.fromEntries(Object.entries(query).filter(([name]) => name in target.fields)));
+}
+
+async function run(target: View = props.view): Promise<void> {
   if (busy.value) return;
   problems.value = problemsOf(fields.value, values.value);
   if (Object.keys(problems.value).length) return;
@@ -64,7 +77,7 @@ async function run(): Promise<void> {
   busy.value = true;
   let answer: { payload: Payload } | { error: unknown };
   try {
-    answer = { payload: await getView(props.view, query) };
+    answer = { payload: await ask(target, query) };
   } catch (error) {
     answer = { error };
   }
@@ -73,6 +86,7 @@ async function run(): Promise<void> {
   if (asked.value !== sent) return;
   if ("error" in answer) return refuse(answer.error);
   payload.value = answer.payload;
+  files.value = isWrite(target) ? filesOf(answer.payload, target.files) : [];
   outcome.value = "ready";
 }
 
@@ -80,16 +94,20 @@ defineExpose({ run });
 </script>
 
 <template>
-  <section class="flex flex-col gap-4" :aria-label="view.leaf" :aria-busy="busy || undefined">
+  <section class="flex flex-col gap-4" :aria-label="nameOf(view)" :aria-busy="busy || undefined">
     <header class="flex flex-col gap-1">
-      <h2 class="font-mono font-semibold">{{ view.leaf }}</h2>
+      <h2 class="font-mono font-semibold">{{ nameOf(view) }}</h2>
       <p class="text-muted-foreground text-sm">{{ help }}</p>
     </header>
-    <CommandForm :model-value="values" :fields="fields" :problems="problems" :busy="busy" @submit="run" />
+    <CommandForm :model-value="values" :fields="fields" :problems="problems" :busy="busy" :action="isWrite(view) ? view.label : 'Run'" @submit="run()" />
+    <div v-if="beside.length" class="flex flex-wrap gap-2">
+      <Button v-for="write in beside" :key="write.path" variant="outline" :data-write="write.path" :disabled="busy" @click="run(write)">{{ write.label }}</Button>
+    </div>
     <p v-if="offline" role="status" class="text-sm">The server is not answering.</p>
     <p v-if="busy" role="status" class="text-muted-foreground text-sm">Running…</p>
     <p v-else-if="outcome === 'refused'" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p v-else-if="outcome === 'idle'" class="text-muted-foreground text-sm">Nothing has run yet.</p>
     <PayloadReport v-if="outcome === 'ready'" :payload="payload!" :class="busy && 'opacity-60'" />
+    <OutputFiles v-if="outcome === 'ready' && files.length" :files="files" />
   </section>
 </template>

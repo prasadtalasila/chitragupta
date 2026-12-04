@@ -114,3 +114,24 @@ def test_only_draft_rows_bind_an_argument_and_only_to_the_draft_or_its_figures()
 def test_a_predicate_is_read_only():
     with pytest.raises(TypeError):
         rows.ROWS[1].when["reparse"] = False
+
+
+@pytest.mark.parametrize(
+    "verb, arguments, numbers",
+    [
+        ("draft render", {"input_path": "d.md", "output_format": "pdf"}, (39,)),
+        ("draft diff", {"draft": "d.md", "output_format": "md"}, (59,)),
+        ("draft diff", {"draft": "d.md", "output_format": "pdf"}, (59, 60)),
+        ("review coverage", {"draft": "d.md", "write": False}, (67,)),
+        ("review coverage", {"draft": "d.md", "write": True}, (67, 68)),
+        ("review agenda", {"draft": "d.md", "accept": (), "baseline": None}, (81,)),
+        ("review agenda", {"draft": "d.md", "accept": (), "baseline": "b.json"}, (81, 82)),
+        ("review agenda", {"draft": "d.md", "accept": ("a1",)}, (81, 83)),
+        ("draft registry build", {"book": "b", "glossary": None}, (51,)),
+        ("draft registry build", {"book": "b", "notation": "n.tex"}, (51, 52)),
+        ("figure sync", {"paths": (), "check": True}, (92,)),
+        ("figure sync", {"paths": (), "check": False}, (91, 92)),
+    ],
+)
+def test_matching_gives_the_base_row_and_each_mode_whose_predicate_holds(verb, arguments, numbers):
+    assert tuple(row.number for row in rows.matching(verb, arguments)) == numbers

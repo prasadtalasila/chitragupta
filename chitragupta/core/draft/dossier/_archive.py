@@ -195,7 +195,7 @@ class DossierExportPayload(Envelope, results.Noted):
     size: int
 
 
-def _default_out(names: list[str]) -> Path:
+def default_archive_name(names: list[str]) -> Path:
     label = "-".join(name.replace("/", "-") for name in names) or "all"
     return Path(f"drafts-{label}-{date.today().isoformat()}.tar.gz")
 
@@ -212,7 +212,7 @@ EXPORT = Invocation(
 def build_dossier_export(
     names: list[str], *, out: "str | None" = None, with_rendered: bool = False
 ) -> DossierExportPayload:
-    written, count = export(names, Path(out) if out else _default_out(names), with_rendered)
+    written, count = export(names, Path(out) if out else default_archive_name(names), with_rendered)
     return DossierExportPayload(archive=str(written), count=count, size=written.stat().st_size)
 
 

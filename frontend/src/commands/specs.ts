@@ -27,15 +27,29 @@ export interface ReadView {
   optional: string[];
 }
 
+export interface WriteView extends ReadView {
+  label: string;
+  files: string[];
+  unprinted: string[];
+  beside: boolean;
+}
+
 const ROOT = "../api/generated/params/";
 
 // Lazy: each spec is its own chunk, so the Commands screen loads only the ones it shows.
-const SPECS = import.meta.glob<Spec>(["../api/generated/params/**/*.json", "!../api/generated/params/read-views.json"], {
-  import: "default",
-});
+const SPECS = import.meta.glob<Spec>(
+  ["../api/generated/params/**/*.json", "!../api/generated/params/read-views.json", "!../api/generated/params/write-views.json"],
+  { import: "default" },
+);
 const VIEWS = import.meta.glob<ReadView[]>("../api/generated/params/read-views.json", { import: "default", eager: true });
+const WRITES = import.meta.glob<WriteView[]>("../api/generated/params/write-views.json", { import: "default", eager: true });
 
 export const READ_VIEWS: ReadView[] = Object.values(VIEWS).flat();
+export const WRITE_VIEWS: WriteView[] = Object.values(WRITES).flat();
+
+export function writeView(path: string): WriteView {
+  return WRITE_VIEWS.find((view) => view.path === path)!;
+}
 
 export function specFor(leaf: string): Promise<Spec> {
   const load = SPECS[`${ROOT}${leaf.split(" ").join("/")}.json`];

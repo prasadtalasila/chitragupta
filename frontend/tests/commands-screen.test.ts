@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as book from "@/api/book";
 import * as commands from "@/api/commands";
 import * as drafts from "@/api/drafts";
-import { READ_VIEWS } from "@/commands/specs";
-import { useCommandsStore } from "@/stores/commands";
+import { LISTED, useCommandsStore } from "@/stores/commands";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import AppShell from "@/shell/AppShell.vue";
@@ -73,7 +72,7 @@ describe("the Commands screen at 1440px", () => {
     expect(useLayoutStore().tier).toBe("wide");
     expect(handles()).toEqual(["Resize commands list", "Resize Agent pane"]);
     expect(layers()).toEqual(["Corpus", "Draft", "Review", "Doctor", "Figure"]);
-    expect(list().querySelectorAll("a")).toHaveLength(READ_VIEWS.length);
+    expect(list().querySelectorAll("a")).toHaveLength(LISTED.length);
     expect(document.querySelector("[data-screen-heading]")?.textContent).toBe("Commands");
     expect(text()).toContain("Choose a command from the list to see its form.");
     expect(crumbs()).toEqual(["Home", "Commands"]);
@@ -99,7 +98,7 @@ describe("the Commands screen at 1440px", () => {
     field("draft").dispatchEvent(new Event("input"));
     await settle();
     expect(router.currentRoute.value.fullPath).toBe(`/commands/review/coverage?draft=${DRAFT}&k=7`);
-    expect(useCommandsStore().queries["review coverage"]).toEqual({ draft: DRAFT, k: "7" });
+    expect(useCommandsStore().queries["review/coverage"]).toEqual({ draft: DRAFT, k: "7" });
     link("doctor").click();
     await settle();
     expect(router.currentRoute.value.fullPath).toBe("/commands/doctor");

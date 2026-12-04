@@ -10,7 +10,7 @@ import FieldControl from "./FieldControl.vue";
 import type { Field, Values } from "./fields";
 
 const values = defineModel<Values>({ required: true });
-const props = defineProps<{ fields: Field[]; problems: Record<string, string>; busy: boolean }>();
+const props = withDefaults(defineProps<{ fields: Field[]; problems: Record<string, string>; busy: boolean; action?: string }>(), { action: "Run" });
 const emit = defineEmits<{ submit: [] }>();
 
 const suggestions = ref<Record<string, string[]>>({});
@@ -117,7 +117,7 @@ onMounted(() => {
       <p v-if="problems[field.name]" :id="idOf(field, '-problem')" role="alert" class="text-destructive text-xs">{{ problems[field.name] }}</p>
     </div>
     <div>
-      <Button type="submit" :disabled="busy" :aria-busy="busy || undefined">{{ busy ? "Running" : "Run" }}</Button>
+      <Button type="submit" :disabled="busy" :aria-busy="busy || undefined">{{ busy ? "Running" : action }}</Button>
     </div>
   </form>
 </template>

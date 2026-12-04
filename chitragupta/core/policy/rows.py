@@ -237,3 +237,16 @@ def rows_of(verb: str) -> tuple[Row, ...]:
 
 def base_row(verb: str) -> Row:
     return next(row for row in ROWS if row.verb == verb and row.base)
+
+
+def holds(row: Row, arguments: Mapping[str, object]) -> bool:
+    """Whether `row` applies to a builder bound with `arguments`."""
+    for name, wanted in row.when.items():
+        value = arguments.get(name)
+        if (bool(value) != wanted) if isinstance(wanted, bool) else (value != wanted):
+            return False
+    return not row.when_any or any(arguments.get(name) for name in row.when_any)
+
+
+def matching(verb: str, arguments: Mapping[str, object]) -> tuple[Row, ...]:
+    return tuple(row for row in rows_of(verb) if holds(row, arguments))

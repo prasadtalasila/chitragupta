@@ -22,6 +22,7 @@ import chitragupta.core
 from chitragupta.cli import param_spec
 from chitragupta.core import envelope, events, results, review, webapp_runtime
 from chitragupta.core.draft.paper_passages import PaperPayload
+from chitragupta.webapp._routes import write_views
 from chitragupta.webapp._routes.read_views import VIEWS
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent.events import AgentEvent
@@ -48,6 +49,7 @@ PAPER = "api/paper"
 ROUTE_REFUSAL = "api/refusal"
 WEBAPP = webapp_runtime.VERB
 READ_VIEWS = "webapp/read-views.json"
+WRITE_VIEWS = "webapp/write-views.json"
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -275,8 +277,8 @@ def parameters() -> dict[str, str]:
 
 
 def views() -> dict[str, str]:
-    """The read views the page lists, in `VIEWS` order."""
-    return {READ_VIEWS: text([view.document() for view in VIEWS])}
+    reads = [view.document() for view in VIEWS]
+    return {READ_VIEWS: text(reads), WRITE_VIEWS: text(write_views.documents())}
 
 
 def files() -> dict[str, str]:

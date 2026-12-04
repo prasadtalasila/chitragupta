@@ -1,0 +1,459 @@
+[
+  {
+    "path": "/api/draft/render",
+    "leaf": "draft render",
+    "label": "Render",
+    "fields": {
+      "input_path": "input",
+      "output_format": "output_format",
+      "documentclass": "documentclass",
+      "fontsize": "fontsize",
+      "papersize": "papersize",
+      "margin": "margin",
+      "csl": "csl",
+      "collapse_citations": "collapse_citations",
+      "fragment": "fragment",
+      "index_terms": "index_terms"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "output"
+    ],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/draft/evidence",
+    "leaf": "draft evidence",
+    "label": "Write the evidence sidecar",
+    "fields": {
+      "draft": "input",
+      "output_format": "output_format"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "path"
+    ],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/draft/diff",
+    "leaf": "draft diff",
+    "label": "Write the change report",
+    "fields": {
+      "draft": "draft",
+      "against": "against"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [
+      "redline"
+    ],
+    "beside": false
+  },
+  {
+    "path": "/api/draft/diff/redline",
+    "leaf": "draft diff",
+    "label": "Redline",
+    "fields": {
+      "draft": "draft",
+      "against": "against"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "redline"
+    ],
+    "unprinted": [
+      "redline"
+    ],
+    "beside": false
+  },
+  {
+    "path": "/api/draft/dossier/sections/write",
+    "leaf": "draft dossier sections",
+    "label": "Write sections.md",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/draft/dossier/export",
+    "leaf": "draft dossier export",
+    "label": "Export",
+    "fields": {
+      "names": "names",
+      "with_rendered": "with_rendered"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "archive"
+    ],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/draft/registry/build",
+    "leaf": "draft registry build",
+    "label": "Build",
+    "fields": {
+      "book": "book"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/draft/registry/build/back-matter",
+    "leaf": "draft registry build",
+    "label": "Build the back matter",
+    "fields": {
+      "book": "book",
+      "glossary": "glossary",
+      "notation": "notation",
+      "index": "index"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/draft/registry/index",
+    "leaf": "draft registry index",
+    "label": "Build the index",
+    "fields": {
+      "book": "book",
+      "idx": "idx"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/review/provenance",
+    "leaf": "review provenance",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/verbatim/scan/write",
+    "leaf": "review verbatim scan",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "min_run": "min_run",
+      "gap": "gap",
+      "limit": "limit",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [
+      "allowlist"
+    ],
+    "beside": true
+  },
+  {
+    "path": "/api/review/coverage/write",
+    "leaf": "review coverage",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "queries": "queries",
+      "k": "k",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/synthesis/write",
+    "leaf": "review synthesis",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "unit": "unit",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/figure/write",
+    "leaf": "review figure",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [
+      "geometry_skipped",
+      "finding_figure"
+    ],
+    "beside": true
+  },
+  {
+    "path": "/api/review/uncited/write",
+    "leaf": "review uncited",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/quotation/write",
+    "leaf": "review quotation",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/support/write",
+    "leaf": "review support",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/union/write",
+    "leaf": "review union",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/agenda",
+    "leaf": "review agenda",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/agenda/baseline",
+    "leaf": "review agenda",
+    "label": "Recheck against a baseline",
+    "fields": {
+      "draft": "draft",
+      "baseline": "baseline",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/review/digest",
+    "leaf": "review digest",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true
+  },
+  {
+    "path": "/api/review/digest/baseline",
+    "leaf": "review digest",
+    "label": "Recheck against a baseline",
+    "fields": {
+      "draft": "draft",
+      "baseline": "baseline",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/corpus/discover/out",
+    "leaf": "corpus discover",
+    "label": "Write the overview",
+    "fields": {
+      "out": "out",
+      "phrase": "phrase",
+      "paper": "paper",
+      "why": "why",
+      "groups": "groups",
+      "compare": "compare",
+      "hops": "hops",
+      "clusters": "clusters",
+      "inflation": "inflation",
+      "path": "path",
+      "family": "family",
+      "k": "k",
+      "origins": "origins"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [
+      "out_error"
+    ],
+    "beside": false
+  },
+  {
+    "path": "/api/figure/look",
+    "leaf": "figure look",
+    "label": "Look",
+    "fields": {
+      "figure": "figure"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "look.pdf",
+      "look.png",
+      "page.png",
+      "pdf"
+    ],
+    "unprinted": [],
+    "beside": false
+  },
+  {
+    "path": "/api/figure/look/draft",
+    "leaf": "figure look",
+    "label": "Look in the draft",
+    "fields": {
+      "figure": "figure",
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "look.pdf",
+      "look.png",
+      "page.png",
+      "pdf"
+    ],
+    "unprinted": [],
+    "beside": false
+  }
+]

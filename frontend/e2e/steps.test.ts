@@ -91,8 +91,8 @@ describe("the draft steps, on a copy of the sample project", () => {
     const writes = await page.$$eval('[data-pane="step"] [aria-disabled="true"]', (found) =>
       found.map((button) => ({ name: button.textContent?.trim(), why: document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent, tab: (button as HTMLElement).tabIndex })),
     );
-    expect(writes).toEqual(["Snapshot", "Render", "Redline"].map((name) => ({ name, why: "Not yet available in the webapp", tab: 0 })));
-    await page.focus('[data-action="render"]');
+    expect(writes).toEqual(["Snapshot"].map((name) => ({ name, why: "Not yet available in the webapp", tab: 0 })));
+    await page.focus('[data-action="snapshot"]');
     await page.waitForSelector('[data-slot="tooltip-content"]');
     const tip = await page.$eval('[data-slot="tooltip-content"]', (found) => found.textContent ?? "");
     expect(tip.replaceAll("Not yet available in the webapp", "").trim()).toBe("");

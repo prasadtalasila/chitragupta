@@ -1,7 +1,8 @@
 # The webapp's end-to-end test
 
-Nineteen files, each starting its own `chitragupta webapp` and its own
-headless browser through `harness.ts`:
+Twenty files, each starting its own `chitragupta webapp` and its own
+headless browser through `harness.ts`, and a twenty-first, `pdf-facts.test.ts`,
+that skips unless run by hand (below):
 
 | File | What it drives |
 | --- | --- |
@@ -21,8 +22,9 @@ headless browser through `harness.ts`:
 | `landing.test.ts` | the landing on a copy of the sample project: its three layouts at 1440, 1024 and 375px (the genre cards only at 1440), the status bar's last sync and drift count against the routes' payloads on all four screens (along the bottom, and above the tabs at 375px), Health, Sync and Book disabled with the same words, the Survey card binding a new draft and filling the prompt box without sending, a document with no dossier sent from the draft screen to the landing with a notice, `axe-core` in both themes |
 | `reader.test.ts` | R1 on the sample project's papers: search, filter, sort by year, scroll, select and open with `Enter`, two moves in the list, then each way back (← Results, ⤢ Table, the breadcrumb, Back, `Esc`) restoring the query, filter, sort, scroll and the last paper opened, with focus on the table; thirty held `↓` in the list loading one paper; a reload keeping the list; the drawer with Prev and Next at 1024px; the full-screen reader and ← at 375px; `axe-core` in both themes |
 | `book.test.ts` | the book on a copy of the sample project's `twin-basics`: its three layouts at 1440, 1024 and 375px, each stop and chapter drawn as `spec status --pipeline --json` and `unit status --json` report them, Sign-off 2 not recorded, Spec status and Show outline answering from the core, Sign the outline disabled, a stop's panel in a bottom sheet at 375px with 44px targets, `axe-core` at the three widths in both themes and on the sheet, and the project unchanged after the session |
-| `steps.test.ts` | the draft steps on a copy of the sample project's survey: its three layouts at 1440, 1024 and 375px, each stage and task drawn as `dossier status --steps --json` reports it, Gate and Check outline answering with the CLI's verdicts, every write focusable, named and described as not yet available, focus back on the icon strip when the rail's sheet closes, 44px targets at 375px, `axe-core` at the three widths and on the rail's sheet in both themes, and the project unchanged after the session |
+| `steps.test.ts` | the draft steps on a copy of the sample project's survey: its three layouts at 1440, 1024 and 375px, each stage and task drawn as `dossier status --steps --json` reports it, Gate and Check outline answering with the CLI's verdicts, Snapshot focusable, named and described as not yet available, focus back on the icon strip when the rail's sheet closes, 44px targets at 375px, `axe-core` at the three widths and on the rail's sheet in both themes, and the project unchanged after the session |
 | `screens.test.ts` | the landing, explorer, reader and a draft's Outline step: each screen's resize handles by keyboard, the Agent one width on every screen after a resize and after a reload, no horizontal scroll at 375px, a drag past a neighbour's minimum taking nothing from the pane beyond it, and the same with the Outline step's four panels and three handles |
+| `outputs.test.ts` | the draft's writes on a copy of the sample project with all five papers seeded: Evidence writing its sidecar and the result listing it, the static mount answering `404` for it, its Download saved byte for byte with no CSP refusal (V3, Chrome only, through `Browser.setDownloadBehavior`), Render answering with its PDF or the core's refusal (the gate, or no pandoc or LuaLaTeX, as on CI), Rerun agenda and the Check stage's count from the refreshed steps, Recheck agenda drawn once an agenda is filed, `axe-core` with a result open in both themes at 1440 and 375px |
 | `home.test.ts` | the way home on a copy of the sample project, with a draft bound and a reply streamed: from the explorer, the reader, the draft and the book by the top bar's name, the breadcrumb's Home and `Ctrl+Shift+0`, the same Agent pane, conversation and bound draft after each; every breadcrumb starting with Home; the name a 44px target at 375px; `axe-core` on the reader in both themes at 1440 and 375px |
 
 The first page goes to `#/draft/content/drafts/notes.md?step=outline`,
@@ -176,6 +178,22 @@ pressed send another character with `Shift` held, so the list does not
 open from the keyboard. It still opens from the Help sheet's "Keyboard
 shortcuts" button. The browser runs above use a US layout and do not
 show it.
+
+The regenerable outputs' facts (V1 to V4 and R1 of
+`plans/1270-regenerable-outputs.md`), measured on 2026-12-04.
+`pdf-facts.test.ts` measures V1, V2 and V4; it needs a browser with a
+PDF viewer and a host with LuaLaTeX, so CI skips it. Run it with
+`E2E_PDF_FACTS=1 CHROME_PATH=<Chrome for Testing> npm run e2e -- e2e/pdf-facts.test.ts`,
+or with `E2E_BROWSER=firefox` for the pinned Firefox; `E2E_PDF_SHOTS=<dir>`
+saves the screenshots.
+
+| # | Fact | Chrome | Firefox |
+| --- | --- | --- | --- |
+| V1 | a rendered PDF opened in a new top-level tab from a blob URL shows in the browser's viewer, with no CSP refusal on the page and no download | holds: Chrome for Testing 157.0.8103.78 in new headless mode, the PDF viewer drawing both pages of `staleness-tutorial.pdf`. chrome-headless-shell, the test's default, has no PDF viewer and is not counted | holds: Firefox 161.0.1, pdf.js drawing the same pages |
+| V2 | the tab opens when `window.open` follows the `fetch` (0 and 1 s delay) | holds in both runs; headless browsers may enforce popup blocking less strictly than a person's, so Safari's check by hand covers it too | holds in both runs |
+| V3 | the blob download raises no CSP refusal, and the saved file equals the one on disk | holds (`outputs`, `survey.evidence.md`) | not measured: the saved-file check uses CDP's `Browser.setDownloadBehavior`; the rest of `outputs` holds |
+| V4 | an `<iframe>` of a blob URL, an `<object>` and an `<embed>` are each refused by the page's CSP (`frame-src`, `object-src`, `object-src`); an `<iframe>` of the `/api/` URL raises no page violation but cannot carry the token and meets the response's `frame-ancestors 'none'` | holds | holds |
+| R1 | a PDF render's time, and a `GET /api/paper` queued behind it on the one core thread | `survey.md` 7.3 s, the read waiting 6.8 s; `staleness-chapter.md` 7.6 s and 7.1 s. Above the 5 s the plan names, so reported to the owner for the process pool of #1403; nothing changed here. The owner's largest draft is not on this host | |
 
 ## Safari, by hand on a Mac
 

@@ -14,6 +14,8 @@ class Case:
     setup: str | None = None
     differs: str | None = None
     slow: bool = False
+    status: int = 200
+    pandoc: bool = False
 
     @property
     def label(self) -> str:

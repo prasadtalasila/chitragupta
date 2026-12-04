@@ -79,13 +79,67 @@ export const SYNTHESIS = {
   written: {},
 };
 
+export const RENDERED = { ...ENVELOPE, verb: "draft render", output: "/p/content/rendered/dt-overview/survey.pdf", format: "pdf", looks: [], notes: ["[pandoc] one warning"] };
+export const EVIDENCE = { ...ENVELOPE, verb: "draft evidence", input: DRAFT, path: "/p/content/rendered/dt-overview/survey.evidence.md" };
+export const REDLINED = {
+  ...ENVELOPE,
+  verb: "draft diff",
+  header: "Changes since survey.md",
+  old: { ref: "1", label: "", date: "", suffix: ".md" },
+  new: { ref: "current draft", label: "", date: "", suffix: ".md" },
+  words_changed: 4,
+  has_changes: true,
+  unlogged: [],
+  sections: [],
+  citekeys_added: [{ key: KEY, section: "1. One" }],
+  citekeys_dropped: [],
+  figures: null,
+  log_entries: [],
+  unmatched_log_sections: [],
+  hand_edits: false,
+  redline: "/p/content/review/dt-overview/survey.diff.pdf",
+};
+
 export interface StepsPlan {
   steps?: unknown;
   outline?: unknown;
   gate?: unknown;
   synthesis?: unknown;
   scope?: { status: number; body: unknown };
+  writes?: Record<string, { status: number; body: unknown }>;
 }
+
+const SOURCE = { available: true, stale: false, refreshed: null, refresh_error: null };
+const AIDS = ["provenance", "verbatim", "coverage", "synthesis", "figure", "uncited", "quotation", "support"];
+export const FILED = {
+  ...ENVELOPE,
+  notice: "n",
+  aid: "agenda",
+  verb: "review agenda",
+  draft: DRAFT,
+  view: "report",
+  sources: {
+    aids: Object.fromEntries(AIDS.map((aid) => [aid, SOURCE])),
+    style: { available: true, partial: false },
+    drift: { available: true, corpus_available: true },
+    accepted: { available: false, count: 0 },
+  },
+  pass_bound: 3,
+  objective_class_count: 0,
+  items: [],
+  stale_spans: [],
+  accepted: [],
+  written: { md: "/p/content/review/dt-overview/survey.agenda.md", json: "/p/content/review/dt-overview/survey.agenda.json" },
+  accepted_now: [],
+};
+
+const WRITTEN: Record<string, unknown> = {
+  "/api/review/agenda": FILED,
+  "/api/review/agenda/baseline": FILED,
+  "/api/draft/render": RENDERED,
+  "/api/draft/evidence": EVIDENCE,
+  "/api/draft/diff/redline": REDLINED,
+};
 
 function pick(value: unknown, fallback: unknown) {
   if (value === "never") return new Promise(() => undefined);
@@ -104,6 +158,10 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/gate")) return pick(plan.gate, GATE);
     if (path.startsWith("/api/review/synthesis")) return pick(plan.synthesis, SYNTHESIS);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
+    if (path in WRITTEN) {
+      const refused = plan.writes?.[path];
+      return refused ? answer(refused.body, refused.status) : answer(WRITTEN[path]);
+    }
     return new Promise(() => undefined);
   });
   vi.stubGlobal("fetch", fetcher);

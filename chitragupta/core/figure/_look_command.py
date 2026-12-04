@@ -65,6 +65,7 @@ class FigureLookPayload(Envelope, results.Noted):
     look: LookFiles | None
     page: PageEntry | None
     note: str | None
+    render_refused: str | None  # what `draft render` refused with, as the text mode prints it
 
 
 @dataclass(frozen=True)
@@ -74,17 +75,8 @@ class RenderAsked:
     output_dir: str | None = None
 
 
-def _rendered(asked: RenderAsked) -> Path | None:
-    """The pdf, or `None` after the refusal `draft render` would print."""
-    try:
-        return render_draft(asked.input, asked.output_format, output_dir=asked.output_dir)
-    except REFUSED as exc:
-        events.emit(
-            RenderRefusedEvent(
-                kind=RENDER_REFUSED, message=str(exc), tool_missing=isinstance(exc, ToolMissing)
-            )
-        )
-        return None
+def _rendered(asked: RenderAsked) -> Path:
+    return render_draft(asked.input, asked.output_format, output_dir=asked.output_dir)
 
 
 def _payload(figure: Path, draft: Path | None = None, **fields) -> FigureLookPayload:
@@ -96,6 +88,7 @@ def _payload(figure: Path, draft: Path | None = None, **fields) -> FigureLookPay
         look=fields.get("look"),
         page=fields.get("page"),
         note=fields.get("note"),
+        render_refused=fields.get("render_refused"),
     )
 
 
@@ -116,11 +109,18 @@ def _mine(
 def _in_draft(figure: Path, draft: Path, output_dir: Path | None) -> FigureLookPayload:
     elsewhere = None if output_dir is None else str(output_dir)
     events.emit(RenderingEvent(kind=RENDERING, draft=str(draft), output_dir=elsewhere))
-    pdf = _rendered(RenderAsked(str(draft), "pdf", elsewhere))
     own = look_dir(draft, figure, output_dir)
-    if pdf is None:
-        # The render printed why; the figure's own look still stands.
-        return _payload(figure, draft, look=look_entry(look(figure, own)))
+    try:
+        pdf = _rendered(RenderAsked(str(draft), "pdf", elsewhere))
+    except REFUSED as exc:
+        events.emit(
+            RenderRefusedEvent(
+                kind=RENDER_REFUSED, message=str(exc), tool_missing=isinstance(exc, ToolMissing)
+            )
+        )
+        # The figure's own look still stands.
+        refused = str(exc)
+        return _payload(figure, draft, look=look_entry(look(figure, own)), render_refused=refused)
     refreshed = refresh(draft, pdf, output_dir)
     said = notes(refreshed)
     for line in said:
