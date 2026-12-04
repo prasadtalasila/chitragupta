@@ -74,6 +74,7 @@ Each was found in merged code, and each is fixed by #1261's decisions.
    always (`COPY_VERBATIM`), and `.codex/`, `.agents/` and `.opencode/`
    only for the harnesses chosen with `--agent` (`AGENT_TREES`,
    `core/init.py:48`, `:211`). The release zip ships them as they are.
+   `init --agent` dates from #903 (2026-09-30), before the webapp.
 
 ## Approaches considered
 
@@ -103,6 +104,11 @@ Each was found in merged code, and each is fixed by #1261's decisions.
   command>`", as the OpenCode plugin does, since nothing can make Codex
   ask. Until the person trusts the hook, a Codex sign-off falls to
   Codex's approval mode; `doctor` reports the untrusted hook.
+- **`init` scaffolds every harness** (2026-12-04): `.claude/`,
+  `.codex/`, `.agents/` and `.opencode/`, each with its terminal
+  adapter and static rules, whatever is chosen. `--agent` belongs to
+  the webapp, which picks the harness to run; `init` does not choose
+  one. So no harness is left without the terminal policy.
 
 ## The design
 
@@ -223,8 +229,19 @@ what the data produces.
 
 ### 5. `init`, release and `doctor`
 
-- `chitragupta init` adds the adapters, the static rules and the
-  terminal scope file to the scaffold it copies (constraint 6). On an
+- `chitragupta init` writes every harness's tree (`DEFAULT_AGENTS`
+  becomes all three) with the adapters, the static rules and the
+  terminal scope file (constraint 6).
+- `init --agent` is still accepted, has no effect, and prints that
+  every harness is now scaffolded *(my call)*: `run.sh` in
+  `docs/examples/opencode/` and the commands in `docs/LLM-AGENTS.md`
+  and `docs/LOCAL-MODELS.md` use it. It is removed at the next MAJOR.
+  The docs that name it are updated in the same PR.
+- `launcher_configs.harnesses(root)` then lists all three in every new
+  project, so `chitragupta webapp` without `--agent` asks which harness
+  to run, or, with no terminal to ask in, refuses and names the
+  `--agent` flags (`webapp/agent/harness.py`, `_chosen`). The webapp's
+  code is unchanged; its `--agent` picks the harness, as intended. On an
   existing project it adds them only after the person confirms, and
   never removes a rule or hook the person added.
 - `scripts/release.py` writes the same into the zip.
