@@ -5,11 +5,12 @@ import json
 import os
 import re
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
+from typing import Any, TypeVar
 
 VARIABLE = "CHITRAGUPTA_WRITE_SCOPE_FILE"
 
@@ -34,6 +35,8 @@ class Scope:
     # The scope file, beside which a used one-shot entry leaves its marker.
     file: str | None = field(default=None, compare=False)
 
+
+T = TypeVar("T")
 
 READ = Scope()
 UNRESTRICTED = Scope(unrestricted=True)
@@ -132,3 +135,10 @@ def override(scope: Scope) -> Iterator[None]:
         yield
     finally:
         _OVERRIDE.reset(token)
+
+
+# For a core call that is not a builder: run on the thread that makes the
+# call, since the context variable a caller sets elsewhere would not follow it.
+def run(scope: Scope, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
+    with override(scope):
+        return fn(*args, **kwargs)

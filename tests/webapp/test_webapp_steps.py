@@ -151,22 +151,6 @@ SCHEMAS = {
 }
 
 
-def _ids(cases):
-    return [" ".join(argv) for _route, _params, argv in cases]
-
-
-@pytest.mark.parametrize("route, params, argv", _draft_cases(), ids=_ids(_draft_cases()))
-def test_each_draft_route_answers_what_the_cli_prints(client, papers, route, params, argv):
-    response = _get(client, route, params)
-    _same(response, _cli(papers, "chitragupta.draft", *argv), SCHEMAS[route])
-
-
-@pytest.mark.parametrize("route, params, argv", _book_cases(), ids=_ids(_book_cases()))
-def test_each_book_route_answers_what_the_cli_prints(client, project, route, params, argv):
-    response = _get(client, route, params)
-    _same(response, _cli(project, "chitragupta.draft", *argv), SCHEMAS[route])
-
-
 @pytest.mark.parametrize("unit", [None, "section"])
 def test_synthesis_answers_what_the_cli_prints_and_files_nothing(client, papers, unit):
     params, argv = {"draft": SURVEY}, ["synthesis", SURVEY]

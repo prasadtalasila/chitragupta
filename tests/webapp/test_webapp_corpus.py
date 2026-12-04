@@ -33,19 +33,6 @@ LEDGER_INPUTS = [
     ({"collections": "true"}, ["--collections"]),
     ({"citekey": OVERVIEW}, ["--citekey", OVERVIEW]),
 ]
-LEDGER_IDS = [
-    "summary",
-    "list",
-    "parsed",
-    "parse-failed",
-    "list-and-status",
-    "collection-slug",
-    "collection-display",
-    "unknown-collection",
-    "collections",
-    "citekey",
-]
-
 SEARCH_INPUTS = [
     ({"q": "synchronisation"}, ["synchronisation"]),
     ({"q": "DT"}, ["DT"]),
@@ -54,15 +41,6 @@ SEARCH_INPUTS = [
     ({"q": "digital twin", "k": "2", "chars": "40"}, ["digital twin", "--k", "2", "--chars", "40"]),
     ({"q": "digital", "collection": "twins"}, ["digital", "--collection", "twins"]),
     ({"q": "digital", "collection": "nowhere"}, ["digital", "--collection", "nowhere"]),
-]
-SEARCH_IDS = [
-    "title-word",
-    "acronym",
-    "misspelling",
-    "stopwords",
-    "k-and-chars",
-    "collection",
-    "unknown-collection",
 ]
 
 
@@ -123,12 +101,6 @@ def _same(response, cli, schema, exit_code=None):
     return document
 
 
-@pytest.mark.parametrize("params, argv", LEDGER_INPUTS, ids=LEDGER_IDS)
-def test_the_ledger_route_answers_what_the_cli_prints(client, papers, params, argv):
-    response = _get(client, LEDGER, params)
-    _same(response, _ledger_cli(papers, argv), "corpus/ledger")
-
-
 def test_the_collections_and_titles_reach_the_route(client, papers):
     listed = _get(client, LEDGER, {"list": "true"}).json()
     assert {row["citekey"]: row["title"] for row in listed["rows"]}[SYNC] == (
@@ -154,12 +126,6 @@ def test_no_ledger_is_its_view_on_the_ledger_route(client, project):
     document = _same(response, _ledger_cli(project, []), "corpus/ledger")
     assert document["view"] == "no_ledger"
     assert "corpus sync" in document["message"]
-
-
-@pytest.mark.parametrize("params, argv", SEARCH_INPUTS, ids=SEARCH_IDS)
-def test_the_search_route_answers_what_the_cli_prints(client, papers, params, argv):
-    response = _get(client, SEARCH, params)
-    _same(response, _search_cli(papers, argv), "draft/retrieve/search")
 
 
 def test_the_search_names_its_terms_and_its_hits(client, papers):

@@ -199,6 +199,28 @@ def test_an_override_wins_over_an_unset_variable(monkeypatch):
     assert scope.load() == UNRESTRICTED
 
 
+def test_run_calls_its_function_under_the_scope_and_restores_the_one_before(monkeypatch):
+    monkeypatch.delenv(scope.VARIABLE, raising=False)
+
+    def seen(*args, **kwargs):
+        return scope.load(), args, kwargs
+
+    assert scope.run(READ, seen, 1, two=2) == (READ, (1,), {"two": 2})
+    assert scope.load() == UNRESTRICTED
+
+
+def test_run_restores_the_scope_when_its_function_raises(monkeypatch):
+    monkeypatch.delenv(scope.VARIABLE, raising=False)
+
+    def refused():
+        raise LookupError(scope.load())
+
+    with pytest.raises(LookupError) as raised:
+        scope.run(READ, refused)
+    assert raised.value.args == (READ,)
+    assert scope.load() == UNRESTRICTED
+
+
 @pytest.mark.parametrize(
     "path", ["content/drafts/a.md", "content/drafts/rag/survey.md", "content/drafts/b/c/d.tex"]
 )
