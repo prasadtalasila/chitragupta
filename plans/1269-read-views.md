@@ -4,6 +4,25 @@ Status: **approved by the owner on 2026-12-04**, after a refresh of that
 day against `main` at `fee913e6c` (7.9.1; WA-1 closed by #1389). One PR
 and one MINOR release for the whole of #1269 (owner, 2026-12-04).
 
+**Outcome: closed by the PR for #1269.** What changed on the way:
+the refresh below (one PR, `write_scope=READ` on the five WA-1 routes
+that lacked it, the flat `webapp/_paths.py`, WA-1's `422` sentence,
+the `screens/` directory); the owner's decisions at S7 (items 10 to
+12); and what the slices found. S1 registered 39 core calls in
+`webapp/` that stay off the executor, each with its reason (42 once
+S3 and S4 added the routes' own), and `DIFFERENCES` is empty: no
+case needed a field left out, `dossier list`'s `draft` included. S2
+kept the memos' upper-case names (`_READ_ONLY_MEMO`, `_MEMO`) though
+each is now one rebound tuple, and the config stamp answers `409`.
+S3 chose the bounds: strings 1 to 512 characters (`MAX_PATH`), lists
+at most 64 items, counts 1 to 10,000, `chars` at most 20,000 and a
+figure's `width` above 0 and at most 10,000. S4's T2
+measurement found a long-running process missing embeddings another
+process added, so `overlap_chroma.built_collection` now forgets
+chromadb's cached index before it opens one. S4 also fixed `review
+digest` printing an unverifiable run's citekeys as a tuple. T1 to T4
+are recorded under "Facts to measure first".
+
 ## Refresh of 2026-12-04: what shipped differently
 
 WA-1 landed after this plan was written. Where what shipped differs
@@ -75,6 +94,40 @@ are read through it.
 
    The page's form for row 10 offers `book` as a second, exclusive
    field. `CommandForm` shows it only because the register names it.
+
+10. **Decided by the owner at S7 (2026-12-04).**
+    - `scripts/api-codegen.ts` copies
+      `assets/schemas/webapp/read-views.json` to
+      `params/read-views.json`, so `READ_VIEWS` holds the 40 views and
+      the test that renders every entry runs over them.
+    - `content/chroma/` is the no-write test's fourth named exception
+      (G, decision 8): chromadb rewrites it whenever a process opens
+      the index, and the CLI does the same.
+    - `draft gate`'s file argument has a help string, carried by its
+      `Invocation`'s `Positional`, which the gate's usage and
+      `param_spec._by_hand` both print.
+    - `ReadView.single` names a query field the route takes once
+      although the leaf's parameter repeats: the gate's `draft`, whose
+      spec says `paths` is `many`. The generator writes it,
+      the agreement test fails on a field that should be named and is
+      not, or is named and should not be, and `fields.ts` draws one
+      text box for it.
+    - FastAPI's list-shaped `422` detail reaches the page as each
+      entry's last `loc` part and `msg`, joined by a semicolon, and
+      `CommandForm` shows each under the field it names.
+11. **The owner's other answers of 2026-12-04, recorded with no code.**
+    `corpus discover`'s `nargs=2` options stay `many: true`. A changed
+    `config.toml` also refusing the agent's draft-watch gate runs with
+    `409` is accepted. T1 is recorded below, and the process pool it
+    calls for is #1403.
+12. **What S7 found.** The screen's side pane is a new `commands` pane
+    (default 260px, minimum 200px), saved under
+    `chitragupta.layout.commands.commands`, since each side pane
+    belongs to one screen. The report's scrolling table and JSON are
+    focusable, since `axe` finds a scrolling region a keyboard cannot
+    reach a serious finding at 1024 and 375px. A step's command opens
+    its view with the draft in the view's `draft` field, or `drafts`
+    for `draft style`, from the payload's `draft`, never composed.
 
 The line numbers in sections B to D were checked on 2026-12-01. Of
 them, only items 3, 5 and 6 above were checked again on 2026-12-04.
@@ -643,6 +696,25 @@ slice that first relies on it and recorded in its PR.
 | T2 | whether a long-running process sees embeddings an `enrich` subprocess added after its first Chroma read | locally, with the extra: `verbatim scan` by route, `enrich --stages embed` for a paper added to the `.bib`, the route again, against a fresh CLI. If not, S4 adds the reopen the measurement shows, with a case |
 | T3 | the gzipped size of the Commands chunk and the specs | `vite build`'s report, beside the unchanged 150 KB initial budget |
 | T4 | `tests/feature-parity/`'s run time on CI's Linux leg | over 120 s, the staleness round keeps the cases whose builders reach a register memo, the list in the PR |
+
+**Recorded.**
+
+- **T1:** on the owner's corpus, a cold `review verbatim scan`
+  delays a queued `GET /api/doctor` by about 331 s at the 95th
+  percentile, against 5 s. The remedy, a process pool, is #1403
+  (filed 2026-12-04).
+- **T2:** a long-running process did not see embeddings an `enrich`
+  subprocess added; S4 added the reopen, with a test.
+- **T3:** the Commands screen's chunk is 7,664 B gzipped; the chunk it
+  shares with the steps screen (the store, the read-views table and
+  the specs' loader map) 3,365 B; the 68 parameter specs, one chunk
+  each and loaded only when their view opens, 28,174 B together. The
+  initial JS is 115,437 B against the unchanged 150,000 B budget, up
+  from 114,237 B: the routes and screen rows, and Vue's `v-model`
+  directives for a checkbox and a select, which `CommandForm` is the
+  first to use.
+- **T4:** 148 tests in 142 s serially on the owner's host; CI's leg
+  spreads them with `-n auto`, and its time goes in the PR.
 
 ## Slices
 

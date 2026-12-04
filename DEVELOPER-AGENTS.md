@@ -701,10 +701,12 @@ Before saying so, run, in this repo:
   directories in the scratch directory; `paper.test.ts`,
   `corpus.test.ts`, `search.test.ts`, `marks.test.ts`, `draft.test.ts`,
   `landing.test.ts`, `explorer.test.ts`, `reader.test.ts`,
-  `steps.test.ts` and `home.test.ts` also seed the sample project's
+  `steps.test.ts`, `home.test.ts` and `app.test.ts`'s Commands screen
+  also seed the sample project's
   papers with `tests/webapp/seed_reader_project.py` and put a stand-in
-  `pdftotext` there, and `draft.test.ts`, `book.test.ts` and
-  `home.test.ts` run on a copy of the sample project.
+  `pdftotext` there, and `draft.test.ts`, `book.test.ts`,
+  `home.test.ts` and that Commands screen run on a copy of the sample
+  project.
   `opencode.test.ts` needs a real `rg` on `PATH`
   (`bash scripts/install_full_pipeline.sh ripgrep`), since the
   webapp chooses OpenCode only with one. CI's `e2e` job runs
