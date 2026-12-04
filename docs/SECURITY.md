@@ -914,8 +914,13 @@ What remains, and what to do about it:
   what the line names or globs is refused. Git under Codex and OpenCode
   is limited to a plain `git` with a listed subcommand (`status`,
   `add`, `commit`, `log`, `diff`, `show`, `rm`, `mv`, listing `branch`
-  and `tag`, and a few other reads), with no `clean`, alias or config
-  word on the line; any other git line is refused. **Run Codex
+  and `tag`, and a few other reads), with no option that runs a program
+  or writes a file, no `clean`, alias or config word and no `GIT_*`
+  variable on the line, and the agent may not write `.git/`,
+  `.gitattributes` or `.gitmodules`; any other git line is refused.
+  Git still honours the person's own global and system git config, and
+  any `GIT_*` variable set outside the session, so a pager, diff driver
+  or alias configured there runs. **Run Codex
   with `untrusted` approvals, and never answer "Allow always" in
   OpenCode**: its grant is wider than the command it was offered on
   ([HARNESS.md](HARNESS.md#what-the-terminal-prompt-shows)).

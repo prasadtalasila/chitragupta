@@ -889,3 +889,26 @@ def test_a_plain_subdirectory_of_the_root_passes(project, monkeypatch, capsys):
     monkeypatch.chdir(project / "sub" / "deeper")
     code, _, _ = run(monkeypatch, capsys, "claude", BASH, "--root", str(project))
     assert code == 0
+
+
+@pytest.mark.parametrize("path", [".git/config", "content/.gitattributes"])
+def test_a_harness_that_cannot_ask_may_not_write_git_config(project, monkeypatch, capsys, path):
+    code, _, err = run(
+        monkeypatch,
+        capsys,
+        "codex",
+        {"tool_name": "apply_patch", "tool_input": {"command": patch_text(path)}},
+    )
+    assert code == 2
+    assert err.strip() == terminal.GIT_WRITE
+    _, out, _ = run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "write", "args": {"filePath": path, "content": "x"}},
+    )
+    assert json.loads(out) == {"deny": True, "message": terminal.GIT_WRITE}
+    _, out, _ = run(
+        monkeypatch, capsys, "claude", {"tool_name": "Write", "tool_input": {"file_path": path}}
+    )
+    assert terminal.GIT_WRITE not in out

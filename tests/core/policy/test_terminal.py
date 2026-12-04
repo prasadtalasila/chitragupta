@@ -499,7 +499,7 @@ CLEANS = [
     "git clean --dry-run -d",
     "git clean -e -n -fdx",
     "git -C content clean -fd",
-    "env GIT_DIR=.git git clean -fdX",
+    "env git clean -fdX",
     "cd content && /usr/bin/git clean -fd",
     "git status; git clean -f",
     "git --attr-source x clean -fdx",
@@ -572,3 +572,95 @@ def test_ordinary_git_passes(layout, harness, line):
 def test_claude_is_unchanged_by_the_git_rules(layout, line):
     message = answer([Command(line)], "claude", {}, layout).message
     assert message not in (terminal_git.GIT_CLEAN, terminal_git.GIT_UNREAD)
+
+
+ROUND_SIX_UNREAD = [
+    "git grep -Ols x",
+    "git show -Ox HEAD",
+    "git grep --open-files-in-pager=vi x",
+    "git diff --output=/tmp/x",
+    "git diff --outp=/tmp/x",
+    "git diff --ext-diff",
+    "git log -p --textconv",
+    "git log --exec=x",
+    "git show --upload-pack=x",
+    "git status --receive-pack x",
+    "git log; git status x git",
+    "git log <(git clean -fdx)",
+    "cat <(git status)",
+    "git status >(cat)",
+    "GIT_PAGER=sh git log",
+    "export GIT_EXTERNAL_DIFF=x",
+    "env GIT_SSH_COMMAND=x git status",
+    "declare -x Git_Editor=x",
+    "setenv GIT_DIR /tmp/x",
+]
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", ROUND_SIX_UNREAD)
+def test_git_forms_that_run_programs_are_refused(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+    assert terminal_paths.refusal(line, layout) == terminal_git.GIT_UNREAD
+
+
+@pytest.mark.parametrize("line", ROUND_SIX_UNREAD)
+def test_claude_is_unchanged_by_the_git_program_rules(layout, line):
+    assert answer([Command(line)], "claude", {}, layout).message != terminal_git.GIT_UNREAD
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "git status",
+        "git add content/drafts/rag/x.md",
+        'git commit -m "fix typo"',
+        "git log -p",
+        "git diff",
+        "git log --oneline",
+        "git diff --stat",
+    ],
+)
+def test_ordinary_git_still_passes(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
+
+
+GIT_WRITES = [".git/config", ".git/hooks/pre-commit", "content/.gitattributes", ".gitmodules"]
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("path", GIT_WRITES)
+def test_a_file_write_to_git_config_is_refused(layout, harness, path):
+    found = answer([WriteFile(str(layout.root / path))], harness, {}, layout)
+    assert found == Answer("deny", terminal.GIT_WRITE)
+
+
+@pytest.mark.parametrize("path", GIT_WRITES)
+def test_claude_and_the_webapp_are_unchanged_by_git_config_writes(layout, webapp, path):
+    write = [WriteFile(str(layout.root / path))]
+    assert answer(write, "claude", {}, layout).message != terminal.GIT_WRITE
+    assert answer(write, "codex", webapp, layout).message != terminal.GIT_WRITE
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "echo x >> .git/config",
+        "printf x > content/.gitattributes",
+        "echo x > .gitmodules",
+        "cp /tmp/x .gi?/config",
+        "echo x > content/.gitattribute?",
+        "rm -rf .git",
+    ],
+)
+def test_a_line_writing_git_config_is_refused(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+    assert "names a protected path" in terminal_paths.refusal(line, layout)
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_draft_write_beside_git_files_passes(layout, harness):
+    write = WriteFile(str(layout.root / "content" / "drafts" / "rag" / "x.md"))
+    assert answer([write], harness, {}, layout).message != terminal.GIT_WRITE

@@ -610,15 +610,23 @@ Code's `Agent` tool outside a webapp session.
     word `git` at the start of a command, with no global option but
     `--no-pager`, `-P` or `--paginate`, and a subcommand from `status`,
     `add`, `commit`, `log`, `diff`, `show`, `rev-parse`, `ls-files`,
-    `blame`, `mv`, `rm`, `branch`, `tag`, `describe`, `shortlog` and
-    `grep`; `branch` and `tag` only in a listing form (no name, and no
-    option but `-l`, `--list`, `-a`, `--all`, `-r`, `--remotes`, `-v`,
-    `-vv`, `--verbose` or `--show-current`). A line with a word
-    holding `alias`, `GIT_CONFIG`, `include.path` or `includeIf` (any
-    case) is refused whatever the subcommand, since each can rename one.
-    So `git -C`, `git -c`, `git reset`, `git stash`, `git checkout`,
-    `git restore`, a git behind `xargs`, `find -exec`, `parallel` or
-    `watch`, and `/usr/bin/git` are refused: "Refused: this line runs
+    `blame`, `mv`, `rm`, `branch`, `tag`, `describe` and `shortlog`;
+    `branch` and `tag` only in a listing form (no name, and no option
+    but `-l`, `--list`, `-a`, `--all`, `-r`, `--remotes`, `-v`, `-vv`,
+    `--verbose` or `--show-current`). No option that runs a program or
+    writes a file may follow the subcommand: `-O...`, and
+    `--open-files-in-pager`, `--output`, `--ext-diff`, `--textconv`,
+    `--exec`, `--upload-pack`, `--receive-pack` or `--config-env` in
+    any abbreviation or with `=`. A command holds one git word only,
+    and a line with process substitution (`<(` or `>(`) is refused. A
+    line with a word holding `alias`, `GIT_CONFIG`, `include.path` or
+    `includeIf` (any case) is refused whatever the subcommand, since
+    each can rename one, and so is any line, git or not, with a word
+    starting `GIT_` (`GIT_PAGER=`, `export GIT_EXTERNAL_DIFF`,
+    `env GIT_SSH_COMMAND=`), since git runs the programs they name.
+    So `git grep`, `git -C`, `git -c`, `git reset`, `git stash`,
+    `git checkout`, `git restore`, a git behind `xargs`, `find -exec`,
+    `parallel` or `watch`, and `/usr/bin/git` are refused: "Refused: this line runs
     git in a form the policy cannot read (only a plain `git` with a
     listed subcommand passes), which this harness cannot ask about.";
   - a word git reads before `--`, other than a commit message's value
@@ -628,6 +636,14 @@ Code's `Agent` tool outside a webapp session.
     untracked files, the ledger and drafts among them; run it
     yourself." Quotes are not read, so `git commit -m "tidy and clean"`
     is refused too;
+  - a word names, or could glob, the root's `.git/` or anything in it,
+    or a `.gitattributes` or `.gitmodules` in any directory, since git
+    runs the pagers, diff drivers and filters they name (the line gets
+    the protected-path message below). A file tool's write there is
+    refused too: "Refused: git runs programs that
+    `.git/`, `.gitattributes` and `.gitmodules` name, so the agent may
+    not write them under this harness." Claude Code asks about both, and
+    the webapp keeps its own rules;
   - it changes directory in any way but a plain `cd <path>` or
     `pushd <path>` with a literal path: `cd` alone, `cd -`, `cd --`,
     a `cd` to a glob or variable, `popd`, `builtin cd`, `command cd`,
@@ -650,7 +666,7 @@ Code's `Agent` tool outside a webapp session.
   - a word holds a brace, a `$`, a backtick or a `~` the rule cannot
     expand.
 
-  The last three of these say "Refused: this line names a protected path
+  That bullet and the last three say "Refused: this line names a protected path
   (`<word>`), which this harness cannot ask about." A command that is a
   plain read on the read list (`cat`, `ls`, `head`, `tail`, `sed -n`,
   `grep` with listed options, globs included) writes nothing and is
@@ -659,7 +675,9 @@ Code's `Agent` tool outside a webapp session.
   line computes rather than names or globs (code handed to an
   interpreter, a script written and then run) and a program that
   changes files it was not told about (an archive unpacked over them
-  with `tar xf` or `unzip -o`).
+  with `tar xf` or `unzip -o`). Git also still honours the person's own
+  global and system git config and any `GIT_*` variable set outside
+  the session, so a pager, diff driver or alias configured there runs.
 - **A session inside a nested project is refused.** A directory under
   the root that holds its own `config.toml` (a copy of the project, or
   a sample project such as `docs/examples/*` kept inside it) is another

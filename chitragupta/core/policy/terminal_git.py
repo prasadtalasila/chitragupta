@@ -14,12 +14,19 @@ GIT_UNREAD = (
 )
 SUBCOMMANDS = frozenset(
     {"status", "add", "commit", "log", "diff", "show", "rev-parse", "ls-files", "blame"}
-    | {"mv", "rm", "branch", "tag", "describe", "shortlog", "grep"}
+    | {"mv", "rm", "branch", "tag", "describe", "shortlog"}
+)
+# Options that run a program or write a file, refused in any abbreviation.
+_RUNNERS = (
+    *("--open-files-in-pager", "--output", "--ext-diff", "--textconv", "--exec"),
+    *("--upload-pack", "--receive-pack", "--config-env"),
 )
 _GLOBALS = frozenset({"--no-pager", "-P", "--paginate"})
-_LISTING = frozenset({"-l", "--list", "-a", "--all", "-r", "--remotes", "-v", "-vv"})
-_LISTING |= {"--verbose", "--show-current"}
+_LISTING = frozenset(
+    {"-l", "--list", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose", "--show-current"}
+)
 _TAINTS = ("alias", "git_config", "include.path", "includeif")
+_SUBSTITUTION = ("<(", ">(")
 _MESSAGE = frozenset({"-m", "--message", "-F", "--file"})
 
 
@@ -39,33 +46,45 @@ def _read_by_git(after: list[str]) -> list[str]:
     return found
 
 
+def _runs_program(word: str) -> bool:
+    name = word.split("=", 1)[0]
+    runs = any(name.startswith(o) or lines.abbreviates(name, o) for o in _RUNNERS)
+    return runs or word.startswith("-O")
+
+
 def _plain(words: list[str]) -> bool:
     after = words[1:]
     at = 0
     while at < len(after) and after[at] in _GLOBALS:
         at += 1
-    if words[0] != "git":
+    if words[0] != "git" or sum(map(_runs_git, words)) > 1:
         return False
     if at == len(after):
         return True
     sub, rest = after[at], after[at + 1 :]
-    if sub not in SUBCOMMANDS:
+    if sub not in SUBCOMMANDS or any(map(_runs_program, _read_by_git(rest))):
         return False
     return sub not in ("branch", "tag") or all(word in _LISTING for word in rest)
 
 
-def refusal(parts: list[list[str]]) -> str | None:
-    """Why a line that runs git is refused, or None when it runs none or
-    only plain listed git commands."""
-    words = [word for part in parts for word in part]
+# A `GIT_*` variable set anywhere (`GIT_PAGER=`, `export`, `env`) can run a
+# program from git, so it is refused even on a line that does not run git.
+def refusal(line: str, parts: list[list[str]]) -> str | None:
+    """Why a line that runs git or sets git's environment is refused, or
+    None when it does neither or runs only plain listed git commands."""
+    words = [word.casefold() for part in parts for word in part]
+    if any(word.startswith("git_") for word in words):
+        return GIT_UNREAD
     if not any(_runs_git(word) for word in words):
         return None
-    if any(taint in word.casefold() for word in words for taint in _TAINTS):
+    if any(taint in word for word in words for taint in _TAINTS):
+        return GIT_UNREAD
+    if any(mark in line for mark in _SUBSTITUTION):
         return GIT_UNREAD
     for part in parts:
-        at = next((i for i, word in enumerate(part) if _runs_git(word)), None)
-        if at is not None and "clean" in _read_by_git(part[at + 1 :]):
-            return GIT_CLEAN
+        for at, word in enumerate(part):
+            if _runs_git(word) and "clean" in _read_by_git(part[at + 1 :]):
+                return GIT_CLEAN
     if all(_plain(part) for part in parts if any(_runs_git(word) for word in part)):
         return None
     return GIT_UNREAD

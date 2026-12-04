@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import lines, rows, scope, terminal_paths
-from chitragupta.core.policy.actions import Action, Command, Decision, Layout
+from chitragupta.core.policy import decide, lines, rows, scope, terminal_paths
+from chitragupta.core.policy.actions import Action, Command, Decision, Layout, WriteFile
 from chitragupta.core.policy.several import decide_all
 
 WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
@@ -23,6 +23,10 @@ _WORDS = re.compile(r"[\s;&|()<>]+")
 _GLOB = frozenset("*?[]{}$`~")
 _EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
 _NAMES = ("chitragupta", "cg")
+GIT_WRITE = (
+    "Refused: git runs programs that `.git/`, `.gitattributes` and `.gitmodules` name, "
+    "so the agent may not write them under this harness."
+)
 CANNOT_ASK = "Chitragupta commands this harness cannot ask about are yours to run: "
 
 Harness = Literal["claude", "codex", "opencode"]
@@ -158,6 +162,11 @@ def _terminal(
         if decided.verdict == "ask":
             return Answer("ask", decided.card or "")
         return Answer("allow", "")
+    for action in actions:
+        if isinstance(action, WriteFile) and terminal_paths.git_config(
+            decide._resolved(layout, action.path), layout
+        ):
+            return Answer("deny", GIT_WRITE)
     if decided.verdict == "ask":
         for action in actions:
             if not isinstance(action, Command):

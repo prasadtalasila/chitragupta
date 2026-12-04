@@ -24,11 +24,23 @@ _GLOB_LETTERS = str.maketrans("*?[]", "xxxx")
 _UNSURE = frozenset("{}$`")
 _MOVERS = frozenset({"cd", "pushd", "popd", "chdir"})
 _SHORT_MOVE = re.compile(r"-[A-Za-z]*C")
+_GIT_FILES = (".gitattributes", ".gitmodules")
 _LEDGER_FILES = ("", "-wal", "-shm", "-journal")
 
 
 def _folded(path: Path | str) -> tuple[str, ...]:
     return Path(str(path).casefold()).parts
+
+
+# Git runs programs its config and attributes name, so under a harness that
+# cannot ask these are not the agent's to write either.
+def git_config(path: Path, layout: Layout) -> bool:
+    """Whether a resolved path is the root's `.git/` or within it, or any
+    `.gitattributes` or `.gitmodules`."""
+    inside = Path(str(path).casefold()).is_relative_to(
+        Path(str((layout.root / ".git").resolve()).casefold())
+    )
+    return inside or path.name.casefold() in _GIT_FILES
 
 
 def _targets(layout: Layout) -> list[tuple[str, ...]]:
@@ -41,6 +53,7 @@ def _targets(layout: Layout) -> list[tuple[str, ...]]:
         *(root / home for home in decide.AGENT_HOMES),
         *(root / name for name in homes.INSTRUCTIONS),
         *(root / name for name in opencode.ROOT_CONFIGS),
+        root / ".git",
     ]
     return [_folded(path) for path in named]
 
@@ -92,7 +105,7 @@ def _matches(pattern: tuple[str, ...], target: tuple[str, ...]) -> bool:
 def _reaches(path: Path, layout: Layout, targets: list[tuple[str, ...]]) -> bool:
     folded = _folded(path)
     held = any(target[: len(folded)] == folded for target in targets)
-    return held or decide._protected(path, layout)
+    return held or decide._protected(path, layout) or git_config(path, layout)
 
 
 def _tokens(pattern: str) -> list[str]:
@@ -119,7 +132,8 @@ def _may_be_bib(pattern: str) -> bool:
 
 def _glob_reaches(pattern: str, layout: Layout, targets: list[tuple[str, ...]]) -> bool:
     folded = _folded(os.path.normpath(pattern))
-    if _may_be_bib(folded[-1]) or any(_matches(folded, target) for target in targets):
+    named = _may_be_bib(folded[-1]) or any(fnmatch.fnmatchcase(n, folded[-1]) for n in _GIT_FILES)
+    if named or any(_matches(folded, target) for target in targets):
         return True
     found = glob.iglob(pattern, include_hidden=True)
     for count, match in enumerate(found, start=1):
@@ -147,7 +161,7 @@ def refusal(line: str, layout: Layout) -> str | None:
     """Why a line `decide` asks about is refused under a harness that cannot
     ask, or None."""
     parts = re.split(r"\|\||&&|[;&|\r\n]", line.replace("\\\r\n", "").replace("\\\n", ""))
-    git = terminal_git.refusal([_words(part) for part in parts])
+    git = terminal_git.refusal(line, [_words(part) for part in parts])
     if git is not None:
         return git
     bases, operands, unplaced = _bases(parts, layout)
