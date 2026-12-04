@@ -1,6 +1,7 @@
 """One answer for a terminal harness's call: Claude Code, Codex or OpenCode,
 from `decide_all`, or only its *deny* inside a webapp session."""
 
+import fnmatch
 import os
 import re
 import stat
@@ -9,19 +10,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import cards, decide, lines, rows, scope
+from chitragupta.core.policy import lines, rows, scope
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout
 from chitragupta.core.policy.several import decide_all
 
 WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
 _SCOPE_FILE = re.compile(r"scope-[0-9a-f]{16}")
-_SIGN_OFFS = tuple(tuple(row.verb.split()) for row in rows.ROWS if row.sign_off)
-_DENIED = (
-    tuple((verb,) for verb in sorted(decide.DENIED_VERBS))
-    + tuple(sorted(decide.DENIED_PAIRS))
-    + tuple(sorted(decide.DENIED_LEAVES))
-)
-_GLOB = frozenset("*?[")
+_SIGN_OFFS = tuple(row.verb.split(" ", 1)[1] for row in rows.ROWS if row.sign_off)
+_UNQUOTED = str.maketrans("", "", "'\"\\")
+_WORDS = re.compile(r"[\s;&|()<>]+")
+_GLOB = frozenset("*?[]{}$`~")
+_EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
+_NAMES = ("chitragupta", "cg")
+CANNOT_ASK = "Chitragupta commands this harness cannot ask about are yours to run: "
 
 Harness = Literal["claude", "codex", "opencode"]
 
@@ -51,32 +52,42 @@ def in_webapp(environ: Mapping[str, str]) -> str | None:
     return path if regular and shaped else None
 
 
-def _heads(part: str) -> list[tuple[str, ...]]:
-    return [
-        tuple(word.lower() for word in words if not word.startswith("-"))
-        for words in lines.invocations(part)
-    ]
+def _normalised(line: str) -> str:
+    joined = line.replace("\\\r\n", "").replace("\\\n", "")
+    return joined.translate(_UNQUOTED).lower()
 
 
-def _proper_prefix(cut: tuple[str, ...], verbs: tuple[tuple[str, ...], ...]) -> bool:
-    return any(len(cut) < len(verb) and verb[: len(cut)] == cut for verb in verbs)
+def _expands_to_chitragupta(word: str) -> bool:
+    pattern = _EXPANSION.sub("*", word)
+    parts = [pattern, *re.split(r"[./]", pattern)]
+    named = [part for part in parts if part.strip("*?")]
+    return any(fnmatch.fnmatchcase(name, part) for part in named for name in _NAMES)
 
 
-# On a line that is not plain, a head that stops short of a sign-off or an
-# always-denied verb, or holds a glob, may become one when the shell runs it
-# (`xargs`, `si?n`), so Codex and OpenCode, which do not ask, refuse it.
-def _refusal(part: str, plain: bool) -> str | None:
-    for head in _heads(part):
-        if any(head[: len(verb)] == verb for verb in _SIGN_OFFS):
-            return "sign_off"
-        if plain:
-            continue
-        cut = head[: next((at for at, word in enumerate(head) if _GLOB & set(word)), len(head))]
-        if _proper_prefix(cut, _SIGN_OFFS):
-            return "sign_off"
-        if _proper_prefix(cut, _DENIED):
-            return "always_denied"
-    return None
+# Codex and OpenCode cannot ask: a line that may run chitragupta, however it
+# is spelled, passes only as a plain listed command with no sign-off or
+# always-denied mode.
+def _chitragupta_ish(normalised: str) -> bool:
+    words = _WORDS.split(normalised)
+    return (
+        "chitragupt" in normalised
+        or "cg" in words
+        or any(_GLOB & set(word) and _expands_to_chitragupta(word) for word in words)
+    )
+
+
+def _listed(line: str) -> bool:
+    words = lines.plain(line)
+    entry = None if words is None else lines.entry(words)
+    if entry is None:
+        return False
+    found = rows.rows_of(rows.ENTRIES[entry])
+    return not any(row.sign_off or row.always_denied for row in found)
+
+
+def _signs_off(text: str) -> bool:
+    collapsed = " ".join(_normalised(text).split())
+    return any(verb in collapsed for verb in _SIGN_OFFS)
 
 
 # Cut only between commands: never inside quotes, a subshell, a backtick or a
@@ -110,18 +121,14 @@ def _boundary(line: str, at: int) -> bool:
     return char in "&|" and not redirect
 
 
-def _refused(actions: Sequence[Action]) -> Answer | None:
-    for action in actions:
-        if not isinstance(action, Command):
-            continue
-        plain = lines.plain(action.line) is not None
-        for part in _commands(action.line):
-            found = _refusal(part, plain)
-            if found == "sign_off":
-                return Answer("deny", f"Sign-offs are yours to run: `{part.strip()}`")
-            if found == "always_denied":
-                return Answer("deny", cards.MESSAGES["always_denied"])
-    return None
+def _refused(line: str) -> Answer | None:
+    if not _chitragupta_ish(_normalised(line)) or _listed(line):
+        return None
+    if _signs_off(line):
+        parts = (p.strip() for p in _commands(line) if _signs_off(p))
+        quoted = next((p for p in parts if _chitragupta_ish(_normalised(p))), line.strip())
+        return Answer("deny", f"Sign-offs are yours to run: `{quoted}`")
+    return Answer("deny", f"{CANNOT_ASK}`{line.strip()}`")
 
 
 def _scope_text(path: str) -> str:
@@ -136,7 +143,12 @@ def _terminal(actions: Sequence[Action], harness: Harness, decided: Decision) ->
         if decided.verdict == "ask":
             return Answer("ask", decided.card or "")
         return Answer("allow", "")
-    return _refused(actions) or Answer("pass", "")
+    if decided.verdict == "ask":
+        for action in actions:
+            refused = _refused(action.line) if isinstance(action, Command) else None
+            if refused is not None:
+                return refused
+    return Answer("pass", "")
 
 
 def answer(

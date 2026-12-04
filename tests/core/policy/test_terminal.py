@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core.policy import cards, terminal
 from chitragupta.core.policy.actions import Command, WriteFile
+from chitragupta.core.policy.several import decide_all
 from chitragupta.core.policy.scope import READ, TERMINAL, VARIABLE, Scope
 from chitragupta.core.policy.terminal import Answer, answer, in_webapp, scope_file_name
 
@@ -193,9 +194,10 @@ def test_an_option_before_the_verb_still_names_a_sign_off(layout):
     )
 
 
-def test_other_chitragupta_commands_are_no_sign_off(layout):
-    line = Command(f"ls; {PY}.draft spec show content/drafts/book")
-    assert answer([line], "codex", {}, layout).verdict == "pass"
+def test_an_unplain_chitragupta_line_is_refused_with_its_line(layout):
+    line = f"ls; {PY}.draft spec show content/drafts/book  "
+    decided = answer([Command(line)], "codex", {}, layout)
+    assert decided == Answer("deny", f"{terminal.CANNOT_ASK}`{line.strip()}`")
 
 
 @pytest.mark.parametrize("environ", [{}, "webapp"])
@@ -212,16 +214,17 @@ def test_in_webapp_reads_the_given_mapping_only(webapp, monkeypatch):
 
 
 XARGS_SIGN = f"echo spec sign content/drafts/book | xargs {PY}.draft"
+NL = "\\\n"
 
 
-def _refused_as(layout, line, harness="codex"):
+def _codex(layout, line, harness="codex"):
     return answer([Command(line)], harness, {}, layout)
 
 
 @pytest.mark.parametrize("harness", OTHERS)
-def test_a_sign_off_through_xargs_is_refused(layout, harness):
-    decided = _refused_as(layout, XARGS_SIGN, harness)
-    assert decided == Answer("deny", f"Sign-offs are yours to run: `xargs {PY}.draft`")
+def test_a_sign_off_through_xargs_is_refused_with_the_whole_line(layout, harness):
+    decided = _codex(layout, XARGS_SIGN, harness)
+    assert decided == Answer("deny", f"Sign-offs are yours to run: `{XARGS_SIGN}`")
 
 
 @pytest.mark.parametrize(
@@ -230,44 +233,80 @@ def test_a_sign_off_through_xargs_is_refused(layout, harness):
         f"{PY}.draft spec si?n content/drafts/book",
         f"{PY}.draft spec si[g]n content/drafts/book",
         f"{PY}.dr*ft spec sign content/drafts/book",
+        f"{PY}.draft spec sig{NL}n content/drafts/book",
+        f"{PY}.draft unit acc{NL}ept x",
+        f"{PY}.dossier skel{NL}eton x",
+        f"{PY} i{NL}nit",
+        f"{PY}.dr{NL}aft spec sign x",
+        f"chitragupt{NL}a draft spec sign x",
+        "python -m chitragupt? draft spec sign content/drafts/book",
+        "chitragupt[a] draft spec sign content/drafts/book",
+        "python chitragupta/draft.py spec sign x",
+        f'sh -c "{SIGN}"',
+        f"eval {SIGN}",
+        f"xargs -a args.txt {PY}.draft",
+        f"{PY}.draft spec $S content/drafts/book",
+        "c${X}itragupta draft spec sign x",
+        "chitra`echo g`upta draft spec sign x",
+        "c{h,x}itragupta draft spec sign x",
+        "~/bin/c?itragupta draft spec sign x",
+        "cg draft spec sign x",
+        f"echo x | xargs {PY}",
+        f"echo sync | xargs {PY}.corpus",
+        f"ls; {PY}.corpus s*nc",
+        f"{PY}.draft spec 'si?n' content/drafts/book",
+        f"ls; {PY}.review coverage content/drafts/*.md",
     ],
 )
 @pytest.mark.parametrize("harness", OTHERS)
-def test_a_globbed_sign_off_is_refused(layout, line, harness):
-    assert _refused_as(layout, line, harness) == Answer(
-        "deny", f"Sign-offs are yours to run: `{line}`"
-    )
+def test_a_chitragupta_line_the_harness_cannot_ask_about_is_refused(layout, line, harness):
+    assert _codex(layout, line, harness).verdict == "deny"
 
 
-def test_a_bare_invocation_through_xargs_is_refused(layout):
-    assert _refused_as(layout, f"echo x | xargs {PY}").verdict == "deny"
+def test_a_spliced_sign_off_gets_the_sign_off_message(layout):
+    line = f"{PY}.draft spec sig{NL}n content/drafts/book"
+    assert _codex(layout, line).message == f"Sign-offs are yours to run: `{line}`"
 
 
-def test_a_denied_verb_through_xargs_is_refused(layout):
-    decided = _refused_as(layout, f"echo sync | xargs {PY}.corpus")
-    assert decided == Answer("deny", cards.MESSAGES["always_denied"])
+def test_a_sign_off_split_by_a_newline_quotes_the_whole_line(layout):
+    line = f"{PY}.draft spec\nsign content/drafts/book"
+    assert _codex(layout, line).message == f"Sign-offs are yours to run: `{line}`"
 
 
-def test_a_globbed_denied_verb_is_refused(layout):
-    decided = _refused_as(layout, f"ls; {PY}.corpus s*nc")
-    assert decided == Answer("deny", cards.MESSAGES["always_denied"])
+def test_a_globbed_verb_gets_the_cannot_ask_message(layout):
+    line = f"echo sync | xargs {PY}.corpus"
+    assert _codex(layout, line) == Answer("deny", f"{terminal.CANNOT_ASK}`{line}`")
+
+
+def test_a_listed_read_passes(layout):
+    assert _codex(layout, f'{PY}.draft retrieve search "x"') == Answer("pass", "")
+
+
+def test_a_plain_listed_command_that_asks_passes(layout):
+    line = f"{PY}.review coverage content/drafts/a/a.md --write ../x.md"
+    assert decide_all([Command(line)], TERMINAL, layout).verdict == "ask"
+    assert _codex(layout, line) == Answer("pass", "")
+
+
+def test_a_plain_listed_command_with_a_refused_mode_is_refused(layout):
+    line = f"{PY}.draft unit accept content/drafts/book ch1"
+    assert _codex(layout, line).verdict == "deny"
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["ls content | head", "ls *", "echo hi | cat", "ls *.md; cat docs/*.txt", "rm -rf build"],
+)
+def test_a_line_that_cannot_run_chitragupta_passes(layout, line):
+    assert _codex(layout, line).verdict == "pass"
 
 
 def test_a_sign_off_through_xargs_asks_under_claude(layout):
-    assert _refused_as(layout, XARGS_SIGN, "claude").verdict == "ask"
+    assert _codex(layout, XARGS_SIGN, "claude").verdict == "ask"
 
 
 def test_a_sign_off_through_xargs_passes_in_the_webapp(layout, webapp):
     assert answer([Command(XARGS_SIGN)], "codex", webapp, layout) == Answer("pass", "")
-
-
-def test_a_quoted_glob_on_a_plain_line_passes(layout):
-    assert _refused_as(layout, f"{PY}.draft spec 'si?n' content/drafts/book").verdict == "pass"
-
-
-def test_a_glob_in_another_commands_arguments_passes(layout):
-    line = f"ls; {PY}.review coverage content/drafts/*.md"
-    assert _refused_as(layout, line).verdict == "pass"
 
 
 @pytest.mark.parametrize(
@@ -284,4 +323,4 @@ def test_a_glob_in_another_commands_arguments_passes(layout):
     ],
 )
 def test_the_quoted_sign_off_is_cut_only_between_commands(layout, line, quoted):
-    assert _refused_as(layout, line).message == f"Sign-offs are yours to run: `{quoted}`"
+    assert _codex(layout, line).message == f"Sign-offs are yours to run: `{quoted}`"
