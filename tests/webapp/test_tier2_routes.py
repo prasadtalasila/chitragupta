@@ -1,4 +1,5 @@
 import inspect
+import types
 import typing
 
 import pytest
@@ -8,16 +9,17 @@ from chitragupta.core import results
 from chitragupta.core.policy import rows
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import draft_writes
+from chitragupta.webapp._routes import draft_writes, review_writes
 from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 
-MODULES = (draft_writes,)
+MODULES = (draft_writes, review_writes)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET = {7, 30, 51, 52, 53, 61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85, 94, 95}
+NOT_YET = {7, 30, 51, 52, 53, 94, 95}
 DEFERRED = {8: "#1277", 9: "#1277"}
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
 OUTSIDE = "../outside"
 SAMPLES = {
+    "baseline": "content/review/a.agenda.json",
     "output_format": "md",
     "csl": "styles/a.csl",
     "index_terms": "terms.md",
@@ -31,16 +33,14 @@ def _row(route) -> rows.Row:
 def _value(name, annotation):
     if name in SAMPLES:
         return SAMPLES[name]
-    for each in (annotation, *typing.get_args(annotation)):
-        if typing.get_origin(each) is typing.Literal:
-            return typing.get_args(each)[0]
-        if each is bool:
-            return True
-        if each is int:
-            return 1
-        if typing.get_origin(each) is tuple:
-            return (_value(name, typing.get_args(each)[0]),)
-    return "content/drafts/a.md"
+    origin, args = typing.get_origin(annotation), typing.get_args(annotation)
+    if origin is typing.Literal:
+        return args[0]
+    if origin is tuple:
+        return (_value(name, args[0]),)
+    if origin in (typing.Annotated, typing.Union, types.UnionType):
+        return _value(name, args[0])
+    return {bool: True, int: 1}.get(annotation, "content/drafts/a.md")
 
 
 def _model(route, *, full=False, **values):

@@ -1,5 +1,5 @@
 from _parity_cases import Case
-from _parity_project import SURVEY, TRUST
+from _parity_project import BOOK_TEX, BOOK_UNIT, CHAPTER, SURVEY, TRUST, TUTORIAL
 
 RENDER = "/api/draft/render"
 SECTIONS = "/api/draft/dossier/sections/write"
@@ -86,4 +86,89 @@ DRAFT_CASES = (
     ),
 )
 
-CASES = RENDER_CASES + DRAFT_CASES
+AGENDA = "content/review/dt-overview/survey.agenda.json"
+COVERAGE_JSON = "content/review/dt-overview/survey.coverage.json"
+DIGEST = "content/review/dt-overview/survey.digest.json"
+
+
+def _review(row, path, request, *argv, formats=("md",), **extra):
+    request = {"formats": list(formats), **request}
+    flags = ("--formats", ",".join(formats))
+    return _post(row, f"/api/review/{path}", request, "review", *argv, *flags, **extra)
+
+
+def _filed(row, aid, draft, **extra):
+    return _review(row, f"{aid}/write", {"draft": draft}, aid, draft, "--write", **extra)
+
+
+REVIEW_CASES = (
+    _review(61, "provenance", {"draft": SURVEY}, "provenance", SURVEY),
+    _review(61, "provenance", {"draft": MISSING}, "provenance", MISSING, status=404),
+    _review(
+        64,
+        "verbatim/scan/write",
+        {"draft": TUTORIAL, "min_run": 8, "gap": 0, "limit": 2},
+        *("verbatim", "scan", TUTORIAL, "--min-run", "8", "--gap", "0", "--limit", "2"),
+        "--write",
+    ),
+    _review(
+        64,
+        "verbatim/scan/write",
+        {"draft": SURVEY, "min_run": 4},
+        *("verbatim", "scan", SURVEY, "--min-run", "4", "--write"),
+        status=400,
+    ),
+    _review(64, "verbatim/scan/write", {"draft": SURVEY}, "verbatim", "scan", SURVEY, "--write"),
+    _review(
+        68,
+        "coverage/write",
+        {"draft": CHAPTER, "queries": ["staleness", "synchronisation"], "k": 2},
+        *("coverage", CHAPTER, "--query", "staleness", "--query", "synchronisation"),
+        *("--k", "2", "--write"),
+    ),
+    _review(
+        70,
+        "synthesis/write",
+        {"draft": SURVEY, "unit": "section"},
+        *("synthesis", SURVEY, "--unit", "section", "--write"),
+    ),
+    *(
+        _filed(row, aid, d)
+        for row, aid in ((72, "figure"), (76, "quotation"), (78, "support"))
+        for d in (SURVEY, TRUST)
+    ),
+    _review(
+        74,
+        "uncited/write",
+        {"draft": SURVEY, "genre": "tutorial"},
+        *("uncited", SURVEY, "--genre", "tutorial", "--write"),
+    ),
+    _filed(80, "union", BOOK_TEX),
+    _filed(80, "union", BOOK_UNIT, status=400),
+    _review(81, "agenda", {"draft": SURVEY}, "agenda", SURVEY),
+    _review(81, "agenda", {"draft": TUTORIAL}, "agenda", TUTORIAL, formats=("md", "tex")),
+    _review(
+        82,
+        "agenda/baseline",
+        {"draft": SURVEY, "baseline": AGENDA},
+        *("agenda", SURVEY, "--baseline", AGENDA),
+    ),
+    _review(
+        82,
+        "agenda/baseline",
+        {"draft": SURVEY, "baseline": COVERAGE_JSON},
+        *("agenda", SURVEY, "--baseline", COVERAGE_JSON),
+        status=400,
+    ),
+    _review(84, "digest", {"draft": SURVEY}, "digest", SURVEY),
+    _review(
+        85,
+        "digest/baseline",
+        {"draft": SURVEY, "baseline": DIGEST},
+        *("digest", SURVEY, "--baseline", DIGEST),
+        setup="digested",
+    ),
+    _post(81, "/api/review/agenda", {"draft": SURVEY}, "review", "agenda", SURVEY, slow=True),
+)
+
+CASES = RENDER_CASES + DRAFT_CASES + REVIEW_CASES

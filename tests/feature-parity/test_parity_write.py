@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 from _parity_cases_write import CASES, LOOSE, REDLINE
-from _parity_project import change_the_corpus
+from _parity_project import SURVEY, change_the_corpus, run_cli
 from _parity_run import cli, compare, request
 
 from chitragupta.core import config
 from chitragupta.core.policy import scope
-from chitragupta.webapp._routes import draft_writes
+from chitragupta.webapp._routes import draft_writes, review_writes
 
 FOLDERS = ("content", "papers")
-ROUTES = {route.path: route for module in (draft_writes,) for route in module.ROUTES}
+ROUTES = {route.path: route for module in (draft_writes, review_writes) for route in module.ROUTES}
 PDFTOTEXT = shutil.which("pdftotext") or "pdftotext"
 DATED = ("docProps/core.xml",)
 # Pandoc records the CSL file render copies into a fresh temporary folder.
@@ -43,7 +43,13 @@ def _no_tools(root, monkeypatch):
     monkeypatch.setenv("PATH", str(empty))
 
 
+def _digested(root, monkeypatch):
+    done = run_cli(root, "review", "digest", SURVEY, "--formats", "md")
+    assert done.returncode == 0, done.stderr
+
+
 SETUPS = {
+    "digested": _digested,
     "loose": _loose,
     "no_ledger": _no_ledger,
     "corpus_changed": _corpus_changed,
@@ -78,10 +84,10 @@ def files(root):
     return found
 
 
-def _restore(root, synced):
+def _restore(root, source):
     for folder in FOLDERS:
-        shutil.rmtree(root / folder)
-        shutil.copytree(synced / folder, root / folder, symlinks=True)
+        shutil.rmtree(root / folder, ignore_errors=True)
+        shutil.copytree(source / folder, root / folder, symlinks=True)
 
 
 def _changes(before, after):
@@ -92,21 +98,25 @@ def _changes(before, after):
     }
 
 
-def _run(case, project, monkeypatch, side):
-    with monkeypatch.context() as scoped:
-        if case.setup:
-            SETUPS[case.setup](project, scoped)
-        before = files(project)
-        answer = side()
+def _side(project, run):
+    before = files(project)
+    answer = run()
     return answer, _changes(before, files(project))
 
 
-def both(case, client, recorder, project, synced_sample, monkeypatch):
-    cli_side, cli_changes = _run(case, project, monkeypatch, lambda: cli(case))
-    _restore(project, synced_sample)
-    recorder.taken()
-    response, changes = _run(case, project, monkeypatch, lambda: request(client, case))
-    calls = recorder.taken()
+# The setup runs once, so both sides start from the same bytes, a filed
+# baseline's date included; what it sets in the environment holds for both.
+def both(case, client, recorder, project, monkeypatch, tmp_path):
+    with monkeypatch.context() as scoped:
+        if case.setup:
+            SETUPS[case.setup](project, scoped)
+        start = tmp_path / "start"
+        _restore(start, project)
+        cli_side, cli_changes = _side(project, lambda: cli(case))
+        _restore(project, start)
+        recorder.taken()
+        response, changes = _side(project, lambda: request(client, case))
+        calls = recorder.taken()
     body = response.json()
     hidden = ROUTES[case.path].unprinted
     shown = {key: value for key, value in body.items() if key not in hidden}
@@ -121,18 +131,18 @@ SLOW = [case for case in CASES if case.slow]
 
 @pytest.mark.parametrize("case", FAST, ids=[case.label for case in FAST])
 def test_each_write_route_answers_and_writes_what_the_cli_does(
-    client, recorder, project, synced_sample, monkeypatch, case
+    client, recorder, project, monkeypatch, tmp_path, case
 ):
-    status, _, _ = both(case, client, recorder, project, synced_sample, monkeypatch)
+    status, _, _ = both(case, client, recorder, project, monkeypatch, tmp_path)
     assert status == case.status
 
 
 @pytest.mark.slow
 @pytest.mark.parametrize("case", SLOW, ids=[case.label for case in SLOW])
 def test_each_compiling_write_route_answers_and_writes_what_the_cli_does(
-    client, recorder, project, synced_sample, monkeypatch, case
+    client, recorder, project, monkeypatch, tmp_path, case
 ):
-    status, body, changes = both(case, client, recorder, project, synced_sample, monkeypatch)
+    status, body, changes = both(case, client, recorder, project, monkeypatch, tmp_path)
     assert status == 200
     if case.path == REDLINE:
         redline = Path(body["redline"]).relative_to(project).as_posix()

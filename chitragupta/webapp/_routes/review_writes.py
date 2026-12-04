@@ -1,0 +1,103 @@
+"""The review layer's tier-2 routes: each aid's report filed beside the
+draft, as `--write` files it, and the three aids that always file, with
+their `--baseline` rechecks. No route takes `write` or `accept`: `review
+agenda --accept` is a person's sign-off, not a regenerable output."""
+
+from collections.abc import Callable
+from typing import Annotated, Any, Literal
+
+from pydantic import Field
+
+from chitragupta.core import review
+from chitragupta.core.review.agenda import build_agenda, build_agenda_recheck
+from chitragupta.core.review.citation_coverage import build_coverage
+from chitragupta.core.review.citation_provenance import build_provenance
+from chitragupta.core.review.citekey_union import build_union
+from chitragupta.core.review.claim_support import build_support
+from chitragupta.core.review.figure_layout import build_figure
+from chitragupta.core.review.quotation import build_quotation
+from chitragupta.core.review.synthesis import build_synthesis
+from chitragupta.core.review.uncited_prose import build_uncited
+from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
+from chitragupta.core.review.verbatim_digest import build_digest, build_digest_recheck
+from chitragupta.webapp._paths import confined
+from chitragupta.webapp._routes._reads import Count, Some, Text, given
+from chitragupta.webapp._routes._writes import DraftBody, WriteRoute
+from chitragupta.webapp._routes.review_reads import Gap, Genre, aid_draft
+
+Format = Literal[review.FORMATS]  # type: ignore[valid-type]
+Formats = Annotated[tuple[Format, ...], Field(min_length=1, max_length=len(review.FORMATS))]
+Unit = Literal["paragraph", "section", "document"]
+
+
+class Filed(DraftBody):
+    formats: Formats | None = None
+
+
+class Scan(Filed):
+    min_run: Count | None = None
+    gap: Gap | None = None
+    limit: Count | None = None
+
+
+class Coverage(Filed):
+    queries: Some
+    k: Count | None = None
+
+
+class Synthesis(Filed):
+    unit: Unit | None = None
+
+
+class Uncited(Filed):
+    genre: Genre | None = None
+
+
+class Recheck(Filed):
+    baseline: Text
+
+
+# The CLI always hands a builder its formats, parsed from `--formats`.
+def _filed(body: Filed) -> dict[str, Any]:
+    return {"draft": aid_draft(body), "formats": list(body.formats or review.FORMATS)}
+
+
+def _written(extra: Callable[[Any], dict[str, Any]] = lambda _: {}) -> Callable[[Any], dict]:
+    return lambda body: {**_filed(body), **extra(body), "write": True}
+
+
+def _recheck(body: Recheck) -> dict[str, Any]:
+    return {**_filed(body), "baseline": confined(body.baseline, "baseline")}
+
+
+def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> WriteRoute:
+    return WriteRoute(f"/api/review/{path}/write", row, body, builder, _written(extra))
+
+
+ROUTES = (
+    WriteRoute("/api/review/provenance", 61, Filed, build_provenance, _filed),
+    _write(
+        "verbatim/scan",
+        64,
+        build_verbatim_scan,
+        Scan,
+        lambda b: given(min_run=b.min_run, gap=b.gap, limit=b.limit),
+    ),
+    _write(
+        "coverage",
+        68,
+        build_coverage,
+        Coverage,
+        lambda b: {"queries": list(b.queries), **given(k=b.k)},
+    ),
+    _write("synthesis", 70, build_synthesis, Synthesis, lambda b: {"unit": b.unit}),
+    _write("figure", 72, build_figure),
+    _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}),
+    _write("quotation", 76, build_quotation),
+    _write("support", 78, build_support),
+    _write("union", 80, build_union),
+    WriteRoute("/api/review/agenda", 81, Filed, build_agenda, _filed),
+    WriteRoute("/api/review/agenda/baseline", 82, Recheck, build_agenda_recheck, _recheck),
+    WriteRoute("/api/review/digest", 84, Filed, build_digest, _filed),
+    WriteRoute("/api/review/digest/baseline", 85, Recheck, build_digest_recheck, _recheck),
+)

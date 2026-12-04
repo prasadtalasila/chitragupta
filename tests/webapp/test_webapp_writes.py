@@ -234,3 +234,32 @@ def test_against_naming_a_file_outside_the_project_is_refused(root, spelling):
     route = _diff_route()
     with pytest.raises(OutsideProject, match="^`against` resolves outside the project.$"):
         route.arguments(route.body(draft=DRAFT, against=against))
+
+
+@pytest.mark.parametrize(
+    "path, body, field",
+    [
+        ("/api/review/agenda", {"draft": DRAFT, "accept": ["a1"]}, "accept"),
+        ("/api/review/agenda", {"draft": DRAFT, "formats": ["html"]}, "formats"),
+        ("/api/review/agenda", {"draft": DRAFT, "formats": []}, "formats"),
+        ("/api/review/agenda", {"draft": DRAFT, "formats": ["md"] * 4}, "formats"),
+        ("/api/review/agenda/baseline", {"draft": DRAFT}, "baseline"),
+        ("/api/review/coverage/write", {"draft": DRAFT, "queries": ["q"], "write": False}, "write"),
+        ("/api/review/coverage/write", {"draft": DRAFT}, "queries"),
+        ("/api/review/synthesis/write", {"draft": DRAFT, "unit": "chapter"}, "unit"),
+        ("/api/review/verbatim/scan/write", {"draft": DRAFT, "gap": -1}, "gap"),
+        ("/api/draft/diff/redline", {"draft": DRAFT, "output_format": "md"}, "output_format"),
+        ("/api/draft/dossier/sections/write", {"draft": DRAFT, "citekeys": False}, "citekeys"),
+    ],
+)
+def test_a_selector_or_a_bad_value_in_any_body_is_422_before_the_core(client, path, body, field):
+    response = client.post(path, json=body, headers=HEADERS)
+    assert response.status_code == 422
+    assert {tuple(entry["loc"][:2]) for entry in response.json()["detail"]} == {("body", field)}
+
+
+@pytest.mark.parametrize("path", ["/api/review/agenda/baseline", "/api/review/digest/baseline"])
+def test_a_baseline_outside_the_project_is_403_before_the_core(client, root, path):
+    response = client.post(path, json={"draft": DRAFT, "baseline": "/etc/passwd"}, headers=HEADERS)
+    assert response.status_code == 403
+    assert response.json()["refusal"]["message"] == "`baseline` resolves outside the project."
