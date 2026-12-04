@@ -4,6 +4,15 @@ Status: **approved by the owner on 2026-12-04**, after a refresh of that
 day against `main` at `e0c9e2b98` (7.10.0). One PR and one MINOR
 release (7.11.0) for the whole of #1270.
 
+**Outcome: closed by the PR for #1270.** Every tier-2 row has a `POST`
+route but `corpus discover --html` and `--app`, which wait for #1277;
+each is proven against the CLI's `--json` and the files it writes. The
+draft's Output step lights Render, Redline and Evidence, its Check step
+Rerun agenda and Recheck agenda, and the Commands screen files each
+aid's report beside its view and lists the other writes. What changed on
+the way is items 19 to 28 below. V1 to V4 hold in Chrome and Firefox,
+so Open ships; R1 is above 5 s and went to the owner.
+
 ## Refresh of 2026-12-04: what shipped differently
 
 WA-1 (#1261) and WA-3 (#1269) landed after this plan was written. Where
@@ -165,6 +174,33 @@ holds, and the sections are read through it.
     `BIB_FILE_PATH` of `/tmp/other.bib`. The new parity cases make that
     meeting likely under `-n auto`; the fixture now restores the
     environment itself before it reloads.
+23. **The write views come with S5, not S6.** Render, Redline and
+    Evidence need each route's file keys and its not-yet-printed keys,
+    so `write_views.py` and `write-views.json` land with the download
+    route, and S6 uses the same table for the Commands screen. A file
+    key may be dotted (`look.pdf`, `page.png`) to reach into a nested
+    payload.
+24. **`formats` takes the CLI's text too.** A view's form draws the
+    leaf's `--formats` as one text box, so a review route accepts the
+    comma-separated text as well as a list, read as the CLI reads it.
+25. **The facts were measured with Puppeteer.** Playwright is not
+    installed on this host; Chrome for Testing 157 (new headless mode)
+    and the pinned Firefox 161 ran through `puppeteer-core`, as the
+    smoke test does. V1 holds in both, so Open ships beside Download.
+    `pdf-facts.test.ts` holds the by-hand measurement.
+26. **The smoke test reruns the agenda but does not recheck it.** On a
+    fresh copy, `review agenda --baseline` refreshes `review support`,
+    which loads the entailment model, for minutes on this host; the
+    CLI does the same. vitest proves what Recheck agenda sends, and the
+    parity cases prove the route.
+27. **There is no CHANGELOG file.** Release notes go in the GitHub
+    Release body (DEVELOPER-AGENTS.md, "Versioning and releases"), so
+    this PR's description and commit body carry the change list, and
+    the notes are written at the tag.
+28. **R1 is above 5 s.** A PDF render of the sample's survey takes
+    7.3 s, and a read queued behind it waits 6.8 s. Reported to the
+    owner for the process pool (#1403), and nothing changed here, as F
+    says.
 
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones items 3, 5, 6 and 10 above name were checked again

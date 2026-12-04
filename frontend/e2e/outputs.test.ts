@@ -81,6 +81,21 @@ describe("the output step's writes, on a copy of the sample project", () => {
     await closeSheet(page);
   });
 
+  // Recheck agenda is not clicked here: on a fresh copy its refresh of `review support` loads the
+  // entailment model, which the CLI does too, and that can take minutes; vitest covers what it sends.
+  it("reruns the agenda, the Check stage counts the refreshed agenda, and Recheck agenda is drawn", { timeout: RENDERING + 10_000 }, async () => {
+    await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=check`);
+    await page.waitForSelector('[data-pane="step"] [data-action="rerun-agenda"]');
+    expect(await wrote(page, "rerun-agenda")).toContain("survey.agenda.md");
+    await closeSheet(page);
+    const summary = await page.$eval("[data-check-summary]", (found) => found.textContent ?? "");
+    expect(summary).toMatch(/\d+ open in the agenda filed/);
+    expect(summary).not.toContain("The draft changed after this agenda was filed.");
+    expect(await page.$('[data-pane="step"] [data-action="recheck-agenda"]')).not.toBeNull();
+    await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=output`);
+    await page.waitForSelector('[data-pane="step"] [data-action="evidence"]');
+  });
+
   it.each(["light", "dark"])("has no serious or critical axe-core violation with a result open in the %s theme", async (theme) => {
     await atWidth(page, 1440, "wide");
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);

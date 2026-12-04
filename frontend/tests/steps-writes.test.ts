@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { button, expectNoNumberedReference, settle, stubLanding } from "./landing-dom";
-import { DRAFT } from "./steps-data";
+import { DRAFT, stepsAnswer, stepsEntry } from "./steps-data";
 import { calls, stepsAt } from "./steps-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -46,4 +46,22 @@ describe("the output step's writes", () => {
     expect(sheet.querySelector('[aria-label="Files written"]')).toBeNull();
   });
 
+
+  it("reruns the agenda, and rechecks it against the filed agenda the payload names", async () => {
+    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=check");
+    button("Rerun agenda").click();
+    await settle();
+    const sheet = () => [...document.querySelectorAll('[role="dialog"]')].at(-1)!;
+    expect(sheet().querySelector('[aria-label="Download survey.agenda.md"]')).not.toBeNull();
+    button("Recheck agenda").click();
+    await settle();
+    const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/review/agenda/baseline")! as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, baseline: "content/review/dt-overview/survey.agenda.json" });
+  });
+
+  it("draws no Recheck agenda before an agenda is filed", async () => {
+    await stepsAt(observer, 1440, { steps: stepsAnswer(stepsEntry({ agenda: null })) }, "?step=check");
+    expect(document.querySelector('[data-action="recheck-agenda"]')).toBeNull();
+    expect(document.querySelector('[data-action="rerun-agenda"]')).not.toBeNull();
+  });
 });

@@ -528,6 +528,19 @@ printed for them:
   under `chitragupta/webapp/` imports `argparse` or the CLI, which the
   import-direction test enforces. The agent reaches the same commands
   only in its own shell, through `decide`.
+- **A written file is fetched through `/api/`, with the token.**
+  `GET /api/output` serves one file a write produced: a path in
+  `content/rendered/` or `content/review/`, or a dossier archive
+  (`drafts-*.tar.gz`) directly in the project root, as an attachment
+  with the headers every `/api/` answer carries. Any other path, a
+  draft or `config.toml` included, is `403`, so it is no general file
+  reader. The static mount holds only the built page and no route
+  writes there, so no output is ever served without the token. The page
+  saves a file from a blob URL, and opens a PDF in a new tab from one,
+  typed `application/pdf` by the page and with no opener; it embeds
+  none, since `object-src 'none'` and the default `frame-src` refuse an
+  `<object>`, an `<embed>` and an `<iframe>` of a blob, and the policy
+  is unchanged.
 - **One server per project.** A lock in the project's runtime folder
   refuses a second start. A start that finds a live server says so,
   with its port, before it resolves an agent or asks for one. It is not

@@ -109,7 +109,33 @@ export interface StepsPlan {
   writes?: Record<string, { status: number; body: unknown }>;
 }
 
+const SOURCE = { available: true, stale: false, refreshed: null, refresh_error: null };
+const AIDS = ["provenance", "verbatim", "coverage", "synthesis", "figure", "uncited", "quotation", "support"];
+export const FILED = {
+  ...ENVELOPE,
+  notice: "n",
+  aid: "agenda",
+  verb: "review agenda",
+  draft: DRAFT,
+  view: "report",
+  sources: {
+    aids: Object.fromEntries(AIDS.map((aid) => [aid, SOURCE])),
+    style: { available: true, partial: false },
+    drift: { available: true, corpus_available: true },
+    accepted: { available: false, count: 0 },
+  },
+  pass_bound: 3,
+  objective_class_count: 0,
+  items: [],
+  stale_spans: [],
+  accepted: [],
+  written: { md: "/p/content/review/dt-overview/survey.agenda.md", json: "/p/content/review/dt-overview/survey.agenda.json" },
+  accepted_now: [],
+};
+
 const WRITTEN: Record<string, unknown> = {
+  "/api/review/agenda": FILED,
+  "/api/review/agenda/baseline": FILED,
   "/api/draft/render": RENDERED,
   "/api/draft/evidence": EVIDENCE,
   "/api/draft/diff/redline": REDLINED,

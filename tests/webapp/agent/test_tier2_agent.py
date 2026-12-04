@@ -1,6 +1,7 @@
 import asyncio
 import dataclasses
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -8,6 +9,8 @@ from chitragupta.core import config
 from chitragupta.webapp import _executor
 from chitragupta.webapp._routes import draft_writes
 from tests.webapp.agent.agent_app import (
+    answer,
+    bash,
     kinds,
     make_agent,
     opened,
@@ -17,6 +20,7 @@ from tests.webapp.agent.agent_app import (
     texts,
     turn_end,
 )
+from tests.webapp.agent.bound_app import OTHER, PASSING, bound_agent, choose
 
 WAIT = 10
 DRAFT = "content/drafts/a.md"
@@ -77,3 +81,62 @@ def test_a_render_in_progress_does_not_stall_the_agents_stream_or_a_route_off_th
     assert still is False
     assert (render.status_code, render.json()) == (200, {"output": DRAFT})
     assert waiting.thread == f"{_executor.THREAD_NAME}_0"
+
+
+RENDER = "python -m chitragupta.draft render {} --format md"
+RENDERED = Path("content/rendered/twin-basics/ch-staleness.md")
+
+
+@pytest.fixture
+def bound(isolated_config, tmp_path, app_dir, monkeypatch):
+    return bound_agent(tmp_path, app_dir, monkeypatch)
+
+
+def test_a_render_under_read_asks_a_card_and_writes_nothing_before_the_answer(bound):
+    (bound.root / RENDERED).unlink(missing_ok=True)
+
+    async def body():
+        async with served(bound) as client, opened(client) as stream:
+            await stream.next()
+            await prompt(client, steps(bash(RENDER.format(PASSING), run=1)))
+            asked = await stream.kind("approval")
+            before = (bound.root / RENDERED).exists()
+            await answer(client, asked["request"], "deny")
+            await stream.until(turn_end)
+        return asked, before
+
+    asked, before = asyncio.run(body())
+    assert asked["reason"] == "first_write" and asked["bind"] == PASSING
+    assert before is False and not (bound.root / RENDERED).exists()
+
+
+def test_a_render_of_the_bound_draft_runs_with_no_card_and_writes_its_output(bound):
+    (bound.root / RENDERED).unlink(missing_ok=True)
+
+    async def body():
+        async with served(bound) as client, opened(client) as stream:
+            await stream.next()
+            await choose(client, PASSING)
+            await stream.kind("gate")
+            await prompt(client, steps(bash(RENDER.format(PASSING), run=1)))
+            return await stream.until(turn_end)
+
+    events = asyncio.run(body())
+    assert "approval" not in kinds(events)
+    assert (bound.root / RENDERED).is_file()
+
+
+def test_a_render_of_another_draft_under_a_draft_scope_asks_to_bind_it(bound):
+    async def body():
+        async with served(bound) as client, opened(client) as stream:
+            await stream.next()
+            await choose(client, PASSING)
+            await stream.kind("gate")
+            await prompt(client, steps(bash(RENDER.format(OTHER), run=1)))
+            asked = await stream.kind("approval")
+            await answer(client, asked["request"], "deny")
+            await stream.until(turn_end)
+        return asked
+
+    asked = asyncio.run(body())
+    assert (asked["reason"], asked["bind"]) == ("other_draft", OTHER)

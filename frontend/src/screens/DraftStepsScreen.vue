@@ -96,6 +96,9 @@ const WRITES: Partial<Record<ActionId, [string, string, (draft: string) => Recor
   render: ["Render", "/api/draft/render", (path) => ({ input_path: path, output_format: "pdf" })],
   redline: ["Redline", "/api/draft/diff/redline", (path) => ({ draft: path })],
   evidence: ["Evidence", "/api/draft/evidence", (path) => ({ draft: path })],
+  "rerun-agenda": ["Rerun agenda", "/api/review/agenda", (path) => ({ draft: path })],
+  // The baseline is the payload's own filed agenda, never a path the page composes.
+  "recheck-agenda": ["Recheck agenda", "/api/review/agenda/baseline", (path) => ({ draft: path, baseline: entry.value!.agenda!.path })],
 };
 
 async function written(path: string, body: Record<string, unknown>) {

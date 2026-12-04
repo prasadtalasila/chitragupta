@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { match, platformOf } from "@/keys/shortcuts";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
-import { useCommandsStore, viewAt } from "@/stores/commands";
+import { keyOf, nameOf, useCommandsStore, viewAt } from "@/stores/commands";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
@@ -24,11 +24,11 @@ const shown = ref<InstanceType<typeof CommandView> | null>(null);
 
 const leaf = computed(() => String(route.params.leaf ?? ""));
 const view = computed(() => viewAt(leaf.value));
-const title = computed(() => view.value?.leaf ?? "Commands");
+const title = computed(() => (view.value ? nameOf(view.value) : "Commands"));
 
 // The form's values ride on the query, so a view is linkable; filling the form from it runs nothing.
 function changed(query: Query): void {
-  commands.remember(view.value!.leaf, query);
+  commands.remember(keyOf(view.value!), query);
   void router.replace({ path: route.path, query });
 }
 
@@ -44,7 +44,7 @@ function keyed(event: KeyboardEvent): void {
   <ScreenLayout screen="commands" side-title="Commands">
     <template #side>
       <PaneSection pane="commands" title="Commands">
-        <CommandList :current="view?.leaf ?? null" @chosen="shell.corpusDrawerOpen = false" />
+        <CommandList :current="view ? keyOf(view) : null" @chosen="shell.corpusDrawerOpen = false" />
       </PaneSection>
     </template>
     <template #flex>

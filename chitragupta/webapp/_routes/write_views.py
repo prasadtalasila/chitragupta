@@ -1,9 +1,10 @@
 """Every write route the page offers: its route, the CLI leaf it answers
 for, each body field's parameter in that leaf's generated spec, the
 button's words, and the payload keys (a dotted path into a nested one)
-that name a file `GET /api/output` serves. Data only: tests/webapp/test_write_views.py proves each entry
-against its route and spec, and scripts/gen_schemas.py writes it, with
-each route's not-yet-printed keys, to `write-views.json`."""
+that name a file `GET /api/output` serves. Data only:
+tests/webapp/test_write_views.py proves each entry against its route and
+spec, and scripts/gen_schemas.py writes `documents()` to
+`write-views.json`."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass

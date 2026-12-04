@@ -4,9 +4,10 @@ import { computed } from "vue";
 import ActionButton from "./ActionButton.vue";
 import { type ActionId, actionsAt } from "./actions";
 
-const props = defineProps<{ where: string; busy: Partial<Record<ActionId, boolean>>; off?: readonly ActionId[] }>();
+const props = defineProps<{ where: string; busy: Partial<Record<ActionId, boolean>>; off?: readonly ActionId[]; hidden?: readonly ActionId[] }>();
 const emit = defineEmits<{ run: [id: ActionId] }>();
-const shown = computed(() => actionsAt(props.where));
+// `hidden`: an action with nothing to act on, such as a recheck with no filed baseline.
+const shown = computed(() => actionsAt(props.where).filter((found) => !props.hidden?.includes(found.id)));
 </script>
 
 <template>
