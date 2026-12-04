@@ -1,13 +1,11 @@
 # Gate an assembled book.tex from the webapp's book screen (#1395)
 
-Status: **design, written 2026-12-03. Decision 3 settled on 2026-12-04;
-decisions 1 and 2 await the owner.**
+Status: **design, written 2026-12-03, approved by the owner on
+2026-12-04: decisions 1A, 2 (assembled or stale) and 3 (a fix version)**
 
-**Written for** whoever implements #1395 in one PR. A candidate
-implementation of this design is already on branch `1395-gate-book-tex`
-(PR #1400, unmerged), built before the plan by mistake. It stays
-unmerged until this plan is approved, and changes to match whatever the
-owner decides below.
+**Outcome:** built in PR #1400 (7.9.1), before this plan was written,
+by mistake; it was held unmerged until the owner approved the plan, and
+it matched the decisions taken, so nothing changed.
 
 **Assumed:** WA-1 (#1261) and #1343 are closed. The book screen
 (`BookScreen.vue`, `StopPanel.vue`), the action table
@@ -63,9 +61,9 @@ resolves this.
 - **Anti-goal:** the browser working out the rendered path. The server
   owns path rules; the front end sends the book it already has.
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-04)
 
-1. **How the route names the book.** (Recommended: **A**)
+1. **How the route names the book: A, chosen.**
    - **A. `GET /api/draft/gate?book=content/drafts/<book>`.** Validated by
      the `book_problem` bound the other book routes use. The server
      resolves it with the pipeline's own resolver (made public as
@@ -77,8 +75,8 @@ resolves this.
      Closer to the CLI's argument, but it widens the route's path bound
      to `content/rendered/`, which the issue rules out, and the browser
      has to know the rendered path.
-2. **When Gate is enabled.** (Recommended: when the stop is `assembled`
-   or `stale`.) Those are the two states where `book.tex` exists; in
+2. **When Gate is enabled: when the stop is `assembled` or `stale`,
+   chosen.** Those are the two states where `book.tex` exists; in
    `blocked` and `ready` it does not. The alternative is a new field on
    the pipeline payload saying whether `book.tex` exists, which is a
    schema change for information the state already carries.
