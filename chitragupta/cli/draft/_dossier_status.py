@@ -33,6 +33,7 @@ def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
         yield out(f"{_versions(report['versions'])}\n")
     yield from _retrieval(report)
     yield from _outline(report)
+    yield from _picks(report)
     yield out("\n")
     yield from _drift(report, payload["ledger"])
     yield from _fingerprint(report["fingerprint"])
@@ -121,6 +122,20 @@ def _outline(report: StatusEntry) -> Iterator[Line]:
         yield out(f"  extended  {query!r}\n")
     for query in drift["regrounded"]:
         yield out(f"  regrounded  {query!r}\n")
+
+
+def _picks(report: StatusEntry) -> Iterator[Line]:
+    picks = report["picks"]
+    if not picks:
+        return
+    orphaned, absent = picks["orphaned"], picks["absent"]
+    lost = f"; {len(orphaned)} under a heading the draft no longer has" if orphaned else ""
+    yield out(f"\nPicks: {picks['total']} in {picks['sections']} sections{lost}\n")
+    for pick in orphaned:
+        page = "?" if pick["page"] is None else pick["page"]
+        yield out(f"  no heading  {pick['heading']}: {pick['citekey']}, p. {page}\n")
+    for citekey in absent:
+        yield out(f"  not in the ledger  {citekey}\n")
 
 
 def _drift(report: StatusEntry, ledger: str) -> Iterator[Line]:

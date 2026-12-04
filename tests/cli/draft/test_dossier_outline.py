@@ -48,7 +48,7 @@ class TestOutlineCli:
         path = dossier.dossier_dir(draft) / "outline.md"
         path.write_text("## Empty section\n\nqueries:\n- something\n")
         assert dossier_cli.main(["outline", str(draft)]) == 1
-        assert "neither a brief" in capsys.readouterr().err
+        assert "nothing declared" in capsys.readouterr().err
 
     def test_the_freshly_created_skeleton_passes_check(self, draft, capsys):
         assert dossier_cli.main(["init", str(draft), "--genre", "survey", "--outline"]) == 0

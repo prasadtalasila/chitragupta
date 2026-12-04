@@ -428,6 +428,16 @@
               "type": "null"
             }
           ]
+        },
+        "picks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PicksEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -452,7 +462,8 @@
         "retrieval_chars",
         "revisions",
         "outline",
-        "fingerprint"
+        "fingerprint",
+        "picks"
       ],
       "additionalProperties": false
     },
@@ -612,6 +623,34 @@
       ],
       "additionalProperties": false
     },
+    "OrphanEntry": {
+      "title": "OrphanEntry",
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "heading",
+        "citekey",
+        "page"
+      ],
+      "additionalProperties": false
+    },
     "OutlineEntry": {
       "title": "OutlineEntry",
       "type": "object",
@@ -653,6 +692,37 @@
         "not_run",
         "extended",
         "regrounded"
+      ],
+      "additionalProperties": false
+    },
+    "PicksEntry": {
+      "title": "PicksEntry",
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "sections": {
+          "type": "integer"
+        },
+        "orphaned": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OrphanEntry"
+          }
+        },
+        "absent": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "total",
+        "sections",
+        "orphaned",
+        "absent"
       ],
       "additionalProperties": false
     },
@@ -862,6 +932,16 @@
               "type": "null"
             }
           ]
+        },
+        "picks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PicksEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -878,7 +958,8 @@
         "current",
         "drifted",
         "unconsidered",
-        "fingerprint"
+        "fingerprint",
+        "picks"
       ],
       "additionalProperties": false
     },

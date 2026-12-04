@@ -43,6 +43,7 @@ ARGV = {
     "draft dossier mark-revision": [DRAFT],
     "draft dossier snapshot": [DRAFT, "--label", "l"],
     "draft dossier stamp": [DRAFT],
+    "draft dossier skeleton": [DRAFT],
     "draft dossier prune": [DRAFT],
     "draft dossier set-language": [DRAFT, "en-GB"],
     "draft dossier style": [DRAFT, "--from", "k"],

@@ -89,13 +89,48 @@
           "items": {
             "type": "string"
           }
+        },
+        "picks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PickEntry"
+          }
         }
       },
       "required": [
         "heading",
         "brief",
         "claims",
-        "queries"
+        "queries",
+        "picks"
+      ],
+      "additionalProperties": false
+    },
+    "PickEntry": {
+      "title": "PickEntry",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "span": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "page",
+        "span"
       ],
       "additionalProperties": false
     }
