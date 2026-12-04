@@ -3,13 +3,13 @@
 import json
 import os
 import shlex
-import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
-from chitragupta.core import programs, terminal_profile
+from chitragupta.core import terminal_profile
 
-POLICY_PROBE_TIMEOUT = 30
+OPENCODE_PLUGIN = ".opencode/plugins/chitragupta-policy.js"
 OPENCODE_POLICY = ".opencode/chitragupta/policy.json"
 HARNESS_OF = {
     terminal_profile.PROFILED[0]: "Claude Code",
@@ -20,8 +20,14 @@ HARNESS_OF = {
 
 def _carries_policy(rel: str, root: Path, data: object) -> bool:
     if rel == terminal_profile.PROFILED[2]:
-        return (root / OPENCODE_POLICY).is_file() and isinstance(data, dict)
-    return terminal_profile.MARKER in json.dumps(data)
+        return (
+            isinstance(data, dict)
+            and (root / OPENCODE_POLICY).is_file()
+            and (root / OPENCODE_PLUGIN).is_file()
+        )
+    hooks = data.get("hooks") if isinstance(data, dict) else None
+    entries = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
+    return isinstance(entries, list) and any(terminal_profile.ours(entry) for entry in entries)
 
 
 def _recorded_interpreter(root: Path) -> str | None:
@@ -41,28 +47,30 @@ def _recorded_interpreter(root: Path) -> str | None:
     return None
 
 
-def _interpreter_fault(interpreter: str) -> bool:
-    resolved = programs.resolve_program(interpreter)
-    if resolved is None:
-        return True
-    try:
-        probe = subprocess.run(
-            [resolved, "-I", "-c", f"import {terminal_profile.MARKER}"],
-            capture_output=True,
-            timeout=POLICY_PROBE_TIMEOUT,
-            check=False,
+def _interpreter_fault(interpreter: str) -> str | None:
+    path = Path(interpreter)
+    if not (path.is_file() and os.access(path, os.X_OK)):
+        return (
+            f"[policy] the hook interpreter {interpreter} cannot be run "
+            "-- run chitragupta init again"
         )
-    except (OSError, subprocess.SubprocessError):
-        return True
-    return probe.returncode != 0
+    if path.resolve() != Path(sys.executable).resolve():
+        return (
+            f"[policy] the hook interpreter {interpreter} is not this chitragupta's "
+            f"({sys.executable}) -- run chitragupta init again"
+        )
+    return None
 
 
 def _codex_trusted(root: Path) -> bool:
     home = os.environ.get("CODEX_HOME")
     config = (Path(home) if home else Path.home() / ".codex") / "config.toml"
     try:
-        state = tomllib.loads(config.read_text(encoding="utf-8"))["hooks"]["state"]
-    except (OSError, ValueError, KeyError, TypeError):
+        hooks = tomllib.loads(config.read_text(encoding="utf-8")).get("hooks")
+    except (OSError, ValueError):
+        return False
+    state = hooks.get("state") if isinstance(hooks, dict) else None
+    if not isinstance(state, dict):
         return False
     prefix = f"{root.resolve() / '.codex' / 'hooks.json'}:"
     return any(
@@ -88,11 +96,9 @@ def check(root: Path) -> list[str]:
         else:
             found.append(f"[policy] {rel} has no terminal policy -- run chitragupta init")
     interpreter = _recorded_interpreter(root)
-    if interpreter and interpreter != "python" and _interpreter_fault(interpreter):
-        found.append(
-            f"[policy] the hook interpreter {interpreter} cannot import chitragupta "
-            "-- run chitragupta init again"
-        )
+    fault = _interpreter_fault(interpreter) if interpreter and interpreter != "python" else None
+    if fault:
+        found.append(fault)
     if "Codex" in present and not _codex_trusted(root):
         found.append(
             "[policy] Codex has not trusted .codex/hooks.json -- open the project in Codex "

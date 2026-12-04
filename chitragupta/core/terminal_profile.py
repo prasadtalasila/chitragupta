@@ -112,7 +112,7 @@ def _entry(harness: Harness, matcher: str, python: str | None, root: Path | None
     return {"matcher": matcher, "hooks": [hook]}
 
 
-def _ours(entry: object) -> bool:
+def ours(entry: object) -> bool:
     hooks = entry.get("hooks") if isinstance(entry, dict) else None
     return isinstance(hooks, list) and any(
         isinstance(hook, dict) and MARKER in str(hook.get("command", "")) for hook in hooks
@@ -121,7 +121,7 @@ def _ours(entry: object) -> bool:
 
 def _hooked(rel: str, out: dict, entry: dict) -> dict:
     events = _shaped(rel, out, "hooks", dict, {})
-    kept = [old for old in _shaped(rel, events, "PreToolUse", list, []) if not _ours(old)]
+    kept = [old for old in _shaped(rel, events, "PreToolUse", list, []) if not ours(old)]
     events["PreToolUse"] = [*kept, entry]
     return out
 

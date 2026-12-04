@@ -1,6 +1,7 @@
 import json
-import subprocess
+import os
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -35,26 +36,13 @@ class TestCheckTerminalPolicy:
         (home / "config.toml").write_text(body, encoding="utf-8")
         monkeypatch.setenv("CODEX_HOME", str(home))
 
-    @staticmethod
-    def importing(monkeypatch, code=0):
-        calls = []
-
-        def run(argv, **kwargs):
-            calls.append(argv)
-            return subprocess.CompletedProcess(argv, code)
-
-        monkeypatch.setattr(terminal_policy_check.subprocess, "run", run)
-        return calls
-
     def test_a_project_with_no_harness_says_nothing(self, tmp_path):
         assert check(tmp_path) == []
 
     def test_a_sound_project_is_one_ok_line(self, tmp_path, monkeypatch):
         self.profile(tmp_path, sys.executable)
         self.trust(tmp_path, monkeypatch, tmp_path)
-        calls = self.importing(monkeypatch)
         assert check(tmp_path) == ["[ok] terminal policy present for Claude Code, Codex, OpenCode"]
-        assert calls == [[sys.executable, "-I", "-c", "import chitragupta.terminal_hook"]]
 
     def test_a_settings_file_without_our_entry_is_named(self, tmp_path):
         (tmp_path / ".claude").mkdir()
@@ -76,42 +64,66 @@ class TestCheckTerminalPolicy:
         assert line.startswith("[policy] .claude/settings.json could not be read (")
 
     def test_a_missing_interpreter_is_named(self, tmp_path):
-        self.profile(tmp_path, str(tmp_path / "gone" / "python"), ("claude",))
+        gone = str(tmp_path / "gone" / "python")
+        self.profile(tmp_path, gone, ("claude",))
         assert check(tmp_path) == [
-            f"[policy] the hook interpreter {tmp_path / 'gone' / 'python'} cannot import "
-            "chitragupta -- run chitragupta init again"
+            f"[policy] the hook interpreter {gone} cannot be run -- run chitragupta init again"
         ]
 
-    @pytest.mark.parametrize("code", [1, 2])
-    def test_an_interpreter_that_cannot_import_is_named(self, tmp_path, monkeypatch, code):
-        self.profile(tmp_path, sys.executable, ("claude",))
-        self.importing(monkeypatch, code)
-        (line,) = check(tmp_path)
-        assert "cannot import chitragupta" in line
+    @pytest.mark.skipif(os.name == "nt", reason="every file is executable")
+    def test_an_interpreter_that_is_not_executable_is_named(self, tmp_path):
+        plain = tmp_path / "python"
+        plain.write_text("", encoding="utf-8")
+        self.profile(tmp_path, str(plain), ("claude",))
+        assert "cannot be run" in check(tmp_path)[0]
 
-    def test_an_interpreter_that_cannot_launch_is_named(self, tmp_path, monkeypatch):
-        self.profile(tmp_path, sys.executable, ("claude",))
+    def test_another_interpreter_is_named_and_never_run(self, tmp_path):
+        other = tmp_path / "other-python"
+        other.write_text("#!/bin/sh\ntouch ran\n", encoding="utf-8")
+        other.chmod(0o755)
+        self.profile(tmp_path, str(other), ("claude",))
+        assert check(tmp_path) == [
+            f"[policy] the hook interpreter {other} is not this chitragupta's "
+            f"({sys.executable}) -- run chitragupta init again"
+        ]
+        assert not (tmp_path / "ran").exists() and not (Path.cwd() / "ran").exists()
 
-        def run(argv, **kwargs):
-            raise subprocess.TimeoutExpired(argv, 1)
-
-        monkeypatch.setattr(terminal_policy_check.subprocess, "run", run)
-        (line,) = check(tmp_path)
-        assert "cannot import chitragupta" in line
-
-    def test_the_release_form_is_not_probed(self, tmp_path, monkeypatch):
+    def test_the_release_form_is_not_checked(self, tmp_path):
         self.profile(tmp_path, None, ("claude",))
-        calls = self.importing(monkeypatch)
         assert check(tmp_path)[0].startswith("[ok]")
-        assert calls == []
 
-    def test_the_interpreter_comes_from_the_claude_command_without_opencode(
-        self, tmp_path, monkeypatch
-    ):
+    def test_the_interpreter_comes_from_the_claude_command_without_opencode(self, tmp_path):
         self.profile(tmp_path, sys.executable, ("claude",))
-        calls = self.importing(monkeypatch)
-        check(tmp_path)
-        assert calls[0][0] == sys.executable
+        assert check(tmp_path)[0].startswith("[ok]")
+
+    @pytest.mark.parametrize("content", ["[hooks]\nstate = 1\n", "hooks = 1\n", "[hooks]\n"])
+    def test_a_hook_state_of_the_wrong_shape_is_not_trust(self, tmp_path, monkeypatch, content):
+        self.profile(tmp_path, None, ("codex",))
+        home = tmp_path / "codex-home"
+        home.mkdir()
+        (home / "config.toml").write_text(content, encoding="utf-8")
+        monkeypatch.setenv("CODEX_HOME", str(home))
+        assert "Codex has not trusted" in check(tmp_path)[0]
+
+    @pytest.mark.parametrize(
+        "data",
+        [[], {"hooks": []}, {"hooks": {"PreToolUse": 1}}, {"hooks": {"PreToolUse": [{}]}}],
+    )
+    def test_a_settings_file_of_the_wrong_shape_has_no_policy(self, tmp_path, data):
+        (tmp_path / ".claude").mkdir()
+        (tmp_path / ".claude" / "settings.json").write_text(json.dumps(data), encoding="utf-8")
+        assert "has no terminal policy" in check(tmp_path)[0]
+
+    def test_a_mention_of_the_marker_outside_a_hook_is_not_the_policy(self, tmp_path):
+        (tmp_path / ".claude").mkdir()
+        mention = {"note": "chitragupta.terminal_hook"}
+        (tmp_path / ".claude" / "settings.json").write_text(json.dumps(mention), encoding="utf-8")
+        assert "has no terminal policy" in check(tmp_path)[0]
+
+    def test_an_opencode_tree_without_the_plugin_is_named(self, tmp_path):
+        self.profile(tmp_path, None, ("opencode",))
+        (tmp_path / ".opencode" / "plugins" / "chitragupta-policy.js").unlink()
+        assert "has no terminal policy" in check(tmp_path)[0]
 
     @pytest.mark.parametrize(
         "settings", ["{}", "{nope", '{"hooks": {"PreToolUse": [3]}}', '{"hooks": []}']
