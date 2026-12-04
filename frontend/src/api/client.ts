@@ -45,7 +45,8 @@ export function adoptToken(win: Window): void {
 function entryOf(entry: unknown): string {
   const { loc, msg } = (entry ?? {}) as { loc?: unknown; msg?: unknown };
   if (typeof msg !== "string") return "";
-  const field = Array.isArray(loc) ? loc.at(-1) : undefined;
+  // An item of a list field ends its `loc` with an index; the field is the last name.
+  const field = Array.isArray(loc) ? loc.findLast((part) => typeof part === "string") : undefined;
   return field === undefined ? msg : `${String(field)}: ${msg}`;
 }
 

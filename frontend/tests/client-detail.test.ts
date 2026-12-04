@@ -31,6 +31,11 @@ describe("a refusal's detail", () => {
     });
   });
 
+  it("names a list field, not its index, for an item's error", async () => {
+    vi.stubGlobal("fetch", refusing([{ type: "string_too_long", loc: ["query", "queries", 0], msg: "String should have at most 512 characters" }]));
+    await expect(getStatus()).rejects.toMatchObject({ detail: "queries: String should have at most 512 characters" });
+  });
+
   it("drops an entry with no message", async () => {
     vi.stubGlobal("fetch", refusing([null, 7, { msg: 3 }]));
     await expect(getStatus()).rejects.toMatchObject({ code: "422", detail: "" });

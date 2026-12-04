@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { READ_VIEWS, type ReadView } from "@/commands/specs";
 import { layersOf, leafPath, useCommandsStore, viewAt, viewLink } from "@/stores/commands";
 
-const STYLE: ReadView = { path: "/api/draft/style", leaf: "draft style", fields: { drafts: "drafts" }, only: {}, single: [] };
+const STYLE: ReadView = { path: "/api/draft/style", leaf: "draft style", fields: { drafts: "drafts" }, only: {}, single: [], optional: [] };
 const DRAFT = "content/drafts/a.md";
 
 beforeEach(() => setActivePinia(createPinia()));

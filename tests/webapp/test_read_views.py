@@ -59,6 +59,12 @@ def _fields(route: APIRoute) -> dict[str, object]:
     return {param.alias: param.field_info.annotation for param in route.dependant.query_params}
 
 
+def _required(route: APIRoute) -> set[str]:
+    if route.path in ROUTES:
+        return {n for n, f in ROUTES[route.path].query.model_fields.items() if f.is_required()}
+    return {param.alias for param in route.dependant.query_params if param.field_info.is_required()}
+
+
 def _choices(annotation) -> list | None:
     for each in (annotation, *typing.get_args(annotation)):
         if typing.get_origin(each) is typing.Literal:
@@ -88,7 +94,7 @@ def _writes(leaf: str) -> set[str]:
     }
 
 
-def _field_problems(view: ReadView, fields: dict[str, object]) -> list[str]:
+def _field_problems(view: ReadView, fields: dict[str, object], required: set[str]) -> list[str]:
     spec, problems = _spec(view.leaf), []
     if set(fields) != {*view.fields, *view.only}:
         problems.append(f"{view.path}: the route takes {sorted(fields)}")
@@ -100,7 +106,17 @@ def _field_problems(view: ReadView, fields: dict[str, object]) -> list[str]:
         if {name, dest} & _writes(view.leaf):
             problems.append(f"{view.path}: `{name}` selects a write row of `{view.leaf}`")
         problems += _single_problems(view, name, spec.get(dest), fields.get(name))
+        problems += _optional_problems(view, name, spec.get(dest), name in required)
     return problems
+
+
+def _optional_problems(view: ReadView, name: str, parameter, route_requires: bool) -> list[str]:
+    left_out = parameter is not None and parameter["required"] and not route_requires
+    if left_out and name not in view.optional:
+        return [f"{view.path}: `{name}` may be left out; name it in `optional`"]
+    if name in view.optional and not left_out:
+        return [f"{view.path}: `{name}` is not optional"]
+    return []
 
 
 def _single_problems(view: ReadView, name: str, parameter, annotation) -> list[str]:
@@ -120,7 +136,8 @@ def disagreements(views, gets) -> list[str]:
         if view.path not in gets:
             problems.append(f"{view.path}: no such GET route")
             continue
-        problems += _field_problems(view, _fields(gets[view.path]))
+        route = gets[view.path]
+        problems += _field_problems(view, _fields(route), _required(route))
         problems += [f"{view.path}: `{n}` has no reason" for n, why in view.only.items() if not why]
     return problems
 
@@ -137,6 +154,12 @@ def test_only_the_gate_has_a_field_its_leaf_lacks():
 
 def test_only_the_gate_takes_one_value_where_its_leaf_takes_many():
     assert {view.path: view.single for view in VIEWS if view.single} == {
+        "/api/draft/gate": ("draft",)
+    }
+
+
+def test_only_the_gate_lets_a_required_field_be_left_out():
+    assert {view.path: view.optional for view in VIEWS if view.optional} == {
         "/api/draft/gate": ("draft",)
     }
 
@@ -166,6 +189,8 @@ def _planted(path: str, **change) -> tuple:
         (_planted("/api/draft/gate", single=()), "`draft` takes one value"),
         (_planted("/api/draft/style", single=("drafts",)), "`drafts` is not single"),
         (_planted("/api/draft/dossier/brief", single=("draft",)), "`draft` is not single"),
+        (_planted("/api/draft/gate", optional=()), "`draft` may be left out"),
+        (_planted("/api/draft/style", optional=("drafts",)), "`drafts` is not optional"),
         (VIEWS[1:], "a GET with no view"),
         ((*VIEWS, ReadView("/api/nowhere", "doctor", {})), "/api/nowhere: no such GET route"),
     ],
@@ -179,14 +204,15 @@ def test_the_agreement_check_finds_a_literal_unlike_the_specs_choices(app):
     fields = _fields(gets["/api/review/synthesis"])
     fields["unit"] = typing.Literal["paragraph"] | None
     view = next(v for v in VIEWS if v.path == "/api/review/synthesis")
-    assert _field_problems(view, fields) == [
+    required = _required(gets["/api/review/synthesis"])
+    assert _field_problems(view, fields, required) == [
         "/api/review/synthesis: `unit` offers other choices than `review synthesis`"
     ]
 
 
 def test_the_agreement_check_finds_a_field_selecting_a_write_row():
     view = ReadView("/api/draft/dossier/sections", "draft dossier sections", {"write": "write"})
-    assert "`write` selects a write row" in " ".join(_field_problems(view, {"write": bool}))
+    assert "`write` selects a write row" in " ".join(_field_problems(view, {"write": bool}, set()))
 
 
 def test_read_views_json_lists_each_view_in_order():
@@ -324,6 +350,21 @@ def test_a_value_out_of_bounds_is_422_naming_its_field_before_the_core(client, p
     assert response.status_code == 422
     (error, *_) = response.json()["detail"]
     assert error["loc"][0] == "query"
+
+
+@pytest.mark.parametrize(
+    "path, params",
+    [
+        ("/api/review/support", {"draft": ["d", "e"]}),
+        ("/api/review/coverage", {"draft": ["d", "e"], "queries": ["q", "r"]}),
+    ],
+)
+def test_a_single_value_given_twice_is_422_naming_it(client, path, params):
+    response = client.get(path, params=params, headers=AUTH)
+    assert response.status_code == 422
+    assert response.json()["detail"] == [
+        {"type": "repeated", "loc": ["query", "draft"], "msg": "Give this once.", "input": None}
+    ]
 
 
 def test_a_path_outside_the_project_is_403_before_the_core(client, root):

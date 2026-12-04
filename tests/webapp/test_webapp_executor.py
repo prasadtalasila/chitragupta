@@ -157,6 +157,16 @@ def test_the_same_bytes_written_again_change_nothing(config_file, app):
     assert asyncio.run(_executor.submit(app.app.state.core, lambda: 7)) == 7
 
 
+def test_the_same_bytes_under_a_new_mtime_are_hashed_once(config_file, app, monkeypatch):
+    core = app.app.state.core
+    config_file.write_bytes(config_file.read_bytes())
+    _later(config_file)
+    asyncio.run(_executor.submit(core, lambda: 7))
+    assert core.config_stamp.mtime_ns == config_file.stat().st_mtime_ns
+    monkeypatch.setattr(_executor, "_digest", lambda path: pytest.fail("hashed again"))
+    assert asyncio.run(_executor.submit(core, lambda: 8)) == 8
+
+
 @pytest.mark.parametrize(
     "before, after, changed",
     [(True, True, False), (True, False, True), (False, False, False), (False, True, True)],
@@ -170,9 +180,9 @@ def test_a_config_file_that_comes_or_goes_is_a_change(tmp_path, before, after, c
         path.unlink(missing_ok=True)
     elif not before:
         path.write_text("x = 1\n", encoding="utf-8")
-    assert _executor.changed(taken, path) is changed
+    assert _executor.recheck(taken, path)[0] is changed
 
 
 def test_a_config_path_that_cannot_be_read_has_no_stamp(tmp_path):
     assert _executor.stamp(tmp_path) is None
-    assert _executor.changed(None, tmp_path) is False
+    assert _executor.recheck(None, tmp_path) == (False, None)

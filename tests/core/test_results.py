@@ -285,8 +285,10 @@ def test_printed_drops_the_keys_not_yet_printed():
 
 
 class TestOnce:
-    def test_outside_a_call_every_key_is_new(self):
-        assert results.once("a") and results.once("a")
+    def test_outside_a_call_a_key_is_new_once_per_process(self):
+        key = object()
+        assert results.once(key)
+        assert not results.once(key)
 
     def test_a_key_is_new_once_per_builder_call(self, registry):
         @results.command(LEDGER)
@@ -314,7 +316,8 @@ class TestOnce:
             with results.calling():
                 assert not results.once("a")
             assert not results.once("a")
-        assert results.once("a")
+        key = object()
+        assert results.once(key)
 
     def test_a_refused_call_still_ends_its_scope(self, registry):
         @results.command(LEDGER)

@@ -72,7 +72,19 @@ def _values(request: Request, query: type[Query]) -> dict[str, Any]:
     }
 
 
+def _repeated(request: Request, query: type[Query]) -> list[dict]:
+    params = request.query_params
+    return [
+        {"type": "repeated", "loc": ("query", name), "msg": "Give this once.", "input": None}
+        for name, field in query.model_fields.items()
+        if not _many(field) and len(params.getlist(name)) > 1
+    ]
+
+
 def validated(request: Request, query: type[Query]) -> Query:
+    repeated = _repeated(request, query)
+    if repeated:
+        raise RequestValidationError(repeated)
     try:
         return query.model_validate(_values(request, query))
     except ValidationError as exc:

@@ -55,6 +55,7 @@ REGISTER = {
     ("envelope.py", "version"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
+    ("results.py", "_OUTSIDE"): "outside a builder call only; every route call is inside one",
     ("results.py", "REGISTRY"): REGISTRY,
     ("review/figure_layout/_tips.py", "house_styles"): CONSTANT,
     ("review/overlap_source_text.py", "_PAGES"): MEMO_BY_FINGERPRINT,

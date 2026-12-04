@@ -57,6 +57,12 @@ describe("fieldsOf", () => {
     expect(blank(fields).query).toBe("");
   });
 
+  it("leaves a required parameter the view names optional to the route", () => {
+    const fields = fieldsOf(SPEC, { ...VIEW, optional: ["draft"] });
+    expect(fields.find((found) => found.name === "draft")).toMatchObject({ required: false });
+    expect(problemsOf(fields, blank(fields))).toEqual({ query: "Query is required." });
+  });
+
   it("refuses a view naming a parameter its spec lacks", () => {
     expect(() => fieldsOf(SPEC, { ...VIEW, fields: { x: "missing" } })).toThrow("review sample has no parameter missing for x.");
   });

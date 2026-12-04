@@ -51,17 +51,20 @@ def stamp(path: Path) -> Stamp | None:
 
 # The core read config.toml once, at import; the CLI reads it on every run.
 # A changed file would make the two answer differently, so a call refuses.
-# The digest keeps a rewrite of the same bytes from counting as a change.
-def changed(taken: Stamp | None, path: Path) -> bool:
+# The digest keeps a rewrite of the same bytes from counting as a change, and
+# the stamp then takes the new stat, so later calls need not hash again.
+def recheck(taken: Stamp | None, path: Path) -> tuple[bool, Stamp | None]:
     try:
         info = path.stat()
     except OSError:
-        return taken is not None
+        return taken is not None, taken
     if taken is None:
-        return _digest(path) is not None
+        return _digest(path) is not None, None
     if (info.st_size, info.st_mtime_ns) == (taken.size, taken.mtime_ns):
-        return False
-    return _digest(path) != taken.digest
+        return False, taken
+    if _digest(path) != taken.digest:
+        return True, taken
+    return False, Stamp(info.st_size, info.st_mtime_ns, taken.digest)
 
 
 class Core(ThreadPoolExecutor):
@@ -84,7 +87,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 async def submit(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
-    if changed(core.config_stamp, core.config_path):
+    moved, core.config_stamp = recheck(core.config_stamp, core.config_path)
+    if moved:
         raise Conflict(CONFIG_CHANGED)
     # Shielded: a caller that leaves gets the call finished and its result dropped.
     return await asyncio.shield(asyncio.wrap_future(core.submit(fn, *args, **kwargs)))

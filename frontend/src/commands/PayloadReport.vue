@@ -22,7 +22,7 @@ async function copy(command: string): Promise<void> {
 <template>
   <div class="flex flex-col gap-4 text-sm">
     <p v-if="report.empty" role="status" class="text-muted-foreground">Nothing to report</p>
-    <ReportNode v-else :node="report.body" />
+    <ReportNode :node="report.body" />
     <ul v-if="report.notes.length" aria-label="Notes" class="flex flex-col gap-1 border-t pt-2">
       <li v-for="(note, index) in report.notes" :key="index" class="break-words">{{ note }}</li>
     </ul>

@@ -17,6 +17,9 @@ class ReadView:
     only: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     # A query field the route takes once although its parameter repeats.
     single: tuple[str, ...] = ()
+    # A query field the route lets be left out although its parameter is
+    # required: another field (in `only`) can stand in for it.
+    optional: tuple[str, ...] = ()
 
     def document(self) -> dict:
         return {
@@ -25,6 +28,7 @@ class ReadView:
             "fields": dict(self.fields),
             "only": dict(self.only),
             "single": list(self.single),
+            "optional": list(self.optional),
         }
 
 
@@ -47,7 +51,12 @@ VIEWS = (
     ),
     ReadView("/api/corpus/topics", "corpus topics", _same("topic")),
     ReadView(
-        "/api/draft/gate", "draft gate", {"draft": "paths"}, {"book": BOOK_TEX}, single=("draft",)
+        "/api/draft/gate",
+        "draft gate",
+        {"draft": "paths"},
+        {"book": BOOK_TEX},
+        single=("draft",),
+        optional=("draft",),
     ),
     ReadView("/api/draft/dossier/status", "draft dossier status", _same("all", "draft", "steps")),
     ReadView("/api/draft/dossier/versions", "draft dossier versions", _same("draft")),

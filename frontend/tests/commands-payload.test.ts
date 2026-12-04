@@ -58,6 +58,12 @@ describe("PayloadReport", () => {
     expect(wrapper.text()).toContain("None");
   });
 
+  it("still shows a payload's other values when it has nothing to report", () => {
+    const wrapper = render({ ...ENVELOPE, findings: [], verdict: "clean" });
+    expect(wrapper.get('[role="status"]').text()).toBe("Nothing to report");
+    expect(wrapper.text()).toContain("clean");
+  });
+
   it("follows the report with its notes", () => {
     const wrapper = render({ ...ENVELOPE, notes: ["The index is stale."], ok: true });
     expect(wrapper.get('[aria-label="Notes"]').text()).toBe("The index is stale.");

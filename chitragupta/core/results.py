@@ -85,6 +85,7 @@ EVENTS: dict[str, Any] = {}
 # The keys `once` has seen in the current builder call. Per call, not per
 # process: the webapp runs many calls in one process, the CLI one per run.
 _SEEN: ContextVar[set[Hashable] | None] = ContextVar("chitragupta_once", default=None)
+_OUTSIDE: set[Hashable] = set()
 
 
 @contextmanager
@@ -101,10 +102,13 @@ def calling() -> Iterator[None]:
 
 
 def once(key: Hashable) -> bool:
-    """True the first time `key` is seen in this call, and outside any call."""
+    """True the first time `key` is seen in this call; outside any call,
+    the first time in this process, as before calls had a scope."""
     seen = _SEEN.get()
     if seen is None:
-        return True
+        fresh = key not in _OUTSIDE
+        _OUTSIDE.add(key)
+        return fresh
     if key in seen:
         return False
     seen.add(key)
