@@ -26,6 +26,9 @@ then carries a `- style:` line naming the papers' source. With no
 
 ## The steps
 
+Steps 1 and 2 happen before drafting, step 3 while drafting, and
+steps 4 and 5 at the end.
+
 1. **Read a note for every listed paper.** For each citekey in
    `papers:`, run:
 
@@ -49,7 +52,10 @@ then carries a `- style:` line naming the papers' source. With no
 
 2. **Fill `## Observed`.** Keep a pattern only when the `seen-in:` line
    can name two or more papers whose notes show it, and quote nothing.
-   Edit only this section of `style.md`, with a file tool. When a
+   Edit only this section of `style.md`, with a file tool. Keep each
+   entry, here and under Conflicts, to one line per field (`key: value`),
+   and never wrap a line: a wrapped line makes `style.md` unparsable, and
+   then every profile check is skipped. When a
    pattern clashes with a standard in
    [WRITING-STANDARDS.md](../../WRITING-STANDARDS.md), add an entry
    under `## Conflicts with the writing standards`:
@@ -66,9 +72,8 @@ then carries a `- style:` line naming the papers' source. With no
 
 3. **Draft towards the style.** Follow every pattern under
    `## Observed` that is not listed under Conflicts. Aim each
-   `## Measured` range whose `low` and `high` are set and whose
-   `repair` is `guidance`, `review` or `edit`, unless the feature is
-   listed under Conflicts. A feature listed there is not aimed at: the
+   `## Measured` range whose `low` and `high` are set, unless the
+   feature is listed under Conflicts. A feature listed there is not aimed at: the
    standards say why. When a learnt pattern and a standard disagree,
    follow the standard.
 

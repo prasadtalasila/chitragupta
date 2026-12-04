@@ -1589,8 +1589,8 @@ per citekey. Like `tldr`, `write` stores stdin under
 parsed text, and `show` reports it `stale` after a re-parse.
 
 ```bash
-echo "Short declarative sentences ..." | chitragupta draft style-notes write smith2024
-chitragupta draft style-notes show smith2024 --json
+echo "Short declarative sentences ..." | chitragupta draft style-notes write <citekey>
+chitragupta draft style-notes show <citekey> --json
 ```
 
 | Command | Does | Exit |

@@ -380,9 +380,14 @@ example paper. `## Observed` holds no quotes, each pattern needs two or
 more papers in `seen-in:`, and `dossier style --check` reports any
 8-word run copied from a listed paper. **The standards win:** a feature
 or pattern under Conflicts is not aimed at, and there is no field to
-overrule that. **Missing or stale:** a hand edit that no longer parses
-makes `draft style` skip that feature and warn; `dossier style --from`
-writes the table afresh.
+overrule that. **Missing or stale:** a `style.md` that no longer parses
+(a missing section, a wrapped conflict line, a table row of the wrong shape)
+disables every profile check, and `draft style` warns and names the
+line. A single bad value, such as a `low` that is not a number,
+disables only that feature, with a warning. `dossier style --from`
+refuses on a file that does not parse, because it keeps `## Observed`
+and would otherwise have to guess at it: fix the line it names, or
+delete `style.md` and run `dossier style --from` again.
 
 `content/style-notes/<citekey>.md` is shared by every draft: a header
 with a fingerprint of the paper's parsed text, then observations in the

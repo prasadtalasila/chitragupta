@@ -154,12 +154,9 @@ the snapshot it takes is the baseline "Show what changed" diffs against.
 Then, if the dossier has `style.md`, follow
 `docs/writing-standards/styles/learnt-style.md` before editing: its `papers:`,
 `## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
-This step is not done until
-`python -m chitragupta.draft dossier style content/drafts/<path> --check` has
-run.
 
-Done when both files are read, each drift finding is offered, and the
-revision is marked.
+Done when both files are read, each drift finding is offered, the
+revision is marked and, with a `style.md`, `dossier style --check` has run.
 
 ### 2. Check the request against the recorded scope
 
