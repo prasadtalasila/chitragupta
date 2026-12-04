@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 
+import ActionButton from "@/actions/ActionButton.vue";
+import { action } from "@/actions/actions";
 import { Button } from "@/components/ui/button";
+import JobStatus from "@/jobs/JobStatus.vue";
 import { ageOf } from "@/landing/age";
 import { driftedLine } from "@/landing/findings";
+import { useJobsStore } from "@/stores/jobs";
 import { useStatusStore } from "@/stores/status";
 
-import UnavailableButton from "./UnavailableButton.vue";
-
-// Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
+// Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
 const HealthSheet = defineAsyncComponent(() => import("./HealthSheet.vue"));
+const JobSheet = defineAsyncComponent(() => import("@/jobs/JobSheet.vue"));
 
 const status = useStatusStore();
+const jobs = useJobsStore();
+const jobsLoaded = ref(false);
+const SYNC = action("sync");
 const healthLoaded = ref(false);
 const healthOpen = ref(false);
 
@@ -27,7 +33,15 @@ function openHealth(): void {
   healthOpen.value = true;
 }
 
-onMounted(() => void status.load());
+onMounted(() => {
+  void status.load();
+  void jobs.load();
+});
+
+watch(
+  () => jobs.open,
+  (open) => (jobsLoaded.value ||= open),
+);
 </script>
 
 <template>
@@ -36,8 +50,9 @@ onMounted(() => void status.load());
     <span v-if="status.driftState === 'ready' && status.drifted" data-drifted>{{ driftedLine(status.drifted) }}</span>
     <span class="flex-1" />
     <Button variant="ghost" size="xs" @click="openHealth">Health</Button>
-    <UnavailableButton size="xs">Sync</UnavailableButton>
-    <span data-job-slot />
+    <ActionButton :action="SYNC" :busy="jobs.running" @run="jobs.openSheet()" />
+    <span data-job-slot class="min-w-0"><JobStatus /></span>
     <HealthSheet v-if="healthLoaded" v-model:open="healthOpen" />
+    <JobSheet v-if="jobsLoaded" />
   </footer>
 </template>

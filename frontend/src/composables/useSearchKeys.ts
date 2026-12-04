@@ -37,7 +37,8 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
   function escape(): boolean {
     const active = document.activeElement;
     const step = escapeStep({
-      dialog: shell.anyOpen || help.slug.value !== null,
+      // Focus inside any dialog, a sheet's form included, leaves Esc to that dialog.
+      dialog: shell.anyOpen || help.slug.value !== null || Boolean(active?.closest('[role="dialog"]')),
       popup: quick.open && quick.choices.length > 0,
       reader: route.name === "paper" && (active === document.body || Boolean(active?.closest('[data-pane="paper"], [data-pane="list"]'))),
       inSearch: isSearchBox(active),

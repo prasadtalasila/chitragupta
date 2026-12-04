@@ -156,6 +156,18 @@ describe("Esc", () => {
     expect(key({ key: "Escape" }).defaultPrevented).toBe(false);
   });
 
+  it("leaves Esc to a dialog that holds the focus, even in one of its form fields", async () => {
+    await shellAt(1440);
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.innerHTML = '<input type="checkbox">';
+    document.body.append(dialog);
+    const field = dialog.querySelector("input")!;
+    field.focus();
+    expect(key({ key: "Escape" }, field).defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(field);
+  });
+
   it("leaves Esc to an open sheet, even with a search active", async () => {
     await shellAt(1024);
     box()?.focus();

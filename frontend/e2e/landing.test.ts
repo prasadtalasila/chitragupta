@@ -84,14 +84,13 @@ describe("the landing, on a copy of the sample project", () => {
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
   });
 
-  it("keeps Sync and Book disabled with the same words", async () => {
-    for (const where of [`${BAR} [aria-disabled="true"]`, '[data-genre="book"]']) {
-      const found = await page.$(where);
-      expect(await found?.evaluate((button) => [button.textContent?.trim(), button.getAttribute("aria-disabled")])).toEqual([where.startsWith(BAR) ? "Sync" : "Book", "true"]);
-      await found?.focus();
-      expect(await textOf(page, '[role="tooltip"]', "Not yet available")).toBe("Not yet available in the webapp");
-      await page.keyboard.press("Escape");
-    }
+  it("keeps Book disabled with its words, and Sync enabled", async () => {
+    const book = await page.$('[data-genre="book"]');
+    expect(await book?.evaluate((button) => [button.textContent?.trim(), button.getAttribute("aria-disabled")])).toEqual(["Book", "true"]);
+    await book?.focus();
+    expect(await textOf(page, '[role="tooltip"]', "Not yet available")).toBe("Not yet available in the webapp");
+    await page.keyboard.press("Escape");
+    expect(await page.$eval(`${BAR} [data-action="sync"]`, (button) => button.getAttribute("aria-disabled"))).toBeNull();
   });
 
   it("binds a new survey from its card, fills the prompt, and sends nothing", async () => {

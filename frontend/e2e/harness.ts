@@ -57,10 +57,10 @@ function standInAgent(bin: string, python: string, agent: Agent): void {
 // PAGES form-feed-separated pages of three lines each.
 export const PAGES = 800;
 
-function standInPdftotext(bin: string): void {
+function standInPdftotext(bin: string, slow = 0): void {
   const page = "Page %d of the stand-in PDF, read by the last rung of the ladder.\\nIts second line.\\nIts third line.\\f";
   const loop = `i=1\nwhile [ $i -le ${PAGES} ]; do printf '${page}' $i; i=$((i+1)); done\n`;
-  writeFileSync(join(bin, "pdftotext"), `#!/bin/sh\n${loop}`, { mode: 0o755 });
+  writeFileSync(join(bin, "pdftotext"), `#!/bin/sh\nsleep ${slow}\n${loop}`, { mode: 0o755 });
 }
 
 // The sample project's papers, one per rung of the passage ladder, written before the server starts.
@@ -86,17 +86,19 @@ function outlineDossier(project: string): void {
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
 // one per rung of the passage ladder; none are seeded without it. `sample`: start from a copy of the sample
 // project, its drafts, dossiers and config included. `start`: the route the first page goes to once the token
-// has left the URL, a draft's Outline step by default; empty stays on the landing.
+// has left the URL, a draft's Outline step by default; empty stays on the landing. `slow`: seconds the stand-in
+// `pdftotext` takes per paper, so a sync the page starts is still running when a test looks.
 export interface ServerOptions {
   agent?: Agent;
   papers?: readonly string[];
   sample?: boolean;
   start?: string;
+  slow?: number;
 }
 
 export function startServer(
   project: string,
-  { agent = "claude", papers, sample }: ServerOptions = {},
+  { agent = "claude", papers, sample, slow }: ServerOptions = {},
 ): { server: ChildProcess; url: Promise<string> } {
   if (sample) cpSync(SAMPLE, project, { recursive: true });
   else copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
@@ -123,7 +125,7 @@ export function startServer(
     FAKE_OPENCODE_STATE: fakeState,
   };
   if (papers) {
-    standInPdftotext(bin);
+    standInPdftotext(bin, slow);
     seedPapers(python, env, papers);
   }
   const argv = ["-m", "chitragupta", "webapp", "--no-browser", "--agent", agent];
