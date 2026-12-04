@@ -173,14 +173,27 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
         except subprocess.CalledProcessError as exc:
             # Source characters (e.g. circled digits) no font can set: a
             # real render failure, not a bug in this report.
-            _note(f"  WARNING: skipped {fmt} -- pandoc failed: {exc.stderr or exc}")
+            _note(
+                f"  WARNING: skipped {fmt} -- pandoc failed: {exc.stderr or exc}"
+                + _drop_earlier(draft, aid, fmt)
+            )
         except RENDER_FAILURES as exc:
             # Every other render() refusal (missing binary, output dir
             # outside content/, render gate refusing an unknown `[@key]`,
             # #949): skip one format, since the .md and the agenda's .json
             # are already filed. The shared tuple catches future failures.
-            _note(f"  WARNING: skipped {fmt} -- {exc}")
+            _note(f"  WARNING: skipped {fmt} -- {exc}" + _drop_earlier(draft, aid, fmt))
     return written
+
+
+def _drop_earlier(draft: Path, aid: str, fmt: str) -> str:
+    """An earlier run's render beside this run's `.md` would read as
+    current (#1405), so a skipped format leaves no file at all."""
+    earlier = report_path(draft, aid, fmt)
+    if not earlier.exists():
+        return ""
+    earlier.unlink()
+    return f"; removed the earlier {fmt}"
 
 
 def file_report(
