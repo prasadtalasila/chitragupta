@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/style",
+  "title": "DossierStylePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier style",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "papers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StyleRowPayload"
+      }
+    },
+    "edited": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "check": {
+      "type": "boolean"
+    },
+    "copied": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "note_states": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "path",
+    "source",
+    "papers",
+    "rows",
+    "edited",
+    "check",
+    "copied",
+    "note_states",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "StyleRowPayload": {
+      "title": "StyleRowPayload",
+      "type": "object",
+      "properties": {
+        "feature": {
+          "type": "string"
+        },
+        "low": {
+          "type": "string"
+        },
+        "high": {
+          "type": "string"
+        },
+        "papers": {
+          "type": "integer"
+        },
+        "values": {
+          "type": "string"
+        },
+        "repair": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature",
+        "low",
+        "high",
+        "papers",
+        "values",
+        "repair"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

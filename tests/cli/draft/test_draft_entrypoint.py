@@ -19,6 +19,7 @@ BACKING_MODULES = {
     "unit": "unit",
     "registry": "registry",
     "tldr": "tldr",
+    "style-notes": "style_notes",
     "figures": "figures",
     "diff": "diff",
 }

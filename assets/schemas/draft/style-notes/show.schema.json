@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/style-notes/show",
+  "title": "StyleNotesShowPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft style-notes show",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "citekey": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "notes"
+  ],
+  "additionalProperties": false
+}

@@ -3,19 +3,25 @@
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._create import DossierInitPayload
+from chitragupta.core.draft.dossier._init_style import DossierInitPayload
 from chitragupta.core.draft.dossier._draft_fingerprint import DossierStampPayload
 from chitragupta.core.draft.dossier._language import DossierSetLanguagePayload
 from chitragupta.core.draft.dossier._retrieval import DossierMarkRevisionPayload
 
 
 def init_lines(payload: DossierInitPayload) -> Iterator[Line]:
-    if not payload["created"]:
+    if not payload["created"] and not payload["style"]:
         yield out(f"Dossier already complete: {payload['dossier']}\n")
         return
     yield out(f"Dossier: {payload['dossier']}\n")
     for name in payload["created"]:
         yield out(f"  created {name}\n")
+    if payload["style"] and "style.md" not in payload["created"]:
+        yield out("  style.md already present, kept\n")
+    if payload["style"]:
+        yield out(f"  style learnt from {payload['style']}\n")
+    if payload["language_set"]:
+        yield out(f"  language set to {payload['language_set']}\n")
     if not payload["fingerprinted"]:
         yield out(f"\n  No ledger at {payload['ledger']}, so no corpus fingerprint was\n")
         yield out("  recorded. Drift checks will be unavailable for this dossier.\n")

@@ -28,6 +28,8 @@ from chitragupta.core.draft import (
     citation_gate,
     style_exceptions,
     style_latex,
+    style_profile,
+    style_profile_check,
     style_quotes,
     style_vendored,
 )
@@ -39,16 +41,21 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 
+_DIALECTS = ("en-GB", "en-US")
+
 
 class MissingBinary(ToolMissing, RuntimeError):
     """Vale is not on PATH. Reported to the caller as a warning, as
     render_output does, never raised past the CLI."""
 
 
-def _vale_argv(vale: str, draft: Path, language: str | None) -> list[str]:
+def _vale_argv(
+    vale: str, draft: Path | None, language: str | None, vale_config: Path | None = None
+) -> list[str]:
+    # `draft` None is prose on stdin as Markdown.
     return [
         vale,
-        f"--config={config.VALE_CONFIG_PATH}",
+        f"--config={vale_config or config.VALE_CONFIG_PATH}",
         "--output=JSON",
         "--no-exit",  # findings are not this command's exit code; see the docstring
         f"--filter={rule_filter(language)}",
@@ -56,13 +63,36 @@ def _vale_argv(vale: str, draft: Path, language: str | None) -> list[str]:
         # config, so a caller-relative path would fail there while the
         # Python checks passed (#495). A `.tex` draft goes on stdin,
         # blanked, with its extension so `tex = md` still applies.
-        "--ext=.tex" if citation_gate.is_latex(draft) else str(Path(draft).resolve()),
+        "--ext=.md"
+        if draft is None
+        else "--ext=.tex"
+        if citation_gate.is_latex(draft)
+        else str(Path(draft).resolve()),
     ]
 
 
 def run_vale(draft: Path, language: str | None) -> list[dict]:
     """Vale's findings for `draft`, flattened out of its per-file JSON.
     A `.tex` draft goes on stdin blanked by `style_latex.for_vale`."""
+    text = Path(draft).read_text(encoding="utf-8")
+    latex = citation_gate.is_latex(draft)
+    return _vale_findings(draft, language, style_latex.for_vale(text) if latex else None, text)
+
+
+def run_vale_text(text: str, language: str | None) -> list[dict]:
+    """Vale's findings for prose that is not a draft file, passed on
+    stdin as Markdown, under the shipped `vale.ini` so a dialect measured
+    from papers never depends on a house `vale_config`."""
+    return _vale_findings(None, language, text, text, config.SHIPPED_VALE_CONFIG_PATH)
+
+
+def _vale_findings(
+    draft: Path | None,
+    language: str | None,
+    stdin: str | None,
+    text: str,
+    vale_config: Path | None = None,
+) -> list[dict]:
     vale = programs.resolve_program("vale")
     if vale is None:
         raise MissingBinary(
@@ -71,10 +101,9 @@ def run_vale(draft: Path, language: str | None) -> list[dict]:
             "assets/vale/README.md for the pinned version. The draft is "
             "unaffected -- this check is advisory."
         )
-    text = Path(draft).read_text(encoding="utf-8")
     result = _run(
-        _vale_argv(vale, draft, language),
-        input=style_latex.for_vale(text) if citation_gate.is_latex(draft) else None,
+        _vale_argv(vale, draft, language, vale_config),
+        input=stdin,
         capture_output=True,
         text=True,
         # Not the locale's codec, which could refuse non-ASCII text.
@@ -97,7 +126,7 @@ def run_vale(draft: Path, language: str | None) -> list[dict]:
     except json.JSONDecodeError as exc:
         raise MissingBinary(
             f"vale produced output this command could not read ({exc}). "
-            f"Check {config.VALE_CONFIG_PATH}.\n{result.stderr}"
+            f"Check {vale_config or config.VALE_CONFIG_PATH}.\n{result.stderr}"
         ) from exc
     flattened = [finding for findings in payload.values() for finding in findings]
     kept = style_quotes.drop_quoted(style_exceptions.drop_exempt(flattened, text), text)
@@ -126,6 +155,23 @@ def collapse(findings: list[dict]) -> list[dict]:
     return sorted(collapsed.values(), key=lambda f: (-f["count"], f["line"]))
 
 
+def _dialect_total(findings: list[dict]) -> int:
+    return sum(1 for f in findings if f.get("Check", "").startswith("chitragupta.Dialect"))
+
+
+def dialect_counts(text: str) -> dict[str, int]:
+    """Dialect findings in `text` under each dialect's rules."""
+    return {tag: _dialect_total(run_vale_text(text, tag)) for tag in _DIALECTS}
+
+
+def dialect_of(counts: dict[str, int]) -> tuple[str, dict[str, int]] | None:
+    """The dialect with fewer findings and the counts; None on a tie."""
+    best, worst = sorted(counts, key=lambda tag: counts[tag])
+    if counts[best] == counts[worst]:
+        return None
+    return best, counts
+
+
 def propose_language(draft: Path) -> tuple[str, dict[str, int]] | None:
     """Which dialect `draft` reads as, measured by checking it both ways.
 
@@ -134,16 +180,7 @@ def propose_language(draft: Path) -> tuple[str, dict[str, int]] | None:
     """
     # Dialect findings only: the rest fire identically either way and
     # would bury the signal.
-    counts = {
-        tag: sum(
-            1 for f in run_vale(draft, tag) if f.get("Check", "").startswith("chitragupta.Dialect")
-        )
-        for tag in ("en-GB", "en-US")
-    }
-    best, worst = sorted(counts, key=lambda tag: counts[tag])
-    if counts[best] == counts[worst]:
-        return None
-    return best, counts
+    return dialect_of({tag: _dialect_total(run_vale(draft, tag)) for tag in _DIALECTS})
 
 
 class StyleFinding(TypedDict):
@@ -155,6 +192,7 @@ class StyleFinding(TypedDict):
     count: int
     # `style_acronym_drift` stamps none.
     repair: NotRequired[Literal["edit", "review"]]
+    source: NotRequired[Literal["profile"]]
 
 
 class LanguageProposal(TypedDict):
@@ -169,6 +207,7 @@ class StyleReport(TypedDict):
     findings: list[StyleFinding]
     proposed_language: LanguageProposal | None
     vale_error: str | None
+    profile_warnings: list[str]
 
 
 def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
@@ -180,11 +219,18 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
     # reported as `vale_error` rather than raised.
     language, source = resolve_language(draft, override)
     findings = [found for rule in PYTHON_CHECKS for found in rule(draft)]
-    vale_error, proposal = None, None
+    vale_error, proposal, profile_warnings = None, None, []
     try:
         findings = with_repair(collapse(run_vale(draft, language)), source) + findings
     except MissingBinary as exc:
         vale_error = str(exc)
+    else:
+        try:
+            profiled, profile_warnings = style_profile_check.profile_findings(draft)
+        except style_profile.ProfileValeMissing as exc:
+            profile_warnings = [str(exc)]
+        else:
+            findings += profiled
     # Not attempted without Vale: the proposal is measured by running it.
     proposed = (
         propose_language(draft) if propose and language is None and vale_error is None else None
@@ -198,6 +244,7 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
         "findings": findings,
         "proposed_language": proposal,
         "vale_error": vale_error,
+        "profile_warnings": profile_warnings,
     }
 
 

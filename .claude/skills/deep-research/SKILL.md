@@ -131,7 +131,11 @@ the personas from 1-2 broad retrieval calls on the topic.
 Always add the **Basic fact writer**, and state the final persona list
 before dispatching. Done when `scope.md` records the reader, the scope
 and `language:`, each filled argument field is read, and the persona
-list is stated.
+list is stated and, with a `style.md`,
+`dossier style --check` has run on the path chosen above. If the dossier
+has `style.md`, follow
+`docs/writing-standards/styles/learnt-style.md` before drafting: its `papers:`,
+`## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
 
 ## Phase 2 -- Multi-perspective grounded interviews (parallel)
 

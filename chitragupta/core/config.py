@@ -112,6 +112,8 @@ DOSSIERS_DIR = CONTENT_DIR / "dossiers"
 SPECS_DIR = CONTENT_DIR / "specs"
 # Per-citekey TL;DR sidecars: per citekey, not per draft, so not mirrored.
 TLDR_DIR = CONTENT_DIR / "tldr"
+# Per-citekey style notes, likewise per citekey (#1181).
+STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 # BM25 index cache, keyed by a stat fingerprint so only changed docs re-tokenize.
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 
@@ -296,9 +298,8 @@ CSL_STYLE_PATH = (PROJECT_ROOT / _CSL_STYLE) if _CSL_STYLE else shipped("assets"
 # Vendored for the same reason: a check whose rules differ per clone is
 # not a check. Overridable for a house style.
 _VALE_CONFIG = _get("VALE_CONFIG", "style", "vale_config", default="")
-VALE_CONFIG_PATH = (
-    (PROJECT_ROOT / _VALE_CONFIG) if _VALE_CONFIG else shipped("assets", "vale", "vale.ini")
-)
+SHIPPED_VALE_CONFIG_PATH = shipped("assets", "vale", "vale.ini")
+VALE_CONFIG_PATH = (PROJECT_ROOT / _VALE_CONFIG) if _VALE_CONFIG else SHIPPED_VALE_CONFIG_PATH
 
 # Fallback dialect when the dossier records none (docs/HOUSE-STYLE.md).
 # Never an override: scope.md wins, and `draft style` names the source.
@@ -312,6 +313,7 @@ RENDER_COLLAPSE_CITATIONS = _get_bool(
 # The author's acronym vocabulary, carried between drafts. Always merged
 # over the vendored floor, never a replacement (assets/style/README.md).
 ACRONYMS_DEFAULT_PATH = shipped("assets", "style", "acronyms.toml")
+STYLE_CONFLICTS_PATH = shipped("assets", "style", "style-conflicts.toml")
 _ACRONYMS = _get("ACRONYMS", "style", "acronyms", default="")
 ACRONYMS_PATH = (PROJECT_ROOT / _ACRONYMS) if _ACRONYMS else ACRONYMS_DEFAULT_PATH
 

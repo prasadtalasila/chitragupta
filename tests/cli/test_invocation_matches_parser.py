@@ -11,7 +11,7 @@ NOT_ARGUMENTS = frozenset({"envelope", "notes", "on_event", "as_json", "configur
 
 RUN_DIRECTORY = {"doctor": "root"}
 
-READ_FROM_STDIN = {"draft tldr write": "summary"}
+READ_FROM_STDIN = {"draft tldr write": "summary", "draft style-notes write": "note"}
 
 PARSED_BY_HAND = frozenset({"draft gate"})
 

@@ -136,6 +136,14 @@ the sentence has none, and this one fires only where a p-value is the
 sentence's sole number ("significant (p < 0.01)"), which the vendored
 rule passes.
 
+**The four `profile` rules** (`styles/profile/`: `We`, `Passive`,
+`SentenceCase`, `TitleCase`) are first-party and are not in
+`VENDORED.sha256`. They only measure: they count first-person plural,
+passive voice and heading case so a writing style learnt from example
+papers can be compared with a draft. `draft style` never runs them,
+because `style_language.rule_filter` excludes every `profile.` rule;
+a separate Vale call selects them with `PROFILE_FILTER`.
+
 **The dialect rules are mutually exclusive.**
 `chitragupta/core/draft/style_check.py` enables exactly one set per
 draft, chosen from the `language:` line in the draft's dossier

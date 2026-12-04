@@ -317,6 +317,14 @@ and re-derived on every read, and says so when there is none
 ([TLDR.md](TLDR.md)). A written summary may be LLM output, so it stays
 out of `corpus ledger`.
 
+### ✍ Per-citekey style notes
+
+`draft style-notes write <citekey>` (note on stdin) and `draft
+style-notes show <citekey>` cache what one example paper's prose does,
+under `content/style-notes/`, keyed like a TL;DR to the parsed text. A
+note that copies an 8-word run of its paper is refused, and `dossier
+style <draft> --check` looks for the same runs in `style.md`.
+
 ### 🖼 Per-citekey figures
 
 `draft figures <citekey>` lists one paper's figures (caption, page, the

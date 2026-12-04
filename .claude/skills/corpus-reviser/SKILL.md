@@ -73,9 +73,11 @@ entry under the same heading. Done when the sentence is in
 `revisions.md` and in your reply.
 
 Follow `.claude/skills/draft-reviser/SKILL.md`'s `## The loop`, steps 1
-through 7, unchanged except for the two steps below. Read that file; do
-not reconstruct it from memory. Then run this skill's own three closing
-steps, which follow.
+through 7, unchanged except for the two steps below. That includes
+step 1's `style.md` line, which applies to this pass too: follow
+`docs/writing-standards/styles/learnt-style.md` when the dossier has
+one. Read that file; do not reconstruct it from memory. Then run this
+skill's own three closing steps, which follow.
 
 **Step 3 becomes a whole-draft read.** `python -m chitragupta.draft dossier sections
 content/drafts/<path>` still gives the outline, but here it is a work

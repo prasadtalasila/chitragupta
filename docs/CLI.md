@@ -1072,14 +1072,19 @@ a gate: it takes no lock and opens the ledger read-only.
 | `list` | Every dossier on this machine |
 | `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz` |
 | `restore <archive>` | Unpack a bundle. **Dry run unless `--force`** |
+| `style <draft> --check` | Read-only: scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Prints findings and exits 0 |
+| `style <draft> --from <spec>` | Measure the example papers named by `<spec>` (`collection "<name>"` or a comma-separated citekey list) into `style.md`: five features, one row each. Re-running rewrites the measured rows and keeps `## Observed`, the skill's conflicts and any `low`/`high` you edited. **Exits 1**, writing nothing, for an unknown, unsafe or unparsed citekey, or when Vale is missing |
 
 | Flag | Applies to | What it does |
 | --- | --- | --- |
 | `--genre GENRE` | `init` | Required: `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial`, `deep-research`, `digest`, `research-paper` (which also gets a `paper.md`) |
 | `--outline` | `init` | Also create `outline.md`. Opt-in |
+| `--style-from SPEC` | `init` | Learn the writing style from example papers (`collection "<name>"` or a comma-separated citekey list): writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
-| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore` | Print what the command wrote as JSON; it writes the same files either way |
+| `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
+| `--check` | `style` | Scan instead of measure; mutually exclusive with `--from` |
+| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `style` | Print what the command wrote as JSON; it writes the same files either way |
 | `--label TEXT` | `mark-revision` | Optional name for this revision; unlabelled markers are numbered (`revision 1`, ...) |
 | `--label TEXT` | `snapshot` | Required: the milestone's name. Not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--citekeys` | `sections` | Print the derived `sections.md` table. A citekey cited above the first heading is reported on stderr |
@@ -1146,11 +1151,13 @@ value, so `unconsidered` is a count here and a list of citekeys in the
 text.
 
 The writes print, between the envelope and `notes`: `init` `dossier`,
-`created`, `fingerprinted` and `ledger`; `mark-revision` `path` (the
-`retrieval.md` it appended to) and `label`; `snapshot` `draft`,
+`created`, `fingerprinted`, `ledger`, `style` and `language_set`;
+`mark-revision` `path` (the `retrieval.md` it appended to) and `label`;
+`snapshot` `draft`,
 `snapshot`, `number` and `label`; `stamp` `draft` and `digest`; `prune`
 `draft`, `apply` and `results` (each citekey's outcome);
-`set-language` `language` and `scope`; `restore` `archive`,
+`set-language` `language` and `scope`; `style` `path`, `source`,
+`papers`, `rows`, `edited`, `check`, `copied` and `note_states`; `restore` `archive`,
 `content_dir`, `performed`, `new` and `overwrite`. Each writes the same
 files, byte for byte, with or without `--json`. `stamp` and `prune`
 print a missing draft or dossier on stdout in text mode; under `--json`
@@ -1355,6 +1362,8 @@ aid: it exits 0 whatever it finds**, and nothing blocks on it.
 | `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw: in prose without its `@`, or set as code. A parsed key in prose may be repaired unattended to `[@key]`; a code span or a key with no parsed PDF is `review` (WRITING-STANDARDS.md §16) |
 | `chitragupta.BareUrl` | A URL is printed raw where a `[text](https://…)` link would read better and give the pdf something to click. A code span that is *only* a URL counts; one holding a command that contains a URL does not |
 | `chitragupta.WideCodeLine` | A code line is wider than the page fits. In a Markdown draft the render wraps it, so this is a quality note; in a `.tex` fragment nothing can wrap it and it runs into the margin |
+| `profile.HeadingCase` | A heading not in the case measured from the example papers in the dossier's `style.md` (sentence or title case). Reported only when `style.md` exists; `edit` |
+| `profile.WePerParagraph` | A paragraph with more "we" than the example papers' `high` in `style.md`. Reported only when `style.md` exists; `review` |
 | `chitragupta.ChapterSelfNumbered` | A `.tex` unit's `\chapter{}` states its own number or appendix letter (`Chapter 1: …`), so the book prints it twice. A Markdown unit's `--fragment` render drops the prefix, so nothing is reported for one |
 
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)
@@ -1571,6 +1580,23 @@ chitragupta draft tldr show smith2024 --json
 `write --json` reads its summary from stdin too, and prints `path`, the
 file it wrote, which is the same either way. Its `command` has no
 summary in it: stdin is not an argument.
+
+### ✍ `chitragupta draft style-notes`
+
+What one example paper's prose does, in the drafting skill's own words,
+per citekey. Like `tldr`, `write` stores stdin under
+`content/style-notes/<citekey>.md` beside a fingerprint of the current
+parsed text, and `show` reports it `stale` after a re-parse.
+
+```bash
+echo "Short declarative sentences ..." | chitragupta draft style-notes write <citekey>
+chitragupta draft style-notes show <citekey> --json
+```
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `write <citekey> [--json]` | store stdin as `<citekey>`'s note | 1 if the citekey is unsafe, not in the ledger, unparsed, the note is empty, or it copies an 8-word run of that paper |
+| `show <citekey> [--json]` | print the note and its `state`: `fresh`, `stale` or `missing` | 0 |
 
 ### 🖼 `chitragupta draft figures`
 

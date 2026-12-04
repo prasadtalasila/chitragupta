@@ -1,0 +1,8 @@
+[avg-sentence-words]
+standard = "§9, sentence length is not checked mechanically"
+
+[longest-sentence-words]
+standard = "§9, sentence length is not checked mechanically"
+
+[passive-share]
+standard = "§9, whether a passive is justified is a judgement"

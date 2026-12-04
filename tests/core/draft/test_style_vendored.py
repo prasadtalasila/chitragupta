@@ -10,7 +10,7 @@ import yaml
 
 from chitragupta.core import config
 from chitragupta.core.draft import style_check, style_rules, style_vendored
-from chitragupta.core.draft.style_language import rule_filter
+from chitragupta.core.draft.style_language import PROFILE_FILTER, PROFILE_RULES, rule_filter
 from tests.conftest import REPO_ROOT
 
 VALE = REPO_ROOT / "assets" / "vale"
@@ -19,18 +19,23 @@ INI = VALE / "vale.ini"
 MANIFEST = VALE / "VENDORED.sha256"
 
 HOUSE = "chitragupta"
+PROFILE = "profile"
+
+
+def all_ini_rules() -> set[str]:
+    text = INI.read_text(encoding="utf-8")
+    return set(re.findall(r"^([A-Za-z-]+\.[A-Za-z-]+) = suggestion$", text, re.M))
 
 
 def enabled_in_ini() -> set[str]:
-    text = INI.read_text(encoding="utf-8")
-    return set(re.findall(r"^([A-Za-z-]+\.[A-Za-z-]+) = suggestion$", text, re.M))
+    return {rule for rule in all_ini_rules() if not rule.startswith(f"{PROFILE}.")}
 
 
 def vendored_files() -> set[str]:
     return {
         f"{rule.parent.name}.{rule.stem}"
         for rule in STYLES.glob("*/*.yml")
-        if rule.parent.name != HOUSE
+        if rule.parent.name not in (HOUSE, PROFILE)
     }
 
 
@@ -60,7 +65,7 @@ class TestTheTablesAgree:
         on_disk = {
             path.relative_to(VALE).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in STYLES.glob("*/*")
-            if path.parent.name != HOUSE
+            if path.parent.name not in (HOUSE, PROFILE)
         }
         assert on_disk == pinned
 
@@ -70,6 +75,45 @@ class TestTheTablesAgree:
         for loser, winners in style_vendored.SHADOWED_BY.items():
             assert loser in known
             assert set(winners) <= known, loser
+
+
+def test_profile_rules_are_switched_on_but_not_counted_as_vendored():
+    names = ("We", "Passive", "SentenceCase", "TitleCase")
+    assert {f"profile.{n}" for n in names} <= all_ini_rules()
+    assert enabled_in_ini() == vendored_files()
+
+
+def test_the_house_filter_excludes_every_profile_rule():
+    for rule in PROFILE_RULES:
+        assert f'.Name != "{rule}"' in rule_filter("en-GB")
+        assert f'.Name != "{rule}"' in rule_filter(None)
+
+
+def vale_on_stdin(text: str, expression: str) -> list[dict]:
+    result = subprocess.run(
+        [
+            "vale",
+            f"--config={INI}",
+            "--output=JSON",
+            "--no-exit",
+            "--ext=.md",
+            f"--filter={expression}",
+        ],
+        input=text,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return [a for alerts in json.loads(result.stdout or "{}").values() for a in alerts]
+
+
+@pytest.mark.skipif(shutil.which("vale") is None, reason="vale not installed")
+def test_profile_rules_fire_only_under_the_profile_filter():
+    text = "# Results of the Study\n\nWe ran it. The packet was discarded.\n"
+    rules = {f["Check"] for f in vale_on_stdin(text, PROFILE_FILTER)}
+    assert rules == {"profile.We", "profile.Passive", "profile.SentenceCase"}
+    house = {f["Check"] for f in vale_on_stdin(text, rule_filter(None))}
+    assert not {r for r in house if r.startswith("profile.")}
 
 
 class TestRepair:

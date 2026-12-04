@@ -14,6 +14,7 @@ column, crosses here, so the two rules hold in one place:
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from pathlib import Path
 
@@ -81,6 +82,35 @@ def stored_pdf(path: str | Path | None) -> str | None:
 def parsed_file(value: str | None) -> Path | None:
     """The file a stored `parsed_path` names, confined to `config.PARSED_DIR`."""
     return resolved(value, config.PARSED_DIR)
+
+
+def parsed_fingerprint(
+    con: sqlite3.Connection,
+    citekey: str,
+    error: type[Exception],
+    keyed: str = "A TL;DR",
+    then: str = "summarise it",
+) -> str:
+    """sha256 hex of `citekey`'s current parsed text. Raises `error`
+    rather than returning None, since a fingerprint of nothing could never
+    be told stale from fresh. `keyed` and `then` word the refusals.
+    """
+    row = con.execute("SELECT parsed_path FROM items WHERE citekey = ?", (citekey,)).fetchone()
+    if row is None:
+        raise error(
+            f"{citekey} is not in the ledger -- run `python -m chitragupta.corpus sync`. "
+            f"{keyed} is keyed to a citekey that already exists; it never mints one."
+        )
+    # A path outside `content/parsed/` counts as no parsed text (issue
+    # 821), loudly; the value is relative to `config.PARSED_DIR` (#966).
+    parsed = parsed_file(row[0])
+    if parsed is None or not parsed.is_file():
+        raise error(
+            f"{citekey} has no parsed text yet -- run `python -m chitragupta.corpus "
+            f"sync` first, then {then}."
+        )
+    text = parsed.read_text(encoding="utf-8", errors="replace")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def pdf_file(value: str | None) -> Path | None:
