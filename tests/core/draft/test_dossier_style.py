@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, style_profile
+from chitragupta.core.draft import dossier, style_check, style_profile
 from chitragupta.core.draft.dossier import _style, _style_doc
 from chitragupta.core.draft.dossier._style import (
     Row,
@@ -19,7 +19,8 @@ from chitragupta.core.draft.dossier._style import (
     resolve_papers,
     table_conflicts,
 )
-from chitragupta.core.draft.style_profile import FEATURES, Measures, ProfileValeMissing
+from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.style_profile import FEATURES, Block, Measures, ProfileValeMissing
 from chitragupta.core.refusals import UsageRefused
 from tests._ledger_items import add_item
 
@@ -357,3 +358,114 @@ def test_the_real_chain_measures_a_parsed_paper(draft):
     assert doc.papers == [KEYS[0]]
     assert doc.measured_with.startswith("Vale 3.")
     assert row(doc.rows, "longest-sentence-words").values != "-"
+
+
+@pytest.fixture
+def init_fake(draft, fake, monkeypatch):
+    seen = []
+
+    def blocks(con, key):
+        return [Block("heading", "H", 1), Block("paragraph", f"text of {key}", 2)]
+
+    def counts(text):
+        seen.append(text)
+        return {"en-GB": 1, "en-US": 5}
+
+    monkeypatch.setattr(style_profile, "paper_blocks", blocks)
+    monkeypatch.setattr(style_profile, "measure", lambda blocks_: MEASURES[KEYS[0]])
+    monkeypatch.setattr(style_check, "dialect_counts", counts)
+    return seen
+
+
+def scope_of(draft):
+    return (dossier.dossier_dir(draft) / "scope.md").read_text(encoding="utf-8")
+
+
+def test_a_digest_with_style_from_refuses_before_writing_anything(draft, init_fake):
+    with pytest.raises(dossier.DossierError, match="digest"):
+        dossier.init(draft, "digest", style_from=SPEC)
+    assert not dossier.dossier_dir(draft).exists()
+
+
+def test_init_style_from_writes_style_md_the_scope_line_and_the_dialect(draft, init_fake):
+    written_files = dossier.init(draft, "survey", style_from=SPEC)
+    assert "style.md" in [path.name for path in written_files]
+    assert parse(written(draft)).papers == sorted(KEYS)
+    scope = scope_of(draft)
+    assert "- style: citekeys (5 papers)\n- draft:" in scope
+    assert scope.index("- language: en-GB") < scope.index("- style:")
+    assert init_fake == [
+        "\n\n".join(f"text of {key}" for key in sorted(KEYS)),
+    ]
+
+
+def test_init_style_from_a_collection_names_it_in_the_scope_line(draft, init_fake):
+    con = ledger.connect()
+    con.execute("INSERT INTO collection_names VALUES ('my-se-papers', 'My SE papers')")
+    con.execute(
+        "UPDATE items SET collections = '[\"my-se-papers\"]' WHERE citekey IN (?, ?, ?)", KEYS[:3]
+    )
+    con.commit()
+    con.close()
+    dossier.init(draft, "survey", style_from='collection "My SE papers"')
+    assert '- style: collection "My SE papers" (3 papers)\n' in scope_of(draft)
+
+
+def test_a_declared_language_is_left_alone(draft, init_fake):
+    dossier.init(draft, "survey")
+    dossier.set_language(draft, "en-IN")
+    payload = build_dossier_init(str(draft), "survey", style_from=SPEC)
+    assert "- language: en-IN\n- style:" in scope_of(draft)
+    assert payload["language_set"] is None
+    assert payload["style"] == "citekeys (5 papers)"
+
+
+def test_a_dialect_tie_leaves_the_language_unset(draft, init_fake, monkeypatch):
+    monkeypatch.setattr(style_check, "dialect_counts", lambda text: {"en-GB": 2, "en-US": 2})
+    payload = build_dossier_init(str(draft), "survey", style_from=SPEC)
+    assert payload["language_set"] is None
+    assert "- language: not settled" in scope_of(draft)
+    assert "- style: citekeys (5 papers)" in scope_of(draft)
+
+
+def test_init_twice_keeps_style_md_and_the_single_scope_line(draft, init_fake, monkeypatch):
+    dossier.init(draft, "survey", style_from=SPEC)
+    path = dossier.dossier_dir(draft) / "style.md"
+    path.write_text(path.read_text(encoding="utf-8") + "\nhand note\n", encoding="utf-8")
+    monkeypatch.setattr(_style, "remeasure", pytest.fail)
+    payload = build_dossier_init(str(draft), "survey", style_from=SPEC)
+    assert payload["created"] == []
+    assert payload["style"] == "citekeys (5 papers)"
+    assert "hand note" in path.read_text(encoding="utf-8")
+    assert scope_of(draft).count("- style:") == 1
+
+
+def test_init_without_style_from_changes_nothing_new(draft, init_fake):
+    payload = build_dossier_init(str(draft), "survey")
+    assert (payload["style"], payload["language_set"]) == (None, None)
+    assert not (dossier.dossier_dir(draft) / "style.md").exists()
+    assert "- style:" not in scope_of(draft)
+
+
+def test_init_style_from_with_vale_missing_at_the_dialect_step_refuses(
+    draft, init_fake, monkeypatch
+):
+    def missing(text):
+        raise style_check.MissingBinary("vale is not on PATH")
+
+    monkeypatch.setattr(style_check, "dialect_counts", missing)
+    with pytest.raises(StyleError, match="vale is not on PATH"):
+        dossier.init(draft, "survey", style_from=SPEC)
+
+
+def test_init_style_from_an_unknown_key_refuses(draft, init_fake):
+    with pytest.raises(StyleError, match="not_a_paper_2020 is not in the ledger"):
+        dossier.init(draft, "survey", style_from="not_a_paper_2020")
+
+
+@vale_only
+def test_the_real_dialect_count_reads_stdin():
+    counts = style_check.dialect_counts("The colour of the organisation is grey.\n")
+    assert counts["en-US"] > counts["en-GB"]
+    assert style_check.dialect_of(counts) == ("en-GB", counts)
+    assert style_check.dialect_of({"en-GB": 1, "en-US": 1}) is None

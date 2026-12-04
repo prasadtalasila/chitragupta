@@ -76,7 +76,7 @@ class TestDossier:
         record = _record(capsys, written)
         document = assert_same_dict("draft dossier init", argv, capsys, between=record.between)
         changed = record.changed()
-        _keys(document, "dossier", "created", "fingerprinted", "ledger")
+        _keys(document, "dossier", "created", "fingerprinted", "ledger", "style", "language_set")
         assert document["command"] == (
             f"python -m chitragupta.draft dossier init {_q(dossier_draft)} "
             "--genre survey --outline --json"

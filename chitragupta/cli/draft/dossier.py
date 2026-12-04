@@ -30,6 +30,13 @@ def _add_init_parser(sub) -> None:
         help="Also create outline.md, for a human to declare per-section "
         "brief/claim/queries before drafting (#455)",
     )
+    p_init.add_argument(
+        "--style-from",
+        dest="style_from",
+        help='Learn the writing style from example papers: `collection "<name>"` or a '
+        "comma-separated citekey list. Writes style.md, records the source in scope.md, "
+        "and fills an unset language from the papers' dialect",
+    )
     p_init.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 

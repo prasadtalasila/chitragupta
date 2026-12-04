@@ -32,7 +32,7 @@ from chitragupta.cli.draft._dossier_scope import (
 from chitragupta.cli.draft._dossier_style import render_style, style_lines
 from chitragupta.core.draft.dossier import DossierError, build_dossier_list
 from chitragupta.core.draft.dossier._archive import build_dossier_export, build_dossier_restore
-from chitragupta.core.draft.dossier._create import build_dossier_init
+from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._language import build_dossier_set_language
 from chitragupta.core.draft.dossier._prune import build_dossier_prune
@@ -84,7 +84,9 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
 }
 
 ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
-    "init": lambda a: build_dossier_init(a.draft, a.genre, outline=a.outline),
+    "init": lambda a: build_dossier_init(
+        a.draft, a.genre, outline=a.outline, style_from=a.style_from
+    ),
     "mark-revision": lambda a: build_dossier_mark_revision(a.draft, a.label),
     "apply-renames": lambda a: build_dossier_apply_renames(a.draft),
     "stamp": lambda a: build_dossier_stamp(a.draft),

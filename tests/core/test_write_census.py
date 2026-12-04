@@ -73,6 +73,7 @@ REGISTER = {
     "draft/dossier/_archive.py::export": (30,),
     "draft/dossier/_archive.py::restore": (32,),
     "draft/dossier/_create.py::init": (11, 12),
+    "draft/dossier/_init_style.py::record_style": (11,),
     "draft/dossier/_draft_fingerprint.py::stamp": (18,),
     "draft/dossier/_language.py::set_language": (25,),
     "draft/dossier/_prune.py::prune_evidence": (22,),

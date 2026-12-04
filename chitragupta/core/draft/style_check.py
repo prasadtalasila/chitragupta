@@ -39,13 +39,16 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 
+_DIALECTS = ("en-GB", "en-US")
+
 
 class MissingBinary(ToolMissing, RuntimeError):
     """Vale is not on PATH. Reported to the caller as a warning, as
     render_output does, never raised past the CLI."""
 
 
-def _vale_argv(vale: str, draft: Path, language: str | None) -> list[str]:
+def _vale_argv(vale: str, draft: Path | None, language: str | None) -> list[str]:
+    # `draft` None is prose on stdin as Markdown.
     return [
         vale,
         f"--config={config.VALE_CONFIG_PATH}",
@@ -56,13 +59,31 @@ def _vale_argv(vale: str, draft: Path, language: str | None) -> list[str]:
         # config, so a caller-relative path would fail there while the
         # Python checks passed (#495). A `.tex` draft goes on stdin,
         # blanked, with its extension so `tex = md` still applies.
-        "--ext=.tex" if citation_gate.is_latex(draft) else str(Path(draft).resolve()),
+        "--ext=.md"
+        if draft is None
+        else "--ext=.tex"
+        if citation_gate.is_latex(draft)
+        else str(Path(draft).resolve()),
     ]
 
 
 def run_vale(draft: Path, language: str | None) -> list[dict]:
     """Vale's findings for `draft`, flattened out of its per-file JSON.
     A `.tex` draft goes on stdin blanked by `style_latex.for_vale`."""
+    text = Path(draft).read_text(encoding="utf-8")
+    latex = citation_gate.is_latex(draft)
+    return _vale_findings(draft, language, style_latex.for_vale(text) if latex else None, text)
+
+
+def run_vale_text(text: str, language: str | None) -> list[dict]:
+    """Vale's findings for prose that is not a draft file, passed on
+    stdin as Markdown."""
+    return _vale_findings(None, language, text, text)
+
+
+def _vale_findings(
+    draft: Path | None, language: str | None, stdin: str | None, text: str
+) -> list[dict]:
     vale = programs.resolve_program("vale")
     if vale is None:
         raise MissingBinary(
@@ -71,10 +92,9 @@ def run_vale(draft: Path, language: str | None) -> list[dict]:
             "assets/vale/README.md for the pinned version. The draft is "
             "unaffected -- this check is advisory."
         )
-    text = Path(draft).read_text(encoding="utf-8")
     result = _run(
         _vale_argv(vale, draft, language),
-        input=style_latex.for_vale(text) if citation_gate.is_latex(draft) else None,
+        input=stdin,
         capture_output=True,
         text=True,
         # Not the locale's codec, which could refuse non-ASCII text.
@@ -126,6 +146,23 @@ def collapse(findings: list[dict]) -> list[dict]:
     return sorted(collapsed.values(), key=lambda f: (-f["count"], f["line"]))
 
 
+def _dialect_total(findings: list[dict]) -> int:
+    return sum(1 for f in findings if f.get("Check", "").startswith("chitragupta.Dialect"))
+
+
+def dialect_counts(text: str) -> dict[str, int]:
+    """Dialect findings in `text` under each dialect's rules."""
+    return {tag: _dialect_total(run_vale_text(text, tag)) for tag in _DIALECTS}
+
+
+def dialect_of(counts: dict[str, int]) -> tuple[str, dict[str, int]] | None:
+    """The dialect with fewer findings and the counts; None on a tie."""
+    best, worst = sorted(counts, key=lambda tag: counts[tag])
+    if counts[best] == counts[worst]:
+        return None
+    return best, counts
+
+
 def propose_language(draft: Path) -> tuple[str, dict[str, int]] | None:
     """Which dialect `draft` reads as, measured by checking it both ways.
 
@@ -134,16 +171,7 @@ def propose_language(draft: Path) -> tuple[str, dict[str, int]] | None:
     """
     # Dialect findings only: the rest fire identically either way and
     # would bury the signal.
-    counts = {
-        tag: sum(
-            1 for f in run_vale(draft, tag) if f.get("Check", "").startswith("chitragupta.Dialect")
-        )
-        for tag in ("en-GB", "en-US")
-    }
-    best, worst = sorted(counts, key=lambda tag: counts[tag])
-    if counts[best] == counts[worst]:
-        return None
-    return best, counts
+    return dialect_of({tag: _dialect_total(run_vale(draft, tag)) for tag in _DIALECTS})
 
 
 class StyleFinding(TypedDict):

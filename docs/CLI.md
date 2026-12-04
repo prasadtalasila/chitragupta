@@ -1078,6 +1078,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | --- | --- | --- |
 | `--genre GENRE` | `init` | Required: `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial`, `deep-research`, `digest`, `research-paper` (which also gets a `paper.md`) |
 | `--outline` | `init` | Also create `outline.md`. Opt-in |
+| `--style-from SPEC` | `init` | Learn the writing style from example papers (`collection "<name>"` or a comma-separated citekey list): writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
@@ -1148,8 +1149,9 @@ value, so `unconsidered` is a count here and a list of citekeys in the
 text.
 
 The writes print, between the envelope and `notes`: `init` `dossier`,
-`created`, `fingerprinted` and `ledger`; `mark-revision` `path` (the
-`retrieval.md` it appended to) and `label`; `snapshot` `draft`,
+`created`, `fingerprinted`, `ledger`, `style` and `language_set`;
+`mark-revision` `path` (the `retrieval.md` it appended to) and `label`;
+`snapshot` `draft`,
 `snapshot`, `number` and `label`; `stamp` `draft` and `digest`; `prune`
 `draft`, `apply` and `results` (each citekey's outcome);
 `set-language` `language` and `scope`; `style` `path`, `source`,

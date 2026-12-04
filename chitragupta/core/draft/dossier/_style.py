@@ -16,7 +16,7 @@ from typing import TypedDict
 from chitragupta.core import collection_filter, programs, results
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import bib_collections, ledger
-from chitragupta.core.draft import style_profile
+from chitragupta.core.draft import style_check, style_profile
 from chitragupta.core.draft.dossier import STYLE_MD, dossier_dir
 from chitragupta.core.draft.dossier._style_doc import (
     Row,
@@ -131,6 +131,25 @@ def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(render(doc), encoding="utf-8")
     return target, notices
+
+
+def learnt_from(spec: str) -> tuple[str, str | None]:
+    """The `scope.md` source text for `spec` and the dialect its papers'
+    paragraphs are written in, None when too close to call."""
+    with ledger.reading() as con:
+        source, keys = resolve_papers(con, spec)
+        text = "\n\n".join(
+            block.text
+            for key in keys
+            for block in style_profile.paper_blocks(con, key)
+            if block.kind == "paragraph"
+        )
+    try:
+        counts = style_check.dialect_counts(text)
+    except style_check.MissingBinary as exc:
+        raise StyleError(str(exc)) from exc
+    found = style_check.dialect_of(counts)
+    return f"{source} ({len(keys)} papers)", found[0] if found else None
 
 
 class StyleRowPayload(TypedDict):

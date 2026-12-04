@@ -5,7 +5,6 @@ files and the logic that decides which of them are still missing.
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core import config, results
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     OUTLINE_MD,
@@ -24,8 +23,6 @@ from chitragupta.core.draft.dossier import (
     known_citekeys,
 )
 from chitragupta.core.draft.dossier import _paper
-from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 
 
 def _readme(name: str, draft: Path, genre: str) -> str:
@@ -265,13 +262,21 @@ _TEMPLATES = {
 }
 
 
-def init(draft: Path, genre: str, outline: bool = False) -> list[Path]:
+def init(
+    draft: Path, genre: str, outline: bool = False, style_from: str | None = None
+) -> list[Path]:
     """Create the dossier skeleton for `draft`. Returns what it wrote.
 
     Only ever creates missing files: `init` runs before a skill knows what
     it will find and must not destroy what it protects. `outline` is
     opt-in (#455). Stdlib-only and ledger-read-only.
     """
+    if style_from is not None:
+        # Deferred: style_check imports style_language, which imports this package.
+        # pylint: disable-next=import-outside-toplevel
+        from chitragupta.core.draft.dossier._init_style import init_styled
+
+        return init_styled(draft, genre, outline, style_from)[0]
     target = dossier_dir(draft)
     target.mkdir(parents=True, exist_ok=True)
     corpus_keys = known_citekeys()
@@ -294,30 +299,3 @@ def init(draft: Path, genre: str, outline: bool = False) -> list[Path]:
         path.write_text(body, encoding="utf-8")
         written.append(path)
     return written
-
-
-class DossierInitPayload(Envelope, results.Noted):
-    dossier: str
-    created: list[str]
-    fingerprinted: bool
-    ledger: str
-
-
-INIT = Invocation(
-    "draft dossier init",
-    Positional("draft", kind="path"),
-    Option("genre", "--genre"),
-    Flag("outline", "--outline"),
-)
-
-
-@results.command(INIT)
-def build_dossier_init(draft: str, genre: str, *, outline: bool = False) -> DossierInitPayload:
-    path = Path(draft)
-    written = init(path, genre, outline=outline)
-    return DossierInitPayload(
-        dossier=draft_relpath(dossier_dir(path)),
-        created=[written_path.name for written_path in written],
-        fingerprinted=known_citekeys() is not None,
-        ledger=str(config.LEDGER_PATH),
-    )

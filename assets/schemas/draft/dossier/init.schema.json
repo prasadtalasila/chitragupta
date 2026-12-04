@@ -29,6 +29,26 @@
     "ledger": {
       "type": "string"
     },
+    "style": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "language_set": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -44,6 +64,8 @@
     "created",
     "fingerprinted",
     "ledger",
+    "style",
+    "language_set",
     "notes"
   ],
   "additionalProperties": false
