@@ -2,8 +2,8 @@
 
 Status: **approved by the owner on 2026-12-04, after a refresh against
 `main` at `649bcac54` (8.1.0). One PR and one MINOR release for the
-whole of #1271: 8.3.0, once `main` reached 8.2.0 (#1410) while the
-branch was built (item 32).**
+whole of #1271: 8.4.0, once `main` reached 8.2.0 (#1410) and then
+8.3.0 (#1411) while the branch was built (item 32).**
 
 **Outcome: built by the PR for #1271.** Sync and enrich run from the
 status bar as a child the server owns, stream their JSON Lines, stop on
@@ -189,8 +189,9 @@ and the sections are read through it.
     Puppeteer no request body.
 31. **`--target` is always sent.** The start line's `command` prints
     only options away from their defaults, so it reads as the CLI's.
-32. **The MINOR is 8.3.0.** `main` reached 8.2.0 (#1410) while this was
-    built, so the branch merged it and takes the next MINOR.
+32. **The MINOR is 8.4.0.** `main` reached 8.2.0 (#1410) and then
+    8.3.0 (#1411) while this was built, so the branch merged each and
+    takes the next MINOR.
 33. **`scripts/gen_schemas.py` was at the 250-line ceiling.** Importing
     `replies` as a module, not four names, makes room for the two new
     roots; a split the change forced, of an import only.
