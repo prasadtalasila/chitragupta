@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { RouterLink } from "vue-router";
+
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { statusWord } from "@/corpus/labels";
 import { ageOf } from "@/landing/age";
@@ -43,6 +45,10 @@ const status = useStatusStore();
               <li v-for="found in entry.candidates" :key="`c-${found.citekey}`">Candidate: {{ found.citekey }}<template v-if="found.title">, {{ found.title }}</template></li>
             </ul>
           </div>
+        </section>
+        <section aria-labelledby="health-toolchain">
+          <h3 id="health-toolchain" class="font-semibold">Toolchain</h3>
+          <RouterLink to="/commands/doctor" class="underline underline-offset-4" @click="open = false">Check the toolchain</RouterLink>
         </section>
       </div>
     </SheetContent>

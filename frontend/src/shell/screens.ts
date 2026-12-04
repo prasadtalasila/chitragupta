@@ -1,8 +1,8 @@
 import type { SidePane } from "@/layout/sizes";
 
-export type Screen = "landing" | "explorer" | "reader" | "draft" | "book";
+export type Screen = "landing" | "explorer" | "reader" | "draft" | "book" | "commands";
 
-export type Tab = "home" | "corpus" | "paper" | "steps" | "book" | "agent";
+export type Tab = "home" | "corpus" | "paper" | "steps" | "book" | "commands" | "agent";
 
 export interface ScreenSpec {
   // The pane that absorbs window changes; it never collapses.
@@ -36,9 +36,10 @@ export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
     inner: { first: "corpus", middle: "paper" },
   },
   book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", before: true, yields: true },
+  commands: { flex: "view", side: "commands", tabs: ["commands", "agent"], first: "commands", middle: "view", before: true },
 };
 
-export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", paper: "Paper", steps: "Steps", book: "Book", agent: "Agent" };
+export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", paper: "Paper", steps: "Steps", book: "Book", commands: "Commands", agent: "Agent" };
 
 export function screenOf(meta: unknown): Screen {
   const named = (meta as { screen?: unknown } | null)?.screen;

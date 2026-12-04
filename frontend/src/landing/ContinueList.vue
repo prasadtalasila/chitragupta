@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,6 +63,7 @@ onMounted(() => void landing.load());
         <p>{{ UNAVAILABLE }}</p>
       </TabsContent>
     </Tabs>
+    <RouterLink to="/commands" data-all-commands class="text-sm underline underline-offset-4 self-start">All commands</RouterLink>
     <ConfirmBind v-if="chosen.draft" v-model:open="confirming" :draft="chosen.draft" :title="chosen.title" />
   </section>
 </template>

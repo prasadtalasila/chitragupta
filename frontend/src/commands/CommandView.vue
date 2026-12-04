@@ -75,6 +75,8 @@ async function run(): Promise<void> {
   payload.value = answer.payload;
   outcome.value = "ready";
 }
+
+defineExpose({ run });
 </script>
 
 <template>

@@ -8,7 +8,7 @@ defineProps<{ node: Node }>();
 
 <template>
   <span v-if="node.kind === 'text'" class="break-words">{{ node.text }}</span>
-  <pre v-else-if="node.kind === 'json'" class="bg-muted overflow-x-auto rounded-md p-2 text-xs">{{ node.text }}</pre>
+  <pre v-else-if="node.kind === 'json'" tabindex="0" class="bg-muted overflow-x-auto rounded-md p-2 text-xs">{{ node.text }}</pre>
   <ReportTable v-else-if="node.kind === 'table'" :columns="node.columns" :rows="node.rows" />
   <span v-else-if="node.kind === 'list' && !node.items.length" class="text-muted-foreground">None</span>
   <ul v-else-if="node.kind === 'list'" class="flex list-disc flex-col gap-1 ps-5">

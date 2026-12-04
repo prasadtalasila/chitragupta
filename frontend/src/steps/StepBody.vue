@@ -2,7 +2,10 @@
 import type { StepsEntry, StepStage } from "@/api/generated/draft/dossier/status";
 import ActionsBar from "@/actions/ActionsBar.vue";
 import type { ActionId } from "@/actions/actions";
+import { RouterLink } from "vue-router";
+
 import { Button } from "@/components/ui/button";
+import { viewLink } from "@/stores/commands";
 import { useShellStore } from "@/stores/shell";
 
 import { STAGE_MARKS, TASK_MARKS } from "./marks";
@@ -29,6 +32,9 @@ async function copy(command: string): Promise<void> {
         <div v-for="command in task.commands" :key="command" class="flex items-center gap-2">
           <code class="text-xs">{{ command }}</code>
           <Button variant="ghost" size="sm" :aria-label="`Copy ${command}`" @click="copy(command)">Copy</Button>
+          <Button v-if="viewLink(command, entry.draft)" variant="ghost" size="sm" as-child>
+            <RouterLink :to="viewLink(command, entry.draft)!" :aria-label="`Open ${command}`">Open</RouterLink>
+          </Button>
         </div>
       </li>
     </ul>

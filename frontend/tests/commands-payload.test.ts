@@ -48,6 +48,7 @@ describe("PayloadReport", () => {
     expect(wrapper.findAll("th").map((head) => head.text())).toEqual(["Line", "Kind"]);
     expect(wrapper.findAll("td").map((cell) => cell.text())).toEqual(["3", "uncited"]);
     expect(wrapper.find("pre").text()).toBe(JSON.stringify({ x: 1 }, null, 2));
+    expect(wrapper.find("pre").attributes("tabindex")).toBe("0");
   });
 
   it("says nothing to report when every list is empty, and None for an empty list beside a full one", () => {
@@ -87,6 +88,7 @@ describe("ReportTable", () => {
     const wrapper = render({ findings: rows(200) });
     expect(wrapper.find("[data-virtual]").exists()).toBe(false);
     expect(wrapper.findAll("tbody tr")).toHaveLength(200);
+    expect(wrapper.get("table").element.parentElement!.getAttribute("tabindex")).toBe("0");
   });
 
   it("draws only the rows in view past two hundred", async () => {
@@ -101,6 +103,7 @@ describe("ReportTable", () => {
     await flushPromises();
     const drawn = wrapper.findAll('[role="rowgroup"] + [role="rowgroup"] [role="row"]');
     expect(wrapper.get('[role="table"]').attributes("aria-rowcount")).toBe("202");
+    expect(wrapper.get("[data-virtual]").attributes("tabindex")).toBe("0");
     expect(drawn.length).toBeGreaterThan(0);
     expect(drawn.length).toBeLessThan(201);
     expect(drawn[0]!.findAll('[role="cell"]').map((cell) => cell.text())).toEqual(["1", "uncited"]);

@@ -48,7 +48,14 @@ function bookCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book` }];
 }
 
-const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, draft: draftCrumbs, book: bookCrumbs };
+// "Home ▸ Commands ▸ leaf", the leaf as the route names it, until a view is chosen.
+function commandsCrumbs(): Crumb[] {
+  const leaf = String(route.params.leaf ?? "");
+  if (!leaf) return [{ label: "Home", to: "/" }, { label: "Commands" }];
+  return [{ label: "Home", to: "/" }, { label: "Commands", to: "/commands" }, { label: leaf.split("/").join(" ") }];
+}
+
+const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, draft: draftCrumbs, book: bookCrumbs, commands: commandsCrumbs };
 
 const crumbs = computed(() => props.trail ?? BUILT[String(route.name)]?.() ?? SCREEN_CRUMBS[String(route.name)] ?? []);
 </script>

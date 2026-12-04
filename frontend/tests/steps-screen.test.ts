@@ -91,6 +91,22 @@ describe("the draft steps at 1440px", () => {
     expect(text()).not.toContain("The draft changed after");
   });
 
+  it("opens each read command a task names in its view, with the draft filled in", async () => {
+    const { router } = await stepsAt(observer, 1440, {}, "?step=check");
+    const open = (command: string) => document.querySelector<HTMLAnchorElement>(`a[aria-label="Open ${command}"]`);
+    expect(open("draft gate")!.getAttribute("href")).toBe(`#/commands/draft/gate?draft=${DRAFT}`);
+    expect(open("review agenda")!.getAttribute("href")).toBe(`#/commands/review/agenda?draft=${DRAFT}`);
+    open("draft gate")!.click();
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe(`/commands/draft/gate?draft=${DRAFT}`);
+  });
+
+  it("offers no view for a command that writes", async () => {
+    await stepsAt(observer, 1440, {}, "?step=output");
+    expect(button("Copy draft dossier stamp")).toBeDefined();
+    expect(document.querySelector('a[aria-label="Open draft dossier stamp"]')).toBeNull();
+  });
+
   it("copies a task's command", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });

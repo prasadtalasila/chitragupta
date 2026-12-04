@@ -70,7 +70,7 @@ describe("the reader's states", () => {
 
   it.each([
     [{ ok: true, status: 200, body: { citekey: OVERVIEW } }, "The server sent a paper this page cannot read."],
-    [{ ok: false, status: 422, body: { detail: [{ msg: "too long" }] } }, "The paper could not load (422)."],
+    [{ ok: false, status: 422, body: { detail: [{ msg: "too long" }] } }, "The paper could not load (422: too long)."],
   ])("shows an error for %j", async (reply, message) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ...reply, json: () => Promise.resolve(reply.body) }));
     await reader();

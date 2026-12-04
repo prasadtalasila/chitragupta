@@ -23,7 +23,7 @@ const items = computed(() => virtualizer.value.getVirtualItems());
 </script>
 
 <template>
-  <div v-if="virtual" ref="scroller" data-virtual class="max-h-[32rem] overflow-auto rounded-md border">
+  <div v-if="virtual" ref="scroller" data-virtual tabindex="0" class="max-h-[32rem] overflow-auto rounded-md border">
     <div role="table" :aria-rowcount="rows.length + 1" class="min-w-max text-sm">
       <div role="rowgroup" class="bg-background sticky top-0 z-10 border-b">
         <div role="row" aria-rowindex="1" class="grid gap-2 px-2" :style="grid">
@@ -44,7 +44,8 @@ const items = computed(() => virtualizer.value.getVirtualItems());
       </div>
     </div>
   </div>
-  <div v-else class="overflow-x-auto rounded-md border">
+  <!-- Focusable, so a keyboard can scroll a table wider than its pane. -->
+  <div v-else tabindex="0" class="overflow-x-auto rounded-md border">
     <table class="w-full text-sm">
       <thead class="border-b">
         <tr>
