@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from chitragupta.core.policy import cards, terminal, terminal_paths
+from chitragupta.core.policy import cards, terminal, terminal_git, terminal_paths
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.several import decide_all
 from chitragupta.core.policy.scope import READ, TERMINAL, VARIABLE, Scope
@@ -502,30 +502,46 @@ CLEANS = [
     "env GIT_DIR=.git git clean -fdX",
     "cd content && /usr/bin/git clean -fd",
     "git status; git clean -f",
-    "git --git-dir clean status",
+    "git --attr-source x clean -fdx",
+    "parallel git ::: clean -fdx",
+    "find . -exec git clean -fdx ;",
+    'git commit -m "tidy and clean"',
 ]
 UNREAD_GIT = [
     "git -c alias.x=clean x -fdx",
     "git -c ALIAS.y=clean y",
-    "echo clean | xargs git",
-    "xargs -a list git",
-    "git --config-env=alias.z=V z",
+    "echo x | xargs git",
+    "git --config-env=a.b=V log",
     "git *",
-    "git c?ean -f",
+    "GIT_CONFIG_PARAMETERS=\"'alias.x=clean'\" git x",
+    "git -c include.path=/tmp/c x",
+    "git -c includeIf.gitdir:x.path=/tmp/c log",
+    "git reset --hard",
+    "git stash --all",
+    "git checkout -- x",
+    "git restore x",
+    "/usr/bin/git status",
+    "watch git status",
+    "git-clean -f",
+    "git branch -D old",
+    "git branch new",
+    "git tag -d v1",
+    "git -C content status",
 ]
 
 
 @pytest.mark.parametrize("harness", OTHERS)
 @pytest.mark.parametrize("line", CLEANS)
 def test_a_git_clean_is_refused(layout, harness, line):
-    assert answer([Command(line)], harness, {}, layout) == Answer("deny", terminal_paths.GIT_CLEAN)
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+    assert terminal_paths.refusal(line, layout) == terminal_git.GIT_CLEAN
 
 
 @pytest.mark.parametrize("harness", OTHERS)
 @pytest.mark.parametrize("line", UNREAD_GIT)
-def test_a_git_subcommand_the_rule_cannot_read_is_refused(layout, harness, line):
+def test_git_outside_the_plain_listed_forms_is_refused(layout, harness, line):
     assert answer([Command(line)], harness, {}, layout).verdict == "deny"
-    assert terminal_paths.refusal(line, layout) == terminal_paths.GIT_UNREAD
+    assert terminal_paths.refusal(line, layout) == terminal_git.GIT_UNREAD
 
 
 @pytest.mark.parametrize("harness", OTHERS)
@@ -535,10 +551,17 @@ def test_a_git_subcommand_the_rule_cannot_read_is_refused(layout, harness, line)
         "git status",
         "git add content/drafts/rag/x.md",
         'git commit -m "clean up the draft"',
-        "git log",
+        "git commit -m x -- clean",
+        "git log -p",
         "git diff",
         "git --no-pager log -p",
+        "git -P show",
         "git",
+        "git --no-pager",
+        "git branch",
+        "git branch -a -v",
+        "git tag --list",
+        "cd content/drafts && git status",
     ],
 )
 def test_ordinary_git_passes(layout, harness, line):
@@ -548,4 +571,4 @@ def test_ordinary_git_passes(layout, harness, line):
 @pytest.mark.parametrize("line", [*CLEANS, *UNREAD_GIT])
 def test_claude_is_unchanged_by_the_git_rules(layout, line):
     message = answer([Command(line)], "claude", {}, layout).message
-    assert message not in (terminal_paths.GIT_CLEAN, terminal_paths.GIT_UNREAD)
+    assert message not in (terminal_git.GIT_CLEAN, terminal_git.GIT_UNREAD)

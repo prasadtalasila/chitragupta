@@ -8,7 +8,7 @@ import os
 import re
 from pathlib import Path
 
-from chitragupta.core.policy import decide, homes, lines, opencode
+from chitragupta.core.policy import decide, homes, lines, opencode, terminal_git
 from chitragupta.core.policy.actions import Layout
 
 PROTECTED = "Refused: this line names a protected path ({}), which this harness cannot ask about."
@@ -16,18 +16,7 @@ UNPLACED = (
     "Refused: this line changes directory in a way the policy cannot follow, which this "
     "harness cannot ask about: `{}`"
 )
-GIT_CLEAN = (
-    "Refused: `git clean` deletes untracked files, the ledger and drafts among them; "
-    "run it yourself."
-)
-GIT_UNREAD = (
-    "Refused: this line runs git with a subcommand the policy cannot read (an alias, "
-    "`xargs` or an expansion), which this harness cannot ask about."
-)
 EXPANSION_LIMIT = 1_000
-_GIT_VALUED = frozenset(
-    {"-c", "-C", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"}
-)
 _WORDS = re.compile(r"[\s;&|()<>]+")
 _UNQUOTED = str.maketrans("", "", "'\"\\")
 _PATTERN = frozenset("*?[]")
@@ -154,37 +143,11 @@ def _read(part: str) -> bool:
     return lines.read_line(part.strip().translate(_GLOB_LETTERS)) is not None
 
 
-def _subcommand(after: list[str]) -> tuple[int, str | None]:
-    at = 0
-    while at < len(after) and after[at].startswith("-"):
-        at += 2 if after[at] in _GIT_VALUED else 1
-    return at, after[at] if at < len(after) else None
-
-
-# Every `git clean` deletes the ignored ledger, drafts and papers, a dry run
-# included, since an option's value can look like `-n`. A subcommand the
-# line does not spell (an alias, `xargs`, an expansion) is not read.
-def _git(words: list[str]) -> str | None:
-    for at, word in enumerate(words):
-        if "git" not in lines.names(word):
-            continue
-        before = {name for w in words[:at] for name in lines.names(w)}
-        after = words[at + 1 :]
-        end, sub = _subcommand(after)
-        if "xargs" in before or any("alias." in w.casefold() for w in after):
-            return GIT_UNREAD
-        if sub is not None and (_PATTERN | _UNSURE) & set(sub):
-            return GIT_UNREAD
-        if sub == "clean" or "clean" in after[:end]:
-            return GIT_CLEAN
-    return None
-
-
 def refusal(line: str, layout: Layout) -> str | None:
     """Why a line `decide` asks about is refused under a harness that cannot
     ask, or None."""
     parts = re.split(r"\|\||&&|[;&|\r\n]", line.replace("\\\r\n", "").replace("\\\n", ""))
-    git = next(filter(None, (_git(_words(part)) for part in parts)), None)
+    git = terminal_git.refusal([_words(part) for part in parts])
     if git is not None:
         return git
     bases, operands, unplaced = _bases(parts, layout)

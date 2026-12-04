@@ -605,19 +605,29 @@ Code's `Agent` tool outside a webapp session.
   `opencode.json` and `opencode.jsonc`. Each command of the line
   (split at `;`, `&`, `|`, `&&`, `||` and newlines) is read in turn,
   and a line is refused when:
-  - a command runs `git` (in any position, after `env`, `-C <dir>` or
-    another wrapper) whose subcommand is `clean`, or with `clean`
-    among its global options' words, dry runs included (an option's
-    value can look like `-n`), since `git clean` deletes untracked
-    files, and the ledger, drafts and `papers/` are git-ignored:
-    "Refused: `git clean` deletes untracked files, the ledger and
-    drafts among them; run it yourself.";
-  - a command runs `git` with a subcommand the rule cannot read: an
-    `alias.` setting anywhere after `git` (`-c alias.x=clean`,
-    `--config-env`), `git` run by `xargs`, or a subcommand holding a
-    glob or an expansion: "Refused: this line runs git with a
-    subcommand the policy cannot read (an alias, `xargs` or an
-    expansion), which this harness cannot ask about.";
+  - it runs git (any word, in any position, whose program is `git` or
+    `git-*`) in any but the listed form. Git passes only as the plain
+    word `git` at the start of a command, with no global option but
+    `--no-pager`, `-P` or `--paginate`, and a subcommand from `status`,
+    `add`, `commit`, `log`, `diff`, `show`, `rev-parse`, `ls-files`,
+    `blame`, `mv`, `rm`, `branch`, `tag`, `describe`, `shortlog` and
+    `grep`; `branch` and `tag` only in a listing form (no name, and no
+    option but `-l`, `--list`, `-a`, `--all`, `-r`, `--remotes`, `-v`,
+    `-vv`, `--verbose` or `--show-current`). A line with a word
+    holding `alias`, `GIT_CONFIG`, `include.path` or `includeIf` (any
+    case) is refused whatever the subcommand, since each can rename one.
+    So `git -C`, `git -c`, `git reset`, `git stash`, `git checkout`,
+    `git restore`, a git behind `xargs`, `find -exec`, `parallel` or
+    `watch`, and `/usr/bin/git` are refused: "Refused: this line runs
+    git in a form the policy cannot read (only a plain `git` with a
+    listed subcommand passes), which this harness cannot ask about.";
+  - a word git reads before `--`, other than a commit message's value
+    (after `-m`, `--message`, `-F` or `--file`), is `clean`, dry runs
+    included, since `git clean` deletes untracked files and the ledger,
+    drafts and `papers/` are git-ignored: "Refused: `git clean` deletes
+    untracked files, the ledger and drafts among them; run it
+    yourself." Quotes are not read, so `git commit -m "tidy and clean"`
+    is refused too;
   - it changes directory in any way but a plain `cd <path>` or
     `pushd <path>` with a literal path: `cd` alone, `cd -`, `cd --`,
     a `cd` to a glob or variable, `popd`, `builtin cd`, `command cd`,
@@ -648,9 +658,8 @@ Code's `Agent` tool outside a webapp session.
   `papers` is refused too. What stays possible is a protected path the
   line computes rather than names or globs (code handed to an
   interpreter, a script written and then run) and a program that
-  changes files it was not told about (`git reset --hard`,
-  `git stash --all`, an archive unpacked over them with `tar xf` or
-  `unzip -o`).
+  changes files it was not told about (an archive unpacked over them
+  with `tar xf` or `unzip -o`).
 - **A session inside a nested project is refused.** A directory under
   the root that holds its own `config.toml` (a copy of the project, or
   a sample project such as `docs/examples/*` kept inside it) is another
@@ -801,7 +810,7 @@ with no `python` on `PATH`.
 | Read anything in the read tier | Reads are allowed by design |
 
 In the webapp, it cannot (the terminal's limits are in
-[SECURITY.md](SECURITY.md#prompt-injection-in-the-webapp-and-the-terminal)):
+[SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#prompt-injection-in-the-webapp-and-the-terminal)):
 
 - run `corpus sync` or `enrich`, or reach the network from the agent's
   shell;
