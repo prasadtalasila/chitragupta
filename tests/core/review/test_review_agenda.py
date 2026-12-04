@@ -574,6 +574,40 @@ class TestProseRepairMode:
         found = style_check.check(draft, "en-US", propose=False)["findings"]
         assert {f["rule"]: f["repair"] for f in found}["chitragupta.DialectUS"] == "edit"
 
+    def test_an_edit_profile_finding_is_unattended_and_a_review_one_is_not(
+        self, draft, monkeypatch
+    ):
+        monkeypatch.setattr(style_check, "run_vale", lambda d, lang: [])
+        profiled = [
+            {
+                "rule": "profile.HeadingCase",
+                "match": "A Heading",
+                "line": 1,
+                "count": 1,
+                "message": "m",
+                "severity": "warning",
+                "repair": "edit",
+                "source": "profile",
+            },
+            {
+                "rule": "profile.WePerParagraph",
+                "match": "We did",
+                "line": 3,
+                "count": 1,
+                "message": "m",
+                "severity": "warning",
+                "repair": "review",
+                "source": "profile",
+            },
+        ]
+        monkeypatch.setattr(
+            style_check.style_profile_check, "profile_findings", lambda d: (profiled, [])
+        )
+        assert self._unattended(draft) == {
+            "profile.HeadingCase": True,
+            "profile.WePerParagraph": False,
+        }
+
     def test_a_wide_code_line_is_never_unattended(self, draft, monkeypatch):
         monkeypatch.setattr(style_check, "run_vale", lambda d, lang: [])
         draft.write_text(f"# Survey\n\n```\n{'x' * 90}\n```\n", encoding="utf-8")

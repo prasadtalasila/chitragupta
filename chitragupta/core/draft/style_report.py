@@ -46,13 +46,15 @@ def report(draft: Path, payload: dict) -> list[str]:
             "  prose rules: not checked -- vale is not installed. The "
             "glossary and table findings below still ran."
         )
+    lines += [f"  profile: {warning}" for warning in payload.get("profile_warnings", [])]
     if not findings:
         lines.append("  no findings.")
         return lines
     for finding in findings:
         times = "" if finding["count"] == 1 else f" (x{finding['count']})"
+        tag = " [profile]" if finding.get("source") == "profile" else ""
         lines.append(
-            f"  {finding['line']:>5}  {finding['severity']:<10} {finding['message']}{times}"
+            f"  {finding['line']:>5}  {finding['severity']:<10} {finding['message']}{times}{tag}"
         )
     lines.append(
         f"  {len(findings)} finding(s). A review aid, not a gate: nothing here blocks the draft."

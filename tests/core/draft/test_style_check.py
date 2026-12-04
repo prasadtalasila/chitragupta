@@ -294,6 +294,19 @@ class TestReport:
         lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
         assert not any("(x" in line for line in lines)
 
+    def test_a_profile_finding_is_tagged_and_a_profile_warning_listed(self, draft):
+        profiled = dict(style_check.collapse([finding()])[0], source="profile")
+        payload = self._payload(draft, "en-GB", "scope.md", [profiled])
+        payload["profile_warnings"] = ["style.md has no `heading-case` row"]
+        lines = style_report.report(draft, payload)
+        assert any(line.endswith("[profile]") for line in lines)
+        assert any(line.startswith("  profile: style.md has no") for line in lines)
+
+    def test_an_untagged_finding_has_no_profile_tag(self, draft):
+        collapsed = style_check.collapse([finding()])
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        assert not any("[profile]" in line for line in lines)
+
     def test_the_report_says_it_is_not_a_gate(self, draft):
         collapsed = style_check.collapse([finding()])
         lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
@@ -424,6 +437,29 @@ class TestTheRuleRegistry:
 
 
 class TestCheckWiring:
+    def test_profile_findings_and_warnings_join_the_report(self, draft, monkeypatch):
+        mine = {"rule": "profile.HeadingCase", "match": "x", "line": 1, "repair": "edit"}
+        monkeypatch.setattr(style_check, "run_vale", lambda d, lang: [])
+        monkeypatch.setattr(
+            style_check.style_profile_check, "profile_findings", lambda d: ([mine], ["careful"])
+        )
+        report = style_check.check(draft, propose=False)
+        assert mine in report["findings"]
+        assert report["profile_warnings"] == ["careful"]
+
+    def test_a_missing_profile_vale_lands_in_vale_error_and_keeps_house_findings(
+        self, draft, monkeypatch
+    ):
+        def missing(d):
+            raise style_check.style_profile.ProfileValeMissing("no vale for the profile")
+
+        monkeypatch.setattr(style_check, "run_vale", lambda d, lang: [finding()])
+        monkeypatch.setattr(style_check.style_profile_check, "profile_findings", missing)
+        report = style_check.check(draft, propose=False)
+        assert report["vale_error"] == "no vale for the profile"
+        assert [f["rule"] for f in report["findings"]] == ["chitragupta.DefectMarkers"]
+        assert report["profile_warnings"] == []
+
     def test_an_unset_draft_gets_a_proposal(self, draft, monkeypatch):
         monkeypatch.setattr(config, "STYLE_LANGUAGE", "")
         monkeypatch.setattr(

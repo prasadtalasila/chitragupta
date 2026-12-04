@@ -95,6 +95,10 @@
             "review"
           ],
           "type": "string"
+        },
+        "source": {
+          "const": "profile",
+          "type": "string"
         }
       },
       "required": [
@@ -158,6 +162,12 @@
               "type": "null"
             }
           ]
+        },
+        "profile_warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -166,7 +176,8 @@
         "language_source",
         "findings",
         "proposed_language",
-        "vale_error"
+        "vale_error",
+        "profile_warnings"
       ],
       "additionalProperties": false
     }

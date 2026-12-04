@@ -28,6 +28,8 @@ from chitragupta.core.draft import (
     citation_gate,
     style_exceptions,
     style_latex,
+    style_profile,
+    style_profile_check,
     style_quotes,
     style_vendored,
 )
@@ -183,6 +185,7 @@ class StyleFinding(TypedDict):
     count: int
     # `style_acronym_drift` stamps none.
     repair: NotRequired[Literal["edit", "review"]]
+    source: NotRequired[Literal["profile"]]
 
 
 class LanguageProposal(TypedDict):
@@ -197,6 +200,7 @@ class StyleReport(TypedDict):
     findings: list[StyleFinding]
     proposed_language: LanguageProposal | None
     vale_error: str | None
+    profile_warnings: list[str]
 
 
 def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
@@ -208,10 +212,12 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
     # reported as `vale_error` rather than raised.
     language, source = resolve_language(draft, override)
     findings = [found for rule in PYTHON_CHECKS for found in rule(draft)]
-    vale_error, proposal = None, None
+    vale_error, proposal, profile_warnings = None, None, []
     try:
         findings = with_repair(collapse(run_vale(draft, language)), source) + findings
-    except MissingBinary as exc:
+        profiled, profile_warnings = style_profile_check.profile_findings(draft)
+        findings += profiled
+    except (MissingBinary, style_profile.ProfileValeMissing) as exc:
         vale_error = str(exc)
     # Not attempted without Vale: the proposal is measured by running it.
     proposed = (
@@ -226,6 +232,7 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
         "findings": findings,
         "proposed_language": proposal,
         "vale_error": vale_error,
+        "profile_warnings": profile_warnings,
     }
 
 

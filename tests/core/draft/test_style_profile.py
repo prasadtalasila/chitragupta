@@ -317,3 +317,48 @@ def test_measure_counts_the_worked_example():
 def test_a_title_case_heading_is_title_under_real_vale():
     blocks = [Block("heading", "Results Of The Study", 1), Block("paragraph", "Text here.", 2)]
     assert measure(blocks).case_by_block == {0: "neither"}
+
+
+def test_a_commented_tex_section_is_not_a_heading(tmp_path):
+    draft = tmp_path / "d.tex"
+    draft.write_text(
+        "% \\section{Old Title}\n  % \\section{Another Old}\nReal text.\n", encoding="utf-8"
+    )
+    assert [(b.kind, b.text) for b in draft_blocks(draft)] == [("paragraph", "Real text.")]
+
+
+def test_a_tex_title_with_nested_braces_keeps_the_inner_words(tmp_path):
+    draft = tmp_path / "d.tex"
+    draft.write_text("\\section{The \\emph{x} case}\n\nBody.\n", encoding="utf-8")
+    assert draft_blocks(draft)[0] == Block("heading", "The x case", 1)
+
+
+def test_an_unclosed_tex_title_is_not_a_heading(tmp_path):
+    draft = tmp_path / "d.tex"
+    draft.write_text("\\section{Never closed\n", encoding="utf-8")
+    assert not [b for b in draft_blocks(draft) if b.kind == "heading"]
+
+
+def test_a_markdown_heading_needs_a_space_after_the_hashes(tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text("#hashtag\n\n####### seven\n\n###### Six deep\n\n#\ttab\n", encoding="utf-8")
+    assert [(b.kind, b.text) for b in draft_blocks(draft)] == [
+        ("paragraph", "#hashtag"),
+        ("paragraph", "####### seven"),
+        ("heading", "Six deep"),
+        ("paragraph", "#\ttab"),
+    ]
+
+
+def test_fenced_code_is_neither_heading_nor_paragraph(tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text(
+        "Before.\n```python\n# comment, not a heading\nwe we we\n~~~\n```\nAfter.\n\n"
+        "~~~\n# also code\n```\n~~~\n\n# Real\n",
+        encoding="utf-8",
+    )
+    assert [(b.kind, b.text, b.line) for b in draft_blocks(draft)] == [
+        ("paragraph", "Before.", 1),
+        ("paragraph", "After.", 7),
+        ("heading", "Real", 14),
+    ]

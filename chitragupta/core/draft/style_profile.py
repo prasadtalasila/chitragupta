@@ -22,6 +22,7 @@ from chitragupta.core.draft import (
     citation_gate,
     passages,
     style_latex,
+    style_profile_scan,
 )
 from chitragupta.core.draft.style_language import PROFILE_FILTER
 from chitragupta.core.refusals import ToolMissing
@@ -42,7 +43,6 @@ REPAIR = {
 }
 
 _WORD = re.compile(r"\b\w+\b")
-_TEX_HEADING = re.compile(r"\\(?:sub){0,2}section\*?\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
 _REFERENCES = re.compile(
     r"^(?:[\d.]+\s+)?(?:References|Further reading|Bibliography|Works cited)\b"
 )
@@ -131,19 +131,21 @@ def _scan(entries: list[tuple[str | None, str]]) -> list[Block]:
 
 def draft_blocks(draft: Path) -> list[Block]:
     """The headings and paragraphs of a `.md` or `.tex` draft, each at its
-    own line."""
+    own line. A heading is what a repair edits unattended, so a commented
+    `\\section`, a `#` with no space and anything in a code fence are
+    never one."""
     text = Path(draft).read_text(encoding="utf-8")
     lines = text.splitlines()
-    if citation_gate.is_latex(draft):
-        blanked = style_latex.for_vale(text).splitlines()
-        entries: list[tuple[str | None, str]] = []
-        for original, plain in zip(lines, blanked):
-            match = _TEX_HEADING.search(original)
-            entries.append((match.group(1).strip(), "") if match else (None, plain))
-        return _scan(entries)
-    return _scan(
-        [(line.lstrip("#").strip(), "") if line.startswith("#") else (None, line) for line in lines]
-    )
+    if not citation_gate.is_latex(draft):
+        return _scan(style_profile_scan.markdown_entries(lines))
+    entries: list[tuple[str | None, str]] = []
+    for original, plain in zip(lines, style_latex.for_vale(text).splitlines()):
+        title = style_profile_scan.tex_title(original)
+        if title is not None:
+            entries.append((title, ""))
+        else:
+            entries.append((None, "" if original.lstrip().startswith("%") else plain))
+    return _scan(entries)
 
 
 def run_profile_vale(blocks: list[Block]) -> list[dict]:
