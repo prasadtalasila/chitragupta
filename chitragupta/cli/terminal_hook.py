@@ -2,20 +2,45 @@ import json
 import os
 import sys
 import threading
-
-from chitragupta.core import terminal_hook
+from collections.abc import Mapping
+from pathlib import Path
 
 DEADLINE = 5.0
 HARNESSES = ("claude", "codex", "opencode")
+MARKER = "config.toml"
 FAILED = "chitragupta: the terminal policy hook failed ({}); refused. Run chitragupta doctor.\n"
+
+
+def fail(why: str) -> None:
+    sys.stderr.write(FAILED.format(why))
+    sys.stderr.flush()
 
 
 def refuse(why: str) -> None:
     try:
-        sys.stderr.write(FAILED.format(why))
-        sys.stderr.flush()
+        fail(why)
     finally:
         os._exit(2)
+
+
+def _project(path: str) -> Path | None:
+    named = Path(path)
+    return named if named.is_absolute() and (named / MARKER).is_file() else None
+
+
+def chosen_root(args: list[str], environ: Mapping[str, str]) -> Path | None:
+    if not args or args[0] not in HARNESSES:
+        raise ValueError("harness")
+    if len(args) == 3 and args[1] == "--root":
+        root = _project(args[2])
+        if root is None:
+            raise ValueError("root")
+        return root
+    if len(args) != 1:
+        raise ValueError("arguments")
+    if args[0] == "claude" and environ.get("CLAUDE_PROJECT_DIR"):
+        return _project(environ["CLAUDE_PROJECT_DIR"])
+    return None
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -24,19 +49,23 @@ def main(argv: list[str] | None = None) -> None:
     timer.daemon = True
     timer.start()
     try:
-        if len(args) != 1 or args[0] not in HARNESSES:
-            raise ValueError("harness")
+        root = chosen_root(args, os.environ)
+        if root is not None:
+            os.environ["CHITRAGUPTA_PROJECT"] = str(root)
+        from chitragupta.core import terminal_hook
+
         out, err, code = terminal_hook.decide(args[0], json.loads(sys.stdin.read()), os.environ)
+        if out:
+            sys.stdout.write(out + "\n")
+            sys.stdout.flush()
+        if err:
+            sys.stderr.write(err + "\n")
+            sys.stderr.flush()
     except BaseException as exc:  # noqa: BLE001
         timer.cancel()
-        sys.stderr.write(FAILED.format(type(exc).__name__))
-        sys.stderr.flush()
-        sys.exit(2)
+        try:
+            fail(type(exc).__name__)
+        finally:
+            sys.exit(2)
     timer.cancel()
-    if out:
-        sys.stdout.write(out + "\n")
-        sys.stdout.flush()
-    if err:
-        sys.stderr.write(err + "\n")
-        sys.stderr.flush()
     sys.exit(code)

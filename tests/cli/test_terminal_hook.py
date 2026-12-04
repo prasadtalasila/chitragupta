@@ -1,5 +1,6 @@
 import io
 import json
+import runpy
 import sys
 import threading
 from pathlib import Path
@@ -24,12 +25,12 @@ def project(tmp_path, monkeypatch):
     return tmp_path
 
 
-def run(monkeypatch, capsys, harness, payload):
+def run(monkeypatch, capsys, harness, payload, *extra):
     monkeypatch.setattr(
         sys, "stdin", io.StringIO(payload if isinstance(payload, str) else json.dumps(payload))
     )
     with pytest.raises(SystemExit) as stop:
-        terminal_hook.main([harness])
+        terminal_hook.main([harness, *extra])
     out = capsys.readouterr()
     return stop.value.code, out.out, out.err
 
@@ -177,6 +178,131 @@ def test_deadline_exits_two(project, monkeypatch, capsys):
     assert exits == [2]
 
 
+def other_project(tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "config.toml").write_text("", encoding="utf-8")
+    return other
+
+
+BASH = {"tool_name": "Bash", "tool_input": {"command": "ls"}}
+
+
+def test_root_argument_names_the_project(project, tmp_path, monkeypatch, capsys):
+    other = other_project(tmp_path)
+    code, _, _ = run(monkeypatch, capsys, "claude", BASH, "--root", str(other))
+    assert code == 0
+    assert terminal_hook.os.environ["CHITRAGUPTA_PROJECT"] == str(other)
+
+
+@pytest.mark.parametrize("bad", ["relative", "missing"])
+def test_bad_root_refuses(project, tmp_path, monkeypatch, capsys, bad):
+    named = "relative" if bad == "relative" else str(tmp_path / "none")
+    code, out, err = run(monkeypatch, capsys, "claude", BASH, "--root", named)
+    assert (code, out) == (2, "")
+    assert "ValueError" in err
+
+
+def test_root_without_marker_refuses(project, tmp_path, monkeypatch, capsys):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    code, _, _ = run(monkeypatch, capsys, "claude", BASH, "--root", str(empty))
+    assert code == 2
+
+
+def test_unknown_harness_with_root_refuses(project, monkeypatch, capsys):
+    code, _, _ = run(monkeypatch, capsys, "nope", BASH, "--root", str(project))
+    assert code == 2
+
+
+def test_claude_project_dir_names_the_project(project, tmp_path, monkeypatch, capsys):
+    other = other_project(tmp_path)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(other))
+    run(monkeypatch, capsys, "claude", BASH)
+    assert terminal_hook.os.environ["CHITRAGUPTA_PROJECT"] == str(other)
+
+
+def test_claude_project_dir_is_ignored_by_the_others(project, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(other_project(tmp_path)))
+    run(monkeypatch, capsys, "codex", BASH)
+    assert terminal_hook.os.environ["CHITRAGUPTA_PROJECT"] == str(project)
+
+
+def test_claude_project_dir_without_marker_falls_back(project, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path / "none"))
+    run(monkeypatch, capsys, "claude", BASH)
+    assert terminal_hook.os.environ["CHITRAGUPTA_PROJECT"] == str(project)
+
+
+def test_broken_pipe_exits_two(project, monkeypatch, capsys):
+    class Broken(io.StringIO):
+        def write(self, text):
+            raise BrokenPipeError
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(BASH)))
+    monkeypatch.setattr(core_hook, "decide", lambda *a: ("out", "", 0))
+    monkeypatch.setattr(sys, "stdout", Broken())
+    with pytest.raises(SystemExit) as stop:
+        terminal_hook.main(["claude"])
+    assert stop.value.code == 2
+
+
+def test_opencode_glob_over_a_private_directory_is_denied(project, monkeypatch, capsys):
+    code, out, _ = run(
+        monkeypatch,
+        capsys,
+        "opencode",
+        {"tool": "glob", "args": {"pattern": "*", "path": str(Path.home())}},
+    )
+    assert code == 0
+    assert json.loads(out)["deny"] is True
+
+
+def test_root_argument_end_to_end(tmp_path):
+    root = other_project(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    payload = json.dumps(
+        {
+            "tool_name": "Write",
+            "tool_input": {"file_path": str(root / "papers" / "bibliography.bib"), "content": "x"},
+        }
+    )
+    done = run_python(
+        "-I",
+        "-c",
+        "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
+        "runpy.run_module('chitragupta.terminal_hook', run_name='__main__')",
+        str(REPO),
+        "claude",
+        "--root",
+        str(root),
+        cwd=elsewhere,
+        env={"PATH": "/usr/bin"},
+        input=payload,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_import_failure_exits_two(tmp_path):
+    done = run_python(
+        "-I",
+        "-c",
+        "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
+        "sys.modules['chitragupta.core.agent_layout'] = None; "
+        "runpy.run_module('chitragupta.terminal_hook', run_name='__main__')",
+        str(REPO),
+        "claude",
+        cwd=tmp_path,
+        input="{}",
+        check=False,
+    )
+    assert done.returncode == 2
+    assert "refused. Run chitragupta doctor." in done.stderr
+
+
 def test_planted_package_in_cwd_is_ignored(tmp_path):
     (tmp_path / "config.toml").write_text("", encoding="utf-8")
     planted = tmp_path / "chitragupta"
@@ -191,7 +317,7 @@ def test_planted_package_in_cwd_is_ignored(tmp_path):
     done = run_python(
         "-I",
         "-c",
-        "import runpy, sys; sys.path.append(sys.argv.pop(1)); "
+        "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
         "runpy.run_module('chitragupta.terminal_hook', run_name='__main__')",
         str(REPO),
         "claude",
@@ -202,3 +328,17 @@ def test_planted_package_in_cwd_is_ignored(tmp_path):
     )
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_shim_delegates_to_main(monkeypatch):
+    called = []
+    monkeypatch.setattr(terminal_hook, "main", lambda: called.append(1))
+    runpy.run_module("chitragupta.terminal_hook", run_name="__main__")
+    runpy.run_module("chitragupta.terminal_hook", run_name="chitragupta.terminal_hook")
+    assert called == [1]
+
+
+def test_extra_arguments_refuse(project, monkeypatch, capsys):
+    code, _, err = run(monkeypatch, capsys, "claude", BASH, "--bogus", "x")
+    assert code == 2
+    assert "ValueError" in err
