@@ -20,7 +20,6 @@ Usage:
     python -m chitragupta.draft tldr show <citekey> [--json]
 """
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -51,26 +50,7 @@ def sidecar_path(citekey: str) -> Path:
 
 
 def _fingerprint(con, citekey: str) -> str:
-    """sha256 hex of `citekey`'s current parsed text. Raises TldrError
-    rather than returning None, since a fingerprint of nothing could never
-    be told stale from fresh.
-    """
-    row = con.execute("SELECT parsed_path FROM items WHERE citekey = ?", (citekey,)).fetchone()
-    if row is None:
-        raise TldrError(
-            f"{citekey} is not in the ledger -- run `python -m chitragupta.corpus sync`. "
-            "A TL;DR is keyed to a citekey that already exists; it never mints one."
-        )
-    # A path outside `content/parsed/` counts as no parsed text (issue
-    # 821), loudly; the value is relative to `config.PARSED_DIR` (#966).
-    parsed = ledger_paths.parsed_file(row[0])
-    if parsed is None or not parsed.is_file():
-        raise TldrError(
-            f"{citekey} has no parsed text yet -- run `python -m chitragupta.corpus "
-            "sync` first, then summarise it."
-        )
-    text = parsed.read_text(encoding="utf-8", errors="replace")
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return ledger_paths.parsed_fingerprint(con, citekey, TldrError)
 
 
 def write(con, citekey: str, summary: str) -> Path:

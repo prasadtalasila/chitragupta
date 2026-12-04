@@ -112,6 +112,8 @@ DOSSIERS_DIR = CONTENT_DIR / "dossiers"
 SPECS_DIR = CONTENT_DIR / "specs"
 # Per-citekey TL;DR sidecars: per citekey, not per draft, so not mirrored.
 TLDR_DIR = CONTENT_DIR / "tldr"
+# Per-citekey style notes, likewise per citekey (#1181).
+STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 # BM25 index cache, keyed by a stat fingerprint so only changed docs re-tokenize.
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 

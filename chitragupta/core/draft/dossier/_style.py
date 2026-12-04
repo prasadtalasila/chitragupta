@@ -16,7 +16,7 @@ from typing import TypedDict
 from chitragupta.core import collection_filter, programs, results
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import bib_collections, ledger
-from chitragupta.core.draft import style_check, style_profile
+from chitragupta.core.draft import style_check, style_notes, style_profile
 from chitragupta.core.draft.dossier import STYLE_MD, dossier_dir
 from chitragupta.core.draft.dossier._style_doc import (
     Row,
@@ -30,7 +30,7 @@ from chitragupta.core.draft.dossier._style_doc import (
 )
 from chitragupta.core.draft.style_profile import Measures
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.refusals import UsageRefused
 
@@ -167,20 +167,65 @@ class DossierStylePayload(Envelope, results.Noted):
     papers: list[str]
     rows: list[StyleRowPayload]
     edited: list[str]
+    check: bool
+    copied: dict[str, list[str]]
+    note_states: dict[str, str]
 
+
+class StyleCheckResult(TypedDict):
+    copied: dict[str, list[str]]
+    notes: dict[str, str]
+
+
+def check(draft: Path) -> StyleCheckResult:
+    """Wording of a listed paper found in `style.md`, and each paper's
+    note as fresh, stale or missing. Reads only."""
+    target = dossier_dir(draft) / STYLE_MD
+    if not target.is_file():
+        raise StyleError(f"{target} does not exist -- run `dossier style --from` first.")
+    text = target.read_text(encoding="utf-8")
+    keys = parse(text).papers
+    copied: dict[str, list[str]] = {}
+    notes: dict[str, str] = {}
+    with ledger.reading() as con:
+        for key in keys:
+            try:
+                runs = style_notes.copied_runs(key, text)
+            except style_notes.StyleNotesError:
+                runs = []
+            if runs:
+                copied[key] = runs
+            found = style_notes.read(con, key)
+            notes[key] = "missing" if found is None else "stale" if found["stale"] else "fresh"
+    return StyleCheckResult(copied=copied, notes=notes)
+
+
+_scan = check
 
 STYLE = Invocation(
-    "draft dossier style", Positional("draft", kind="path"), Option("from_spec", "--from")
+    "draft dossier style",
+    Positional("draft", kind="path"),
+    Option("from_spec", "--from"),
+    Flag("check", "--check"),
 )
 
 
 @results.command(STYLE)
-def build_dossier_style(draft: str, *, from_spec: str | None = None) -> DossierStylePayload:
-    if from_spec is None:
+def build_dossier_style(
+    draft: str, *, from_spec: str | None = None, check: bool = False
+) -> DossierStylePayload:
+    if check == (from_spec is not None):
         raise StyleError(
-            'Pass --from <spec>: `collection "<name>"` or a comma-separated citekey list.'
+            'Pass --from <spec> to measure (`collection "<name>"` or a comma-separated '
+            "citekey list), or --check to scan style.md; not both."
         )
-    path, notices = remeasure(Path(draft), from_spec)
+    found = StyleCheckResult(copied={}, notes={})
+    notices: list[str] = []
+    if check:
+        found = _scan(Path(draft))
+        path = dossier_dir(Path(draft)) / STYLE_MD
+    else:
+        path, notices = remeasure(Path(draft), from_spec)
     doc = parse(path.read_text(encoding="utf-8"))
     return DossierStylePayload(
         path=str(path),
@@ -188,4 +233,7 @@ def build_dossier_style(draft: str, *, from_spec: str | None = None) -> DossierS
         papers=doc.papers,
         rows=[StyleRowPayload(**asdict(row)) for row in doc.rows],
         edited=notices,
+        check=check,
+        copied=found["copied"],
+        note_states=found["notes"],
     )

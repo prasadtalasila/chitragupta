@@ -38,6 +38,7 @@ DRAFT_SUBCOMMANDS = {
     "unit": {"contract", "accept", "status"},
     "registry": {"build", "check", "excerpt", "index"},
     "tldr": {"write", "show"},
+    "style-notes": {"write", "show"},
 }
 DRAFT_FLAT_VERBS = {"gate", "references", "evidence", "render", "style", "figures", "diff"}
 

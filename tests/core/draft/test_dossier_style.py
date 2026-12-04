@@ -477,3 +477,81 @@ def test_the_real_dialect_count_reads_stdin():
     assert counts["en-US"] > counts["en-GB"]
     assert style_check.dialect_of(counts) == ("en-GB", counts)
     assert style_check.dialect_of({"en-GB": 1, "en-US": 1}) is None
+
+
+PAPER_TEXT = (
+    "Clock drift between the physical asset and its twin grows slowly until the "
+    "synchronisation loop corrects it with a fresh sensor reading."
+)
+
+
+@pytest.fixture
+def checked(draft, fake):
+    from chitragupta.core import config
+
+    add_item(KEYS[0], PAPER_TEXT)
+    add_item(KEYS[1], "Second paper text, entirely different words here.")
+    con = ledger.connect()
+    con.execute("UPDATE items SET pdf_hash = 'h' WHERE parsed_path IS NOT NULL")
+    con.commit()
+    con.close()
+    remeasure(draft, SPEC)
+    return draft, config
+
+
+def test_check_reports_a_planted_run_and_each_note_state(checked):
+    from chitragupta.core.draft import style_notes
+
+    draft, config = checked
+    target = dossier.dossier_dir(draft) / "style.md"
+    planted = "the physical asset and its twin grows slowly until the synchronisation"
+    target.write_text(
+        target.read_text(encoding="utf-8").replace(
+            "## Observed\n", f"## Observed\n\nSentences like {planted} loop.\n", 1
+        ),
+        encoding="utf-8",
+    )
+    with ledger.reading() as con:
+        style_notes.write(con, KEYS[0], "Plain declaratives.")
+        style_notes.write(con, KEYS[1], "Hedged claims.")
+    config.PARSED_DIR.joinpath(f"{KEYS[1]}.txt").write_text("changed", encoding="utf-8")
+    before = target.read_bytes()
+    result = _style.check(draft)
+    assert result["notes"][KEYS[0]] == "fresh"
+    assert result["notes"][KEYS[1]] == "stale"
+    assert {result["notes"][key] for key in KEYS[2:]} == {"missing"}
+    assert list(result["copied"]) == [KEYS[0]]
+    assert result["copied"][KEYS[0]][0].startswith("the physical asset and its twin")
+    assert target.read_bytes() == before
+
+
+def test_check_with_nothing_copied_finds_no_runs(checked):
+    draft, _ = checked
+    assert _style.check(draft)["copied"] == {}
+
+
+def test_check_without_a_style_md_refuses(draft):
+    with pytest.raises(StyleError, match="does not exist"):
+        _style.check(draft)
+
+
+def test_the_builder_in_check_mode_reports_and_writes_nothing(checked):
+    draft, _ = checked
+    target = dossier.dossier_dir(draft) / "style.md"
+    before = target.read_bytes()
+    payload = build_dossier_style(str(draft), check=True)
+    assert payload["check"] is True
+    assert payload["edited"] == []
+    assert payload["papers"] == sorted(KEYS)
+    assert set(payload["note_states"]) == set(KEYS)
+    assert target.read_bytes() == before
+
+
+def test_the_builder_in_measure_mode_reports_empty_findings(draft, fake):
+    payload = build_dossier_style(str(draft), from_spec=SPEC)
+    assert (payload["check"], payload["copied"], payload["note_states"]) == (False, {}, {})
+
+
+def test_from_and_check_together_refuse(draft):
+    with pytest.raises(StyleError, match="not both"):
+        build_dossier_style(str(draft), from_spec=SPEC, check=True)

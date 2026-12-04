@@ -34,7 +34,7 @@ def _spellings(layout, path):
 def test_the_draft_rows_are_b4s_rows_whose_first_word_is_the_draft():
     assert {row.number for row in DRAFT_ROWS} == {
         *(11, 12, 14, 15, 16, 18, 20, 21, 22, 37, 38, 39, 59, 60),
-        *(64, 68, 70, 72, 74, 76, 78, 82, 85, 99),
+        *(64, 68, 70, 72, 74, 76, 78, 82, 85, 99, 100),
     }
 
 

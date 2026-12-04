@@ -2,7 +2,7 @@
 
 `gate` is the hard gate every genre skill loops on; the other verbs
 (dossier, retrieve, references, evidence, render, style, spec, unit,
-registry, tldr, figures, diff) are listed in `VERBS`, with help text in
+registry, tldr, style-notes, figures, diff) are listed in `VERBS`, with help text in
 chitragupta/cli/command_help.py.
 
 One entry point, one level deep, like `corpus` and `review`: no module
@@ -33,6 +33,7 @@ from chitragupta.cli.draft import (
     retrieve,
     spec,
     style,
+    style_notes,
     tldr,
     unit,
 )
@@ -56,6 +57,7 @@ VERBS = {
         "unit": unit,
         "registry": registry,
         "tldr": tldr,
+        "style-notes": style_notes,
         "figures": figures,
         "diff": diff,
     }.items()

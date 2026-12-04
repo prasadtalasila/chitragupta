@@ -48,6 +48,10 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
                 "a one-paragraph summary per citekey, cached beside a "
                 "fingerprint of its parsed text"
             ),
+            "style-notes": (
+                "what one example paper's prose does, per citekey, cached "
+                "beside a fingerprint of its parsed text"
+            ),
             "figures": "one paper's figures to look at while drafting -- never to reproduce",
             "diff": "what changed in a draft since a snapshot: report and redline",
         },

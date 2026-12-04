@@ -152,6 +152,7 @@ def isolated_config(tmp_path, monkeypatch):
         "DOSSIERS_DIR": "dossiers",
         "SPECS_DIR": "specs",
         "TLDR_DIR": "tldr",
+        "STYLE_NOTES_DIR": "style-notes",
         "RETRIEVAL_INDEX_PATH": "retrieval_index.json",
         "RETRIEVAL_PASSAGE_INDEX_PATH": "retrieval_passage_index.json",
         "OVERLAP_DIR": "overlap",

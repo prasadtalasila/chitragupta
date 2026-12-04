@@ -95,7 +95,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "list": lambda _a: build_dossier_list(),
     "export": lambda a: build_dossier_export(a.names, out=a.out, with_rendered=a.with_rendered),
     "restore": lambda a: build_dossier_restore(a.archive, force=a.force),
-    "style": lambda a: build_dossier_style(a.draft, from_spec=a.from_spec),
+    "style": lambda a: build_dossier_style(a.draft, from_spec=a.from_spec, check=a.check),
 }
 
 NOT_YET_PRINTED = {"apply-renames": RENAMES_NOT_YET_PRINTED}

@@ -38,6 +38,24 @@
         "type": "string"
       }
     },
+    "check": {
+      "type": "boolean"
+    },
+    "copied": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "note_states": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -54,6 +72,9 @@
     "papers",
     "rows",
     "edited",
+    "check",
+    "copied",
+    "note_states",
     "notes"
   ],
   "additionalProperties": false,

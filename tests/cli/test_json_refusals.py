@@ -64,6 +64,8 @@ ARGV = {
     "draft tldr show": ["k"],
     "draft figures": ["k"],
     "draft tldr write": ["k"],
+    "draft style-notes show": ["k"],
+    "draft style-notes write": ["k"],
     "draft diff": [DRAFT],
     "figure check": ["drafts/t/figures/f.tex"],
     "figure new": ["drafts/t/figures", "f", "--layout", "pipeline"],

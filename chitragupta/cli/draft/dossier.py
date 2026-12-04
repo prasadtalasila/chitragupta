@@ -197,6 +197,12 @@ def _add_style_parser(sub) -> None:
         dest="from_spec",
         help='The example papers: collection "<name>" or a comma-separated citekey list',
     )
+    p_style.add_argument(
+        "--check",
+        action="store_true",
+        help="Instead, scan style.md for wording copied from the listed papers and "
+        "report each paper's style note as fresh, stale or missing",
+    )
     p_style.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
