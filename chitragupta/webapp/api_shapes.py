@@ -8,6 +8,7 @@ from chitragupta.core import results
 from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.webapp._jobs_events import CurrentJob
 from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
+from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import replies
 
@@ -23,6 +24,8 @@ SHAPES: dict[str, Any] = {
     "api/paper": PaperPayload,
     "api/refusal": results.RouteRefusal,
     "api/confirm": ConfirmPayload,
+    "api/pick-targets": PickTargetsAnswer,
+    "api/picked": Picked,
 }
 
 # A tier-4 answer holds its builder's payload, which its leaf's own schema checks.

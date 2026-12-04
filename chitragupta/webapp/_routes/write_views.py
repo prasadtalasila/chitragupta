@@ -165,6 +165,15 @@ def _asks(path: str, leaf: str, label: str, *names: str) -> WriteView:
 
 
 AUTHORED = (
+    _asks("/api/draft/dossier/init", "draft dossier init", "Create the dossier", "draft", "genre"),
+    _asks(
+        "/api/draft/dossier/init/outline",
+        "draft dossier init",
+        "Create the dossier and its outline",
+        "draft",
+        "genre",
+    ),
+    _asks("/api/draft/dossier/skeleton", "draft dossier skeleton", "Write the outline", "draft"),
     _asks(
         "/api/draft/dossier/mark-revision",
         "draft dossier mark-revision",

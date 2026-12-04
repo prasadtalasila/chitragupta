@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/picked",
+  "title": "Picked",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "outline": {
+      "type": "string"
+    },
+    "heading": {
+      "type": "string"
+    },
+    "section": {
+      "type": "integer"
+    },
+    "added": {
+      "type": "boolean"
+    },
+    "skeleton": {
+      "type": "boolean"
+    },
+    "entry": {
+      "type": "string"
+    },
+    "expect": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "draft",
+    "outline",
+    "heading",
+    "section",
+    "added",
+    "skeleton",
+    "entry",
+    "expect"
+  ],
+  "additionalProperties": false
+}

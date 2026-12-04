@@ -117,9 +117,17 @@ async function snapshot() {
   return authoredShown(result, `Snapshot ${String(result.payload.label)} taken.`);
 }
 
+async function outlineFromDraft() {
+  const result = await confirmThen("/api/draft/dossier/skeleton", { draft: draft.value }, { action: "Write the outline" });
+  if (result === null) return null;
+  void steps.refresh(draft.value);
+  return authoredShown(result, `Wrote ${String(result.payload.outline)}.`);
+}
+
 function run(id: ActionId): void {
   if (id === "status") void steps.refresh(draft.value);
   else if (id === "snapshot") void reads.write(id, "Snapshot", snapshot);
+  else if (id === "outline-from-draft") void reads.write(id, "Outline from draft", outlineFromDraft);
   else if (id === "show-agenda") agendaOpen.value = true;
   else if (WRITES[id]) {
     const [title, path, body] = WRITES[id];

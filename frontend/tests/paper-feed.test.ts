@@ -28,21 +28,20 @@ beforeEach(stubPage);
 afterEach(unmountAll);
 
 describe("choosing a passage", () => {
-  it("selects a clicked passage and shows Pick on it alone, disabled, with its tooltip", async () => {
+  it("selects a clicked passage and shows Pick on it alone, ready on a quotable passage", async () => {
     await reader();
     expect(pickButtons()).toHaveLength(0);
     articles()[1]?.click();
+    await settle();
+    await vi.dynamicImportSettled();
     await settle();
     expect(articles()[1]?.getAttribute("aria-current")).toBe("true");
     expect(articles()[0]?.hasAttribute("aria-current")).toBe(false);
     expect(pickButtons()).toHaveLength(1);
     const pick = pickButtons()[0] as HTMLButtonElement;
     expect(articles()[1]?.contains(pick)).toBe(true);
-    expect(pick.getAttribute("aria-disabled")).toBe("true");
-    pick.focus();
-    await settle();
-    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Not yet available in the webapp");
-    pick.click();
+    expect(pick.getAttribute("aria-disabled")).toBeNull();
+    expect(pick.getAttribute("aria-haspopup")).toBe("dialog");
     expect(usePaperStore().selected[OVERVIEW]).toBe(1);
   });
 
@@ -78,6 +77,8 @@ describe("choosing a passage", () => {
     expect(key(first, { key: "x" }).defaultPrevented).toBe(false);
     expect(key(first, { key: "ArrowDown", ctrlKey: true }).defaultPrevented).toBe(false);
     first.click();
+    await settle();
+    await vi.dynamicImportSettled();
     await settle();
     expect(key(pickButtons()[0] as Element, { key: "Enter" }).defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(articles()[0]);

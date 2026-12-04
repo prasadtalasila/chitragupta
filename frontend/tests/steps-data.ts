@@ -136,9 +136,16 @@ export const FILED = {
 export const CONFIRMED = { title: "Take a snapshot?", text: "This keeps it.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
 export const SNAPPED = { payload: { ...ENVELOPE, verb: "draft dossier snapshot", draft: DRAFT, snapshot: "005-before", number: 5, label: "before" }, snapshot: null, gate: null };
 
+export const SKELETONED = {
+  payload: { ...ENVELOPE, verb: "draft dossier skeleton", draft: DRAFT, outline: "content/dossiers/dt-overview/survey/outline.md", title: "Twins", sections: [] },
+  snapshot: null,
+  gate: null,
+};
+
 const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
+  "/api/draft/dossier/skeleton": SKELETONED,
   "/api/review/agenda": FILED,
   "/api/review/agenda/baseline": FILED,
   "/api/draft/render": RENDERED,

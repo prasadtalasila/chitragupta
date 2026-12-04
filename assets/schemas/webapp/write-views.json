@@ -482,6 +482,53 @@
     "confirm": false
   },
   {
+    "path": "/api/draft/dossier/init",
+    "leaf": "draft dossier init",
+    "label": "Create the dossier",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/init/outline",
+    "leaf": "draft dossier init",
+    "label": "Create the dossier and its outline",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/skeleton",
+    "leaf": "draft dossier skeleton",
+    "label": "Write the outline",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/dossier/mark-revision",
     "leaf": "draft dossier mark-revision",
     "label": "Mark a revision",

@@ -9,6 +9,7 @@ export type ActionId =
   | "spec-status"
   | "show-outline"
   | "snapshot"
+  | "outline-from-draft"
   | "render"
   | "redline"
   | "evidence"
@@ -46,6 +47,7 @@ export const ACTIONS: readonly Action[] = [
   { id: "spec-status", label: "Spec status", kind: "read", where: ["spec", "signoff_1"], ready: true },
   { id: "show-outline", label: "Show outline", kind: "read", where: ["spec", "signoff_1"], ready: true },
   { id: "snapshot", label: "Snapshot", kind: "write", where: STAGES, ready: true },
+  { id: "outline-from-draft", label: "Outline from draft", kind: "write", where: ["outline"], ready: true },
   { id: "render", label: "Render", kind: "write", where: ["output"], ready: true },
   { id: "redline", label: "Redline", kind: "write", where: ["output"], ready: true },
   { id: "evidence", label: "Evidence", kind: "write", where: ["output"], ready: true },

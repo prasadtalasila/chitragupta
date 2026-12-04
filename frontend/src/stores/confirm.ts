@@ -16,6 +16,8 @@ export interface ConfirmField {
   required: boolean;
   // A per-browser convenience: the value last typed, offered next time.
   remember?: string;
+  // Drawn as a list to choose from instead of a text box.
+  choices?: readonly string[];
 }
 
 export interface ConfirmOptions {

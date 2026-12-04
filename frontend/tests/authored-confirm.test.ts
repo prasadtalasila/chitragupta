@@ -192,6 +192,20 @@ describe("Snapshot on the draft's steps", () => {
     expect(calls(fetcher, "/api/draft/dossier/snapshot")).toBe(1);
   });
 
+  it("writes the outline from the draft on the Outline step, through its confirmation", async () => {
+    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=outline");
+    button("Outline from draft").click();
+    await vi.waitFor(() => expect(dialog()?.querySelector("[data-confirm-go]:not([disabled])")).toBeTruthy());
+    (dialog().querySelector("[data-confirm-go]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Wrote content/dossiers/dt-overview/survey/outline.md."));
+    expect(calls(fetcher, "/api/draft/dossier/skeleton")).toBe(1);
+    button("Outline from draft").click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    (dialog().querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
+    await settle();
+    expect(calls(fetcher, "/api/draft/dossier/skeleton")).toBe(1);
+  });
+
   it("sends nothing and opens no sheet when the dialog is cancelled", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=scope");
     button("Snapshot").click();

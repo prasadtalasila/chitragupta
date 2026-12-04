@@ -23,6 +23,7 @@ CONTAINMENT = "resolves one path's links to confine it before the core runs, rea
 CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
 AUTHORED = "inside confirming or perform, which a tier-4 route runs only on the executor"
+PICKS = "inside _targets or _pick, which the pick routes run only on the executor"
 
 REGISTER = {
     ("_app.py", "chitragupta.core.version.installed_version"): PURE,
@@ -40,6 +41,14 @@ REGISTER = {
         "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
     ): AUTHORED,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.EXISTS.format"): PURE,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.undossiered"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.pick_targets"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.add_pick"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.chosen"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): PICKS,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/draft_writes.py",

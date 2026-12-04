@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/pick-targets",
+  "title": "PickTargetsAnswer",
+  "type": "object",
+  "properties": {
+    "targets": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PickTargets"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expect": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "undossiered": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "targets",
+    "expect",
+    "undossiered"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "PickSection": {
+      "title": "PickSection",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "picks": {
+          "type": "integer"
+        },
+        "in_outline": {
+          "type": "boolean"
+        },
+        "in_draft": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "number",
+        "heading",
+        "picks",
+        "in_outline",
+        "in_draft"
+      ],
+      "additionalProperties": false
+    },
+    "PickTargets": {
+      "title": "PickTargets",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "dossier": {
+          "type": "boolean"
+        },
+        "outline": {
+          "type": "string"
+        },
+        "outline_exists": {
+          "type": "boolean"
+        },
+        "draft_exists": {
+          "type": "boolean"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PickSection"
+          }
+        }
+      },
+      "required": [
+        "draft",
+        "dossier",
+        "outline",
+        "outline_exists",
+        "draft_exists",
+        "sections"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -20,6 +20,10 @@ export const useShellStore = defineStore("shell", {
     readerFrom: null as Record<string, string> | null,
     // Said once on the landing, as why a draft link went there instead.
     landingNotice: null as string | null,
+    // A short note with one way on, such as where a pick was filed; it hides by itself.
+    toast: null as { text: string; action: string; to: string } | null,
+    // What the last pick of each passage said, by `citekey#index`, drawn on that passage.
+    picked: {} as Record<string, string>,
   }),
   getters: {
     anyOpen: (state): boolean =>

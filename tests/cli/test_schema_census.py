@@ -54,6 +54,8 @@ def test_every_leaf_with_json_has_one_file_and_every_file_is_a_verbs_the_refusal
         "api/refusal.schema.json",
         "api/confirm.schema.json",
         "api/authored.schema.json",
+        "api/pick-targets.schema.json",
+        "api/picked.schema.json",
         "webapp.schema.json",
     }
 

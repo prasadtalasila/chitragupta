@@ -13,7 +13,7 @@ from tests.webapp.test_tier2_routes import _bound, _value
 
 MODULES = (draft_authored,)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET = {11, 12, 15, 22, 25, 27, 32, 34, 36, 37, 41, 43, 47, 49, 56, 83, 91, 93, 98}
+NOT_YET = {15, 22, 25, 27, 32, 34, 36, 37, 41, 43, 47, 49, 56, 83, 91, 93}
 DEFERRED = {100: "#1181", 101: "#1181", 103: "#1181"}
 TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
 SAMPLES = {"draft": "content/drafts/a.md", "label": "a label"}

@@ -3,14 +3,19 @@ writes that rewrite a draft or its dossier."""
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, StringConstraints
 
+from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
+from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
+from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
+from chitragupta.core.refusals import Conflict
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
 from chitragupta.webapp._routes._writes import Body
@@ -43,6 +48,10 @@ class MaybeLabelled(OnDraft):
     label: Label | None = None
 
 
+class Init(OnDraft):
+    genre: Literal[GENRES]  # type: ignore[valid-type]
+
+
 def draft_of(body: OnDraft) -> str:
     return confined(body.draft, "draft", DRAFTS)
 
@@ -62,7 +71,45 @@ def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
     return lambda arguments: Confirmation(title, text.format(**arguments))
 
 
+SKELETON = said(
+    "Write the outline from the draft?",
+    "This writes outline.md from `{draft}`'s title and headings, with no brief, claim or "
+    "query. An existing outline.md is never replaced.",
+)
+
+
+# Said before the dialog opens, so it never offers a write the core would refuse.
+def skeleton_said(arguments: dict[str, Any]) -> Confirmation:
+    outline = outline_of(Path(arguments["draft"]))
+    if outline.exists():
+        raise Conflict(EXISTS.format(outline=draft_relpath(outline)))
+    return SKELETON(arguments)
+
+
+INIT = (
+    "This creates `{draft}`'s dossier for a {genre}: scope.md and the empty files a "
+    "genre skill fills, and records the corpus it starts from."
+)
+
 ROUTES = (
+    AuthoredRoute(
+        "/api/draft/dossier/init",
+        11,
+        Init,
+        build_dossier_init,
+        lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": False},
+        said("Create the dossier?", INIT),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/init/outline",
+        12,
+        Init,
+        build_dossier_init,
+        lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": True},
+        said("Create the dossier and its outline?", INIT + " It adds an empty outline.md."),
+        watched,
+    ),
     AuthoredRoute(
         "/api/draft/dossier/mark-revision",
         14,
@@ -99,6 +146,15 @@ ROUTES = (
             "This records `{draft}`'s current fingerprint and corpus in its scope.md, so "
             "status stops reporting it as changed.",
         ),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/skeleton",
+        98,
+        OnDraft,
+        build_dossier_skeleton,
+        drafted(),
+        skeleton_said,
         watched,
     ),
 )

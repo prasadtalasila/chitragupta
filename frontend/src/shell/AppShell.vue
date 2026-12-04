@@ -22,6 +22,7 @@ import { useShellStore } from "@/stores/shell";
 import { agentHost } from "./agentHost";
 import { SCREENS, screenOf } from "./screens";
 import StatusBar from "./StatusBar.vue";
+import ToastNote from "./ToastNote.vue";
 import TopBar from "./TopBar.vue";
 
 // Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
@@ -152,6 +153,7 @@ onBeforeUnmount(() => {
     <HelpSheet v-if="helpLoaded" />
     <ShortcutDialog v-if="shortcutsLoaded" />
     <ConfirmWrite v-if="confirm.pending" />
+    <ToastNote />
     <!-- Rendered once and moved between the screens' hosts, so the conversation is never remounted. -->
     <Teleport v-if="agentHost" :to="agentHost">
       <AgentPane />
