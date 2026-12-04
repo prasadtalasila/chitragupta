@@ -509,6 +509,25 @@ printed for them:
   reads the same files as the CLI run from the root, and a test proves
   it for every route that takes a path. A draft outside `content/`
   still reaches the core, which refuses it as the CLI does.
+- **The write routes produce only regenerable outputs** (#1270). Each
+  tier-2 row of the tier table, a render, an evidence sidecar, a diff
+  report and its redline, a filed review report, a figure's look, a
+  dossier archive or a book's registries, has one authenticated
+  `POST` under `chitragupta/webapp/_routes/`, with one handler. Its
+  body is a model that refuses, with `422` and before the core runs,
+  any field it does not declare, so `write`, `accept`, `output_dir`
+  and every other selector of another row never come from the
+  browser: the route fixes them. A test binds each route's arguments
+  and finds exactly its own row of the tier table selected. Every path
+  in a body is confined as above; an output path is confined to
+  `content/rendered/` or `content/review/` (`OUTPUTS`, `RENDERED`), so
+  a typed draft path can never be overwritten. The builder runs on the
+  one core thread as a person's click, unrestricted, and a second
+  request for the same output while the first runs is refused with
+  `409` until that call ends, even after its client has gone. No module
+  under `chitragupta/webapp/` imports `argparse` or the CLI, which the
+  import-direction test enforces. The agent reaches the same commands
+  only in its own shell, through `decide`.
 - **One server per project.** A lock in the project's runtime folder
   refuses a second start. A start that finds a live server says so,
   with its port, before it resolves an agent or asks for one. It is not

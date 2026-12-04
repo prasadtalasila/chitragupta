@@ -125,6 +125,22 @@ holds, and the sections are read through it.
     for `bind`, is that copy's `staleness-tutorial.md`.
 16. **The process pool is #1403**, open. R1 reports a queued read's
     delay and changes nothing (F).
+17. **G's table, as `decide` answers it.** `decide` is unchanged, and
+    S1's census records what it answers. Two cells read differently
+    from G's table: the three always-filing aids (61, 81 and 84) allow
+    under a draft scope on any draft, as under `read`, since the guard
+    files nothing outside the bound draft; and a `figure look` at
+    another draft's figure asks without `bind`, since `binding.py`
+    places a figure row by its figures folder, not by a draft. The
+    other sixteen of the nineteen draft-scope rows ask with `bind` on
+    another draft, as G says.
+18. **Two quirks the parity test meets, left alone.** A render to `md`
+    or `docx` records the temporary copy of the CSL file pandoc read
+    (`/tmp/tmpXXXXXXXX/ieee.csl`) in its metadata, so two runs differ
+    there; and a refused gate is `RenderRefused`'s `422`, the base
+    refusal's status. The parity test normalises the first and checks
+    the second against the CLI's exit code. Neither is this issue's to
+    change.
 
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones items 3, 5, 6 and 10 above name were checked again

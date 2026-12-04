@@ -47,10 +47,21 @@ def refused(
 @dataclass(frozen=True)
 class Area:
     name: str
-    root: Callable[[], Path]
+    roots: Callable[[], tuple[Path, ...]]
 
 
-PROJECT = Area("the project", lambda: config.PROJECT_ROOT)
+PROJECT = Area("the project", lambda: (config.PROJECT_ROOT,))
+# Tier 2 writes only files rebuilt from inputs the person owns, so an output
+# path from the browser can never name a draft, a dossier or the config.
+OUTPUTS = Area("the rendered and review folders", lambda: (config.RENDERED_DIR, config.REVIEW_DIR))
+RENDERED = Area("the rendered folder", lambda: (config.RENDERED_DIR,))
+
+
+def _inside(joined: str, within: Area) -> bool:
+    try:
+        return any(config.resolves_inside(Path(joined), root) for root in within.roots())
+    except (OSError, ValueError):
+        return False
 
 
 # The core resolves a relative path against the working directory, which the
@@ -58,11 +69,7 @@ PROJECT = Area("the project", lambda: config.PROJECT_ROOT)
 # builder gets that same path as seen from where it will resolve it.
 def confined(value: str, field: str, within: Area = PROJECT) -> str:
     joined = os.path.normpath(config.PROJECT_ROOT / value)
-    try:
-        inside = config.resolves_inside(Path(joined), within.root())
-    except (OSError, ValueError):
-        inside = False
-    if not inside:
+    if not _inside(joined, within):
         raise OutsideProject(f"`{field}` resolves outside {within.name}.")
     try:
         return Path(os.path.relpath(joined, os.getcwd())).as_posix()

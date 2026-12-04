@@ -186,3 +186,20 @@ def test_a_config_file_that_comes_or_goes_is_a_change(tmp_path, before, after, c
 def test_a_config_path_that_cannot_be_read_has_no_stamp(tmp_path):
     assert _executor.stamp(tmp_path) is None
     assert _executor.recheck(None, tmp_path) == (False, None)
+
+
+def test_begin_hands_back_the_core_calls_own_future_unshielded(app):
+    async def body():
+        future = _executor.begin(app.app.state.core, threading.current_thread)
+        ended = asyncio.Event()
+        future.add_done_callback(lambda _: ended.set())
+        await ended.wait()
+        return future.result().name
+
+    assert asyncio.run(body()) == f"{_executor.THREAD_NAME}_0"
+
+
+def test_begin_refuses_a_changed_config_file_before_any_call(config_file, app):
+    config_file.write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(Conflict, match="config.toml changed"):
+        _executor.begin(app.app.state.core, lambda: pytest.fail("ran"))

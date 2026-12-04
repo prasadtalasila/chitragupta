@@ -8,7 +8,6 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from chitragupta.core import config
 from chitragupta.core.policy.rows import ROWS
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
@@ -240,13 +239,6 @@ def _paths_of(path: str) -> list[str]:
     view = next(view for view in VIEWS if view.path == path)
     spec = _spec(view.leaf)
     return [name for name, dest in view.fields.items() if spec[dest]["kind"] == "path"]
-
-
-@pytest.fixture
-def root(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
-    monkeypatch.chdir(tmp_path)
-    return tmp_path
 
 
 @pytest.mark.parametrize("path", sorted(ROUTES))

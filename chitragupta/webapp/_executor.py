@@ -86,12 +86,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.core.shutdown(wait=False, cancel_futures=True)
 
 
-async def submit(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
+def begin(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> "asyncio.Future[T]":
+    """The call's own future, unshielded: it ends when the call does,
+    whether or not its caller is still waiting."""
     moved, core.config_stamp = recheck(core.config_stamp, core.config_path)
     if moved:
         raise Conflict(CONFIG_CHANGED)
+    return asyncio.wrap_future(core.submit(fn, *args, **kwargs))
+
+
+async def submit(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
     # Shielded: a caller that leaves gets the call finished and its result dropped.
-    return await asyncio.shield(asyncio.wrap_future(core.submit(fn, *args, **kwargs)))
+    return await asyncio.shield(begin(core, fn, *args, **kwargs))
 
 
 async def call(request: Request, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:

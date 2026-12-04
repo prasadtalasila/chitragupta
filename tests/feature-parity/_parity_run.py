@@ -130,7 +130,7 @@ def cli(case: Case) -> tuple[int, dict]:
 def request(client, case: Case):
     if case.method == "GET":
         return client.get(case.path, params=dict(case.request), headers=AUTH)
-    return client.post(case.path, json=dict(case.request), headers=AUTH)
+    return client.post(case.path, json=dict(case.request), headers={**AUTH, "Origin": BASE})
 
 
 def _without(document: dict, case: Case) -> dict:
@@ -138,11 +138,11 @@ def _without(document: dict, case: Case) -> dict:
     return {key: value for key, value in document.items() if key not in hidden}
 
 
-def proven(case: Case, calls: list[Call]) -> Call:
+def proven(case: Case, calls: list[Call], route_scope: scope.Scope = scope.READ) -> Call:
     assert calls, f"{case.label}: the route called no registered builder"
     for call in calls:
         assert call.thread == CORE_THREAD, (case.label, call.thread)
-        assert call.scope == scope.READ, (case.label, call.scope)
+        assert call.scope == route_scope, (case.label, call.scope)
     (call,) = calls
     return call
 
@@ -158,9 +158,16 @@ def agree(case: Case, status: int, body: dict, cli_side: tuple[int, dict]) -> di
     return document
 
 
-def compare(case: Case, status: int, body: dict, cli_side: tuple[int, dict], calls: list[Call]):
+def compare(
+    case: Case,
+    status: int,
+    body: dict,
+    cli_side: tuple[int, dict],
+    calls: list[Call],
+    route_scope: scope.Scope = scope.READ,
+):
     document = agree(case, status, body, cli_side)
-    call = proven(case, calls)
+    call = proven(case, calls, route_scope)
     if status == 200:
         assert cli_side[0] == verdicts.exit_code(call.verb, call.result), case.label
         assert mismatch(body, call.verb) is None, case.label

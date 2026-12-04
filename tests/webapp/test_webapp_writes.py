@@ -1,0 +1,206 @@
+import asyncio
+import dataclasses
+import threading
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from chitragupta.core import config
+from chitragupta.core.policy.scope import UNRESTRICTED
+from chitragupta.webapp import _executor
+from chitragupta.webapp._app import build_app
+from chitragupta.webapp._routes import _writes, draft_writes
+from tests.webapp.conftest import AUTH, PORT, TOKEN
+
+BASE = f"http://127.0.0.1:{PORT}"
+HEADERS = {**AUTH, "Origin": BASE}
+RENDER = "/api/draft/render"
+DRAFT = "content/drafts/a.md"
+WAIT = 10
+
+
+class Held:
+    def __init__(self):
+        self.calls = []
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(self, *, write_scope=None, **arguments):
+        self.calls.append((arguments, write_scope, threading.current_thread().name))
+        self.started.set()
+        assert self.release.wait(WAIT)
+        return {"output": arguments["input_path"]}
+
+
+@pytest.fixture
+def root(tmp_path, monkeypatch):
+    found = tmp_path / "project"
+    (found / "content" / "drafts").mkdir(parents=True)
+    monkeypatch.setattr(config, "PROJECT_ROOT", found)
+    monkeypatch.chdir(found)
+    return found
+
+
+@pytest.fixture
+def held(monkeypatch, root):
+    builder = Held()
+    route = dataclasses.replace(draft_writes.ROUTES[0], builder=builder)
+    monkeypatch.setattr(draft_writes, "ROUTES", (route,))
+    return builder
+
+
+@pytest.fixture
+def app(held, app_dir, sessions):
+    built = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    yield built
+    held.release.set()
+    built.app.state.core.shutdown(wait=True)
+
+
+def _client(app):
+    transport = httpx.ASGITransport(app=app)
+    return httpx.AsyncClient(transport=transport, base_url=BASE, headers=HEADERS)
+
+
+async def _started(held):
+    assert await asyncio.to_thread(held.started.wait, WAIT)
+
+
+async def _released(app):
+    while app.app.state.writing:
+        await asyncio.sleep(0.01)
+
+
+def test_a_second_request_for_an_output_in_flight_is_409_and_the_first_answers(app, held):
+    async def body():
+        async with _client(app) as client:
+            first = asyncio.create_task(client.post(RENDER, json={"input_path": DRAFT}))
+            await _started(held)
+            second = await client.post(RENDER, json={"input_path": f"./{DRAFT}"})
+            held.release.set()
+            return await first, second
+
+    first, second = asyncio.run(body())
+    assert first.status_code == 200 and first.json() == {"output": DRAFT}
+    assert second.status_code == 409
+    assert second.json() == {
+        "refusal": {"reason": "conflict", "message": _writes.BUSY, "exit_code": 1}
+    }
+    assert len(held.calls) == 1
+
+
+def test_the_output_is_free_again_once_its_call_returns(app, held):
+    held.release.set()
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        answers = [client.post(RENDER, json={"input_path": DRAFT}) for _ in range(2)]
+    assert [answer.status_code for answer in answers] == [200, 200]
+    assert app.app.state.writing == set()
+
+
+def test_a_client_that_leaves_holds_the_output_until_its_call_ends(app, held):
+    async def body():
+        async with _client(app) as client:
+            left = asyncio.create_task(client.post(RENDER, json={"input_path": DRAFT}))
+            await _started(held)
+            left.cancel()
+            await asyncio.gather(left, return_exceptions=True)
+            again = await client.post(RENDER, json={"input_path": DRAFT})
+            held.release.set()
+            await _released(app)
+            after = await client.post(RENDER, json={"input_path": DRAFT})
+            return again, after
+
+    again, after = asyncio.run(body())
+    assert again.status_code == 409
+    assert after.status_code == 200
+    assert len(held.calls) == 2
+
+
+def test_another_output_queues_behind_the_first_on_the_one_core_thread(app, held):
+    async def body():
+        async with _client(app) as client:
+            first = asyncio.create_task(client.post(RENDER, json={"input_path": DRAFT}))
+            await _started(held)
+            other = asyncio.create_task(
+                client.post(RENDER, json={"input_path": DRAFT, "output_format": "md"})
+            )
+            await asyncio.sleep(0.05)
+            held.release.set()
+            return await first, await other
+
+    answers = asyncio.run(body())
+    assert [answer.status_code for answer in answers] == [200, 200]
+    assert {thread for _, _, thread in held.calls} == {f"{_executor.THREAD_NAME}_0"}
+
+
+def test_the_call_runs_unrestricted_with_the_arguments_the_route_builds(app, held):
+    held.release.set()
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        client.post(RENDER, json={"input_path": DRAFT, "csl": "styles/x.csl", "fragment": True})
+    ((arguments, write_scope, _),) = held.calls
+    assert write_scope == UNRESTRICTED
+    assert arguments == {"input_path": DRAFT, "fragment": True, "csl": "styles/x.csl"}
+
+
+@pytest.mark.parametrize(
+    "body, field",
+    [
+        ({"input_path": DRAFT, "write": True}, "write"),
+        ({"input_path": DRAFT, "output_dir": "content/drafts"}, "output_dir"),
+        ({"input_path": DRAFT, "output_format": "pdf/../x"}, "output_format"),
+        ({"input_path": DRAFT, "output_format": "pdf,docx"}, "output_format"),
+        ({"input_path": DRAFT, "output_format": "x" * 17}, "output_format"),
+        ({"input_path": "x" * 513}, "input_path"),
+        ({"input_path": ""}, "input_path"),
+        ({}, "input_path"),
+        ({"input_path": DRAFT, "fragment": "maybe"}, "fragment"),
+    ],
+)
+def test_a_body_the_cli_would_refuse_is_422_naming_its_field_before_the_core(
+    app, held, body, field
+):
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        response = client.post(RENDER, json=body)
+    assert response.status_code == 422
+    assert [entry["loc"] for entry in response.json()["detail"]] == [["body", field]]
+    assert held.calls == []
+
+
+def test_a_body_that_is_not_json_is_422_before_the_core(app, held):
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        response = client.post(RENDER, content=b"{", headers={"Content-Type": "application/json"})
+    assert response.status_code == 422
+    assert held.calls == []
+
+
+@pytest.mark.parametrize("field", ["input_path", "csl", "index_terms"])
+def test_a_path_outside_the_project_is_403_before_the_core(app, held, field):
+    body = {"input_path": DRAFT, field: "../outside.md"}
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        response = client.post(RENDER, json=body)
+    assert response.status_code == 403
+    assert response.json()["refusal"]["message"] == f"`{field}` resolves outside the project."
+    assert held.calls == [] and app.app.state.writing == set()
+
+
+def test_a_changed_config_file_is_409_and_claims_no_output(app, held, tmp_path, monkeypatch):
+    path = tmp_path / "config.toml"
+    path.write_text("x = 1\n", encoding="utf-8")
+    monkeypatch.setattr(app.app.state.core, "config_path", path)
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        response = client.post(RENDER, json={"input_path": DRAFT})
+    assert response.json()["refusal"]["message"] == _executor.CONFIG_CHANGED
+    assert held.calls == [] and app.app.state.writing == set()
+
+
+def test_a_cancelled_call_frees_its_output_too():
+    async def body():
+        writing = {"key"}
+        future = asyncio.get_running_loop().create_future()
+        future.add_done_callback(_writes._released(writing, "key"))
+        future.cancel()
+        await asyncio.sleep(0)
+        return writing
+
+    assert asyncio.run(body()) == set()

@@ -37,6 +37,13 @@ def app_dir(tmp_path):
 
 
 @pytest.fixture
+def root(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+@pytest.fixture
 def sample_root(tmp_path, monkeypatch):
     found = tmp_path / "sample"
     shutil.copytree(SAMPLE, found)
