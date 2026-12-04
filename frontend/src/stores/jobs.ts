@@ -100,7 +100,8 @@ export const useJobsStore = defineStore("jobs", {
       this.$patch({ stopping: true, notice: null });
       try {
         const answered = await cancelJob(job.id);
-        if (this.view.job?.id === answered.id && this.view.job.state === "running") this.view.job = answered;
+        // Only `cancelling`: an end the reply already reports must still reach `receive`, which runs `ended`.
+        if (this.view.job?.id === answered.id && this.view.job.state === "running" && answered.state === "cancelling") this.view.job = answered;
       } catch (error) {
         this.notice = noticeOf(error);
       } finally {

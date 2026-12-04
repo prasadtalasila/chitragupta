@@ -143,6 +143,16 @@ describe("stopping", () => {
     expect(jobs.view.job.state).toBe("ended");
   });
 
+  it("leaves an end the stop's reply reports to the stream, so the end still refreshes the reads", async () => {
+    jobsServer({ cancel: { body: { job: job({ ...ENDED, outcome: "interrupted" }) }, status: 200 } });
+    const jobs = useJobsStore();
+    jobs.view.job = job();
+    await jobs.cancel();
+    expect(jobs.view.job.state).toBe("running");
+    jobs.receive({ id: null, event: { kind: "job", job: job({ ...ENDED, outcome: "interrupted" }) } });
+    expect(jobs.ledgerEpoch).toBe(1);
+  });
+
   it("shows why a stop was refused", async () => {
     jobsServer({ cancel: { body: { refusal: { reason: "not_found", message: "No job with that id in this webapp.", exit_code: 1 } }, status: 404 } });
     const jobs = useJobsStore();

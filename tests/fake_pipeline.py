@@ -32,7 +32,7 @@ def _pool(spec):
     executor = ProcessPoolExecutor(max_workers=spec["workers"])
     futures = [executor.submit(_held, spec["pids"]) for _ in range(spec["workers"])]
     pids = Path(spec["pids"])
-    while not pids.exists() or len(pids.read_text().split()) < spec["workers"]:
+    while not pids.exists() or len(pids.read_text(encoding="utf-8").split()) < spec["workers"]:
         time.sleep(0.02)
     with interrupt_guard(executor, lambda: "fake pool"):
         events.emit({"kind": "notice", "channel": "report", "text": "pool running"})
