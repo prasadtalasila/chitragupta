@@ -1,6 +1,243 @@
 # WA-5: pipeline writers from the webapp, through a job runner (#1271)
 
-Status: **design; written 2026-12-01, not yet approved**
+Status: **approved by the owner on 2026-12-04, after a refresh against
+`main` at `649bcac54` (8.1.0). One PR and one MINOR release for the
+whole of #1271: 8.4.0, once `main` reached 8.2.0 (#1410) and then
+8.3.0 (#1411) while the branch was built (item 32).**
+
+**Outcome: built by the PR for #1271.** Sync and enrich run from the
+status bar as a child the server owns, stream their JSON Lines, stop on
+Stop and with the server, and refuse a terminal writer and each other
+through the CLI's own lock. What changed on the way is items 18 to 36;
+the facts measured are under "Facts measured, 2026-12-04".
+
+## Refresh of 2026-12-04: what shipped differently
+
+WA-1 (#1261), WA-3 (#1269) and WA-4 (#1270) landed after this plan was
+written, and #1406 moved the terminal policy into the core. Where what
+shipped differs from what the sections below assumed, this list holds,
+and the sections are read through it.
+
+1. **One PR for the whole issue.** The owner's rule of 2026-12-02 ("one
+   per issue") replaces "one PR each" in Slices and Versioning, as it
+   did for #1270 (its refresh, item 1). S1 to S4 become commits on one
+   branch, `wa-1271`, and the full suite and vitest pass after each
+   slice. The PR carries the issue's one MINOR, the next above `main`
+   when it opens (8.2.0 while `main` is 8.1.0); no slice takes a PATCH
+   of its own. The tag waits for the owner's say-so.
+2. **The JSON Lines and their types exist.** `corpus sync --json` and
+   `enrich --json` print through `cli/_run.run_lines`: a `start` line,
+   each event, then one terminal line (`result`, `refusal`,
+   `interrupted` or `error`). `scripts/gen_schemas.py` writes
+   `assets/schemas/corpus/sync.schema.json` (`SyncLine`) and
+   `assets/schemas/enrich.schema.json` (`EnrichLine`), and the page's
+   codegen makes `@/api/generated/corpus/sync` and
+   `@/api/generated/enrich`, each a type and an Ajv validator. The two
+   unions share the kind `progress` with two shapes (a sync document's
+   `done`/`total`/`citekey`, an enrich stage's `stage`/`item`), so the
+   page validates each line with its own job's verb's validator, never
+   one merged union.
+3. **The runner's own events are a third union.** `_jobs_events.py`
+   holds `JobState` and the four runner kinds (`job`, `gap`, `output`,
+   `closed`) as `TypedDict`s; `gen_schemas` writes them as
+   `assets/schemas/webapp/job-event.schema.json`, and `GET
+   /api/jobs/current`'s `{"job": ...}` as `api/job.schema.json`. A test
+   keeps the runner's kinds out of both command unions.
+4. **The status bar is #1342's, with a slot for the job.**
+   `frontend/src/shell/StatusBar.vue` draws Sync as an
+   `UnavailableButton` and already holds an empty `<span
+   data-job-slot />` at its end; `stores/status.ts` reads the ledger
+   summary and the drift, and `refresh()` reads both again. S3 adds a
+   `sync` entry to `actions/actions.ts` (`where: ["status-bar"]`,
+   `ready: true`) and draws it with `ActionButton`, so the element is
+   the one every other ready write uses. The actions table has no `run`
+   field (#1270 refresh, item 12): the status bar opens the sheet on the
+   button's `run` event, and `jobs/JobStatus.vue` fills the slot.
+5. **The stores that refresh.** `ledgerEpoch` is watched by the
+   `status` store (`refresh()`), the `landing` store (`load()`) and the
+   `corpus` store (`load()`), each only once it has loaded; the
+   `paper` store drops its cached papers so the next open reads again.
+   A store that never loaded stays idle.
+6. **The core executor is not touched.** `_executor.py` is the one
+   `chitragupta-core` thread #1270 split into `begin` and `submit`. The
+   runner starts the child with `asyncio.create_subprocess_exec` on the
+   event loop and calls no core function, as A says, so no read queues
+   behind a job.
+7. **The SSE pieces are #1335's.** `agent/routes.py` holds
+   `KEEPALIVE` (15 s), `KEEPALIVE_COMMENT` and `EventStream`, whose
+   `closed` callback runs however the response ends; the job stream
+   uses all three. Its encoder is its own (`_jobs_buffer.py`), since a
+   relayed line is sent as the child wrote it, in UTF-8, where
+   `agent/events.encode` re-serialises to ASCII. A relayed line holding
+   a bare carriage return, which would split an SSE field, is sent as
+   an `output` event instead.
+8. **The server's stop hook exists.** `_server.make_server` returns the
+   `uvicorn.Server` subclass whose `shutdown` awaits every
+   `on_stopping` callback together, bounded by `STOPPING_BOUND` (20 s),
+   before uvicorn's own shutdown, which then gives open connections
+   `CONNECTIONS_BOUND` (5 s). `serve._serve_agent` passes
+   `[sessions.stop_all]` and calls `sessions.kill_all()` in its
+   `finally`. S1 adds the runner's `stop_all` to that list and its
+   `kill_all` to that `finally`, beside the sessions'. E's escalation
+   (10 s then 5 s) fits inside the 20 s bound. J2, uvicorn holding
+   shutdown while a stream is open, is already measured and tested
+   there (`test_the_server_stops_within_its_bounds_when_nothing_ends_an_open_stream`),
+   so S1 measures only that a job stream ends at the hook.
+9. **The lock is unchanged.** `runlock.pipeline_lock` (`runlock.py:124`)
+   raises `AlreadyRunning`, a `WriterBusy` (`reason: writer_busy`, exit
+   2); `build_sync` takes it at `core/corpus/sync.py:142` and
+   `build_enrich` inside `core/corpus/enrich/run.py`'s `build_enrich`.
+   C's choice (c) stands.
+10. **The always-denied list is in the core, and #1406 kept it there.**
+    `decide.py`'s `DENIED_VERBS` and `DENIED_PAIRS`, and
+    `Row.always_denied` (tier 3 and X, `rows.py`), are checked in
+    `_refused`, before any scope is read, so they hold under `read`, a
+    draft scope and #1406's terminal scope alike. `tests/core/policy/test_decide.py`
+    already denies the spellings F lists; `test_decide_tier3.py` adds
+    F's per-row table, the held grant (a grant is consulted only on an
+    *ask*, and these never ask) and the terminal scope.
+    `test_guard.py` already refuses tier 3 despite a one-shot entry; the
+    new test adds F's real run on a sample copy.
+11. **`confined` is `_paths.confined(value, field, PROJECT)`**, with
+    `PROJECT` a module-level `Area` (#1270 refresh, item 3), not
+    `Area.PROJECT`. Its `OutsideProject` is `403`; `Conflict` is `409`;
+    both through `_app.refused`'s `RouteRefusal` body.
+12. **An unconfirmed flag is FastAPI's `422` list.** `SyncBody`'s model
+    validator raises a `ValueError`, which FastAPI answers with its
+    list-shaped `detail` naming `body` (#1270 refresh, item 8); the
+    page's `detailOf` already shows it.
+13. **The job routes' place in the registers.** The two `GET` routes go
+    in `test_read_views.py`'s `NO_VIEW` with their reasons (the server's
+    own job state and its stream, which no CLI leaf prints). The two
+    `POST` starts are not `WriteRoute`s, so `test_write_views.py` and
+    `test_tier2_routes.py` do not count them; a tier-3 test reads rows 1
+    to 3 from `SyncBody`'s fields through `rows.matching`, the census
+    #1273 will use.
+14. **The argv-against-parser test lives in `tests/feature-parity/`.**
+    `tests/test_import_direction_scan.py` forbids `tests/webapp/` from
+    importing `cli/`, so the test that parses `command_for(body)` with
+    the CLI's own parsers sits beside the other parity tests, which may
+    import both.
+15. **Windows coverage.** `pragma: no cover-windows` excludes a line on
+    the Windows leg only, and the Linux leg measures every line. So
+    `WindowsGroup` and the `SIGBREAK` branches are covered on every leg
+    by fakes, as B says, and the real-platform tests are proofs on top.
+    The real tests are written to run on both legs where they can: the
+    fake pipeline child uses the real `run_lines` and the real
+    `interrupt_guard` around a real process pool, so on Windows the
+    in-process `stop_all` test sends a real `CTRL_BREAK_EVENT` and runs
+    a real `taskkill /T /F` (W1 to W3).
+16. **No CHANGELOG file.** As #1270 found (its item 27), release notes
+    go in the GitHub Release body; S4's CHANGELOG entry is the PR body's
+    change list and the `## Commit message` fence.
+17. **Browser facts are measured with Puppeteer.** Playwright is not
+    installed on this host; the e2e harness drives Chrome for Testing
+    and Firefox through `puppeteer-core`, as #1270 did (its item 25).
+
+18. **S1 and S2 are one commit.** The enrich route shares every piece
+    of the runner and of `_routes/jobs.py`, so the two slices landed
+    together, each with its tests; S3 and S4 are commits of their own.
+19. **The runner waits on the child's return code, not `Process.wait()`.**
+    On Python 3.13 `wait()` also waits for the pipes, which a process
+    the child left behind holds (measured: 5 s for a 5 s grandchild).
+    The runner polls the return code, gives the relay `DRAIN` (5 s) to
+    finish reading, then lets the pipes go.
+20. **Cancel says `cancelling` at once.** The state changes, and is
+    announced, when the escalation starts, so the `202` already says
+    it. The kill step waits no grace; `stop_all` awaits the job's end,
+    bounded by `STOPPING_BOUND`.
+21. **Every stdout line is numbered, `output` included, and a child
+    cannot forge a runner event.** A JSON line whose kind is the
+    runner's own (`job`, `gap`, `output`, `closed`) is relayed as
+    `output`, as is one holding a bare carriage return; a blank line
+    is dropped.
+22. **`gap` counts the general lines dropped.** A dropped per-document
+    line is not missed, since a later one replaces it.
+23. **The scripted child is `tests/fake_pipeline.py`.** It imports
+    `cli/_run.run_lines`, which `tests/webapp/` may not, so it sits at
+    the top of `tests/`. It runs the real `run_lines` and the real
+    `interrupt_guard` around a real process pool, so the `SIGBREAK`
+    paths and the pool's stop run for real on both CI legs.
+24. **The page's stage list is a constant pinned by a test.** No schema
+    carries the stage names as values the page can read, so
+    `jobs/options.ts` holds them and
+    `tests/webapp/jobs/test_jobs_page_pins.py` fails when they part from
+    `STAGE_ORDER`.
+25. **A serial sync prints no progress line.** With one parse worker,
+    the default, sync prints no `parsing` or `progress` line, only one
+    `parsed` line a document; the status bar then counts those lines
+    ("Syncing: 3 parsed"). The progress bar is the pool's.
+26. **The jobs store refreshes the reads.** When a job ends it asks the
+    `status`, `landing` and `corpus` stores again, each only if it had
+    loaded, and the `paper` store reads the shown paper again and drops
+    the rest; `ledgerEpoch` counts the ends. Calls, not watches: one
+    place, and each store keeps its own guard.
+27. **The page reads `/api/jobs/current` once.** The status bar mounts
+    again at each width and on some screens; a second read would cut
+    the stream it holds.
+28. **`Esc` in a dialog's form field is the dialog's.** The shell's
+    `Esc` chain took a key pressed in any `INPUT`, a sheet's checkbox
+    included, to leave the text box, so the sheet never closed.
+    `useSearchKeys` now leaves `Esc` to any dialog that holds the focus.
+29. **A refused start finds the running job.** The `409` body is the
+    core's `conflict` refusal, so the page reads the reason, not the
+    status, and attaches to the job it names.
+30. **The end-to-end test needs a running job to look at.** It runs
+    with two parse workers and a slow stand-in `pdftotext` (the
+    harness's new `slow` option), and reads the started command back
+    from `/api/jobs/current`, since Firefox's WebDriver BiDi gives
+    Puppeteer no request body.
+31. **`--target` is always sent.** The start line's `command` prints
+    only options away from their defaults, so it reads as the CLI's.
+32. **The MINOR is 8.4.0.** `main` reached 8.2.0 (#1410) and then
+    8.3.0 (#1411) while this was built, so the branch merged each and
+    takes the next MINOR.
+33. **`scripts/gen_schemas.py` was at the 250-line ceiling.** Importing
+    `replies` as a module, not four names, makes room for the two new
+    roots; a split the change forced, of an import only.
+34. **The start line names the command at once.** The job's state
+    carries it only from its next `job` event, so the page takes it
+    from the start line.
+
+35. **`write_line` holds SIGINT off while it writes.** CI's Linux leg
+    (Python 3.14) once ended a stopped pool job `stopped` with exit 130
+    and no `interrupted` line. A SIGINT landing inside a JSON line's
+    write ran the pools' guard with stdout's buffer locked; its own
+    line then failed as a reentrant write, and `os._exit(130)` followed.
+    A child writing lines in a loop lost its last line on 100 of 100
+    stops before the fix and on none after. `cli/_run.write_line` now
+    blocks SIGINT for the write where `pthread_sigmask` exists; on
+    Windows no write is interrupted, so Ctrl-Break meets no such window.
+
+36. **On Windows, Ctrl-Break waits for the call under way.** CI's
+    Windows leg showed it: Python runs the `SIGBREAK` handler only when
+    the main thread next runs bytecode, and unlike Ctrl-C the break
+    does not wake a `time.sleep` or a wait on a child. A job in the
+    parse pool stops at once (its workers end, which wakes the main
+    thread); a serial run stops when its current call returns, so a
+    call longer than the 10 s grace meets `taskkill` and ends `stopped`.
+    The scripted child's waits became short sleeps in a loop (`spin`),
+    as the CLI's are between documents.
+
+The line numbers in sections A to G were checked on 2026-12-01. Of
+them, only the ones the items above name were checked again on
+2026-12-04.
+
+## Facts measured, 2026-12-04
+
+On this host (Linux, Python 3.13.5), with the sample project's five
+papers and a stand-in `pdftotext`; the Windows facts on CI's Windows
+leg, whose tests are named.
+
+| # | Fact | Measured |
+| --- | --- | --- |
+| J1 | group interrupt to exit, `interrupted` and 130 | sync in the pool 0.004 s; sync serial, inside a document 0.016 s; sync before any parse 0.011 s; enrich 3 s into `docling`, `embed` and `bertopic` 0.70, 0.63 and 0.60 s. All far inside the 10 s grace, which stays |
+| J2 | the server's stop with a job stream open | `SIGINT` to `chitragupta webapp` with a sync streaming: exit in 0.36 s, child gone; `test_sigint_to_the_webapp_stops_a_real_sync_and_leaves_no_process` and, in process, `test_stopping_the_real_server_stops_the_job_and_every_worker` |
+| W1 | Ctrl-Break to a new process group on Windows | holds in the pool: `test_cancel_interrupts_the_whole_group_which_ends_interrupted_with_130` passes on CI's Windows leg, `interrupted`, 130 and no worker left. Outside it, the break waits for the call under way (item 36): with a 60 s `time.sleep` the 0.5 s test grace ran out; with short sleeps it stops at once |
+| W2 | `taskkill /T /F` ends the tree, the lock free at once | holds: `test_kill_all_kills_the_whole_group_at_once` and `test_a_child_that_outlasts_a_step_meets_the_next` pass on the Windows leg |
+| W3 | `create_subprocess_exec` on the loop the real server runs | holds: `test_stopping_the_real_server_stops_the_job_and_every_worker` passes on the Windows leg, through real uvicorn |
+| K1 | child's exit after the server is killed | 5.0 s serially with 5 s documents (its next line); 15.0 s in a two-worker pool (its next line, then the documents in flight). Recorded, as E says |
+| L1 | the longest result line | not measured: the owner's corpus is not on this host. The sample's is under 2 KiB; a result line grows by one citekey per timed-out or low-quality paper, so 16 MiB holds several hundred thousand |
 
 Written on branch `1335-harness-approval-facts` (`6c249e551`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2). It is the eleventh

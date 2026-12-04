@@ -410,7 +410,7 @@ with `kind`:
 | an event | while the run works, as text mode prints its line | the event's own fields (below) |
 | `result` | last, when the run finished | the payload: `verb`, `command`, `version`, the command's own keys, `notes` |
 | `refusal` | last, when the run refused | `verb`, `command`, `version`, `refusal`, `notes`, as [a refusal document](#-a-refusal-under---json) |
-| `interrupted` | last, on Ctrl+C or SIGINT | `detail` |
+| `interrupted` | last, on Ctrl+C or SIGINT, or Ctrl-Break on Windows | `detail` |
 | `error` | last, on an uncaught exception | `message` (`Type: text`); the traceback follows on stderr |
 
 Exactly one of the last four ends the stream; read lines until one

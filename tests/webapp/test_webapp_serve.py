@@ -10,7 +10,7 @@ import pytest
 from chitragupta.core import config, webapp_build, webapp_runtime
 from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
-from chitragupta.webapp import _launch, _server, serve
+from chitragupta.webapp import _jobs, _launch, _server, serve
 from chitragupta.webapp.agent import codex, codex_home, harness, opencode, opencode_home
 from chitragupta.webapp.agent import sessions as sessions_module
 
@@ -218,6 +218,15 @@ def test_opencode_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, mo
     assert [found.path for found in settled] == [home, home]
 
 
+def test_the_job_runner_stops_with_the_server_and_is_killed_after_it(served, monkeypatch):
+    killed = []
+    monkeypatch.setattr(_jobs.JobRunner, "kill_all", lambda self: killed.append(self))
+    assert serve.serve(port=0, open_browser=False) == 0
+    stop = served["on_stopping"][1]
+    assert isinstance(stop.__self__, _jobs.JobRunner) and stop == stop.__self__.stop_all
+    assert killed == [stop.__self__]
+
+
 def test_the_agent_sessions_stop_with_the_server_and_their_directory_goes(served, monkeypatch):
     killed = []
 
@@ -227,7 +236,7 @@ def test_the_agent_sessions_stop_with_the_server_and_their_directory_goes(served
     monkeypatch.setattr(sessions_module.Sessions, "kill_all", kill_all)
     assert serve.serve(port=0, open_browser=False) == 0
     sessions = served["sessions"]
-    assert served["on_stopping"] == [sessions.stop_all]
+    assert served["on_stopping"][0] == sessions.stop_all
     assert served["scope_files"] == ["claude-settings.json"]
     assert served["scope_dir"].name.startswith("chitragupta-webapp-")
     assert not served["scope_dir"].exists()

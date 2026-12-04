@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/job",
+  "title": "CurrentJob",
+  "type": "object",
+  "properties": {
+    "job": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JobState"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "job"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "JobState": {
+      "title": "JobState",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "verb": {
+          "enum": [
+            "corpus sync",
+            "enrich"
+          ],
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "running",
+            "cancelling",
+            "ended"
+          ],
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "result",
+                "refusal",
+                "interrupted",
+                "error",
+                "stopped"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_id": {
+          "type": "integer"
+        },
+        "stderr_tail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "verb",
+        "command",
+        "pid",
+        "started_at",
+        "ended_at",
+        "state",
+        "outcome",
+        "exit_code",
+        "last_id",
+        "stderr_tail"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

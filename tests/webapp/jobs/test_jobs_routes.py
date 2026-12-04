@@ -1,0 +1,320 @@
+import asyncio
+import contextlib
+import json
+
+import httpx
+import pytest
+
+from chitragupta.core.policy import rows
+from chitragupta.webapp import _jobs
+from chitragupta.webapp._app import build_app
+from chitragupta.webapp._routes.jobs import FLAGS, SyncBody, sync_options
+from tests.document_schemas import mismatch
+from tests.webapp.agent.streaming import StreamingTransport
+from tests.webapp.conftest import AUTH, PORT, idle_sessions, make_app_dir
+from tests.webapp.jobs import kit
+from tests.webapp.jobs.kit import drained, kinds
+
+HEADERS = {**AUTH, "Origin": f"http://127.0.0.1:{PORT}"}
+UNKNOWN = "0123456789abcdef"
+
+
+@pytest.fixture
+def app(tmp_path, project):
+    return build_app(
+        port=PORT,
+        token="t" * 43,
+        static_dir=make_app_dir(tmp_path / "app"),
+        sessions=idle_sessions(tmp_path),
+    )
+
+
+@pytest.fixture
+def commands(monkeypatch, tmp_path):
+    asked = []
+    script = {"steps": []}
+
+    def command_for(verb, options):
+        asked.append((verb, options))
+        return kit.argv(tmp_path, script["steps"])
+
+    spawn = asyncio.create_subprocess_exec
+
+    async def counted(*args, **kwargs):
+        script["spawned"] = script.get("spawned", 0) + 1
+        return await spawn(*args, **kwargs)
+
+    monkeypatch.setattr(_jobs, "command_for", command_for)
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", counted)
+    return asked, script
+
+
+@contextlib.asynccontextmanager
+async def served(app):
+    transport = StreamingTransport(app)
+    base = f"http://127.0.0.1:{PORT}"
+    async with httpx.AsyncClient(transport=transport, base_url=base, headers=HEADERS) as client:
+        try:
+            yield client
+        finally:
+            await app.app.state.jobs.stop_all()
+
+
+async def _events(client, job_id, after=0):
+    async with client.stream("GET", f"/api/jobs/{job_id}/events", params={"after": after}) as got:
+        assert got.status_code == 200
+        assert got.headers["content-type"].startswith("text/event-stream")
+        body = b"".join([chunk async for chunk in got.aiter_raw()])
+    return [kit.parse(part + b"\n\n") for part in body.split(b"\n\n") if part]
+
+
+def _run(app, work):
+    async def go():
+        async with served(app) as client:
+            return await work(client)
+
+    return kit.run(go())
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"remove_stale": True},
+        {"reparse": True},
+        {"reparse": True, "remove_stale": True, "confirmed": ["reparse"]},
+        {"remove_stale": True, "confirmed": ["remove_stale", "remove_stale"]},
+        {"confirmed": ["anything"]},
+        {"write": True},
+        {"reparse": "--remove-stale"},
+    ],
+)
+def test_a_bad_or_unconfirmed_body_is_refused_and_starts_nothing(app, commands, body):
+    async def work(client):
+        refused = await client.post("/api/corpus/sync", json=body)
+        current = await client.get("/api/jobs/current")
+        return refused, current
+
+    refused, current = _run(app, work)
+    assert refused.status_code == 422
+    assert all(entry["loc"][0] == "body" for entry in refused.json()["detail"])
+    assert commands[0] == [] and "spawned" not in commands[1]
+    assert current.json() == {"job": None}
+
+
+def test_an_unconfirmed_flag_is_named_in_the_refusal(app, commands):
+    refused = _run(app, lambda client: client.post("/api/corpus/sync", json={"remove_stale": True}))
+    assert "`remove_stale` changes what the ledger keeps; confirm it first" in refused.text
+
+
+@pytest.mark.parametrize(
+    "body, options",
+    [
+        ({}, []),
+        ({"reparse": True, "confirmed": ["reparse"]}, ["--reparse"]),
+        ({"remove_stale": True, "confirmed": ["remove_stale"]}, ["--remove-stale"]),
+        (
+            {"reparse": True, "remove_stale": True, "confirmed": ["remove_stale", "reparse"]},
+            ["--reparse", "--remove-stale"],
+        ),
+        ({"confirmed": ["reparse"]}, []),
+    ],
+)
+def test_a_confirmed_body_starts_one_sync_with_its_flags(app, commands, body, options):
+    async def work(client):
+        started = await client.post("/api/corpus/sync", json=body)
+        job = started.json()["job"]
+        found = await _events(client, job["id"])
+        return started, found, await client.get("/api/jobs/current")
+
+    started, found, current = _run(app, work)
+    assert started.status_code == 202
+    assert commands[0] == [("corpus sync", options)]
+    assert mismatch(started.json(), "api job") is None
+    assert started.json()["job"]["state"] == "running"
+    assert current.json()["job"]["id"] == started.json()["job"]["id"]
+    assert current.json()["job"]["outcome"] == "result"
+    assert kinds(found) == ["job", "start", "result", "job"]
+
+
+def test_the_body_maps_to_the_tier_3_rows_by_its_field_names():
+    for reparse in (False, True):
+        for remove_stale in (False, True):
+            arguments = {"reparse": reparse, "remove_stale": remove_stale}
+            selected = {row.number for row in rows.matching("corpus sync", arguments)}
+            assert selected == {1} | ({2} if reparse else set()) | ({3} if remove_stale else set())
+    assert set(FLAGS) == set(SyncBody.model_fields) - {"confirmed"}
+    assert all(row.tier == 3 for row in rows.rows_of("corpus sync"))
+
+
+def test_options_are_the_clis_flags_in_a_fixed_order():
+    body = SyncBody(remove_stale=True, reparse=True, confirmed=["remove_stale", "reparse"])
+    assert sync_options(body) == ["--reparse", "--remove-stale"]
+
+
+def test_a_second_start_while_one_runs_is_a_conflict(app, commands, tmp_path):
+    gate = tmp_path / "go"
+    commands[1]["steps"] = [{"wait": str(gate)}]
+
+    async def work(client):
+        first = await client.post("/api/corpus/sync", json={})
+        second = await client.post("/api/corpus/sync", json={})
+        gate.touch()
+        await _events(client, first.json()["job"]["id"])
+        return second
+
+    second = _run(app, work)
+    assert second.status_code == 409
+    assert second.json()["refusal"]["message"] == _jobs.BUSY
+    assert commands[1]["spawned"] == 1
+
+
+def test_an_unknown_job_is_404_and_a_malformed_id_422(app):
+    async def work(client):
+        return [
+            await client.get(f"/api/jobs/{UNKNOWN}/events"),
+            await client.post(f"/api/jobs/{UNKNOWN}/cancel"),
+            await client.get("/api/jobs/not-an-id/events"),
+            await client.get(f"/api/jobs/{UNKNOWN}/events", params={"after": -1}),
+        ]
+
+    found = _run(app, work)
+    assert [each.status_code for each in found] == [404, 404, 422, 422]
+    assert found[0].json()["refusal"]["message"] == _jobs.UNKNOWN
+
+
+def test_cancel_is_202_while_running_and_200_once_ended(app, commands):
+    commands[1]["steps"] = [
+        {"emit": {"kind": "notice", "channel": "report", "text": "up"}},
+        {"spin": 60},
+    ]
+
+    async def work(client):
+        job_id = (await client.post("/api/corpus/sync", json={})).json()["job"]["id"]
+        runner = app.app.state.jobs
+        reader = runner.attach(runner.current, 0)
+        await kit.until(reader, lambda e: e["event"] == "notice")
+        first = await client.post(f"/api/jobs/{job_id}/cancel")
+        await drained(reader)
+        again = await client.post(f"/api/jobs/{job_id}/cancel")
+        return first, again
+
+    first, again = _run(app, work)
+    assert (first.status_code, first.json()["job"]["state"]) == (202, "cancelling")
+    assert (again.status_code, again.json()["job"]["outcome"]) == (200, "interrupted")
+
+
+def test_a_stream_that_closes_leaves_the_job_running(app, commands, tmp_path):
+    gate = tmp_path / "go"
+    commands[1]["steps"] = [{"wait": str(gate)}]
+
+    async def work(client):
+        job_id = (await client.post("/api/corpus/sync", json={})).json()["job"]["id"]
+        async with client.stream("GET", f"/api/jobs/{job_id}/events") as got:
+            first = await anext(got.aiter_lines())
+        runner = app.app.state.jobs
+        await asyncio.sleep(0.2)
+        state = (runner.current.state, len(runner.current.readers))
+        gate.touch()
+        await runner.current.ended.wait()
+        return first, state
+
+    first, state = _run(app, work)
+    assert first == "event: job"
+    assert state == ("running", 0)
+
+
+def test_a_quiet_stream_sends_keepalives(tmp_path, project, commands, monkeypatch):
+    from chitragupta.webapp._routes import jobs as jobs_routes
+
+    monkeypatch.setattr(jobs_routes, "KEEPALIVE", 0.05)
+    gate = tmp_path / "go"
+    commands[1]["steps"] = [{"wait": str(gate)}]
+    app = build_app(
+        port=PORT,
+        token="t" * 43,
+        static_dir=make_app_dir(tmp_path / "app"),
+        sessions=idle_sessions(tmp_path),
+    )
+
+    async def work(client):
+        job_id = (await client.post("/api/corpus/sync", json={})).json()["job"]["id"]
+        seen = []
+        async with client.stream("GET", f"/api/jobs/{job_id}/events") as got:
+            async for line in got.aiter_lines():
+                seen.append(line)
+                if line == ": keepalive":
+                    gate.touch()
+        return seen
+
+    seen = _run(app, work)
+    assert ": keepalive" in seen and seen[-2].startswith('data: {"kind":"job"')
+    assert json.loads(seen[-2].removeprefix("data: "))["job"]["state"] == "ended"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"stages": []},
+        {"stages": ["nope"]},
+        {"stages": ["embed", "embed"]},
+        {"stages": "embed,docling"},
+        {"for_draft": ""},
+        {"for_draft": "x" * 513},
+        {"target": "cloud"},
+        {"write": True},
+    ],
+)
+def test_a_bad_enrich_body_is_refused_and_starts_nothing(app, commands, body):
+    refused = _run(app, lambda client: client.post("/api/enrich", json=body))
+    assert refused.status_code == 422
+    assert commands[0] == [] and "spawned" not in commands[1]
+
+
+@pytest.mark.parametrize("for_draft", ["../elsewhere/a.md", "/etc/passwd", "content/../../x.md"])
+def test_a_draft_outside_the_project_is_403_and_starts_nothing(app, commands, for_draft):
+    refused = _run(app, lambda client: client.post("/api/enrich", json={"for_draft": for_draft}))
+    assert refused.status_code == 403
+    assert refused.json()["refusal"]["reason"] == "outside_project"
+    assert commands[0] == [] and "spawned" not in commands[1]
+
+
+@pytest.mark.parametrize(
+    "body, options",
+    [
+        ({}, ["--target=host"]),
+        (
+            {"stages": ["seed-topics", "docling"], "for_draft": "-a.md", "target": "docker"},
+            ["--target=docker", "--stages=seed-topics,docling", "--for-draft=-a.md"],
+        ),
+        (
+            {"for_draft": "content/drafts/a.md"},
+            ["--target=host", "--for-draft=content/drafts/a.md"],
+        ),
+    ],
+)
+def test_an_enrich_body_becomes_the_clis_options(app, commands, body, options):
+    async def work(client):
+        started = await client.post("/api/enrich", json=body)
+        await _events(client, started.json()["job"]["id"])
+        return started
+
+    started = _run(app, work)
+    assert started.status_code == 202 and started.json()["job"]["verb"] == "enrich"
+    assert commands[0] == [("enrich", options)]
+
+
+def test_an_enrich_stopped_inside_a_stage_ends_interrupted(app, commands):
+    stage = {"kind": "stage", "name": "docling"}
+    commands[1]["steps"] = [{"emit": stage}, {"spin": 60}]
+
+    async def work(client):
+        job_id = (await client.post("/api/enrich", json={})).json()["job"]["id"]
+        runner = app.app.state.jobs
+        reader = runner.attach(runner.current, 0)
+        await kit.until(reader, lambda e: e["event"] == "stage")
+        await client.post(f"/api/jobs/{job_id}/cancel")
+        return await drained(reader)
+
+    found = _run(app, work)
+    assert kinds(found)[-3:] == ["job", "interrupted", "job"]
+    assert found[-1]["data"]["job"]["exit_code"] == 130

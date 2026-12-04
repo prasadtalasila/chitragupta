@@ -122,9 +122,9 @@ export async function postJson<T>(path: string, body: unknown, validate?: Valida
 
 export type StreamReader = (onMessage: (message: SseMessage) => void) => Promise<void>;
 
-// Server-sent events over fetch, never EventSource, which cannot send the bearer header.
+// Server-sent events over fetch, never EventSource, which cannot send the bearer header. No body is a GET.
 export async function openStream(path: string, body: unknown, signal: AbortSignal): Promise<StreamReader> {
-  const response = await request(path, { ...posting(body), signal });
+  const response = await request(path, { ...(body === undefined ? {} : posting(body)), signal });
   if (!response.body) throw new Refusal("no answer");
   const reader = response.body.getReader();
   return async (onMessage) => {

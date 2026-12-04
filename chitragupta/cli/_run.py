@@ -5,9 +5,10 @@ final shape is the builder's (#1275 attaches the envelope there).
 """
 
 import json
+import signal
 import sys
-from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import AbstractContextManager, contextmanager
 from functools import partial
 from typing import Any, TextIO
 
@@ -183,11 +184,28 @@ def _recording(
 EXIT_INTERRUPTED = 130
 
 
+@contextmanager
+def _sigint_held() -> Iterator[None]:
+    # A SIGINT that lands inside the write would run the pools' guard with
+    # stdout's buffer locked, its `interrupted` line would fail as a
+    # reentrant write, and the run would end with no last line.
+    mask = getattr(signal, "pthread_sigmask", None)
+    if mask is None:
+        yield
+        return
+    previous = mask(signal.SIG_BLOCK, {signal.SIGINT})
+    try:
+        yield
+    finally:
+        mask(signal.SIG_SETMASK, previous)
+
+
 def write_line(line: Mapping[str, Any]) -> None:
     """One JSON Lines object in one write, flushed, so a signal handler
     cannot split it and a pipe reader gets it at once (#1275 E1)."""
-    sys.stdout.write(json.dumps(line) + "\n")
-    sys.stdout.flush()
+    with _sigint_held():
+        sys.stdout.write(json.dumps(line) + "\n")
+        sys.stdout.flush()
 
 
 def write_event(event: events.Event) -> None:
@@ -198,6 +216,19 @@ def _error_line(exc: Exception) -> None:
     from chitragupta.core.results import ErrorLine
 
     write_line(ErrorLine(kind="error", message=f"{type(exc).__name__}: {exc}"))
+
+
+@contextmanager
+def _break_interrupts() -> Iterator[None]:
+    """Windows' Ctrl-Break, which the webapp sends a job's group for Stop,
+    ends the run as SIGINT does: the `interrupted` line and 130."""
+    sig = getattr(signal, "SIGBREAK", None)
+    previous = None if sig is None else signal.signal(sig, signal.default_int_handler)
+    try:
+        yield
+    finally:
+        if previous is not None:
+            signal.signal(sig, previous)
 
 
 def run_lines(
@@ -214,7 +245,8 @@ def run_lines(
     start = envelope_of(build, **options)
     write_line({"kind": "start", **start})
     try:
-        payload = build(**options, on_event=write_event)
+        with _break_interrupts():
+            payload = build(**options, on_event=write_event)
     except KeyboardInterrupt:
         write_line({"kind": "interrupted", "detail": "stopped by SIGINT"})
         return EXIT_INTERRUPTED

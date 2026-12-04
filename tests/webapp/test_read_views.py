@@ -22,6 +22,8 @@ NO_VIEW = {
     "/api/status": "the server's own state, which no CLI leaf prints",
     "/api/paper": "the reader's passages of one paper, which no registered builder makes",
     "/api/output": "a file a write route produced, which no CLI leaf prints",
+    "/api/jobs/current": "the server's own job state, which no CLI leaf prints",
+    "/api/jobs/{job_id}/events": "a running job's stream, the lines its CLI child prints",
 }
 ROUTES = {
     route.path: route

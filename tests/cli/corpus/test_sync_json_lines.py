@@ -178,6 +178,29 @@ class TestTheTerminalLine:
         assert lines[-1] == {"kind": "interrupted", "detail": "stopped by SIGINT"}
         assert code == 130
 
+    def test_a_ctrl_break_reads_as_sigint_while_it_runs_and_is_let_go_after(
+        self, corpus, monkeypatch, capsys
+    ):
+        if not hasattr(signal, "SIGBREAK"):
+            monkeypatch.setattr(signal, "SIGBREAK", signal.SIGUSR1, raising=False)
+        before = signal.getsignal(signal.SIGBREAK)
+        seen = []
+
+        def interrupt(pdf_path, citekey):
+            seen.append(signal.getsignal(signal.SIGBREAK))
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(pdf_text, "extract_text", interrupt)
+        code, lines, _err = json_run(["--reparse"], capsys)
+        assert seen == [signal.default_int_handler] and code == 130
+        assert lines[-1]["kind"] == "interrupted"
+        assert signal.getsignal(signal.SIGBREAK) is before
+
+    def test_with_no_ctrl_break_the_run_is_unchanged(self, corpus, monkeypatch, capsys):
+        monkeypatch.delattr(signal, "SIGBREAK", raising=False)
+        code, lines, _err = json_run([], capsys)
+        assert lines[-1]["kind"] == "result" and code == 1
+
     def test_an_uncaught_exception_is_an_error_line_then_the_traceback(self, corpus, capsys):
         corpus.BIB_FILE_PATH.unlink()
         with pytest.raises(FileNotFoundError) as raised:

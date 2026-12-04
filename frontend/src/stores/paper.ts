@@ -76,6 +76,13 @@ export const usePaperStore = defineStore("paper", {
       }
       if (this.entries[citekey]) this.entries[citekey] = next;
     },
+    // After a sync or enrich: the shown paper is read again now, every other on its next look.
+    forget(): void {
+      const shown = this.shown;
+      for (const key of this.order) if (key !== shown) delete this.entries[key];
+      this.order = this.order.filter((key) => key === shown);
+      if (shown !== null && this.entries[shown]) void this.retry(shown);
+    },
     close(citekey: string): void {
       if (this.shown === citekey) this.shown = null;
     },

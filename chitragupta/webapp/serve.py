@@ -133,11 +133,13 @@ def _serve_agent(sock, port, token, app_dir, opener, sessions) -> None:
     from chitragupta.webapp._app import build_app
 
     app = build_app(port=port, token=token, static_dir=app_dir, sessions=sessions)
+    jobs = app.app.state.jobs
     try:
-        _server.serve(app, sock, on_started=opener, on_stopping=[sessions.stop_all])
+        _server.serve(app, sock, on_started=opener, on_stopping=[sessions.stop_all, jobs.stop_all])
     finally:
         # Any process the stopping callbacks did not end, such as after a forced exit.
         sessions.kill_all()
+        jobs.kill_all()
 
 
 def _scope_directory() -> "ScopeDirectory":

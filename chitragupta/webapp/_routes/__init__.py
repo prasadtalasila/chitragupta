@@ -1,5 +1,6 @@
 """The read views of #1269 and the write routes of #1270, one module per
-layer, each a tuple of `ReadRoute`s or `WriteRoute`s."""
+layer, each a tuple of `ReadRoute`s or `WriteRoute`s, and the job routes
+of #1271."""
 
 from fastapi import FastAPI
 
@@ -8,6 +9,7 @@ from chitragupta.webapp._routes import (
     _writes,
     draft_reads,
     draft_writes,
+    jobs,
     output_files,
     project_reads,
     project_writes,
@@ -24,3 +26,4 @@ def add(app: FastAPI) -> None:
     for module in (draft_writes, review_writes, project_writes):
         _writes.add(app, module.ROUTES)
     output_files.add(app)
+    jobs.add(app)

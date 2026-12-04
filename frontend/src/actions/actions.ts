@@ -17,7 +17,8 @@ export type ActionId =
   | "accept-finding"
   | "sign-outline"
   | "accept-chapter"
-  | "assemble";
+  | "assemble"
+  | "sync";
 
 export interface Action {
   id: ActionId;
@@ -54,6 +55,7 @@ export const ACTIONS: readonly Action[] = [
   { id: "sign-outline", label: "Sign the outline", kind: "write", where: ["signoff_1"], ready: false },
   { id: "accept-chapter", label: "Accept chapter", kind: "write", where: ["chapter"], ready: false },
   { id: "assemble", label: "Assemble", kind: "write", where: ["assemble"], ready: false },
+  { id: "sync", label: "Sync", kind: "write", where: ["status-bar"], ready: true },
 ];
 
 export function actionsAt(where: string): Action[] {

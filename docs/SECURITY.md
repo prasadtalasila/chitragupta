@@ -528,6 +528,29 @@ printed for them:
   under `chitragupta/webapp/` imports `argparse` or the CLI, which the
   import-direction test enforces. The agent reaches the same commands
   only in its own shell, through `decide`.
+- **Sync and enrich run as a child the server owns** (#1271). `POST
+  /api/corpus/sync` and `POST /api/enrich` start `python -P -m
+  chitragupta.corpus sync --json` or `python -P -m chitragupta.enrich
+  --json` with the server's own interpreter, package and project, from
+  a list of arguments built from a validated body, never a shell and
+  never free text; a value is joined to its flag with `=`, so a path
+  that starts with `-` is never read as an option. `--reparse` and
+  `--remove-stale` are sent only when the body also lists them in
+  `confirmed`, which the page sets only from its confirmation dialog;
+  a body without it is `422` and starts nothing. One job runs at a
+  time (`409` for a second). The child takes the writer lock itself, so
+  a terminal writer and a webapp job refuse each other with the CLI's
+  exit-2 refusal; the server never takes or probes that lock. The
+  child leads its own process group (a new process group on Windows):
+  Stop sends it what Ctrl-C sends, then terminates and then kills the
+  whole group after a grace, and the server's stop runs the same
+  escalation before uvicorn's own shutdown, so no process of a job
+  outlives the server. Its lines stream to the page as server-sent
+  events (`GET /api/jobs/{id}/events`), relayed as the child wrote
+  them and validated by the page before it shows them. The agent can
+  never start either: `decide` denies both commands in every spelling
+  and under every scope, before any card is drawn, and the routes need
+  the token, which is outside the project tree.
 - **A written file is fetched through `/api/`, with the token.**
   `GET /api/output` serves one file a write produced: a path in
   `content/rendered/` or `content/review/`, or a dossier archive
@@ -709,6 +732,9 @@ printed for them:
 `content/pipeline.lock.db`. The lock holds `BEGIN IMMEDIATE`; a
 competing writer exits with code `2` rather than interleaving writes.
 Read-only operations deliberately remain available while a writer runs.
+A sync or enrich started from the webapp is the same command in a child
+process, so it takes the same lock and meets the same refusal; the page
+shows that refusal as the CLI prints it.
 
 This prevents the pipeline's own writers from overlapping on a local
 filesystem. SQLite locking is not reliable on network filesystems, so

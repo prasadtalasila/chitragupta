@@ -60,6 +60,15 @@ EXEMPT = {
         "starts, then signals it; run_python waits for the child to exit. "
         "It puts this checkout on the child's PYTHONPATH itself."
     ),
+    "core/corpus/test_pdf_text.py::test_sigint_during_a_line_still_ends_the_stream_with_interrupted": (
+        "Signals a child that writes lines in a loop once it has written some; "
+        "run_python waits for the child to exit. It puts this checkout on the "
+        "child's PYTHONPATH itself."
+    ),
+    "fake_pipeline.py::_orphan": (
+        "The scripted job child leaves a process behind on purpose, holding its "
+        "pipes past its own exit; that process imports nothing from chitragupta."
+    ),
     "cli/test_enrich_json_lines.py::test_sigint_during_a_stage_ends_the_stream_with_interrupted_and_130": (
         "Reads a running `enrich --json` child's lines until a stage starts, "
         "then signals it; run_python waits for the child to exit. It puts "

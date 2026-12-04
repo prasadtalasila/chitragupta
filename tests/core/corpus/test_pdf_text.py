@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import logging
+import os
 import multiprocessing
 import pickle
 import shutil
@@ -20,6 +21,7 @@ from chitragupta.core import install
 from chitragupta.core.corpus import pdf_text
 from chitragupta.core.corpus.pdf_text import _converter
 from chitragupta.core.draft import passages
+from tests.conftest import REPO_ROOT
 
 
 class TestExtractTextPdftotext:
@@ -1609,6 +1611,19 @@ class TestInterruptGuard:
             assert signal.getsignal(signal.SIGINT) is not before
         assert signal.getsignal(signal.SIGINT) is before
 
+    def test_it_takes_ctrl_break_too_where_windows_has_it(self, monkeypatch):
+        if not hasattr(signal, "SIGBREAK"):
+            monkeypatch.setattr(signal, "SIGBREAK", signal.SIGUSR1, raising=False)
+        before = signal.getsignal(signal.SIGBREAK)
+        with pdf_text.interrupt_guard(types.SimpleNamespace(), lambda: "0/0") as guard:
+            assert signal.getsignal(signal.SIGBREAK) == guard._on_sigint
+        assert signal.getsignal(signal.SIGBREAK) is before
+
+    def test_with_no_ctrl_break_it_takes_sigint_alone(self, monkeypatch):
+        monkeypatch.delattr(signal, "SIGBREAK", raising=False)
+        with pdf_text.interrupt_guard(types.SimpleNamespace(), lambda: "0/0") as guard:
+            assert guard._break is None
+
     def test_off_the_main_thread_it_degrades_instead_of_raising(self, monkeypatch):
         def refuse(*args):
             raise ValueError("signal only works in main thread")
@@ -1975,3 +1990,33 @@ def test_the_docling_hint_names_each_shape_its_own_command():
     hint = pdf_text._INSTALL_HINT["docling"]
     assert "in a git checkout, `bash scripts/install_full_pipeline.sh python-deps`" in hint
     assert "in an installed project, `chitragupta install enrich`" in hint
+
+
+WRITING = """
+from concurrent.futures import ThreadPoolExecutor
+from chitragupta.cli._run import write_event
+from chitragupta.core import events
+from chitragupta.core.corpus.pdf_text._interrupt import interrupt_guard
+with events.sink(write_event), interrupt_guard(ThreadPoolExecutor(1), lambda: "held"):
+    while True:
+        events.emit({"kind": "notice", "channel": "report", "text": "x" * 200})
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no SIGINT to a child process on Windows")
+def test_sigint_during_a_line_still_ends_the_stream_with_interrupted(tmp_path):
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT), "CHITRAGUPTA_PROJECT": str(REPO_ROOT)}
+    last = []
+    for _ in range(5):
+        child = subprocess.Popen(
+            [sys.executable, "-c", WRITING],
+            cwd=tmp_path,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+        child.stdout.read(65536)
+        child.send_signal(signal.SIGINT)
+        out, _ = child.communicate(timeout=30)
+        last.append((child.returncode, out.splitlines()[-1]))
+    assert last == [(130, b'{"kind": "interrupted", "detail": "held"}')] * 5

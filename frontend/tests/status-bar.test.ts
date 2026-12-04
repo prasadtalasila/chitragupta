@@ -18,17 +18,18 @@ function landing(width = 1440, plan: Parameters<typeof landingAt>[2] = {}) {
 }
 
 describe("the status bar", () => {
-  it("shows the last sync, the drifted dossiers, Health and a disabled Sync along the bottom", async () => {
+  it("shows the last sync, the drifted dossiers, Health and Sync along the bottom", async () => {
     await landing();
     const bar = document.querySelector("[data-status-bar]") as HTMLElement;
     expect(bar.closest("main")).toBeNull();
     expect(bar.querySelector("[data-last-sync]")?.textContent).toMatch(/^Last sync \d+d ago$/);
     expect(bar.querySelector("[data-drifted]")?.textContent).toBe("2 dossiers drifted");
-    expect(button("Sync").getAttribute("aria-disabled")).toBe("true");
+    expect(button("Sync").getAttribute("aria-disabled")).toBeNull();
+    expect(button("Sync").dataset.action).toBe("sync");
     expect(bar.querySelector("[data-job-slot]")).not.toBeNull();
     button("Sync").focus();
     await settle();
-    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Not yet available in the webapp");
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
 
   it.each([

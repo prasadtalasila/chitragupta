@@ -50,6 +50,7 @@ class interrupt_guard:
         self._executor = executor
         self._describe = describe
         self._previous = None
+        self._break = None
 
     def __enter__(self) -> "interrupt_guard":
         try:
@@ -57,11 +58,17 @@ class interrupt_guard:
         except ValueError:
             # Not the main thread: no signal handling, the pool still works.
             self._previous = None
+            return self
+        # Windows' Ctrl-Break, which the webapp sends a job's group for Stop.
+        if hasattr(signal, "SIGBREAK"):
+            self._break = signal.signal(signal.SIGBREAK, self._on_sigint)
         return self
 
     def __exit__(self, *exc_info) -> bool:
         if self._previous is not None:
             signal.signal(signal.SIGINT, self._previous)
+        if self._break is not None:
+            signal.signal(signal.SIGBREAK, self._break)  # pylint: disable=no-member
         return False
 
     def _on_sigint(self, _signum, _frame) -> NoReturn:
