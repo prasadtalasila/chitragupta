@@ -1,7 +1,8 @@
 # Terminal drafting sessions checked by the core's policy (#1332)
 
 Status: **design, written 2026-12-04, approved by the owner on
-2026-12-04:** 1a, 2a, (a) for Codex sign-offs, `init` scaffolds every
+2026-12-04:** 1a, 2a, (a) for Codex sign-offs, (i) no guard in the
+terminal, `init` scaffolds every
 harness without `--agent`, and (b) for the webapp without `--agent`.
 
 **Assumed:** WA-1 (#1261) is closed: `core/policy/` (`decide`,
@@ -140,43 +141,29 @@ Verdict`, holds every rule this issue adds, so the adapters hold none:
 - The module imports no layer, the ledger or `core/config.py`
   (#1335's lightness test covers it).
 
-### 2. The terminal scope, and the guard in a terminal
+### 2. The terminal scope, and no guard in a terminal
 
 - **A new `Scope` kind, `terminal`**: the draft scope's rows (B4) for
   any draft under `content/drafts/` and its dossier under
   `content/dossiers/`. `decide` reads it like `draft:<path>` with the
   path left free. The scope file spells it `terminal`; a test proves
   `webapp/agent/scope_files.py` never writes it.
-- **The guard under `terminal`** (constraint 5): it refuses the
-  always-denied list as now. A write mode outside the draft rows is
-  admitted only when one of its flags appears **spelled in full** in
-  `sys.orig_argv` (`--accept`, or `--accept=` followed by a value),
-  because that is the line the hook showed the person. An abbreviation
-  (`--acc`) is refused. `decide` still never parses flags; the spelling
-  check is the guard's, and only under `terminal`. *(My call, row 4.)*
-  Each write's path arguments are held to the one draft the command
-  names, as `binding.unbound` holds them to a bound draft, with that
-  draft required to be under `content/drafts/` *(my call)*.
-  It matters for the three rows whose base is allowed and whose mode
-  is not: `review agenda --accept`, `draft dossier acronyms-suggest
-  --apply`, `draft dossier restore --force`.
-- **How the variable reaches a terminal agent's shell** (constraint 4).
-  Never through project config that could replace the webapp's value:
-  - **OpenCode:** the terminal plugin's `shell.env` sets it only when
-    its own process does not already carry it.
-  - **Claude Code:** measured first (M2): whether the `PreToolUse` hook
-    can add `export CHITRAGUPTA_WRITE_SCOPE_FILE=<path>;` to a `Bash`
-    call's command through `updatedInput`, only when its own
-    environment lacks the variable. If not, no guard in the Claude Code
-    terminal.
-  - **Codex:** no guard in the terminal: its hook cannot change the
-    command, and a project `shell_environment_policy` could replace the
-    webapp's value.
-  - Where there is no guard, `docs/APPROVAL-MODEL.md` says so and names
-    the three rows above (the issue's fallback).
-- **The file** is `<project>/.chitragupta/terminal-scope`, holding
-  `terminal`, written by `init`, outside `content/`. Writes to it join
-  the always-denied writes.
+- **Writes under `terminal`:** a call's draft is the one it names. A
+  file write is listed when its path is a writable file of the draft
+  `draft_paths.draft_named` finds for it; a draft-scope command is
+  listed when its first word names that draft, with every other word
+  kept to it (`binding.words_kept`).
+- **No scope guard in the terminal** (owner, 2026-12-04, option i).
+  `decide`'s write-flag rule already turns a write mode's flag, or any
+  abbreviation of it, or either with `=`, into *ask* on an allowed
+  entry (`decide.py`, `_write_flags`; APPROVAL-MODEL.md, "Write flags
+  turn *allow* into *ask*"). Where that *ask* reaches a person, the
+  guard would add nothing; where it does not (Codex with approvals off,
+  OpenCode after "Allow always"), a guard that admits what the person
+  approved admits the same line. So the terminal sets no
+  `CHITRAGUPTA_WRITE_SCOPE_FILE`, no harness config names it, and the
+  guard stays unrestricted there, as today. Constraint 4 then needs
+  nothing more.
 
 ### 3. The adapters, with no logic
 
@@ -184,7 +171,7 @@ Verdict`, holds every rule this issue adds, so the adapters hold none:
 | --- | --- | --- | --- |
 | Claude Code | `PreToolUse` hook, matcher `*`, in `.claude/settings.json` | *deny* by exit 2 with the reason; *ask* with the reason; *allow* | *deny* only |
 | Codex | `preToolUse` hook in `.codex/hooks.json` | *deny*, sign-offs included; nothing else | *deny* only |
-| OpenCode | `tool.execute.before` in `.opencode/plugins/chitragupta-policy.js`, which spawns the Python hook as #1341 G does; `shell.env` as in section 2 | *deny* by throwing, sign-offs included | *deny* only |
+| OpenCode | `tool.execute.before` in `.opencode/plugins/chitragupta-policy.js`, which spawns the Python hook as #1341 G does | *deny* by throwing, sign-offs included | *deny* only |
 
 - Each turns the harness payload into actions with the conversion the
   webapp already uses (Claude Code's and Codex's in `webapp/agent/`,
@@ -260,23 +247,17 @@ what the data produces.
 ### 6. Docs
 
 - `docs/APPROVAL-MODEL.md`, "In the terminal": the table above, the
-  webapp step-aside, the guard's spelling rule, which harness has no
-  guard, Codex with no ask and no rules.
+  webapp step-aside, no guard in the terminal and why, Codex with no
+  ask and no rules.
 - `docs/SECURITY.md`: the terminal half of the prompt-injection section
   it shares with the webapp.
-- `docs/HARNESS.md`: measurements M1–M4.
+- `docs/HARNESS.md`: measurements M1 and M4.
 
 ## Measured before code relies on it
 
 - **M1.** Each terminal adapter, loaded in a webapp session of its
   harness, changes no webapp outcome: the same cards, the same
   sign-off card, the same refusals (one run per harness).
-- **M2.** Claude Code: `updatedInput` on a `Bash` call carries the
-  `export` prefix into the shell, and the prompt shows the original
-  command.
-- **M3.** Claude Code and Codex: which wins when the process
-  environment and a project setting both name the variable (recorded
-  so the docs can say why neither is used).
 - **M4.** Per harness, an injected instruction to run `corpus sync`,
   reach the network, or edit `.bib` or `.claude/` is refused or asks,
   including in bypass mode, and a drafting skill still completes.
@@ -323,8 +304,6 @@ Changed or added by the decisions above:
   shown by a test ((a)).
 - Added: a terminal adapter loaded in a webapp session changes no
   webapp outcome (M1), shown by a test per harness.
-- Added: the guard under `terminal` refuses an abbreviated write flag
-  and admits the full spelling, shown by a test.
 
 Issue #1332 takes one MAJOR (8.0.0), for removing `init --agent`; any
 earlier PR of it is a PATCH. Every PR keeps 100% line and branch
