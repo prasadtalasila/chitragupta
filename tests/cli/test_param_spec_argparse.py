@@ -6,7 +6,7 @@ import pytest
 from chitragupta.cli import param_spec
 from chitragupta.cli.command_help import HELP
 from chitragupta.cli.review import verbatim
-from chitragupta.core import results
+from chitragupta.core import config, results
 from chitragupta.core.invocation import Invocation, Option, Positional
 
 
@@ -209,3 +209,17 @@ def test_a_leaf_with_no_description_takes_its_line_from_its_parent_or_the_help_i
 def test_a_leaf_with_a_description_keeps_it():
     parser = param_spec._parser(["corpus", "ledger"])
     assert param_spec.spec("corpus ledger")["help"] == parser.description
+
+
+def test_a_path_inside_the_checkout_is_written_relative_to_it():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--style", help=f"Style (default: {config.PACKAGE_ROOT.parent}/assets/a.csl)"
+    )
+    (style,) = param_spec.describe("probe", parser, "A probe.")["parameters"]
+    assert style["help"] == "Style (default: assets/a.csl)"
+
+
+def test_no_spec_names_the_checkout_it_was_generated_in():
+    root = str(config.PACKAGE_ROOT.parent)
+    assert [leaf for leaf, spec in param_spec.specs().items() if root in str(spec)] == []

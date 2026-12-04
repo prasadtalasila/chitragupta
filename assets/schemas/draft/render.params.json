@@ -77,7 +77,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "CSL style for citations and the bibliography (default: /workspace/.claude/worktrees/wa-1269-s5/assets/csl/ieee.csl)"
+      "help": "CSL style for citations and the bibliography (default: assets/csl/ieee.csl)"
     },
     {
       "dest": "output_dir",

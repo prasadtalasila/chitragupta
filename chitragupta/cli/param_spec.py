@@ -15,7 +15,7 @@ from chitragupta.cli.command_help import HELP
 from chitragupta.cli.draft import render
 from chitragupta.cli.figure import check
 from chitragupta.cli.review import verbatim
-from chitragupta.core import results
+from chitragupta.core import config, results
 from chitragupta.core.invocation import Argument, Option
 
 # The one leaf with no parser; a second fails the generator.
@@ -130,8 +130,13 @@ def _parameter(
         "choices": None if action.choices is None else list(action.choices),
         "default": None if configured else action.default,
         "default_from": CONFIG if configured else None,
-        "help": formatter._expand_help(action) if action.help else action.help,
+        "help": _portable(formatter._expand_help(action)) if action.help else action.help,
     }
+
+
+# A default computed from the checkout (draft render --csl) would make the spec differ per machine.
+def _portable(text: str) -> str:
+    return text.replace(f"{config.PACKAGE_ROOT.parent}/", "")
 
 
 def _by_hand(leaf: str) -> list[dict]:
