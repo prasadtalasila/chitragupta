@@ -4,11 +4,11 @@ import os
 import re
 import shlex
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from tests.conftest import run_python
 
 from chitragupta.core import terminal_profile
 from chitragupta.core.policy import decide
@@ -297,9 +297,7 @@ def test_extra_files():
 def test_guard_refuses_when_chitragupta_cannot_import(tmp_path):
     argv = launcher_argv("claude", sys.executable, None)
     argv[3] = "import sys; sys.modules['chitragupta'] = None\n" + argv[3]
-    done = subprocess.run(
-        argv, cwd=tmp_path, input="{}", capture_output=True, text=True, timeout=60
-    )
+    done = run_python(*argv[1:], python=argv[0], cwd=tmp_path, input="{}", timeout=60)
     assert done.returncode == 2
     assert "chitragupta: the terminal policy hook failed (" in done.stderr
     assert "Error); refused. Run chitragupta doctor." in done.stderr
@@ -313,7 +311,7 @@ def test_guard_passes_a_system_exit_through(tmp_path):
     hook = "import sys\nsys.exit(int(sys.argv[1] == 'claude') + 6)\n"
     (stub / "chitragupta" / "terminal_hook.py").write_text(hook)
     argv[3] = f"import sys; sys.path.insert(0, {str(stub)!r})\n" + argv[3]
-    done = subprocess.run(argv, cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    done = run_python(*argv[1:], python=argv[0], cwd=tmp_path, timeout=60)
     assert done.returncode == 7
 
 
@@ -370,10 +368,9 @@ def _clean(**extra):
 
 
 def _bare(harness, cwd, env, payload=""):
-    argv = [sys.executable, *launcher_argv(harness, None, None)[1:]]
-    return subprocess.run(
-        argv, cwd=cwd, env=env, input=payload, capture_output=True, text=True, timeout=60
-    )
+    argv = launcher_argv(harness, None, None)
+    assert argv[:2] == ["python", "-I"]
+    return run_python(*argv[1:], cwd=cwd, env=env, input=payload, timeout=60)
 
 
 def test_the_release_guard_puts_the_unpacked_release_first(tmp_path):
