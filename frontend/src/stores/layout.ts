@@ -52,6 +52,9 @@ export const useLayoutStore = defineStore("layout", {
     // Set while a person works a handle. Reka also reports the layout it refits to a group whose width changed
     // before the shell's, collapsing panes on the way to another tier; only a person's resize is saved.
     handling: false,
+    // The yield a pointer drag began with, kept until it ends: a change of it lays the group out afresh, which drops
+    // the drag before the panes beyond its handle can be put back.
+    heldYield: null as boolean | null,
     // A second side pane inside the first, as the Outline step's Corpus list beside the rail.
     inner: null as SidePane | null,
   }),
@@ -78,6 +81,7 @@ export const useLayoutStore = defineStore("layout", {
       return state.inner === null ? [side, "agent"] : [side, state.inner, "agent"];
     },
     yielded(state): boolean {
+      if (state.heldYield !== null) return state.heldYield;
       if (!SCREENS[state.screen].yields) return false;
       const taken = this.beside.reduce((sum, pane) => sum + this.clampedPx[pane] + HANDLE, 0);
       return yieldsAt(this.tier, state.width, taken);
@@ -97,7 +101,10 @@ export const useLayoutStore = defineStore("layout", {
   },
   actions: {
     setWidth(width: number): void {
-      if (width !== this.width) this.pins = {};
+      if (width !== this.width) {
+        this.pins = {};
+        this.heldYield = null;
+      }
       this.width = width;
     },
     setScreen(screen: Screen): void {
@@ -117,6 +124,9 @@ export const useLayoutStore = defineStore("layout", {
     },
     handle(handling: boolean): void {
       this.handling = handling;
+    },
+    holdYield(held: boolean): void {
+      this.heldYield = held ? this.yielded : null;
     },
     pin(pins: Record<string, number>): void {
       this.pins = pins;
