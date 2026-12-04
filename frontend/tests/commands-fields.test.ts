@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { blank, fieldsOf, fromQuery, namedField, problemsOf, toQuery } from "@/commands/fields";
+import { blank, fieldsOf, fromQuery, namedField, placed, problemsOf, toQuery } from "@/commands/fields";
 
 import { SPEC, VIEW } from "./commands-data";
 
@@ -110,5 +110,23 @@ describe("namedField", () => {
   it("names none when the sentence names no field", () => {
     expect(namedField("`write` is not a parameter of this route.", FIELDS, values)).toBeNull();
     expect(namedField("No backticks here.", FIELDS, values)).toBeNull();
+  });
+});
+
+describe("placed", () => {
+  const values = { ...blank(FIELDS), draft: "content/drafts/x.txt" };
+
+  it("puts each entry of a list detail under the field its location names", () => {
+    expect(placed("k: Input should be a valid integer; draft: Field required", FIELDS, values)).toEqual({
+      k: "k: Input should be a valid integer",
+      draft: "draft: Field required",
+    });
+  });
+
+  it("puts a sentence under the field it names, and places none it cannot", () => {
+    expect(placed("draft: Field required", FIELDS, values)).toEqual({ draft: "draft: Field required" });
+    expect(placed("`content/drafts/x.txt` is not a draft.", FIELDS, values)).toEqual({ draft: "`content/drafts/x.txt` is not a draft." });
+    expect(placed("k: Input should be a valid integer; write: Extra inputs are not permitted", FIELDS, values)).toBeNull();
+    expect(placed("`write` is not a parameter of this route.", FIELDS, values)).toBeNull();
   });
 });

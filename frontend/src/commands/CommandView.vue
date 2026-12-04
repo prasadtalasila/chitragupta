@@ -7,7 +7,7 @@ import { loadProblem } from "@/api/problems";
 import { useConnectionStore } from "@/stores/connection";
 
 import CommandForm from "./CommandForm.vue";
-import { type Field, fieldsOf, fromQuery, namedField, problemsOf, type Query, toQuery, type Values } from "./fields";
+import { type Field, fieldsOf, fromQuery, placed, problemsOf, type Query, toQuery, type Values } from "./fields";
 import PayloadReport from "./PayloadReport.vue";
 import { type ReadView, specFor } from "./specs";
 
@@ -43,9 +43,9 @@ watch(values, (now, before) => {
 
 function refuse(error: unknown): void {
   if (error instanceof Refusal && error.code === "422") {
-    const named = namedField(error.detail, fields.value, values.value);
-    if (named) {
-      problems.value = { [named]: error.detail };
+    const found = placed(error.detail, fields.value, values.value);
+    if (found) {
+      problems.value = found;
       outcome.value = "idle";
       return;
     }

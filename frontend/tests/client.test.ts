@@ -167,8 +167,23 @@ describe("getPayload", () => {
     await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "Not Found", refusal: null });
     vi.stubGlobal("fetch", answer({ detail: 3 }, false, 404));
     await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "" });
+    vi.stubGlobal("fetch", answer({ detail: [null, 7, { msg: 3 }] }, false, 404));
+    await expect(getStatus()).rejects.toMatchObject({ code: "404", detail: "" });
     vi.stubGlobal("fetch", answer({ ...REFUSAL, refusal: { reason: "nope" } }, false, 400));
     await expect(getStatus()).rejects.toMatchObject({ code: "400" });
+  });
+
+  it("reads FastAPI's list detail as each entry's field and message", async () => {
+    const detail = [
+      { type: "int_parsing", loc: ["query", "k"], msg: "Input should be a valid integer" },
+      { type: "missing", loc: ["query", "draft"], msg: "Field required" },
+      { type: "value_error", msg: "Value error, too long" },
+    ];
+    vi.stubGlobal("fetch", answer({ detail }, false, 422));
+    await expect(getStatus()).rejects.toMatchObject({
+      code: "422",
+      detail: "k: Input should be a valid integer; draft: Field required; Value error, too long",
+    });
   });
 
   it("refuses with the status code when the server says no with an empty body", async () => {

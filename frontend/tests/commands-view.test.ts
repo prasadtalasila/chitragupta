@@ -125,6 +125,15 @@ describe("CommandView", () => {
     expect(wrapper.get('section > [role="alert"]').text()).toContain("`write` is not a parameter of this route.");
   });
 
+  it("shows each entry of a list-shaped 422 under its field", async () => {
+    vi.mocked(commands.getView).mockRejectedValueOnce(new Refusal("422", "k: Input should be a valid integer; draft: Field required"));
+    const wrapper = await view(VIEW, FILLED);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.get('[data-field="k"] [role="alert"]').text()).toBe("k: Input should be a valid integer");
+    expect(wrapper.get('[data-field="draft"] [role="alert"]').text()).toBe("draft: Field required");
+  });
+
   it("is offline when the server does not answer, or the connection says so", async () => {
     vi.mocked(commands.getView).mockRejectedValueOnce(new Refusal("no answer"));
     const wrapper = await view(VIEW, FILLED);

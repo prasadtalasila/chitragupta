@@ -119,3 +119,14 @@ export function namedField(detail: string, fields: readonly Field[], values: Val
   const byValue = fields.find((field) => [values[field.name]].flat().some((item) => typeof item === "string" && named.includes(item)));
   return byValue ? byValue.name : null;
 }
+
+// A list detail's entries each lead with their field's name; a sentence goes whole under the field it names.
+export function placed(detail: string, fields: readonly Field[], values: Values): Record<string, string> | null {
+  const names = new Set(fields.map((field) => field.name));
+  const entries = detail.split("; ").map((entry) => [entry.split(": ", 1)[0]!, entry] as const);
+  if (entries.length > 1 || names.has(entries[0]![0])) {
+    return entries.every(([name]) => names.has(name)) ? Object.fromEntries(entries) : null;
+  }
+  const named = namedField(detail, fields, values);
+  return named ? { [named]: detail } : null;
+}
