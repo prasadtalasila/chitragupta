@@ -1,6 +1,7 @@
 # Gate an assembled book.tex from the webapp's book screen (#1395)
 
-Status: **design; written 2026-12-03, awaiting the owner's approval**
+Status: **design, written 2026-12-03. Decision 3 settled on 2026-12-04;
+decisions 1 and 2 await the owner.**
 
 **Written for** whoever implements #1395 in one PR. A candidate
 implementation of this design is already on branch `1395-gate-book-tex`
@@ -81,10 +82,9 @@ resolves this.
    `blocked` and `ready` it does not. The alternative is a new field on
    the pipeline payload saying whether `book.tex` exists, which is a
    schema change for information the state already carries.
-3. **The version.** (Recommended: MINOR, 7.8.2 → 7.9.0, since it is new
-   functionality and the issue's only PR.) If you want #1395 and #1397
-   to ship as fix versions, as #1396 did, it is a PATCH (7.8.3). Either
-   way, nothing is tagged or released without your say-so.
+3. **The version: decided by the owner on 2026-12-04, a fix version.**
+   `main` had reached 7.9.0 by then (#1399, #1402), so this is 7.9.1,
+   with no tag and no release.
 
 ## Approach (with decision 1A)
 
