@@ -2,6 +2,7 @@ import asyncio
 import dataclasses
 import os
 import threading
+from pathlib import Path
 
 import httpx
 import pytest
@@ -53,7 +54,7 @@ def test_the_gate_has_a_case_for_a_draft_and_one_for_a_book():
 
 def _as_seen_from(directory, case):
     argv = [
-        os.path.relpath(word, directory) if word.startswith("content/") else word
+        Path(os.path.relpath(word, directory)).as_posix() if word.startswith("content/") else word
         for word in case.argv
     ]
     return dataclasses.replace(case, argv=tuple(argv))
