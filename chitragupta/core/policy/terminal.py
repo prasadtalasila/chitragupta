@@ -18,6 +18,7 @@ WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
 _SCOPE_FILE = re.compile(r"scope-[0-9a-f]{16}")
 _SIGN_OFFS = tuple(row.verb.split(" ", 1)[1] for row in rows.ROWS if row.sign_off)
 _UNQUOTED = str.maketrans("", "", "'\"\\")
+_QUOTES = str.maketrans("", "", "'\"")
 _WORDS = re.compile(r"[\s;&|()<>]+")
 _GLOB = frozenset("*?[]{}$`~")
 _EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
@@ -52,9 +53,16 @@ def in_webapp(environ: Mapping[str, str]) -> str | None:
     return path if regular and shaped else None
 
 
+def _joined(line: str) -> str:
+    return line.replace("\\\r\n", "").replace("\\\n", "")
+
+
 def _normalised(line: str) -> str:
-    joined = line.replace("\\\r\n", "").replace("\\\n", "")
-    return joined.translate(_UNQUOTED).lower()
+    return _joined(line).translate(_UNQUOTED).lower()
+
+
+def _program(word: str) -> str:
+    return re.split(r"[/\\]", word.translate(_QUOTES))[-1].lower().removesuffix(".exe")
 
 
 def _expands_to_chitragupta(word: str) -> bool:
@@ -67,11 +75,16 @@ def _expands_to_chitragupta(word: str) -> bool:
 # Codex and OpenCode cannot ask: a line that may run chitragupta, however it
 # is spelled, passes only as a plain listed command with no sign-off or
 # always-denied mode.
-def _chitragupta_ish(normalised: str) -> bool:
+def _chitragupta_ish(line: str) -> bool:
+    normalised = _normalised(line)
     words = _WORDS.split(normalised)
+    programs = {_program(word) for word in _WORDS.split(_joined(line))}
     return (
         "chitragupt" in normalised
         or "cg" in words
+        or "cg" in programs
+        or any(program.startswith("chitragupta") for program in programs)
+        or bool(lines.invocations(line))
         or any(_GLOB & set(word) and _expands_to_chitragupta(word) for word in words)
     )
 
@@ -122,11 +135,11 @@ def _boundary(line: str, at: int) -> bool:
 
 
 def _refused(line: str) -> Answer | None:
-    if not _chitragupta_ish(_normalised(line)) or _listed(line):
+    if not _chitragupta_ish(line) or _listed(line):
         return None
     if _signs_off(line):
         parts = (p.strip() for p in _commands(line) if _signs_off(p))
-        quoted = next((p for p in parts if _chitragupta_ish(_normalised(p))), line.strip())
+        quoted = next((p for p in parts if _chitragupta_ish(p)), line.strip())
         return Answer("deny", f"Sign-offs are yours to run: `{quoted}`")
     return Answer("deny", f"{CANNOT_ASK}`{line.strip()}`")
 
