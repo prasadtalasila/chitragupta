@@ -1,11 +1,15 @@
 # 1405: an agenda's pdf fails on a prose finding that quotes a wrapped span
 
-Status: **plan, not built.** Written 2026-12-04 for issue #1405.
+Status: **built** in the PR closing #1405 (8.3.1). Built as written,
+except the cut to 80 characters adds no ellipsis, as before. The
+sample project's agenda reports still show the old summary form until
+they are next regenerated. Written 2026-12-04 for issue #1405.
 Scope decided by the owner the same day: every agenda summary that
 embeds draft text, not only the prose class.
 
 **Written for** whoever fixes #1405. **Assumed:** `main` at e0c9e2b98
-(7.10.0). **Not covered here:** escaping in reports other than the agenda
+(7.10.0); built on da2d825b7 (8.3.0). **Not covered here:** escaping
+in reports other than the agenda
 (`review digest`, `review quotation`), and making `render_output` itself
 treat report text differently from draft text.
 
