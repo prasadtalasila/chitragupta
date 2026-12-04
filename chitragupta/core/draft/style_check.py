@@ -49,11 +49,13 @@ class MissingBinary(ToolMissing, RuntimeError):
     render_output does, never raised past the CLI."""
 
 
-def _vale_argv(vale: str, draft: Path | None, language: str | None) -> list[str]:
+def _vale_argv(
+    vale: str, draft: Path | None, language: str | None, vale_config: Path | None = None
+) -> list[str]:
     # `draft` None is prose on stdin as Markdown.
     return [
         vale,
-        f"--config={config.VALE_CONFIG_PATH}",
+        f"--config={vale_config or config.VALE_CONFIG_PATH}",
         "--output=JSON",
         "--no-exit",  # findings are not this command's exit code; see the docstring
         f"--filter={rule_filter(language)}",
@@ -79,12 +81,17 @@ def run_vale(draft: Path, language: str | None) -> list[dict]:
 
 def run_vale_text(text: str, language: str | None) -> list[dict]:
     """Vale's findings for prose that is not a draft file, passed on
-    stdin as Markdown."""
-    return _vale_findings(None, language, text, text)
+    stdin as Markdown, under the shipped `vale.ini` so a dialect measured
+    from papers never depends on a house `vale_config`."""
+    return _vale_findings(None, language, text, text, config.SHIPPED_VALE_CONFIG_PATH)
 
 
 def _vale_findings(
-    draft: Path | None, language: str | None, stdin: str | None, text: str
+    draft: Path | None,
+    language: str | None,
+    stdin: str | None,
+    text: str,
+    vale_config: Path | None = None,
 ) -> list[dict]:
     vale = programs.resolve_program("vale")
     if vale is None:
@@ -95,7 +102,7 @@ def _vale_findings(
             "unaffected -- this check is advisory."
         )
     result = _run(
-        _vale_argv(vale, draft, language),
+        _vale_argv(vale, draft, language, vale_config),
         input=stdin,
         capture_output=True,
         text=True,
@@ -119,7 +126,7 @@ def _vale_findings(
     except json.JSONDecodeError as exc:
         raise MissingBinary(
             f"vale produced output this command could not read ({exc}). "
-            f"Check {config.VALE_CONFIG_PATH}.\n{result.stderr}"
+            f"Check {vale_config or config.VALE_CONFIG_PATH}.\n{result.stderr}"
         ) from exc
     flattened = [finding for findings in payload.values() for finding in findings]
     kept = style_quotes.drop_quoted(style_exceptions.drop_exempt(flattened, text), text)
@@ -215,10 +222,15 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
     vale_error, proposal, profile_warnings = None, None, []
     try:
         findings = with_repair(collapse(run_vale(draft, language)), source) + findings
-        profiled, profile_warnings = style_profile_check.profile_findings(draft)
-        findings += profiled
-    except (MissingBinary, style_profile.ProfileValeMissing) as exc:
+    except MissingBinary as exc:
         vale_error = str(exc)
+    else:
+        try:
+            profiled, profile_warnings = style_profile_check.profile_findings(draft)
+        except style_profile.ProfileValeMissing as exc:
+            profile_warnings = [str(exc)]
+        else:
+            findings += profiled
     # Not attempted without Vale: the proposal is measured by running it.
     proposed = (
         propose_language(draft) if propose and language is None and vale_error is None else None

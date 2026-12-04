@@ -298,9 +298,8 @@ CSL_STYLE_PATH = (PROJECT_ROOT / _CSL_STYLE) if _CSL_STYLE else shipped("assets"
 # Vendored for the same reason: a check whose rules differ per clone is
 # not a check. Overridable for a house style.
 _VALE_CONFIG = _get("VALE_CONFIG", "style", "vale_config", default="")
-VALE_CONFIG_PATH = (
-    (PROJECT_ROOT / _VALE_CONFIG) if _VALE_CONFIG else shipped("assets", "vale", "vale.ini")
-)
+SHIPPED_VALE_CONFIG_PATH = shipped("assets", "vale", "vale.ini")
+VALE_CONFIG_PATH = (PROJECT_ROOT / _VALE_CONFIG) if _VALE_CONFIG else SHIPPED_VALE_CONFIG_PATH
 
 # Fallback dialect when the dossier records none (docs/HOUSE-STYLE.md).
 # Never an override: scope.md wins, and `draft style` names the source.

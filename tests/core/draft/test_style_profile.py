@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from chitragupta.core import programs
+from chitragupta.core import config, programs
 from chitragupta.core.draft import style_profile
 from chitragupta.core.draft.style_profile import (
     FEATURES,
@@ -150,6 +150,17 @@ def test_vale_is_run_once_on_stdin_with_the_profile_filter(monkeypatch):
     assert "--ext=.md" in argv
     assert '--filter=.Name startsWith "profile."' in argv
     assert kwargs["input"] == "# Results here\n\nWe ran it."
+
+
+def test_vale_always_runs_under_the_shipped_config(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(config, "VALE_CONFIG_PATH", tmp_path / "house.ini")
+    monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
+    monkeypatch.setattr(style_profile, "_run", fake_vale([], calls))
+    run_profile_vale([Block("paragraph", "Text.", 1)])
+    argv, _ = calls[0]
+    assert f"--config={config.SHIPPED_VALE_CONFIG_PATH}" in argv
+    assert not any("house.ini" in a for a in argv)
 
 
 def test_vale_failing_without_output_raises(monkeypatch):

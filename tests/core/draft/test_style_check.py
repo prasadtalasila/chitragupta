@@ -174,6 +174,51 @@ class TestRunVale:
         assert style_check.run_vale(draft, None)[0]["Match"] == "simply"
 
 
+class TestDialectCountsWithoutVale:
+    def stub(self, monkeypatch, stdout):
+        calls = []
+
+        def _run(argv, **kwargs):
+            calls.append((argv, kwargs.get("input")))
+            return subprocess.CompletedProcess(argv, 0, stdout=stdout(argv), stderr="")
+
+        monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
+        monkeypatch.setattr(style_check, "_run", _run)
+        return calls
+
+    def test_the_text_goes_on_stdin_as_markdown_and_findings_are_counted_per_dialect(
+        self, monkeypatch
+    ):
+        def stdout(argv):
+            chosen = next(a for a in argv if a.startswith("--filter="))
+            found = [] if "DialectGB" in chosen else [finding(check="chitragupta.DialectGB")]
+            found += [finding(check="chitragupta.DefectMarkers")]
+            return json.dumps({"stdin.md": found})
+
+        calls = self.stub(monkeypatch, stdout)
+        counts = style_check.dialect_counts("The colour is grey.\n")
+        assert counts == {"en-GB": 1, "en-US": 0}
+        assert len(calls) == 2
+        for argv, stdin in calls:
+            assert "--ext=.md" in argv
+            assert stdin == "The colour is grey.\n"
+
+    def test_a_house_vale_config_is_never_used_for_prose_measurement(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(config, "VALE_CONFIG_PATH", tmp_path / "house.ini")
+        calls = self.stub(monkeypatch, lambda argv: "{}")
+        style_check.run_vale_text("text", None)
+        ((argv, _),) = calls
+        assert f"--config={config.SHIPPED_VALE_CONFIG_PATH}" in argv
+        assert not any("house.ini" in a for a in argv)
+
+    def test_a_draft_run_still_uses_the_house_vale_config(self, draft, monkeypatch, tmp_path):
+        monkeypatch.setattr(config, "VALE_CONFIG_PATH", tmp_path / "house.ini")
+        calls = self.stub(monkeypatch, lambda argv: "{}")
+        style_check.run_vale(draft, None)
+        ((argv, _),) = calls
+        assert f"--config={tmp_path / 'house.ini'}" in argv
+
+
 class TestCollapse:
     def test_repeats_of_one_token_become_one_finding_with_a_count(self):
         collapsed = style_check.collapse([finding(match="AI", line=n) for n in (5, 9, 20)])
@@ -447,18 +492,42 @@ class TestCheckWiring:
         assert mine in report["findings"]
         assert report["profile_warnings"] == ["careful"]
 
-    def test_a_missing_profile_vale_lands_in_vale_error_and_keeps_house_findings(
+    def test_a_failing_profile_run_is_a_profile_warning_and_keeps_house_findings(
         self, draft, monkeypatch
     ):
-        def missing(d):
+        def failing(d):
             raise style_check.style_profile.ProfileValeMissing("no vale for the profile")
 
         monkeypatch.setattr(style_check, "run_vale", lambda d, lang: [finding()])
-        monkeypatch.setattr(style_check.style_profile_check, "profile_findings", missing)
+        monkeypatch.setattr(style_check.style_profile_check, "profile_findings", failing)
         report = style_check.check(draft, propose=False)
-        assert report["vale_error"] == "no vale for the profile"
+        assert report["vale_error"] is None
         assert [f["rule"] for f in report["findings"]] == ["chitragupta.DefectMarkers"]
+        assert report["profile_warnings"] == ["no vale for the profile"]
+
+    def test_a_missing_house_vale_is_the_vale_error_and_skips_the_profile(
+        self, draft, monkeypatch
+    ):
+        def missing(d, lang):
+            raise style_check.MissingBinary("vale is not on PATH")
+
+        def profile(d):
+            raise AssertionError("the profile must not run")
+
+        monkeypatch.setattr(style_check, "run_vale", missing)
+        monkeypatch.setattr(style_check.style_profile_check, "profile_findings", profile)
+        report = style_check.check(draft, propose=False)
+        assert report["vale_error"] == "vale is not on PATH"
         assert report["profile_warnings"] == []
+
+    def test_a_style_md_that_is_not_utf8_is_a_profile_warning(self, draft, monkeypatch):
+        dossier.init(draft, "survey")
+        (dossier.dossier_dir(draft) / "style.md").write_bytes(b"# Style \xff\xfe\n")
+        monkeypatch.setattr(style_check, "run_vale", lambda d, lang: [finding()])
+        report = style_check.check(draft, propose=False)
+        assert [f["rule"] for f in report["findings"]] == ["chitragupta.DefectMarkers"]
+        assert len(report["profile_warnings"]) == 1
+        assert "not valid UTF-8" in report["profile_warnings"][0]
 
     def test_an_unset_draft_gets_a_proposal(self, draft, monkeypatch):
         monkeypatch.setattr(config, "STYLE_LANGUAGE", "")

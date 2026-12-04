@@ -28,7 +28,8 @@ def _maximum(row: Row) -> float | None:
 def profile_findings(draft: Path) -> tuple[list[dict], list[str]]:
     """`(findings, warnings)` for `draft` against its dossier's
     `style.md`; `([], [])` with none. Raises `ProfileValeMissing` when
-    Vale is absent, for `style_check.check` to report as `vale_error`."""
+    Vale cannot measure, for `style_check.check` to report as a profile
+    warning beside the house findings."""
     try:
         target = dossier_dir(draft) / STYLE_MD
     except DossierError:
@@ -39,6 +40,8 @@ def profile_findings(draft: Path) -> tuple[list[dict], list[str]]:
         doc = parse(target.read_text(encoding="utf-8"))
     except StyleError as exc:
         return [], [str(exc)]
+    except UnicodeDecodeError:
+        return [], [f"{target} is not valid UTF-8, so no learnt style was checked."]
     active, warnings = _active_rows(doc)
     if not active:
         return [], warnings

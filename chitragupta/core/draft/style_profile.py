@@ -151,7 +151,8 @@ def draft_blocks(draft: Path) -> list[Block]:
 def run_profile_vale(blocks: list[Block]) -> list[dict]:
     """Vale's `profile.*` findings for `blocks`, each with a `"block"`
     index. Blocks are flattened to one line each, so block `i` sits on
-    line `2 * i + 1`."""
+    line `2 * i + 1`. Always the shipped `vale.ini`: a house `vale_config`
+    would make a measured table differ by machine."""
     vale = programs.resolve_program("vale")
     if vale is None:
         raise ProfileValeMissing(
@@ -163,7 +164,7 @@ def run_profile_vale(blocks: list[Block]) -> list[dict]:
     result = _run(
         [
             vale,
-            f"--config={config.VALE_CONFIG_PATH}",
+            f"--config={config.SHIPPED_VALE_CONFIG_PATH}",
             "--output=JSON",
             "--no-exit",
             f"--filter={PROFILE_FILTER}",
@@ -186,7 +187,7 @@ def run_profile_vale(blocks: list[Block]) -> list[dict]:
     except json.JSONDecodeError as exc:
         raise ProfileValeMissing(
             f"vale produced output this command could not read ({exc}). "
-            f"Check {config.VALE_CONFIG_PATH}."
+            f"Check {config.SHIPPED_VALE_CONFIG_PATH}."
         ) from exc
     return [
         {**finding, "block": (finding["Line"] - 1) // 2}

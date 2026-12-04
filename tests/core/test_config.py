@@ -833,6 +833,7 @@ class TestShipped:
         for path in (
             config.CSL_STYLE_PATH,
             config.VALE_CONFIG_PATH,
+            config.SHIPPED_VALE_CONFIG_PATH,
             config.ACRONYMS_DEFAULT_PATH,
             config.STYLE_CONFLICTS_PATH,
         ):
