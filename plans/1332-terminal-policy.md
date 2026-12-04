@@ -240,10 +240,16 @@ what the data produces.
   **MAJOR** (DEVELOPER-AGENTS.md, "Versioning"), which replaces this
   issue's MINOR.
 - `launcher_configs.harnesses(root)` then lists all three in every new
-  project, so `chitragupta webapp` without `--agent` asks which harness
-  to run, or, with no terminal to ask in, refuses and names the
-  `--agent` flags (`webapp/agent/harness.py`, `_chosen`). The webapp's
-  code is unchanged; its `--agent` picks the harness, as intended. On an
+  project. **`chitragupta webapp` without `--agent` in a project set up
+  for several harnesses fails and exits** with `SEVERAL`'s message and
+  exit 2, in a terminal too (owner, 2026-12-04, option b): `ask_agent`
+  (`cli/webapp.py`), `UNCHOSEN` and the `ask` parameter of
+  `harness.resolve` and `serve.serve` are removed. A project set up
+  for one harness still runs it, and one set up for none still fails.
+  This changes code #1261 merged, by the owner's decision; the webapp's
+  argument shape is unchanged.
+  `--agent`'s help text loses "with more than one, it asks on a
+  terminal", and the `ask_agent` and `UNCHOSEN` tests go with them. On an
   existing project it adds them only after the person confirms, and
   never removes a rule or hook the person added.
 - `scripts/release.py` writes the same into the zip.
