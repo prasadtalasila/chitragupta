@@ -335,7 +335,9 @@ on stdout as each write lands (`Wrote ...`, `wrote ...`, and `draft
 render`'s refusal line when `figure look --draft` cannot render the
 draft) go to stderr under `--json`, in the same order, since stdout is
 the document's. `figure look` holds its `[figure-look]` notes in
-`figure_look_lines` as well as in `notes`.
+`figure_look_lines` as well as in `notes`, and that refusal line's text
+in `render_refused` (`null` when the draft rendered, or none was named),
+so a reader of the document alone sees why `pdf` is `null`.
 
 ### 🚫 A refusal under `--json`
 

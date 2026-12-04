@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import render_output
+from chitragupta.core.draft.render import RenderRefused
 from chitragupta.core.figure import _look_draft
 from chitragupta.cli.draft import render as _cli
 from tests.conftest import content_draft, lualatex_available, pandoc_available, tikz_available
@@ -110,6 +111,14 @@ def test_a_real_render_into_output_dir_leaves_rendered_alone(isolated_config, ca
     assert not rendered("scratch").exists()
 
 
+def _refused(seen):
+    def rendered(asked):
+        seen.append(asked)
+        raise RenderRefused("no")
+
+    return rendered
+
+
 class TestLookDraftCli:
     @pytest.fixture
     def figure_cli(self, draft, monkeypatch):
@@ -145,7 +154,7 @@ class TestLookDraftCli:
         self, figure_cli, draft, monkeypatch
     ):
         seen = []
-        monkeypatch.setattr(figure_cli, "_rendered", lambda args: seen.append(args))
+        monkeypatch.setattr(figure_cli, "_rendered", _refused(seen))
         self.run(figure_cli, draft.parent / "figures" / "flow.tex", draft)
         assert (seen[0].input, seen[0].output_format) == (str(draft), "pdf")
 
@@ -155,11 +164,11 @@ class TestLookDraftCli:
         flow = draft.parent / "figures" / "flow.tex"
         out = config.CONTENT_DIR / "scratch-out"
         seen = []
-        monkeypatch.setattr(figure_cli, "_rendered", lambda args: seen.append(args))
+        monkeypatch.setattr(figure_cli, "_rendered", _refused(seen))
         argv = ["look", str(flow), "--draft", str(draft), "--output-dir", str(out)]
         assert figure_main(argv) == 0
         assert seen[0].output_dir == str(out)
-        expected = lines(fake_look(flow, out / "figures"), flow)
+        expected = ["[error] no", *lines(fake_look(flow, out / "figures"), flow)]
         assert capsys.readouterr().out.splitlines() == expected
 
     def test_output_dir_reaches_the_refresh(self, figure_cli, draft, monkeypatch):
@@ -177,9 +186,9 @@ class TestLookDraftCli:
         self, figure_cli, draft, monkeypatch, capsys
     ):
         flow = draft.parent / "figures" / "flow.tex"
-        monkeypatch.setattr(figure_cli, "_rendered", lambda args: None)
+        monkeypatch.setattr(figure_cli, "_rendered", _refused([]))
         assert self.run(figure_cli, flow, draft) == 0
-        assert capsys.readouterr().out.splitlines() == lines(fake_look(flow), flow)
+        assert capsys.readouterr().out.splitlines() == ["[error] no", *lines(fake_look(flow), flow)]
 
     def test_a_figure_the_draft_does_not_name_gets_its_look_and_a_note(
         self, figure_cli, draft, monkeypatch, capsys

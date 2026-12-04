@@ -39,6 +39,9 @@ def app_dir(tmp_path):
 @pytest.fixture
 def root(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    for name, folder in (("RENDERED_DIR", "rendered"), ("REVIEW_DIR", "review")):
+        monkeypatch.setattr(config, name, tmp_path / "content" / folder)
+    monkeypatch.setattr(config, "DOSSIERS_DIR", tmp_path / "content" / "dossiers")
     monkeypatch.chdir(tmp_path)
     return tmp_path
 

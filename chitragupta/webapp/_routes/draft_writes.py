@@ -6,15 +6,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import StringConstraints
+from pydantic import StringConstraints, model_validator
 
 from chitragupta.core import config
+from chitragupta.core.draft.dossier._archive import build_dossier_export, default_archive_name
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.draft_diff._command import build_diff
+from chitragupta.core.draft.registry._commands import build_registry_build
+from chitragupta.core.draft.registry._index_command import build_registry_index
 from chitragupta.core.draft.render import build_render
 from chitragupta.core.evidence_appendix import build_evidence
-from chitragupta.webapp._paths import confined
-from chitragupta.webapp._routes._reads import Text, given
+from chitragupta.webapp._paths import DOSSIERS, RENDERED, confined
+from chitragupta.webapp._routes._reads import Many, Text, given
 from chitragupta.webapp._routes._writes import Body, DraftBody, WriteRoute
 
 # Pandoc infers the writer, so this is no allowlist; it becomes the output's
@@ -87,7 +90,66 @@ def _diff(output_format: str) -> Callable[[Diff], dict]:
     return arguments
 
 
+class Export(Body):
+    names: Many = ()
+    with_rendered: bool = False
+
+
+# The archive's default name lands in the working directory, which is the
+# root when the server runs there, as the CLI's does from the root.
+def _export(body: Export) -> dict:
+    for name in body.names:
+        confined(str(config.DOSSIERS_DIR / name), "names", DOSSIERS)
+    named = default_archive_name(list(body.names)).as_posix()
+    out = confined(named, "out")
+    return {
+        "names": list(body.names),
+        "with_rendered": body.with_rendered,
+        **given(out=None if out == named else out),
+    }
+
+
+class Book(Body):
+    book: Text
+
+
+class BackMatter(Book):
+    glossary: Text | None = None
+    notation: Text | None = None
+    index: Text | None = None
+
+    @model_validator(mode="after")
+    def one_at_least(self) -> "BackMatter":
+        if not (self.glossary or self.notation or self.index):
+            raise ValueError("Name at least one of glossary, notation and index.")
+        return self
+
+
+class Index(Book):
+    idx: Text
+
+
+def _book(body: Book) -> str:
+    return confined(body.book, "book")
+
+
+def _rendered(value: str | None, field: str) -> str | None:
+    return None if value is None else confined(value, field, RENDERED)
+
+
+def _back_matter(body: BackMatter) -> dict:
+    return {
+        "book": _book(body),
+        **given(
+            glossary=_rendered(body.glossary, "glossary"),
+            notation=_rendered(body.notation, "notation"),
+            index=_rendered(body.index, "index"),
+        ),
+    }
+
+
 ROUTES = (
+    WriteRoute("/api/draft/dossier/export", 30, Export, build_dossier_export, _export),
     WriteRoute(
         "/api/draft/dossier/sections/write",
         20,
@@ -103,6 +165,19 @@ ROUTES = (
         lambda b: {"draft": _draft(b), **given(output_format=b.output_format)},
     ),
     WriteRoute("/api/draft/render", 39, Render, build_render, _render),
+    WriteRoute(
+        "/api/draft/registry/build", 51, Book, build_registry_build, lambda b: {"book": _book(b)}
+    ),
+    WriteRoute(
+        "/api/draft/registry/build/back-matter", 52, BackMatter, build_registry_build, _back_matter
+    ),
+    WriteRoute(
+        "/api/draft/registry/index",
+        53,
+        Index,
+        build_registry_index,
+        lambda b: {"book": _book(b), "idx": _rendered(b.idx, "idx")},
+    ),
     WriteRoute("/api/draft/diff", 59, Diff, build_diff, _diff("md")),
     WriteRoute("/api/draft/diff/redline", 60, Diff, build_diff, _diff("pdf")),
 )

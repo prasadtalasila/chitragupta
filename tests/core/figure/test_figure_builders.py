@@ -149,6 +149,7 @@ class TestBuildFigureLook:
             None,
             None,
         )
+        assert built["render_refused"] is None
 
     def test_a_figure_with_no_home_writes_nothing(self, isolated_config, tmp_path):
         loose = tmp_path / "flow.tex"
@@ -197,6 +198,7 @@ class TestBuildFigureLookInADraft:
             [],
             look_entry(fake_look(flow)),
         )
+        assert built["render_refused"] == "gate says no"
 
     def test_a_missing_tool_in_the_render_says_so(self, drawn, monkeypatch, emitted):
         monkeypatch.setattr(_look_command, "render_draft", refusing(MissingBinary("no luatex.")))
@@ -236,7 +238,12 @@ class TestBuildFigureLookInADraft:
 
     def test_the_render_is_asked_for_a_pdf_into_the_output_dir(self, drawn, monkeypatch):
         asked = []
-        monkeypatch.setattr(_look_command, "_rendered", lambda request: asked.append(request))
+
+        def refused(request):
+            asked.append(request)
+            raise RenderRefused("no")
+
+        monkeypatch.setattr(_look_command, "_rendered", refused)
         out = config.CONTENT_DIR / "elsewhere"
         _look_command.build_figure_look(
             drawn.parent / "figures" / "flow.tex", draft=drawn, output_dir=out
@@ -253,3 +260,4 @@ class TestBuildFigureLookInADraft:
         built = _look_command.build_figure_look(drawn.parent / "figures" / "flow.tex", draft=drawn)
         assert seen == [((str(drawn), "pdf"), {"output_dir": None})]
         assert built["pdf"] == str(pdf)
+        assert built["render_refused"] is None

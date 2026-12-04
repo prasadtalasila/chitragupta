@@ -9,16 +9,25 @@ from chitragupta.core import results
 from chitragupta.core.policy import rows
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import draft_writes, review_writes
+from chitragupta.webapp._routes import draft_writes, project_writes, review_writes
 from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 
-MODULES = (draft_writes, review_writes)
+MODULES = (draft_writes, review_writes, project_writes)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET = {7, 30, 51, 52, 53, 94, 95}
+NOT_YET: set[int] = set()
 DEFERRED = {8: "#1277", 9: "#1277"}
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
 OUTSIDE = "../outside"
+LEAST = {"/api/draft/registry/build/back-matter": {"glossary": "content/rendered/book/g.tex"}}
 SAMPLES = {
+    "why": ("twin", "state"),
+    "path": ("twin", "state"),
+    "family": "overlap",
+    "out": "content/rendered/overview.md",
+    "glossary": "content/rendered/book/glossary.tex",
+    "notation": "content/rendered/book/notation.tex",
+    "index": "content/rendered/book/index.tex",
+    "idx": "content/rendered/book/book.idx",
     "baseline": "content/review/a.agenda.json",
     "output_format": "md",
     "csl": "styles/a.csl",
@@ -40,13 +49,13 @@ def _value(name, annotation):
         return (_value(name, args[0]),)
     if origin in (typing.Annotated, typing.Union, types.UnionType):
         return _value(name, args[0])
-    return {bool: True, int: 1}.get(annotation, "content/drafts/a.md")
+    return {bool: True, int: 1, float: 1.5}.get(annotation, "content/drafts/a.md")
 
 
 def _model(route, *, full=False, **values):
     fields = route.body.model_fields
     chosen = {n: _value(n, f.annotation) for n, f in fields.items() if full or f.is_required()}
-    return route.body.model_validate({**chosen, **values})
+    return route.body.model_validate({**chosen, **LEAST.get(route.path, {}), **values})
 
 
 def _bound(route, model) -> dict:
@@ -117,5 +126,6 @@ def test_every_path_a_body_takes_is_confined(root, route, name):
         route.arguments(_model(route, full=True, **{name: OUTSIDE}))
 
 
-def test_the_routes_take_every_path_argument_their_bodies_name():
-    assert {route.path for route, _ in PATH_FIELDS} == {route.path for route in ROUTES}
+def test_every_route_but_the_archive_takes_a_path_and_confines_it():
+    pathless = {"/api/draft/dossier/export"}
+    assert {route.path for route, _ in PATH_FIELDS} == {route.path for route in ROUTES} - pathless

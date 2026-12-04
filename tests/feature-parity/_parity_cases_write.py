@@ -1,5 +1,15 @@
 from _parity_cases import Case
-from _parity_project import BOOK_TEX, BOOK_UNIT, CHAPTER, SURVEY, TRUST, TUTORIAL
+from _parity_project import (
+    BOOK,
+    BOOK_TEX,
+    BOOK_UNIT,
+    CHAPTER,
+    CURRENT,
+    STALE,
+    SURVEY,
+    TRUST,
+    TUTORIAL,
+)
 
 RENDER = "/api/draft/render"
 SECTIONS = "/api/draft/dossier/sections/write"
@@ -171,4 +181,72 @@ REVIEW_CASES = (
     _post(81, "/api/review/agenda", {"draft": SURVEY}, "review", "agenda", SURVEY, slow=True),
 )
 
-CASES = RENDER_CASES + DRAFT_CASES + REVIEW_CASES
+GLOSSARY = "content/rendered/twin-basics/glossary.tex"
+IDX = "content/rendered/twin-basics/book.idx"
+OVERVIEW_MD = "content/rendered/overview.md"
+NO_FIGURE = "content/drafts/dt-overview/figures/none.tex"
+
+
+def _look(request, *argv, **extra):
+    path = "/api/figure/look/draft" if "draft" in request else "/api/figure/look"
+    return _post(95 if "draft" in request else 94, path, request, "figure", "look", *argv, **extra)
+
+
+PROJECT_CASES = (
+    _post(
+        30,
+        "/api/draft/dossier/export",
+        {"names": ["dt-overview"]},
+        "draft",
+        "dossier",
+        "export",
+        "dt-overview",
+    ),
+    _post(
+        30,
+        "/api/draft/dossier/export",
+        {"names": ["dt-overview/survey"], "with_rendered": True},
+        *("draft", "dossier", "export", "dt-overview/survey", "--with-rendered"),
+    ),
+    _post(
+        30,
+        "/api/draft/dossier/export",
+        {"names": ["nowhere"]},
+        "draft",
+        "dossier",
+        "export",
+        "nowhere",
+        status=422,
+    ),
+    _post(51, "/api/draft/registry/build", {"book": BOOK}, "draft", "registry", "build", BOOK),
+    _post(
+        52,
+        "/api/draft/registry/build/back-matter",
+        {"book": BOOK, "glossary": GLOSSARY},
+        *("draft", "registry", "build", BOOK, "--glossary", GLOSSARY),
+    ),
+    _post(
+        53,
+        "/api/draft/registry/index",
+        {"book": BOOK, "idx": IDX},
+        *("draft", "registry", "index", BOOK, "--idx", IDX),
+        status=409,
+    ),
+    _post(
+        7,
+        "/api/corpus/discover/out",
+        {"phrase": ["digital", "twin"], "out": OVERVIEW_MD},
+        *("corpus", "discover", "digital", "twin", "--out", OVERVIEW_MD),
+    ),
+    _look({"figure": NO_FIGURE}, NO_FIGURE, status=404),
+    _look({"figure": CURRENT}, CURRENT, slow=True),
+    _look({"figure": STALE, "draft": SURVEY}, STALE, "--draft", SURVEY, slow=True),
+    _look(
+        {"figure": CURRENT, "draft": SURVEY},
+        *(CURRENT, "--draft", SURVEY),
+        setup="corpus_changed",
+        slow=True,
+    ),
+)
+
+CASES = RENDER_CASES + DRAFT_CASES + REVIEW_CASES + PROJECT_CASES

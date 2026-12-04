@@ -9,6 +9,7 @@ from chitragupta.webapp._routes import (
     draft_reads,
     draft_writes,
     project_reads,
+    project_writes,
     review_reads,
     review_writes,
 )
@@ -19,5 +20,5 @@ def add(app: FastAPI) -> None:
     for module in (draft_reads, review_reads, project_reads):
         _reads.add(app, module.ROUTES)
     app.state.writing = set()
-    for module in (draft_writes, review_writes):
+    for module in (draft_writes, review_writes, project_writes):
         _writes.add(app, module.ROUTES)

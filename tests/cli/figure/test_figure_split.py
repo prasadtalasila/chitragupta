@@ -345,6 +345,7 @@ class TestJson:
         assert captured.err == "[pandoc] a warning\n[error] the gate refuses\n"
         document = json.loads(captured.out)
         assert (document["pdf"], document["notes"]) == (None, ["[pandoc] a warning"])
+        assert document["render_refused"] == "the gate refuses"
         assert text.out == "[error] the gate refuses\n" + look.render_text(document)
 
     def test_look_on_an_unreadable_figure_is_one_document(self, tmp_path, capsys):

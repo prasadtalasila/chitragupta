@@ -7,11 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
+from chitragupta.core.draft.dossier._archive import default_archive_name
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import _writes, draft_writes
+from chitragupta.webapp._routes import _writes, draft_writes, project_writes, review_writes
 from tests.webapp.conftest import AUTH, PORT, TOKEN
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -39,6 +40,9 @@ def root(tmp_path, monkeypatch):
     found = tmp_path / "project"
     (found / "content" / "drafts").mkdir(parents=True)
     monkeypatch.setattr(config, "PROJECT_ROOT", found)
+    for name in ("RENDERED_DIR", "REVIEW_DIR", "DOSSIERS_DIR"):
+        folder = name.removesuffix("_DIR").lower()
+        monkeypatch.setattr(config, name, found / "content" / folder)
     monkeypatch.chdir(found)
     return found
 
@@ -263,3 +267,56 @@ def test_a_baseline_outside_the_project_is_403_before_the_core(client, root, pat
     response = client.post(path, json={"draft": DRAFT, "baseline": "/etc/passwd"}, headers=HEADERS)
     assert response.status_code == 403
     assert response.json()["refusal"]["message"] == "`baseline` resolves outside the project."
+
+
+def _route(path):
+    modules = (draft_writes, review_writes, project_writes)
+    return next(route for module in modules for route in module.ROUTES if route.path == path)
+
+
+def test_the_archive_takes_the_clis_default_name_at_the_root_from_anywhere(root, monkeypatch):
+    route = _route("/api/draft/dossier/export")
+    named = default_archive_name(["dt"]).as_posix()
+    assert route.arguments(route.body(names=["dt"])) == {"names": ["dt"], "with_rendered": False}
+    (root / "content" / "drafts").mkdir(parents=True, exist_ok=True)
+    monkeypatch.chdir(root / "content" / "drafts")
+    assert route.arguments(route.body(names=["dt"]))["out"] == f"../../{named}"
+
+
+@pytest.mark.parametrize("name", ["../drafts", "../../../etc", "/etc"])
+def test_a_dossier_name_outside_the_dossiers_is_refused(root, name):
+    route = _route("/api/draft/dossier/export")
+    with pytest.raises(OutsideProject, match="^`names` resolves outside the dossiers folder.$"):
+        route.arguments(route.body(names=["dt", name]))
+
+
+@pytest.mark.parametrize(
+    "path, body, field",
+    [
+        (
+            "/api/draft/registry/build/back-matter",
+            {"book": "content/drafts/b", "glossary": "content/drafts/b/glossary.tex"},
+            "glossary",
+        ),
+        (
+            "/api/draft/registry/build/back-matter",
+            {"book": "content/drafts/b", "index": "content/review/b/index.tex"},
+            "index",
+        ),
+        ("/api/draft/registry/index", {"book": "content/drafts/b", "idx": "book.idx"}, "idx"),
+        ("/api/corpus/discover/out", {"phrase": ["twin"], "out": "content/drafts/a.md"}, "out"),
+        ("/api/corpus/discover/out", {"out": "config.toml"}, "out"),
+    ],
+)
+def test_an_output_path_outside_its_mirror_is_refused(root, path, body, field):
+    route = _route(path)
+    with pytest.raises(OutsideProject, match=f"^`{field}` resolves outside the "):
+        route.arguments(route.body(**body))
+
+
+def test_back_matter_with_none_of_the_three_is_422(client):
+    response = client.post(
+        "/api/draft/registry/build/back-matter", json={"book": "b"}, headers=HEADERS
+    )
+    assert response.status_code == 422
+    assert "Name at least one of glossary, notation and index." in response.text

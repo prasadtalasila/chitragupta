@@ -74,6 +74,16 @@
         }
       ]
     },
+    "render_refused": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -92,6 +102,7 @@
     "look",
     "page",
     "note",
+    "render_refused",
     "notes"
   ],
   "additionalProperties": false,

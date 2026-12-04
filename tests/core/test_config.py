@@ -421,8 +421,10 @@ class TestGetLogLevel:
 class TestModuleReloadWithEnvOverrides:
     @pytest.fixture(autouse=True)
     def _restore_config_after(self):
+        saved = dict(os.environ)
         yield
-        os.environ.pop("CONFIG_PATH", None)
+        os.environ.clear()
+        os.environ.update(saved)
         importlib.reload(config)
 
     @pytest.fixture

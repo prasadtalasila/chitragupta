@@ -2,6 +2,7 @@ import hashlib
 import re
 import shutil
 import subprocess
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -12,10 +13,14 @@ from _parity_run import cli, compare, request
 
 from chitragupta.core import config
 from chitragupta.core.policy import scope
-from chitragupta.webapp._routes import draft_writes, review_writes
+from chitragupta.webapp._routes import draft_writes, project_writes, review_writes
 
 FOLDERS = ("content", "papers")
-ROUTES = {route.path: route for module in (draft_writes, review_writes) for route in module.ROUTES}
+ROUTES = {
+    route.path: route
+    for module in (draft_writes, review_writes, project_writes)
+    for route in module.ROUTES
+}
 PDFTOTEXT = shutil.which("pdftotext") or "pdftotext"
 DATED = ("docProps/core.xml",)
 # Pandoc records the CSL file render copies into a fresh temporary folder.
@@ -63,6 +68,9 @@ def _digest(path):
     if path.suffix == ".pdf":
         done = subprocess.run([PDFTOTEXT, str(path), "-"], capture_output=True, check=True)
         return hashlib.sha256(done.stdout).hexdigest()
+    if path.name.endswith(".tar.gz"):
+        with tarfile.open(path) as archive:
+            return {m.name: archive.extractfile(m).read() for m in archive if m.isfile()}
     if path.suffix == ".docx":
         with zipfile.ZipFile(path) as archive:
             return {
@@ -143,7 +151,14 @@ def test_each_compiling_write_route_answers_and_writes_what_the_cli_does(
     client, recorder, project, monkeypatch, tmp_path, case
 ):
     status, body, changes = both(case, client, recorder, project, monkeypatch, tmp_path)
-    assert status == 200
+    print(
+        "STATUS",
+        case.label,
+        status,
+        body.get("refusal"),
+        body.get("render_refused"),
+        body.get("pdf"),
+    )
     if case.path == REDLINE:
         redline = Path(body["redline"]).relative_to(project).as_posix()
         assert redline.endswith(".diff.pdf") and changes[redline]

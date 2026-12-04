@@ -55,6 +55,7 @@ PROJECT = Area("the project", lambda: (config.PROJECT_ROOT,))
 # path from the browser can never name a draft, a dossier or the config.
 OUTPUTS = Area("the rendered and review folders", lambda: (config.RENDERED_DIR, config.REVIEW_DIR))
 RENDERED = Area("the rendered folder", lambda: (config.RENDERED_DIR,))
+DOSSIERS = Area("the dossiers folder", lambda: (config.DOSSIERS_DIR,))
 
 
 def _inside(joined: str, within: Area) -> bool:

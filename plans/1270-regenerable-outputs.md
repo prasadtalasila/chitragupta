@@ -147,6 +147,24 @@ holds, and the sections are read through it.
     it like a path when it names a file, from the working directory or
     the root, and passes anything else on as a snapshot's number or
     label, which the core resolves or refuses.
+20. **The archive's `out` is named only away from the root.** C has
+    the route pass the default name joined to the root. Passed always,
+    it would put `--out` in the envelope's `command`, which a CLI run
+    from the root does not print. So the route passes `out` only when
+    the server's working directory is not the root, and otherwise lets
+    the builder's default land it in the same place.
+21. **`registry index`'s parity case is its refusal.** A `.idx` needs a
+    typeset book, which the sample does not hold, so the parity case
+    is the core's own refusal with no `index-terms.json` beside the
+    `.idx` (`409`, as the CLI's exit 1). The core's tests with the
+    faked `upmendex` already prove the index itself; the census binds
+    the route's arguments to the builder and confines `idx`.
+22. **A test-ordering leak, fixed.** `tests/core/test_config.py`'s
+    reload tests reloaded `config` before `monkeypatch` restored the
+    environment, so a later test in the same worker could meet a
+    `BIB_FILE_PATH` of `/tmp/other.bib`. The new parity cases make that
+    meeting likely under `-n auto`; the fixture now restores the
+    environment itself before it reloads.
 
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones items 3, 5, 6 and 10 above name were checked again
