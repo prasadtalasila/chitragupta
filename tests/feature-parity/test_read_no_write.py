@@ -19,7 +19,7 @@ CHROMA = importlib.util.find_spec("chromadb") is not None
 
 def _state(root):
     return {
-        "content": tree_state(root / "content", exclude=CACHES, parent_mtime_of=CACHES),
+        "content": tree_state(root / "content", exclude=CACHES, parent_of=CACHES),
         "papers": tree_state(root / "papers"),
     }
 

@@ -54,20 +54,22 @@ def test_an_excluded_directory_is_left_out_whole(tmp_path):
     assert tree_state(root, exclude=["content/cache"]) == before
 
 
-def test_a_cache_created_in_a_directory_leaves_only_that_directorys_mtime_unseen(tmp_path):
+def test_a_cache_created_in_a_directory_leaves_only_that_directorys_size_and_mtime_unseen(
+    tmp_path,
+):
     root = _project(tmp_path)
     cached = ["content/index.json"]
-    before = tree_state(root, exclude=cached, parent_mtime_of=cached)
+    before = tree_state(root, exclude=cached, parent_of=cached)
     (root / "content" / "index.json").write_text("{}", encoding="utf-8")
-    after = tree_state(root, exclude=cached, parent_mtime_of=cached)
+    after = tree_state(root, exclude=cached, parent_of=cached)
     assert after == before
-    assert after["content"][2] is None
+    assert after["content"][1:3] == (None, None)
     assert after["."][2] == PAST * 10**9
 
 
 def test_another_change_in_that_directory_still_shows(tmp_path):
     root = _project(tmp_path)
     cached = ["content/index.json"]
-    before = tree_state(root, exclude=cached, parent_mtime_of=cached)
+    before = tree_state(root, exclude=cached, parent_of=cached)
     (root / "content" / "notes.md").write_text("x", encoding="utf-8")
-    assert tree_state(root, exclude=cached, parent_mtime_of=cached) != before
+    assert tree_state(root, exclude=cached, parent_of=cached) != before

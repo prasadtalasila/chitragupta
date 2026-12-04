@@ -670,9 +670,9 @@ size, `st_mtime_ns`, mode and SHA-256 of every file and directory.
   segment files whenever a process opens the index, a read included,
   and the CLI does the same, so S4's strict `xfail` that recorded it
   is gone. A cache created in `content/` changes that
-  directory's mtime, so `tree_state` gains `parent_mtime_of=exclude`:
-  an excluded path's parent is compared without its mtime, every other
-  field and directory in full.
+  directory's mtime, and on Windows its size, so `tree_state` gains
+  `parent_of=exclude`: an excluded path's parent is compared without
+  its size and mtime, every other field and directory in full.
 - **Two projects:** the synced copy, and one without `content/chroma/`,
   since `embed_index.get_client_and_model()` creates it
   (`core/corpus/enrich/embed_index.py:77`), so that copy asserts it is
@@ -779,7 +779,7 @@ every local check and sweeps the docs it touches. #1261 is closed
 - **Files:** `review_reads.py` (rows 62, 63, 65, 66, 67, 71, 73, 75,
   77, 79; 61, 81, 84 unfiled), `project_reads.py` (5, 89, 92, 96);
   `VIEWS` complete; `test_read_no_write.py` (G), `_tree.py`'s
-  `parent_mtime_of`.
+  `parent_of`.
 - **Tests first:** the cases; the unfiled views against the CLI under
   a `read` scope file, with no report under `content/review/` after
   either; `review support` skipped where its model is absent, as its
