@@ -106,9 +106,9 @@ Each was found in merged code, and each is fixed by #1261's decisions.
   Codex's approval mode; `doctor` reports the untrusted hook.
 - **`init` scaffolds every harness** (2026-12-04): `.claude/`,
   `.codex/`, `.agents/` and `.opencode/`, each with its terminal
-  adapter and static rules, whatever is chosen. `--agent` belongs to
-  the webapp, which picks the harness to run; `init` does not choose
-  one. So no harness is left without the terminal policy.
+  adapter and static rules. `init`'s `--agent` option is removed;
+  `chitragupta webapp --agent` stays. So no harness is left without the
+  terminal policy.
 
 ## The design
 
@@ -232,11 +232,13 @@ what the data produces.
 - `chitragupta init` writes every harness's tree (`DEFAULT_AGENTS`
   becomes all three) with the adapters, the static rules and the
   terminal scope file (constraint 6).
-- `init --agent` is still accepted, has no effect, and prints that
-  every harness is now scaffolded *(my call)*: `run.sh` in
-  `docs/examples/opencode/` and the commands in `docs/LLM-AGENTS.md`
-  and `docs/LOCAL-MODELS.md` use it. It is removed at the next MAJOR.
-  The docs that name it are updated in the same PR.
+- `init --agent` is removed (owner, 2026-12-04): `cli/init.py`, the
+  `agents` parameter of `scaffold`, and every doc and example that
+  names it (`docs/LLM-AGENTS.md`, `docs/LOCAL-MODELS.md`,
+  `docs/PACKAGING.md`, `docs/HARNESS.md`, `docs/examples/opencode/`).
+  It changes a CLI's argument shape, so the PR that removes it is a
+  **MAJOR** (DEVELOPER-AGENTS.md, "Versioning"), which replaces this
+  issue's MINOR.
 - `launcher_configs.harnesses(root)` then lists all three in every new
   project, so `chitragupta webapp` without `--agent` asks which harness
   to run, or, with no terminal to ask in, refuses and names the
@@ -317,6 +319,7 @@ Changed or added by the decisions above:
 - Added: the guard under `terminal` refuses an abbreviated write flag
   and admits the full spelling, shown by a test.
 
-Every PR is a single MINOR for #1332 (not part of #1261), with 100%
-line and branch coverage, and no citekey generated, guessed or
-rewritten.
+Issue #1332 takes one MAJOR (8.0.0), for removing `init --agent`; any
+earlier PR of it is a PATCH. Every PR keeps 100% line and branch
+coverage, and no citekey is generated, guessed or rewritten. The same
+PR carries #1382's fix (owner, 2026-12-04).
