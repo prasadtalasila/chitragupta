@@ -185,7 +185,7 @@ def test_an_unknown_job_is_404_and_a_malformed_id_422(app):
 def test_cancel_is_202_while_running_and_200_once_ended(app, commands):
     commands[1]["steps"] = [
         {"emit": {"kind": "notice", "channel": "report", "text": "up"}},
-        {"sleep": 60},
+        {"spin": 60},
     ]
 
     async def work(client):
@@ -305,7 +305,7 @@ def test_an_enrich_body_becomes_the_clis_options(app, commands, body, options):
 
 def test_an_enrich_stopped_inside_a_stage_ends_interrupted(app, commands):
     stage = {"kind": "stage", "name": "docling"}
-    commands[1]["steps"] = [{"emit": stage}, {"sleep": 60}]
+    commands[1]["steps"] = [{"emit": stage}, {"spin": 60}]
 
     async def work(client):
         job_id = (await client.post("/api/enrich", json={})).json()["job"]["id"]

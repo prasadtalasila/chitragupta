@@ -8,7 +8,7 @@ whole of #1271: 8.4.0, once `main` reached 8.2.0 (#1410) and then
 **Outcome: built by the PR for #1271.** Sync and enrich run from the
 status bar as a child the server owns, stream their JSON Lines, stop on
 Stop and with the server, and refuse a terminal writer and each other
-through the CLI's own lock. What changed on the way is items 18 to 35;
+through the CLI's own lock. What changed on the way is items 18 to 36;
 the facts measured are under "Facts measured, 2026-12-04".
 
 ## Refresh of 2026-12-04: what shipped differently
@@ -209,6 +209,16 @@ and the sections are read through it.
     blocks SIGINT for the write where `pthread_sigmask` exists; on
     Windows no write is interrupted, so Ctrl-Break meets no such window.
 
+36. **On Windows, Ctrl-Break waits for the call under way.** CI's
+    Windows leg showed it: Python runs the `SIGBREAK` handler only when
+    the main thread next runs bytecode, and unlike Ctrl-C the break
+    does not wake a `time.sleep` or a wait on a child. A job in the
+    parse pool stops at once (its workers end, which wakes the main
+    thread); a serial run stops when its current call returns, so a
+    call longer than the 10 s grace meets `taskkill` and ends `stopped`.
+    The scripted child's waits became short sleeps in a loop (`spin`),
+    as the CLI's are between documents.
+
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones the items above name were checked again on
 2026-12-04.
@@ -223,9 +233,9 @@ leg, whose tests are named.
 | --- | --- | --- |
 | J1 | group interrupt to exit, `interrupted` and 130 | sync in the pool 0.004 s; sync serial, inside a document 0.016 s; sync before any parse 0.011 s; enrich 3 s into `docling`, `embed` and `bertopic` 0.70, 0.63 and 0.60 s. All far inside the 10 s grace, which stays |
 | J2 | the server's stop with a job stream open | `SIGINT` to `chitragupta webapp` with a sync streaming: exit in 0.36 s, child gone; `test_sigint_to_the_webapp_stops_a_real_sync_and_leaves_no_process` and, in process, `test_stopping_the_real_server_stops_the_job_and_every_worker` |
-| W1 | Ctrl-Break to a new process group on Windows | `test_cancel_interrupts_the_whole_group_which_ends_interrupted_with_130` and `test_cancel_before_any_pool_ends_interrupted_with_130` on the Windows leg (the PR records the run) |
-| W2 | `taskkill /T /F` ends the tree, the lock free at once | `test_kill_all_kills_the_whole_group_at_once` and `test_a_child_that_outlasts_a_step_meets_the_next` on the Windows leg |
-| W3 | `create_subprocess_exec` on the loop the real server runs | `test_stopping_the_real_server_stops_the_job_and_every_worker` on the Windows leg |
+| W1 | Ctrl-Break to a new process group on Windows | holds in the pool: `test_cancel_interrupts_the_whole_group_which_ends_interrupted_with_130` passes on CI's Windows leg, `interrupted`, 130 and no worker left. Outside it, the break waits for the call under way (item 36): with a 60 s `time.sleep` the 0.5 s test grace ran out; with short sleeps it stops at once |
+| W2 | `taskkill /T /F` ends the tree, the lock free at once | holds: `test_kill_all_kills_the_whole_group_at_once` and `test_a_child_that_outlasts_a_step_meets_the_next` pass on the Windows leg |
+| W3 | `create_subprocess_exec` on the loop the real server runs | holds: `test_stopping_the_real_server_stops_the_job_and_every_worker` passes on the Windows leg, through real uvicorn |
 | K1 | child's exit after the server is killed | 5.0 s serially with 5 s documents (its next line); 15.0 s in a two-worker pool (its next line, then the documents in flight). Recorded, as E says |
 | L1 | the longest result line | not measured: the owner's corpus is not on this host. The sample's is under 2 KiB; a result line grows by one citekey per timed-out or low-quality paper, so 16 MiB holds several hundred thousand |
 

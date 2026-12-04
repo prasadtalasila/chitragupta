@@ -302,7 +302,7 @@ class _Slow(_jobs_process.PosixGroup):
 def _cancelled(tmp_path, group, steps=()):
     async def go():
         runner = JobRunner(group, graces=FAST)
-        script = [*steps, {"emit": NOTICE}, {"sleep": 60}]
+        script = [*steps, {"emit": NOTICE}, {"spin": 60}]
         job = await runner.start("corpus sync", argv(tmp_path, script))
         reader = runner.attach(job, 0)
         await until(reader, lambda e: e["event"] == "notice")
@@ -357,13 +357,9 @@ def test_a_child_ignoring_sigint_is_terminated_after_the_grace(project, tmp_path
 
 
 def test_stopping_closes_every_stream_stops_the_job_and_refuses_new_ones(project, tmp_path):
-    pids = tmp_path / "pids"
-
     async def go():
         runner = JobRunner(graces=FAST)
-        job = await runner.start(
-            "corpus sync", argv(tmp_path, [{"pool": {"workers": 2, "pids": str(pids)}}])
-        )
+        job = await runner.start("corpus sync", argv(tmp_path, [{"emit": NOTICE}, {"spin": 60}]))
         reader = runner.attach(job, 0)
         await until(reader, lambda e: e["event"] == "notice")
         await runner.stop_all()
@@ -377,7 +373,6 @@ def test_stopping_closes_every_stream_stops_the_job_and_refuses_new_ones(project
     assert found[-1]["data"] == {"kind": "closed", "why": "server_stopping"}
     assert late == [found[-1]]
     assert job.state == "ended" and job.outcome == "interrupted"
-    assert not any(kit.alive(pid) for pid in kit.pids(pids))
     with runlock.pipeline_lock(_lock(project)):
         pass
 

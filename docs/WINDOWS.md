@@ -149,7 +149,10 @@ job there the way a console stops it. It starts `corpus sync` or
 sends that group Ctrl-Break (`CTRL_BREAK_EVENT`), which the command
 reads as Ctrl-C under `--json` and in its parse pool, so the run ends
 with its `interrupted` line and exit code 130, keeping every paper
-parsed before it. If the child is still running 10 s later, or the
+parsed before it. Unlike Ctrl-C, the break does not cut short a call
+under way: a run in its parse pool stops at once, but a serial run
+stops when its current call (one document's parse) returns. If the
+child is still running 10 s later, or the
 server has no console to send the break on, `taskkill /PID <pid> /T /F`
 ends it and every worker it started, and the job's outcome is
 `stopped`. Stopping the webapp runs the same steps first. CI's Windows

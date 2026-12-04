@@ -54,6 +54,12 @@ def _orphan(seconds):
     subprocess.Popen([sys.executable, "-c", f"import time; time.sleep({seconds})"])
 
 
+def _spin(seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        time.sleep(0.05)
+
+
 def _ignore(names):
     for name in names:
         signal.signal(getattr(signal, name), signal.SIG_IGN)
@@ -65,6 +71,7 @@ ACTIONS = {
     "stderr": lambda text: (sys.stderr.write(text), sys.stderr.flush()),
     "wait": _wait_for,
     "sleep": time.sleep,
+    "spin": _spin,
     "pool": _pool,
     "ignore": _ignore,
     "facts": _facts,
