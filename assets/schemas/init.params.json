@@ -1,6 +1,6 @@
 {
   "leaf": "init",
-  "help": "Scaffold a project directory -- config.toml, .claude/, papers/, content/, assets/, the prose docs, and each --agent's launcher.",
+  "help": "Scaffold a project directory -- config.toml, .claude/, papers/, content/, assets/, the prose docs, and every harness's launcher with chitragupta's terminal policy.",
   "parameters": [
     {
       "dest": "dir",
@@ -34,21 +34,6 @@
       "default": false,
       "default_from": null,
       "help": "Print the tree that would be written; write nothing"
-    },
-    {
-      "dest": "agents",
-      "flag": "--agent",
-      "kind": "str",
-      "many": true,
-      "required": false,
-      "choices": [
-        "claude",
-        "codex",
-        "opencode"
-      ],
-      "default": null,
-      "default_from": null,
-      "help": "Harness to set up (default: claude); repeat for several"
     }
   ]
 }

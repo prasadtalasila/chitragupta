@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from chitragupta.core.policy import scope
+from chitragupta.core.policy import scope, terminal
 from chitragupta.webapp.agent import scope_files
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 
@@ -117,3 +117,26 @@ def test_a_bind_that_cannot_be_written_changes_nothing(directory, monkeypatch):
         scope_file.bind("content/drafts/a.md")
     assert scope_file.first == "read"
     assert scope_file.path.read_text(encoding="utf-8") == "read\n"
+
+
+def test_no_scope_file_parses_as_terminal(directory):
+    scope_file = directory.new_file()
+    texts = [scope_file.text]
+    scope_file.add_once(WORDS)
+    texts.append(scope_file.text)
+    scope_file.bind("content/drafts/a/a.md")
+    texts.append(scope_file.text)
+    scope_file.remove_once(next(iter(scope_file._once)))
+    texts.append(scope_file.text)
+    assert all(not scope.parse(text).terminal for text in texts)
+
+
+def test_prefix_is_the_terminal_policys():
+    assert terminal.WEBAPP_DIR_PREFIX == "chitragupta-webapp-"
+    assert scope_files.PREFIX == terminal.WEBAPP_DIR_PREFIX
+
+
+def test_a_new_scope_file_is_one_the_terminal_policy_knows(directory):
+    made = directory.new_file()
+    assert terminal.scope_file_name(made.path.name)
+    assert terminal.in_webapp({scope.VARIABLE: str(made.path)}) == str(made.path)

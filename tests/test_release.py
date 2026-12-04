@@ -1,7 +1,11 @@
+import json
 import subprocess
+import sys
+import zipfile
 
 import pytest
 
+from chitragupta.core import terminal_profile
 import scripts.release as release
 
 
@@ -239,6 +243,56 @@ class TestBuildRelease:
 
         assert n_files == 12
         assert not stale_staging.exists()
+
+
+def commit_profiled(repo):
+    for rel in terminal_profile.PROFILED:
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text('{"hooks": {}}', encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "profiled"], cwd=repo, check=True)
+
+
+def zipped(zip_path, rel):
+    with zipfile.ZipFile(zip_path) as zf:
+        return zf.read(f"chitragupta-9.9.9/{rel}")
+
+
+class TestTheReleaseCarriesTheTerminalPolicy:
+    def test_release_zip_carries_the_profile(self, repo):
+        commit_profiled(repo)
+        zip_path, _ = release.build_release()
+        settings = json.loads(zipped(zip_path, ".claude/settings.json"))
+        command = settings["hooks"]["PreToolUse"][-1]["hooks"][0]["command"]
+        assert command == terminal_profile.hook_command("claude", None, None)
+        assert command.split()[0] in ("python", '"python"')
+        for rel in terminal_profile.PROFILED:
+            want = terminal_profile.merged(rel, {"hooks": {}}, None, None)
+            assert json.loads(zipped(zip_path, rel)) == want, rel
+
+    def test_release_zip_carries_the_plugin_and_its_argv(self, repo):
+        zip_path, _ = release.build_release()
+        for rel, data in terminal_profile.extra_files(None, None).items():
+            assert zipped(zip_path, rel) == data, rel
+
+    def test_a_repo_without_a_profiled_file_ships_none(self, repo):
+        zip_path, _ = release.build_release()
+        with zipfile.ZipFile(zip_path) as zf:
+            names = zf.namelist()
+        assert not any(n.endswith(terminal_profile.PROFILED) for n in names)
+
+    def test_the_checkout_is_left_as_it_was(self, repo):
+        commit_profiled(repo)
+        release.build_release()
+        for rel in terminal_profile.PROFILED:
+            assert (repo / rel).read_text(encoding="utf-8") == '{"hooks": {}}'
+
+
+class TestTheProfileComesFromThisCheckout:
+    def test_a_bare_interpreter_finds_it_through_the_checkout(self, monkeypatch):
+        monkeypatch.setattr(sys, "path", [p for p in sys.path if p != str(release.CHECKOUT)])
+        assert release.checkout_module("terminal_profile") is terminal_profile
+        assert sys.path[0] == str(release.CHECKOUT)
 
 
 class TestBuildDockerRelease:

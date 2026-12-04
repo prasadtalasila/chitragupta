@@ -75,8 +75,8 @@ def served(isolated_config, monkeypatch, app_dir):
         if hook:
             hook()
 
-    def chosen(root, requested=None, ask=None):
-        calls["harness"] = (root, requested, ask)
+    def chosen(root, requested=None):
+        calls["harness"] = (root, requested)
         return CLAUDE
 
     monkeypatch.setattr(_server, "serve", fake_serve)
@@ -98,11 +98,8 @@ def test_clean_run_prints_url_and_cleans_up(served, capsys):
 
 
 def test_the_request_is_handed_on_and_the_chosen_agent_is_named(served, capsys):
-    def ask(names):
-        return names[0]
-
-    assert serve.serve(port=0, open_browser=False, agent="claude", ask=ask) == 0
-    assert served["harness"] == (config.discover_project_root(), "claude", ask)
+    assert serve.serve(port=0, open_browser=False, agent="claude") == 0
+    assert served["harness"] == (config.discover_project_root(), "claude")
     out = capsys.readouterr().out
     assert out.endswith("\nAgent: Claude Code.\nStop it with Ctrl-C.\n")
     assert "#" not in out.split("#token=", 1)[1].split("\n", 1)[1]
@@ -173,7 +170,7 @@ def test_a_codex_config_that_does_not_parse_refuses_before_binding(
     person.mkdir()
     (person / "config.toml").write_text("model = ", encoding="utf-8")
     monkeypatch.setenv("CODEX_HOME", str(person))
-    monkeypatch.setattr(harness, "resolve", lambda root, requested=None, ask=None: CODEX)
+    monkeypatch.setattr(harness, "resolve", lambda root, requested=None: CODEX)
     assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
     assert "could not read the Codex config" in capsys.readouterr().err
     assert not webapp_runtime.folder(agent_project).exists()
@@ -182,7 +179,7 @@ def test_a_codex_config_that_does_not_parse_refuses_before_binding(
 def test_codex_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, monkeypatch, tmp_path):
     person = tmp_path / "person-codex"
     monkeypatch.setenv("CODEX_HOME", str(person))
-    monkeypatch.setattr(harness, "resolve", lambda root, requested=None, ask=None: CODEX)
+    monkeypatch.setattr(harness, "resolve", lambda root, requested=None: CODEX)
     settled = []
     monkeypatch.setattr(codex_home, "settle", settled.append)
     assert serve.serve(port=0, open_browser=False) == 0
@@ -202,7 +199,7 @@ def test_codex_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, monke
 
 
 def test_opencode_runs_in_the_webapps_own_home_and_settles_it_at_stop(served, monkeypatch):
-    monkeypatch.setattr(harness, "resolve", lambda root, requested=None, ask=None: OPENCODE)
+    monkeypatch.setattr(harness, "resolve", lambda root, requested=None: OPENCODE)
     settled = []
     monkeypatch.setattr(opencode_home, "settle", settled.append)
     assert serve.serve(port=0, open_browser=False) == 0

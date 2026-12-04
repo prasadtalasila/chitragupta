@@ -4,14 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import webapp_runtime
+from chitragupta.core import agent_layout, webapp_runtime
 from chitragupta.core.policy import several
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.webapp.agent import _approval
 from chitragupta.webapp.agent import _approvals as approvals_module
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import session as session_module
-from chitragupta.webapp.agent import sessions as sessions_module
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
@@ -344,20 +343,20 @@ def test_the_layout_denies_every_codex_home_of_the_person(tmp_path, monkeypatch)
     home = tmp_path / "person"
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     monkeypatch.delenv("CODEX_HOME", raising=False)
-    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes")
+    found = agent_layout.layout(tmp_path / "project", tmp_path / "scopes")
     assert (found.home, found.codex_dirs, found.codex_home) == (home, (home / ".codex",), None)
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "elsewhere"))
     webapp_home = tmp_path / "elsewhere" / "chitragupta-webapp" / "0123456789abcdef"
-    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes", webapp_home)
+    found = agent_layout.layout(tmp_path / "project", tmp_path / "scopes", webapp_home)
     assert found.codex_dirs == (home / ".codex", tmp_path / "elsewhere")
     assert found.codex_home == webapp_home
 
 
 def test_the_layout_names_the_opencode_home_when_given(tmp_path):
     root, scopes = tmp_path / "project", tmp_path / "scopes"
-    assert sessions_module.layout(root, scopes).opencode_home is None
+    assert agent_layout.layout(root, scopes).opencode_home is None
     home = tmp_path / "share" / "opencode" / "chitragupta-webapp"
-    assert sessions_module.layout(root, scopes, opencode_home=home).opencode_home == home
+    assert agent_layout.layout(root, scopes, opencode_home=home).opencode_home == home
 
 
 def _patch(request, *paths):
@@ -528,5 +527,5 @@ def test_the_layout_denies_the_persons_opencode_directories_for_every_harness(
 ):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    found = sessions_module.layout(tmp_path / "project", tmp_path / "scopes")
+    found = agent_layout.layout(tmp_path / "project", tmp_path / "scopes")
     assert found.opencode_dirs == (tmp_path / "data" / "opencode", tmp_path / "config" / "opencode")

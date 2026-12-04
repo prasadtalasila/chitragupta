@@ -1,11 +1,17 @@
+import json
 from pathlib import Path
 import re
+import sys
 
 import pytest
 
 import chitragupta.core.init as init
+from chitragupta.core import terminal_profile
 import scripts.release as release
 from tests.conftest import run_python
+
+POLICY = ".opencode/chitragupta/policy.json"
+PLUGIN = ".opencode/plugins/chitragupta-policy.js"
 
 
 @pytest.fixture
@@ -16,17 +22,8 @@ def source(init_source):
 class TestScaffold:
     def test_writes_every_top_level_entry(self, source, tmp_path):
         dest = tmp_path / "project"
-        init.scaffold(dest, agents=tuple(init.AGENT_TREES))
-        assert {p.name for p in dest.iterdir()} == init.TOP_LEVEL
-
-    def test_the_default_writes_no_other_harness_tree(self, source, tmp_path):
-        dest = tmp_path / "project"
         init.scaffold(dest)
-        assert {p.name for p in dest.iterdir()} == init.TOP_LEVEL - {
-            ".codex",
-            ".opencode",
-            ".agents",
-        }
+        assert {p.name for p in dest.iterdir()} == init.TOP_LEVEL
 
     def test_the_acronyms_example_seeds_the_projects_own_vocabulary(self, source, tmp_path):
         dest = tmp_path / "project"
@@ -128,8 +125,8 @@ class TestScaffold:
 
 class TestBuildInit:
     def test_the_report_is_the_scaffolds_line_for_line(self, source, tmp_path):
-        payload = init.build_init(tmp_path / "a", dry_run=True, agents=("codex",))
-        assert payload == {"report": init.scaffold(tmp_path / "a", dry_run=True, agents=("codex",))}
+        payload = init.build_init(tmp_path / "a", dry_run=True)
+        assert payload == {"report": init.scaffold(tmp_path / "a", dry_run=True)}
 
     def test_it_writes_what_scaffold_writes(self, source, tmp_path):
         dest = tmp_path / "project"
@@ -273,7 +270,7 @@ class TestScaffoldedProseSaysDashP:
 
     def test_prose_gets_dash_p_and_nothing_else_changes(self, commands, tmp_path):
         dest = tmp_path / "project"
-        init.scaffold(dest, agents=tuple(init.AGENT_TREES))
+        init.scaffold(dest)
         for rel in self.REWRITTEN:
             assert (dest / rel).read_text(encoding="utf-8") == self.SAFE, rel
         for rel in self.LEFT_ALONE:
@@ -298,7 +295,7 @@ class TestScaffoldedProseSaysDashP:
 
     def test_no_real_scaffolded_prose_keeps_a_plain_run(self, tmp_path):
         dest = tmp_path / "project"
-        init.scaffold(dest, agents=tuple(init.AGENT_TREES))
+        init.scaffold(dest)
         unsafe = [
             f"{path.relative_to(dest)}: {match.group(0)!r}"
             for path in sorted(dest.rglob("*.md"))
@@ -325,20 +322,14 @@ class TestScaffoldedProseSaysDashP:
         assert sentinel.exists()
 
 
-class TestAgents:
-    def test_the_default_is_claude_and_unchanged(self, source, tmp_path):
-        assert init.scaffold(tmp_path / "a") == [
-            line.replace(str(tmp_path / "b"), str(tmp_path / "a"))
-            for line in init.scaffold(tmp_path / "b", agents=("claude",))
-        ]
-
+class TestHarnesses:
     def test_codex_gets_its_own_skills_where_it_reads_them(self, source, tmp_path):
-        init.scaffold(tmp_path, agents=("codex",))
+        init.scaffold(tmp_path)
         copied = tmp_path / ".agents" / "skills" / "survey-writer" / "SKILL.md"
         assert copied.read_text(encoding="utf-8") == "# survey, Codex wording"
 
     def test_opencode_gets_its_own_skills_and_the_deny_list(self, source, tmp_path):
-        init.scaffold(tmp_path, agents=("opencode",))
+        init.scaffold(tmp_path)
         assert (tmp_path / ".opencode" / "skills" / "survey-writer-opencode" / "SKILL.md").is_file()
         assert (tmp_path / ".opencode" / "opencode.json").is_file()
 
@@ -353,7 +344,7 @@ class TestAgents:
             (source / rel / "SKILL.md").write_text(marked.format(Path(rel).name), encoding="utf-8")
             (source / rel / "scripts" / "tour.sh").write_text("#!", encoding="utf-8")
         project = tmp_path / "project"
-        report = init.scaffold(project, agents=("claude", "codex", "opencode"))
+        report = init.scaffold(project)
         assert not any("demo-recorder" in line for line in report)
         assert not any("demo-recorder" in p.as_posix() for p in project.rglob("*"))
         assert (project / ".agents" / "skills" / "survey-writer" / "SKILL.md").is_file()
@@ -367,33 +358,249 @@ class TestAgents:
         assert not (tmp_path / "project" / ".claude" / "worktrees").exists()
         assert (tmp_path / "project" / ".claude" / "skills" / "survey-writer").is_dir()
 
-    def test_no_other_harness_gets_the_codex_copy(self, source, tmp_path):
-        init.scaffold(tmp_path, agents=("claude", "opencode"))
-        assert not (tmp_path / ".agents").exists()
-
     def test_codex_adds_its_hooks_beside_the_shared_scripts(self, source, tmp_path):
-        init.scaffold(tmp_path, agents=("codex",))
+        init.scaffold(tmp_path)
         assert (tmp_path / ".codex" / "hooks.json").is_file()
         assert (tmp_path / ".claude" / "hooks" / "session_start_hook.py").is_file()
-        assert not (tmp_path / ".opencode").exists()
 
     def test_opencode_adds_its_plugin_and_helpers(self, source, tmp_path):
-        init.scaffold(tmp_path, agents=("opencode",))
+        init.scaffold(tmp_path)
         assert (tmp_path / ".opencode" / "plugins" / "chitragupta-gate.js").is_file()
         assert (tmp_path / ".opencode" / "chitragupta" / "gate.js").is_file()
         assert (tmp_path / ".claude" / "skills").is_dir()
 
-    def test_an_agent_named_twice_is_written_once(self, source, tmp_path):
-        report = init.scaffold(tmp_path, agents=("codex", "codex"))
-        assert sum("hooks.json" in line for line in report) == 1
-
-    def test_a_source_missing_an_agent_tree_is_refused(self, source, tmp_path):
+    def test_a_source_missing_a_harness_tree_is_refused(self, source, tmp_path):
         import shutil
 
         shutil.rmtree(source / ".codex")
         with pytest.raises(init.ScaffoldSourceMissing, match=".codex"):
-            init.scaffold(tmp_path / "p", agents=("codex",))
-        init.scaffold(tmp_path / "q")  # the default never needed it
+            init.scaffold(tmp_path / "p")
+        assert not (tmp_path / "p").exists()
+
+
+def _json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _here(dest):
+    return sys.executable, dest.resolve()
+
+
+OWN_HOOK = {"matcher": "Bash", "hooks": [{"type": "command", "command": "my-own-check"}]}
+LEFT = "left without the terminal policy: {} (run chitragupta init again to add it)"
+
+
+class TestTerminalPolicy:
+    def test_init_writes_every_harness_with_the_profile(self, source, tmp_path):
+        dest = tmp_path / "project"
+        report = init.scaffold(dest)
+        assert (dest / ".codex" / "hooks.json").is_file()
+        assert (dest / ".agents").is_dir()
+        assert (dest / ".opencode" / "plugins" / "chitragupta-policy.js").is_file()
+        for rel in terminal_profile.PROFILED:
+            want = terminal_profile.merged(rel, _json(source / rel), *_here(dest))
+            assert _json(dest / rel) == want, rel
+            assert f"added the terminal policy: {dest / rel}" in report
+        for rel, data in terminal_profile.extra_files(*_here(dest)).items():
+            assert (dest / rel).read_bytes() == data, rel
+
+    def test_the_hook_runs_this_interpreter_from_this_project(self, source, tmp_path):
+        dest = tmp_path / "project"
+        init.scaffold(dest)
+        text = (dest / ".claude" / "settings.json").read_text(encoding="utf-8")
+        assert terminal_profile.MARKER in text
+        assert json.dumps(terminal_profile.hook_command("claude", *_here(dest)))[1:-1] in text
+        policy = _json(dest / POLICY)
+        assert policy["argv"][0] == sys.executable
+        assert policy["argv"][-1] == str(dest.resolve())
+
+    def test_a_rerun_changes_nothing_and_asks_nothing(self, source, tmp_path):
+        dest = tmp_path / "project"
+        init.scaffold(dest)
+        before = {rel: (dest / rel).read_bytes() for rel in (*terminal_profile.PROFILED, POLICY)}
+        asked = []
+        report = init.scaffold(dest, confirm=asked.append)
+        assert asked == []
+        assert not any("terminal policy" in line for line in report)
+        assert f"exists, unchanged: {dest / POLICY}" in report
+        assert {rel: (dest / rel).read_bytes() for rel in before} == before
+
+    def test_existing_config_kept_without_confirmation(self, source, tmp_path):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True)
+        mine = {"hooks": {"PreToolUse": [OWN_HOOK]}}
+        settings.write_text(json.dumps(mine), encoding="utf-8")
+        asked = []
+        report = init.scaffold(dest, confirm=lambda path: asked.append(path) or False)
+        assert asked == [settings]
+        assert _json(settings) == mine
+        assert LEFT.format(settings) in report
+
+    def test_existing_config_merged_with_confirmation(self, source, tmp_path):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True)
+        mine = {"hooks": {"PreToolUse": [OWN_HOOK]}}
+        settings.write_text(json.dumps(mine), encoding="utf-8")
+        report = init.scaffold(dest, confirm=lambda _: True)
+        got = _json(settings)
+        assert got == terminal_profile.merged(".claude/settings.json", mine, *_here(dest))
+        assert got["hooks"]["PreToolUse"][0] == OWN_HOOK
+        assert f"added the terminal policy: {settings}" in report
+
+    def test_the_default_confirm_says_no(self, source, tmp_path):
+        dest = tmp_path / "project"
+        hooks = dest / ".codex" / "hooks.json"
+        hooks.parent.mkdir(parents=True)
+        hooks.write_text("{}", encoding="utf-8")
+        report = init.scaffold(dest)
+        assert _json(hooks) == {}
+        assert LEFT.format(hooks) in report
+
+    def test_declining_opencode_leaves_out_its_plugin_and_policy_file(self, source, tmp_path):
+        dest = tmp_path / "project"
+        config = dest / ".opencode" / "opencode.json"
+        config.parent.mkdir(parents=True)
+        config.write_text("{}", encoding="utf-8")
+        report = init.scaffold(dest, confirm=lambda path: path != config)
+        assert _json(config) == {}
+        assert not (dest / PLUGIN).exists()
+        assert not (dest / POLICY).exists()
+        for path in (config, dest / PLUGIN, dest / POLICY):
+            assert LEFT.format(path) in report
+        assert f"added the terminal policy: {dest / '.claude' / 'settings.json'}" in report
+
+    def test_declining_another_harness_still_writes_the_opencode_files(self, source, tmp_path):
+        dest = tmp_path / "project"
+        hooks = dest / ".codex" / "hooks.json"
+        hooks.parent.mkdir(parents=True)
+        hooks.write_text("{}", encoding="utf-8")
+        init.scaffold(dest)
+        assert (dest / PLUGIN).is_file()
+        assert (dest / POLICY).is_file()
+
+    def test_force_merges_the_overwritten_file_silently(self, source, tmp_path):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True)
+        settings.write_text(json.dumps({"hooks": {"PreToolUse": [OWN_HOOK]}}), encoding="utf-8")
+        asked = []
+        report = init.scaffold(dest, force=True, confirm=asked.append)
+        assert asked == []
+        assert _json(settings) == terminal_profile.merged(
+            ".claude/settings.json", _json(source / ".claude" / "settings.json"), *_here(dest)
+        )
+        assert f"added the terminal policy: {settings}" in report
+
+    @pytest.mark.parametrize(
+        ("text", "reason"),
+        [
+            ("{not json", "not valid JSON: "),
+            ('{"hooks": []}', ".codex/hooks.json: `hooks` is not a dict; left as it is"),
+        ],
+    )
+    def test_an_unmergeable_file_is_left_untouched(self, source, tmp_path, text, reason):
+        dest = tmp_path / "project"
+        hooks = dest / ".codex" / "hooks.json"
+        hooks.parent.mkdir(parents=True)
+        hooks.write_text(text, encoding="utf-8")
+        report = init.scaffold(dest, confirm=lambda _: True)
+        assert hooks.read_text(encoding="utf-8") == text
+        line = next(
+            line
+            for line in report
+            if line.startswith(f"left without the terminal policy: {hooks} (")
+        )
+        assert reason in line
+
+    def test_dry_run_writes_nothing_and_says_what_it_would_add(self, source, tmp_path):
+        dest = tmp_path / "project"
+        asked = []
+        report = init.scaffold(dest, dry_run=True, confirm=asked.append)
+        assert not dest.exists()
+        assert asked == []
+        for rel in (*terminal_profile.PROFILED, POLICY):
+            assert f"would add the terminal policy: {dest / rel}" in report
+        assert f"would create: {dest / PLUGIN}" in report
+
+    def test_dry_run_on_an_existing_config_asks_nothing(self, source, tmp_path):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True)
+        settings.write_text("{}", encoding="utf-8")
+        asked = []
+        report = init.scaffold(dest, dry_run=True, confirm=asked.append)
+        assert asked == []
+        assert _json(settings) == {}
+        assert f"would ask to add the terminal policy: {settings}" in report
+
+    def test_an_unreadable_config_is_reported_not_raised(self, source, tmp_path):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.mkdir(parents=True)
+        report = init.scaffold(dest, confirm=lambda _: True)
+        assert settings.is_dir()
+        assert any(
+            line.startswith(f"left without the terminal policy: {settings} (") for line in report
+        )
+
+    def test_a_source_missing_a_profiled_file_is_reported_not_raised(self, source, tmp_path):
+        (source / ".codex" / "hooks.json").unlink()
+        dest = tmp_path / "project"
+        report = init.scaffold(dest)
+        hooks = dest / ".codex" / "hooks.json"
+        assert not hooks.exists()
+        assert any(
+            line.startswith(f"left without the terminal policy: {hooks} (") for line in report
+        )
+        assert terminal_profile.MARKER in (dest / ".claude" / "settings.json").read_text(
+            encoding="utf-8"
+        )
+
+    def test_a_failed_write_leaves_the_config_whole(self, source, tmp_path, monkeypatch):
+        dest = tmp_path / "project"
+        settings = dest / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True)
+        settings.write_text('{"permissions": {}}', encoding="utf-8")
+
+        def torn(path, data):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(init, "write_atomically", torn)
+        with pytest.raises(OSError, match="disk full"):
+            init.scaffold(dest, confirm=lambda _: True)
+        assert settings.read_text(encoding="utf-8") == '{"permissions": {}}'
+
+    def test_a_moved_interpreter_rewrites_policy_json_only_when_confirmed(self, source, tmp_path):
+        dest = tmp_path / "project"
+        init.scaffold(dest)
+        policy = dest / POLICY
+        policy.write_text('{"argv": ["/gone/python"]}\n', encoding="utf-8")
+        report = init.scaffold(dest)
+        assert _json(policy) == {"argv": ["/gone/python"]}
+        assert LEFT.format(policy) in report
+        report = init.scaffold(dest, confirm=lambda _: True)
+        assert policy.read_bytes() == terminal_profile.extra_files(*_here(dest))[POLICY]
+        assert f"added the terminal policy: {policy}" in report
+
+    def test_the_plugin_is_written_like_any_other_file(self, source, tmp_path):
+        dest = tmp_path / "project"
+        init.scaffold(dest)
+        plugin = dest / PLUGIN
+        plugin.write_text("// mine", encoding="utf-8")
+        assert f"exists, unchanged: {plugin}" in init.scaffold(dest)
+        assert plugin.read_text(encoding="utf-8") == "// mine"
+        assert f"would overwrite: {plugin}" in init.scaffold(dest, force=True, dry_run=True)
+        assert f"overwrote: {plugin}" in init.scaffold(dest, force=True)
+        assert plugin.read_bytes() == terminal_profile.PLUGIN.read_bytes()
+
+    def test_repo_trees_carry_no_terminal_policy(self):
+        for rel in terminal_profile.PROFILED:
+            text = (init.SOURCE_ROOT / rel).read_text(encoding="utf-8")
+            assert terminal_profile.MARKER not in text, rel
+        for rel in terminal_profile.extra_files(None, None):
+            assert not (init.SOURCE_ROOT / rel).exists(), rel
 
 
 class TestSkillReferencesReachEveryHarness:
@@ -402,10 +609,9 @@ class TestSkillReferencesReachEveryHarness:
         ".claude/skills/figure-drawer/references/figures.md",
     )
 
-    @pytest.mark.parametrize("agent", sorted(init.AGENT_TREES))
-    def test_each_agent_gets_the_references_with_dash_p(self, tmp_path, agent):
+    def test_every_harness_gets_the_references_with_dash_p(self, tmp_path):
         dest = tmp_path / "project"
-        init.scaffold(dest, agents=(agent,))
+        init.scaffold(dest)
         for rel in self.REFERENCES:
             text = (dest / rel).read_text(encoding="utf-8")
             assert "python -P -m chitragupta" in text, rel

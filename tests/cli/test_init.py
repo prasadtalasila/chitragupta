@@ -1,3 +1,6 @@
+import io
+import sys
+
 import pytest
 
 import chitragupta.core.init as core_init
@@ -94,21 +97,55 @@ class TestADirectoryThatWouldShadowThePackageRefuses:
         assert err.startswith(f"[error] {dest} already contains chitragupta, ")
 
 
-class TestAgents:
-    def test_agents_repeat(self, source, tmp_path):
-        assert init.main([str(tmp_path), "--agent", "codex", "--agent", "opencode"]) == 0
-        assert (tmp_path / ".codex").is_dir()
-        assert (tmp_path / ".opencode").is_dir()
-
-    def test_an_unknown_agent_is_a_usage_error(self, tmp_path):
+class TestNoAgentOption:
+    def test_init_has_no_agent_option(self):
         with pytest.raises(SystemExit) as exc:
-            init.main([str(tmp_path), "--agent", "continue"])
+            init.build_parser().parse_args(["--agent", "codex"])
         assert exc.value.code == 2
 
-    def test_dry_run_names_the_agent_trees_and_writes_nothing(self, source, tmp_path, capsys):
-        init.main([str(tmp_path / "p"), "--dry-run", "--agent", "codex"])
-        assert "hooks.json" in capsys.readouterr().out
-        assert not (tmp_path / "p").exists()
+    def test_every_harness_is_written(self, source, tmp_path):
+        assert init.main([str(tmp_path)]) == 0
+        assert (tmp_path / ".codex").is_dir()
+        assert (tmp_path / ".agents").is_dir()
+        assert (tmp_path / ".opencode").is_dir()
+
+
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+class TestConfirm:
+    def test_without_a_terminal_it_says_no_and_prints_nothing(self, monkeypatch, tmp_path, capsys):
+        monkeypatch.setattr(sys, "stdin", io.StringIO("y\n"))
+        assert init.confirm(tmp_path / "settings.json") is False
+        assert capsys.readouterr() == ("", "")
+
+    @pytest.mark.parametrize(
+        ("answer", "said"),
+        [("y\n", True), ("YES\n", True), ("n\n", False), ("\n", False), ("", False)],
+    )
+    def test_on_a_terminal_it_asks(self, monkeypatch, tmp_path, capsys, answer, said):
+        monkeypatch.setattr(sys, "stdin", Terminal(answer))
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        path = tmp_path / "settings.json"
+        assert init.confirm(path) is said
+        assert capsys.readouterr().out == f"Add chitragupta's terminal policy to {path}? [y/N] "
+
+    def test_output_that_is_not_a_terminal_says_no(self, monkeypatch, tmp_path, capsys):
+        monkeypatch.setattr(sys, "stdin", Terminal("y\n"))
+        assert init.confirm(tmp_path / "settings.json") is False
+        assert capsys.readouterr() == ("", "")
+
+    def test_main_asks_about_an_existing_config(self, source, monkeypatch, tmp_path, capsys):
+        settings = tmp_path / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True)
+        settings.write_text('{"permissions": {}}', encoding="utf-8")
+        monkeypatch.setattr(sys, "stdin", Terminal("y\n"))
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        assert init.main([str(tmp_path)]) == 0
+        assert "chitragupta.terminal_hook" in settings.read_text(encoding="utf-8")
+        assert f"added the terminal policy: {settings}" in capsys.readouterr().out
 
 
 class TestRenderText:

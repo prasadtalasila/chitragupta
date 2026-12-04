@@ -5,7 +5,7 @@ import chitragupta.cli
 
 CLI = Path(chitragupta.cli.__file__).parent
 
-PRINTING_PATH = frozenset({"_run.py", "command_help.py", "help_format.py"})
+PRINTING_PATH = frozenset({"_run.py", "command_help.py", "help_format.py", "terminal_hook.py"})
 
 WRITES_LEFT_TO_MOVE = {
     "corpus/discover.py": 5,

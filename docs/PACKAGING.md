@@ -79,7 +79,7 @@ door and redesigns nothing.
 
 | Command | What it does |
 | --- | --- |
-| `chitragupta init [DIR] [--force] [--dry-run] [--agent NAME]` | Scaffold a project directory: `config.toml`, `.claude/` skills and hooks, `papers/`, `content/`, `assets/`, the prose docs. `--agent codex` or `opencode` (repeatable, default `claude`) adds that harness's launcher and copy of each `SKILL.md`; `.claude/` is always written, as it holds the hooks and each skill's references ([LLM-AGENTS.md](LLM-AGENTS.md), [HARNESS.md](HARNESS.md)) |
+| `chitragupta init [DIR] [--force] [--dry-run]` | Scaffold a project directory: `config.toml`, `.claude/` skills and hooks, `papers/`, `content/`, `assets/`, the prose docs, and Codex's and OpenCode's launchers and copies of each `SKILL.md`, every harness's config carrying the terminal policy ([LLM-AGENTS.md](LLM-AGENTS.md), [HARNESS.md](HARNESS.md)) |
 | `chitragupta doctor [--json]` | Probe OS binaries, the `enrich` extra, torch against the GPU driver, a competing `chitragupta` distribution, and hook launchers that cannot start. Exits 0 on findings; never a gate |
 | `chitragupta install os-deps\|gpu-torch\|enrich` | Run the shipped `install_full_pipeline.sh` for stages pip cannot do, or install the `enrich` extra at the running version. `all`, `dev-deps` and `python-deps` are refused with the pip equivalent |
 | `chitragupta figure sync [PATH ...] [--check] [--json]` | Stamp or refresh the house figure-style block in each figure file, never touching a hand-edited block ([TIKZ-STYLE.md](TIKZ-STYLE.md#-the-house-figure-style)). Exits 0; `--check` writes nothing and exits 1 if a file is not current; 2 if the installed block cannot be read |

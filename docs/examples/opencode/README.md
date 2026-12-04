@@ -45,13 +45,12 @@ used:
 BASE_URL=http://127.0.0.1:18080/v1 bash run.sh /tmp/opencode-run
 ```
 
-`run.sh` scaffolds a fresh project with `chitragupta init --agent
-opencode` in the directory you give it, copies `papers/` and
-`config.toml` in, runs a real `corpus sync`, and starts OpenCode. It
-never writes into this directory. The provider comes from
-`opencode-provider.json`, so the project's own `.opencode/opencode.json`
-keeps the skill deny list `init` wrote. To use another model, edit the
-model's name and limits there.
+`run.sh` scaffolds a fresh project with `chitragupta init` in the
+directory you give it, copies `papers/` and `config.toml` in, runs a
+real `corpus sync`, and starts OpenCode. It never writes into this
+directory. The provider comes from `opencode-provider.json`, so the
+project's own `.opencode/opencode.json` keeps the skill deny list `init`
+wrote. To use another model, edit the model's name and limits there.
 
 OpenCode needs no sandbox flag, because it runs its tools directly.
 [HARNESS.md](../../HARNESS.md) records one environment trap: in some

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.webapp.agent import _opencode_actions as oa
+from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import event
 

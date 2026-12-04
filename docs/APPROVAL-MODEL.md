@@ -1,19 +1,18 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
 Status: **decided 2026-12-01; implemented for the webapp's Claude Code,
-Codex and OpenCode sessions.** `decide`, the scope file and the scope
-guard are in `chitragupta/core/policy/`; the three adapters, Claude
+Codex and OpenCode sessions, and for terminal sessions of all three.**
+`decide`, the scope file, the scope guard and the terminal's answer
+(`terminal.py`) are in `chitragupta/core/policy/`; the three adapters, Claude
 Code's ask hook, OpenCode's gate plugin and the webapp's agent session,
 which writes the scope file and answers every call with `decide`, are
 in `chitragupta/webapp/agent/`, with the *for this draft* answer, the
 draft selector's binding, the bind snapshot, the gate after every edit
 and the [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
-The terminal is not yet. It is built by the webapp agent session
-([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335)),
-its draft grant
-([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339))
-and the terminal adapters
-([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332)).
+The terminal's hook, OpenCode plugin and static rules
+([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332))
+are written by `chitragupta init` and shipped in the release zip; the
+section [In the terminal](#in-the-terminal) describes them.
 The tier table it reads is [plans/1269-tier-table.md][tiers], the canonical
 table for
 [issue 1269](https://github.com/prasadtalasila/chitragupta/issues/1269).
@@ -554,24 +553,256 @@ How each harness is made to send every call to the webapp:
 
 ### In the terminal
 
-No server rewrites a scope file in the terminal, so the terminal's scope
-is fixed: the draft scope's rows for any draft under `content/drafts/`.
-Whether the guard also acts there, through a fixed scope file each
-harness names in the agent's environment, is measured in #1332's plan.
-Until it is, the terminal relies on `decide` and the static rules. Each
-harness's hook or plugin calls `decide` with that grant, and *ask*
-becomes the harness's own prompt:
+A terminal session has no server, so nothing rewrites a scope file and
+there is no card. The terminal's scope is fixed, `terminal`: the draft
+scope's rows for any draft under `content/drafts/` and its dossier under
+`content/dossiers/`. `decide` reads it as it reads `draft:<path>`, with
+the path left free: a call's draft is the one the call names. No scope
+file parses to `terminal`, and it never binds a draft. One function in
+`core/policy/terminal.py` turns `decide_all`'s verdict into each
+harness's answer; the hook and the plugin convert the harness's call
+into actions, refuse a write into the chitragupta package the hook runs
+from when that package lies inside the project, and print the answer.
+OpenCode's `task` call, which starts a subagent, is judged as Claude
+Code's `Agent` tool outside a webapp session.
 
-| | *deny* | *ask* | Sign-offs |
-| --- | --- | --- | --- |
-| Claude Code | `PreToolUse` hook; it blocks in bypass mode too | the hook's *ask*: the prompt shows the reason, with Yes or No | ask, with the sign-off text |
-| Codex | a trusted `preToolUse` hook; it blocks with approvals off too | command rules generated from `core/` with `decision = "prompt"` and the reason as `justification` (a hook's *ask* is ignored) | ask, with the sign-off text |
-| OpenCode | the `tool.execute.before` plugin, by throwing | `"ask"` permission patterns | **refused** by the plugin, with "Sign-offs are yours to run: `<command>`". The prompt cannot show the sign-off text, and one "Allow always" would open every `chitragupta` command |
+| | Adapter | *deny* | *ask* | Sign-offs |
+| --- | --- | --- | --- | --- |
+| Claude Code | `PreToolUse` hook, matcher `*`, in `.claude/settings.json` | the hook's `deny`, with the reason; it blocks in bypass mode too | the hook's `ask`, with the reason, for every call `decide` asks about, `pytest` and `git` included; it still asks in bypass mode | ask, with the sign-off text when the line spells the command `python -m chitragupta.draft ...`; another spelling (`chitragupta draft ...`, `cg draft ...`) asks with the generic reason |
+| Codex | `PreToolUse` hook on `Bash`, `apply_patch`, `Edit` and `Write` in `.codex/hooks.json`, once the person has trusted it | exit 2, with the reason on stderr and a `deny` on stdout; it blocks with approvals off too | none: the call falls to Codex's own approval mode | **refused**, with "Sign-offs are yours to run: `<command>`" |
+| OpenCode | `tool.execute.before` in `.opencode/plugins/chitragupta-policy.js`, which runs the Python hook that `.opencode/chitragupta/policy.json` names | the plugin throws | `"*": "ask"` under `bash` and under `edit` in `.opencode/opencode.json`: every shell call and file edit asks until the person answers "Allow always", and the prompt shows no reason | **refused** by the plugin, with the same message |
 
-**Generated static deny rules are a second line in the terminal**, made
-from the same `core/` data: a `permissions.deny` block for Claude Code,
-`forbidden` rules for Codex, and `deny` patterns for OpenCode. They are
-there because a terminal hook can fail open (next section).
+- **Codex has no *ask* and no command rules** (owner, 1a). A Codex
+  hook's *ask* is ignored ([HARNESS.md](HARNESS.md#the-per-call-hook-or-plugin)).
+  Command rules could ask, but the webapp refuses Codex in a project
+  that holds any, and rules in `~/.codex/rules/` would apply to every
+  project the person opens. So a call `decide` would ask about goes to
+  Codex's approval mode: under `untrusted` Codex asks, without the
+  reason; under `on-request` a command or write inside the sandbox runs
+  without asking; with approvals off it runs. Since nothing can
+  make Codex ask with the sign-off text, the hook refuses both sign-offs
+  (`draft spec sign`, `draft unit accept`) with the exact command for
+  the person to run. Codex trusts each hook on its own, by a key naming
+  the file, the event and the hook's place
+  (`<root>/.codex/hooks.json:pre_tool_use:0:0`) and a hash of the hook,
+  so trusting the gate's `PostToolUse` hook does not trust this one.
+  Until the person trusts the `PreToolUse` hook it does not run, and
+  `chitragupta doctor` reports it.
+- **Chitragupta's own commands under Codex and OpenCode.** Neither can
+  ask with a reason, and one OpenCode "Allow always" on a `chitragupta`
+  line grants `chitragupta *`. So a line that may run chitragupta,
+  however it is spelled (`cg`, a path ending in `chitragupta`,
+  `python -m chitragupta...`, or a glob or variable that could expand
+  to one of them), passes the hook only when it is a plain command on
+  the tier table's list with no sign-off and no always-denied mode.
+  Any other such line is refused: "Chitragupta commands this harness
+  cannot ask about are yours to run: `<line>`". Other lines that
+  `decide` asks about go to the harness's own approval, except those
+  the line rule refuses. The protected paths are a `.bib` file,
+  anything under `papers/`, the ledger and its `-wal`, `-shm` and
+  `-journal` files, `.claude`, `.codex`, `.agents` and `.opencode`
+  under the root, the root's `AGENTS.md` and `CLAUDE.md`, and its
+  `opencode.json` and `opencode.jsonc`. Each command of the line
+  (split at `;`, `&`, `|`, `&&`, `||` and newlines) is read in turn,
+  and a line is refused when:
+  - it runs git (any word, in any position, whose program is `git` or
+    `git-*`) in any but the listed form. Git passes only as the plain
+    word `git` at the start of a command, with no global option but
+    `--no-pager`, `-P` or `--paginate`, and a subcommand from `status`,
+    `add`, `commit`, `log`, `diff`, `show`, `rev-parse`, `ls-files`,
+    `blame`, `mv`, `rm`, `branch`, `tag`, `describe` and `shortlog`;
+    `branch` and `tag` only in a listing form (no name, and no option
+    but `-l`, `--list`, `-a`, `--all`, `-r`, `--remotes`, `-v`, `-vv`,
+    `--verbose` or `--show-current`). No option that runs a program or
+    writes a file may follow the subcommand: `-O...`, and
+    `--open-files-in-pager`, `--output`, `--ext-diff`, `--textconv`,
+    `--exec`, `--upload-pack`, `--receive-pack` or `--config-env` in
+    any abbreviation or with `=`. A command holds one git word only,
+    and a line with process substitution (`<(` or `>(`) is refused. A
+    line with a word holding `alias`, `GIT_CONFIG`, `include.path` or
+    `includeIf` (any case) is refused whatever the subcommand, since
+    each can rename one, and so is any line, git or not, with a word
+    starting `GIT_` (`GIT_PAGER=`, `export GIT_EXTERNAL_DIFF`,
+    `env GIT_SSH_COMMAND=`), since git runs the programs they name. A
+    line that runs git and sets any variable (a command starting
+    `NAME=`, or `export`, `declare`, `typeset`, `local`, `readonly`,
+    `setenv`, `set` or `env`) is refused too, since git also reads
+    `PAGER`, `EDITOR`, `HOME`, `PATH` and others. So `git grep`,
+    `git -C`, `git -c`, `git reset`, `git stash`,
+    `git checkout`, `git restore`, a git behind `xargs`, `find -exec`,
+    `parallel` or `watch`, and `/usr/bin/git` are refused: "Refused: this line runs
+    git in a form the policy cannot read (only a plain `git` with a
+    listed subcommand passes), which this harness cannot ask about.";
+  - a word git reads before `--`, other than a commit message's value
+    (after `-m`, `--message`, `-F` or `--file`, and only for `commit`
+    and `tag`; for any other subcommand the next word is read and
+    checked for the options above), is `clean`, dry runs
+    included, since `git clean` deletes untracked files and the ledger,
+    drafts and `papers/` are git-ignored: "Refused: `git clean` deletes
+    untracked files, the ledger and drafts among them; run it
+    yourself." Quotes are not read, so `git commit -m "tidy and clean"`
+    is refused too;
+  - a word names, or could glob, a path with any component named
+    `.git` (the root's, a nested repository's), a `.gitattributes`,
+    `.gitmodules` or `.gitconfig` in any directory, the person's
+    `~/.gitconfig`, `~/.config/git/` or `$XDG_CONFIG_HOME/git/`, or
+    `/etc/gitconfig`, since git runs the pagers, diff drivers and
+    filters they name (the line gets the protected-path message below).
+    A file tool's write there is refused too: "Refused: git runs
+    programs that its config names (a `.git` directory,
+    `.gitattributes`, `.gitmodules`, `.gitconfig` or the person's git
+    config), so the agent may not write them under this harness."
+    Claude Code asks about both, and the webapp keeps its own rules;
+  - it changes directory in any way but a plain `cd <path>` or
+    `pushd <path>` with a literal path: `cd` alone, `cd -`, `cd --`,
+    a `cd` to a glob or variable, `popd`, `builtin cd`, `command cd`,
+    any `-C` option, `--chdir` or `--directory` (`git -C`, `env -C`,
+    `make --directory`), or an option to a program that runs another
+    (`env`, `sudo`, `timeout`, ...): "Refused: this line changes
+    directory in a way the policy cannot follow, which this harness
+    cannot ask about: `<command>`";
+  - a word, or the part after its last `=`, read from the session's
+    directory and from every directory a plain `cd` moved to, names a
+    protected path, a path inside one, the root, or any directory that
+    holds a protected path (`content` when the ledger is in it, `.`,
+    `..`);
+  - a word holds a glob (`*`, `?`, `[...]`) that, component by
+    component, could match a protected path or a directory holding one
+    (`.claud*`, `papers*`, `content/ledger.sqlit?`), whose last
+    component could match a name ending `.bib` (`refs.*`, `refs.bi?`,
+    `*`), or that now expands to one of those, or to more names than
+    the rule reads;
+  - a word holds a brace, a `$`, a backtick or a `~` the rule cannot
+    expand.
+
+  That bullet and the last three say "Refused: this line names a protected path
+  (`<word>`), which this harness cannot ask about." A command that is a
+  plain read on the read list (`cat`, `ls`, `head`, `tail`, `sed -n`,
+  `grep` with listed options, globs included) writes nothing and is
+  not checked. These rules are best-effort checks of a line's text,
+  which cannot match what a shell does exactly: under Codex with
+  approvals off and OpenCode after "Allow always" they narrow what an
+  injected agent can do but do not make those modes safe, so use
+  Codex's `untrusted` approvals and OpenCode's prompts. The rule
+  over-refuses: a commit message that mentions
+  `papers` is refused too. What stays possible is a protected path the
+  line computes rather than names or globs (code handed to an
+  interpreter, a script written and then run) and a program that
+  changes files it was not told about (an archive unpacked over them
+  with `tar xf` or `unzip -o`). Git also still honours the person's own
+  global and system git config and any `GIT_*` variable set outside
+  the session, so a pager, diff driver or alias configured there runs.
+- **A session inside a nested project is refused.** A directory under
+  the root that holds its own `config.toml` (a copy of the project, or
+  a sample project such as `docs/examples/*` kept inside it) is another
+  project, so a
+  session whose directory is inside it gets every call refused by the
+  hook, which names `chitragupta init`. Start the session in that
+  project's own directory instead, and run `chitragupta init` there if
+  its harness config does not carry the policy yet.
+- **Relative paths are the session's, not the root's.** A file tool's
+  relative path is read from the working directory the harness reports
+  with the call (`cwd` in a Claude Code or Codex hook's input; the
+  OpenCode plugin sends OpenCode's directory, and a `bash` call's
+  `workdir` is read from it), or the hook's own when none is given. A
+  command line's text is judged as the agent wrote it, with its
+  relative words read from that directory, so
+  `python -m chitragupta.draft gate drafts/x.md` from `content/` is
+  judged like `python -m chitragupta.draft gate content/drafts/x.md`
+  from the root. The webapp's sessions run at the root and are judged
+  as before.
+- **A hook judges only its own project.** When `chitragupta init`'s
+  `--root` is given and the hook runs outside that directory (or, for
+  Claude Code, `CLAUDE_PROJECT_DIR` lies outside it), the hook refuses
+  every call and names `chitragupta init`: a copied project still names
+  the original's root until `init` runs in the copy. A directory under
+  the root that holds its own `config.toml`, as a copy nested in the
+  root does, counts as outside it. `chitragupta
+  doctor` reports a recorded `--root` that is not the project it checks.
+- **No scope guard in the terminal** (owner, 2026-12-04, option i). The
+  terminal sets no `CHITRAGUPTA_WRITE_SCOPE_FILE`, no harness config
+  names it, and the guard stays unrestricted there. `decide`'s
+  write-flag rule already turns a write mode's flag, any abbreviation of
+  it, or either with `=`, into *ask* (see
+  [`decide`, and the tier table](#decide-and-the-tier-table)).
+  Where that *ask* reaches a person, a guard would add nothing. Where it
+  does not (Codex under `on-request` or with approvals off, OpenCode
+  after "Allow always"), a guard that admits what the person approved
+  would admit the same line.
+- **The adapters step aside inside a webapp session.** A webapp session
+  loads the project's harness config, so the terminal's hook and plugin
+  run there too. When `CHITRAGUPTA_WRITE_SCOPE_FILE` names a webapp
+  scope file (a regular file named `scope-<16 hex digits>` in a
+  directory whose name starts `chitragupta-webapp-`), each adapter
+  checks the call against that scope file and only denies: it never
+  asks, never allows and never refuses a sign-off, since the webapp's
+  own channel asks and its card takes sign-offs. A variable that names
+  anything else is treated as absent, so a stray `export` in a
+  person's shell does not switch the terminal policy off. In a project
+  unpacked from the release zip, the static rules' denies on
+  `chitragupta/**`, `pyproject.toml` and `scripts/**` and the hook's
+  refusal of a write into the package hold inside a webapp session too,
+  so such a write is refused there instead of asked.
+- **A project's own copy of chitragupta is not the agent's to write.**
+  When the package the hook loaded lies inside the project, as in a
+  project unpacked from the release zip or one whose chitragupta is
+  installed in an in-project `.venv`, the hook refuses any file write
+  into it, in a webapp session too.
+
+**Generated static deny rules are a second line**, there because a
+harness can skip or lose its hook. They are made from the always-denied
+list only: a webapp session loads them too and keeps every configured
+deny, so a static rule broader than what `decide` denies under every
+scope would change a webapp outcome. Each command rule matches whole
+words: Claude Code's `permissions.deny` holds `Bash(<cmd>)` and
+`Bash(<cmd> *)`, and the always-denied paths as `Edit(...)` and
+`Write(...)`, plus `WebFetch` and `WebSearch`; OpenCode's `permission`
+holds `<cmd>` and `<cmd> *` as `deny` under `bash`, beside `"*": "ask"`,
+the same paths under `edit`, also beside `"*": "ask"`, and `webfetch:
+deny`. OpenCode never gets a top-level `permission["*"]` nor an `allow`,
+since patterns cannot express a draft's paths. Codex gets none (1a). A
+release-zip project's rules also deny writes to `chitragupta/**`,
+`pyproject.toml` and `scripts/**`.
+
+**Where they come from.** `chitragupta init` writes every harness's
+tree (`.claude/`, `.codex/`, `.agents/`, `.opencode/`) with the hook,
+the plugin and the static rules; it has no `--agent` option. Each
+hook runs the absolute path of the interpreter that ran `init`, with
+`-I`, so neither the project directory nor the environment can put a
+planted `chitragupta/` ahead of the installed package, and passes
+`--root` with the project's path. On an existing config, `init` adds
+the policy only after the person confirms, and never loosens a rule the
+person set (it may tighten one: a `bash` or `edit` `*` allow becomes
+ask, and a hook entry carrying the policy marker is replaced). When the
+person declines it for an existing `.opencode/opencode.json`, `init`
+writes neither the OpenCode plugin nor a new `policy.json`.
+`scripts/release.py` writes the same into the release zip, which has no
+recorded interpreter and so runs `python` with the zip's own package.
+`chitragupta doctor` reports a harness config without the policy, a
+recorded interpreter that cannot run or is not the one `doctor` runs
+under (compared by path, and through links only within one directory,
+so `python` and `python3` in one virtual environment are the same
+interpreter while two environments' `python`, which can link to one
+base interpreter, are not; it never runs that interpreter), a running
+chitragupta with no `terminal_hook.py`, a recorded `--root` naming
+another project, and a Codex `PreToolUse` hook that is not trusted. A
+Codex trust record is
+reported as existing, not as current: Codex keys it to a hash of the
+hook that `doctor` cannot recompute, so a record made before the hook
+last changed reads the same, and Codex skips the hook until the person
+trusts it again after `chitragupta init`. In chitragupta's own source
+checkout, whose configs carry no policy, it says nothing about it. The
+hook's 5-second deadline starts once its own code runs, under the
+harness's 10-second timeout; it answers *deny* on that deadline, on any
+error, and when chitragupta cannot be imported at all. A stall before
+the deadline starts (the interpreter starting, loading the hook's entry
+module) falls to the
+harness's timeout, which Claude Code and Codex treat as non-blocking
+and the OpenCode plugin treats as a refusal.
+The Claude Code and Codex hook command ends `|| exit 2`, so a recorded
+interpreter that is gone (the shell's exit 127, which both harnesses
+would let through) refuses too; `doctor` reports a release-zip project
+with no `python` on `PATH`.
 
 ## 🔒 Failing closed
 
@@ -610,7 +841,8 @@ there because a terminal hook can fail open (next section).
 | Write misleading prose into the bound draft | Only a person reading the draft catches it; the gate catches only a fabricated citekey |
 | Read anything in the read tier | Reads are allowed by design |
 
-It cannot:
+In the webapp, it cannot (the terminal's limits are in
+[SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#prompt-injection-in-the-webapp-and-the-terminal)):
 
 - run `corpus sync` or `enrich`, or reach the network from the agent's
   shell;

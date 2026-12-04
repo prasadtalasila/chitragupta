@@ -45,10 +45,6 @@ statements = 37
 name = "chitragupta/core/draft/retrieval.py::_windows"
 statements = 27
 
-[[c1]]
-name = "scripts/release.py::build_release"
-statements = 26
-
 
 # C1 (JS): at most 25 statements per function, assets/webapp/ only.
 

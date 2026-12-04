@@ -12,8 +12,8 @@ the protocol they record.
 ## How they were produced
 
 Each run started, in a throwaway copy of `docs/examples/sample-project`
-under `/tmp`, scaffolded by `chitragupta init --agent opencode` and
-committed to a new git repository:
+under `/tmp`, scaffolded by `chitragupta init --agent opencode` (an
+option since removed) and committed to a new git repository:
 
 ```text
 opencode serve --port 0 --hostname 127.0.0.1 --print-logs --log-level INFO

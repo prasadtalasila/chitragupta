@@ -12,7 +12,7 @@ import pytest
 
 from chitragupta.core.policy import cards, scope
 from chitragupta.core.policy.actions import Layout
-from chitragupta.webapp.agent import _opencode_actions as oa
+from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent import _opencode_hook, _opencode_plugin_files
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from tests.conftest import REPO_ROOT, run_python
@@ -214,7 +214,7 @@ LIGHT = {
     "chitragupta.core",
     "chitragupta.webapp",
     "chitragupta.webapp.agent",
-    "chitragupta.webapp.agent._opencode_actions",
+    "chitragupta.core.policy.opencode_calls",
     "chitragupta.webapp.agent._opencode_hook",
 }
 

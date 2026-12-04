@@ -29,16 +29,19 @@ Every agent gets the same three checks, all of them calls to one gate in
 
 Install the package, usually from PyPI (`pip install chitragupta-cli`);
 [PACKAGING.md](PACKAGING.md) compares it with the release zip and a git
-checkout. Then scaffold a project with `chitragupta init`. Its `--agent`
-option chooses which agent's files to write, and can be repeated:
+checkout. Then scaffold a project with `chitragupta init my-project`,
+which writes every agent's files into the one project:
 
-| Agent | Command | What it adds |
-| --- | --- | --- |
-| Claude Code | `chitragupta init my-project` | `.claude/`: the skills with their reference files, the hook scripts and `settings.json`, which wires the hooks to `Write` and `Edit`. This is the default |
-| Codex | `chitragupta init --agent codex my-project` | `.codex/hooks.json`, which runs the same hook scripts on `apply_patch`, and Codex's copy of each skill's `SKILL.md` in `.agents/skills/` |
-| OpenCode | `chitragupta init --agent opencode my-project` | `.opencode/`: a plugin that runs the gate after `write`, `edit` and `apply_patch`, OpenCode's copy of each skill's `SKILL.md`, and `opencode.json` |
-| Several | `chitragupta init --agent claude --agent codex --agent opencode my-project` | all of the above in one project |
-| Continue | none yet | see below |
+| Agent | What `init` writes for it |
+| --- | --- |
+| Claude Code | `.claude/`: the skills with their reference files, the hook scripts and `settings.json`, which wires the hooks to `Write` and `Edit` |
+| Codex | `.codex/hooks.json`, which runs the same hook scripts on `apply_patch`, and Codex's copy of each skill's `SKILL.md` in `.agents/skills/` |
+| OpenCode | `.opencode/`: a plugin that runs the gate after `write`, `edit` and `apply_patch`, OpenCode's copy of each skill's `SKILL.md`, and `opencode.json` |
+| Continue | none yet; see below |
+
+Each harness's config also gets chitragupta's terminal policy. Where a
+config already exists, `init` asks before adding it and keeps your own
+entries.
 
 `.claude/` is written for every agent and must be kept: it holds the hook
 scripts and the only copy of each skill's reference files, which the
