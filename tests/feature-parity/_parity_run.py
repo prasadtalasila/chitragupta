@@ -5,10 +5,13 @@ import io
 import json
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from _parity_cases import DIFFERENCES, Case
+from _parity_project import run_cli
 
 from chitragupta.cli import main as front
 from chitragupta.core import results, verdicts
@@ -21,6 +24,8 @@ from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
 BASE = f"http://127.0.0.1:{PORT}"
 
 CORE_THREAD = f"{_executor.THREAD_NAME}_0"
+CLI_WORKERS = 8
+WAIT = 30
 CLI_SCOPES = {"unrestricted": None, "read": scope.READ}
 
 
@@ -30,6 +35,7 @@ class Call:
     thread: str
     scope: scope.Scope
     arguments: dict[str, Any]
+    raw: tuple
     result: Any = None
 
 
@@ -39,6 +45,7 @@ class Recorder:
     active: int = 0
     most: int = 0
     lock: threading.Lock = field(default_factory=threading.Lock)
+    held: tuple[threading.Event, threading.Event] | None = None
 
     def taken(self) -> list[Call]:
         found, self.calls = self.calls, []
@@ -54,11 +61,17 @@ def _recording(recorder: Recorder, verb: str, built):
         bound.apply_defaults()
         with scope.override(write_scope) if write_scope else contextlib.nullcontext():
             seen = scope.load()
-        call = Call(verb, threading.current_thread().name, seen, dict(bound.arguments))
+        raw = (args, {**kwargs, "write_scope": write_scope})
+        call = Call(verb, threading.current_thread().name, seen, dict(bound.arguments), raw)
         with recorder.lock:
             recorder.calls.append(call)
             recorder.active += 1
             recorder.most = max(recorder.most, recorder.active)
+            held, recorder.held = recorder.held, None
+        if held is not None:
+            started, release = held
+            started.set()
+            assert release.wait(WAIT)
         try:
             call.result = built(*args, write_scope=write_scope, **kwargs)
         finally:
@@ -121,17 +134,39 @@ def proven(case: Case, calls: list[Call]) -> Call:
     return call
 
 
-def compare(case: Case, status: int, body: dict, cli_side: tuple[int, dict], calls: list[Call]):
+def agree(case: Case, status: int, body: dict, cli_side: tuple[int, dict]) -> dict:
     code, document = cli_side
     assert _without(body, case) == _without(document, case), case.label
-    call = proven(case, calls)
     if status == 200:
-        assert code == verdicts.exit_code(call.verb, call.result), case.label
-        assert mismatch(body, call.verb) is None, case.label
+        assert code in (0, 1), case.label
     else:
         assert code == body["refusal"]["exit_code"], case.label
         assert mismatch(body, "refusal") is None, case.label
     return document
+
+
+def compare(case: Case, status: int, body: dict, cli_side: tuple[int, dict], calls: list[Call]):
+    document = agree(case, status, body, cli_side)
+    call = proven(case, calls)
+    if status == 200:
+        assert cli_side[0] == verdicts.exit_code(call.verb, call.result), case.label
+        assert mismatch(body, call.verb) is None, case.label
+    return document
+
+
+def fresh_cli(root: Path, case: Case) -> tuple[int, dict]:
+    extra = {}
+    if case.scope == "read":
+        scope_file = root.parent / "read.scope"
+        scope_file.write_text("read\n", encoding="utf-8")
+        extra[scope.VARIABLE] = str(scope_file)
+    done = run_cli(root, *case.argv, "--json", **extra)
+    return done.returncode, json.loads(done.stdout)
+
+
+def fresh_clis(root: Path, cases) -> list[tuple[int, dict]]:
+    with ThreadPoolExecutor(max_workers=CLI_WORKERS) as pool:
+        return list(pool.map(functools.partial(fresh_cli, root), cases))
 
 
 def run(client, recorder: Recorder, case: Case) -> dict:

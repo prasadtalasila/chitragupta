@@ -94,7 +94,6 @@ class TestBuildDossierStatus:
         dossier.log_retrieval(draft, "search", "DT fidelity", 5, 1, 10)
 
         def emitted_by(build):
-            monkeypatch.setattr(acronyms, "_NOTED", set())
             found = []
             with events.sink(found.append):
                 build()

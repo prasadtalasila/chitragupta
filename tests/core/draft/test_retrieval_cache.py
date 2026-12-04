@@ -1,3 +1,6 @@
+import threading
+import time
+
 import pytest
 
 from chitragupta.core.corpus import ledger
@@ -82,3 +85,33 @@ def test_changed_rows_are_rebuilt(rows, ledger_con):
     add_citable(ledger_con, "c2024", title="Another Paper")
     index = retrieval_cache.read_only_index(ledger.all_items(ledger_con), tokenize_item)
     assert set(index) == {"a2024", "b2024", "c2024"}
+
+
+def test_the_memo_is_one_value_holding_the_key_and_its_index(rows):
+    index = retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
+    key, memoised = retrieval_cache._READ_ONLY_MEMO
+    assert memoised is index
+    assert {citekey for citekey, _ in key[1]} == set(index)
+
+
+def test_a_reader_never_sees_one_rows_key_with_anothers_index(rows):
+    done = threading.Event()
+    mixed = []
+
+    def watch():
+        while not done.is_set():
+            memo = retrieval_cache._READ_ONLY_MEMO
+            if memo is not None and {key for key, _ in memo[0][1]} != set(memo[1]):
+                mixed.append(memo)
+            time.sleep(0)
+
+    watcher = threading.Thread(target=watch)
+    watcher.start()
+    try:
+        for turn in range(60):
+            chosen = rows if turn % 2 else rows[:1]
+            retrieval_cache.read_only_index(chosen, retrieval._tokenize_item)
+    finally:
+        done.set()
+        watcher.join()
+    assert mixed == []

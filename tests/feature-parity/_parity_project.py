@@ -1,3 +1,5 @@
+import contextlib
+import multiprocessing
 import os
 import shutil
 import subprocess
@@ -7,13 +9,17 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier, spec
 from chitragupta.core.policy import scope
 from tests.conftest import REPO_ROOT, run_python
+from tests.lock_holder import hold
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 CLI_TIMEOUT = 120
+HOLDER_TIMEOUT = 30
 
 OVERVIEW = "sample_dt_overview_2024"
 SYNC = "sample_dt_sync_2023"
 FACTORY = "sample_dt_factory_2022"
+INTEROP = "sample_std_interop_2021"
+SYNC_TITLE = "State Synchronisation Strategies for Operational Digital Twins"
 
 SURVEY = "content/drafts/dt-overview/survey.md"
 TUTORIAL = "content/drafts/dt-overview/staleness-tutorial.md"
@@ -92,3 +98,30 @@ def build(root: Path, monkeypatch) -> Path:
     done = run_cli(root, "corpus", "sync")
     assert done.returncode == 0, done.stderr
     return root
+
+
+def change_the_corpus(root: Path) -> None:
+    bib = root / "papers" / "bibliography.bib"
+    text = bib.read_text(encoding="utf-8")
+    assert SYNC_TITLE in text
+    entries = text.split("\n@")
+    kept = [entry for entry in entries if not entry.lstrip("@").startswith(f"article{{{INTEROP},")]
+    assert len(kept) == len(entries) - 1
+    changed = "\n@".join(kept).replace(SYNC_TITLE, "Pushing Twin State on Every Change")
+    bib.write_text(changed, encoding="utf-8")
+    done = run_cli(root, "corpus", "sync", "--remove-stale")
+    assert done.returncode == 0, done.stderr
+
+
+@contextlib.contextmanager
+def lock_held_elsewhere(path: Path):
+    context = multiprocessing.get_context("spawn")
+    started = context.Event()
+    holder = context.Process(target=hold, args=(str(path), started))
+    holder.start()
+    try:
+        assert started.wait(HOLDER_TIMEOUT), holder.exitcode
+        yield
+    finally:
+        holder.kill()
+        holder.join(HOLDER_TIMEOUT)

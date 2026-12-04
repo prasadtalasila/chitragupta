@@ -3,20 +3,76 @@ thread, in arrival order. Never add a second, and never raise
 `max_workers`: core reads assume one caller at a time."""
 
 import asyncio
+import hashlib
 from collections.abc import AsyncIterator, Callable
-from concurrent.futures import Executor, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, TypeVar
 
 from fastapi import FastAPI, Request
 
+from chitragupta.core import config
+from chitragupta.core.refusals import Conflict
+
 THREAD_NAME = "chitragupta-core"
+
+CONFIG_CHANGED = (
+    "config.toml changed after the webapp started. "
+    "Restart `chitragupta webapp` to use the new settings."
+)
 
 T = TypeVar("T")
 
 
-def new() -> ThreadPoolExecutor:
-    return ThreadPoolExecutor(max_workers=1, thread_name_prefix=THREAD_NAME)
+@dataclass(frozen=True)
+class Stamp:
+    size: int
+    mtime_ns: int
+    digest: str
+
+
+def _digest(path: Path) -> str | None:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def stamp(path: Path) -> Stamp | None:
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    digest = _digest(path)
+    return None if digest is None else Stamp(info.st_size, info.st_mtime_ns, digest)
+
+
+# The core read config.toml once, at import; the CLI reads it on every run.
+# A changed file would make the two answer differently, so a call refuses.
+# The digest keeps a rewrite of the same bytes from counting as a change.
+def changed(taken: Stamp | None, path: Path) -> bool:
+    try:
+        info = path.stat()
+    except OSError:
+        return taken is not None
+    if taken is None:
+        return _digest(path) is not None
+    if (info.st_size, info.st_mtime_ns) == (taken.size, taken.mtime_ns):
+        return False
+    return _digest(path) != taken.digest
+
+
+class Core(ThreadPoolExecutor):
+    def __init__(self) -> None:
+        super().__init__(max_workers=1, thread_name_prefix=THREAD_NAME)
+        self.config_path = config.CONFIG_PATH
+        self.config_stamp = stamp(self.config_path)
+
+
+def new() -> Core:
+    return Core()
 
 
 @asynccontextmanager
@@ -27,7 +83,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.core.shutdown(wait=False, cancel_futures=True)
 
 
-async def submit(core: Executor, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
+async def submit(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
+    if changed(core.config_stamp, core.config_path):
+        raise Conflict(CONFIG_CHANGED)
     # Shielded: a caller that leaves gets the call finished and its result dropped.
     return await asyncio.shield(asyncio.wrap_future(core.submit(fn, *args, **kwargs)))
 

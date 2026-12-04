@@ -68,9 +68,11 @@ def _search(request, *argv):
     return _get(33, SEARCH, request, "draft", "retrieve", "search", *argv)
 
 
+SEARCH_DT = _search({"q": "DT"}, "DT")
+
 SEARCH_CASES = (
     _search({"q": "synchronisation"}, "synchronisation"),
-    _search({"q": "DT"}, "DT"),
+    SEARCH_DT,
     _search({"q": "digtial"}, "digtial"),
     _search({"q": "the of x"}, "the of x"),
     _search(

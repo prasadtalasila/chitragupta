@@ -1,4 +1,5 @@
 import asyncio
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -6,6 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from chitragupta.core import config
+from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, paper
 from chitragupta.webapp._app import build_app
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
@@ -114,3 +117,62 @@ def test_the_executor_is_shut_down_when_the_lifespan_ends(app):
         app.app.state.core.submit(lambda: None).result(WAIT)
     with pytest.raises(RuntimeError, match="shutdown"):
         app.app.state.core.submit(lambda: None)
+
+
+@pytest.fixture
+def config_file(tmp_path, monkeypatch):
+    path = tmp_path / "config.toml"
+    path.write_text("[bib]\npath = 'papers/bibliography.bib'\n", encoding="utf-8")
+    monkeypatch.setattr(config, "CONFIG_PATH", path)
+    return path
+
+
+def _later(path):
+    info = path.stat()
+    os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns + 10**9))
+
+
+def test_a_changed_config_file_answers_409_and_runs_nothing(config_file, app, monkeypatch):
+    monkeypatch.setattr(paper, "paper_passages", lambda key: pytest.fail(key))
+    config_file.write_text("[bib]\npath = 'elsewhere.bib'\n", encoding="utf-8")
+    _later(config_file)
+    with TestClient(app, base_url=BASE, headers=AUTH) as client:
+        response = _get(client, OVERVIEW)
+    assert response.status_code == 409
+    assert response.json() == {
+        "refusal": {"reason": "conflict", "message": _executor.CONFIG_CHANGED, "exit_code": 1}
+    }
+    assert "Restart `chitragupta webapp`" in _executor.CONFIG_CHANGED
+
+
+def test_submit_refuses_a_changed_config_file_too(config_file, app):
+    config_file.write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(Conflict, match="config.toml changed"):
+        asyncio.run(_executor.submit(app.app.state.core, lambda: pytest.fail("ran")))
+
+
+def test_the_same_bytes_written_again_change_nothing(config_file, app):
+    config_file.write_bytes(config_file.read_bytes())
+    _later(config_file)
+    assert asyncio.run(_executor.submit(app.app.state.core, lambda: 7)) == 7
+
+
+@pytest.mark.parametrize(
+    "before, after, changed",
+    [(True, True, False), (True, False, True), (False, False, False), (False, True, True)],
+)
+def test_a_config_file_that_comes_or_goes_is_a_change(tmp_path, before, after, changed):
+    path = tmp_path / "config.toml"
+    if before:
+        path.write_text("x = 1\n", encoding="utf-8")
+    taken = _executor.stamp(path)
+    if not after:
+        path.unlink(missing_ok=True)
+    elif not before:
+        path.write_text("x = 1\n", encoding="utf-8")
+    assert _executor.changed(taken, path) is changed
+
+
+def test_a_config_path_that_cannot_be_read_has_no_stamp(tmp_path):
+    assert _executor.stamp(tmp_path) is None
+    assert _executor.changed(None, tmp_path) is False

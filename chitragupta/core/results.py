@@ -3,8 +3,9 @@ the payload with the envelope and the notes (#1275). Standard library only."""
 
 import functools
 import inspect
-from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Callable, Hashable, Iterator, Mapping
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from contextvars import ContextVar
 from typing import Any, Literal, TypedDict
 
 from chitragupta.core import envelope, events
@@ -79,6 +80,35 @@ INVOCATIONS: dict[str, Invocation] = {}
 
 # A JSON Lines verb's event union, which its schema describes (#1276 B1).
 EVENTS: dict[str, Any] = {}
+
+
+# The keys `once` has seen in the current builder call. Per call, not per
+# process: the webapp runs many calls in one process, the CLI one per run.
+_SEEN: ContextVar[set[Hashable] | None] = ContextVar("chitragupta_once", default=None)
+
+
+@contextmanager
+def calling() -> Iterator[None]:
+    """One call's scope for `once`; a nested scope shares the outer one's."""
+    if _SEEN.get() is not None:
+        yield
+        return
+    token = _SEEN.set(set())
+    try:
+        yield
+    finally:
+        _SEEN.reset(token)
+
+
+def once(key: Hashable) -> bool:
+    """True the first time `key` is seen in this call, and outside any call."""
+    seen = _SEEN.get()
+    if seen is None:
+        return True
+    if key in seen:
+        return False
+    seen.add(key)
+    return True
 
 
 def noted(payload: Mapping[str, object], notes: list[str]) -> dict:
@@ -188,7 +218,7 @@ def command(
             notes: list[str] = []
             values = {"envelope": env, "notes": notes}
             args, kwargs = _collecting(notes, public, args, kwargs)
-            with _scoped(write_scope), _collecting_sink(notes):
+            with _scoped(write_scope), _collecting_sink(notes), calling():
                 try:
                     with guard.admit(verb, bound.arguments, _roots):
                         payload = build(

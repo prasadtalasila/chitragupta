@@ -1,7 +1,27 @@
+import asyncio
+import threading
+
+import httpx
 import pytest
-from _parity_cases_read import CASES
-from _parity_run import BASE, app_for, cli, compare, request, run
+from _parity_cases_read import CASES, SEARCH_DT
+from _parity_project import change_the_corpus, lock_held_elsewhere
+from _parity_run import (
+    BASE,
+    CORE_THREAD,
+    WAIT,
+    agree,
+    app_for,
+    cli,
+    compare,
+    fresh_clis,
+    request,
+    run,
+)
 from fastapi.testclient import TestClient
+
+from chitragupta.core import config
+from chitragupta.core.policy import scope
+from tests.webapp.conftest import AUTH
 
 WA1_ROWS = {4, 10, 13, 23, 29, 33, 42, 44, 50, 57, 58, 69}
 PATHLESS = [case for case in CASES if not {"draft", "book"} & set(case.request)]
@@ -32,3 +52,102 @@ def test_a_server_started_in_another_directory_answers_as_the_cli_from_the_root(
     for case, response, calls in answers:
         compare(case, response.status_code, response.json(), cli(case), calls)
     assert {case.row for case in PATHLESS} == {4, 13, 29, 33, 44, 57, 58}
+
+
+def _held_to_the_end(recorder, count):
+    calls = recorder.taken()
+    assert len(calls) == count
+    assert {(call.thread, call.scope) for call in calls} == {(CORE_THREAD, scope.READ)}
+    return calls
+
+
+def _round(client, recorder, root, cases):
+    answers = [request(client, case) for case in cases]
+    _held_to_the_end(recorder, len(cases))
+    for case, response, cli_side in zip(cases, answers, fresh_clis(root, cases), strict=True):
+        agree(case, response.status_code, response.json(), cli_side)
+    return [response.json() for response in answers]
+
+
+def test_each_call_with_an_unreadable_acronym_file_notes_it_as_each_cli_run_does(
+    client, recorder, project
+):
+    (project / "content" / "acronyms.toml").write_text('DT = "digital twin\n', encoding="utf-8")
+    twice = (SEARCH_DT, SEARCH_DT)
+    for answer in _round(client, recorder, project, twice):
+        assert sum("acronym file skipped" in note for note in answer["notes"]) == 1
+
+
+async def _all_at_once(app, cases):
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url=BASE, headers=AUTH) as client:
+        return await asyncio.gather(*(client.get(c.path, params=dict(c.request)) for c in cases))
+
+
+def test_every_case_sent_at_once_answers_as_the_cli_one_call_at_a_time(project, recorder, tmp_path):
+    app = app_for(tmp_path)
+    try:
+        answers = asyncio.run(_all_at_once(app, CASES))
+    finally:
+        app.app.state.core.shutdown(wait=True)
+    _held_to_the_end(recorder, len(CASES))
+    assert recorder.most == 1
+    for case, response, cli_side in zip(CASES, answers, fresh_clis(project, CASES), strict=True):
+        agree(case, response.status_code, response.json(), cli_side)
+
+
+async def _queued_behind_the_first(app, recorder, arrived, cases):
+    started, release = recorder.held = (threading.Event(), threading.Event())
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url=BASE, headers=AUTH) as client:
+        sent = [asyncio.create_task(client.get(cases[0].path, params=dict(cases[0].request)))]
+        assert await asyncio.to_thread(started.wait, WAIT)
+        for case in cases[1:]:
+            sent.append(asyncio.create_task(client.get(case.path, params=dict(case.request))))
+            while len(arrived) < len(sent):
+                await asyncio.sleep(0.005)
+        release.set()
+        return await asyncio.gather(*sent)
+
+
+def test_calls_queued_behind_a_held_call_run_in_arrival_order(
+    project, recorder, tmp_path, monkeypatch
+):
+    app = app_for(tmp_path)
+    core = app.app.state.core
+    arrived = []
+    submit = core.submit
+
+    def submitted(fn, *args, **kwargs):
+        arrived.append((args, kwargs))
+        return submit(fn, *args, **kwargs)
+
+    monkeypatch.setattr(core, "submit", submitted)
+    queued = CASES[:12]
+    try:
+        answers = asyncio.run(_queued_behind_the_first(app, recorder, arrived, queued))
+    finally:
+        core.shutdown(wait=True)
+    assert {response.status_code for response in answers} == {200, 400}
+    calls = _held_to_the_end(recorder, len(queued))
+    assert [call.raw for call in calls] == arrived
+
+
+def test_answers_follow_a_corpus_change_made_by_another_process(client, recorder, project):
+    before = _round(client, recorder, project, CASES)
+    change_the_corpus(project)
+    after = _round(client, recorder, project, CASES)
+    changed = {case.label for case, old, new in zip(CASES, before, after) if old != new}
+    assert {"4: corpus ledger --list", "33: draft retrieve search synchronisation"} <= changed
+    edited = project / "config.toml"
+    edited.write_text(edited.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+    refused = {request(client, case).json()["refusal"]["reason"] for case in CASES}
+    assert refused == {"conflict"}
+    assert recorder.taken() == []
+
+
+def test_reads_while_another_process_holds_the_pipeline_lock_answer_as_the_cli(
+    client, recorder, project
+):
+    with lock_held_elsewhere(config.PIPELINE_LOCK_PATH):
+        _round(client, recorder, project, CASES)

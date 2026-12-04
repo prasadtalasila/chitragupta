@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import acronyms
-from chitragupta.core import config
+from chitragupta.core import config, results
 from tests.conftest import reported
 
 
@@ -15,22 +15,31 @@ class TestLoadDegradesCleanly:
         bad.write_text('DT = "digital twin\n', encoding="utf-8")
         monkeypatch.setattr(config, "ACRONYMS_DEFAULT_PATH", vendored)
         monkeypatch.setattr(config, "ACRONYMS_PATH", bad)
-        monkeypatch.setattr(acronyms, "_NOTED", set())
 
-        assert acronyms.load_vocabulary() == {"PDF": "Portable Document Format"}
-        assert acronyms.load_vocabulary() == {"PDF": "Portable Document Format"}
+        with results.calling():
+            assert acronyms.load_vocabulary() == {"PDF": "Portable Document Format"}
+            assert acronyms.load_vocabulary() == {"PDF": "Portable Document Format"}
         captured = capsys.readouterr()
         assert captured.out == captured.err == ""
         noted = reported(emitted, "note")
         assert noted.count("acronym file skipped") == 1
         assert str(bad) in noted
 
+    def test_each_call_notes_the_unparseable_file_again(self, monkeypatch, tmp_path, emitted):
+        bad = tmp_path / "bad.toml"
+        bad.write_text('DT = "digital twin\n', encoding="utf-8")
+        monkeypatch.setattr(config, "ACRONYMS_PATH", bad)
+        for _ in range(2):
+            with results.calling():
+                acronyms.load_vocabulary()
+                acronyms.load_vocabulary()
+        assert reported(emitted, "note").count("acronym file skipped") == 2
+
     def test_an_unparseable_vendored_file_is_skipped_too(self, monkeypatch, tmp_path):
         bad = tmp_path / "bad.toml"
         bad.write_text("this is not = = valid toml [[[", encoding="utf-8")
         monkeypatch.setattr(config, "ACRONYMS_DEFAULT_PATH", bad)
         monkeypatch.setattr(config, "ACRONYMS_PATH", bad)
-        monkeypatch.setattr(acronyms, "_NOTED", set())
 
         assert acronyms.load_vocabulary() == {}
 
