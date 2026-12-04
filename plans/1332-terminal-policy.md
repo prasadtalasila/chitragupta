@@ -1,7 +1,8 @@
 # Terminal drafting sessions checked by the core's policy (#1332)
 
-Status: **design, written 2026-12-04, not yet approved.** Owner's
-answers so far: 1a, 2a and (a) for Codex sign-offs (2026-12-04, below).
+Status: **design, written 2026-12-04, approved by the owner on
+2026-12-04:** 1a, 2a, (a) for Codex sign-offs, `init` scaffolds every
+harness without `--agent`, and (b) for the webapp without `--agent`.
 
 **Assumed:** WA-1 (#1261) is closed: `core/policy/` (`decide`,
 `decide_all`, the scope file, the guard, `opencode.py`'s action
