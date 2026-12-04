@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier style",
+  "help": "Measure example papers' writing style into the dossier's style.md",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "from_spec",
+      "flag": "--from",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The example papers: collection \"<name>\" or a comma-separated citekey list"
+    },
+    {
+      "dest": "check",
+      "flag": "--check",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Instead, scan style.md for wording copied from the listed papers and report each paper's style note as fresh, stale or missing"
+    }
+  ]
+}
