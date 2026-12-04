@@ -134,7 +134,7 @@ command's parser and a report drawn from the payload's shape. Tests
 prove each route equals the CLI's `--json`, under concurrent requests
 and across a corpus change; that every core call runs on the one
 executor with the root explicit; and that nothing under the project
-changes but the three named caches.
+changes but the three named caches and `content/chroma/`.
 
 ## Decisions this plan builds on
 
@@ -164,7 +164,9 @@ table; not reopened here.
    `webapp/` (`tests/test_import_direction_scan.py:30-35`).
 8. **The no-write test snapshots `content/` and `papers/`**, excluding
    by name `retrieval_index.json`, `retrieval_passage_index.json` and
-   `content/overlap/` (tier table Q2, R6).
+   `content/overlap/` (tier table Q2, R6), and, since 2026-12-04
+   (owner), `content/chroma/`, which chromadb rewrites whenever a
+   process opens the embedding index, as the CLI does.
 9. **One MINOR, on the last PR**; earlier PRs are PATCH; not part of
    \#1261 (owner, 2026-12-01).
 
@@ -609,14 +611,19 @@ size, `st_mtime_ns`, mode and SHA-256 of every file and directory.
   mtime first set to a fixed past time, so a same-bytes rewrite shows.
 - **Run** all 40 views with every case input, cold, then warm.
 - **Exclude** `content/retrieval_index.json`,
-  `content/retrieval_passage_index.json` and `content/overlap/` by
-  name, nothing else. A cache created in `content/` changes that
+  `content/retrieval_passage_index.json`, `content/overlap/` and
+  `content/chroma/` by name, nothing else. The fourth was added on
+  2026-12-04 (owner): chromadb rewrites `chroma.sqlite3` and its
+  segment files whenever a process opens the index, a read included,
+  and the CLI does the same, so S4's strict `xfail` that recorded it
+  is gone. A cache created in `content/` changes that
   directory's mtime, so `tree_state` gains `parent_mtime_of=exclude`:
   an excluded path's parent is compared without its mtime, every other
   field and directory in full.
 - **Two projects:** the synced copy, and one without `content/chroma/`,
   since `embed_index.get_client_and_model()` creates it
-  (`core/corpus/enrich/embed_index.py:77`). Where the `enrich` extra is
+  (`core/corpus/enrich/embed_index.py:77`), so that copy asserts it is
+  still absent afterwards. Where the `enrich` extra is
   installed, a third copy with an embedding index runs the verbatim
   aids against it.
 - **The CLI side is snapshot too**, so a write the CLI also makes is
@@ -709,7 +716,7 @@ every local check and sweeps the docs it touches. #1261 is closed
   view. T1 and T2 measured.
 - **Done:** the route item complete, the unfiled payloads included;
   "No file under the project changes while any of these views is used,
-  apart from the three named caches".
+  apart from the three named caches" (and `content/chroma/`, G).
 
 ### S5. The parameter spec generator
 

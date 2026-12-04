@@ -496,7 +496,9 @@ printed for them:
   with filing off under that scope, and `figure sync` runs only as
   `--check`. A test snapshots `content/` and `papers/` around every
   view, cold and warm, and around the CLI's own runs, and finds nothing
-  changed but the search caches and `content/overlap/`.
+  changed but the search caches, `content/overlap/` and
+  `content/chroma/`, which chromadb rewrites whenever a process opens
+  the embedding index, the CLI's included.
 - **Every path a read route takes is confined to the project.**
   `confined()` (`webapp/_paths.py`) joins the path to the project
   root, resolves its links, and refuses with `403` one that lands

@@ -143,7 +143,9 @@ The tier table (`plans/1269-tier-table.md`) puts 98 rows (69 commands
 and 29 flag-selected modes) in five classes: 41 read, 27 regenerable
 output, 4 pipeline writers, 22 authored content, 4 excluded. A write
 whose only effect is a rebuildable cache (`retrieval_index.json`,
-`retrieval_passage_index.json`, `content/overlap/`) counts as a read.
+`retrieval_passage_index.json`, `content/overlap/`) counts as a read,
+and so does chromadb's rewrite of `content/chroma/` whenever a read
+opens the embedding index.
 A rewrite of a generated region of an authored file (`draft
 references`, `figure sync`) counts as authored content.
 
