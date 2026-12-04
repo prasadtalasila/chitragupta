@@ -139,6 +139,7 @@ REGISTER = {
     "policy/scope.py::_regular_text": "read",
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
+    "review/__init__.py::_drop_earlier": REPORTS,
     "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
     "review/figure_layout/_probe.py::measure": "temp",
