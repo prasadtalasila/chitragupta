@@ -6,6 +6,13 @@ export interface Result {
   title: string;
   lines: readonly string[];
   problem: string | null;
+  // The files a write produced, each downloadable through the token.
+  files?: readonly string[];
+}
+
+export interface Shown {
+  lines: readonly string[];
+  files: readonly string[];
 }
 
 // Each read's payload as lines for its sheet, in the payload's own order and words.

@@ -32,6 +32,7 @@ REGISTER = {
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
     ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
+    ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/draft_writes.py",
         "chitragupta.core.draft.dossier._archive.default_archive_name",

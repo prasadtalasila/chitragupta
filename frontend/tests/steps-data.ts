@@ -79,13 +79,41 @@ export const SYNTHESIS = {
   written: {},
 };
 
+export const RENDERED = { ...ENVELOPE, verb: "draft render", output: "/p/content/rendered/dt-overview/survey.pdf", format: "pdf", looks: [], notes: ["[pandoc] one warning"] };
+export const EVIDENCE = { ...ENVELOPE, verb: "draft evidence", input: DRAFT, path: "/p/content/rendered/dt-overview/survey.evidence.md" };
+export const REDLINED = {
+  ...ENVELOPE,
+  verb: "draft diff",
+  header: "Changes since survey.md",
+  old: { ref: "1", label: "", date: "", suffix: ".md" },
+  new: { ref: "current draft", label: "", date: "", suffix: ".md" },
+  words_changed: 4,
+  has_changes: true,
+  unlogged: [],
+  sections: [],
+  citekeys_added: [{ key: KEY, section: "1. One" }],
+  citekeys_dropped: [],
+  figures: null,
+  log_entries: [],
+  unmatched_log_sections: [],
+  hand_edits: false,
+  redline: "/p/content/review/dt-overview/survey.diff.pdf",
+};
+
 export interface StepsPlan {
   steps?: unknown;
   outline?: unknown;
   gate?: unknown;
   synthesis?: unknown;
   scope?: { status: number; body: unknown };
+  writes?: Record<string, { status: number; body: unknown }>;
 }
+
+const WRITTEN: Record<string, unknown> = {
+  "/api/draft/render": RENDERED,
+  "/api/draft/evidence": EVIDENCE,
+  "/api/draft/diff/redline": REDLINED,
+};
 
 function pick(value: unknown, fallback: unknown) {
   if (value === "never") return new Promise(() => undefined);
@@ -104,6 +132,10 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/gate")) return pick(plan.gate, GATE);
     if (path.startsWith("/api/review/synthesis")) return pick(plan.synthesis, SYNTHESIS);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
+    if (path in WRITTEN) {
+      const refused = plan.writes?.[path];
+      return refused ? answer(refused.body, refused.status) : answer(WRITTEN[path]);
+    }
     return new Promise(() => undefined);
   });
   vi.stubGlobal("fetch", fetcher);

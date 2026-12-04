@@ -8,7 +8,10 @@ import { UNAVAILABLE, WHY_ID } from "@/actions/actions";
 import { gateLines, outlineLines, synthesisLines } from "@/actions/lines";
 import ResultSheet from "@/actions/ResultSheet.vue";
 import { useReads } from "@/actions/useReads";
+import { postWrite } from "@/api/outputs";
 import { checkOutline, gate, synthesis } from "@/api/reads";
+import { writeView } from "@/commands/specs";
+import { filesOf } from "@/outputs/files";
 import { Button } from "@/components/ui/button";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
@@ -88,10 +91,27 @@ const READS: Partial<Record<ActionId, [string, (draft: string) => Promise<readon
   synthesis: ["Synthesis", async (path) => synthesisLines(await synthesis(path))],
 };
 
+// Each write's route and the body it sends, from the payload's own draft; the result lists the files it wrote.
+const WRITES: Partial<Record<ActionId, [string, string, (draft: string) => Record<string, unknown>]>> = {
+  render: ["Render", "/api/draft/render", (path) => ({ input_path: path, output_format: "pdf" })],
+  redline: ["Redline", "/api/draft/diff/redline", (path) => ({ draft: path })],
+  evidence: ["Evidence", "/api/draft/evidence", (path) => ({ draft: path })],
+};
+
+async function written(path: string, body: Record<string, unknown>) {
+  const view = writeView(path);
+  const payload = await postWrite(view, body);
+  void steps.refresh(draft.value);
+  return { lines: payload.notes as string[], files: filesOf(payload, view.files) };
+}
+
 function run(id: ActionId): void {
   if (id === "status") void steps.refresh(draft.value);
   else if (id === "show-agenda") agendaOpen.value = true;
-  else {
+  else if (WRITES[id]) {
+    const [title, path, body] = WRITES[id];
+    void reads.write(id, title, () => written(path, body(draft.value)));
+  } else {
     const [title, fetch] = READS[id]!;
     void reads.read(id, title, () => fetch(draft.value));
   }

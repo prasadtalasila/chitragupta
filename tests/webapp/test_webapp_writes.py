@@ -320,3 +320,18 @@ def test_back_matter_with_none_of_the_three_is_422(client):
     )
     assert response.status_code == 422
     assert "Name at least one of glossary, notation and index." in response.text
+
+
+@pytest.mark.parametrize(
+    "given, formats",
+    [
+        ("md, pdf,", ["md", "pdf"]),
+        ("tex", ["tex"]),
+        (["md", "tex"], ["md", "tex"]),
+        (None, ["md", "tex", "pdf"]),
+    ],
+)
+def test_formats_are_a_list_or_the_clis_comma_separated_text(root, given, formats):
+    route = _route("/api/review/agenda")
+    body = route.body(draft=DRAFT, **({} if given is None else {"formats": given}))
+    assert route.arguments(body)["formats"] == formats

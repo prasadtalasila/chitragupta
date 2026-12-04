@@ -21,6 +21,7 @@ SPECS = REPO_ROOT / "assets" / "schemas"
 NO_VIEW = {
     "/api/status": "the server's own state, which no CLI leaf prints",
     "/api/paper": "the reader's passages of one paper, which no registered builder makes",
+    "/api/output": "a file a write route produced, which no CLI leaf prints",
 }
 ROUTES = {
     route.path: route

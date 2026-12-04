@@ -6,7 +6,7 @@ agenda --accept` is a person's sign-off, not a regenerable output."""
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 from chitragupta.core import review
 from chitragupta.core.review.agenda import build_agenda, build_agenda_recheck
@@ -26,7 +26,14 @@ from chitragupta.webapp._routes._writes import DraftBody, WriteRoute
 from chitragupta.webapp._routes.review_reads import Gap, Genre, aid_draft
 
 Format = Literal[review.FORMATS]  # type: ignore[valid-type]
-Formats = Annotated[tuple[Format, ...], Field(min_length=1, max_length=len(review.FORMATS))]
+# A list, or `--formats`' own comma-separated text, read as the CLI reads it.
+Formats = Annotated[
+    tuple[Format, ...],
+    BeforeValidator(
+        lambda v: [f.strip() for f in v.split(",") if f.strip()] if isinstance(v, str) else v
+    ),
+    Field(min_length=1, max_length=len(review.FORMATS)),
+]
 Unit = Literal["paragraph", "section", "document"]
 
 

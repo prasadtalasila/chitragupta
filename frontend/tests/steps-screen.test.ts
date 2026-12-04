@@ -158,7 +158,7 @@ describe("the draft steps at 1440px", () => {
   it("draws every write disabled and focusable, and a click does nothing", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=output");
     const before = fetcher.mock.calls.length;
-    for (const name of ["Snapshot", "Render", "Redline"]) {
+    for (const name of ["Snapshot"]) {
       const found = button(name);
       expect(found.getAttribute("aria-disabled")).toBe("true");
       expect(found.disabled).toBe(false);

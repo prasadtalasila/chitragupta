@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import OutputFiles from "@/outputs/OutputFiles.vue";
 
 import type { Result } from "./lines";
 
@@ -14,9 +15,12 @@ defineProps<{ result: Result | null }>();
       <SheetDescription class="sr-only">What the core answered.</SheetDescription>
       <slot>
         <p v-if="result?.problem" role="alert" class="text-sm">{{ result.problem }}</p>
-        <ul v-else class="flex flex-col gap-1 text-sm">
-          <li v-for="(line, index) in result?.lines" :key="index" class="break-words">{{ line }}</li>
-        </ul>
+        <template v-else>
+          <ul class="flex flex-col gap-1 text-sm">
+            <li v-for="(line, index) in result?.lines" :key="index" class="break-words">{{ line }}</li>
+          </ul>
+          <OutputFiles v-if="result?.files?.length" :files="result.files" class="mt-3" />
+        </template>
       </slot>
     </SheetContent>
   </Sheet>

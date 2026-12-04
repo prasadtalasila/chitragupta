@@ -72,7 +72,7 @@ describe("useReads", () => {
     finish(["OK"]);
     await first;
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect([reads.busy.gate, reads.open.value, reads.result.value]).toEqual([false, true, { title: "Gate", lines: ["OK"], problem: null }]);
+    expect([reads.busy.gate, reads.open.value, reads.result.value]).toEqual([false, true, { title: "Gate", lines: ["OK"], files: [], problem: null }]);
   });
 
   it("shows a refusal's words, or that the server is not answering", async () => {

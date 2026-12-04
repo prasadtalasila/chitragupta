@@ -18,8 +18,8 @@ def _on_disk(root):
         for suffix in SUFFIXES
         for path in sorted(root.rglob("*" + suffix))
     }
-    views = root / gen_schemas.READ_VIEWS
-    return {**found, gen_schemas.READ_VIEWS: views} if views.is_file() else found
+    views = {name: root / name for name in (gen_schemas.READ_VIEWS, gen_schemas.WRITE_VIEWS)}
+    return {**found, **{name: path for name, path in views.items() if path.is_file()}}
 
 
 def _missing_and_left_over(root, rendered):
@@ -56,10 +56,11 @@ def test_a_hand_edited_spec_is_stale_and_a_removed_one_missing(rendered, tmp_pat
     assert _missing_and_left_over(tmp_path, rendered) == (["draft/gate.params.json"], [])
 
 
-def test_a_hand_edited_read_views_file_is_stale_and_a_removed_one_missing(rendered, tmp_path):
+@pytest.mark.parametrize("name", [gen_schemas.READ_VIEWS, gen_schemas.WRITE_VIEWS])
+def test_a_hand_edited_views_file_is_stale_and_a_removed_one_missing(rendered, tmp_path, name):
     gen_schemas.write(tmp_path)
-    views = tmp_path / gen_schemas.READ_VIEWS
+    views = tmp_path / name
     views.write_text(views.read_text(encoding="utf-8").replace("/api/", "/apx/", 1))
-    assert _stale(tmp_path, rendered) == [gen_schemas.READ_VIEWS]
+    assert _stale(tmp_path, rendered) == [name]
     views.unlink()
-    assert _missing_and_left_over(tmp_path, rendered) == ([gen_schemas.READ_VIEWS], [])
+    assert _missing_and_left_over(tmp_path, rendered) == ([name], [])

@@ -110,6 +110,11 @@ export async function getAssetText(path: string): Promise<string> {
   return (await send(path, {})).text();
 }
 
+// A file a write produced: fetched with the token, since the static mount would hand it to anyone.
+export async function getBlob(path: string): Promise<Blob> {
+  return (await request(path)).blob();
+}
+
 export async function postJson<T>(path: string, body: unknown, validate?: Validator<T>): Promise<T | undefined> {
   const response = await request(path, posting(body));
   return validate ? validated(response, validate) : undefined;
