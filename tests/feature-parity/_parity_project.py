@@ -31,6 +31,12 @@ BOOK = "content/drafts/twin-basics"
 UNSIGNED = "content/drafts/unsigned"
 BROKEN = "content/drafts/broken"
 BOOK_TEX = "content/rendered/twin-basics/book.tex"
+BOOK_UNIT = "content/drafts/twin-basics/ch-staleness.md"
+FIGURES = "content/drafts/dt-overview/figures"
+CURRENT = f"{FIGURES}/current.tex"
+STALE = f"{FIGURES}/stale.tex"
+HOUSE_START = "% >>> chitragupta figure style"
+HOUSE_END = "% >>> end chitragupta figure style <<<\n"
 
 _CONTENT = config.CONTENT_DIR
 _ROOTED = ("PROJECT_ROOT", "CONFIG_PATH", "BIB_FILE_PATH", "LOGS_DIR")
@@ -49,10 +55,10 @@ def point(monkeypatch, root: Path) -> None:
 
 
 def cli_env(root: Path, **extra: str) -> dict[str, str]:
-    env = {**os.environ, "CHITRAGUPTA_PROJECT": str(root), **extra}
+    env = {**os.environ, "CHITRAGUPTA_PROJECT": str(root)}
     for name in ("CHITRAGUPTA_GATE_CALLER", scope.VARIABLE, "CONFIG_PATH", "BIB_FILE"):
         env.pop(name, None)
-    return env
+    return {**env, **extra}
 
 
 def run_cli(root: Path, *argv: str, **extra: str) -> subprocess.CompletedProcess:
@@ -89,12 +95,23 @@ def _books_beside_the_sample(root: Path) -> None:
     shutil.copyfile(root / TRUST, root / BOOK_TEX)
 
 
+def _figures_beside_the_sample(root: Path) -> None:
+    for name in ("current", "stale"):
+        done = run_cli(root, "figure", "new", FIGURES, name, "--layout", "pipeline")
+        assert done.returncode == 0, done.stderr
+    stale = root / STALE
+    text = stale.read_text(encoding="utf-8")
+    start, end = text.index(HOUSE_START), text.index(HOUSE_END) + len(HOUSE_END)
+    stale.write_text(text[:start] + text[end:], encoding="utf-8")
+
+
 def build(root: Path, monkeypatch) -> Path:
     shutil.copytree(SAMPLE, root)
     shutil.copyfile(REPO_ROOT / "config.toml", root / "config.toml")
     point(monkeypatch, root)
     _drafts_beside_the_sample(root)
     _books_beside_the_sample(root)
+    _figures_beside_the_sample(root)
     done = run_cli(root, "corpus", "sync")
     assert done.returncode == 0, done.stderr
     return root

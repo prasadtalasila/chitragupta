@@ -1,0 +1,129 @@
+"""The review layer's read views: the aids' reports, never filed. None takes
+`write`, `formats`, `accept` or `baseline` (`agenda`'s, `digest`'s); under
+the read scope the three aids that always file (`provenance`, `agenda`,
+`digest`) run with filing off."""
+
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+from chitragupta.core.review import _units
+from chitragupta.core.review.agenda import build_agenda
+from chitragupta.core.review.citation_coverage import build_coverage
+from chitragupta.core.review.citation_provenance import build_provenance
+from chitragupta.core.review.citekey_union import build_union
+from chitragupta.core.review.claim_support import build_support
+from chitragupta.core.review.figure_layout import NOT_YET_PRINTED as FIGURE_HIDDEN
+from chitragupta.core.review.figure_layout import build_figure
+from chitragupta.core.review.quotation import build_quotation
+from chitragupta.core.review.uncited_prose import build_uncited
+from chitragupta.core.review.verbatim_check._overlap import (
+    build_verbatim_locate,
+    build_verbatim_overlap,
+)
+from chitragupta.core.review.verbatim_check._recheck import build_verbatim_recheck
+from chitragupta.core.review.verbatim_check._scan_cmd import NOT_YET_PRINTED as SCAN_HIDDEN
+from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
+from chitragupta.core.review.verbatim_digest import build_digest
+from chitragupta.webapp._paths import confined
+from chitragupta.webapp._routes._reads import (
+    MAX_COUNT,
+    Count,
+    Draft,
+    Query,
+    ReadRoute,
+    Some,
+    Text,
+    draft,
+    given,
+)
+
+Genre = Literal[tuple(sorted(_units.UNCITED_PROSE))]  # type: ignore[valid-type]
+Gap = Annotated[int, Field(ge=0, le=MAX_COUNT)]
+
+
+class Overlap(Draft):
+    citekey: Text
+    n: Count | None = None
+
+
+class Scan(Draft):
+    min_run: Count | None = None
+    gap: Gap | None = None
+    limit: Count | None = None
+
+
+class Recheck(Draft):
+    baseline: Text
+
+
+class Locate(Query):
+    citekey: Text
+    phrases: Some
+
+
+class Coverage(Draft):
+    queries: Some
+    k: Count | None = None
+
+
+class Uncited(Draft):
+    genre: Genre | None = None
+
+
+def _drafted(path: str, builder) -> ReadRoute:
+    return ReadRoute(path, Draft, builder, lambda q: {"draft": draft(q)})
+
+
+ROUTES = (
+    _drafted("/api/review/provenance", build_provenance),
+    ReadRoute(
+        "/api/review/verbatim/overlap",
+        Overlap,
+        build_verbatim_overlap,
+        lambda q: {"draft": draft(q), "citekey": q.citekey, **given(n=q.n)},
+    ),
+    ReadRoute(
+        "/api/review/verbatim/scan",
+        Scan,
+        build_verbatim_scan,
+        lambda q: {"draft": draft(q), **given(min_run=q.min_run, gap=q.gap, limit=q.limit)},
+        SCAN_HIDDEN,
+    ),
+    ReadRoute(
+        "/api/review/verbatim/recheck",
+        Recheck,
+        build_verbatim_recheck,
+        lambda q: {"draft": draft(q), "baseline": confined(q.baseline, "baseline")},
+    ),
+    ReadRoute(
+        "/api/review/verbatim/locate",
+        Locate,
+        build_verbatim_locate,
+        lambda q: {"citekey": q.citekey, "phrases": list(q.phrases)},
+    ),
+    ReadRoute(
+        "/api/review/coverage",
+        Coverage,
+        build_coverage,
+        lambda q: {"draft": draft(q), "queries": list(q.queries), **given(k=q.k)},
+    ),
+    ReadRoute(
+        "/api/review/figure",
+        Draft,
+        build_figure,
+        lambda q: {"draft": draft(q)},
+        FIGURE_HIDDEN,
+    ),
+    ReadRoute(
+        "/api/review/uncited",
+        Uncited,
+        build_uncited,
+        lambda q: {"draft": draft(q), "genre": q.genre},
+    ),
+    _drafted("/api/review/quotation", build_quotation),
+    _drafted("/api/review/support", build_support),
+    _drafted("/api/review/union", build_union),
+    _drafted("/api/review/agenda", build_agenda),
+    _drafted("/api/review/digest", build_digest),
+)

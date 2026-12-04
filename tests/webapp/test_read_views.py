@@ -12,7 +12,7 @@ from chitragupta.core.policy.rows import ROWS
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import draft_reads
+from chitragupta.webapp._routes import draft_reads, project_reads, review_reads
 from chitragupta.webapp._routes.read_views import VIEWS, ReadView
 from tests.conftest import REPO_ROOT
 from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
@@ -22,7 +22,17 @@ NO_VIEW = {
     "/api/status": "the server's own state, which no CLI leaf prints",
     "/api/paper": "the reader's passages of one paper, which no registered builder makes",
 }
-ROUTES = {route.path: route for route in draft_reads.ROUTES}
+ROUTES = {
+    route.path: route
+    for module in (draft_reads, review_reads, project_reads)
+    for route in module.ROUTES
+}
+PATHLESS = {
+    "/api/draft/retrieve/evidence",
+    "/api/review/verbatim/locate",
+    "/api/corpus/topics",
+    "/api/doctor",
+}
 LONG = "x" * 513
 OUTSIDE = "../outside"
 
@@ -206,7 +216,7 @@ def test_every_path_field_is_confined_to_the_project(root, path, name):
 
 
 def test_the_routes_path_fields_are_the_ones_their_specs_call_paths():
-    assert {path for path, _ in PATH_FIELDS} == set(ROUTES) - {"/api/draft/retrieve/evidence"}
+    assert {path for path, _ in PATH_FIELDS} == set(ROUTES) - PATHLESS
 
 
 @pytest.fixture
@@ -227,6 +237,14 @@ REFUSED_KEYS = [
     ("/api/draft/retrieve/evidence", "origin"),
     ("/api/draft/dossier/versions", "formats"),
     ("/api/draft/style", "draft"),
+    ("/api/review/coverage", "formats"),
+    ("/api/review/verbatim/scan", "formats"),
+    ("/api/review/provenance", "formats"),
+    ("/api/review/agenda", "accept"),
+    ("/api/review/agenda", "baseline"),
+    ("/api/review/digest", "baseline"),
+    ("/api/figure/sync/check", "check"),
+    ("/api/doctor", "root"),
 ]
 
 
@@ -253,6 +271,24 @@ TOO_LONG = [
     ("/api/draft/retrieve/evidence", {"query": "q", "citekey": "k", "windows": "many"}),
     ("/api/draft/dossier/sections", {"draft": "d", "citekeys": "perhaps"}),
     ("/api/draft/registry/excerpt", {"book": "b"}),
+    ("/api/review/coverage", {"draft": "d"}),
+    ("/api/review/coverage", {"draft": "d", "queries": ["q"] * 65}),
+    ("/api/review/coverage", {"draft": "d", "queries": ["q"], "k": "10001"}),
+    ("/api/review/verbatim/locate", {"citekey": "k"}),
+    ("/api/review/verbatim/overlap", {"draft": "d", "citekey": "k", "n": "0"}),
+    ("/api/review/verbatim/scan", {"draft": "d", "gap": "-1"}),
+    ("/api/review/verbatim/scan", {"draft": "d", "min_run": "0"}),
+    ("/api/review/verbatim/scan", {"draft": "d", "limit": "0"}),
+    ("/api/review/verbatim/recheck", {"draft": "d"}),
+    ("/api/review/uncited", {"draft": "d", "genre": "novel"}),
+    ("/api/figure/check", {"figure": "f", "page": "a4"}),
+    ("/api/figure/check", {"figure": "f", "layout": "spiral"}),
+    *(
+        ("/api/figure/check", {"figure": "f", "width": w})
+        for w in ("0", "-1", "nan", "inf", "10001")
+    ),
+    ("/api/figure/sync/check", {"paths": ["p"] * 65}),
+    ("/api/corpus/topics", {"topic": LONG}),
 ]
 
 

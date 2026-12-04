@@ -28,6 +28,8 @@ from tests.webapp.conftest import AUTH
 
 WA1_ROWS = {4, 10, 13, 23, 29, 33, 42, 44, 50, 57, 58, 69}
 DRAFTING_ROWS = {17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55}
+REVIEW_ROWS = {61, 62, 63, 65, 66, 67, 71, 73, 75, 77, 79, 81, 84}
+PROJECT_ROWS = {5, 89, 92, 96}
 PATH_FIELDS = {"draft", "drafts", "book", "baseline", "figure", "paths"}
 ELSEWHERE = "content/drafts"
 
@@ -38,7 +40,8 @@ def test_each_read_route_answers_what_the_cli_prints(client, recorder, case):
 
 
 def test_every_read_row_and_every_view_has_a_case():
-    assert {case.row for case in CASES} == WA1_ROWS | DRAFTING_ROWS
+    assert {case.row for case in CASES} == WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS
+    assert len({case.path for case in CASES}) == 40
     assert {case.path for case in CASES} == {view.path for view in VIEWS}
 
 
@@ -70,7 +73,9 @@ def test_a_server_started_in_another_directory_resolves_every_path_against_the_r
     for case, response, calls in answers:
         if not PATH_FIELDS & set(case.request):
             compare(case, response.status_code, response.json(), cli(case), calls)
-    assert {case.row for case, _, _ in taking} >= {10, 13, 17, 23, 40, 42, 44, 45, 48, 69}
+    assert {case.row for case, _, _ in taking} >= {10, 13, 17, 23, 40, 42, 44, 45, 48, 67, 69}
+    doctor = [calls for case, _, calls in answers if case.row == 89]
+    assert [call.arguments["root"] for (call,) in doctor] == [config.PROJECT_ROOT]
 
 
 def _held_to_the_end(recorder, count):

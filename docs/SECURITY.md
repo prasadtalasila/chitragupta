@@ -491,7 +491,12 @@ printed for them:
   characters, a list at most 64 items, a number within a ceiling) and
   calls the command's builder on the one core thread, under the
   read-only scope. A test fails when a route accepts a field that
-  selects one of the command's write rows in the tier table.
+  selects one of the command's write rows in the tier table. The three
+  review aids that always file (`provenance`, `agenda`, `digest`) run
+  with filing off under that scope, and `figure sync` runs only as
+  `--check`. A test snapshots `content/` and `papers/` around every
+  view, cold and warm, and around the CLI's own runs, and finds nothing
+  changed but the search caches and `content/overlap/`.
 - **Every path a read route takes is confined to the project.**
   `confined()` (`webapp/_paths.py`) joins the path to the project
   root, resolves its links, and refuses with `403` one that lands

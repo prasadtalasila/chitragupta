@@ -20,6 +20,7 @@ RUNTIME = "the webapp's runtime folder or scope file, outside the project's corp
 SIGN_OFF = "reads one spec or unit file for a sign-off card's digest, never the ledger"
 WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run on the executor"
 CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
+CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
 
 REGISTER = {
@@ -31,6 +32,7 @@ REGISTER = {
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
     ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
+    ("_routes/project_reads.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
     ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.cards.why"): PURE,
     ("agent/_approvals.py", "chitragupta.core.policy.several.decide_all"): POLICY,

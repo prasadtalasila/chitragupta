@@ -19,6 +19,14 @@
     "only": {}
   },
   {
+    "path": "/api/corpus/topics",
+    "leaf": "corpus topics",
+    "fields": {
+      "topic": "topic"
+    },
+    "only": {}
+  },
+  {
     "path": "/api/draft/gate",
     "leaf": "draft gate",
     "fields": {
@@ -208,11 +216,150 @@
     "only": {}
   },
   {
+    "path": "/api/review/provenance",
+    "leaf": "review provenance",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/verbatim/overlap",
+    "leaf": "review verbatim overlap",
+    "fields": {
+      "draft": "draft",
+      "citekey": "citekey",
+      "n": "n"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/verbatim/scan",
+    "leaf": "review verbatim scan",
+    "fields": {
+      "draft": "draft",
+      "min_run": "min_run",
+      "gap": "gap",
+      "limit": "limit"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/verbatim/recheck",
+    "leaf": "review verbatim recheck",
+    "fields": {
+      "draft": "draft",
+      "baseline": "baseline"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/verbatim/locate",
+    "leaf": "review verbatim locate",
+    "fields": {
+      "citekey": "citekey",
+      "phrases": "phrases"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/coverage",
+    "leaf": "review coverage",
+    "fields": {
+      "draft": "draft",
+      "queries": "queries",
+      "k": "k"
+    },
+    "only": {}
+  },
+  {
     "path": "/api/review/synthesis",
     "leaf": "review synthesis",
     "fields": {
       "draft": "draft",
       "unit": "unit"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/figure",
+    "leaf": "review figure",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/uncited",
+    "leaf": "review uncited",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/quotation",
+    "leaf": "review quotation",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/support",
+    "leaf": "review support",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/union",
+    "leaf": "review union",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/agenda",
+    "leaf": "review agenda",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/review/digest",
+    "leaf": "review digest",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/doctor",
+    "leaf": "doctor",
+    "fields": {},
+    "only": {}
+  },
+  {
+    "path": "/api/figure/sync/check",
+    "leaf": "figure sync",
+    "fields": {
+      "paths": "paths"
+    },
+    "only": {}
+  },
+  {
+    "path": "/api/figure/check",
+    "leaf": "figure check",
+    "fields": {
+      "figure": "figure",
+      "page": "page",
+      "width": "width",
+      "layout": "layout"
     },
     "only": {}
   }

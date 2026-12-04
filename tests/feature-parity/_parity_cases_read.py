@@ -2,12 +2,15 @@ from _parity_cases import Case
 from _parity_project import (
     BOOK,
     BOOK_TEX,
+    BOOK_UNIT,
     BROKEN,
     CHAPTER,
+    CURRENT,
     FACTORY,
     OUTLINED,
     OVERVIEW,
     PAPER,
+    STALE,
     SURVEY,
     SYNC,
     TRUST,
@@ -274,6 +277,195 @@ DRAFTING_CASES = (
     _draft(55, EXCERPT, {"book": NO_BOOK, "unit": "x"}, "registry", "excerpt", NO_BOOK, "x"),
 )
 
+VERBATIM = "/api/review/verbatim"
+TOPICS = "/api/corpus/topics"
+DOCTOR = "/api/doctor"
+FIGURE_SYNC = "/api/figure/sync/check"
+FIGURE_CHECK = "/api/figure/check"
+COVERAGE = "/api/review/coverage"
+UNFILED = ("provenance", "agenda", "digest")
+AIDS = ("figure", "uncited", "quotation", "support", "union")
+BASELINE = "content/review/dt-overview/survey.verbatim.json"
+
+
+def _review(row, path, request, *argv, scope="unrestricted"):
+    return Case(
+        row=row, method="GET", path=path, request=request, argv=("review", *argv), scope=scope
+    )
+
+
+VERBATIM_CASES = (
+    _review(
+        62,
+        f"{VERBATIM}/overlap",
+        {"draft": SURVEY, "citekey": SYNC},
+        "verbatim",
+        "overlap",
+        SURVEY,
+        SYNC,
+    ),
+    _review(
+        62,
+        f"{VERBATIM}/overlap",
+        {"draft": SURVEY, "citekey": SYNC, "n": "3"},
+        "verbatim",
+        "overlap",
+        SURVEY,
+        SYNC,
+        "--n",
+        "3",
+    ),
+    _review(
+        62,
+        f"{VERBATIM}/overlap",
+        {"draft": MISSING, "citekey": SYNC},
+        "verbatim",
+        "overlap",
+        MISSING,
+        SYNC,
+    ),
+    _review(63, f"{VERBATIM}/scan", {"draft": SURVEY}, "verbatim", "scan", SURVEY),
+    _review(
+        63,
+        f"{VERBATIM}/scan",
+        {"draft": TUTORIAL, "min_run": "4", "gap": "0", "limit": "2"},
+        "verbatim",
+        "scan",
+        TUTORIAL,
+        "--min-run",
+        "4",
+        "--gap",
+        "0",
+        "--limit",
+        "2",
+    ),
+    _review(63, f"{VERBATIM}/scan", {"draft": MISSING}, "verbatim", "scan", MISSING),
+    _review(
+        65,
+        f"{VERBATIM}/recheck",
+        {"draft": SURVEY, "baseline": BASELINE},
+        "verbatim",
+        "recheck",
+        SURVEY,
+        "--baseline",
+        BASELINE,
+    ),
+    _review(
+        65,
+        f"{VERBATIM}/recheck",
+        {"draft": SURVEY, "baseline": SURVEY},
+        "verbatim",
+        "recheck",
+        SURVEY,
+        "--baseline",
+        SURVEY,
+    ),
+    _review(
+        66,
+        f"{VERBATIM}/locate",
+        {"citekey": SYNC, "phrases": ["digital twin", "state"]},
+        "verbatim",
+        "locate",
+        SYNC,
+        "digital twin",
+        "state",
+    ),
+    _review(
+        66,
+        f"{VERBATIM}/locate",
+        {"citekey": "no_such_key", "phrases": ["x"]},
+        "verbatim",
+        "locate",
+        "no_such_key",
+        "x",
+    ),
+)
+
+AID_CASES = (
+    _review(
+        67,
+        COVERAGE,
+        {"draft": SURVEY, "queries": ["digital twin"]},
+        "coverage",
+        SURVEY,
+        "--query",
+        "digital twin",
+    ),
+    _review(
+        67,
+        COVERAGE,
+        {"draft": CHAPTER, "queries": ["staleness", "synchronisation"], "k": "2"},
+        "coverage",
+        CHAPTER,
+        "--query",
+        "staleness",
+        "--query",
+        "synchronisation",
+        "--k",
+        "2",
+    ),
+    _review(
+        67, COVERAGE, {"draft": MISSING, "queries": ["x"]}, "coverage", MISSING, "--query", "x"
+    ),
+    *(
+        _review(row, f"/api/review/{aid}", {"draft": d}, aid, d)
+        for row, aid in zip((71, 73, 75, 77, 79), AIDS, strict=True)
+        for d in (SURVEY, TRUST)
+    ),
+    _review(
+        73,
+        "/api/review/uncited",
+        {"draft": SURVEY, "genre": "tutorial"},
+        "uncited",
+        SURVEY,
+        "--genre",
+        "tutorial",
+    ),
+    _review(79, "/api/review/union", {"draft": BOOK_UNIT}, "union", BOOK_UNIT),
+    *(
+        _review(row, f"/api/review/{aid}", {"draft": d}, aid, d, scope="read")
+        for row, aid in zip((61, 81, 84), UNFILED, strict=True)
+        for d in (SURVEY, MISSING)
+    ),
+)
+
+PROJECT_CASES = (
+    _get(5, TOPICS, {}, "corpus", "topics"),
+    _get(5, TOPICS, {"topic": "digital twin"}, "corpus", "topics", "--topic", "digital twin"),
+    _get(5, TOPICS, {"topic": "no such topic"}, "corpus", "topics", "--topic", "no such topic"),
+    _get(89, DOCTOR, {}, "doctor"),
+    _get(92, FIGURE_SYNC, {}, "figure", "sync", "--check"),
+    *(
+        _get(92, FIGURE_SYNC, {"paths": [f]}, "figure", "sync", f, "--check")
+        for f in (CURRENT, STALE)
+    ),
+    _get(92, FIGURE_SYNC, {"paths": [CURRENT, STALE]}, "figure", "sync", CURRENT, STALE, "--check"),
+    _get(96, FIGURE_CHECK, {"figure": CURRENT}, "figure", "check", CURRENT),
+    _get(
+        96,
+        FIGURE_CHECK,
+        {"figure": CURRENT, "page": "book", "width": "300", "layout": "pipeline"},
+        "figure",
+        "check",
+        CURRENT,
+        "--page",
+        "book",
+        "--width",
+        "300",
+        "--layout",
+        "pipeline",
+    ),
+    _get(
+        96,
+        FIGURE_CHECK,
+        {"figure": "content/drafts/dt-overview/figures/none.tex"},
+        "figure",
+        "check",
+        "content/drafts/dt-overview/figures/none.tex",
+    ),
+)
+
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -282,4 +474,7 @@ CASES = (
     *REVIEW_CASES,
     *DOSSIER_CASES,
     *DRAFTING_CASES,
+    *VERBATIM_CASES,
+    *AID_CASES,
+    *PROJECT_CASES,
 )
