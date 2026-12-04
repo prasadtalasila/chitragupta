@@ -140,6 +140,11 @@ every time. If they agree, carry that section's current prose into step
 than once per section per revision, and an `outline.md` edited with the
 draft untouched is no trigger.
 
+If `outline.md` holds `picks:` under a section you are revising, each is
+a passage the person chose for it: give each its own `evidence.md`
+block, with the span as its `quote:` verbatim, before writing from it.
+A pick `status` lists under a heading the draft lost: ask where it goes.
+
 Then read `scope.md` and `steering.md`. **Always both, always first:**
 they are what stops a revision from undoing a decision the user already
 made. Mark the start of this revision, before any retrieval call or edit:
