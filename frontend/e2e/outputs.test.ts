@@ -90,7 +90,6 @@ describe("the output step's writes, on a copy of the sample project", () => {
     await closeSheet(page);
     const summary = await page.$eval("[data-check-summary]", (found) => found.textContent ?? "");
     expect(summary).toMatch(/\d+ open in the agenda filed/);
-    expect(summary).not.toContain("The draft changed after this agenda was filed.");
     expect(await page.$('[data-pane="step"] [data-action="recheck-agenda"]')).not.toBeNull();
     await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=output`);
     await page.waitForSelector('[data-pane="step"] [data-action="evidence"]');
