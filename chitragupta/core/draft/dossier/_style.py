@@ -17,7 +17,7 @@ from chitragupta.core import collection_filter, programs, results
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core.draft import style_check, style_notes, style_profile
-from chitragupta.core.draft.dossier import STYLE_MD, dossier_dir
+from chitragupta.core.draft.dossier import SCOPE_MD, STYLE_MD, dossier_dir
 from chitragupta.core.draft.dossier._style_doc import (
     Row,
     StyleDoc,
@@ -51,6 +51,44 @@ OBSERVED_TEMPLATE = (
 
 _COLLECTION = re.compile(r'^collection\s+"?(.+?)"?$')
 _VERSION = re.compile(r"(\d+\.\d+\.\d+)")
+_STYLE_LINE = re.compile(r"^- style:.*$", re.MULTILINE)
+_LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
+_BULLETS = re.compile(r"(?:^- .*\n?)+", re.MULTILINE)
+
+
+def source_line(doc: StyleDoc) -> str:
+    return f"{doc.source} ({len(doc.papers)} papers)"
+
+
+def record_style(draft: Path, line: str) -> None:
+    """Make `scope.md`'s `- style:` line `line`: replaced if present, else
+    placed after `- language:`, else after the header bullets."""
+    scope = dossier_dir(draft) / SCOPE_MD
+    text = scope.read_text(encoding="utf-8")
+    if _STYLE_LINE.search(text):
+        text = _STYLE_LINE.sub(lambda _: line, text, count=1)
+    elif _LANGUAGE_LINE.search(text):
+        text = _LANGUAGE_LINE.sub(lambda found: f"{found.group(0)}\n{line}", text, count=1)
+    else:
+        bullets = _BULLETS.search(text)
+        end = bullets.end() if bullets else len(text)
+        lead = "" if text[:end].endswith("\n") else "\n"
+        text = f"{text[:end]}{lead}{line}\n{text[end:]}"
+    scope.write_text(text, encoding="utf-8")
+
+
+def read_doc(target: Path) -> tuple[str, StyleDoc]:
+    """`style.md`'s text and parsed form; a file that cannot be read says
+    how to recover."""
+    try:
+        text = target.read_text(encoding="utf-8")
+        return text, parse(text)
+    except (StyleError, UnicodeDecodeError) as exc:
+        problem = "is not valid UTF-8" if isinstance(exc, UnicodeDecodeError) else str(exc).rstrip(".")
+        raise StyleError(
+            f"{target} cannot be read: {problem}. Fix the line it names, or delete "
+            "style.md and re-run `dossier style --from`."
+        ) from exc
 
 
 def resolve_papers(con, spec: str) -> tuple[str, list[str]]:
@@ -103,8 +141,14 @@ def _measured(con, keys: list[str]) -> dict[str, Measures]:
 def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
     """Write `style.md` for `draft`; returns it and one notice per feature
     whose `low`/`high` the author had edited."""
-    target = dossier_dir(draft) / STYLE_MD
-    old = parse(target.read_text(encoding="utf-8")) if target.is_file() else None
+    folder = dossier_dir(draft)
+    if not (folder / SCOPE_MD).is_file():
+        raise StyleError(
+            f"{draft} has no dossier ({folder / SCOPE_MD} is missing) -- "
+            "run `dossier init` first."
+        )
+    target = folder / STYLE_MD
+    old = read_doc(target)[1] if target.is_file() else None
     with ledger.reading() as con:
         source, keys = resolve_papers(con, spec)
         try:
@@ -183,8 +227,8 @@ def check(draft: Path) -> StyleCheckResult:
     target = dossier_dir(draft) / STYLE_MD
     if not target.is_file():
         raise StyleError(f"{target} does not exist -- run `dossier style --from` first.")
-    text = target.read_text(encoding="utf-8")
-    keys = parse(text).papers
+    text, doc = read_doc(target)
+    keys = doc.papers
     copied: dict[str, list[str]] = {}
     notes: dict[str, str] = {}
     with ledger.reading() as con:
@@ -214,7 +258,7 @@ STYLE = Invocation(
 def build_dossier_style(
     draft: str, *, from_spec: str | None = None, check: bool = False
 ) -> DossierStylePayload:
-    if check == (from_spec is not None):
+    if check == bool(from_spec):
         raise StyleError(
             'Pass --from <spec> to measure (`collection "<name>"` or a comma-separated '
             "citekey list), or --check to scan style.md; not both."
@@ -227,9 +271,11 @@ def build_dossier_style(
     else:
         path, notices = remeasure(Path(draft), from_spec)
     doc = parse(path.read_text(encoding="utf-8"))
+    if not check:
+        record_style(Path(draft), f"- style: {source_line(doc)}")
     return DossierStylePayload(
         path=str(path),
-        source=f"{doc.source} ({len(doc.papers)} papers)",
+        source=source_line(doc),
         papers=doc.papers,
         rows=[StyleRowPayload(**asdict(row)) for row in doc.rows],
         edited=notices,

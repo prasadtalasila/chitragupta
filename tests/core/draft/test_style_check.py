@@ -505,9 +505,7 @@ class TestCheckWiring:
         assert [f["rule"] for f in report["findings"]] == ["chitragupta.DefectMarkers"]
         assert report["profile_warnings"] == ["no vale for the profile"]
 
-    def test_a_missing_house_vale_is_the_vale_error_and_skips_the_profile(
-        self, draft, monkeypatch
-    ):
+    def test_a_missing_house_vale_is_the_vale_error_and_skips_the_profile(self, draft, monkeypatch):
         def missing(d, lang):
             raise style_check.MissingBinary("vale is not on PATH")
 

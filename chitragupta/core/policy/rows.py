@@ -169,11 +169,13 @@ ROWS = (
     Row(97, "webapp", "X"),
     # The `outline.md` generator (#1272): the outline holds the person's picks.
     Row(98, "draft dossier skeleton", 4, refused=True),
-    # The read is the base row, as prune's is: `--from` is the write.
-    Row(99, "draft dossier style", 1, **_DD),
+    # `--check` is a read, as outline's is: `--from` is the write.
+    Row(99, "draft dossier style", 1, **_RD),
     Row(100, "draft dossier style", 4, _when(from_spec=True), flags=("--from",), **_DD),
     Row(101, "draft style-notes write", 4),
     Row(102, "draft style-notes show", 1, **_RD),
+    # `--style-from` can fill `scope.md`'s `language:`, which set-language asks for every time.
+    Row(103, "draft dossier init", 4, _when(style_from=True), flags=("--style-from",), **_HUMAN),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -189,7 +191,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier brief": "section check",
         "draft dossier check-evidence": "score",
         "draft dossier export": "out with_rendered",
-        "draft dossier init": "genre style_from",
+        "draft dossier init": "genre",
         "draft dossier mark-revision": "label",
         "draft dossier outline": "check",
         "draft dossier prune": "citekeys",

@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -12,9 +13,7 @@ from chitragupta.core.draft.dossier._style import (
     StyleDoc,
     StyleError,
     aggregate,
-    build_dossier_style,
     parse,
-    remeasure,
     render,
     resolve_papers,
     table_conflicts,
@@ -41,6 +40,26 @@ MEASURES = {
     KEYS[3]: Measures(22.8, 0.17, 47, 4, "title", {}, {}),
     KEYS[4]: Measures(24.1, 0.21, 52, 4, None, {}, {}),
 }
+
+
+def scoped(draft):
+    scope = dossier.dossier_dir(draft) / "scope.md"
+    scope.parent.mkdir(parents=True, exist_ok=True)
+    if not scope.exists():
+        scope.write_text(
+            "# Scope\n\n- genre: survey\n- language: not settled\n- created: 2026-08-14\n",
+            encoding="utf-8",
+        )
+
+
+def remeasure(draft, spec):
+    scoped(draft)
+    return _style.remeasure(draft, spec)
+
+
+def build_dossier_style(draft, **kwargs):
+    scoped(Path(draft))
+    return _style.build_dossier_style(draft, **kwargs)
 
 
 @pytest.fixture
@@ -431,13 +450,33 @@ def test_a_dialect_tie_leaves_the_language_unset(draft, init_fake, monkeypatch):
 def test_init_twice_keeps_style_md_and_the_single_scope_line(draft, init_fake, monkeypatch):
     dossier.init(draft, "survey", style_from=SPEC)
     path = dossier.dossier_dir(draft) / "style.md"
-    path.write_text(path.read_text(encoding="utf-8") + "\nhand note\n", encoding="utf-8")
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("## Observed\n", "## Observed\n\nhand note\n", 1),
+        encoding="utf-8",
+    )
     monkeypatch.setattr(_style, "remeasure", pytest.fail)
     payload = build_dossier_init(str(draft), "survey", style_from=SPEC)
     assert payload["created"] == []
     assert payload["style"] == "citekeys (5 papers)"
     assert "hand note" in path.read_text(encoding="utf-8")
     assert scope_of(draft).count("- style:") == 1
+
+
+def test_init_style_from_other_papers_records_the_kept_files_source(draft, init_fake):
+    dossier.init(draft, "survey", style_from=SPEC)
+    payload = build_dossier_init(str(draft), "survey", style_from=KEYS[0])
+    assert payload["style"] == "citekeys (5 papers)"
+    assert "- style: citekeys (5 papers)" in scope_of(draft)
+    assert KEYS[0] not in scope_of(draft).split("- style:")[1].splitlines()[0]
+
+
+def test_init_style_from_over_an_unparsable_style_md_refuses_before_writing(draft, init_fake):
+    folder = dossier.dossier_dir(draft)
+    folder.mkdir(parents=True)
+    (folder / "style.md").write_text("broken\n", encoding="utf-8")
+    with pytest.raises(StyleError, match="delete style.md and re-run"):
+        build_dossier_init(str(draft), "survey", style_from=SPEC)
+    assert not (folder / "scope.md").exists()
 
 
 def test_init_without_style_from_changes_nothing_new(draft, init_fake):
@@ -555,3 +594,71 @@ def test_the_builder_in_measure_mode_reports_empty_findings(draft, fake):
 def test_from_and_check_together_refuse(draft):
     with pytest.raises(StyleError, match="not both"):
         build_dossier_style(str(draft), from_spec=SPEC, check=True)
+
+
+def test_dossier_style_from_replaces_the_scope_style_line(draft, init_fake):
+    dossier.init(draft, "survey", style_from=KEYS[0])
+    assert "- style: citekeys (1 papers)" in scope_of(draft)
+    build_dossier_style(str(draft), from_spec=SPEC)
+    scope = scope_of(draft)
+    assert scope.count("- style:") == 1
+    assert "- style: citekeys (5 papers)" in scope
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (
+            "- genre: s\n- language: en-GB\n- draft: x\n",
+            "- genre: s\n- language: en-GB\n- style: L\n- draft: x\n",
+        ),
+        (
+            "- genre: s\n- draft: x\n\n## Reader\n",
+            "- genre: s\n- draft: x\n- style: L\n\n## Reader\n",
+        ),
+        ("- genre: s", "- genre: s\n- style: L\n"),
+        ("no bullets here\n", "no bullets here\n- style: L\n"),
+        ("", "- style: L\n"),
+        ("- style: old\n- draft: x\n", "- style: L\n- draft: x\n"),
+    ],
+)
+def test_record_style_replaces_inserts_or_appends(draft, before, after):
+    folder = dossier.dossier_dir(draft)
+    folder.mkdir(parents=True)
+    (folder / "scope.md").write_text(f"# Scope\n\n{before}", encoding="utf-8")
+    _style.record_style(draft, "- style: L")
+    assert (folder / "scope.md").read_text(encoding="utf-8") == f"# Scope\n\n{after}"
+
+
+def test_remeasure_without_a_scope_md_refuses_and_writes_nothing(draft, fake):
+    with pytest.raises(StyleError, match="dossier init"):
+        _style.remeasure(draft, SPEC)
+    assert not dossier.dossier_dir(draft).exists()
+
+
+def test_a_style_md_that_no_longer_parses_says_how_to_recover(draft, fake):
+    remeasure(draft, SPEC)
+    path = dossier.dossier_dir(draft) / "style.md"
+    path.write_text("broken\n", encoding="utf-8")
+    with pytest.raises(StyleError, match="delete style.md and re-run `dossier style --from`"):
+        remeasure(draft, SPEC)
+    with pytest.raises(StyleError, match="delete style.md"):
+        _style.check(draft)
+
+
+def test_a_style_md_that_is_not_utf8_says_so_and_how_to_recover(draft, fake):
+    remeasure(draft, SPEC)
+    path = dossier.dossier_dir(draft) / "style.md"
+    path.write_bytes(b"\xff\xfe")
+    with pytest.raises(StyleError, match="not valid UTF-8.*delete style.md"):
+        remeasure(draft, SPEC)
+
+
+def test_an_empty_from_is_no_from(draft):
+    with pytest.raises(StyleError, match="Pass --from"):
+        build_dossier_style(str(draft), from_spec="")
+
+
+def test_an_empty_from_with_check_is_a_check(checked):
+    draft, _ = checked
+    assert build_dossier_style(str(draft), from_spec="", check=True)["check"] is True

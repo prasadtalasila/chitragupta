@@ -223,6 +223,7 @@ class TestDossier:
         )
         monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
         argv = [str(dossier_draft), "--from", "sample_dt_sync_2023"]
+        dossier.init(dossier_draft, "survey")
         assert dossier_cli.main(["style", *argv]) == 0
         style = dossier.dossier_dir(dossier_draft) / "style.md"
         style.write_text(
@@ -258,6 +259,7 @@ class TestDossier:
             lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
         )
         monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        dossier.init(dossier_draft, "survey")
         assert dossier_cli.main(["style", str(dossier_draft), "--from", key]) == 0
         style = dossier.dossier_dir(dossier_draft) / "style.md"
         style.write_text(

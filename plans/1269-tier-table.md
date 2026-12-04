@@ -252,15 +252,21 @@ shown as `<slug>`.
 | 96 | `figure check` (`--page`, `--width`, `--layout`, `--json`) | 1 | the figure | nothing [m] | yes | yes | `Bash(python -m chitragupta.figure check:*)` | #1269 |
 | 97 | `webapp` (`--port`, `--no-browser`) | X | config | `server.json`, its lock and `open.html` (holding the token), each 0600, in the project's private per-user runtime folder outside the project, `$XDG_STATE_HOME/chitragupta/<hash>/` or `~/.local/state/chitragupta/<hash>/` (0700), while it runs; `--json` prints their paths [code: `core/webapp_runtime.py`, `webapp/_launch.py`; moved out of `content/.webapp/` by #1339, H] | no | no | none | none: CLI only (#1273: it is the server) |
 | 98 | `draft dossier skeleton` (new, #1272; H) | 4 | D | S `outline.md`: the draft's title and headings only; refused when `outline.md` exists [#1272 plan, B] | no | no: always denied, the `outline.md` generator | none | #1272 |
+| 99 | `draft dossier style` (`--check`) | 1 | S `style.md` | nothing: scans `style.md` for wording copied from a listed paper and reports each paper's note as fresh, stale or missing [code: `_style.py::check`; R7] | yes | yes | `Bash(python -m chitragupta.draft dossier style:*)` | #1181 |
+| 100 | `draft dossier style --from` | 4 | D, S | S `style.md` measured from the named papers (`## Observed` and skill-found conflicts kept), and `scope.md`'s `- style:` line [code: `_style.py::remeasure`, `record_style`] | no, guard | yes, bound draft | same entry as `--check`; guard | #1181 |
+| 101 | `draft style-notes write` | 4 | `content/style-notes/` | `content/style-notes/<citekey>.md`, one paper's style note, beside a fingerprint of its parsed text [code: `style_notes.py::write`] | no | no | none | #1181 |
+| 102 | `draft style-notes show` | 1 | `content/style-notes/` | nothing: prints one paper's note and whether it is fresh [code: `style_notes.py`] | yes | yes | `Bash(python -m chitragupta.draft style-notes show:*)` | #1181 |
+| 103 | `draft dossier init --style-from` | 4 | D, S | as init, plus S `style.md` and `scope.md`'s `- style:` line, and `scope.md`'s `language:` line when none was declared and the papers read as one dialect (the language fill, as `set-language`); asks every time (R6) [code: `_init_style.py`] | no | no | none | #1181 |
 
 ### B1. Counts
 
-- **98 rows**: the 69 leaves of `HELP` and 29 flag-selected modes
-  (row 98, `draft dossier skeleton`, added by #1272; H).
-- **By tier**: 41 read, 27 regenerable output, 4 pipeline writer, 22
+- **103 rows**: the 72 leaves of `HELP` and 31 flag-selected modes
+  (row 98, `draft dossier skeleton`, added by #1272; H; rows 99 to
+  103 added by #1181).
+- **By tier**: 43 read, 27 regenerable output, 4 pipeline writer, 25
   authored content (Q3 moved `draft references` and `figure sync`
-  here, and #1272 added row 98), and 4 excluded (`init`, `init
-  --dry-run`, `install`, `webapp`).
+  here, #1272 added row 98, and #1181 rows 100, 101 and 103), and 4
+  excluded (`init`, `init --dry-run`, `install`, `webapp`).
 - **Safe for the read-only allowlist: 41 rows, 41 entries** (B3). 17 of
   them share their entry with a write mode and rely on the scope guard
   (Q1): the 13 of the first count, the three always-filing aids
