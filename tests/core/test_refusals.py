@@ -17,7 +17,7 @@ from chitragupta.core.draft import (
     tldr,
     unit,
 )
-from chitragupta.core.draft.dossier import _renames, _versions
+from chitragupta.core.draft.dossier import _renames, _style_doc, _versions
 from chitragupta.core.draft.render_output import _errors
 from chitragupta.core.figure import _new
 from chitragupta.core import init
@@ -46,6 +46,7 @@ CODES = {
     "chitragupta.core.draft.style_profile.ProfileValeMissing": (1, 503),
     "chitragupta.core.draft.dossier.DossierError": (1, 422),
     "chitragupta.core.draft.dossier._renames.RenamesRefused": (1, 422),
+    "chitragupta.core.draft.dossier._style_doc.StyleError": (1, 422),
     "chitragupta.core.draft.dossier._versions.VersionError": (1, 422),
     "chitragupta.core.draft.spec.SpecError": (1, 403),
     "chitragupta.core.draft.unit.UnitError": (1, 409),
@@ -109,6 +110,7 @@ REASONS = {
     "chitragupta.core.corpus.enrich._scope.ScopeRefused": "refused",
     "chitragupta.core.draft.dossier.DossierError": "refused",
     "chitragupta.core.draft.dossier._renames.RenamesRefused": "refused",
+    "chitragupta.core.draft.dossier._style_doc.StyleError": "refused",
     "chitragupta.core.draft.render_output._errors.ConversionError": "refused",
     "chitragupta.core.draft.dossier._versions.VersionError": "refused",
     "chitragupta.core.draft.draft_diff._command.DiffRefused": "refused",
@@ -135,6 +137,7 @@ BASES = {
     style_profile.ProfileValeMissing: (refusals.ToolMissing, RuntimeError),
     dossier.DossierError: (refusals.Refusal,),
     _renames.RenamesRefused: (dossier.DossierError,),
+    _style_doc.StyleError: (dossier.DossierError,),
     _versions.VersionError: (refusals.Refusal, ValueError),
     spec.SpecError: (refusals.OutsideProject,),
     unit.UnitError: (refusals.Conflict,),
@@ -161,6 +164,7 @@ BEFORE = {
     style_profile.ProfileValeMissing: RuntimeError,
     dossier.DossierError: Exception,
     _renames.RenamesRefused: dossier.DossierError,
+    _style_doc.StyleError: dossier.DossierError,
     _versions.VersionError: ValueError,
     spec.SpecError: Exception,
     unit.UnitError: Exception,

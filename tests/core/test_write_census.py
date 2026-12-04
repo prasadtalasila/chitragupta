@@ -81,6 +81,7 @@ REGISTER = {
     "draft/dossier/_rollback.py::_restore": "person",
     "draft/dossier/_retrieval.py::log_retrieval": (34, 36),
     "draft/dossier/_retrieval.py::mark_revision": (14,),
+    "draft/dossier/_style.py::remeasure": (99,),
     "draft/dossier/_sections.py::_sections_citekeys": (20,),
     "draft/dossier/_versions.py::_copy_dossier": "person",
     "draft/dossier/_versions.py::_write": (16,),

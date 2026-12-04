@@ -1,0 +1,172 @@
+"""`dossier style --from`: the writing style measured from example papers,
+written to the dossier's `style.md` (#1181).
+
+Measured numbers and `found-by: table` conflicts are rewritten on every
+run; the `## Observed` section and `found-by: skill` conflicts belong to
+the drafting skill and are kept. A `low`/`high` the author edited is
+reported, never overwritten.
+"""
+
+import re
+from dataclasses import asdict, replace
+from pathlib import Path
+from subprocess import run as _run
+from typing import TypedDict
+
+from chitragupta.core import collection_filter, programs, results
+from chitragupta.core.citekey_safety import citekey_problem
+from chitragupta.core.corpus import bib_collections, ledger
+from chitragupta.core.draft import style_profile
+from chitragupta.core.draft.dossier import STYLE_MD, dossier_dir
+from chitragupta.core.draft.dossier._style_doc import (
+    Row,
+    StyleDoc,
+    StyleError,
+    derived_bounds,
+    aggregate,
+    parse,
+    render,
+    table_conflicts,
+)
+from chitragupta.core.draft.style_profile import Measures
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.ledger_citable import PARSED
+from chitragupta.core.refusals import UsageRefused
+
+__all__ = [
+    "Row",
+    "StyleDoc",
+    "StyleError",
+    "aggregate",
+    "parse",
+    "render",
+    "table_conflicts",
+]
+
+OBSERVED_TEMPLATE = (
+    "<!-- Written by the drafting skill from `content/style-notes/`. "
+    "Each pattern needs two or more papers. -->"
+)
+
+_COLLECTION = re.compile(r'^collection\s+"?(.+?)"?$')
+_VERSION = re.compile(r"(\d+\.\d+\.\d+)")
+
+
+def resolve_papers(con, spec: str) -> tuple[str, list[str]]:
+    """`(source label, sorted citekeys)` for `spec`, every key checked
+    before anything is measured."""
+    collection = _COLLECTION.match(spec.strip())
+    if collection:
+        name = collection.group(1)
+        try:
+            found = collection_filter.members(con, ledger.all_items(con), name)
+        except (bib_collections.UnknownCollection, bib_collections.AmbiguousCollection) as exc:
+            raise UsageRefused("\n".join(collection_filter.refusal(exc))) from exc
+        label, keys = f'collection "{name}"', sorted(found or ())
+    else:
+        label = "citekeys"
+        keys = sorted({key.strip() for key in spec.split(",") if key.strip()})
+    if not keys:
+        raise StyleError(f"{spec!r} names no papers to measure.")
+    for key in keys:
+        problem = citekey_problem(key)
+        if problem:
+            raise StyleError(f"{key!r} cannot be an example paper: {problem}.")
+        row = con.execute("SELECT status FROM items WHERE citekey = ?", (key,)).fetchone()
+        if row is None:
+            raise StyleError(
+                f"{key} is not in the ledger -- run `python -m chitragupta.corpus sync`."
+            )
+        if row[0] != PARSED:
+            raise StyleError(
+                f"{key} has no parsed text yet -- run `python -m chitragupta.corpus sync`."
+            )
+    return label, keys
+
+
+def _vale_version() -> str:
+    vale = programs.resolve_program("vale")
+    if vale is None:
+        raise style_profile.ProfileValeMissing(
+            "vale is not on PATH, so no style profile was measured."
+        )
+    result = _run([vale, "--version"], capture_output=True, text=True, check=False)
+    found = _VERSION.search(result.stdout)
+    return f"Vale {found.group(1) if found else 'unknown'}, vendored detectors"
+
+
+def _measured(con, keys: list[str]) -> dict[str, Measures]:
+    return {key: style_profile.measure(style_profile.paper_blocks(con, key)) for key in keys}
+
+
+def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
+    """Write `style.md` for `draft`; returns it and one notice per feature
+    whose `low`/`high` the author had edited."""
+    target = dossier_dir(draft) / STYLE_MD
+    old = parse(target.read_text(encoding="utf-8")) if target.is_file() else None
+    with ledger.reading() as con:
+        source, keys = resolve_papers(con, spec)
+        try:
+            rows = aggregate(_measured(con, keys))
+            version = _vale_version()
+        except style_profile.ProfileValeMissing as exc:
+            raise StyleError(str(exc)) from exc
+    notices: list[str] = []
+    observed = OBSERVED_TEMPLATE
+    kept: list[dict[str, str]] = []
+    if old is not None:
+        observed = old.observed
+        kept = [c for c in old.conflicts if c.get("found-by") == "skill"]
+        previous = {row.feature: row for row in old.rows}
+        for index, row in enumerate(rows):
+            before = previous.get(row.feature)
+            if before and (before.low, before.high) != derived_bounds(before):
+                rows[index] = replace(row, low=before.low, high=before.high)
+                notices.append(
+                    f"{row.feature}: kept your low {before.low} and high {before.high}; "
+                    f"this run measured {row.low} to {row.high}."
+                )
+    doc = StyleDoc(source, keys, rows, observed, table_conflicts(rows) + kept, version)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(render(doc), encoding="utf-8")
+    return target, notices
+
+
+class StyleRowPayload(TypedDict):
+    feature: str
+    low: str
+    high: str
+    papers: int
+    values: str
+    repair: str
+
+
+class DossierStylePayload(Envelope, results.Noted):
+    path: str
+    source: str
+    papers: list[str]
+    rows: list[StyleRowPayload]
+    edited: list[str]
+
+
+STYLE = Invocation(
+    "draft dossier style", Positional("draft", kind="path"), Option("from_spec", "--from")
+)
+
+
+@results.command(STYLE)
+def build_dossier_style(draft: str, *, from_spec: str | None = None) -> DossierStylePayload:
+    if from_spec is None:
+        raise StyleError(
+            'Pass --from <spec>: `collection "<name>"` or a comma-separated citekey list.'
+        )
+    path, notices = remeasure(Path(draft), from_spec)
+    doc = parse(path.read_text(encoding="utf-8"))
+    return DossierStylePayload(
+        path=str(path),
+        source=f"{doc.source} ({len(doc.papers)} papers)",
+        papers=doc.papers,
+        rows=[StyleRowPayload(**asdict(row)) for row in doc.rows],
+        edited=notices,
+    )

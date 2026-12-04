@@ -208,6 +208,33 @@ class TestDossier:
         assert document["command"].endswith(f"set-language {_q(dossier_draft)} en-GB --json")
         assert [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
+    def test_style_prints_the_rows_it_wrote(self, dossier_draft, capsys, written, monkeypatch):
+        from chitragupta.core.draft import style_profile
+        from chitragupta.core.draft.dossier import _style
+
+        add_item("sample_dt_sync_2023")
+        monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: [])
+        monkeypatch.setattr(
+            style_profile,
+            "measure",
+            lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
+        )
+        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        argv = [str(dossier_draft), "--from", "sample_dt_sync_2023"]
+        assert dossier_cli.main(["style", *argv]) == 0
+        style = dossier.dossier_dir(dossier_draft) / "style.md"
+        style.write_text(
+            style.read_text(encoding="utf-8").replace(
+                "| avg-sentence-words | - | - |", "| avg-sentence-words | 10.0 | 30.0 |"
+            ),
+            encoding="utf-8",
+        )
+        record = _record(capsys, written)
+        document = assert_same_dict("draft dossier style", argv, capsys, between=record.between)
+        assert document["edited"][0].startswith("avg-sentence-words: kept your low 10.0")
+        _keys(document, "path", "source", "papers", "rows", "edited")
+        assert record.changed() == []
+
     @pytest.mark.parametrize("force", [[], ["--force"]])
     def test_restore_plans_or_writes_the_same_files(
         self, dossier_draft, force, tmp_path, capsys, written
@@ -242,6 +269,8 @@ class TestDossier:
             (["set-language", "{d}", "en-GB"], "draft dossier set-language", "not_found"),
             (["set-language", "{d}", "nonsense!"], "draft dossier set-language", "refused"),
             (["set-language", "{s}", "en-GB"], "draft dossier set-language", "refused"),
+            (["style", "{d}"], "draft dossier style", "refused"),
+            (["style", "{s}", "--from", "nope_1"], "draft dossier style", "refused"),
             (["restore", "nope.tar.gz"], "draft dossier restore", "not_found"),
             (["restore", "{d}"], "draft dossier restore", "refused"),
         ],

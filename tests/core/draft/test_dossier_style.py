@@ -1,0 +1,359 @@
+import shutil
+import subprocess
+
+import pytest
+
+from chitragupta.core import programs
+from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import dossier, style_profile
+from chitragupta.core.draft.dossier import _style, _style_doc
+from chitragupta.core.draft.dossier._style import (
+    Row,
+    StyleDoc,
+    StyleError,
+    aggregate,
+    build_dossier_style,
+    parse,
+    remeasure,
+    render,
+    resolve_papers,
+    table_conflicts,
+)
+from chitragupta.core.draft.style_profile import FEATURES, Measures, ProfileValeMissing
+from chitragupta.core.refusals import UsageRefused
+from tests._ledger_items import add_item
+
+vale_only = pytest.mark.skipif(shutil.which("vale") is None, reason="vale not installed")
+
+KEYS = [
+    "sample_dt_overview_2024",
+    "sample_dt_sync_2023",
+    "sample_dt_factory_2022",
+    "sample_ml_anomaly_2023",
+    "sample_std_interop_2021",
+]
+SPEC = ", ".join(KEYS)
+MEASURES = {
+    KEYS[0]: Measures(18.7, 0.08, 38, 2, "sentence", {}, {}),
+    KEYS[1]: Measures(19.2, 0.11, 41, 3, "sentence", {}, {}),
+    KEYS[2]: Measures(21.0, 0.12, 44, 3, "sentence", {}, {}),
+    KEYS[3]: Measures(22.8, 0.17, 47, 4, "title", {}, {}),
+    KEYS[4]: Measures(24.1, 0.21, 52, 4, None, {}, {}),
+}
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: key)
+    monkeypatch.setattr(style_profile, "measure", lambda key: MEASURES[key])
+    monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
+    monkeypatch.setattr(
+        _style,
+        "_run",
+        lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "vale version 3.26.0\n", ""),
+    )
+
+
+@pytest.fixture
+def draft(dossier_draft):
+    for key in KEYS:
+        add_item(key)
+    return dossier_draft
+
+
+def row(rows, feature):
+    return next(r for r in rows if r.feature == feature)
+
+
+def written(draft):
+    return (dossier.dossier_dir(draft) / "style.md").read_text(encoding="utf-8")
+
+
+def test_the_same_papers_give_byte_identical_style_md(draft, fake):
+    first = remeasure(draft, SPEC)[0].read_bytes()
+    second = remeasure(draft, SPEC)[0].read_bytes()
+    assert first == second
+
+
+def test_style_md_has_the_layout_of_the_spec(draft, fake):
+    remeasure(draft, SPEC)
+    text = written(draft)
+    assert text.startswith(
+        "# Style learnt from example papers\n\n"
+        "- source: citekeys (5 papers)\n"
+        f"- papers: {', '.join(sorted(KEYS))}\n"
+        "- measured-with: Vale 3.26.0, vendored detectors\n\n## Measured\n\n"
+        "Written by `dossier style --from`. Edit `low`/`high` to move a range;\n"
+        "`values` keeps what was measured.\n\n"
+        "| feature | low | high | papers | values | repair |\n"
+        "| --- | --- | --- | --- | --- | --- |\n"
+        "| avg-sentence-words | 18.7 | 24.1 | 5 | 18.7, 19.2, 21.0, 22.8, 24.1 | guidance |\n"
+        "| passive-share | 0.08 | 0.21 | 5 | 0.08, 0.11, 0.12, 0.17, 0.21 | guidance |\n"
+        "| longest-sentence-words | 38 | 52 | 5 | 38, 41, 44, 47, 52 | guidance |\n"
+        "| we-per-paragraph-max | 2 | 4 | 5 | 2, 3, 3, 4, 4 | review |\n"
+        "| heading-case | - | - | 4 | sentence x3, title x1 | edit |\n\n## Observed\n\n"
+    )
+    assert "intro-ends-in-contributions" not in text
+    assert text.count("found-by: table") == 3
+
+
+def test_fewer_than_three_papers_leave_the_range_open():
+    rows = aggregate({k: MEASURES[k] for k in KEYS[:2]})
+    assert row(rows, "avg-sentence-words").low == "-"
+    assert row(rows, "avg-sentence-words").high == "-"
+    assert row(rows, "avg-sentence-words").values == "18.7, 19.2"
+    assert row(rows, "heading-case").low == "-"
+
+
+def test_aggregate_orders_values_and_takes_the_extremes():
+    rows = aggregate({k: MEASURES[k] for k in reversed(KEYS)})
+    assert [r.feature for r in rows] == list(FEATURES)
+    assert [r.repair for r in rows] == ["guidance", "guidance", "guidance", "review", "edit"]
+    assert row(rows, "avg-sentence-words") == Row(
+        "avg-sentence-words", "18.7", "24.1", 5, "18.7, 19.2, 21.0, 22.8, 24.1", "guidance"
+    )
+    assert row(rows, "passive-share").values == "0.08, 0.11, 0.12, 0.17, 0.21"
+    assert row(rows, "longest-sentence-words").high == "52"
+    assert row(rows, "heading-case").papers == 4
+
+
+def test_heading_case_is_targeted_only_when_every_paper_agrees():
+    same = {k: Measures(1.0, 0.1, 3, 1, "sentence", {}, {}) for k in KEYS[:3]}
+    assert row(aggregate(same), "heading-case") == Row(
+        "heading-case", "sentence", "sentence", 3, "sentence x3", "edit"
+    )
+    none = {k: Measures(1.0, 0.1, 3, 1, None, {}, {}) for k in KEYS[:3]}
+    assert row(aggregate(none), "heading-case") == Row("heading-case", "-", "-", 0, "-", "edit")
+    empty = {k: Measures(None, None, None, None, None, {}, {}) for k in KEYS[:3]}
+    assert row(aggregate(empty), "avg-sentence-words") == Row(
+        "avg-sentence-words", "-", "-", 0, "-", "guidance"
+    )
+
+
+def test_remeasure_keeps_observed_and_skill_conflicts_and_reports_hand_edits(draft, fake):
+    remeasure(draft, SPEC)
+    path = dossier.dossier_dir(draft) / "style.md"
+    text = path.read_text(encoding="utf-8")
+    text = text.replace(
+        "| avg-sentence-words | 18.7 | 24.1 |", "| avg-sentence-words | 15.0 | 30.0 |"
+    )
+    text = text.replace("| heading-case | - | - |", "| heading-case | sentence | sentence |")
+    text = text.replace(
+        "<!-- Written by the drafting skill",
+        "- Opens on a problem. seen-in: a, b\n<!-- Written by the drafting skill",
+    )
+    text += (
+        "- pattern: related work in date order\n"
+        "  standard: §11, synthesis by theme\n"
+        "  found-by: skill\n"
+    )
+    lines = [ln for ln in text.splitlines() if not ln.startswith("| we-per-paragraph-max")]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _, notices = remeasure(draft, SPEC)
+    assert len(notices) == 2
+    assert notices[0].startswith("avg-sentence-words: kept your low 15.0 and high 30.0")
+    assert "this run measured 18.7 to 24.1" in notices[0]
+    assert notices[1].startswith("heading-case: kept your low sentence and high sentence")
+    after = parse(written(draft))
+    assert row(after.rows, "avg-sentence-words").low == "15.0"
+    assert row(after.rows, "avg-sentence-words").values == "18.7, 19.2, 21.0, 22.8, 24.1"
+    assert row(after.rows, "we-per-paragraph-max").low == "2"
+    assert "- Opens on a problem. seen-in: a, b" in after.observed
+    assert after.conflicts[-1] == {
+        "pattern": "related work in date order",
+        "standard": "§11, synthesis by theme",
+        "found-by": "skill",
+    }
+    assert [c["found-by"] for c in after.conflicts].count("table") == 3
+
+
+def test_an_untouched_style_md_reports_nothing(draft, fake):
+    remeasure(draft, SPEC)
+    assert remeasure(draft, SPEC)[1] == []
+
+
+def test_a_collection_spec_resolves_through_the_ledger(draft, fake):
+    con = ledger.connect()
+    con.execute("INSERT INTO collection_names VALUES ('my-se-papers', 'My SE papers')")
+    con.execute(
+        "UPDATE items SET collections = '[\"my-se-papers\"]' WHERE citekey IN (?, ?, ?)", KEYS[:3]
+    )
+    con.commit()
+    con.close()
+    for spec in ('collection "My SE papers"', "collection My SE papers"):
+        remeasure(draft, spec)
+        doc = parse(written(draft))
+        assert doc.source == 'collection "My SE papers"'
+        assert doc.papers == sorted(KEYS[:3])
+    assert '- source: collection "My SE papers" (3 papers)' in written(draft)
+
+
+def test_an_unknown_collection_exits_2_and_an_empty_one_refuses(draft, fake):
+    con = ledger.connect()
+    con.execute("INSERT INTO collection_names VALUES ('empty', 'Empty')")
+    con.commit()
+    con.close()
+    with pytest.raises(UsageRefused, match="no collection 'Nope'"):
+        remeasure(draft, 'collection "Nope"')
+    with pytest.raises(StyleError, match="names no papers"):
+        remeasure(draft, 'collection "Empty"')
+
+
+def test_an_unknown_key_refuses_and_names_it(draft, fake):
+    with pytest.raises(StyleError, match="not_a_paper_2020 is not in the ledger"):
+        remeasure(draft, f"{KEYS[0]}, not_a_paper_2020")
+    assert not (dossier.dossier_dir(draft) / "style.md").exists()
+
+
+def test_an_unsafe_key_refuses_and_names_it(draft, fake):
+    with pytest.raises(StyleError, match=r"'bad/key'.*cannot be an example paper"):
+        remeasure(draft, f"{KEYS[0]}, bad/key")
+
+
+def test_an_unparsed_key_refuses_and_names_it(draft, fake):
+    con = ledger.connect()
+    con.execute("UPDATE items SET status = 'pending' WHERE citekey = ?", (KEYS[1],))
+    con.commit()
+    con.close()
+    with pytest.raises(StyleError, match=f"{KEYS[1]} has no parsed text"):
+        remeasure(draft, SPEC)
+
+
+def test_an_empty_list_refuses(draft, fake):
+    with pytest.raises(StyleError, match="names no papers"):
+        remeasure(draft, " , ,")
+
+
+def test_duplicate_and_spaced_keys_are_normalised(draft, fake):
+    with ledger.reading() as con:
+        label, keys = resolve_papers(con, f" {KEYS[2]} ,{KEYS[0]},  {KEYS[2]} ,")
+    assert (label, keys) == ("citekeys", [KEYS[2], KEYS[0]])
+
+
+def test_vale_missing_refuses_rather_than_writing_a_partial_table(draft, fake, monkeypatch):
+    def missing(blocks):
+        raise ProfileValeMissing("vale is not on PATH")
+
+    monkeypatch.setattr(style_profile, "measure", missing)
+    with pytest.raises(StyleError, match="vale is not on PATH"):
+        remeasure(draft, SPEC)
+    assert not (dossier.dossier_dir(draft) / "style.md").exists()
+
+
+def test_vale_vanishing_before_the_version_is_read_refuses(draft, fake, monkeypatch):
+    monkeypatch.setattr(programs, "resolve_program", lambda name: None)
+    with pytest.raises(StyleError, match="vale is not on PATH"):
+        remeasure(draft, SPEC)
+
+
+def test_an_unreadable_version_is_written_as_unknown(draft, fake, monkeypatch):
+    monkeypatch.setattr(
+        _style, "_run", lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "garbled", "")
+    )
+    remeasure(draft, SPEC)
+    assert "- measured-with: Vale unknown, vendored detectors" in written(draft)
+
+
+def test_table_conflicts_list_the_three_section_nine_features(draft):
+    rows = aggregate(MEASURES)
+    assert table_conflicts(rows) == [
+        {
+            "feature": "avg-sentence-words",
+            "standard": "§9, sentence length is not checked mechanically",
+            "found-by": "table",
+        },
+        {
+            "feature": "passive-share",
+            "standard": "§9, whether a passive is justified is a judgement",
+            "found-by": "table",
+        },
+        {
+            "feature": "longest-sentence-words",
+            "standard": "§9, sentence length is not checked mechanically",
+            "found-by": "table",
+        },
+    ]
+
+
+def test_parse_round_trips_render():
+    doc = StyleDoc(
+        'collection "X"',
+        ["a_1", "b_2"],
+        aggregate(MEASURES),
+        "- one. seen-in: a_1, b_2",
+        [
+            {"feature": "passive-share", "standard": "s", "found-by": "table"},
+            {"pattern": "p", "standard": "t", "found-by": "skill"},
+        ],
+        "Vale 3.26.0, vendored detectors",
+    )
+    assert parse(render(doc)) == doc
+    assert render(parse(render(doc))) == render(doc)
+
+
+def test_a_source_without_a_count_is_kept_as_written():
+    text = render(StyleDoc("x", ["a"], [], "o", [], "m")).replace(" (1 papers)", "")
+    assert parse(text).source == "x"
+
+
+@pytest.mark.parametrize(
+    "edit, message",
+    [
+        (lambda t: t.replace("## Observed", "## Seen"), "no `## Observed` section"),
+        (lambda t: t.replace("- papers: ", "- papers "), "line 4: expected `- key: value`"),
+        (lambda t: t.replace("- papers: ", "- members: "), "no `- papers:` line"),
+        (lambda t: t.replace("| feature | low", "| name | low"), "no `feature | low"),
+        (lambda t: t.replace("| 5 |", "| five |", 1), "line 14: not a Measured table row"),
+        (lambda t: t.replace("| 5 |", "|", 1), "line 14: not a Measured table row"),
+        (lambda t: t + "stray\n", "line 37: expected a conflict field"),
+        (lambda t: t + "- other: x\n", "expected a conflict field"),
+        (lambda t: t.replace("- feature: avg", "  standard: avg", 1), "expected a conflict field"),
+        (lambda t: t.replace("- feature: avg", "- feature avg", 1), "expected a conflict field"),
+    ],
+)
+def test_parse_refuses_a_style_md_it_cannot_read_and_names_the_line(edit, message):
+    text = render(
+        StyleDoc("x", ["a"], aggregate(MEASURES), "o", table_conflicts(aggregate(MEASURES)), "m")
+    )
+    with pytest.raises(StyleError, match=message):
+        parse(edit(text))
+
+
+def test_a_style_md_that_no_longer_parses_stops_a_remeasure(draft, fake):
+    remeasure(draft, SPEC)
+    path = dossier.dossier_dir(draft) / "style.md"
+    path.write_text("broken\n", encoding="utf-8")
+    with pytest.raises(StyleError, match="no `## Measured` section"):
+        remeasure(draft, SPEC)
+    assert path.read_text(encoding="utf-8") == "broken\n"
+
+
+def test_an_unreadable_old_value_is_ignored_when_judging_a_hand_edit():
+    row_ = Row("avg-sentence-words", "-", "-", 3, "18.7, abc, 19.2", "guidance")
+    assert _style_doc.derived_bounds(row_) == ("-", "-")
+    many = Row("heading-case", "-", "-", 4, "sentence x2, title x2", "edit")
+    assert _style_doc.derived_bounds(many) == ("-", "-")
+
+
+def test_build_dossier_style_reports_what_it_wrote(draft, fake):
+    payload = build_dossier_style(str(draft), from_spec=SPEC)
+    assert payload["verb"] == "draft dossier style"
+    assert payload["source"] == "citekeys (5 papers)"
+    assert payload["papers"] == sorted(KEYS)
+    assert payload["edited"] == []
+    assert payload["path"].endswith("style.md")
+    assert payload["rows"][0]["feature"] == "avg-sentence-words"
+
+
+def test_build_dossier_style_needs_a_spec(draft):
+    with pytest.raises(StyleError, match="Pass --from"):
+        build_dossier_style(str(draft))
+
+
+@vale_only
+def test_the_real_chain_measures_a_parsed_paper(draft):
+    add_item(KEYS[0], parsed_text="We build a twin. The model is trained by us.\n\nIt works.\n")
+    doc = parse(remeasure(draft, KEYS[0])[0].read_text(encoding="utf-8"))
+    assert doc.papers == [KEYS[0]]
+    assert doc.measured_with.startswith("Vale 3.")
+    assert row(doc.rows, "longest-sentence-words").values != "-"

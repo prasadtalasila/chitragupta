@@ -45,6 +45,7 @@ ARGV = {
     "draft dossier stamp": [DRAFT],
     "draft dossier prune": [DRAFT],
     "draft dossier set-language": [DRAFT, "en-GB"],
+    "draft dossier style": [DRAFT, "--from", "k"],
     "draft dossier restore": ["a.tar.gz"],
     "draft style": [DRAFT],
     "draft spec align": [BOOK],

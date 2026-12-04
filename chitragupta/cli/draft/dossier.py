@@ -179,6 +179,20 @@ def _add_set_language_parser(sub) -> None:
     p_set_language.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
+def _add_style_parser(sub) -> None:
+    p_style = sub.add_parser(
+        "style",
+        help="Measure example papers' writing style into the dossier's style.md",
+    )
+    p_style.add_argument("draft", help=_DRAFT_PATH_HELP)
+    p_style.add_argument(
+        "--from",
+        dest="from_spec",
+        help='The example papers: collection "<name>" or a comma-separated citekey list',
+    )
+    p_style.add_argument("--json", action="store_true", help=_JSON_HELP)
+
+
 def _add_acronyms_suggest_parser(sub) -> None:
     p_suggest = sub.add_parser(
         "acronyms-suggest",
@@ -262,6 +276,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_list_parser(sub)
     _add_export_parser(sub)
     _add_restore_parser(sub)
+    _add_style_parser(sub)
     return parser
 
 

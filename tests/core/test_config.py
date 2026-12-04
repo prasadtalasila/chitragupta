@@ -830,5 +830,10 @@ class TestShipped:
         )
 
     def test_the_vendored_assets_it_names_actually_exist(self):
-        for path in (config.CSL_STYLE_PATH, config.VALE_CONFIG_PATH, config.ACRONYMS_DEFAULT_PATH):
+        for path in (
+            config.CSL_STYLE_PATH,
+            config.VALE_CONFIG_PATH,
+            config.ACRONYMS_DEFAULT_PATH,
+            config.STYLE_CONFLICTS_PATH,
+        ):
             assert path.is_file(), path

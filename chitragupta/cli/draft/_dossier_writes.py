@@ -29,6 +29,7 @@ from chitragupta.cli.draft._dossier_scope import (
     set_language_lines,
     stamp_lines,
 )
+from chitragupta.cli.draft._dossier_style import render_style, style_lines
 from chitragupta.core.draft.dossier import DossierError, build_dossier_list
 from chitragupta.core.draft.dossier._archive import build_dossier_export, build_dossier_restore
 from chitragupta.core.draft.dossier._create import build_dossier_init
@@ -40,6 +41,7 @@ from chitragupta.core.draft.dossier._renames import (
     build_dossier_apply_renames,
 )
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
+from chitragupta.core.draft.dossier._style import build_dossier_style
 from chitragupta.core.refusals import NotFound, Refusal
 
 BUILDS = {  # pylint: disable=invalid-name
@@ -52,6 +54,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "list": build_dossier_list,
     "export": build_dossier_export,
     "restore": build_dossier_restore,
+    "style": build_dossier_style,
 }
 
 RENDERS = {  # pylint: disable=invalid-name
@@ -64,6 +67,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "list": render_list,
     "export": render_export,
     "restore": render_restore,
+    "style": render_style,
 }
 
 LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
@@ -76,6 +80,7 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "list": list_lines,
     "export": export_lines,
     "restore": restore_lines,
+    "style": style_lines,
 }
 
 ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
@@ -88,6 +93,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "list": lambda _a: build_dossier_list(),
     "export": lambda a: build_dossier_export(a.names, out=a.out, with_rendered=a.with_rendered),
     "restore": lambda a: build_dossier_restore(a.archive, force=a.force),
+    "style": lambda a: build_dossier_style(a.draft, from_spec=a.from_spec),
 }
 
 NOT_YET_PRINTED = {"apply-renames": RENAMES_NOT_YET_PRINTED}
@@ -105,4 +111,5 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "list": {},
     "export": {DossierError: _ERROR},
     "restore": {NotFound: ("", "stderr"), DossierError: _ERROR},
+    "style": {DossierError: _ERROR},
 }

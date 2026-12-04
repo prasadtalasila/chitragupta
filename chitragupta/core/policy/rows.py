@@ -169,6 +169,7 @@ ROWS = (
     Row(97, "webapp", "X"),
     # The `outline.md` generator (#1272): the outline holds the person's picks.
     Row(98, "draft dossier skeleton", 4, refused=True),
+    Row(99, "draft dossier style", 4, **_DD),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -191,6 +192,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier sections": "citekeys",
         "draft dossier snapshot": "label",
         "draft dossier status": "all_dossiers steps",
+        "draft dossier style": "from_spec",
         "draft evidence": "output_format output_dir",
         "draft references": "heading",
         "draft registry index": "idx",

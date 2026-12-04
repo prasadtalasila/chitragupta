@@ -312,6 +312,7 @@ RENDER_COLLAPSE_CITATIONS = _get_bool(
 # The author's acronym vocabulary, carried between drafts. Always merged
 # over the vendored floor, never a replacement (assets/style/README.md).
 ACRONYMS_DEFAULT_PATH = shipped("assets", "style", "acronyms.toml")
+STYLE_CONFLICTS_PATH = shipped("assets", "style", "style-conflicts.toml")
 _ACRONYMS = _get("ACRONYMS", "style", "acronyms", default="")
 ACRONYMS_PATH = (PROJECT_ROOT / _ACRONYMS) if _ACRONYMS else ACRONYMS_DEFAULT_PATH
 
