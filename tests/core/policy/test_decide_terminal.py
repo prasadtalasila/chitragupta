@@ -91,3 +91,8 @@ def test_terminal_decisions_never_bind(layout):
     decisions = [decide(action, TERMINAL, layout) for action in lines]
     assert {d.verdict for d in decisions} == {"ask"}
     assert all(d.bind is None for d in decisions)
+
+
+def test_a_log_write_with_a_figures_shaped_word_does_not_allow(layout):
+    line = f"{PY}.draft retrieve search content/drafts/a/figures/x --log content/drafts/a/a.md"
+    assert decide(Command(line), TERMINAL, layout).verdict == "ask"

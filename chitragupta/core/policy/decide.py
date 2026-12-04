@@ -7,7 +7,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from chitragupta.core.policy import (
-    binding,
     cards,
     draft_paths,
     homes,
@@ -19,6 +18,7 @@ from chitragupta.core.policy import (
     rows,
     search_options,
     state_home,
+    terminal_rows,
 )
 from chitragupta.core.policy.actions import (
     Action,
@@ -262,34 +262,18 @@ def _named(row: rows.Row, call: _Call) -> str | None:
     if row.draft_arg != rows.DRAFT or not call.rest or call.scope.terminal:
         return None
     bind = draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
-    if not _kept(call, bind):
+    if not terminal_rows.kept(call.layout, bind, call.rest[1:]):
         return None
     under = replace(call, scope=Scope(bind))
     return bind if _listed(row, under) and not _flagged(under) else None
-
-
-def _kept(call: _Call, bind: str | None) -> bool:
-    paths = bind and draft_paths.of(call.layout.roots, bind)
-    return bool(paths) and binding.words_kept(paths, call.layout.root, call.rest[1:])
-
-
-def _terminal_listed(row: rows.Row, call: _Call) -> bool:
-    if not call.rest:
-        return False
-    first = _resolved(call.layout, call.rest[0])
-    if row.draft_arg == rows.DRAFT:
-        return _kept(call, draft_paths.draft_named(call.layout.roots, first))
-    figures = next((p for p in (first, *first.parents) if p.name == "figures"), None)
-    sibling = figures and figures.parent / "sibling.md"
-    bind = sibling and draft_paths.draft_named(call.layout.roots, sibling)
-    return _kept(call, bind)
 
 
 def _listed(row: rows.Row, call: _Call) -> bool:
     if row.read:
         return True
     if call.scope.terminal:
-        return row.draft and _terminal_listed(row, call)
+        first = call.rest and _resolved(call.layout, call.rest[0])
+        return terminal_rows.listed(row, call.layout, first, call.rest[1:])
     bound = call.scope.draft
     return bound is not None and row.draft and _bound(row, call, bound)
 
