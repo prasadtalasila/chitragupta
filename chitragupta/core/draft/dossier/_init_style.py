@@ -42,10 +42,12 @@ def init_styled(
             "A digest copies the papers' own words and has no prose style to learn, "
             "so --style-from does not apply to it."
         )
+    # Every refusal (bad key, unparsed paper, Vale missing) comes from here,
+    # before `init` writes anything.
+    source, dialect = learnt_from(style_from)
     written = init(draft, genre, outline)
     if not (dossier_dir(draft) / STYLE_MD).exists():
         written.append(remeasure(draft, style_from)[0])
-    source, dialect = learnt_from(style_from)
     record_style(draft, f"- style: {source}")
     language_set = None
     if dialect is not None and language_of(draft) is None:

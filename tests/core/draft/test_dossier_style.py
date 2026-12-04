@@ -456,11 +456,19 @@ def test_init_style_from_with_vale_missing_at_the_dialect_step_refuses(
     monkeypatch.setattr(style_check, "dialect_counts", missing)
     with pytest.raises(StyleError, match="vale is not on PATH"):
         dossier.init(draft, "survey", style_from=SPEC)
+    assert not dossier.dossier_dir(draft).exists()
 
 
 def test_init_style_from_an_unknown_key_refuses(draft, init_fake):
     with pytest.raises(StyleError, match="not_a_paper_2020 is not in the ledger"):
         dossier.init(draft, "survey", style_from="not_a_paper_2020")
+    assert not dossier.dossier_dir(draft).exists()
+
+
+def test_init_style_from_an_unsafe_key_refuses_before_writing(draft, init_fake):
+    with pytest.raises(StyleError, match="bad/key"):
+        dossier.init(draft, "survey", style_from=f"{KEYS[0]}, bad/key")
+    assert not dossier.dossier_dir(draft).exists()
 
 
 @vale_only
