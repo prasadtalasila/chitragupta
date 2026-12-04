@@ -1,6 +1,144 @@
 # WA-6: authored content from the webapp (#1272)
 
-Status: **design; written 2026-12-01, not yet approved**
+Status: **approved by the owner on 2026-12-04, after a refresh against
+`main` at `02bd155d0` (8.4.0). One PR and one MINOR release for the
+whole of #1272.**
+
+## Refresh of 2026-12-04: what shipped differently
+
+WA-4 (#1270) and WA-5 (#1271) landed after this plan was written, #1406
+moved the terminal policy into the core, and #1411 (learnt style) added
+five rows to the tier table. Where what shipped differs from what the
+sections below assumed, this list holds, and the sections are read
+through it. Items 1 to 3 are the owner's; the rest were decided while
+refreshing, each with its reason.
+
+1. **One PR for the whole issue** (owner, 2026-12-02, "one per issue").
+   S1 to S8 become commits on one branch, `wa-1272`, and the full suite
+   and vitest pass after each slice. The PR carries the issue's one
+   MINOR, the next above `main` when it opens (8.5.0 while `main` is
+   8.4.0); no slice takes a PATCH. The tag waits for the owner.
+2. **The pick is "4 + B"** (owner, 2026-12-04; wireframes on
+   `issue-assets/webapp-layout`, boards `P4` and `QB`). This answers
+   the issue's comment of 2026-12-03 ("how does a Pick know which
+   section it is for?") and replaces S3's "defaults to the bound draft".
+   One **Pick ▾** popover in two steps:
+   - **Draft.** Preselected: the draft screen's route draft, else the
+     agent-bound draft, else the last draft picked into. Listed by
+     genre as the landing's tree (#1397) lists them, with files that
+     have no dossier last. Choosing one with no dossier shows "No
+     dossier for `<file>`" with **Create dossier** (row 11's route),
+     and the pick waits.
+   - **Section.** The sections of `outline.md`, or the draft's headings
+     with a note that the pick creates the skeleton outline. The
+     last-used section is preselected, so Pick then Enter files it.
+   - **After.** "✓ Picked into §N `<heading>`" on the passage and a
+     toast with **Open outline**; a duplicate says "Already picked
+     under §N: nothing added" (the route's `added: false`).
+   - The pick target is independent of the agent's `DraftSelector`
+     binding: picking never binds a draft. The last draft and section
+     are remembered per browser in `localStorage`, read and written in
+     `try`/`catch`, as a convenience only.
+3. **The skill bench for S4 is waived** (owner, 2026-12-04). The
+   skill-text tests that pin field names pin `picks:`; no `bench/` run.
+4. **The tier table has 103 rows and 25 tier-4 rows.** #1411 added rows
+   99 to 103; rows 100 (`dossier style --from`), 101 (`style-notes
+   write`) and 103 (`dossier init --style-from`) are tier 4. They are
+   #1181's, whose plan has no webapp view, so the tier-4 census lists
+   them as deferred to that issue, as #1270's lists `--html` and `--app`
+   for #1277. This issue's scope is unchanged: the 21 rows and row 98.
+5. **Row 98 and its denial already exist.** `rows.py` holds row 98 with
+   `refused=True`; `decide` denies it through `DENIED_LEAVES` (built
+   from that flag) before any scope is read, and `test_decide.py` pins
+   three spellings. What S2 adds is the CLI leaf and its builder. The
+   builder is a `@results.command`, so the guard's `admit` refuses it
+   under any scope but `UNRESTRICTED` because the row is always denied
+   (`guard._filing`), one-shot entry or not; a separate
+   `refuse_always` call would say the same thing twice, so none is
+   added. `test_decide_tier4.py` adds G's per-row table.
+6. **The sign-off card's text exists.** `cards.sign_off_card(subject,
+   digest)` (#1335) words both sign-offs, and
+   `webapp/agent/_signoff.py` reads the digest afresh: `spec.digest` of
+   `spec.md` for a sign, of the unit's draft for an accept. C's
+   `sign_off_text` and its "unit contract's input digest" are replaced
+   by these: `/api/confirm` for rows 43 and 49 builds a `SignOff` from
+   the body and calls the same two functions, so the dialog's words
+   and the card's are one string by construction, and a test compares
+   them. #1406 refuses both sign-offs outright in the Codex and
+   OpenCode terminals; #1411 changed nothing here.
+7. **Tier-4 routes are `WriteRoute`s with a confirmation.**
+   `_routes/_authored.py` holds `AuthoredRoute`, a `WriteRoute` with
+   the files it watches, its dialog's title and words, and whether it
+   snapshots and gates; the one `POST` handler; and `POST /api/confirm`.
+   The routes are data in `draft_authored.py` (the dossier, retrieve,
+   references and tldr rows), `book_authored.py` (spec and unit) and
+   `project_authored.py` (figure and agenda), beside #1270's
+   `*_writes.py`, registered by `_routes.add` and in flight through
+   #1270's same in-flight set. A route's body model has no `expect`;
+   the handler validates a subclass that adds it, which is what
+   `/api/confirm` cannot be sent and the route cannot be sent without.
+8. **What a confirmation watches is one rule per kind of row**, not
+   each row's "Writes" cell: a draft row watches the draft and every
+   file directly in its dossier; a book row `spec.md`, `signoff.md`
+   and, for an accept, the unit's draft and record; a figure row the
+   files it names; `tldr write` its summary file; `restore` the
+   archive and each draft and dossier file it would overwrite. Each is
+   a superset of the row's cell, so a change the cell names is always
+   caught, and there is no per-row table to drift from the core. A
+   watched directory's files are listed in sorted order.
+9. **A tier-4 answer is a wrapper**, `{payload, snapshot, gate}`, typed
+   `AuthoredResult` and generated as `api/authored`. The page validates
+   every answer (#1276), and the leaf's own schema is closed, so the
+   payload sits inside and is validated by its leaf's validator; the
+   snapshot's label and the gate's payload sit beside it.
+10. **The pick is not behind `/api/confirm`.** The popover is its
+    confirmation, and Pick in it is the act (item 2). Its `expect` is
+    the fingerprint of `outline.md` and the draft, returned by `GET
+    /api/draft/dossier/pick-targets`, so an outline changed while the
+    popover was open is `409` all the same. The body is `{draft,
+    heading, citekey, passage, digest, expect}`; `digest` is the
+    SHA-256 of the passage's text, which the page computes with
+    `crypto.subtle` over the text the server sent.
+11. **The draft list for the popover is the landing's.** `GET
+    /api/draft/dossier/list` gives the drafts with a dossier, grouped by
+    the landing's `buildTree`; `pick-targets` with no `draft` adds the
+    `.md` and `.tex` files under `content/drafts/` that have no dossier
+    (figures folders left out), listed last.
+12. **An accept's sources come from its confirmation.** `/api/confirm`
+    for row 49 returns `choices`, the citekeys the unit's draft cites,
+    read with the gate's extractor; the dialog shows each as a
+    checkbox, none checked, and asks again when one changes, as Sign
+    does when its name changes. No second read route.
+13. **A bound turn is `Sessions.writing(draft)`**: true when a session
+    bound to that draft has a turn running. The save route reads it
+    through `app.state.sessions`.
+14. **E3 is not measured and the cap does not move.** The owner's
+    project is not on this host; the sample's largest draft is a few
+    KiB. A save over the middleware's 1 MiB cap gets its `413`, which
+    the editor shows; D's per-route limit waits for a measured need.
+15. **The page's confirmation is one host.** `confirmThen(route, body)`
+    in `frontend/src/authored/confirm.ts` asks `/api/confirm`, opens the
+    one `ConfirmWrite.vue` the shell mounts (through a small store),
+    and posts only on its primary button; it resolves to the answer, or
+    to `null` on Cancel, `Esc` or close. #1271's `ConfirmDestructive`
+    pattern holds: focus on Cancel, one primary button named for the
+    write.
+16. **The Commands screen confirms a tier-4 write view.** Each tier-4
+    route has a `WriteView` with `confirm: true`; `CommandView` posts it
+    through `confirmThen` and shows the wrapper's payload as any other.
+    That is F's "CommandView write form" for rows 11, 12, 14, 15, 18,
+    22, 25, 27, 32, 34, 36, 47, 91 and 93.
+17. **Snapshot labels** are `webapp-<row>-<YYYYMMDD-HHMMSS>-<4 hex>`
+    for a row and `webapp-edit-…` for a save, through `_versions.take`
+    with the dossier, as A and D say.
+18. **No CHANGELOG file.** As #1270 and #1271 found, the PR body's
+    change list and its `## Commit message` fence are the record.
+19. **Browser facts are measured with Puppeteer**, as #1270 and #1271
+    did: Playwright is not installed here.
+
+The line numbers in sections A to G were checked on 2026-12-01. Of
+them, only the ones the items above name were checked again on
+2026-12-04.
 
 Written on branch `1335-harness-approval-facts` (`97af189e0`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2). It is the twelfth
