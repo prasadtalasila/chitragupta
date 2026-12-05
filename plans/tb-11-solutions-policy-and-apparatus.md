@@ -329,7 +329,8 @@ span, and Task 3 uses it.
 
 ## After the merge
 
-Add `- solutions: back-matter` and `{#solutions}` to the digital-twins
-book's spec in `chitragupta-drafts`, then run `registry check`. That one
-commit to the drafts repo is the issue's Example, checked on real
-chapters.
+The digital-twins book's outline in `chitragupta-drafts` stops parsing
+(no line means `back-matter`, which needs `{#solutions}`). Add
+`### Solutions to selected exercises {#solutions}` directly before
+`{#index}`, re-sign, then run `registry check`: that one commit is the
+issue's Example, checked on real chapters.

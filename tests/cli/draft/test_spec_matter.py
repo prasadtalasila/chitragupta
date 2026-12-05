@@ -83,7 +83,20 @@ def test_show_prints_the_author_under_the_title(book_dir, capsys):
     spec_cli.main(["init", str(book_dir), "--title", "Composable Twins", "--author", "Jane Doe"])
     capsys.readouterr()
     spec_cli.main(["show", str(book_dir)])
-    assert capsys.readouterr().out.startswith("Composable Twins\n  author: Jane Doe\n")
+    assert capsys.readouterr().out.startswith(
+        "Composable Twins\n  author: Jane Doe\n  solutions: back-matter\n"
+    )
+
+
+def test_show_prints_a_stated_solutions_policy(book_dir, capsys):
+    spec_cli.main(["init", str(book_dir), "--title", "Composable Twins"])
+    path = spec.spec_path(book_dir)
+    text = path.read_text(encoding="utf-8")
+    text = text.replace("- solutions: back-matter", "- solutions: none")
+    path.write_text(text.replace("### Solutions to selected exercises {#solutions}\n\n", ""))
+    capsys.readouterr()
+    spec_cli.main(["show", str(book_dir)])
+    assert capsys.readouterr().out.startswith("Composable Twins\n  solutions: none\n")
 
 
 def test_align_and_status_treat_a_generated_page_as_a_page(book_dir, capsys):

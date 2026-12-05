@@ -51,6 +51,7 @@ def show_lines(payload: SpecShowPayload) -> Iterator[Line]:
         yield out(f"{payload['title']}\n")
         if payload["author"]:
             yield out(f"  author: {payload['author']}\n")
+        yield out(f"  solutions: {payload['solutions']}\n")
         for entry in payload["units"]:
             yield out(f"{'  ' * entry['depth']}[{entry['id']}] {entry['title']}\n")
         return

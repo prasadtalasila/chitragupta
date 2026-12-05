@@ -82,13 +82,15 @@ author, in the book's `preamble.tex` or in the unit through
    python -m chitragupta.draft registry build content/drafts/<book> \
        --glossary content/rendered/<book>/glossary.tex \
        --notation content/rendered/<book>/notation.tex \
+       --solutions content/rendered/<book>/solutions.tex \
        --index content/rendered/<book>/index-terms.json   # only with {#index}
    python -m chitragupta.draft registry check content/drafts/<book>
    ```
 
-   If `build` exits 1 on `[glossary]` bullets or `[notation]` symbol
-   rows, **stop** and report them: the fix is `draft-reviser-opencode` on that
-   unit's `scope.md` or `math.md`, never yours. On `[index]` problems
+   Drop `--solutions` unless the outline has `{#solutions}`. If `build`
+   exits 1 on `[glossary]`, `[notation]` or `[solutions]` rows, **stop**
+   and report them: the fix is `draft-reviser-opencode` on that unit, never
+   yours. On `[index]` problems
    the fix is the author's, in `index.toml`. When `build` wrote
    `glossary.tex` or `notation.tex`, read
    `.claude/skills/book-assembler/references/latex-conventions.md` §8
@@ -106,7 +108,8 @@ author, in the book's `preamble.tex` or in the unit through
    ```
 
    With `{#index}`, add `--index-terms content/rendered/<book>/index-terms.json`
-   for every chapter and appendix (never front or back matter). A unit
+   for every chapter and appendix (never front or back matter). Add
+   `--omit-solutions` unless `spec show` says `chapter-end`. A unit
    already drafted as `.tex` by `thesis-chapter-writer-opencode` needs no
    conversion. Never move or rename a unit's `.md`: its dossier and its
    `math.md` are found by path alone. Keep every `[tikz-libraries]`,

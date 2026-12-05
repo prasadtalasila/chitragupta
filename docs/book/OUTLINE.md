@@ -32,6 +32,12 @@ the top of the outline, which the title page and the copyright page
 both print; without it, add the line by hand, or the assembler asks you
 for a name when it composes the book.
 
+The `- solutions:` line beside it says where the exercises' solutions
+print: `back-matter` (what `spec init` writes, and the default when the
+line is missing), `chapter-end`, or `none`
+([exercises and solutions](SOLUTIONS.md)). A book with no exercises
+sets `none` and deletes the Solutions page.
+
 Edit the outline into the book you mean to write,
 planned top-down and generated bottom-up. Four heading levels, and no more:
 
@@ -166,6 +172,7 @@ not chapters:
 <!-- ... what the outline is, and how to approve it ... -->
 
 - author: Prasad Talasila
+- solutions: back-matter
 - reader: who this book is for, and what they already know
 - scope: what it covers, and what it deliberately leaves out
 
@@ -192,6 +199,10 @@ What this section must establish, and what it leaves to another.
 ### List of Figures {#figures}
 
 ### List of Tables {#tables}
+
+### Solutions to selected exercises {#solutions}
+
+### Index {#index}
 ```
 
 Three part ids are **reserved**. Each is optional, and none prints a
@@ -206,11 +217,14 @@ Three part ids are **reserved**. Each is optional, and none prints a
 The heading text is yours (`## Before the book {#front}` is fine); the
 id is what the parser and the assembler read.
 
-Five chapter ids are reserved too: `{#glossary}`, `{#symbols}`,
-`{#figures}`, `{#tables}` and `{#index}` are **generated pages**. You
-write no file for them, `unit status` does not list them, and they take
-no `####` sections. They may sit only in `{#front}` or `{#back}`, and
-`{#index}` only in `{#back}` ([the index](BOOK-INDEX.md)).
+Six chapter ids are reserved too: `{#glossary}`, `{#symbols}`,
+`{#figures}`, `{#tables}`, `{#solutions}` and `{#index}` are
+**generated pages**. You write no file for them, `unit status` does not
+list them, and they take no `####` sections. They may sit only in
+`{#front}` or `{#back}`, `{#index}` only in `{#back}`
+([the index](BOOK-INDEX.md)), and `{#solutions}` only in `{#back}`,
+directly before `{#index}`, and only under `back-matter`
+([exercises and solutions](SOLUTIONS.md)).
 
 `spec show`, `spec sign` and `spec status` refuse an outline that breaks
 these rules, with every problem named at once, like any other parse
@@ -221,6 +235,9 @@ problem:
 - a generated page is somewhere other than a section-less chapter of
   `{#front}` or `{#back}`;
 - `{#index}` is anywhere but `{#back}`;
+- the `- solutions:` line and the `{#solutions}` page disagree, or
+  `{#solutions}` is not directly before `{#index}`
+  ([exercises and solutions](SOLUTIONS.md#-what-spec-refuses-and-what-registry-check-reports));
 - a reserved id is used at the wrong heading level (`### Intro {#front}`).
 
 An outline without any of them (every outline written before this

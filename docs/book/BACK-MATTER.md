@@ -22,6 +22,8 @@ to fix an entry; that is [step 5](REGISTRIES.md#-the-glossary-and-the-list-of-sy
 
 ### List of Tables {#tables}
 
+### Solutions to selected exercises {#solutions}
+
 ### Index {#index}
 ```
 
@@ -31,7 +33,7 @@ the index after the bibliography: the index is always last.
 
 ## ⚙ Generated pages
 
-Those five ids are reserved. Each names a page the assembler generates,
+Those six ids are reserved. Each names a page the assembler generates,
 not one you write:
 
 | Id | Page | Printed when |
@@ -41,6 +43,7 @@ not one you write:
 | `{#figures}` | List of Figures | at least one chapter has a captioned figure |
 | `{#tables}` | List of Tables | at least one chapter has a captioned table |
 | `{#index}` | Index | always, once `registry build --index` wrote the term table; built from the glossary, tuned by `index.toml` ([the index](BOOK-INDEX.md)) |
+| `{#solutions}` | the outline's heading for it | the policy is `back-matter` and `registry build --solutions` wrote it: at least one chapter has `### Solutions and hints`. It stays directly before `{#index}`, and under `chapter-end` or `none` its line is deleted ([exercises and solutions](SOLUTIONS.md)) |
 
 A generated page has **no file, no unit and no sections**: there is
 nothing to write or accept, `unit status` does not list it, and a
@@ -53,11 +56,14 @@ missing. Each one it prints is listed in the table of contents.
 The outline is the switch:
 
 - **Drop a page:** delete its line. A book with no figures worth
-  listing does without `### List of Figures {#figures}`.
-- **Reorder:** move the lines. The back matter prints in outline order.
+  listing does without `### List of Figures {#figures}`. The Solutions
+  page goes only with a `- solutions: chapter-end` or `none` line, since
+  the default policy needs it.
+- **Reorder:** move the lines. The back matter prints in outline order,
+  except that the Solutions page stays directly before the index.
 - **Move a page to the front:** put its line under `## Front matter
-  {#front}` ([front matter](FRONT-MATTER.md)). Not the index, which
-  only `{#back}` may hold. The lists are the usual
+  {#front}` ([front matter](FRONT-MATTER.md)). Not the index or the
+  Solutions page, which only `{#back}` may hold. The lists are the usual
   candidates; the *Chicago Manual of Style* puts them after the table of
   contents.
 - **Add your own pages:** any other chapter under `{#back}` is a unit you

@@ -148,7 +148,8 @@ it: it governs the sentences around every symbol and derivation.
    Done when each example shows why, not only what.
 6. **Exercises.** Label each one
    `**Exercise N (Objective M, easy|medium|hard).**`, those three grades
-   only, and say whether you give solutions or hints. Cut any exercise
+   only. Solutions or hints go in one `### Solutions and hints` under
+   `## Exercises`, so a book can move or hide them. Cut any exercise
    that maps to no objective, and note each cut, and each abandoned
    worked example, as a row in the dossier's `rejected.md`. Before
    writing them, read

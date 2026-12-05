@@ -153,6 +153,17 @@ finding: move the term to the chapter that introduces it.
 Where these two pages print, and how to leave one out, is the outline's
 call: [back matter](BACK-MATTER.md).
 
+### 🧩 Chapter apparatus and the solutions page
+
+For a textbook, `check` also reports `[apparatus]` findings: an
+accepted textbook chapter with no learning objectives, summary or
+exercises, and, when the outline's `- solutions:` line says
+`chapter-end` or `back-matter`, one with exercises and no `### Solutions
+and hints`. With `back-matter`, `--solutions
+content/rendered/<book>/solutions.tex` writes the page those
+subsections move to. Both are on
+[exercises and solutions](SOLUTIONS.md).
+
 **What the pages cannot catch:** a qualifier inside a well-formed term
 (`**Digital twin (DT), working definition for Part I** -- ...`) and a
 definition that only says "as before". Both print as written, so read
