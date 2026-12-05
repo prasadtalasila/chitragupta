@@ -4,6 +4,7 @@ of #1271, and the tier-4 routes of #1272 behind `POST /api/confirm`."""
 
 from fastapi import FastAPI
 
+from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import (
     _authored,
     _reads,
@@ -26,9 +27,18 @@ from chitragupta.webapp._routes import (
 )
 
 
+READS = (draft_reads, review_reads, project_reads)
+
+
+def spare_modules() -> tuple[str, ...]:
+    return _spare.modules_of(
+        route.builder for module in READS for route in module.ROUTES if route.spare
+    )
+
+
 def add(app: FastAPI) -> None:
     # Read at registration, not at import: the parity recorder swaps each tuple.
-    for module in (draft_reads, review_reads, project_reads):
+    for module in READS:
         _reads.add(app, module.ROUTES)
     app.state.writing = set()
     for module in (draft_writes, review_writes, project_writes):

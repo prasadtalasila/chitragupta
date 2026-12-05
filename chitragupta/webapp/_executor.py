@@ -1,6 +1,7 @@
 """The one core executor: every in-process core call runs on its single
 thread, in arrival order. Never add a second, and never raise
-`max_workers`: core reads assume one caller at a time."""
+`max_workers`: core reads assume one caller at a time. A slow read runs in
+a process of its own instead (`_spare.py`)."""
 
 import asyncio
 import hashlib
@@ -80,18 +81,24 @@ def new() -> Core:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.spares.prime()
     try:
         yield
     finally:
+        app.state.spares.close()
         app.state.core.shutdown(wait=False, cancel_futures=True)
+
+
+def refuse_if_moved(core: Core) -> None:
+    moved, core.config_stamp = recheck(core.config_stamp, core.config_path)
+    if moved:
+        raise Conflict(CONFIG_CHANGED)
 
 
 def begin(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> "asyncio.Future[T]":
     """The call's own future, unshielded: it ends when the call does,
     whether or not its caller is still waiting."""
-    moved, core.config_stamp = recheck(core.config_stamp, core.config_path)
-    if moved:
-        raise Conflict(CONFIG_CHANGED)
+    refuse_if_moved(core)
     return asyncio.wrap_future(core.submit(fn, *args, **kwargs))
 
 

@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.results import printed
-from chitragupta.webapp import _executor
+from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
 
 MAX_ITEMS = 64
@@ -51,6 +51,8 @@ class ReadRoute:
     builder: Callable[..., Mapping[str, Any]]
     arguments: Callable[[Any], dict[str, Any]]
     hidden: tuple[str, ...] = ()
+    # Measured slow (#1403, fact T1): runs in a process of its own, off the core executor.
+    spare: bool = False
 
 
 def given(**values: Any) -> dict[str, Any]:
@@ -102,7 +104,8 @@ def endpoint(route: ReadRoute) -> Callable[[Request], Any]:
         if refusal:
             return refusal
         arguments = route.arguments(validated(request, route.query))
-        payload = await _executor.call(request, route.builder, **arguments, write_scope=READ)
+        lane = _spare.call if route.spare else _executor.call
+        payload = await lane(request, route.builder, **arguments, write_scope=READ)
         return JSONResponse(printed(payload, route.hidden))
 
     return read
