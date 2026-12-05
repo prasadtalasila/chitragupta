@@ -1,9 +1,12 @@
 # WA-7: the parity census that keeps the CLI and the webapp in step (#1273)
 
-Status: **design; written 2026-12-01, refreshed against `main` at
-`1c5e72160` (8.5.0) on 2026-12-05; not yet approved**
+Status: **approved by the owner on 2026-12-05, after a refresh against
+`main` at `1c5e72160` (8.5.0); written 2026-12-01**
 
 ## Refresh of 2026-12-05: both directions, two new verbs, what shipped
+
+<!-- markdownlint-disable MD029 -->
+<!-- Numbered across the subsections, so an item is cited by number. -->
 
 \#1269 to #1272 have all landed. The owner asked on 2026-12-05 for the
 census to run **both ways**, CLI to webapp and webapp to CLI, and for
@@ -277,6 +280,8 @@ why the unit is the row); the agent's side, which `decide`'s per-tier
 tests already hold (1270 G, 1271 F, 1272 G); the page's controls,
 whose mapping to routes is #1343's actions table and its vitest; the
 topic view (#1277).
+
+<!-- markdownlint-enable MD029 -->
 
 ## Intent
 
@@ -884,11 +889,12 @@ no page, is fixed there: the main table now says "no page" (owner,
 ### Q2. What happens to rows 99 to 103, #1411's rows with no route?
 
 Rows 99 (`draft dossier style`, the read) and 102 (`draft style-notes
-show`) are tier 1 with no route and no register. Rows 100 (`draft dossier style --from`), 101 (`draft style-notes
-write`) and 103 (`draft dossier init --style-from`) are tier 4 with no
-route. #1272 deferred them to #1181, whose plan had no webapp view;
-\#1181 is now closed (v8.3.0), so nobody holds the decision. The
-census needs each to be routed or in `NO_ROUTE` with a live reason.
+show`) are tier 1 with no route and no register. Rows 100 (`draft
+dossier style --from`), 101 (`draft style-notes write`) and 103 (`draft
+dossier init --style-from`) are tier 4 with no route. #1272 deferred
+them to #1181, whose plan had no webapp view; \#1181 is now closed
+(v8.3.0), so nobody holds the decision. The census needs each to be
+routed or in `NO_ROUTE` with a live reason.
 
 - **(a) Build the five routes in this PR.** Rows 99 and 102 are each
   one `ReadRoute` and `ReadView`, as #1269's are; rows 100, 101 and 103

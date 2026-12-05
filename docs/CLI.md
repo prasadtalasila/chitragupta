@@ -575,6 +575,123 @@ A release's version is the highest class among all its changes, so a
 new `view` that arrives with a new option is a MINOR release, though
 its schema change alone is a PATCH.
 
+## 🌐 Where each command lives in the webapp
+
+96 of the 106 commands and modes have a route in the webapp; 10 do not,
+and each line says why. A test renders this table from the parity census
+in `tests/feature-parity/`, and fails when the two differ. The page's
+own buttons and the routes they post are the webapp's actions table
+(`frontend/src/actions/actions.ts`).
+
+| Command | What it writes | In the webapp |
+| --- | --- | --- |
+| `corpus sync` | the corpus, as a job | `POST /api/corpus/sync` |
+| `corpus sync --reparse` | the corpus, as a job | `POST /api/corpus/sync` |
+| `corpus sync --remove-stale` | the corpus, as a job | `POST /api/corpus/sync` |
+| `corpus ledger` | nothing | `GET /api/corpus/ledger` |
+| `corpus topics` | nothing | `GET /api/corpus/topics` |
+| `corpus discover` | nothing | not yet: the topic view is postponed (#1277) |
+| `corpus discover --out` | a regenerable output | `POST /api/corpus/discover/out` |
+| `corpus discover --html` | a regenerable output | not yet: the topic view is postponed (#1277) |
+| `corpus discover --app` | a regenerable output | not yet: the topic view is postponed (#1277) |
+| `draft gate` | nothing | `GET /api/draft/gate` |
+| `draft dossier init` | authored content, after a confirmation | `POST /api/draft/dossier/init` |
+| `draft dossier init --outline` | authored content, after a confirmation | `POST /api/draft/dossier/init/outline` |
+| `draft dossier status` | nothing | `GET /api/draft/dossier/status` |
+| `draft dossier mark-revision` | authored content, after a confirmation | `POST /api/draft/dossier/mark-revision` |
+| `draft dossier apply-renames` | authored content, after a confirmation | `POST /api/draft/dossier/apply-renames` |
+| `draft dossier snapshot` | authored content, after a confirmation | `POST /api/draft/dossier/snapshot` |
+| `draft dossier versions` | nothing | `GET /api/draft/dossier/versions` |
+| `draft dossier stamp` | authored content, after a confirmation | `POST /api/draft/dossier/stamp` |
+| `draft dossier sections` | nothing | `GET /api/draft/dossier/sections` |
+| `draft dossier sections --write` | a regenerable output | `POST /api/draft/dossier/sections/write` |
+| `draft dossier prune` | nothing | shown as the confirmation of `draft dossier prune --apply` |
+| `draft dossier prune --apply` | authored content, after a confirmation | `POST /api/draft/dossier/prune/apply` |
+| `draft dossier outline` | nothing | `GET /api/draft/dossier/outline` |
+| `draft dossier brief` | nothing | `GET /api/draft/dossier/brief` |
+| `draft dossier set-language` | authored content, after a confirmation | `POST /api/draft/dossier/set-language` |
+| `draft dossier acronyms-suggest` | nothing | `GET /api/draft/dossier/acronyms-suggest` |
+| `draft dossier acronyms-suggest --apply` | authored content, after a confirmation | `POST /api/draft/dossier/acronyms-suggest/apply` |
+| `draft dossier check-evidence` | nothing | `GET /api/draft/dossier/check-evidence` |
+| `draft dossier list` | nothing | `GET /api/draft/dossier/list` |
+| `draft dossier export` | a regenerable output | `POST /api/draft/dossier/export` |
+| `draft dossier restore` | nothing | shown as the confirmation of `draft dossier restore --force` |
+| `draft dossier restore --force` | authored content, after a confirmation | `POST /api/draft/dossier/restore/force` |
+| `draft retrieve search` | nothing | `GET /api/draft/retrieve/search` |
+| `draft retrieve search --log` | authored content, after a confirmation | `POST /api/draft/retrieve/search/log` |
+| `draft retrieve evidence` | nothing | `GET /api/draft/retrieve/evidence` |
+| `draft retrieve evidence --log` | authored content, after a confirmation | `POST /api/draft/retrieve/evidence/log` |
+| `draft references` | authored content, after a confirmation | `POST /api/draft/references` |
+| `draft evidence` | a regenerable output | `POST /api/draft/evidence` |
+| `draft render` | a regenerable output | `POST /api/draft/render` |
+| `draft style` | nothing | `GET /api/draft/style` |
+| `draft spec init` | authored content, after a confirmation | `POST /api/draft/spec/init` |
+| `draft spec show` | nothing | `GET /api/draft/spec/show` |
+| `draft spec sign` | authored content, after a confirmation | `POST /api/draft/spec/sign` |
+| `draft spec status` | nothing | `GET /api/draft/spec/status` |
+| `draft spec align` | nothing | `GET /api/draft/spec/align` |
+| `draft spec seed --dry-run` | nothing | shown as the confirmation of `draft spec seed` |
+| `draft spec seed` | authored content, after a confirmation | `POST /api/draft/spec/seed` |
+| `draft unit contract` | nothing | `GET /api/draft/unit/contract` |
+| `draft unit accept` | authored content, after a confirmation | `POST /api/draft/unit/accept` |
+| `draft unit status` | nothing | `GET /api/draft/unit/status` |
+| `draft registry build` | a regenerable output | `POST /api/draft/registry/build` |
+| `draft registry build --glossary --notation --index` | a regenerable output | `POST /api/draft/registry/build/back-matter` |
+| `draft registry index` | a regenerable output | `POST /api/draft/registry/index` |
+| `draft registry check` | nothing | `GET /api/draft/registry/check` |
+| `draft registry excerpt` | nothing | `GET /api/draft/registry/excerpt` |
+| `draft tldr write` | authored content, after a confirmation | `POST /api/draft/tldr/write` |
+| `draft tldr show` | nothing | `GET /api/draft/tldr/show` |
+| `draft figures` | nothing | `GET /api/draft/figures` |
+| `draft diff` | a regenerable output | `POST /api/draft/diff` |
+| `draft diff --format` | a regenerable output | `POST /api/draft/diff/redline` |
+| `review provenance` | a regenerable output | `GET /api/review/provenance`, `POST /api/review/provenance` |
+| `review verbatim overlap` | nothing | `GET /api/review/verbatim/overlap` |
+| `review verbatim scan` | nothing | `GET /api/review/verbatim/scan` |
+| `review verbatim scan --write` | a regenerable output | `POST /api/review/verbatim/scan/write` |
+| `review verbatim recheck` | nothing | `GET /api/review/verbatim/recheck` |
+| `review verbatim locate` | nothing | `GET /api/review/verbatim/locate` |
+| `review coverage` | nothing | `GET /api/review/coverage` |
+| `review coverage --write` | a regenerable output | `POST /api/review/coverage/write` |
+| `review synthesis` | nothing | `GET /api/review/synthesis` |
+| `review synthesis --write` | a regenerable output | `POST /api/review/synthesis/write` |
+| `review figure` | nothing | `GET /api/review/figure` |
+| `review figure --write` | a regenerable output | `POST /api/review/figure/write` |
+| `review uncited` | nothing | `GET /api/review/uncited` |
+| `review uncited --write` | a regenerable output | `POST /api/review/uncited/write` |
+| `review quotation` | nothing | `GET /api/review/quotation` |
+| `review quotation --write` | a regenerable output | `POST /api/review/quotation/write` |
+| `review support` | nothing | `GET /api/review/support` |
+| `review support --write` | a regenerable output | `POST /api/review/support/write` |
+| `review union` | nothing | `GET /api/review/union` |
+| `review union --write` | a regenerable output | `POST /api/review/union/write` |
+| `review agenda` | a regenerable output | `GET /api/review/agenda`, `POST /api/review/agenda` |
+| `review agenda --baseline` | a regenerable output | `POST /api/review/agenda/baseline` |
+| `review agenda --accept` | authored content, after a confirmation | `POST /api/review/agenda/accept` |
+| `review digest` | a regenerable output | `GET /api/review/digest`, `POST /api/review/digest` |
+| `review digest --baseline` | a regenerable output | `POST /api/review/digest/baseline` |
+| `enrich` | the corpus, as a job | `POST /api/enrich` |
+| `init` | -- | CLI only: it scaffolds a project, and the server refuses to start outside a project, so there is none yet |
+| `init --dry-run` | -- | CLI only: its dry run shows a scaffold, and the server refuses to start outside a project, so there is none yet |
+| `doctor` | nothing | `GET /api/doctor` |
+| `install` | -- | CLI only: it changes the interpreter the server itself runs in |
+| `figure sync --check` | authored content, after a confirmation | `POST /api/figure/sync/write` |
+| `figure sync` | nothing | `GET /api/figure/sync/check` |
+| `figure new` | authored content, after a confirmation | `POST /api/figure/new` |
+| `figure look` | a regenerable output | `POST /api/figure/look` |
+| `figure look --draft` | a regenerable output | `POST /api/figure/look/draft` |
+| `figure check` | nothing | `GET /api/figure/check` |
+| `webapp` | -- | CLI only: it starts the webapp, which is already running |
+| `draft dossier skeleton` | authored content, after a confirmation | `POST /api/draft/dossier/skeleton` |
+| `draft dossier style` | nothing | `GET /api/draft/dossier/style` |
+| `draft dossier style --from` | authored content, after a confirmation | `POST /api/draft/dossier/style/from` |
+| `draft style-notes write` | authored content, after a confirmation | `POST /api/draft/style-notes/write` |
+| `draft style-notes show` | nothing | `GET /api/draft/style-notes/show` |
+| `draft dossier init --style-from` | authored content, after a confirmation | `POST /api/draft/dossier/init/style` |
+| `draft paper` | nothing | `GET /api/paper` |
+| `draft dossier pick` | nothing | `GET /api/draft/dossier/pick-targets` |
+| `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
+
 ## ⌨ Every command and flag
 
 Defaults shown are the value used when the flag is omitted. Examples
@@ -1074,6 +1191,8 @@ a gate: it takes no lock and opens the ledger read-only.
 | `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz` |
 | `restore <archive>` | Unpack a bundle. **Dry run unless `--force`** |
 | `style <draft> --check` | Read-only: scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Prints findings and exits 0 |
+| `pick [<draft>]` | Where a pick can go: `outline.md`'s sections with their pick counts (or, with no outline yet, the sections its skeleton would hold), and the draft files that have no dossier. With `--heading`, `--citekey`, `--passage` and `--digest`, also the line the pick would add. Writes nothing |
+| `pick <draft> --heading H --citekey K --passage N --digest D --apply` | File that passage of `K` (its index and digest as `draft paper` prints them) under section `H` of `outline.md`, appending one line to its `picks:` that names `K`, the page and the passage's text; a repeated pick adds nothing. With no outline yet, a person's first pick writes it from the draft's headings first; an agent's is refused, and an agent's pick always asks the person first. **Exits 2** for a missing option, a digest that is not 8 to 64 hex digits, or a whole page; **1** for an index past the last passage or a paper whose text changed since the digest was read |
 | `style <draft> --from <spec>` | Measure the example papers named by `<spec>` (`collection "<name>"` or a comma-separated citekey list) into `style.md`: five features, one row each. Re-running rewrites the measured rows and keeps `## Observed`, the skill's conflicts and any `low`/`high` you edited. **Exits 1**, writing nothing, for an unknown, unsafe or unparsed citekey, or when Vale is missing |
 
 | Flag | Applies to | What it does |
@@ -1097,6 +1216,9 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
 | `--json` | `export` | Emit JSON: the archive written, its file count and size ([Structured output](#-structured-output---json)) |
 | `--force` | `restore` | Actually write, overwriting what is there |
+| `--heading H`, `--citekey K`, `--passage N`, `--digest D` | `pick` | The outline section, the paper, the passage's index and its digest (at least the first 8 hex digits). All four or none |
+| `--apply` | `pick` | Actually add the pick; needs the draft and all four options |
+| `--json` | `pick` | Emit JSON: the targets, or the pick as filed |
 
 ```bash
 chitragupta draft dossier init content/drafts/survey.md --genre survey --outline
@@ -1627,6 +1749,28 @@ draft.
 It reads `content/docling/<citekey>.figures.json` as a path, never by
 importing the enrichment layer.
 [CONFIG.md](CONFIG.md#-docling_images) says what the index excludes.
+
+### 📄 `chitragupta draft paper`
+
+One synced paper's passages in reading order, as the webapp's paper
+pane shows them, so a terminal can choose a passage to pick.
+
+```bash
+chitragupta draft paper smith2024
+chitragupta draft paper smith2024 --json
+```
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `<citekey> [--json]` | list that paper's passages | 1 if the citekey isn't in the ledger; 2 for a citekey that is not a safe name; **0** otherwise |
+
+Each line holds the passage's index, its page and label, the first
+eight digits of the SHA-256 of its text, and its opening words. The
+index and the digits are what `draft dossier pick` names a passage by.
+A whole page read from the PDF has no digest and says `not quotable`:
+only a passage from a structural parse can be picked. A paper with no
+passages prints the reason instead. Read-only: it opens the ledger
+read-only and writes nothing.
 
 ### 🔀 `chitragupta draft diff`
 

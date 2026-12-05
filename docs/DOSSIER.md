@@ -304,8 +304,10 @@ attempt counts as answered.
 
 **Picks: passages you chose, filed under their section.** A `picks:`
 field holds the passages you picked in the webapp's Paper pane (**Pick
-▾**, a draft then a section), one line each: a backticked citekey, its
-page or `?`, and the passage verbatim, its line breaks folded to spaces.
+▾**, a draft then a section) or in a terminal with `draft dossier pick`
+(a passage's index and digest as `draft paper` prints them), one line
+each: a backticked citekey, its page or `?`, and the passage verbatim,
+its line breaks folded to spaces.
 
 ```markdown
 ## Keeping the twin true
@@ -325,13 +327,15 @@ its `claim:` itself. A section with only picks counts as declared.
 longer has, and each picked citekey the ledger no longer holds; it drops
 none.
 
-**The skeleton.** With no `outline.md`, the first pick on a draft writes
-one first: the draft's title as the level-1 line and one heading per
-section, the References heading left out, with no `brief:`, `claim:` or
-`queries:`. `python -m chitragupta.draft dossier skeleton <draft>` writes
-the same file, and the draft's Outline step offers it as **Outline from
-draft**. It refuses when `outline.md` exists: an outline is never
-regenerated. It is a person's command, always denied to the agent.
+**The skeleton.** With no `outline.md`, a person's first pick on a draft
+writes one first (an agent's pick there is refused, and an agent's pick
+anywhere asks the person first): the draft's title as the level-1 line
+and one heading per section, the References heading left out, with no
+`brief:`, `claim:` or `queries:`. `python -m chitragupta.draft dossier
+skeleton <draft>` writes the same file, and the draft's Outline step
+offers it as **Outline from draft**. It refuses when `outline.md`
+exists: an outline is never regenerated. It is a person's command,
+always denied to the agent.
 
 ### `math.md`: how the draft's mathematics is set, and what each symbol means
 

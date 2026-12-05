@@ -517,7 +517,7 @@ The detectors that extend the enforced half, each at a binary bar.
    `tests/test_import_direction_scan.py` puts each module under
    `chitragupta/` in a layer by its path, and does the same for
    `tests/core/`, `tests/cli/`, `tests/webapp/` and
-   `tests/feature-parity/` once they exist. It fails when:
+   `tests/feature-parity/`. It fails when:
    - a core module imports `argparse`, the CLI or a web dependency, or
      calls `print` or `sys.exit`;
    - a core module writes to a standard stream other than through

@@ -220,6 +220,14 @@ returns its result; `cli/_run.py` prints all three and exits. Every
 command but `webapp` is split this way (#1280), and
 `tests/cli/test_census.py` fails on one that is not.
 
+The CLI and the webapp stay in step both ways (#1273). A new verb, or a
+flag that changes what a command writes, needs a row in
+`core/policy/rows.py`, and then a webapp route with a parity case in
+`tests/feature-parity/` or a `NO_ROUTE` entry with its reason; a new
+`/api/` route needs a row it serves, or a `WEBAPP_ONLY` entry of kind
+`SESSION`, `SUPPORT` or `EDITOR`. `tests/feature-parity/test_parity_census.py`
+fails, naming what to add, when either is missing.
+
 ## 📂 The committed sample project is pipeline output, not prose
 
 `docs/examples/sample-project/` is the worked example the user documentation
