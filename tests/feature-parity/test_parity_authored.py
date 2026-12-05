@@ -5,7 +5,7 @@ import pytest
 from _parity_cases_authored import CASES, FRESH
 from _parity_project import SURVEY, VALE, run_cli
 from _parity_run import BASE, cli, compare
-from test_parity_write import _changes, _restore, files
+from test_parity_write import _changes, _digest, _restore, files
 
 from chitragupta.core.draft.dossier._archive import build_dossier_export
 from chitragupta.core.policy import rows, scope
@@ -99,3 +99,13 @@ def test_a_change_after_the_confirmation_is_409_and_writes_nothing(client, proje
     answer = client.post(route, json={**body, "expect": said.json()["expect"]}, headers=headers)
     assert answer.status_code == 409
     assert files(project) == before
+
+
+def test_two_snapshots_that_differ_only_in_when_they_were_taken_compare_equal(tmp_path):
+    first, second = tmp_path / "a" / "snapshot.json", tmp_path / "b" / "snapshot.json"
+    for path, when in ((first, "2026-12-05T11:45:29"), (second, "2026-12-05T11:45:30")):
+        path.parent.mkdir()
+        path.write_text(json.dumps({"label": "x", "taken_at": when}), encoding="utf-8")
+    assert _digest(first) == _digest(second)
+    second.write_text(json.dumps({"label": "y", "taken_at": "t"}), encoding="utf-8")
+    assert _digest(first) != _digest(second)

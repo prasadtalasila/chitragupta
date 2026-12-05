@@ -1,4 +1,5 @@
 import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -65,6 +66,10 @@ SETUPS = {
 
 
 def _digest(path):
+    if path.name == "snapshot.json":
+        recorded = json.loads(path.read_text(encoding="utf-8"))
+        recorded.pop("taken_at", None)
+        return recorded
     if path.suffix == ".log":
         return "a compiler's log, dated"
     if path.suffix == ".pdf":
