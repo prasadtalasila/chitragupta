@@ -28,7 +28,9 @@ NO_OUTLINE_FOR_AGENT = (
     "from the webapp, before an agent picks into it."
 )
 APPLY_NEEDS = "--apply needs the draft and all of --heading, --citekey, --passage and --digest."
-BAD_HEADING = "A heading is one line of printable text, not starting with `#`."
+BAD_HEADING = (
+    "A heading is one line of printable text, not starting with `#`, with no space at either end."
+)
 PARTIAL = "Give all of --heading, --citekey, --passage and --digest, or none of them."
 
 INVOCATION = Invocation(
@@ -55,7 +57,12 @@ class PickAddedDocument(PickAdded, Envelope, results.Noted):
 
 # The heading is written into outline.md as `## {heading}`: one more line must not ride in with it.
 def _heading_problem(heading: str) -> bool:
-    return not heading.strip() or heading.lstrip().startswith("#") or not heading.isprintable()
+    return (
+        not heading
+        or heading != heading.strip()
+        or heading.startswith("#")
+        or not heading.isprintable()
+    )
 
 
 def _given(*values: object) -> bool:

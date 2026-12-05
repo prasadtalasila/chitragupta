@@ -160,7 +160,8 @@ def test_some_but_not_all_pick_options_is_a_usage_refusal(outlined):
 
 
 @pytest.mark.parametrize(
-    "heading", ["Gaps\n## Injected", "Gaps\r", "Tab\there", "", "   ", "#Gaps", "\x00"]
+    "heading",
+    ["Gaps\n## Injected", "Gaps\r", "Tab\there", "", "   ", "#Gaps", "\x00", " Failure modes "],
 )
 def test_a_heading_that_is_not_one_line_of_printable_text_is_refused(outlined, heading):
     before = tree_state(outlined.parent.parent)

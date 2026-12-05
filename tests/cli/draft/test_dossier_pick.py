@@ -149,3 +149,12 @@ def test_the_preview_text_shows_the_line_it_would_add(outlined, capsys):
 def test_with_no_draft_the_text_names_each_draft_without_a_dossier():
     payload = {"view": "targets", "targets": None, "would_add": None, "undossiered": ["a.md"]}
     assert render_pick(payload) == "No dossier yet: a.md\n"
+
+
+def test_a_draft_outside_content_drafts_is_an_error_line_not_a_traceback(
+    outlined, capsys, tmp_path
+):
+    elsewhere = tmp_path / "elsewhere.md"
+    elsewhere.write_text("# Elsewhere\n", encoding="utf-8")
+    assert dossier_cli.main(["pick", str(elsewhere)]) == 1
+    assert capsys.readouterr().err.startswith("[error] ")

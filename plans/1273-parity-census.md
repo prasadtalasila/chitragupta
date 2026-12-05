@@ -216,9 +216,25 @@ measured or decided while refreshing, each with its reason.
     of the case's verb, as D says. My call; the alternative, the CLI
     side snapshotting too, would test a write the CLI never makes.
 
+### As shipped (2026-12-05), where items 10 to 12 read otherwise
+
+16. **`draft paper` has no `--page` or `--grep`.** A leaf's text is
+    rendered from its `--json` document alone, which a display filter
+    would break; a terminal filters with its own tools.
+17. **Row 106 is `every_time`, not `draft=True`**, and `binding.ROLES`
+    does not list it: under the approval model a draft row on the bound
+    draft would run with no card, and the owner chose that every pick
+    asks. An approved pick reaches the guard through its one-shot entry.
+    A heading must be one line of printable text with no space at
+    either end and no leading `#`.
+18. **There is no `CHANGELOG.md`.** The release notes in the GitHub
+    Release cover the change.
+19. **Each case proves its row** (section D): `proven` fails when the
+    route's recorded call selects another mode row than the case names.
+
 ### Slices, revised
 
-15. All on one branch, test-first, full suite after each.
+20. All on one branch, test-first, full suite after each.
     - **S0. The two verbs.** Rows 104 to 106, the builders, the CLI
       leaves, `chosen_by_prefix`, their CLI tests, and three cases in
       `_parity_cases_read.py` and `_parity_cases_write.py`.

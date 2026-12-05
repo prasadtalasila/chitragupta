@@ -13,9 +13,10 @@ from _parity_census import (
     unrowed_leaves,
 )
 from _parity_exclusions import NO_ROUTE, WEBAPP_ONLY
+from _parity_run import CORE_THREAD, Call, proven
 
 from chitragupta.cli import command_help
-from chitragupta.core.policy import rows
+from chitragupta.core.policy import rows, scope
 from chitragupta.core.policy.rows import Row
 from tests.cli._census import leaves
 from tests.conftest import REPO_ROOT
@@ -134,3 +135,24 @@ def test_a_job_case_whose_body_selects_another_row_is_named():
         [JobCase(1, "/api/corpus/sync", {"reparse": True, "confirmed": ["reparse"]})]
     )
     assert found == "1: POST /api/corpus/sync's command selects rows [1, 2], not row 1 alone"
+
+
+def _call(verb, **arguments):
+    return Call(verb, CORE_THREAD, scope.READ, arguments, ((), {}))
+
+
+def test_a_case_whose_route_selects_another_mode_row_fails():
+    case = _case(21, path="/api/draft/dossier/prune")
+    with pytest.raises(AssertionError, match="selects rows"):
+        proven(case, [_call("draft dossier prune", draft="d.md", apply=True)])
+
+
+def test_a_case_whose_route_selects_its_base_row_when_it_names_a_mode_fails():
+    case = _case(22, path="/api/draft/dossier/prune/apply")
+    with pytest.raises(AssertionError, match="selects rows"):
+        proven(case, [_call("draft dossier prune", draft="d.md", apply=False)])
+
+
+def test_a_case_whose_route_selects_its_own_row_passes():
+    assert proven(_case(22), [_call("draft dossier prune", draft="d.md", apply=True)])
+    assert proven(_case(21), [_call("draft dossier prune", draft="d.md", apply=False)])

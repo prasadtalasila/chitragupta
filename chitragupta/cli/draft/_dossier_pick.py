@@ -12,6 +12,7 @@ from chitragupta.core.draft.dossier._pick_command import (
     PickTargetsDocument,
     build_dossier_pick,
 )
+from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.refusals import Conflict, NotFound, Refusal, UsageRefused
 
 _ERROR = ("[error] ", "stderr")
@@ -70,5 +71,5 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
 }
 NOT_YET_PRINTED: dict[str, tuple[str, ...]] = {}
 REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
-    "pick": {UsageRefused: _ERROR, NotFound: _ERROR, Conflict: _ERROR},
+    "pick": {UsageRefused: _ERROR, NotFound: _ERROR, Conflict: _ERROR, DossierError: _ERROR},
 }
