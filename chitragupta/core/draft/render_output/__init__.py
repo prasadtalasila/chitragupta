@@ -133,7 +133,9 @@ def _refuse_misdeferred(
 
 def _draft_text(input_path: Path, omit_solutions: bool) -> str:
     text = input_path.read_text(encoding="utf-8")
-    return apparatus.without_solutions(text) if omit_solutions else text
+    if omit_solutions and apparatus.is_textbook(input_path):
+        return apparatus.without_solutions(text)
+    return text
 
 
 def render(

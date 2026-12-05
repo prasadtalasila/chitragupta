@@ -3,6 +3,7 @@ from chitragupta.core.draft.apparatus import (
     OBJECTIVES,
     SOLUTIONS,
     SUMMARY,
+    is_textbook,
     pieces,
     solutions_body,
     solutions_span,
@@ -62,3 +63,25 @@ def test_span_keeps_its_own_subheadings():
     assert solutions_span(text) == (2, 8)
     assert "#### Exercise 1" in solutions_body(text)
     assert without_solutions(text) == "## Exercises\n\n## Summary\n"
+
+
+def test_only_a_heading_directly_under_exercises_is_the_span():
+    text = (
+        "## Exercises\n\n### Exercise 1\n\n#### Hints\n\nh\n\n"
+        "### Solutions and hints\n\ns\n\n## Summary\n"
+    )
+    assert solutions_span(text) == (8, 12)
+    assert "#### Hints" in without_solutions(text)
+
+
+def test_is_textbook_reads_the_dossier_genre(isolated_config):
+    from chitragupta.core.draft import dossier
+
+    draft = isolated_config.DRAFTS_DIR / "book" / "ch-1.md"
+    draft.parent.mkdir(parents=True)
+    draft.write_text("# One\n", encoding="utf-8")
+    assert not is_textbook(draft)
+    scope = dossier.dossier_dir(draft) / "scope.md"
+    scope.parent.mkdir(parents=True)
+    scope.write_text("- genre: textbook-chapter\n", encoding="utf-8")
+    assert is_textbook(draft)

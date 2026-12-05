@@ -4,27 +4,16 @@ read against the book's one solutions policy."""
 
 from pathlib import Path
 
-from chitragupta.core.draft import apparatus, dossier, spec
+from chitragupta.core.draft import apparatus, spec
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 from chitragupta.core.draft.render_output import _math
-
-TEXTBOOK = "textbook-chapter"
 
 # Self-checks join this when their block has a fixed shape.
 REQUIRED = (apparatus.OBJECTIVES, apparatus.SUMMARY, apparatus.EXERCISES)
 
 
-def _is_textbook(draft: Path) -> bool:
-    if draft.suffix != ".md":
-        return False
-    try:
-        return dossier.recorded_genre(dossier.dossier_dir(draft)) == TEXTBOOK
-    except dossier.DossierError:
-        return False
-
-
 def read_unit(unit_id: str, draft: Path, built: dict) -> None:
-    if not _is_textbook(draft) or unit_id in built["unnumbered"]:
+    if not apparatus.is_textbook(draft) or unit_id in built["unnumbered"]:
         return
     text = draft.read_text(encoding="utf-8")
     body = apparatus.solutions_body(text)

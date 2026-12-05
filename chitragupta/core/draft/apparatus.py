@@ -7,7 +7,9 @@ the same span.
 """
 
 import re
+from pathlib import Path
 
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._sections import _prose_lines
 
 OBJECTIVES = "objectives"
@@ -15,7 +17,9 @@ SUMMARY = "summary"
 EXERCISES = "exercises"
 SOLUTIONS = "solutions"
 
-_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+TEXTBOOK = "textbook-chapter"
+
+_HEADING = re.compile(r"^(#{1,4})\s+(.*?)\s*$")
 
 _BOLD_OBJECTIVES = re.compile(r"^\*\*learning objectives", re.IGNORECASE)
 
@@ -47,10 +51,21 @@ def _span(lines: list[str]) -> tuple[int, int] | None:
         if text.startswith(EXERCISES):
             exercises_level = level
             continue
-        if exercises_level is not None and text.startswith(_SOLUTION_STARTS):
+        if exercises_level == level - 1 and text.startswith(_SOLUTION_STARTS):
             later = [other for other, depth, _ in headings[position + 1 :] if depth <= level]
             return index, later[0] if later else len(lines)
     return None
+
+
+def is_textbook(draft: Path) -> bool:
+    """Whether `draft` is a Markdown unit whose dossier says it is a
+    textbook chapter: the only kind whose solutions a book moves or hides."""
+    if Path(draft).suffix != ".md":
+        return False
+    try:
+        return dossier.recorded_genre(dossier.dossier_dir(Path(draft))) == TEXTBOOK
+    except dossier.DossierError:
+        return False
 
 
 def solutions_span(text: str) -> tuple[int, int] | None:

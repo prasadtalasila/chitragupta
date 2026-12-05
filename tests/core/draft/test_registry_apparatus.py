@@ -182,3 +182,15 @@ def test_another_policy_refuses_the_page(make_book, tmp_path):
     with pytest.raises(RegistryProblems) as refused:
         build_registry_build(str(book), solutions=str(tmp_path / "solutions.tex"))
     assert "chapter-end" in refused.value.problems[0][1]
+
+
+def test_a_numbered_chapter_title_stays_a_heading(book_dir, example_ledger, tmp_path):
+    outline = OUTLINE.format(policy="", page=PAGE).replace("What a twin is", "1. Basics")
+    write_book_spec(book_dir, outline)
+    build_spec_sign(str(book_dir))
+    textbook(book_dir, "ch-2", COMPLETE)
+    target = tmp_path / "solutions.tex"
+    build_registry_build(str(book_dir), solutions=str(target))
+    page = target.read_text(encoding="utf-8")
+    assert "\\section*{\\Cref{ch-2}: 1. Basics}" in page
+    assert "enumerate" not in page

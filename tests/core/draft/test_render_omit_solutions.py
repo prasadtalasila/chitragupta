@@ -18,9 +18,19 @@ def chapter(isolated_config):
     return draft
 
 
+@pytest.fixture
+def textbook_chapter(chapter):
+    from chitragupta.core.draft import dossier
+
+    scope = dossier.dossier_dir(chapter) / "scope.md"
+    scope.parent.mkdir(parents=True)
+    scope.write_text("- genre: textbook-chapter\n", encoding="utf-8")
+    return chapter
+
+
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
-def test_a_fragment_without_solutions_keeps_the_exercises(chapter):
-    out = render_output.render(str(chapter), "tex", fragment=True, omit_solutions=True)
+def test_a_fragment_without_solutions_keeps_the_exercises(textbook_chapter):
+    out = render_output.render(str(textbook_chapter), "tex", fragment=True, omit_solutions=True)
     text = out.read_text(encoding="utf-8")
     assert "Name one twin." in text
     assert "All of it." in text
@@ -37,3 +47,9 @@ def test_a_fragment_keeps_its_solutions_by_default(chapter):
 def test_omitting_solutions_needs_a_fragment(chapter):
     with pytest.raises(ValueError, match="fragment"):
         render_output.render(str(chapter), "tex", omit_solutions=True)
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_chapter_of_another_genre_keeps_its_solutions(chapter):
+    out = render_output.render(str(chapter), "tex", fragment=True, omit_solutions=True)
+    assert "The pump twin." in out.read_text(encoding="utf-8")
