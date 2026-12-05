@@ -1,6 +1,6 @@
 # #1403: the webapp's slow reads, each in a fresh process
 
-Status: **built**, in the PR that also fixes #1413, as 8.6.0.
+Status: **built**, in the PR that also fixes #1413, as 8.7.0.
 
 **Written for** whoever next changes how the webapp runs a core call.
 **Assumed:** [1269-read-views.md](1269-read-views.md), section C (the
