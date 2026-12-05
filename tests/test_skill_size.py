@@ -46,7 +46,8 @@ BUDGET = {
     ),
     "demo-recorder": (6_000, None),
     "draft-reviser": (
-        23_500,
+        24_000,
+        "#1272: +500 to read outline.md's picks: as evidence the person chose. "
         "#1174: +500 for the person-requested quote: line. "
         "#1091: deduplicated from 29 KB; agenda-reviser and corpus-reviser follow "
         "its loop by step number, so every step stays complete inline, and the "

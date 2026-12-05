@@ -1,0 +1,252 @@
+"""The drafting layer's tier-4 routes: the dossier's bookkeeping, and the
+writes that rewrite a draft or its dossier."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, StringConstraints
+
+from chitragupta.core import config
+from chitragupta.core.draft.dossier import GENRES
+from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
+from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
+from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.dossier._language import build_dossier_set_language
+from chitragupta.core.draft.dossier._prune import build_dossier_prune
+from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
+from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
+from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
+from chitragupta.core.draft.references import build_references
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.policy.scope import draft_problem
+from chitragupta.core.refusals import Conflict
+from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
+from chitragupta.webapp._routes._reads import Many, Text
+from chitragupta.webapp._routes._writes import Body
+
+MAX_LABEL = 200
+
+
+def _a_draft(value: str) -> str:
+    problem = draft_problem(value)
+    if problem:
+        raise ValueError(problem)
+    return value
+
+
+DraftPath = Annotated[
+    str, StringConstraints(min_length=1, max_length=MAX_PATH), AfterValidator(_a_draft)
+]
+Label = Annotated[str, StringConstraints(min_length=1, max_length=MAX_LABEL)]
+
+
+class OnDraft(Body):
+    draft: DraftPath
+
+
+class Labelled(OnDraft):
+    label: Label
+
+
+class MaybeLabelled(OnDraft):
+    label: Label | None = None
+
+
+class Language(OnDraft):
+    language: Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$")]
+
+
+class Pruned(OnDraft):
+    citekeys: Many = ()
+
+
+class Referenced(OnDraft):
+    heading: Text | None = None
+
+
+def the_draft(arguments: dict[str, Any]) -> tuple[str, ...]:
+    return (arguments["draft"],)
+
+
+class Init(OnDraft):
+    genre: Literal[GENRES]  # type: ignore[valid-type]
+
+
+def draft_of(body: OnDraft) -> str:
+    return confined(body.draft, "draft", DRAFTS)
+
+
+Arguments = Callable[[Any], dict[str, Any]]
+
+
+def drafted(**extra: Any) -> Arguments:
+    return lambda body: {"draft": draft_of(body), **extra}
+
+
+def watched(arguments: dict[str, Any]) -> list[Path]:
+    return dossier_files(arguments["draft"])
+
+
+def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
+    return lambda arguments: Confirmation(title, text.format(**arguments))
+
+
+SKELETON_WORDS = (
+    "This writes outline.md from `{draft}`'s title and headings, with no brief, claim or "
+    "query. An existing outline.md is never replaced."
+)
+
+
+# Said before the dialog opens, so it never offers a write the core would refuse.
+def skeleton_said(arguments: dict[str, Any]) -> Confirmation:
+    outline = outline_of(Path(arguments["draft"]))
+    if outline.exists():
+        raise Conflict(EXISTS.format(outline=draft_relpath(outline)))
+    return Confirmation("Write the outline from the draft?", SKELETON_WORDS.format(**arguments))
+
+
+INIT = (
+    "This creates `{draft}`'s dossier for a {genre}: scope.md and the empty files a "
+    "genre skill fills, and records the corpus it starts from."
+)
+
+ROUTES = (
+    AuthoredRoute(
+        "/api/draft/dossier/init",
+        11,
+        Init,
+        build_dossier_init,
+        lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": False},
+        said("Create the dossier?", INIT),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/init/outline",
+        12,
+        Init,
+        build_dossier_init,
+        lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": True},
+        said("Create the dossier and its outline?", INIT + " It adds an empty outline.md."),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/mark-revision",
+        14,
+        MaybeLabelled,
+        build_dossier_mark_revision,
+        lambda b: {"draft": draft_of(b), "label": b.label or ""},
+        said(
+            "Mark a revision?",
+            "This logs a revision marker in `{draft}`'s retrieval.md and snapshots the "
+            "draft if it changed since its last snapshot.",
+        ),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/snapshot",
+        16,
+        Labelled,
+        build_dossier_snapshot,
+        lambda b: {"draft": draft_of(b), "label": b.label},
+        said(
+            "Take a snapshot?",
+            "This keeps `{draft}` as it is now, labelled `{label}`, as its next numbered version.",
+        ),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/stamp",
+        18,
+        OnDraft,
+        build_dossier_stamp,
+        drafted(),
+        said(
+            "Stamp the dossier?",
+            "This records `{draft}`'s current fingerprint and corpus in its scope.md, so "
+            "status stops reporting it as changed.",
+        ),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/skeleton",
+        98,
+        OnDraft,
+        build_dossier_skeleton,
+        drafted(),
+        skeleton_said,
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/apply-renames",
+        15,
+        OnDraft,
+        build_dossier_apply_renames,
+        drafted(),
+        said(
+            "Apply the renames?",
+            "This swaps each citekey that sync recorded as renamed, in `{draft}` and its "
+            "dossier, and gates the draft after.",
+        ),
+        watched,
+        the_draft,
+        the_draft,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/prune/apply",
+        22,
+        Pruned,
+        build_dossier_prune,
+        lambda b: {"draft": draft_of(b), "citekeys": list(b.citekeys) or None, "apply": True},
+        said(
+            "Prune the evidence?",
+            "This removes from `{draft}`'s evidence.md each block whose citekey the draft no "
+            "longer cites, or only the ones named.",
+        ),
+        watched,
+        the_draft,
+    ),
+    AuthoredRoute(
+        "/api/draft/references",
+        37,
+        Referenced,
+        build_references,
+        lambda b: {"draft": draft_of(b), "heading": b.heading or "References"},
+        said(
+            "Write the references?",
+            "This rewrites `{draft}`'s {heading} section from the ledger, for the citekeys "
+            "it cites, and gates the draft after.",
+        ),
+        watched,
+        the_draft,
+        the_draft,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/set-language",
+        25,
+        Language,
+        build_dossier_set_language,
+        lambda b: {"draft": draft_of(b), "language": b.language},
+        said(
+            "Set the language?",
+            "This records {language} as `{draft}`'s language in its scope.md, which draft "
+            "style and the skills then write to.",
+        ),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/acronyms-suggest/apply",
+        27,
+        OnDraft,
+        build_dossier_acronyms_suggest,
+        drafted(apply=True),
+        said(
+            "Add the suggested acronyms?",
+            "This adds each acronym `{draft}` uses and the project's acronyms file lacks "
+            "to that file.",
+        ),
+        lambda arguments: [*dossier_files(arguments["draft"]), config.ACRONYMS_PATH],
+    ),
+)

@@ -9,7 +9,15 @@ spec, and scripts/gen_schemas.py writes `documents()` to
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from chitragupta.webapp._routes import draft_writes, project_writes, review_writes
+from chitragupta.webapp._routes import (
+    book_authored,
+    draft_authored,
+    draft_writes,
+    project_authored,
+    project_writes,
+    retrieve_authored,
+    review_writes,
+)
 
 
 @dataclass(frozen=True)
@@ -22,6 +30,8 @@ class WriteView:
     # Drawn as a second button on the read view of the same leaf, which
     # sends that view's values the route takes; otherwise its own entry.
     beside: bool = False
+    # A tier-4 route: the page posts it only through its confirmation.
+    confirm: bool = False
 
     def document(self, unprinted: tuple[str, ...]) -> dict:
         return {
@@ -35,6 +45,7 @@ class WriteView:
             "files": list(self.files),
             "unprinted": list(unprinted),
             "beside": self.beside,
+            "confirm": self.confirm,
         }
 
 
@@ -157,10 +168,99 @@ VIEWS = (
 )
 
 
+def _asks(path: str, leaf: str, label: str, *names: str) -> WriteView:
+    return WriteView(path, leaf, label, _same(*names), confirm=True)
+
+
+AUTHORED = (
+    _asks("/api/draft/dossier/init", "draft dossier init", "Create the dossier", "draft", "genre"),
+    _asks(
+        "/api/draft/dossier/init/outline",
+        "draft dossier init",
+        "Create the dossier and its outline",
+        "draft",
+        "genre",
+    ),
+    _asks("/api/draft/dossier/skeleton", "draft dossier skeleton", "Write the outline", "draft"),
+    _asks(
+        "/api/draft/dossier/mark-revision",
+        "draft dossier mark-revision",
+        "Mark a revision",
+        "draft",
+        "label",
+    ),
+    _asks("/api/draft/dossier/snapshot", "draft dossier snapshot", "Snapshot", "draft", "label"),
+    _asks("/api/draft/dossier/stamp", "draft dossier stamp", "Stamp", "draft"),
+    _asks("/api/draft/dossier/apply-renames", "draft dossier apply-renames", "Apply", "draft"),
+    WriteView(
+        "/api/draft/dossier/prune/apply",
+        "draft dossier prune",
+        "Prune",
+        {"draft": "draft", "citekeys": "citekey"},
+        confirm=True,
+    ),
+    WriteView(
+        "/api/draft/references",
+        "draft references",
+        "Write the references",
+        {"draft": "input", "heading": "heading"},
+        confirm=True,
+    ),
+    _asks(
+        "/api/draft/dossier/set-language",
+        "draft dossier set-language",
+        "Set the language",
+        "draft",
+        "language",
+    ),
+    _asks(
+        "/api/draft/dossier/acronyms-suggest/apply",
+        "draft dossier acronyms-suggest",
+        "Add the acronyms",
+        "draft",
+    ),
+    _asks("/api/draft/dossier/restore/force", "draft dossier restore", "Restore", "archive"),
+    _asks(
+        "/api/draft/retrieve/search/log",
+        "draft retrieve search",
+        "Search and log",
+        *("query", "log", "k", "chars", "unit", "collection", "y_prev", "origin"),
+    ),
+    _asks(
+        "/api/draft/retrieve/evidence/log",
+        "draft retrieve evidence",
+        "Read evidence and log",
+        *("query", "citekey", "log", "chars", "windows", "origin"),
+    ),
+    _asks("/api/draft/spec/init", "draft spec init", "Start the book", "book", "title", "author"),
+    _asks("/api/draft/spec/seed", "draft spec seed", "Seed the chapters", "book", "genre"),
+    _asks("/api/review/agenda/accept", "review agenda", "Accept findings", "draft", "accept"),
+    _asks("/api/figure/sync/write", "figure sync", "Sync the figures", "paths"),
+    _asks("/api/figure/new", "figure new", "Draw the figure", "figures_dir", "name", "layout"),
+    _asks("/api/draft/spec/sign", "draft spec sign", "Sign the outline", "book", "by"),
+    WriteView(
+        "/api/draft/unit/accept",
+        "draft unit accept",
+        "Accept",
+        {"book": "book", "unit": "unit", "sources": "source"},
+        confirm=True,
+    ),
+)
+
+MODULES = (
+    draft_writes,
+    review_writes,
+    project_writes,
+    draft_authored,
+    book_authored,
+    retrieve_authored,
+    project_authored,
+)
+# The CLI reads a summary from stdin, so its leaf's spec has no field for it: the
+# Paper pane's Write summary sends it, and the Commands screen lists no form.
+NO_FORM = frozenset({"/api/draft/tldr/write"})
+
+
 def documents() -> list[dict]:
-    routes = {
-        route.path: route
-        for module in (draft_writes, review_writes, project_writes)
-        for route in module.ROUTES
-    }
-    return [view.document(routes[view.path].unprinted) for view in VIEWS]
+    routes = {route.path: route for module in MODULES for route in module.ROUTES}
+    return [view.document(routes[view.path].unprinted) for view in (*VIEWS, *AUTHORED)]

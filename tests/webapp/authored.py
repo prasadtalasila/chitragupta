@@ -1,0 +1,20 @@
+from tests.webapp.conftest import AUTH, PORT
+
+BASE = f"http://127.0.0.1:{PORT}"
+HEADERS = {**AUTH, "Origin": BASE}
+SURVEY = "content/drafts/dt-overview/survey.md"
+TUTORIAL = "content/drafts/dt-overview/staleness-tutorial.md"
+TRUST = "content/drafts/dt-overview/trust-chapter.tex"
+BOOK = "content/drafts/twin-basics"
+UNIT_DRAFT = "content/drafts/twin-basics/ch-staleness.md"
+SURVEY_DOSSIER = "content/dossiers/dt-overview/survey"
+
+
+def confirm(client, route, body):
+    return client.post("/api/confirm", json={"route": route, "body": body}, headers=HEADERS)
+
+
+def confirmed(client, route, body):
+    answer = confirm(client, route, body)
+    assert answer.status_code == 200, answer.text
+    return client.post(route, json={**body, "expect": answer.json()["expect"]}, headers=HEADERS)

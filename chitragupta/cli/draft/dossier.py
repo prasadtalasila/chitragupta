@@ -9,15 +9,19 @@ is the layer's one front door (`docs/ARCHITECTURE.md`), and a package
 import argparse
 
 from chitragupta.core.draft.dossier import GENRES
+from chitragupta.cli.draft._dossier_outline_parsers import (
+    DRAFT_PATH_HELP as _DRAFT_PATH_HELP,
+    JSON_HELP as _JSON_HELP,
+    add_brief_parser,
+    add_outline_parser,
+    add_skeleton_parser,
+)
 from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
 # BUILDS and RENDERS are the help-tree census's view of the split commands.
 __all__ = ["BUILDS", "RENDERS", "build_parser", "main"]
-
-_DRAFT_PATH_HELP = "Path to the draft under content/drafts/"
-_JSON_HELP = "Print the result as JSON instead of as text"
 
 
 def _add_init_parser(sub) -> None:
@@ -151,31 +155,6 @@ def _add_prune_parser(sub) -> None:
     p_prune.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
-def _add_outline_parser(sub) -> None:
-    p_outline = sub.add_parser(
-        "outline",
-        help="Read and validate outline.md -- the human's own per-section brief/claim/queries",
-    )
-    p_outline.add_argument("draft", help="Draft path, or the dossier directory itself")
-    p_outline.add_argument(
-        "--check", action="store_true", help="Report shape problems without printing the sections"
-    )
-    p_outline.add_argument("--json", action="store_true", help=_JSON_HELP)
-
-
-def _add_brief_parser(sub) -> None:
-    p_brief = sub.add_parser(
-        "brief", help="The kept evidence for one section, for a subagent to read"
-    )
-    p_brief.add_argument("draft", help="Draft path, or the dossier directory itself")
-    p_brief.add_argument("citekeys", nargs="*", help="Citekeys to print the blocks for")
-    p_brief.add_argument("--section", help="Take the citekeys from this sections.md row instead")
-    p_brief.add_argument(
-        "--check", action="store_true", help="Report what resolves without printing the blocks"
-    )
-    p_brief.add_argument("--json", action="store_true", help=_JSON_HELP)
-
-
 def _add_set_language_parser(sub) -> None:
     p_set_language = sub.add_parser(
         "set-language",
@@ -281,8 +260,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_stamp_parser(sub)
     _add_sections_parser(sub)
     _add_prune_parser(sub)
-    _add_outline_parser(sub)
-    _add_brief_parser(sub)
+    add_outline_parser(sub)
+    add_brief_parser(sub)
+    add_skeleton_parser(sub)
     _add_set_language_parser(sub)
     _add_acronyms_suggest_parser(sub)
     _add_check_evidence_parser(sub)

@@ -1,0 +1,103 @@
+"""A draft's text, read and saved from the webapp's editor. A save has no
+dialog: the person's Save is the act. It is refused when the file moved
+since it was read, or while the agent bound to the draft has a turn
+running; it snapshots first when the bytes on disk are not the ones this
+server last saved; and every save is gated, a failing gate kept."""
+
+import hashlib
+from pathlib import Path
+from typing import Annotated, TypedDict
+
+from fastapi import FastAPI, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import StringConstraints
+
+from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.draft.citation_gate import GatePayload, build_gate
+from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
+from chitragupta.core.policy.scope import READ
+from chitragupta.core.refusals import Conflict
+from chitragupta.webapp import _executor
+from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
+from chitragupta.webapp._routes._authored import Expect, dossier_files, fingerprint
+from chitragupta.webapp._routes._writes import Body
+from chitragupta.webapp._routes.draft_authored import DraftPath
+
+# The body cap is the middleware's 1 MiB; the text's own bound sits inside it.
+MAX_TEXT = 1_000_000
+MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal."
+WRITING = "The agent is writing this draft. Stop its turn or wait."
+
+
+class DraftText(TypedDict):
+    draft: str
+    text: str
+    expect: str
+
+
+class DraftSaved(TypedDict):
+    draft: str
+    expect: str
+    snapshot: str | None
+    gate: GatePayload
+    # A session bound to this draft, between turns: it has not been told of the save.
+    agent_bound: bool
+
+
+class SaveBody(Body):
+    draft: DraftPath
+    text: Annotated[str, StringConstraints(max_length=MAX_TEXT)]
+    expect: Expect
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _read(draft: str) -> DraftText:
+    path = Path(draft)
+    return DraftText(draft=draft, text=path.read_text(encoding="utf-8"), expect=fingerprint([path]))
+
+
+def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> DraftSaved:
+    path = Path(draft)
+    if fingerprint([path]) != body.expect:
+        raise Conflict(MOVED)
+    label = None
+    if path.is_file() and saved.get(draft) != _digest(path) and dossier_files(draft)[1:]:
+        label = take_webapp_snapshot(path, "edit").label
+    write_atomically(path, body.text.encode("utf-8"))
+    saved[draft] = _digest(path)
+    return DraftSaved(
+        draft=body.draft,
+        expect=fingerprint([path]),
+        snapshot=label,
+        gate=build_gate([draft], write_scope=READ),
+        agent_bound=bound,
+    )
+
+
+async def read_text(
+    request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
+) -> JSONResponse:
+    refusal = refused(request, ("draft",), draft=draft)
+    if refusal:
+        return refusal
+    found = confined(draft, "draft", DRAFTS)
+    return JSONResponse(await _executor.call(request, _read, found))
+
+
+async def save_text(request: Request, body: SaveBody) -> JSONResponse:
+    draft = confined(body.draft, "draft", DRAFTS)
+    held = request.app.state.sessions.bound_to(body.draft)
+    if any(session.running for session in held):
+        raise Conflict(WRITING)
+    saved = request.app.state.saved
+    found = await _executor.call(request, _save, saved, body, draft, bool(held))
+    return JSONResponse(found)
+
+
+def add(app: FastAPI) -> None:
+    app.state.saved = {}
+    app.add_api_route("/api/draft/text", read_text, methods=["GET"], response_model=None)
+    app.add_api_route("/api/draft/text", save_text, methods=["POST"], response_model=None)

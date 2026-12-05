@@ -1,0 +1,135 @@
+import { defineStore } from "pinia";
+import { markRaw } from "vue";
+
+import type { Body } from "@/api/authored";
+import type { AuthoredResult } from "@/api/generated/api/authored";
+import type { ConfirmPayload } from "@/api/generated/api/confirm";
+import { loadProblem } from "@/api/problems";
+import { readItem, storageOf, writeItem } from "@/lib/storage";
+
+export const OFFLINE = "The server is not answering.";
+export const PAUSE = 300;
+
+export interface ConfirmField {
+  name: string;
+  label: string;
+  required: boolean;
+  // A per-browser convenience: the value last typed, offered next time.
+  remember?: string;
+  // Drawn as a list to choose from instead of a text box.
+  choices?: readonly string[];
+  // Drawn as a text area, for a paragraph.
+  multiline?: boolean;
+  // Offered when nothing was typed or remembered, as the person's own start.
+  start?: string;
+}
+
+export interface ConfirmOptions {
+  action: string;
+  field?: ConfirmField;
+  // The body key the confirmation's choices fill, none ticked to begin with.
+  choose?: string;
+}
+
+interface Pending extends ConfirmOptions {
+  route: string;
+  settle: (result: AuthoredResult | null) => void;
+  fail: (error: unknown) => void;
+}
+
+function filled(body: Body, field: ConfirmField | undefined): Body {
+  if (!field || field.name in body) return body;
+  const kept = field.remember ? readItem(storageOf(window, "localStorage"), field.remember) : null;
+  const value = kept || field.start;
+  return value ? { ...body, [field.name]: value } : body;
+}
+
+// One confirmation at a time: what the dialog shows is the server's answer for exactly the body it holds.
+export const useConfirmStore = defineStore("confirm", {
+  state: () => ({
+    pending: null as Pending | null,
+    body: {} as Body,
+    confirmation: null as ConfirmPayload | null,
+    problem: null as string | null,
+    asking: false,
+    sending: false,
+    timer: null as ReturnType<typeof setTimeout> | null,
+  }),
+  getters: {
+    missing: (state): boolean => {
+      const field = state.pending?.field;
+      return Boolean(field?.required && !state.body[field.name]);
+    },
+  },
+  actions: {
+    open(route: string, body: Body, options: ConfirmOptions): Promise<AuthoredResult | null> {
+      this.pending?.settle(null);
+      return new Promise((settle, fail) => {
+        this.pending = markRaw({ ...options, route, settle, fail });
+        this.body = filled({ ...body, ...(options.choose ? { [options.choose]: [] } : {}) }, options.field);
+        void this.ask();
+      });
+    },
+    async ask(): Promise<void> {
+      this.confirmation = null;
+      this.problem = null;
+      if (this.missing) return;
+      const sent = JSON.stringify(this.body);
+      this.asking = true;
+      try {
+        // Loaded here, not at import: the shell reads this store on every screen, and the validators are large.
+        const { askConfirm } = await import("@/api/authored");
+        const found = await askConfirm(this.pending!.route, this.body);
+        if (JSON.stringify(this.body) === sent) this.confirmation = found;
+      } catch (error) {
+        if (JSON.stringify(this.body) === sent) this.problem = loadProblem(error, "list") ?? OFFLINE;
+      } finally {
+        this.asking = false;
+      }
+    },
+    later(): void {
+      this.confirmation = null;
+      if (this.timer !== null) clearTimeout(this.timer);
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        void this.ask();
+      }, PAUSE);
+    },
+    type(value: string): void {
+      const field = this.pending!.field!;
+      const body = { ...this.body };
+      if (value) body[field.name] = value;
+      else delete body[field.name];
+      this.body = body;
+      if (field.remember) writeItem(storageOf(window, "localStorage"), field.remember, value);
+      this.later();
+    },
+    toggle(choice: string): void {
+      const key = this.pending!.choose!;
+      const chosen = this.body[key] as string[];
+      this.body = { ...this.body, [key]: chosen.includes(choice) ? chosen.filter((found) => found !== choice) : [...chosen, choice] };
+      void this.ask();
+    },
+    close(): Pending | null {
+      const pending = this.pending;
+      if (this.timer !== null) clearTimeout(this.timer);
+      this.$reset();
+      return pending;
+    },
+    cancel(): void {
+      this.close()?.settle(null);
+    },
+    async go(): Promise<void> {
+      if (!this.confirmation || this.asking || this.sending) return;
+      this.sending = true;
+      const { body, confirmation } = this;
+      const pending = this.close()!;
+      try {
+        const { postAuthored } = await import("@/api/authored");
+        pending.settle(await postAuthored(pending.route, body, confirmation.expect));
+      } catch (error) {
+        pending.fail(error);
+      }
+    },
+  },
+});

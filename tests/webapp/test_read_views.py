@@ -24,6 +24,8 @@ NO_VIEW = {
     "/api/output": "a file a write route produced, which no CLI leaf prints",
     "/api/jobs/current": "the server's own job state, which no CLI leaf prints",
     "/api/jobs/{job_id}/events": "a running job's stream, the lines its CLI child prints",
+    "/api/draft/dossier/pick-targets": "where a pick can go, which no CLI leaf prints",
+    "/api/draft/text": "one draft's text for the editor, which no CLI leaf prints",
 }
 ROUTES = {
     route.path: route

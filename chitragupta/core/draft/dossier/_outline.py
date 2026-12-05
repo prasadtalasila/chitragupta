@@ -28,6 +28,16 @@ _BRIEF = re.compile(r"^brief:\s*(.*)$", re.IGNORECASE)
 _CLAIM = re.compile(r"^claim:\s*(.*)$", re.IGNORECASE)
 _QUERIES_LABEL = re.compile(r"^queries:\s*$", re.IGNORECASE)
 _QUERY_ITEM = re.compile(r"^-\s+(.*)$")
+_PICKS_LABEL = re.compile(r"^picks:\s*$", re.IGNORECASE)
+# One line per pick: a backticked citekey, its page or `?`, and the span verbatim.
+PICK_ENTRY = re.compile(r"^- `([^`\s]+)`, p\. (\d+|\?): (\S.*)$")
+
+
+@dataclass(frozen=True)
+class Pick:
+    citekey: str
+    page: int | None
+    span: str
 
 
 @dataclass
@@ -40,6 +50,7 @@ class OutlineSection:
     brief: str = ""
     claims: list[str] = field(default_factory=list)
     queries: list[str] = field(default_factory=list)
+    picks: list[Pick] = field(default_factory=list)
 
 
 @dataclass
@@ -107,6 +118,14 @@ class _Parser:
         elif line.strip():
             self.problem(f"queries: expects a `- ` bullet, not {line!r}")
 
+    def add_pick_line(self, line: str) -> None:
+        entry = PICK_ENTRY.match(line)
+        if entry:
+            page = None if entry.group(2) == "?" else int(entry.group(2))
+            self.section.picks.append(Pick(entry.group(1), page, entry.group(3)))
+        elif line.strip():
+            self.problem(f"picks: expects - `<citekey>`, p. <page or ?>: <span>, not {line!r}")
+
     def add_line(self, raw_line: str, line: str) -> None:
         if self.mode in ("brief", "claim"):
             self.buffer.append(raw_line)
@@ -134,8 +153,13 @@ class _Parser:
             self.start_claim(claim_match.group(1))
         elif _QUERIES_LABEL.match(line):
             self.start_queries()
+        elif _PICKS_LABEL.match(line):
+            self.flush()
+            self.mode = "picks"
         elif self.mode == "queries":
             self.add_query_line(line)
+        elif self.mode == "picks":
+            self.add_pick_line(line)
         else:
             self.add_line(raw_line, line)
 
@@ -157,8 +181,8 @@ class _Parser:
     def finish(self) -> Outline:
         self.flush()
         for heading, section in self.result.sections.items():
-            if not section.brief and not section.claims:
-                self.problem_for(heading, "neither a brief: nor a claim: block")
+            if not section.brief and not section.claims and not section.picks:
+                self.problem_for(heading, "nothing declared: no brief:, claim: or picks:")
         return self.result
 
 
@@ -240,11 +264,18 @@ def declared_vs_actual(dossier: Path, outline: "Outline | None" = None) -> Outli
     return OutlineDrift(sections=sections, extended=extended, regrounded=regrounded)
 
 
+class PickEntry(TypedDict):
+    citekey: str
+    page: int | None
+    span: str
+
+
 class OutlineSectionEntry(TypedDict):
     heading: str
     brief: str
     claims: list[str]
     queries: list[str]
+    picks: list[PickEntry]
 
 
 class OutlineProblemEntry(TypedDict):

@@ -11,3 +11,8 @@ export function loadProblem(error: unknown, noun: "paper" | "list"): string | nu
   if (refusal.code === "shape") return `The server sent a ${noun} this page cannot read.`;
   return `The ${noun} could not load (${refusal.code}${refusal.detail ? `: ${refusal.detail}` : ""}).`;
 }
+
+// What a write that could not run says, the silence of a server included.
+export function writeProblem(error: unknown): string {
+  return loadProblem(error, "list") ?? "The server is not answering.";
+}

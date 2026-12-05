@@ -89,7 +89,7 @@ export function key(target: Element, init: KeyboardEventInit): KeyboardEvent {
 }
 
 export function pickButtons(): HTMLButtonElement[] {
-  return [...document.querySelectorAll<HTMLButtonElement>("button")].filter((b) => b.textContent?.trim() === "Pick");
+  return [...document.querySelectorAll<HTMLButtonElement>("button")].filter((b) => /^Pick( ▾)?$/.test(b.textContent?.trim() ?? ""));
 }
 
 export function stubPage() {

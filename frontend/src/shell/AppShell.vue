@@ -14,6 +14,7 @@ import type { Action } from "@/keys/shortcuts";
 import AgentPane from "@/panes/AgentPane.vue";
 import { passageKey } from "@/paper/keys";
 import { useAgentStore } from "@/stores/agent";
+import { useConfirmStore } from "@/stores/confirm";
 import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -21,11 +22,13 @@ import { useShellStore } from "@/stores/shell";
 import { agentHost } from "./agentHost";
 import { SCREENS, screenOf } from "./screens";
 import StatusBar from "./StatusBar.vue";
+import ToastNote from "./ToastNote.vue";
 import TopBar from "./TopBar.vue";
 
 // Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
 const HelpSheet = defineAsyncComponent(() => import("./HelpSheet.vue"));
 const ShortcutDialog = defineAsyncComponent(() => import("./ShortcutDialog.vue"));
+const ConfirmWrite = defineAsyncComponent(() => import("@/authored/ConfirmWrite.vue"));
 
 const NO_MIDDLE = "This screen has two panes, so there is no middle pane to focus.";
 
@@ -34,6 +37,7 @@ const route = useRoute();
 const router = useRouter();
 const layout = useLayoutStore();
 const shell = useShellStore();
+const confirm = useConfirmStore();
 const connection = useConnectionStore();
 const agent = useAgentStore();
 const showPane = useShowPane();
@@ -148,6 +152,8 @@ onBeforeUnmount(() => {
     <StatusBar v-if="layout.tier !== 'narrow'" />
     <HelpSheet v-if="helpLoaded" />
     <ShortcutDialog v-if="shortcutsLoaded" />
+    <ConfirmWrite v-if="confirm.pending" />
+    <ToastNote />
     <!-- Rendered once and moved between the screens' hosts, so the conversation is never remounted. -->
     <Teleport v-if="agentHost" :to="agentHost">
       <AgentPane />

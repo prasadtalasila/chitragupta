@@ -692,8 +692,8 @@ Before saying so, run, in this repo:
   `paper.test.ts`, `corpus.test.ts`, `search.test.ts`, `marks.test.ts`,
   `draft.test.ts`, `screens.test.ts`, `landing.test.ts`,
   `explorer.test.ts`, `reader.test.ts`, `steps.test.ts`, `book.test.ts`,
-  `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`, `codex.test.ts` and
-  `opencode.test.ts`, each starting
+  `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`, `authored.test.ts`,
+  `codex.test.ts` and `opencode.test.ts`, each starting
   its own server
   and browser through `harness.ts`, with
   `tests/webapp/agent/fake_claude.py` standing in for `claude` on the
@@ -702,13 +702,13 @@ Before saying so, run, in this repo:
   directories in the scratch directory; `paper.test.ts`,
   `corpus.test.ts`, `search.test.ts`, `marks.test.ts`, `draft.test.ts`,
   `landing.test.ts`, `explorer.test.ts`, `reader.test.ts`,
-  `steps.test.ts`, `outputs.test.ts`, `jobs.test.ts`, `home.test.ts` and
-  `app.test.ts`'s Commands screen
+  `steps.test.ts`, `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`,
+  `authored.test.ts` and `app.test.ts`'s Commands screen
   also seed the sample project's
   papers with `tests/webapp/seed_reader_project.py` and put a stand-in
   `pdftotext` there, and `draft.test.ts`, `book.test.ts`,
-  `outputs.test.ts`, `jobs.test.ts`, `home.test.ts` and that Commands
-  screen run on a copy of the sample project. `pdf-facts.test.ts`
+  `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`, `authored.test.ts`
+  and that Commands screen run on a copy of the sample project. `pdf-facts.test.ts`
   skips unless run by hand, as `frontend/e2e/README.md` says.
   `opencode.test.ts` needs a real `rg` on `PATH`
   (`bash scripts/install_full_pipeline.sh ripgrep`), since the

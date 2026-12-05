@@ -135,6 +135,7 @@ defineExpose({ focusPassage, scrollToPassage });
         :data-row="row.index"
         :data-index="row.passage"
         :index="row.passage"
+        :citekey="citekey"
         :passage="payload.passages[row.passage]!"
         :name="nameOf(payload.passages[row.passage]!, row.passage, count, payload.source)"
         :whole="payload.source === 'pages'"

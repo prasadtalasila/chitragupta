@@ -551,6 +551,41 @@ printed for them:
   never start either: `decide` denies both commands in every spelling
   and under every scope, before any card is drawn, and the routes need
   the token, which is outside the project tree.
+- **A person's own writes ask first, and check again** (#1272). Every
+  tier-4 row of the tier table, the writes to what the person authored
+  or signs off, has one authenticated `POST` under
+  `chitragupta/webapp/_routes/` that runs only with an `expect`: a
+  SHA-256 over each file the write may change and its bytes, or its
+  absence. The page gets it only from `POST /api/confirm`, which
+  validates the route's own body, writes nothing, and answers with the
+  dialog's title and words, written by the server. The route takes the
+  fingerprint again on the core thread, just before the builder runs,
+  and answers `409` when anything moved, so a file the agent or a
+  terminal changed while the dialog was open is never overwritten
+  unseen. A body without `expect` is `422`; no body takes a selector
+  of another row (`apply`, `force`, `check`, `outline`, `write`). A
+  write that rewrites a draft or its evidence (`apply-renames`, `prune
+  --apply`, `references`, `restore --force`) first takes a snapshot of
+  the draft with its dossier, and the ones that change a draft gate it
+  after and return the gate's result; a failing gate is shown, never
+  undone. The two sign-offs' words are the agent's sign-off card's,
+  made by the same function. The page posts each of these only through
+  its one confirmation dialog, whose focus starts on Cancel.
+- **A pick names a passage, never its text.** `POST
+  /api/draft/dossier/pick` takes the citekey, the passage's index and a
+  SHA-256 of the text the page was shown: the core reads the passage
+  from the ledger again, refuses it when the digest differs or the
+  passage is a whole page, and writes its own text into `outline.md`,
+  inserting lines and never rewriting one. Its `expect` covers the
+  outline and the draft, as above.
+- **A draft save is refused when it would lose someone's work.** `POST
+  /api/draft/text` writes the person's text as sent, UTF-8, under the 1
+  MiB body cap. It is `409` when the file moved since the editor read
+  it, and while a session bound to that draft has a turn running; the
+  first save of a session, and the first after an outside write, takes
+  a snapshot first. Every save is gated and its result returned. The
+  editor, CodeMirror, is loaded only when it opens, and passes its
+  runtime styles this page load's style nonce.
 - **A written file is fetched through `/api/`, with the token.**
   `GET /api/output` serves one file a write produced: a path in
   `content/rendered/` or `content/review/`, or a dossier archive

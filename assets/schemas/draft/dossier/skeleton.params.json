@@ -1,0 +1,17 @@
+{
+  "leaf": "draft dossier skeleton",
+  "help": "Write outline.md from the draft's title and headings; never over an existing one",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    }
+  ]
+}

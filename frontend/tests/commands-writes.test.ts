@@ -6,6 +6,7 @@ import * as book from "@/api/book";
 import * as commands from "@/api/commands";
 import * as drafts from "@/api/drafts";
 import * as outputs from "@/api/outputs";
+import * as authored from "@/authored/confirm";
 import CommandView from "@/commands/CommandView.vue";
 import { READ_VIEWS, writeView } from "@/commands/specs";
 import type { View } from "@/stores/commands";
@@ -16,6 +17,7 @@ vi.mock("@/api/commands", async (original) => ({ ...(await original<typeof impor
 vi.mock("@/api/outputs", () => ({ postWrite: vi.fn(), getOutput: vi.fn() }));
 vi.mock("@/api/drafts", () => ({ listDrafts: vi.fn() }));
 vi.mock("@/api/book", () => ({ getSpecStatus: vi.fn() }));
+vi.mock("@/authored/confirm", () => ({ confirmThen: vi.fn() }));
 
 const DRAFT = "content/drafts/dt-overview/survey.md";
 const AGENDA = { verb: "review agenda", written: { md: "/p/content/review/dt-overview/survey.agenda.md" }, notes: [] };
@@ -85,5 +87,23 @@ describe("a write view of its own", () => {
     await flushPromises();
     expect(outputs.postWrite).toHaveBeenCalledWith(render, { input_path: DRAFT, output_format: "pdf" });
     expect(wrapper.find('[aria-label="Open survey.pdf"]').exists()).toBe(true);
+  });
+});
+
+describe("a write that asks first", () => {
+  it("posts through its confirmation, shows the payload, and shows nothing more when cancelled", async () => {
+    const stamp = writeView("/api/draft/dossier/stamp");
+    vi.mocked(authored.confirmThen).mockResolvedValueOnce({ payload: { verb: "draft dossier stamp", notes: [] }, snapshot: null, gate: null });
+    const wrapper = await shown(stamp, { draft: DRAFT });
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(authored.confirmThen).toHaveBeenCalledWith("/api/draft/dossier/stamp", { draft: DRAFT }, { action: "Stamp" });
+    expect(outputs.postWrite).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain("Nothing has run yet.");
+    vi.mocked(authored.confirmThen).mockResolvedValueOnce(null);
+    const again = await shown(stamp, { draft: DRAFT });
+    await again.get("form").trigger("submit");
+    await flushPromises();
+    expect(again.text()).toContain("Nothing has run yet.");
   });
 });

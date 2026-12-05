@@ -25,7 +25,8 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
-from chitragupta.core.draft.dossier._outline import OutlineDrift, declared_vs_actual
+from chitragupta.core.draft.dossier._outline import OutlineDrift, declared_vs_actual, parse
+from chitragupta.core.draft.dossier._picks import PicksReport, picks_entry
 from chitragupta.core.draft.dossier._retrieval import RevisionCost, retrieval_cost_by_revision
 from chitragupta.core.draft.dossier._sections import Section, sections
 from chitragupta.core.draft.dossier._status_entries import (
@@ -33,6 +34,7 @@ from chitragupta.core.draft.dossier._status_entries import (
     FileEntry,
     FingerprintEntry,
     OutlineEntry,
+    PicksEntry,
     QueryEntry,
     RevisionEntry,
     StepsEntry,
@@ -66,6 +68,7 @@ class Status:
     # Not "outline_drift": too close to the `outline` field (derived
     # headings), when this is about the human-authored outline.md.
     declared_vs_actual: OutlineDrift | None = None
+    picks: PicksEntry | None = None
 
     @property
     def drifted(self) -> bool:
@@ -125,18 +128,26 @@ def status(draft_or_dossier: Path) -> Status:
     report.retrieval_chars = sum(segment.chars for segment in report.revisions)
 
     report.recorded = recorded_corpus(dossier)
-    _fill_corpus_drift(report, dossier)
-    if (dossier / OUTLINE_MD).is_file():
-        report.declared_vs_actual = declared_vs_actual(dossier)
+    _fill_outline(report, dossier, _fill_corpus_drift(report, dossier))
     return report
 
 
-def _fill_corpus_drift(report: Status, dossier: Path) -> None:
+def _fill_outline(report: Status, dossier: Path, corpus_keys: set[str] | None) -> None:
+    if not (dossier / OUTLINE_MD).is_file():
+        return
+    outline = parse((dossier / OUTLINE_MD).read_text(encoding="utf-8"))
+    report.declared_vs_actual = declared_vs_actual(dossier, outline)
+    titles = [section.title for section in report.outline] if report.draft is not None else None
+    report.picks = picks_entry(PicksReport(outline, titles), corpus_keys)
+
+
+def _fill_corpus_drift(report: Status, dossier: Path) -> set[str] | None:
     corpus_keys = known_citekeys()
     if corpus_keys is not None:
         report.current = (len(corpus_keys), digest(corpus_keys))
         known = corpus_keys | declared_citekeys(dossier)
         report.unconsidered = corpus_keys - cited_citekeys(dossier, known)
+    return corpus_keys
 
 
 class StatusEntry(TypedDict):
@@ -154,6 +165,7 @@ class StatusEntry(TypedDict):
     drifted: bool
     unconsidered: list[str]
     fingerprint: FingerprintEntry | None
+    picks: PicksEntry | None
 
 
 class DossierStatusPayload(Envelope, results.Noted):
@@ -183,6 +195,7 @@ STATUS_FIELDS = (
     "revisions",
     "outline",
     "fingerprint",
+    "picks",
 )
 
 
@@ -265,6 +278,7 @@ def _status_entry(report: Status) -> StatusEntry:
         drifted=report.drifted,
         unconsidered=sorted(report.unconsidered),
         fingerprint=_fingerprint_entry(report.fingerprint),
+        picks=report.picks,
     )
 
 

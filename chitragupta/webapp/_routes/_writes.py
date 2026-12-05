@@ -61,28 +61,40 @@ def _released(writing: set[str], key: str) -> Callable[[asyncio.Future], None]:
     return release
 
 
-def endpoint(route: WriteRoute) -> Callable[..., Any]:
-    async def write(request: Request, body: Body) -> JSONResponse:
-        arguments = route.arguments(body)
-        key = _key(route, arguments)
-        writing = request.app.state.writing
-        if key in writing:
-            raise Conflict(BUSY)
-        future = _executor.begin(
-            request.app.state.core, route.builder, **arguments, write_scope=UNRESTRICTED
-        )
-        writing.add(key)
-        future.add_done_callback(_released(writing, key))
-        return JSONResponse(await asyncio.shield(future))
+def begun(
+    request: Request, route: WriteRoute, arguments: Mapping[str, Any], fn: Callable, /, **kwargs
+) -> asyncio.Future:
+    """`fn` on the core executor, refused while the same write is in flight."""
+    key = _key(route, arguments)
+    writing = request.app.state.writing
+    if key in writing:
+        raise Conflict(BUSY)
+    future = _executor.begin(request.app.state.core, fn, **kwargs)
+    writing.add(key)
+    future.add_done_callback(_released(writing, key))
+    return future
 
+
+def typed(write: Callable[..., Any], body: type[BaseModel]) -> Callable[..., Any]:
     signature = inspect.signature(write)
     write.__signature__ = signature.replace(  # type: ignore[attr-defined]
         parameters=[
             signature.parameters["request"],
-            signature.parameters["body"].replace(annotation=route.body),
+            signature.parameters["body"].replace(annotation=body),
         ]
     )
     return write
+
+
+def endpoint(route: WriteRoute) -> Callable[..., Any]:
+    async def write(request: Request, body: Body) -> JSONResponse:
+        arguments = route.arguments(body)
+        future = begun(
+            request, route, arguments, route.builder, **arguments, write_scope=UNRESTRICTED
+        )
+        return JSONResponse(await asyncio.shield(future))
+
+    return typed(write, route.body)
 
 
 def add(app: FastAPI, routes: tuple[WriteRoute, ...]) -> None:

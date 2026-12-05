@@ -20,6 +20,7 @@ DRAFT_SUBCOMMANDS = {
         "mark-revision",
         "apply-renames",
         "snapshot",
+        "skeleton",
         "versions",
         "stamp",
         "sections",

@@ -306,7 +306,7 @@ class TestBuildDossierOutline:
         )
         payload = _outline.build_dossier_outline(str(draft), check=True)
         assert payload["problems"] == [
-            {"heading": "Empty", "problem": "neither a brief: nor a claim: block"}
+            {"heading": "Empty", "problem": "nothing declared: no brief:, claim: or picks:"}
         ]
         assert payload["check"] is True
         assert _outline.dossier_outline_verdict(payload) == 1
@@ -318,7 +318,7 @@ class TestBuildDossierOutline:
         )
         payload = _outline.build_dossier_outline(str(draft))
         assert payload["sections"] == [
-            {"heading": "A", "brief": "b", "claims": ["c"], "queries": []}
+            {"heading": "A", "brief": "b", "claims": ["c"], "queries": [], "picks": []}
         ]
         assert _outline.dossier_outline_verdict(payload) == 0
 

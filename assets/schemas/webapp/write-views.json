@@ -22,7 +22,8 @@
       "output"
     ],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/draft/evidence",
@@ -39,7 +40,8 @@
       "path"
     ],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/draft/diff",
@@ -56,7 +58,8 @@
     "unprinted": [
       "redline"
     ],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/draft/diff/redline",
@@ -75,7 +78,8 @@
     "unprinted": [
       "redline"
     ],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/draft/dossier/sections/write",
@@ -89,7 +93,8 @@
     "optional": [],
     "files": [],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/draft/dossier/export",
@@ -106,7 +111,8 @@
       "archive"
     ],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/draft/registry/build",
@@ -120,7 +126,8 @@
     "optional": [],
     "files": [],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/draft/registry/build/back-matter",
@@ -137,7 +144,8 @@
     "optional": [],
     "files": [],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/draft/registry/index",
@@ -152,7 +160,8 @@
     "optional": [],
     "files": [],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/review/provenance",
@@ -169,7 +178,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/verbatim/scan/write",
@@ -191,7 +201,8 @@
     "unprinted": [
       "allowlist"
     ],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/coverage/write",
@@ -210,7 +221,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/synthesis/write",
@@ -228,7 +240,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/figure/write",
@@ -248,7 +261,8 @@
       "geometry_skipped",
       "finding_figure"
     ],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/uncited/write",
@@ -266,7 +280,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/quotation/write",
@@ -283,7 +298,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/support/write",
@@ -300,7 +316,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/union/write",
@@ -317,7 +334,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/agenda",
@@ -334,7 +352,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/agenda/baseline",
@@ -352,7 +371,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/review/digest",
@@ -369,7 +389,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": true
+    "beside": true,
+    "confirm": false
   },
   {
     "path": "/api/review/digest/baseline",
@@ -387,7 +408,8 @@
       "written"
     ],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/corpus/discover/out",
@@ -415,7 +437,8 @@
     "unprinted": [
       "out_error"
     ],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/figure/look",
@@ -434,7 +457,8 @@
       "pdf"
     ],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
   },
   {
     "path": "/api/figure/look/draft",
@@ -454,6 +478,354 @@
       "pdf"
     ],
     "unprinted": [],
-    "beside": false
+    "beside": false,
+    "confirm": false
+  },
+  {
+    "path": "/api/draft/dossier/init",
+    "leaf": "draft dossier init",
+    "label": "Create the dossier",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/init/outline",
+    "leaf": "draft dossier init",
+    "label": "Create the dossier and its outline",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/skeleton",
+    "leaf": "draft dossier skeleton",
+    "label": "Write the outline",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/mark-revision",
+    "leaf": "draft dossier mark-revision",
+    "label": "Mark a revision",
+    "fields": {
+      "draft": "draft",
+      "label": "label"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/snapshot",
+    "leaf": "draft dossier snapshot",
+    "label": "Snapshot",
+    "fields": {
+      "draft": "draft",
+      "label": "label"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [
+      "draft_name"
+    ],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/stamp",
+    "leaf": "draft dossier stamp",
+    "label": "Stamp",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/apply-renames",
+    "leaf": "draft dossier apply-renames",
+    "label": "Apply",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [
+      "draft"
+    ],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/prune/apply",
+    "leaf": "draft dossier prune",
+    "label": "Prune",
+    "fields": {
+      "draft": "draft",
+      "citekeys": "citekey"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/references",
+    "leaf": "draft references",
+    "label": "Write the references",
+    "fields": {
+      "draft": "input",
+      "heading": "heading"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/set-language",
+    "leaf": "draft dossier set-language",
+    "label": "Set the language",
+    "fields": {
+      "draft": "draft",
+      "language": "language"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/acronyms-suggest/apply",
+    "leaf": "draft dossier acronyms-suggest",
+    "label": "Add the acronyms",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/restore/force",
+    "leaf": "draft dossier restore",
+    "label": "Restore",
+    "fields": {
+      "archive": "archive"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/retrieve/search/log",
+    "leaf": "draft retrieve search",
+    "label": "Search and log",
+    "fields": {
+      "query": "query",
+      "log": "log",
+      "k": "k",
+      "chars": "chars",
+      "unit": "unit",
+      "collection": "collection",
+      "y_prev": "y_prev",
+      "origin": "origin"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/retrieve/evidence/log",
+    "leaf": "draft retrieve evidence",
+    "label": "Read evidence and log",
+    "fields": {
+      "query": "query",
+      "citekey": "citekey",
+      "log": "log",
+      "chars": "chars",
+      "windows": "windows",
+      "origin": "origin"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/spec/init",
+    "leaf": "draft spec init",
+    "label": "Start the book",
+    "fields": {
+      "book": "book",
+      "title": "title",
+      "author": "author"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/spec/seed",
+    "leaf": "draft spec seed",
+    "label": "Seed the chapters",
+    "fields": {
+      "book": "book",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/review/agenda/accept",
+    "leaf": "review agenda",
+    "label": "Accept findings",
+    "fields": {
+      "draft": "draft",
+      "accept": "accept"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/figure/sync/write",
+    "leaf": "figure sync",
+    "label": "Sync the figures",
+    "fields": {
+      "paths": "paths"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/figure/new",
+    "leaf": "figure new",
+    "label": "Draw the figure",
+    "fields": {
+      "figures_dir": "figures_dir",
+      "name": "name",
+      "layout": "layout"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/spec/sign",
+    "leaf": "draft spec sign",
+    "label": "Sign the outline",
+    "fields": {
+      "book": "book",
+      "by": "by"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/unit/accept",
+    "leaf": "draft unit accept",
+    "label": "Accept",
+    "fields": {
+      "book": "book",
+      "unit": "unit",
+      "sources": "source"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
   }
 ]

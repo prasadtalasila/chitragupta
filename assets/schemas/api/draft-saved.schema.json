@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/draft-saved",
+  "title": "DraftSaved",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "expect": {
+      "type": "string"
+    },
+    "snapshot": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gate": {
+      "$ref": "#/$defs/GatePayload"
+    },
+    "agent_bound": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "draft",
+    "expect",
+    "snapshot",
+    "gate",
+    "agent_bound"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "GateFile": {
+      "title": "GateFile",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "citations": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateKey"
+          }
+        },
+        "outside": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "ok",
+        "citations",
+        "unknown",
+        "outside"
+      ],
+      "additionalProperties": false
+    },
+    "GateKey": {
+      "title": "GateKey",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "citekey",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "GatePayload": {
+      "title": "GatePayload",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateFile"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "notes",
+        "problem",
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

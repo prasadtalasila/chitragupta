@@ -24,7 +24,7 @@ describe("the landing at 1440px", () => {
     await landing();
     expect(document.querySelector('input[aria-label="Find a paper: citekey, author or title"]')).not.toBeNull();
     expect([...document.querySelectorAll("[data-genre]")].map((card) => card.getAttribute("data-genre"))).toEqual([...GENRES.map((genre) => genre.id), "book"]);
-    expect(document.querySelector('[data-genre="book"]')?.getAttribute("aria-disabled")).toBe("true");
+    expect(document.querySelector('[data-genre="book"]')?.getAttribute("aria-disabled")).toBeNull();
     expect(document.querySelector('[role="tree"]')?.getAttribute("aria-label")).toBe("Drafts");
     expect(treeLabels()).toEqual(["Tutorial", "twin-basics", PASSING_TITLE, "Book", "content/drafts/broken", "Digital Twin Basics", "No genre recorded", "dt-overview", FAILING_TITLE]);
     expect(treeItem("Tutorial").textContent).toContain("1");

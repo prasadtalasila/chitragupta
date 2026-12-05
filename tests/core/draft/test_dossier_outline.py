@@ -66,7 +66,7 @@ class TestParse:
         result = _outline.parse("## Empty section\n\nqueries:\n- something\n")
         assert len(result.problems) == 1
         assert result.problems[0].heading == "Empty section"
-        assert "neither a brief" in result.problems[0].problem
+        assert "nothing declared" in result.problems[0].problem
 
     def test_a_second_brief_block_is_a_problem(self):
         result = _outline.parse(
@@ -81,7 +81,7 @@ class TestParse:
     def test_an_empty_brief_mid_edit_is_not_a_problem(self):
         result = _outline.parse("## Section\n\nbrief:\n")
         assert result.sections["Section"].brief == ""
-        assert any("neither a brief" in p.problem for p in result.problems)
+        assert any("nothing declared" in p.problem for p in result.problems)
 
     def test_deeper_heading_levels_are_sections_too(self):
         result = _outline.parse("### 4.5.1 Corrected physics\n\nbrief: text\n")

@@ -143,6 +143,7 @@ class TestStdoutIsWhatThePayloadRenders:
             "revisions",
             "outline",
             "fingerprint",
+            "picks",
         ]
 
     def test_versions_json_holds_the_snapshots_under_dossier_versions(self, filled, capsys):

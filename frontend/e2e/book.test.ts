@@ -96,7 +96,7 @@ describe("the book, on a copy of the sample project", () => {
     const status = cliJson<{ state: string }>(app.project, ["chitragupta.draft", "spec", "status", BOOK]);
     expect(await sheetSays(page, "Spec status")).toContain(`State: ${status.state}`);
     expect(await sheetSays(page, "Show outline")).toContain("[ch-staleness]");
-    expect(await page.$eval('[data-action="sign-outline"]', (button) => button.getAttribute("aria-disabled"))).toBe("true");
+    expect(await page.$eval('[data-action="sign-outline"]', (button) => button.getAttribute("aria-disabled"))).toBeNull();
   });
 
   it("opens a stop's panel in a bottom sheet at 375px, with 44px targets", async () => {

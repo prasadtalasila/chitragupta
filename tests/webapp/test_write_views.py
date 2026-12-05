@@ -3,16 +3,12 @@ import json
 import pytest
 
 from chitragupta.core.policy import rows
-from chitragupta.webapp._routes import draft_writes, project_writes, review_writes
+from chitragupta.webapp._routes import write_views
 from chitragupta.webapp._routes.read_views import VIEWS as READ_VIEWS
-from chitragupta.webapp._routes.write_views import VIEWS
 from tests.webapp.test_read_views import SPECS, _spec
 
-ROUTES = {
-    route.path: route
-    for module in (draft_writes, review_writes, project_writes)
-    for route in module.ROUTES
-}
+VIEWS = (*write_views.VIEWS, *write_views.AUTHORED)
+ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
 READS = {view.leaf: view for view in READ_VIEWS}
 
 
@@ -41,8 +37,9 @@ def _key_in(leaf: str, key: str) -> bool:
     return any(tail in defs[ref.rsplit("/", 1)[1]]["properties"] for ref in refs)
 
 
-def test_every_write_route_has_one_view_and_every_view_a_route():
-    assert sorted(view.path for view in VIEWS) == sorted(ROUTES)
+def test_every_write_route_has_one_view_or_says_why_not_and_every_view_a_route():
+    assert sorted(view.path for view in VIEWS) == sorted(set(ROUTES) - write_views.NO_FORM)
+    assert write_views.NO_FORM <= set(ROUTES)
 
 
 @pytest.mark.parametrize("view", VIEWS, ids=lambda view: view.path)
@@ -77,3 +74,9 @@ def test_write_views_json_lists_each_view_with_its_routes_unprinted_keys():
     assert written == [view.document(ROUTES[view.path].unprinted) for view in VIEWS]
     redline = next(entry for entry in written if entry["path"] == "/api/draft/diff/redline")
     assert redline["unprinted"] == ["redline"]
+
+
+def test_a_view_asks_first_exactly_when_its_route_is_tier_4():
+    assert {view.path for view in VIEWS if view.confirm} == {
+        path for path, route in ROUTES.items() if rows.ROWS[route.row - 1].tier == 4
+    } - write_views.NO_FORM

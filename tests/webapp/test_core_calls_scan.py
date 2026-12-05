@@ -22,6 +22,9 @@ WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run
 CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
 CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
+AUTHORED = "inside confirming or perform, which a tier-4 route runs only on the executor"
+PICKS = "inside _targets or _pick, which the pick routes run only on the executor"
+SAVED = "inside _save, which the draft save runs only on the executor"
 
 REGISTER = {
     ("_app.py", "chitragupta.core.version.installed_version"): PURE,
@@ -32,6 +35,50 @@ REGISTER = {
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
     ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
+    ("_routes/_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
+    ("_routes/_authored.py", "chitragupta.core.draft.citation_gate.build_gate"): AUTHORED,
+    (
+        "_routes/_authored.py",
+        "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
+    ): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.unit.draft_path"): AUTHORED,
+    (
+        "_routes/book_authored.py",
+        "chitragupta.core.draft.citation_gate.extract_citekeys_for",
+    ): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.spec.spec_path"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.spec.signoff_path"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.unit.record_path"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.spec._read.read_parsed"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.spec._align.chapter_draft"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.spec._align.chapters"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
+    ("_routes/project_authored.py", "chitragupta.core.draft.dossier._archive.restore"): AUTHORED,
+    ("_routes/project_authored.py", "chitragupta.core.config.DRAFTS_DIR.resolve"): AUTHORED,
+    ("_routes/project_authored.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
+    (
+        "_routes/project_authored.py",
+        "chitragupta.core.review.agenda._accept.accepted_path",
+    ): AUTHORED,
+    ("_routes/project_authored.py", "chitragupta.core.review.report_path"): AUTHORED,
+    ("_routes/project_authored.py", "chitragupta.core.draft.tldr.sidecar_path"): AUTHORED,
+    ("_routes/project_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
+    ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.EXISTS.format"): PURE,
+    ("_routes/draft_text.py", "chitragupta.core._atomic_write.write_atomically"): SAVED,
+    (
+        "_routes/draft_text.py",
+        "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
+    ): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.undossiered"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.pick_targets"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.add_pick"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.chosen"): PICKS,
+    ("_routes/picks.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): PICKS,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/draft_writes.py",

@@ -86,16 +86,12 @@ describe("the draft steps, on a copy of the sample project", () => {
     expect(await sheetSays(page, "Check outline")).toContain("No outline.md");
   });
 
-  it("draws every write focusable, named and described as not yet available", async () => {
-    await goTo(page, "output");
-    const writes = await page.$$eval('[data-pane="step"] [aria-disabled="true"]', (found) =>
-      found.map((button) => ({ name: button.textContent?.trim(), why: document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent, tab: (button as HTMLElement).tabIndex })),
-    );
-    expect(writes).toEqual(["Snapshot"].map((name) => ({ name, why: "Not yet available in the webapp", tab: 0 })));
-    await page.focus('[data-action="snapshot"]');
-    await page.waitForSelector('[data-slot="tooltip-content"]');
-    const tip = await page.$eval('[data-slot="tooltip-content"]', (found) => found.textContent ?? "");
-    expect(tip.replaceAll("Not yet available in the webapp", "").trim()).toBe("");
+  it("draws every write of the stages ready, none described as not yet available", async () => {
+    for (const stage of ["scope", "draft", "output"]) {
+      await goTo(page, stage);
+      expect(await page.$$('[data-pane="step"] [aria-disabled="true"]')).toHaveLength(0);
+    }
+    expect(await page.$('[data-pane="step"] [data-action="references"]')).not.toBeNull();
   });
 
   it("returns focus to the icon strip when the rail's sheet closes (Y5)", async () => {

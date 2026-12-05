@@ -45,6 +45,11 @@ def take_bind_snapshot(draft: Path) -> Snapshot:
     return take(draft, trigger=MANUAL, label=bind_label(), with_dossier=True)
 
 
+def take_webapp_snapshot(draft: Path, kind: str) -> Snapshot:
+    """Before a person's write from the webapp: the draft and its dossier."""
+    return take(draft, trigger=MANUAL, label=_label(kind, None), with_dossier=True)
+
+
 def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
     """Each file `snap` holds, keyed by the live path it was copied from,
     each checked to land inside the draft's directory or its dossier."""

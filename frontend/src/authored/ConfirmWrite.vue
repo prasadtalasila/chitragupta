@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { computed } from "vue";
+
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useConfirmStore } from "@/stores/confirm";
+
+const store = useConfirmStore();
+const field = computed(() => store.pending?.field);
+// Read only inside the choices, which are drawn only for a confirmation that chooses.
+const chosen = computed(() => store.body[store.pending!.choose!] as string[]);
+
+function focusCancel(event: Event): void {
+  event.preventDefault();
+  document.querySelector<HTMLElement>("[data-confirm-cancel]")!.focus();
+}
+</script>
+
+<!-- The title and the words are the server's, for exactly the values shown; focus starts on Cancel, and only the
+primary button, named for the write, posts anything. -->
+<template>
+  <!-- Nothing here opens it: the only change it reports is a close. -->
+  <Dialog :open="store.pending !== null" @update:open="store.cancel()">
+    <DialogContent data-confirm-write @open-auto-focus="focusCancel">
+      <DialogHeader>
+        <DialogTitle>{{ store.confirmation?.title ?? store.pending?.action }}</DialogTitle>
+        <DialogDescription>
+          <template v-if="store.confirmation">{{ store.confirmation.text }}</template>
+          <template v-else-if="store.missing">Give the {{ field!.label.toLowerCase() }} first.</template>
+          <template v-else-if="!store.problem">Checking what this writes…</template>
+        </DialogDescription>
+      </DialogHeader>
+      <label v-if="field" class="flex flex-col gap-1 text-sm">
+        {{ field.label }}
+        <select
+          v-if="field.choices"
+          :value="store.body[field.name] ?? ''"
+          :name="field.name"
+          class="border-input rounded-md border px-2 py-1"
+          @change="store.type(($event.target as HTMLSelectElement).value)"
+        >
+          <option value="" disabled>Choose…</option>
+          <option v-for="choice in field.choices" :key="choice" :value="choice">{{ choice }}</option>
+        </select>
+        <textarea
+          v-else-if="field.multiline"
+          :value="String(store.body[field.name] ?? '')"
+          :name="field.name"
+          rows="6"
+          class="border-input rounded-md border px-2 py-1"
+          @input="store.type(($event.target as HTMLTextAreaElement).value)"
+        />
+        <input
+          v-else
+          :value="store.body[field.name] ?? ''"
+          :name="field.name"
+          class="border-input rounded-md border px-2 py-1"
+          @input="store.type(($event.target as HTMLInputElement).value)"
+          @keydown.enter.prevent="store.go()"
+        />
+      </label>
+      <ul v-if="store.confirmation?.details.length" class="flex list-disc flex-col gap-1 ps-5 text-sm">
+        <li v-for="detail in store.confirmation.details" :key="detail">{{ detail }}</li>
+      </ul>
+      <fieldset v-if="store.pending?.choose && store.confirmation?.choices" class="flex flex-col gap-1 text-sm">
+        <legend class="font-semibold">Sources</legend>
+        <p v-if="!store.confirmation.choices.length">The draft cites no source.</p>
+        <label v-for="choice in store.confirmation.choices" :key="choice" class="flex items-center gap-2">
+          <input type="checkbox" :value="choice" :checked="chosen.includes(choice)" @change="store.toggle(choice)" />
+          <code>{{ choice }}</code>
+        </label>
+      </fieldset>
+      <p v-if="store.problem" role="alert" class="text-destructive text-sm">{{ store.problem }}</p>
+      <DialogFooter>
+        <DialogClose as-child>
+          <Button variant="outline" data-confirm-cancel>Cancel</Button>
+        </DialogClose>
+        <Button data-confirm-go :disabled="!store.confirmation || store.asking" @click="store.go()">{{ store.pending?.action }}</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+</template>

@@ -6,7 +6,7 @@ from chitragupta.core.policy import rows
 from tests.cli._census import _parser, leaves
 
 UNREGISTERED = {"init", "install", "webapp"}
-UNBUILT = {"draft dossier skeleton"}
+UNBUILT: set[str] = set()
 
 
 @pytest.fixture(scope="module")

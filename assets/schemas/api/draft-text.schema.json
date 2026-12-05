@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/draft-text",
+  "title": "DraftText",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "expect": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "draft",
+    "text",
+    "expect"
+  ],
+  "additionalProperties": false
+}

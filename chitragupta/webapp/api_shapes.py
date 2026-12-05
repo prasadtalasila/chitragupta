@@ -1,0 +1,35 @@
+"""Each answer a route sends that no `--json` prints, by the path of its
+generated schema under `assets/schemas/`: scripts/gen_schemas.py writes
+one per entry, and the page validates each answer against it."""
+
+from typing import Any
+
+from chitragupta.core import results
+from chitragupta.core.draft.paper_passages import PaperPayload
+from chitragupta.webapp._jobs_events import CurrentJob
+from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
+from chitragupta.webapp._routes.draft_text import DraftSaved, DraftText
+from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
+from chitragupta.webapp._status import StatusPayload
+from chitragupta.webapp.agent import replies
+
+STATUS = "api/status"
+
+SHAPES: dict[str, Any] = {
+    STATUS: StatusPayload,
+    "api/job": CurrentJob,
+    "api/agent-prompt": replies.PromptAccepted,
+    "api/agent-approval": replies.ApprovalAnswered,
+    "api/agent-scope": replies.ScopeChosen,
+    "api/agent-rollback": replies.RolledBack,
+    "api/paper": PaperPayload,
+    "api/refusal": results.RouteRefusal,
+    "api/confirm": ConfirmPayload,
+    "api/pick-targets": PickTargetsAnswer,
+    "api/picked": Picked,
+    "api/draft-text": DraftText,
+    "api/draft-saved": DraftSaved,
+}
+
+# A tier-4 answer holds its builder's payload, which its leaf's own schema checks.
+LOOSE: dict[str, Any] = {"api/authored": AuthoredResult}

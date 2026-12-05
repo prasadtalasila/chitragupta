@@ -77,6 +77,11 @@ class Sessions:
             raise NoSession(tab)
         return found
 
+    def bound_to(self, draft: str) -> list[Session]:
+        """The sessions whose agent may write `draft` now."""
+        held = [(session, session.binder.state()) for session in self._all]
+        return [session for session, binding in held if binding and binding["draft"] == draft]
+
     def detached(self, tab: str, subscriber: Subscriber) -> None:
         session = self._tabs.get(tab)
         if self.stopping or session is None or session.subscriber is not subscriber:

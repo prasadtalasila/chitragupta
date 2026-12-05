@@ -44,6 +44,19 @@ class FingerprintEntry(TypedDict):
     desynced_math: list[str]
 
 
+class OrphanEntry(TypedDict):
+    heading: str
+    citekey: str
+    page: int | None
+
+
+class PicksEntry(TypedDict):
+    total: int
+    sections: int
+    orphaned: list[OrphanEntry]
+    absent: list[str]
+
+
 class DriftStatusEntry(DriftEntry):
     sections: int
     files: list[FileEntry]
@@ -53,6 +66,7 @@ class DriftStatusEntry(DriftEntry):
     revisions: list[RevisionEntry]
     outline: OutlineEntry | None
     fingerprint: FingerprintEntry | None
+    picks: PicksEntry | None
 
 
 TaskState = Literal["done", "pending", "not_used", "unrecorded", "unknown"]

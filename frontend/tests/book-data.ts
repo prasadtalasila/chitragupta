@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 
 import { answer } from "./corpus-data";
-import { GATE, stepsAnswer, stepsEntry } from "./steps-data";
+import { FILED, GATE, stepsAnswer, stepsEntry } from "./steps-data";
 
 export const BOOK = "content/drafts/twin-basics";
 export const UNIT_DRAFT = "content/drafts/twin-basics/ch-staleness.md";
@@ -44,7 +44,13 @@ export function pipeline(fields: Partial<SpecPipelinePayload> = {}): SpecPipelin
 
 const SHOW = { ...ENVELOPE, verb: "draft spec show", view: "tree", title: "Digital Twin Basics", author: null, units: [{ id: "part-what", title: "What a Twin Is", depth: 1 }, { id: "ch-vocabulary", title: "Vocabulary", depth: 2 }], unit: null, signed_off: null };
 
+const CONFIRM = { title: "Sign the outline?", text: "This records that YOU approved outline.", details: [], choices: ["sample_dt_sync_2023", "sample_dt_factory_2022"], expect: "e".repeat(64), snapshot: false };
+const GATED = { path: UNIT_DRAFT, ok: true, citations: 2, unknown: [], outside: null };
+const SIGNED = { payload: { verb: "draft spec sign", command: "c", version: "1", notes: [], breakdown: { chapter: 2 }, digest: "d1", path: "p", stamped: null }, snapshot: null, gate: null };
+const ACCEPTED = { payload: { verb: "draft unit accept", command: "c", version: "1", notes: [], unit: "ch-staleness", input_digest: "d2", path: "p", gate: GATED }, snapshot: null, gate: null };
+
 export interface BookPlan {
+  confirm?: unknown;
   pipeline?: unknown;
   status?: unknown;
 }
@@ -62,6 +68,10 @@ export function bookServer(plan: BookPlan = {}) {
     if (path.includes("steps=true")) return answer(stepsAnswer(stepsEntry({ draft: UNIT_DRAFT })));
     if (path.startsWith("/api/draft/gate")) return answer(GATE);
     if (path === "/api/agent/scope") return answer({ scope: "draft" });
+    if (path === "/api/confirm") return answer(plan.confirm ?? CONFIRM);
+    if (path === "/api/draft/spec/sign") return answer(SIGNED);
+    if (path === "/api/draft/unit/accept") return answer(ACCEPTED);
+    if (path === "/api/review/agenda/accept") return answer({ payload: FILED, snapshot: null, gate: null });
     return new Promise(() => undefined);
   });
   vi.stubGlobal("fetch", fetcher);

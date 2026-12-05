@@ -168,6 +168,18 @@ class TestDossier:
         _keys(document, "draft", "digest")
         assert document["digest"] and [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
+    def test_skeleton_prints_the_outline_it_wrote_and_writes_only_it(
+        self, dossier_draft, capsys, written
+    ):
+        dossier.init(dossier_draft, "survey")
+        record = _record(capsys, written)
+        document = assert_same_dict(
+            "draft dossier skeleton", [str(dossier_draft)], capsys, between=record.between
+        )
+        changed = record.changed()
+        _keys(document, "draft", "outline", "title", "sections")
+        assert [name.rsplit("/", 1)[-1] for name in changed] == ["outline.md"]
+
     @pytest.mark.parametrize(
         "flags", [[], ["--apply"], ["--citekey", "cut_2023", "--citekey", "kept_2024", "--apply"]]
     )
@@ -305,6 +317,9 @@ class TestDossier:
             (["stamp", "nowhere.md"], "draft dossier stamp", "not_found"),
             (["stamp", "{d}"], "draft dossier stamp", "not_found"),
             (["stamp", "{s}"], "draft dossier stamp", "refused"),
+            (["skeleton", "nowhere.md"], "draft dossier skeleton", "not_found"),
+            (["skeleton", "{d}"], "draft dossier skeleton", "not_found"),
+            (["skeleton", "{s}"], "draft dossier skeleton", "refused"),
             (["prune", "nowhere.md"], "draft dossier prune", "not_found"),
             (["prune", "{s}"], "draft dossier prune", "refused"),
             (["set-language", "{d}", "en-GB"], "draft dossier set-language", "not_found"),

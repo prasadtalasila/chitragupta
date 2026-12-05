@@ -9,10 +9,12 @@ import { gateLines, outlineLines, synthesisLines } from "@/actions/lines";
 import ResultSheet from "@/actions/ResultSheet.vue";
 import { useReads } from "@/actions/useReads";
 import { postWrite } from "@/api/outputs";
+import { authoredShown, confirmThen } from "@/authored/confirm";
 import { checkOutline, gate, synthesis } from "@/api/reads";
 import { writeView } from "@/commands/specs";
 import { filesOf } from "@/outputs/files";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import CorpusPane from "@/panes/CorpusPane.vue";
@@ -29,6 +31,8 @@ import { useStepsStore } from "@/stores/steps";
 
 // Loaded with the Outline step, with the reader it opens.
 const OutlineBody = defineAsyncComponent(() => import("@/steps/OutlineBody.vue"));
+// Loaded only when Edit opens it: CodeMirror stays out of the initial JS.
+const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
 
 const STAGES = ["scope", "evidence", "outline", "draft", "check", "output"];
 
@@ -40,6 +44,7 @@ const shell = useShellStore();
 const agent = useAgentStore();
 const reads = useReads();
 const agendaOpen = ref(false);
+const editOpen = ref(false);
 const bodyOpen = ref(false);
 
 const draft = computed(() => String(route.params.draft));
@@ -108,8 +113,34 @@ async function written(path: string, body: Record<string, unknown>) {
   return { lines: payload.notes as string[], files: filesOf(payload, view.files) };
 }
 
+async function snapshot() {
+  const label = { name: "label", label: "Label", required: true };
+  const result = await confirmThen("/api/draft/dossier/snapshot", { draft: draft.value }, { action: "Take snapshot", field: label });
+  if (result === null) return null;
+  void steps.refresh(draft.value);
+  return authoredShown(result, `Snapshot ${String(result.payload.label)} taken.`);
+}
+
+async function outlineFromDraft() {
+  const result = await confirmThen("/api/draft/dossier/skeleton", { draft: draft.value }, { action: "Write the outline" });
+  if (result === null) return null;
+  void steps.refresh(draft.value);
+  return authoredShown(result, `Wrote ${String(result.payload.outline)}.`);
+}
+
+async function references() {
+  const result = await confirmThen("/api/draft/references", { draft: draft.value }, { action: "Write the references" });
+  if (result === null) return null;
+  void steps.refresh(draft.value);
+  return authoredShown(result, `Wrote ${(result.payload.citekeys as string[]).length} references.`);
+}
+
 function run(id: ActionId): void {
   if (id === "status") void steps.refresh(draft.value);
+  else if (id === "edit") editOpen.value = true;
+  else if (id === "references") void reads.write(id, "References", references);
+  else if (id === "snapshot") void reads.write(id, "Snapshot", snapshot);
+  else if (id === "outline-from-draft") void reads.write(id, "Outline from draft", outlineFromDraft);
   else if (id === "show-agenda") agendaOpen.value = true;
   else if (WRITES[id]) {
     const [title, path, body] = WRITES[id];
@@ -161,7 +192,14 @@ function run(id: ActionId): void {
     </template>
   </ScreenLayout>
   <ResultSheet v-model:open="reads.open.value" :result="reads.result.value" />
+  <Sheet v-model:open="editOpen">
+    <SheetContent side="right" class="flex w-full flex-col gap-2 p-4 sm:max-w-4xl">
+      <SheetTitle>Edit {{ title }}</SheetTitle>
+      <SheetDescription class="sr-only">The draft's text; every save is gated.</SheetDescription>
+      <DraftEditor v-if="editOpen" :draft="draft" @saved="steps.refresh(draft)" />
+    </SheetContent>
+  </Sheet>
   <ResultSheet v-model:open="agendaOpen" :result="{ title: 'Agenda', lines: [], problem: null }">
-    <AgendaList :agenda="entry?.agenda ?? null" />
+    <AgendaList :agenda="entry?.agenda ?? null" :draft="draft" @accepted="steps.refresh(draft)" />
   </ResultSheet>
 </template>

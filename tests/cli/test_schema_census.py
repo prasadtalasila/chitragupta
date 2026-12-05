@@ -40,20 +40,16 @@ def test_every_leaf_with_json_has_one_file_and_every_file_is_a_verbs_the_refusal
     others = {path for path in rendered if path not in verbs}
     assert set(results.REGISTRY) == {path for path in leaves() if path not in EXCLUDED}
     assert verbs <= set(rendered)
+    shapes = gen_schemas.api_shapes
+    apis = {f"{path}.schema.json" for path in {**shapes.SHAPES, **shapes.LOOSE}}
     assert others == {
         "refusal.schema.json",
-        "api/status.schema.json",
-        "api/agent-prompt.schema.json",
-        "api/agent-approval.schema.json",
-        "api/agent-scope.schema.json",
-        "api/agent-rollback.schema.json",
         "webapp/agent-event.schema.json",
         "webapp/job-event.schema.json",
-        "api/job.schema.json",
-        "api/paper.schema.json",
-        "api/refusal.schema.json",
         "webapp.schema.json",
+        *apis,
     }
+    assert "api/status.schema.json" in apis and "api/draft-saved.schema.json" in apis
 
 
 def test_no_leaf_is_named_like_a_file_that_is_not_a_verbs():

@@ -9,6 +9,9 @@ export type ActionId =
   | "spec-status"
   | "show-outline"
   | "snapshot"
+  | "outline-from-draft"
+  | "edit"
+  | "references"
   | "render"
   | "redline"
   | "evidence"
@@ -45,15 +48,18 @@ export const ACTIONS: readonly Action[] = [
   { id: "synthesis", label: "Synthesis", kind: "read", where: ["check"], ready: true },
   { id: "spec-status", label: "Spec status", kind: "read", where: ["spec", "signoff_1"], ready: true },
   { id: "show-outline", label: "Show outline", kind: "read", where: ["spec", "signoff_1"], ready: true },
-  { id: "snapshot", label: "Snapshot", kind: "write", where: STAGES, ready: false },
+  { id: "snapshot", label: "Snapshot", kind: "write", where: STAGES, ready: true },
+  { id: "outline-from-draft", label: "Outline from draft", kind: "write", where: ["outline"], ready: true },
+  { id: "edit", label: "Edit", kind: "write", where: ["draft"], ready: true },
   { id: "render", label: "Render", kind: "write", where: ["output"], ready: true },
   { id: "redline", label: "Redline", kind: "write", where: ["output"], ready: true },
   { id: "evidence", label: "Evidence", kind: "write", where: ["output"], ready: true },
+  { id: "references", label: "References", kind: "write", where: ["output"], ready: true },
   { id: "rerun-agenda", label: "Rerun agenda", kind: "write", where: ["check"], ready: true },
   { id: "recheck-agenda", label: "Recheck agenda", kind: "write", where: ["check"], ready: true },
-  { id: "accept-finding", label: "Accept finding", kind: "write", where: ["finding"], ready: false },
-  { id: "sign-outline", label: "Sign the outline", kind: "write", where: ["signoff_1"], ready: false },
-  { id: "accept-chapter", label: "Accept chapter", kind: "write", where: ["chapter"], ready: false },
+  { id: "accept-finding", label: "Accept finding", kind: "write", where: ["finding"], ready: true },
+  { id: "sign-outline", label: "Sign the outline", kind: "write", where: ["signoff_1"], ready: true },
+  { id: "accept-chapter", label: "Accept chapter", kind: "write", where: ["chapter"], ready: true },
   { id: "assemble", label: "Assemble", kind: "write", where: ["assemble"], ready: false },
   { id: "sync", label: "Sync", kind: "write", where: ["status-bar"], ready: true },
 ];

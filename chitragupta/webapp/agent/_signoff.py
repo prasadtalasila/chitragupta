@@ -21,6 +21,11 @@ def _digest(subject: cards.SignOff, root: Path) -> str:
         return UNREADABLE
 
 
+def subject_card(subject: cards.SignOff, root: Path) -> str:
+    """The agent's sign-off card and the webapp's confirmation say this, word for word."""
+    return cards.sign_off_card(subject, _digest(subject, root))
+
+
 def card(line: str, root: Path) -> str:
     subject = cards.sign_off_subject(line)
-    return cards.sign_off_card(subject, "" if subject is None else _digest(subject, root))
+    return cards.sign_off_card(None, "") if subject is None else subject_card(subject, root)

@@ -170,6 +170,12 @@ that catches anything that slips through regardless.
 In a genre where citing is optional, a `claim:` block is a steer: write
 toward it, and cite only where the evidence supports a sentence.
 
+**A `picks:` entry is evidence the person chose.** Each line names a
+citekey, a page and a span the person picked from the parsed paper. For
+each, record a block in `evidence.md` whose `quote:` is that span
+verbatim, and write its `claim:` yourself; it needs no search to find it.
+Never write `outline.md`: picks are the person's.
+
 ## 5. Judging a candidate and recording it
 
 Read this before you record your first `evidence.md` block.

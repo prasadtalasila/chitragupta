@@ -27,7 +27,7 @@ MEDIA = {
 
 
 # `dossier export` lands its archive in the root, outside both mirrors.
-def _archive(value: str) -> str | None:
+def root_archive(value: str) -> str | None:
     found = confined(value, "path")
     whole = Path(found).resolve()
     if whole.parent == config.PROJECT_ROOT.resolve() and fnmatch.fnmatch(whole.name, ARCHIVE):
@@ -39,7 +39,7 @@ def _served(value: str) -> str:
     try:
         return confined(value, "path", OUTPUTS)
     except OutsideProject:
-        found = _archive(value)
+        found = root_archive(value)
         if found is None:
             raise
         return found
