@@ -77,12 +77,12 @@ def fingerprint(paths: Iterable[Path]) -> str:
     found = hashlib.sha256()
     for path in sorted({Path(path) for path in paths}):
         found.update(path.as_posix().encode("utf-8") + b"\0")
-        try:
+        # A directory reads as absent: Windows refuses to open one with PermissionError.
+        if path.is_file():
             data = path.read_bytes()
-        except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
-            data = ABSENT
-        else:
             found.update(str(len(data)).encode("ascii") + b"\0")
+        else:
+            data = ABSENT
         found.update(data)
     return found.hexdigest()
 

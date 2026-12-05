@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, Field, StringConstraints
 
 from chitragupta.core import config, review
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._archive import build_dossier_restore, restore
 from chitragupta.core.draft.tldr import build_tldr_write, sidecar_path
 from chitragupta.core.figure._commands import build_figure_new, build_figure_sync
@@ -88,7 +89,7 @@ def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
 
 def _restore_said(arguments: dict[str, Any]) -> Confirmation:
     plan = restore(Path(arguments["archive"]))
-    lines = [f"It overwrites {target}." for target in plan.overwrite]
+    lines = [f"It overwrites {draft_relpath(target)}." for target in plan.overwrite]
     return Confirmation(
         "Restore over the drafts?",
         f"This unpacks `{arguments['archive']}` under content/: {len(plan.new)} new files and "
