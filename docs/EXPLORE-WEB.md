@@ -1,186 +1,215 @@
-# 🕸 Explore the graph in the web app
+# 🕸 Explore the graph in the webapp
 
 Status: **how-to.**
 
-What the exported app's controls do, for whoever was handed the app
-directory or is deciding where the next draft starts.
-[TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the reference for how every
-number is computed; [EXPLORE-CLI.md](EXPLORE-CLI.md) is the terminal
-twin, and each view below names the command that answers the same
-question there.
+What the webapp's Topics screen does, for whoever is deciding where the
+next draft starts. [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the
+reference for how every number is computed;
+[EXPLORE-CLI.md](EXPLORE-CLI.md) is the terminal twin, and each view
+below names the command that answers the same question there.
 
-The screenshots come from a real 129-topic, 497-paper library and the
-five-paper [sample project](examples/README.md) this repository
-commits. Each caption says which.
+The screenshots come from the five-paper
+[sample project](examples/README.md) this repository commits, so a
+five-topic graph stands in for a large one throughout.
 
-## 🧾 Getting the app in front of you
+## 🧾 Getting the screen in front of you
 
 ```console
-chitragupta corpus discover --app topicapp/
+chitragupta webapp
 ```
 
-Open `topicapp/index.html` straight from disk. The directory needs no
-server, install or network, keeps working after the corpus moves on,
-and nothing you do in the app writes anything back.
+Open the link it prints, then **Topics** on the landing page or in the
+corpus explorer's header (`#/topics`). Nothing on the screen writes to
+the project: every answer is a read of the topic artefacts.
 
-## ⚖ What the pipeline computes, and what the app computes
+The screen has two views of one state. The **table** (`#/topics`) opens
+first: a sortable list of topics, grouped under the Groups cut. The
+**graph** (`#/topics/graph`) draws the same topics on a canvas. The
+**Table | Graph** switch in the header changes the view and nothing
+else: pins, filters, the cut, the selected topic, the open answer and
+the search text all carry over, both ways, and the table's sort and the
+canvas's zoom and pan are kept for when you come back. All of it is in
+the address too, so a reload or a shared link opens the same state in
+either view. Details for whatever you chose sit in a column beside both
+views, with the Agent in its own column as on every screen.
 
-Almost all the analytics are computed once, in Python, by the
-`topic-graph` enrichment stage and stored in `content/topic_graph.json`,
-which the app and the terminal both read, so the two agree to the
-digit. Shared case files under `tests/topic_app/` pin every runtime that
-computes or consumes it to the same answers.
+![The table view on a phone: the switch above the table, the Nodes,
+Edges and Groups controls, and topics grouped under a cut of
+two](images/discovery/phone.png)
 
-**Stored in the artefact:**
+*Sample project, 390px wide.* On a phone the switch sits above the
+table, the table scrolls sideways for its last columns, and the graph
+view fills the screen with Details in a bottom sheet.
 
-- the two edge families (overlap edges gated by the hypergeometric
-  test, and mutual-top-k semantic edges) and the agglomerative merge
-  `hierarchy`;
-- **`edges_withheld`**: the pairs the gate refused, so the absence
-  verdict quotes the stage instead of recomputing it;
-- **`analysis`**: per topic and family, the degree, ego density, and
-  Burt's effective size and constraint, behind the panel's
-  theme-or-bridge reading;
-- **`communities`**: MCL partitions of each family at every inflation
-  the slider can take, behind the disagreement grid;
-- **`paths`**: next-hop matrices from one Dijkstra per topic per
-  family, so a path is a walk over stored data.
+## ⚖ What the pipeline computes, and what the webapp computes
 
-**Computed in the app**, because it depends on the live view, not the
-corpus:
+Every analytic is computed once, in Python, by the `topic-graph`
+enrichment stage and stored in `content/topic_graph.json`. The webapp
+asks the server for each answer, and the server runs the same code as
+`corpus discover`, so the screen and the terminal agree to the digit:
 
-- rendering and interaction on the cytoscape canvas;
-- click-to-latch focus: a click holds a node's neighbourhood
-  highlighted while you read the panel, until you re-click it, click
-  empty canvas, or press Esc (which first closes an open type-ahead,
-  then an open filter picker, and never touches pinned chips);
-- the slider's cut, the ego rings and papers-as-nodes expansion;
-- the ungrouped layout (a deterministic circle refined by `cose`), left
-  in the app deliberately because coordinates are presentation, not a
-  corpus claim;
-- fallbacks: an app exported from an artefact lacking a stored field
-  computes it in the browser, pinned by the same case files, and its
-  panel captions say which it shows.
+- `GET /api/corpus/discover/graph` returns the whole graph the screen
+  draws: topics with their papers, terms, origin and the stored
+  reading of their brokerage, both edge families, the merge hierarchy
+  and the uncovered papers;
+- `GET /api/corpus/discover` answers every other question, as
+  `corpus discover --json` does with the same parameters: the Groups
+  cut, a topic, its hop rings, a path, why there is no edge, the
+  disagreement grid, a paper's topics and the bridges between opened
+  topics.
+
+**Computed in the browser**, because it depends on the live view, not
+the corpus:
+
+- the layout (a circle refined by `cose`, or rings around the pins),
+  and the bundling of a closed group's edges into one per group pair
+  and family;
+- click-to-latch focus: a click holds a topic's neighbourhood bright
+  while you read Details, a hover previews another's, and Esc lets go
+  (it first closes an open type-ahead, then clears the search box, and
+  never touches a pin);
+- marking which hops of a path leave the Nodes filter, since a path is
+  always walked over the whole graph (`--path` refuses `--origins`).
+
+An artefact that lacks a stored field is refused, as the terminal
+refuses it, naming `chitragupta enrich --stages topic-graph`; the
+screen never computes the missing field itself.
 
 ## 🗺 The grouped opening view
 
-![The app opens grouped: eight grey boxes, one per merge-tree
-cut group, with bundled edges between them](images/discovery/grouped.png)
+![The graph view opened at a cut of two groups: two grey boxes with
+their member counts and one bundled edge between
+them](images/discovery/grouped.png)
 
-*Real corpus.* A 129-topic graph drawn loose is a hairball, so the app
-opens at a cut of the stored merge tree yielding roughly eight groups,
-each a grey box carrying its member count. Edges between boxes are
-bundles, one per group pair per family: solid for shared papers, dashed
-for semantic nearness, never fused. Click a box to list its members;
+*Sample project, Groups at 2.* A large graph drawn loose is a hairball,
+so the screen opens at a cut of the stored merge tree of about eight
+groups. In the table each group is a heading over its topics, which
+folds and unfolds; on the canvas each closed group is a grey box with
+its member count. Edges between boxes are bundled, one per group pair
+per family, solid for shared papers and dashed for semantic nearness,
+never fused. Click a box to list its members in Details;
 double-click to open it in place.
 
-The sidebar's collapsed "Uncovered papers" panel lists the citekeys no
-topic holds (the topic map's `uncovered` list), and hides itself when
-there are none.
+When the corpus has papers no topic holds, an **Uncovered · N** button
+lists them, each linking to the reader; it hides itself when there are
+none. Details also holds the stored **Merge hierarchy** when nothing is
+chosen.
 
 **Terminal:** `chitragupta corpus discover`, and `--groups 8` prints
 this very cut.
 
 ## 🎚 The resolution slider
 
-![The same corpus cut finer: twenty-five groups, singleton topics
-emerging from their boxes](images/discovery/resolution.png)
+![The table under a cut of three groups, the Groups slider at 3 in the
+toolbar](images/discovery/resolution.png)
 
-*Real corpus.* The slider walks the same merge tree from one group to
-none; every position is a cut in the stored hierarchy, so a position
-always gives the same groups. Slide until the section you care about
-becomes its own box, then open it.
+*Sample project, Groups at 3.* The Groups slider walks the same merge
+tree from one group to one per topic; every position is a cut of the
+stored hierarchy, so a position always gives the same groups. The
+server is asked for the cut when you let go of the slider, not on every
+step, and the readout says when the tree cannot give the number you
+asked for. Slide until the part you care about is its own group, then
+open it.
 
 **Terminal:** `chitragupta corpus discover --groups N`.
 
 ## 🞋 Pinning topics: the ego view
 
-![One pinned topic at the centre, its neighbourhood in concentric
-rings by hop distance, the rest of the corpus dimmed to
-background](images/discovery/ego-rings.png)
+![The graph view with "digital twin" pinned at the centre, every other
+topic one hop out, and its papers, brokerage and linked topics in
+Details](images/discovery/ego-rings.png)
 
-*Real corpus, "digital twin" pinned.* Type in the search box (labels
-and topic terms both match) and Enter pins the topic as a removable
-chip; several chips compose. The rest of the corpus stays drawn,
-dimmed. Rings show hop distance: one hop is "what is next to this", two
-is "what would a chapter around this have to cover". The panel lists
-the topic's papers with ledger detail, then its stored brokerage
-numbers (theme or bridge?).
+*Sample project, "digital twin" pinned and selected.* Type in the
+search box: in the table it filters the rows by label and topic terms;
+on the canvas it offers matching topics, and Enter pins one as a chip.
+In the table, tick a topic's **Pin** box. Pins compose, and grouping is
+suspended while anything is pinned: the canvas lays every topic out in
+rings by its hop from the nearest pin, and the table gains a **Hop**
+column. **Show** chooses one hop ("what is next to this"), two ("what
+would a chapter around this have to cover") or everything reachable.
+Click a topic, in either view, for Details: its papers with their
+ledger entries, each linking to the reader, its stored brokerage per
+family with the reading the terminal prints (theme or bridge?), and its
+linked topics.
 
 **Terminal:** `chitragupta corpus discover "digital twin"`; `--hops 2`
 for the rings.
 
 ## 🤝 Where the two families disagree
 
-![The disagreement grid: pairs that share a semantic cluster but no
-papers, and pairs that share papers but split
-semantically](images/discovery/disagreement.png)
+![Details showing where the families disagree: pairs that talk alike
+but share no papers or few, under an inflation slider at
+2.0](images/discovery/disagreement.png)
 
-*Real corpus.* The button shows where the two families' stored MCL
-partitions split. Two topics in one semantic cluster that share no
-papers are a literature that has not met itself, which a survey wants
-to open with. The panel names the inflation used; the
+*Sample project, inflation 2.0.* **Disagreement grid** shows where the
+two families' stored MCL partitions split. Two topics in one semantic
+cluster that share no papers are a literature that has not met itself,
+which a survey wants to open with. The grid's own **Inflation** slider
+reads another stored partition when you let go of it; the
 [plain-terms section](TOPIC-DISCOVERY.md#-in-plain-terms-the-two-families-and-the-inflation-dial)
-explains it. While the grid shows, releasing the slider re-reads at the
-new inflation.
+explains the dial.
 
 **Terminal:** `chitragupta corpus discover --clusters [--inflation X]`.
 
 ## 🛤 The path between two pinned topics
 
-![Two pinned topics, the strongest chain of shared papers between
-them highlighted on the canvas and itemised hop by hop in the
-panel](images/discovery/path.png)
+![Two pinned topics with their path over semantic nearness drawn on the
+canvas and listed hop by hop in Details, each hop with its
+papers](images/discovery/path.png)
 
-*Real corpus, "digital twin" and "application" pinned.* With exactly
-two chips pinned, buttons appear for "path over shared papers" and
-"path over semantic nearness", never fused into one weight. Every hop
-carries its evidence (shared citekeys, or the bridging pair), so the
-route is explained by real papers. "No path over semantic nearness" is
-a real answer, and often the interesting one.
+*Sample project, "digital twin" and "interoperability standards"
+pinned.* With exactly two pins, the pair row offers **Path · shares
+papers** and **Path · semantic**, never fused into one weight. Details
+lists every hop with its evidence (the shared citekeys, or the bridging
+pair), each linking to the reader, and the canvas draws the path. "No
+path over shared papers" is a real answer, and often the interesting
+one. A path is walked over the whole graph whatever the Nodes choice,
+and a hop that leaves the filter says so.
 
 **Terminal:** `chitragupta corpus discover --path "A" "B" --family
 overlap|semantic`.
 
 ## 🚫 Why is there *no* edge here?
 
-![Two pinned topics with no edge: the panel names their nine shared
-papers and reports that the overlap is what chance predicts, so no
-edge was drawn](images/discovery/absence.png)
+![Two pinned topics with no overlap edge: Details says the two papers
+they share are what chance predicts, so the gate drew no
+edge](images/discovery/absence.png)
 
-*Real corpus, "physical twin" and "topic-20" pinned.* These topics
-share nine papers and have no overlap edge: nine shared papers between
-topics of size 66 and 51 in a 497-paper corpus is what chance predicts
-(p = 0.22), and the hypergeometric gate refuses edges chance explains.
-The app reads the stored refusal (`edges_withheld`) and says it in
-words.
+*Sample project, "digital twin" and "anomaly detection" pinned.* These
+topics share two papers and have no overlap edge: two shared papers
+between topics of size 5 and 2 in a five-paper corpus is what chance
+predicts, and the hypergeometric gate refuses edges chance explains.
+**Why no edge?** shows the sentence the terminal prints for the stored
+refusal (`edges_withheld`), with the gate's threshold, corpus-wide
+whatever the filters.
 
-**Terminal:** `chitragupta corpus discover --why "A" "B"`, which also
-prints the gate's stored threshold.
+**Terminal:** `chitragupta corpus discover --why "A" "B"`.
 
 ## 💠 Papers as nodes
 
-![Two topics opened into their member papers, drawn as diamonds; a
-paper belonging to both is highlighted as a
-bridge](images/discovery/papers.png)
+![Two topics opened into their member papers, drawn as diamonds; a paper
+in both is highlighted as a bridge and its entry is in
+Details](images/discovery/papers.png)
 
-*Sample corpus, two seed topics opened.* Double-click a topic and its
-papers join the canvas as diamonds labelled by citekey, with the ledger
-title on hover. A paper in more than one opened topic is drawn once,
-linked to each, and highlighted as a bridge. Expansion is capped at
-three topics at a time.
+*Sample project, two seed topics opened.* Double-click a topic on the
+canvas, or use **Open papers as nodes** in its Details, and its papers
+join the canvas as diamonds labelled by citekey, with the ledger title
+on hover. A paper in more than one opened topic is drawn once, linked to
+each, and highlighted as a bridge: the server names the bridges, as
+`--compare` does. Click a paper for its entry, its topics and a link to
+the reader; double-click it to open it there. Papers show for three
+topics at a time; a fourth is refused, and the toolbar says why.
 
 **Terminal:** `chitragupta corpus discover --paper CITEKEY` for one
 paper's topics; `--compare "A" "B"` for the bridges between named
-topics, with full ledger entries the app payload cannot carry.
+topics.
 
 ## 🏷 Filtering by where a topic came from
 
-![The header's Nodes picker open, reading "all but emergent", with seed,
-keyword and corroborated ticked; the canvas shows only the groups that
-survive](images/discovery/origins.png)
+![The Nodes picker open over the table, reading "all but emergent",
+with seed, keyword and corroborated ticked](images/discovery/origins.png)
 
-*Real corpus, emergent unticked.* The **Nodes** picker shows its state
+*Sample project, emergent unticked.* The **Nodes** picker says its state
 when closed ("all 4 origins", or "all but emergent") and opens to one
 row per class: **seed** (you wrote the phrase in
 `content/seed_topics.toml`), **keyword** (the extractor proposed it into
@@ -189,49 +218,37 @@ row per class: **seed** (you wrote the phrase in
 only the literature you went looking for, or only what the corpus
 proposed back.
 
-The whole view follows: the type-ahead stops offering what is not
-drawn, a pinned topic whose class goes out is un-pinned, a merge row
-naming a hidden topic leaves the hierarchy panel, and a group box is
-re-labelled from its visible members. The corpus's own arithmetic does
-not change: the merge tree is not recut, and the absence verdict and
-withheld-edge counts stay corpus-wide. The disagreement grid keeps the
-pipeline's partitions and lists only pairs with both topics on the
-canvas. A typed path still names every hop, and says when the route
-left the filter. Unticking the last class is refused: an empty canvas
-reads as an empty corpus.
+The whole view follows, in both views: the server returns only the
+chosen topics and every answer is asked with the same choice, the
+search stops offering what is not drawn, a pinned or selected topic
+whose class goes out is let go, and a merge row naming a hidden topic
+leaves the hierarchy. The corpus's own arithmetic does not change: the
+merge tree is not recut, and brokerage, the absence verdict and
+withheld-edge counts stay corpus-wide. Unticking the last class is
+refused: an empty canvas reads as an empty corpus.
 
 **Terminal:** `chitragupta corpus discover --origins seed,corroborated`
-takes the same four class names and composes with the topic map,
-`--json`, `--html` and `--app`. `seed` and `keyword` each include the
+takes the same four class names. `seed` and `keyword` each include the
 corroborated topics, so a topic you named is not hidden because the
-extractor agreed; `corroborated` alone asks for the intersection. Under
-`--app` the flag decides what ships, and a class the export left out is
-a disabled checkbox naming the run that excluded it, so "filtered out
-at export" never looks like "this corpus has none".
+extractor agreed; `corroborated` alone asks for the intersection.
 
 ## 🔗 Filtering by which kind of edge
 
-![The header's Edges picker open, reading "shares papers only", with
-semantically near unticked; the ego rings around a pinned topic are drawn
-entirely in solid lines](images/discovery/families.png)
+![The Edges picker open over the graph, reading "semantically near
+only", with one topic pinned and every ring drawn in dashed
+lines](images/discovery/families.png)
 
-*Real corpus, one topic pinned at two hops, semantic nearness off.* The
+*Sample project, one topic pinned at every hop, shared papers off.* The
 **Edges** picker does the same for the two edge families: **shares
 papers** (a shared-paper link that survived the hypergeometric gate)
 and **semantically near** (cosine nearness between topic centroids),
 each row carrying the legend's solid or dashed key.
 
 Switching a family off takes its edges out of the hop walk as well as
-off the canvas. With semantic nearness off, the second ring means "two
-shared papers out", and a topic reached by one shared paper then one
-cosine hop is not on it at all. Ring 1 is still split by which of the
-families you have on reached each neighbour; past one hop nothing is
-typed, since labelling a path with one family would claim more than the
-graph supports. Unticking the last family is refused.
-
-A switched-off family's path button is hidden and its path withdrawn.
-Brokerage, the absence verdict and withheld-edge counts stay
-corpus-wide, as the header caption says.
+off the canvas: the rings are asked again over the one family left, and
+the table's links and roles count only it. A switched-off family's path
+button is hidden and its path withdrawn. Unticking the last family is
+refused.
 
 **Terminal:** `chitragupta corpus discover TOPIC --hops N --family
 overlap|semantic` prints the same walk's rings over one family.
@@ -240,11 +257,11 @@ reports the two partitions separately.
 
 ## 📷 How the screenshots were made
 
-Each view was exported by `corpus discover --app`, opened from
-`file://` in headless Chrome, driven into the state shown by
-dispatching the same DOM events a reader's clicks would, and captured
-at 900x650 and twice the pixel density on 2026-11-20, narrow enough that
-the page shows the app's text near its own size. No screenshot was
-edited beyond `pngquant` compression; the sample-corpus shots are
-reproducible from the committed
-[sample project](examples/README.md) after a `corpus sync` there.
+Each view was opened in `chitragupta webapp` on a copy of the
+[sample project](examples/README.md) with its five papers synced, in
+headless Chrome at 1200x760 (the phone at 390x800) and 1.5 times the
+pixel density, by loading the address that carries the state shown
+(`#/topics/graph?pin=...&ask=path-semantic`, for instance) and, for the
+two pickers, clicking the picker open. No screenshot was edited beyond
+`pngquant` compression; every one is reproducible from the committed
+sample project after a `corpus sync` there.

@@ -5,14 +5,26 @@ import { RouterLink } from "vue-router";
 import { useTopicsStore } from "@/stores/topics";
 
 import AnswerCard from "./AnswerCard.vue";
+import PaperCard from "./PaperCard.vue";
 import TopicCard from "./TopicCard.vue";
 
 const topics = useTopicsStore();
 const group = computed(() => topics.cut.value?.groups.find((one) => one.label === topics.group) ?? null);
+// The stored merge tree as written; a row naming a topic the Nodes choice hid is left out, a merge's own id kept.
+// Details stands beside the screen before the graph has come, so it may have none to read.
+const merges = computed(() => {
+  const graph = topics.graph.value;
+  if (!graph) return [];
+  const shownLabels = new Set(graph.topics.map((topic) => topic.label));
+  const ids = new Set(graph.hierarchy.map((merge) => merge.id));
+  const drawn = (end: string) => shownLabels.has(end) || ids.has(end);
+  return graph.hierarchy.filter((merge) => drawn(merge.a) && drawn(merge.b));
+});
 const shown = computed(() => {
   if (topics.settings.answer === "uncovered") return "uncovered";
   if (topics.settings.answer && topics.answered.state !== "idle") return "answer";
   if (group.value) return "group";
+  if (topics.settings.paper) return "paper";
   if (topics.settings.sel) return "topic";
   return "hint";
 });
@@ -35,11 +47,24 @@ const shown = computed(() => {
         <li v-for="label in group!.members" :key="label"><button type="button" class="hover:underline" @click="topics.select(label)">{{ label }}</button></li>
       </ul>
     </section>
+    <template v-else-if="shown === 'paper'">
+      <PaperCard v-if="topics.paper.value" />
+      <p v-else-if="topics.paper.state === 'loading'" role="status">Reading {{ topics.settings.paper }}…</p>
+      <p v-else role="status">{{ topics.paper.problem ?? "The server is not answering." }}</p>
+    </template>
     <template v-else-if="shown === 'topic'">
       <TopicCard v-if="topics.topic.value" />
       <p v-else-if="topics.topic.state === 'loading'" role="status">Reading {{ topics.settings.sel }}…</p>
       <p v-else role="status">{{ topics.topic.problem ?? "The server is not answering." }}</p>
     </template>
-    <p v-else class="text-muted-foreground">Choose a topic to see its papers and links. The Groups cut is the stored merge tree's, never recomputed here.</p>
+    <template v-else>
+      <p class="text-muted-foreground">Choose a topic to see its papers and links. The Groups cut is the stored merge tree's, never recomputed here.</p>
+      <details v-if="merges.length" data-hierarchy class="text-xs">
+        <summary class="cursor-pointer font-semibold">Merge hierarchy</summary>
+        <ol class="mt-1 flex flex-col gap-1">
+          <li v-for="merge in merges" :key="merge.id"><span class="font-mono">{{ merge.id }}</span>: {{ merge.a }} + {{ merge.b }} <span class="text-muted-foreground">at {{ merge.distance.toFixed(2) }}</span></li>
+        </ol>
+      </details>
+    </template>
   </div>
 </template>

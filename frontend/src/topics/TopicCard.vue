@@ -20,6 +20,7 @@ const topics = useTopicsStore();
 const view = computed(() => topics.topic.value!);
 const roles = computed(() => topics.graph.value!.topics.find((one) => one.label === view.value.topic.label)?.roles);
 const pinned = computed(() => topics.settings.pins.includes(view.value.topic.label));
+const opened = computed(() => topics.settings.open.includes(view.value.topic.label));
 
 function figure(value: number | null): string {
   return value === null ? "—" : value.toFixed(2);
@@ -50,7 +51,10 @@ function stats(family: Family): FamilyBrokerage {
       <p class="text-muted-foreground mt-1 text-xs">Stored by the topic-graph stage, corpus-wide whatever the filters.</p>
     </section>
     <section aria-labelledby="topic-papers">
-      <h4 id="topic-papers" class="text-xs font-semibold">Papers · {{ view.members.length }}</h4>
+      <div class="flex items-center gap-2">
+        <h4 id="topic-papers" class="flex-1 text-xs font-semibold">Papers · {{ view.members.length }}</h4>
+        <Button size="sm" variant="outline" :aria-pressed="opened" data-open-papers @click="topics.toggleOpen(view.topic.label)">{{ opened ? "Close papers on the graph" : "Open papers as nodes" }}</Button>
+      </div>
       <ul class="mt-1 flex flex-col gap-2">
         <li v-for="member in view.members" :key="member.citekey" class="text-xs">
           <RouterLink :to="`/paper/${member.citekey}`" class="font-mono underline underline-offset-4">{{ member.citekey }}</RouterLink>

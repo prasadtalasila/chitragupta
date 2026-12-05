@@ -11,9 +11,9 @@ section C of this plan, done in the same PR.
 
 ## Outcome so far (2026-12-05)
 
-**S1 has landed on `wa-1277`; S2 to S5 wait for the owner**, who asked
-on 2026-12-05, after S1 had started, for three wireframe designs of the
-`#/topics` screen to choose from before any screen code is written.
+**S1 to S5 have landed on `wa-1277`; S6 (the removal, the docs of D
+and the MAJOR bump) is next.** The owner paused after S1 for three
+wireframe designs and chose Design A (B2) the same day.
 
 What changed on the way, against the plan as written:
 
@@ -44,26 +44,57 @@ What changed on the way, against the plan as written:
   only sends labels it was given by the graph route, so it never takes
   that rung; a free phrase sent to the route would load the model on
   the core executor.
+- **Two facts the core did not print, now in its payloads** (B1's rule
+  that the payload grows, never the browser): each topic's per-family
+  `roles` on the graph route, from `_render.role()`, the one reading of
+  the stored brokerage that the terminal's brokerage line now shares
+  (the table's Role column); and `says` on the why view, the sentence
+  `--why` prints, which the terminal now prints from the payload (P6).
+- **The screen's place in the shell**: screen `topics`, flexible pane
+  `topics`, side pane `inspector` (Details) on the right, phone tabs
+  Home, Topics and Agent. The switch is `ViewSwitch.vue`; the one store
+  is `stores/topics.ts`; its settings map to the query as `pin`, `sel`,
+  `paper`, `origins`, `edges`, `groups`, `inflation`, `ask`, `q`, `hops`
+  and `open`, defaults left out.
+- **Presentation computed in the browser, beyond A's list**: a topic's
+  ring with several pins is the nearest pin's hop, from one `--hops`
+  answer per pin; a closed group's edges are bundled per group pair
+  and family; the latched or hovered topic's neighbourhood is kept
+  bright; the hierarchy panel leaves out a merge row naming a topic the
+  Nodes choice hid. None reads a number the routes did not return.
+- **Details reuses no explorer component.** `DetailPane.vue` reads the
+  explorer's store, so a paper here shows the core's `--paper` view
+  with a link to the reader (`#/paper/<key>`) instead.
+- **Colours**: five `--topic-*` tokens in `tokens.css`, read through
+  `getComputedStyle` on a probe and one canvas pixel, since cytoscape
+  parses neither `light-dark()` nor `oklch()`.
 
 The three B3 measurements:
 
-1. **CSP: not yet measured in a browser** (it needs the screen, S2).
-   Read from the shipped `cytoscape.min.js`: the renderer never sets a
-   `style` attribute, and injects one `<style>` (`position: relative`
-   on its container class) only when no element with the id
-   `__________cytoscape_stylesheet` exists. A placeholder element with
-   that id and the same rule in the webapp's own CSS should keep it
-   from injecting anything; S2 measures it with a
-   `securitypolicyviolation` listener before any other work.
+1. **CSP: cytoscape runs under it with nothing refused.** Measured in
+   Chrome 158 against `chitragupta webapp`'s own policy
+   (`style-src 'self'`, `script-src 'self'`) by
+   `frontend/e2e/topics.test.ts`: with a `securitypolicyviolation`
+   listener installed before the graph view loads, no violation fires,
+   the number of `<style>` elements is unchanged, cytoscape's container
+   carries its class with `position: relative` from `base.css`, and its
+   three canvases draw. The renderer injects its one `<style>` only
+   when no element with the id `__________cytoscape_stylesheet` exists,
+   so `TopicsCanvas.vue` places a hidden one; it never sets a `style`
+   attribute. No CSP change was needed.
 2. **Latency**, server side, on the largest corpus at hand (137 topics,
    638 papers, a 5 MB `topic_graph.json`), median of five in-process
    calls: graph route 206 ms (1.8 MB of JSON before compression),
    `groups=8` 217 ms, `groups=60` 216 ms, `hops=2` 194 ms, `hops=2`
    over one family 196 ms. Reading the artefact is most of each, so no
    request needs the spare lane.
-3. **Chunk size: not yet measured** (no screen imports cytoscape until
-   S2). S1 adds the package to `frontend/package.json` only; the
-   initial bundle is unchanged.
+3. **Chunk size**: `TopicsCanvas` (cytoscape and the canvas) 439.0 kB,
+   139.3 kB gzipped, loaded on the graph view's first showing only;
+   `TopicsScreen` (both views but the canvas) 76.6 kB, 16.8 kB gzipped.
+   The initial JS went from 135,035 to 135,213 bytes gzipped against
+   the 150,000 budget: the 178 bytes are the two route records, the
+   screen's entry in the shell's tables and its breadcrumb, which every
+   screen adds; no topic code is in it.
 
 **Written for** whoever builds the webapp's topic view and then removes
 the two exports, and for the owner approving both.

@@ -119,16 +119,16 @@ describe("the topic screen's two views", () => {
 
   it("opens and closes a topic's papers on a double-click, refusing a fourth", async () => {
     const { topics } = await topicsAt("/topics/graph?groups=5&open=topic-0&open=topic-1&open=anomaly+detection");
-    const capped = vi.fn();
     const cy = last();
     cy.emit("dbltap", cy.node(`t:${TWIN}`));
     await settled();
     expect(topics.settings.open).toEqual(["topic-0", "topic-1", "anomaly detection"]);
+    expect(document.querySelector("[data-topic-toolbar] [role='status']")?.textContent).toContain("three topics at a time");
     cy.emit("dbltap", cy.node("t:topic-0"));
     cy.emit("dbltap", { data: () => "edge" });
     await settled();
     expect(topics.settings.open).toEqual(["topic-1", "anomaly detection"]);
-    expect(capped).not.toHaveBeenCalled();
+    expect(topics.capped).toBe(false);
   });
 
   it("repaints from the tokens when the theme changes, and lets cytoscape go on leaving the view", async () => {

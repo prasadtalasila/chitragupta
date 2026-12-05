@@ -25,6 +25,10 @@ watch(
   (value) => (held.value = value),
 );
 
+function sharing(count: number): string {
+  return count ? `${count} shared paper${count === 1 ? "" : "s"}` : "no shared papers at all";
+}
+
 function moved(event: Event): void {
   held.value = Number((event.target as HTMLInputElement).value);
 }
@@ -46,14 +50,14 @@ function moved(event: Event): void {
     <p v-else-if="topics.answered.state === 'error' || topics.answered.state === 'offline'" role="status">{{ topics.answered.problem ?? "The server is not answering." }}</p>
     <template v-else-if="grid">
       <p class="text-muted-foreground">Read from the stored MCL partitions at inflation {{ grid.inflation.toFixed(1) }}.</p>
-      <h4 class="font-semibold">Same semantic cluster, no shared papers</h4>
+      <h4 class="font-semibold">Talk alike, do not share papers <span class="text-muted-foreground font-normal">(one semantic cluster, different paper-sharing clusters)</span></h4>
       <ul data-semantic-only>
-        <li v-for="pair in grid.semantic_only" :key="`${pair.a}|${pair.b}`">{{ pair.a }} · {{ pair.b }} <span class="text-muted-foreground">({{ pair.shared }} shared)</span></li>
+        <li v-for="pair in grid.semantic_only" :key="`${pair.a}|${pair.b}`">{{ pair.a }} · {{ pair.b }} <span class="text-muted-foreground">({{ sharing(pair.shared) }})</span></li>
         <li v-if="!grid.semantic_only.length" class="text-muted-foreground">None.</li>
       </ul>
-      <h4 class="font-semibold">Share papers, split semantically</h4>
+      <h4 class="font-semibold">Share papers, talk differently <span class="text-muted-foreground font-normal">(one paper-sharing cluster, different semantic clusters)</span></h4>
       <ul data-overlap-only>
-        <li v-for="pair in grid.overlap_only" :key="`${pair.a}|${pair.b}`">{{ pair.a }} · {{ pair.b }} <span class="text-muted-foreground">({{ pair.shared }} shared)</span></li>
+        <li v-for="pair in grid.overlap_only" :key="`${pair.a}|${pair.b}`">{{ pair.a }} · {{ pair.b }} <span class="text-muted-foreground">({{ sharing(pair.shared) }})</span></li>
         <li v-if="!grid.overlap_only.length" class="text-muted-foreground">None.</li>
       </ul>
       <p v-if="grid.dropped" class="text-muted-foreground">{{ grid.dropped }} more pair{{ grid.dropped === 1 ? " is" : "s are" }} not listed; the lists are capped.</p>

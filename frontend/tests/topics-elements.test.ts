@@ -44,7 +44,7 @@ describe("the canvas's elements", () => {
 
   it("skip a family the Edges choice leaves out, and a group member the graph lacks", () => {
     expect(ids({ groups: SINGLES, families: ["overlap"] }).filter((id) => id.startsWith("e:"))).toEqual([]);
-    expect(ids({ groups: [{ label: "x", members: ["gone", TWIN] }] })).toEqual([`t:${TWIN}`]);
+    expect(ids({ groups: [{ label: "x", members: ["gone", TWIN] }, { label: "y", members: ["gone"] }] })).toEqual([`t:${TWIN}`]);
   });
 
   it("draw an overlap edge solid and weigh it by its shared papers", () => {

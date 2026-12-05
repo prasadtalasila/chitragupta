@@ -457,7 +457,7 @@ under `file://`). It opens with no server, install or network.
 
 [EXPLORE-WEB.md](EXPLORE-WEB.md) covers each view and its terminal
 equivalent, and [which computations run in the pipeline and which in the
-browser](EXPLORE-WEB.md#-what-the-pipeline-computes-and-what-the-app-computes).
+browser](EXPLORE-WEB.md#-what-the-pipeline-computes-and-what-the-webapp-computes).
 The app shows the four stored analyses, so it and `--json` cannot
 disagree. For an artefact lacking a stored field, the app computes it
 itself, pinned to the stage by the case files under `tests/topic_app/`.

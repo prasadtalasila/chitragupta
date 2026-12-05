@@ -46,7 +46,16 @@ export function answerFor(ask: Ask): DiscoverPayload {
   return DATA.topic[phrase]!;
 }
 
-export function topicsServer(graph: (origins?: string) => Promise<TopicGraph> = (origins) => Promise.resolve(origins === "emergent" ? EMERGENT : GRAPH)) {
+// The sample's real graph, or for a Nodes choice its topics of those classes and the edges between them.
+export function filtered(origins?: string): TopicGraph {
+  if (origins === undefined) return GRAPH;
+  if (origins === "emergent") return EMERGENT;
+  const kept = new Set(GRAPH.topics.filter((topic) => origins.split(",").includes(topic.origin)).map((topic) => topic.label));
+  const both = (edge: { a: string; b: string }) => kept.has(edge.a) && kept.has(edge.b);
+  return { ...GRAPH, topics: GRAPH.topics.filter((topic) => kept.has(topic.label)), edges_overlap: GRAPH.edges_overlap.filter(both), edges_semantic: GRAPH.edges_semantic.filter(both) };
+}
+
+export function topicsServer(graph: (origins?: string) => Promise<TopicGraph> = (origins) => Promise.resolve(filtered(origins))) {
   const asks: Ask[] = [];
   const loaded = vi.spyOn(topicsApi, "getTopicGraph").mockImplementation(graph);
   const asked = vi.spyOn(topicsApi, "discover").mockImplementation((ask) => {

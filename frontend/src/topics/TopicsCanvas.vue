@@ -10,7 +10,6 @@ import { useTopicsStore } from "@/stores/topics";
 import { elementsFor, structureOf } from "./elements";
 import { paletteOf, styleOf } from "./palette";
 
-const emit = defineEmits<{ capped: [] }>();
 const topics = useTopicsStore();
 const theme = useThemeStore();
 const router = useRouter();
@@ -72,7 +71,7 @@ function tapped(event: EventObject): void {
 function opened(event: EventObject): void {
   const kind = event.target.data("kind");
   if (kind === "group") topics.toggleExpanded(event.target.data("group"));
-  else if (kind === "topic" && !topics.toggleOpen(event.target.data("label"))) emit("capped");
+  else if (kind === "topic") topics.toggleOpen(event.target.data("label"));
   else if (kind === "paper") void router.push(`/paper/${event.target.data("label")}`);
 }
 

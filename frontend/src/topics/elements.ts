@@ -61,6 +61,7 @@ function grouped(drawn: Drawn, marks: (label: string) => string[]): ElementDefin
   const out: ElementDefinition[] = [];
   for (const group of drawn.groups) {
     const members = group.members.filter((label) => byLabel.has(label));
+    if (!members.length) continue;
     const opened = members.length === 1 || drawn.expanded.includes(group.label) || members.some((label) => drawn.open.includes(label));
     if (!opened) {
       out.push({ group: "nodes", data: { id: groupId(group.label), label: `${group.label} · ${members.length}`, group: group.label, kind: "group", members }, classes: "group" });
@@ -73,6 +74,11 @@ function grouped(drawn: Drawn, marks: (label: string) => string[]): ElementDefin
       owner.set(label, topicId(label));
     }
   }
+  return [...out, ...bundled(drawn, owner)];
+}
+
+// One edge per drawn pair and family: between two closed groups or a group and a topic, a bundle counting its edges.
+function bundled(drawn: Drawn, owner: Map<string, string>): ElementDefinition[] {
   const bundles = new Map<string, ElementDefinition>();
   for (const family of drawn.families) {
     for (const edge of edgesOf(drawn.graph, family)) {
@@ -86,7 +92,7 @@ function grouped(drawn: Drawn, marks: (label: string) => string[]): ElementDefin
       else bundles.set(id, { group: "edges", data: { id, source: a, target: b, family, count: 1, weight: edge.weight, a: edge.a, b: edge.b }, classes: [family, ...(bundled ? ["bundle"] : [])].join(" ") });
     }
   }
-  return [...out, ...bundles.values()];
+  return [...bundles.values()];
 }
 
 // Grouping is suspended while anything is pinned: every topic is drawn, in rings around the pins.

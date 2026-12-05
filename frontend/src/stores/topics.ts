@@ -167,7 +167,7 @@ function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): void {
   );
 }
 
-function setters(settings: TopicsSettings, group: Ref<string | null>) {
+function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Ref<boolean>) {
   return {
     adopt(next: TopicsSettings): void {
       Object.assign(settings, next);
@@ -209,13 +209,11 @@ function setters(settings: TopicsSettings, group: Ref<string | null>) {
     setInflation(value: number): void {
       settings.inflation = inflationOf(value);
     },
+    // Papers show for three topics at a time; a fourth is refused, and the refusal said until the next change.
     toggleOpen(label: string): boolean {
-      if (settings.open.includes(label)) {
-        settings.open = settings.open.filter((one) => one !== label);
-        return true;
-      }
-      if (settings.open.length >= OPEN_CAP) return false;
-      settings.open = [...settings.open, label];
+      capped.value = !settings.open.includes(label) && settings.open.length >= OPEN_CAP;
+      if (capped.value) return false;
+      settings.open = settings.open.includes(label) ? settings.open.filter((one) => one !== label) : [...settings.open, label];
       return true;
     },
   };
@@ -229,6 +227,7 @@ export const useTopicsStore = defineStore("topics", () => {
   const expanded = ref<string[]>([]);
   // A group box clicked on the canvas: its members are listed in the details.
   const group = ref<string | null>(null);
+  const capped = ref(false);
   const loaded = loads(settings);
   prune(settings, loaded.graph);
 
@@ -236,5 +235,5 @@ export const useTopicsStore = defineStore("topics", () => {
     expanded.value = expanded.value.includes(label) ? expanded.value.filter((one) => one !== label) : [...expanded.value, label];
   }
 
-  return { settings, sort, viewport, expanded, group, ...loaded, ...setters(settings, group), toggleExpanded };
+  return { settings, sort, viewport, expanded, group, capped, ...loaded, ...setters(settings, group, capped), toggleExpanded };
 });

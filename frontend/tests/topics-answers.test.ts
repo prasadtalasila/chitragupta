@@ -103,6 +103,8 @@ describe("the disagreement grid", () => {
     expect(fetched.asks.at(-1)).toEqual({ clusters: "true", inflation: "2.0", origins: undefined });
     expect(answer().querySelectorAll("[data-semantic-only] li")).toHaveLength((DATA.clusters as DiscoverClusters).semantic_only.length);
     expect(answer().querySelector("[data-overlap-only]")?.textContent).toContain("None.");
+    const said = [...answer().querySelectorAll("[data-semantic-only] li")].map((row) => row.textContent);
+    expect(said).toEqual(expect.arrayContaining(["topic-0 · topic-1 (no shared papers at all)", "anomaly detection · interoperability standards (1 shared paper)"]));
     const slider = answer().querySelector("#topic-inflation") as HTMLInputElement;
     slider.value = "1.5";
     slider.dispatchEvent(new Event("input"));
@@ -121,7 +123,7 @@ describe("the disagreement grid", () => {
     const shaped = () => ({ ...(DATA.clusters as DiscoverClusters), semantic_only: [], overlap_only: [pair], dropped });
     const { topics } = await topicsAt("/topics?ask=grid", 1440, serving((asked) => (asked.clusters ? shaped() : undefined)));
     expect(answer().querySelector("[data-semantic-only]")?.textContent).toContain("None.");
-    expect(answer().querySelector("[data-overlap-only]")?.textContent).toContain(`${TWIN} · ${ANOMALY} (2 shared)`);
+    expect(answer().querySelector("[data-overlap-only]")?.textContent).toContain(`${TWIN} · ${ANOMALY} (2 shared papers)`);
     expect(answer().textContent).toContain("1 more pair is not listed");
     dropped = 3;
     topics.setInflation(3);
