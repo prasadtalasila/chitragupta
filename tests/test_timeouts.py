@@ -89,3 +89,21 @@ def test_only_a_timeout_becomes_a_skip():
     next(passing)
     with pytest.raises(StopIteration):
         passing.send(None)
+
+
+def test_an_error_after_the_timer_fired_is_the_timeout_it_hid():
+    item = _item()
+    timer = timeouts.Timer(item, _settings(60), 1)
+    timer.fired = True
+    item.stash[timeouts.KEY] = timer
+    wrapper = conftest.pytest_runtest_call(item)
+    next(wrapper)
+    with pytest.raises(pytest.skip.Exception, match="timed out after 60 s on Windows: tests/x"):
+        wrapper.throw(RuntimeError("no compiled object yet"))
+
+
+def test_an_error_with_no_timer_is_left_alone():
+    wrapper = conftest.pytest_runtest_call(_item())
+    next(wrapper)
+    with pytest.raises(RuntimeError):
+        wrapper.throw(RuntimeError("x"))

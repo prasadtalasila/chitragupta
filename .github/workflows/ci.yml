@@ -83,6 +83,16 @@ jobs:
           path: .venv-full
           key: ${{ steps.venv-cache.outputs.cache-primary-key }}
 
+      # numba compiles pynndescent's cache=True functions on the first `import bertopic`;
+      # cold, that takes most of the 60 s test timeout on Windows, so it runs here, untimed.
+      - name: Compile numba's cache for BERTopic's imports
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          export VIRTUAL_ENV="$PWD/.venv-full"
+          uv run --active --no-sync python -c "import bertopic"
+
       # `--no-sync` keeps the cpu-torch swap; marking more tests `slow` fails the 100% floor.
       # `-v` names each test as it finishes, so a cancelled or hung job's log still says
       # which tests failed. pytest-timeout ends a test past pyproject.toml's `timeout`:
