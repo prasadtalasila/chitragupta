@@ -24,7 +24,7 @@ from chitragupta.core.draft import spec, unit
 from chitragupta.core.draft.acronyms import _REFERENCES_HEADING
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line, is_latex
-from chitragupta.core.draft.registry import _symbols, _terms
+from chitragupta.core.draft.registry import _apparatus, _symbols, _terms
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.sentences import split as split_sentences
 
@@ -113,6 +113,7 @@ def _read_unit(book, unit_id: str, built: dict, anchors: set[str]) -> None:
     text = path.read_text(encoding="utf-8")
     _terms.read_unit(unit_id, path, built)
     _symbols.read_unit(unit_id, path, built)
+    _apparatus.read_unit(unit_id, path, built)
     for claim, citekeys in claims(text, latex=is_latex(path)):
         built["claims"].append({"claim": claim, "unit": unit_id, "citekeys": citekeys})
     for target in references(text):
@@ -140,6 +141,8 @@ def build(book) -> dict:
         "math": [],
         "glossary_maths": [],
         "unnumbered": [],
+        "apparatus": [],
+        "solutions_policy": unit.solutions_policy(book),
     }
     # Every outline id, so "see Chapter 1" resolves, less the generated
     # pages (#1137), which have no label.
@@ -179,7 +182,7 @@ def findings(built: dict) -> list[tuple[str, str]]:
 
     Evidence for a human, never a verdict, so the caller exits 0.
     """
-    found = _terms.findings(built) + _symbols.findings(built)
+    found = _terms.findings(built) + _symbols.findings(built) + _apparatus.findings(built)
     for rows in _repeats(
         [{**row, "key": claim_key(row["claim"])} for row in built["claims"]], "key"
     ).values():

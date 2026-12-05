@@ -16,7 +16,7 @@ def test_init_writes_an_outline_with_the_matter_and_the_two_files_the_author_own
     assert parsed["author"] == "Jane Doe"
     ids = [entry["id"] for entry in parsed["units"]]
     assert ids[:2] == ["front", "preface"]
-    assert ids[-6:] == ["back", "glossary", "symbols", "figures", "tables", "index"]
+    assert ids[-7:] == ["back", "glossary", "symbols", "figures", "tables", "solutions", "index"]
 
     preface = book_dir / "preface.md"
     copyright_page = spec.spec_dir(book_dir) / "copyright.tex"
@@ -94,4 +94,4 @@ def test_align_and_status_treat_a_generated_page_as_a_page(book_dir, capsys):
     assert "preface" in out
     assert not [name for name in spec.GENERATED if f"  {name} " in out]
     spec_cli.main(["status", str(book_dir)])
-    assert "3 parts, 2 chapters, 1 section, 5 generated pages" in capsys.readouterr().out
+    assert "3 parts, 2 chapters, 1 section, 6 generated pages" in capsys.readouterr().out

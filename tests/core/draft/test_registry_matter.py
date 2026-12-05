@@ -6,6 +6,8 @@ from tests.conftest import accept_unit as accept
 
 BOOK_SPEC = """# Composable Twins
 
+- solutions: none
+
 ## Front matter {#front}
 
 ### Preface {#preface}

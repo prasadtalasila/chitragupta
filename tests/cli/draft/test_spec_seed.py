@@ -4,6 +4,8 @@ from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 
 SPEC = """# Composable Digital Twins
 
+- solutions: none
+
 ## Part I: Foundations {#part-1}
 
 ### What a twin is {#ch-what}

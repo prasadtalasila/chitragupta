@@ -7,6 +7,8 @@ from tests.conftest import make_spec_book
 
 RETROFIT = """# Digital Twins
 
+- solutions: none
+
 ## Part I {#part-1}
 
 ### Chapter 1 -- Why anyone pays {#ch-01}
