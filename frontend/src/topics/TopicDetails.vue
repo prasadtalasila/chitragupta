@@ -4,12 +4,14 @@ import { RouterLink } from "vue-router";
 
 import { useTopicsStore } from "@/stores/topics";
 
+import AnswerCard from "./AnswerCard.vue";
 import TopicCard from "./TopicCard.vue";
 
 const topics = useTopicsStore();
 const group = computed(() => topics.cut.value?.groups.find((one) => one.label === topics.group) ?? null);
 const shown = computed(() => {
   if (topics.settings.answer === "uncovered") return "uncovered";
+  if (topics.settings.answer && topics.answered.state !== "idle") return "answer";
   if (group.value) return "group";
   if (topics.settings.sel) return "topic";
   return "hint";
@@ -25,6 +27,7 @@ const shown = computed(() => {
         <li v-for="citekey in topics.graph.value!.uncovered" :key="citekey"><RouterLink :to="`/paper/${citekey}`" class="font-mono text-xs underline underline-offset-4">{{ citekey }}</RouterLink></li>
       </ul>
     </section>
+    <AnswerCard v-else-if="shown === 'answer'" />
     <section v-else-if="shown === 'group'" aria-labelledby="topic-group">
       <h3 id="topic-group" class="font-semibold">{{ group!.label }}</h3>
       <p class="text-muted-foreground text-xs">{{ group!.members.length }} topics merge closely in the stored hierarchy. Double-click the box to open it.</p>

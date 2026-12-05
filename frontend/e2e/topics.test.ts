@@ -64,6 +64,23 @@ describe("the topic screen, on a copy of the sample project", () => {
     expect(await page.$$eval("[data-topic-table] tbody", (bodies) => bodies.map((body) => body.getAttribute("data-group")))).toEqual(["topic-0 +1", "digital twin +2"]);
   });
 
+  it("answers Why no edge for two topics pinned in the table with the core's sentence, kept on the graph", async () => {
+    await visit(page, "#/topics");
+    await page.waitForSelector("[data-topic-row]");
+    for (const label of ["digital twin", "anomaly detection"]) {
+      await page.$eval(`[aria-label="Pin ${label}"]`, (tick) => (tick as HTMLInputElement).click());
+    }
+    await page.waitForSelector('[data-pair-row] [data-ask="why"]');
+    await page.$eval('[data-pair-row] [data-ask="why"]', (found) => (found as HTMLElement).click());
+    const says = await page.waitForSelector("[data-answer-card] [data-says]");
+    expect(await says!.evaluate((found) => found.textContent)).toContain("is what chance predicts");
+    await page.click('[data-view="graph"]');
+    await page.waitForSelector(CANVAS);
+    expect(await page.$eval("[data-answer-card] [data-says]", (found) => found.textContent)).toContain("is what chance predicts");
+    expect(await page.$$eval("[data-chip]", (chips) => chips.map((chip) => chip.textContent?.trim()))).toEqual(["digital twin", "anomaly detection"]);
+    await page.evaluate(() => (location.hash = "#/topics"));
+  });
+
   it.each(["#/topics", "#/topics/graph"])("has no serious axe-core violation at %s, in both themes and at 375px", async (hash) => {
     await atWidth(page, 1440, "wide");
     await visit(page, hash);

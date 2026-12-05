@@ -1637,6 +1637,7 @@
   "drawn": false,
   "threshold": 0.01,
   "verdict": "withheld-chance",
+  "says": "These share sample_dt_factory_2022, sample_ml_anomaly_2023, but sharing 2 papers between topics of size 5 and 2 in a 5-paper corpus is what chance predicts (p = 1.00, against a threshold of 0.01), so no edge was drawn.",
   "resolved_via": {
    "a": "exact",
    "b": "exact"
@@ -1906,6 +1907,34 @@
     "score": 0.260582
    }
   ],
+  "notes": []
+ },
+ "whySemantic": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --why 'digital twin' topic-0 --json",
+  "version": "8.7.0",
+  "view": "why",
+  "a": "digital twin",
+  "b": "topic-0",
+  "shared": [
+   "sample_dt_factory_2022",
+   "sample_dt_sync_2023",
+   "sample_ml_anomaly_2023"
+  ],
+  "p": 1.0,
+  "sizes": {
+   "a": 5,
+   "b": 3
+  },
+  "docs": 5,
+  "drawn": false,
+  "threshold": 0.01,
+  "verdict": "withheld-chance",
+  "says": "These share sample_dt_factory_2022, sample_dt_sync_2023, sample_ml_anomaly_2023, but sharing 3 papers between topics of size 5 and 3 in a 5-paper corpus is what chance predicts (p = 1.00, against a threshold of 0.01), so no edge was drawn.",
+  "resolved_via": {
+   "a": "exact",
+   "b": "exact"
+  },
   "notes": []
  }
 }

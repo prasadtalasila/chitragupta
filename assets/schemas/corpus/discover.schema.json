@@ -721,6 +721,9 @@
         "verdict": {
           "type": "string"
         },
+        "says": {
+          "type": "string"
+        },
         "resolved_via": {
           "type": "object",
           "additionalProperties": {
@@ -748,6 +751,7 @@
         "drawn",
         "threshold",
         "verdict",
+        "says",
         "resolved_via",
         "notes"
       ],

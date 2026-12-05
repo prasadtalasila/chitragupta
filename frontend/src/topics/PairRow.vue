@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { X } from "lucide-vue-next";
 
+import { Button } from "@/components/ui/button";
 import { useTopicsStore } from "@/stores/topics";
 
-import { HOPS, type Hops } from "./query";
+import { type Answer, HOPS, type Hops } from "./query";
 
+const PAIR: readonly { answer: Answer; title: string; family?: "overlap" | "semantic" }[] = [
+  { answer: "path-overlap", title: "Path · shares papers", family: "overlap" },
+  { answer: "path-semantic", title: "Path · semantic", family: "semantic" },
+  { answer: "why", title: "Why no edge?" },
+];
 const HOP_TITLES: Readonly<Record<Hops, string>> = { "1": "1 hop", "2": "2 hops", all: "everything reachable" };
 
 const topics = useTopicsStore();
@@ -27,6 +33,17 @@ function hops(event: Event): void {
     <select id="topic-hops" :value="topics.settings.hops" class="border-input bg-background h-7 rounded-md border px-1" @change="hops">
       <option v-for="hop in HOPS" :key="hop" :value="hop">{{ HOP_TITLES[hop] }}</option>
     </select>
-    <slot />
+    <template v-if="topics.settings.pins.length === 2">
+      <template v-for="action in PAIR" :key="action.answer">
+        <Button
+          v-if="!action.family || topics.settings.families.includes(action.family)"
+          size="sm"
+          :variant="topics.settings.answer === action.answer ? 'default' : 'outline'"
+          :aria-pressed="topics.settings.answer === action.answer"
+          :data-ask="action.answer"
+          @click="topics.ask(action.answer)"
+        >{{ action.title }}</Button>
+      </template>
+    </template>
   </div>
 </template>

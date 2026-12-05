@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { unmountAll } from "./helpers";
 import { button, click, groups, prepare, readout, settled, slide, switchTo, topicsAt } from "./topics-dom";
-import { ANOMALY, FakeCy, last, TWIN } from "./topics-fixture";
+import { ANOMALY, FakeCy, last, STANDARDS, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
   const { FakeCy: Fake } = await import("./topics-fixture");
@@ -36,6 +36,17 @@ function ticked(): string[] {
 
 function hops(): HTMLSelectElement {
   return document.querySelector("#topic-hops") as HTMLSelectElement;
+}
+
+function inflation(): HTMLInputElement {
+  return document.querySelector("#topic-inflation") as HTMLInputElement;
+}
+
+async function inflate(value: string) {
+  inflation().value = value;
+  inflation().dispatchEvent(new Event("input"));
+  inflation().dispatchEvent(new Event("change"));
+  await settled();
 }
 
 async function chooseHops(value: string) {
@@ -105,6 +116,31 @@ describe("every setting survives the switch, both ways", () => {
     await chooseHops("all");
     await switchTo("graph");
     expect(hops().value).toBe("all");
+  });
+
+  it("keeps the open answer: a path and its family, then why, chosen in either view", async () => {
+    await topicsAt(`/topics?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(STANDARDS)}`);
+    await click(document.querySelector('[data-ask="path-semantic"]') as HTMLElement);
+    await switchTo("graph");
+    expect(document.querySelector("[data-answer-card] h3")?.textContent).toBe("Path over semantic nearness");
+    expect(last().classesOf(`t:${STANDARDS}`)).toContain("path");
+    await click(document.querySelector('[data-ask="why"]') as HTMLElement);
+    await switchTo("table");
+    expect(document.querySelector("[data-answer-card] h3")?.textContent).toBe("Why no edge?");
+    expect(document.querySelector('[data-ask="why"]')?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("keeps the grid and its inflation, changed in either view", async () => {
+    await topicsAt("/topics/graph");
+    await click(document.querySelector('[data-ask="grid"]') as HTMLElement);
+    await inflate("1.5");
+    await switchTo("table");
+    expect(inflation().value).toBe("1.5");
+    expect(document.querySelector("[data-answer-card]")?.textContent).toContain("at inflation 1.5");
+    await inflate("3");
+    await switchTo("graph");
+    expect(inflation().value).toBe("3");
+    expect(document.querySelector('[data-ask="grid"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("keeps the table's sort and the canvas's zoom and pan, each in its own view", async () => {

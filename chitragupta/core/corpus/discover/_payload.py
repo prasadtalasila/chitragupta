@@ -171,6 +171,7 @@ class DiscoverWhy(Envelope, results.Noted):
     drawn: bool
     threshold: float
     verdict: str
+    says: str
     resolved_via: dict[str, str]
 
 
