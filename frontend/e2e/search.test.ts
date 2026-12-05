@@ -2,7 +2,7 @@ import { renameSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { type App, atWidth, focusedPane, hasHorizontalScroll, launch, paneFocused, seriousViolations, textOf } from "./harness";
 
@@ -62,6 +62,8 @@ describe("the search box, on the sample project's papers", () => {
     await textOf(page, "header", "Connected");
     await rowsShown(page, 5);
   });
+
+  beforeEach(() => cleared(page));
 
   afterAll(() => app?.close());
 

@@ -126,6 +126,26 @@ describe("quick-find on the top-bar box", () => {
     expect(document.querySelector("#quick-find")).toBeNull();
   });
 
+  it("keeps the popup shut when its answer arrives after focus has left the box", async () => {
+    explorerServer();
+    await mountWithApp(AppShell, {}, "/");
+    observer.resize(document.querySelector("body [data-tier]") as HTMLElement, 1440);
+    await settle();
+    box().focus();
+    box().value = "factory";
+    box().dispatchEvent(new Event("input", { bubbles: true }));
+    const prompt = document.querySelector("#agent-prompt") as HTMLElement;
+    prompt.focus();
+    await rested();
+    expect(useQuickStore().open).toBe(false);
+    expect(document.querySelector("#quick-find")).toBeNull();
+    expect(escapeStep({ dialog: false, popup: useQuickStore().open, reader: false, inSearch: false, inTextBox: true, searching: true })).toBe("leave");
+    box().focus();
+    key(box(), { key: "ArrowDown" });
+    await settle();
+    expect(document.querySelector("#quick-find")).not.toBeNull();
+  });
+
   it("clears the groups with the box below 900px", async () => {
     await typed("factory", 375);
     expect(groups()).toHaveLength(3);

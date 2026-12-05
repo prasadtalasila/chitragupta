@@ -78,7 +78,7 @@ describe("the built webapp, served by chitragupta webapp, in a headless browser"
   it("finds a seeded critical violation with axe-core", async () => {
     const seeded = await (app.browser).newPage();
     await seeded.setContent('<!doctype html><html lang="en"><title>t</title><main><button></button></main>');
-    expect(await seriousViolations(seeded)).toContain("button-name (critical)");
+    expect(await seriousViolations(seeded)).toEqual(["button-name (critical): button"]);
     await seeded.close();
   });
 

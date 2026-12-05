@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 
 import { findGrouped } from "@/api/explorer";
 import type { LedgerFound, LedgerPayload } from "@/api/generated/corpus/ledger";
+import { isSearchBox } from "@/search/focus";
 import { type Outcome, schedule } from "@/search/schedule";
 
 export type Choice =
@@ -43,7 +44,8 @@ export const useQuickStore = defineStore("quick", () => {
     }
     found.value = outcome.value;
     active.value = null;
-    open.value = true;
+    // A late answer must not reopen the popup once focus has left the box: it would take the next Esc.
+    open.value = isSearchBox(document.activeElement);
   }
 
   const lane = schedule((asked) => findGrouped(asked), deliver, () => text.value.trim());
