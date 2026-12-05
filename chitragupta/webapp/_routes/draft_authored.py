@@ -94,10 +94,9 @@ def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
     return lambda arguments: Confirmation(title, text.format(**arguments))
 
 
-SKELETON = said(
-    "Write the outline from the draft?",
+SKELETON_WORDS = (
     "This writes outline.md from `{draft}`'s title and headings, with no brief, claim or "
-    "query. An existing outline.md is never replaced.",
+    "query. An existing outline.md is never replaced."
 )
 
 
@@ -106,7 +105,7 @@ def skeleton_said(arguments: dict[str, Any]) -> Confirmation:
     outline = outline_of(Path(arguments["draft"]))
     if outline.exists():
         raise Conflict(EXISTS.format(outline=draft_relpath(outline)))
-    return SKELETON(arguments)
+    return Confirmation("Write the outline from the draft?", SKELETON_WORDS.format(**arguments))
 
 
 INIT = (
