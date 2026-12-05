@@ -1,0 +1,236 @@
+import asyncio
+import dataclasses
+import os
+import threading
+import time
+from concurrent.futures import Future
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from chitragupta.core import results
+from chitragupta.core.corpus.enrich.run import build_enrich
+from chitragupta.core.corpus.sync import build_sync
+from chitragupta.core.draft.render import build_render
+from chitragupta.core.refusals import Conflict
+from chitragupta.webapp import _executor, _routes, _spare
+from chitragupta.webapp._app import build_app
+from chitragupta.webapp._routes import _authored, _writes, review_reads, review_writes
+from tests.webapp import _spare_builders as builders
+from tests.webapp.conftest import AUTH, PORT, TOKEN
+
+BASE = f"http://127.0.0.1:{PORT}"
+HEADERS = {**AUTH, "Origin": BASE}
+WAIT = 60
+SCAN = "/api/review/verbatim/scan"
+SCAN_WRITE = "/api/review/verbatim/scan/write"
+STAMP = "/api/test/stamp"
+
+
+def _slow(module):
+    return {route.path for route in module.ROUTES if route.slow}
+
+
+def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
+    assert set().union(*map(_slow, _routes.READS)) == {
+        SCAN,
+        "/api/review/support",
+        "/api/review/agenda",
+    }
+    assert set().union(*map(_slow, _routes.WRITES)) == {
+        SCAN_WRITE,
+        "/api/review/support/write",
+        "/api/review/agenda",
+        "/api/review/agenda/baseline",
+        "/api/draft/render",
+    }
+    assert set().union(*map(_slow, _routes.AUTHORED)) == {"/api/review/agenda/accept"}
+    kinds = _routes.READS + _routes.WRITES + _routes.AUTHORED
+    routed = {route.builder for module in kinds for route in module.ROUTES}
+    assert results.slow(build_sync) and results.slow(build_enrich)
+    assert not {build_sync, build_enrich} & routed
+
+
+def test_the_core_executor_refuses_a_slow_verbs_builder():
+    core = _executor.new()
+    with pytest.raises(ValueError, match="build_render"):
+        _executor.begin(core, build_render, "content/drafts/a.md")
+    core.shutdown(wait=True)
+
+
+@pytest.fixture
+def gates(tmp_path):
+    folder = tmp_path / "gates"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
+def slow_app(app_dir, sessions, monkeypatch, gates):
+    for verb in ("review verbatim scan", "review agenda"):
+        monkeypatch.setitem(results.REGISTRY, verb, [builders.held, builders.stamped])
+    read = next(route for route in review_reads.ROUTES if route.path == SCAN)
+    write = next(route for route in review_writes.ROUTES if route.path == SCAN_WRITE)
+    held = {"builder": builders.held, "arguments": lambda q: {"gate": str(gates / q.draft)}}
+    monkeypatch.setattr(review_reads, "ROUTES", (dataclasses.replace(read, **held),))
+    monkeypatch.setattr(review_writes, "ROUTES", (dataclasses.replace(write, **held),))
+    monkeypatch.setattr(_routes, "AUTHORED", (builders,))
+    built = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    yield built
+    for name in ("a", "b", "c", "d"):
+        (gates / name).write_text("go", encoding="utf-8")
+    built.app.state.spares.close()
+    built.app.state.core.shutdown(wait=True)
+
+
+def _client(app):
+    transport = httpx.ASGITransport(app=app)
+    return httpx.AsyncClient(transport=transport, base_url=BASE, headers=HEADERS)
+
+
+async def _started(spares, count):
+    while len(spares._running) < count:
+        await asyncio.sleep(0.02)
+
+
+def test_a_slow_write_runs_in_a_child_keeps_its_409_and_frees_the_core(slow_app, gates):
+    async def body():
+        async with _client(slow_app) as client:
+            first = asyncio.create_task(client.post(SCAN_WRITE, json={"draft": "a"}))
+            await _started(slow_app.app.state.spares, 1)
+            again = await client.post(SCAN_WRITE, json={"draft": "a"})
+            quick = await _executor.submit(slow_app.app.state.core, threading.current_thread)
+            (gates / "a").write_text("go", encoding="utf-8")
+            return await first, again, quick
+
+    first, again, quick = asyncio.run(body())
+    assert first.status_code == 200 and first.json()["pid"] != os.getpid()
+    assert again.status_code == 409
+    assert again.json()["refusal"]["message"] == _writes.BUSY
+    assert "dropped and did not run" in _writes.BUSY
+    assert quick.name == f"{_executor.THREAD_NAME}_0"
+    assert slow_app.app.state.writing == set()
+
+
+def test_a_second_identical_read_is_dropped_and_says_so(slow_app, gates):
+    async def body():
+        async with _client(slow_app) as client:
+            first = asyncio.create_task(client.get(SCAN, params={"draft": "a"}))
+            await _started(slow_app.app.state.spares, 1)
+            again = await client.get(SCAN, params={"draft": "a"})
+            (gates / "a").write_text("go", encoding="utf-8")
+            return await first, again
+
+    first, again = asyncio.run(body())
+    assert first.status_code == 200
+    assert again.status_code == 409
+    assert again.json()["refusal"]["message"] == _spare.DROPPED
+
+
+def test_a_queued_read_whose_client_left_never_starts(slow_app, gates):
+    spares = slow_app.app.state.spares
+    ran = []
+    run = spares.run
+
+    def recorded(fn, kwargs):
+        ran.append(Path(kwargs["gate"]).name)
+        return run(fn, kwargs)
+
+    spares.run = recorded
+
+    async def body():
+        async with _client(slow_app) as client:
+            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
+            await _started(spares, 2)
+            left = asyncio.create_task(client.get(SCAN, params={"draft": "c"}))
+            while len(spares._keys) < 3:
+                await asyncio.sleep(0.02)
+            left.cancel()
+            await asyncio.gather(left, return_exceptions=True)
+            for name in "abc":
+                (gates / name).write_text("go", encoding="utf-8")
+            return await asyncio.gather(*busy)
+
+    answers = asyncio.run(body())
+    assert [answer.status_code for answer in answers] == [200, 200]
+    assert sorted(ran) == ["a", "b"]
+    assert spares._keys == set()
+
+
+def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gates, monkeypatch):
+    monkeypatch.setattr(_spare, "QUEUED", 0)
+
+    async def body():
+        async with _client(slow_app) as client:
+            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
+            await _started(slow_app.app.state.spares, 2)
+            past = await client.get(SCAN, params={"draft": "c"})
+            for name in "ab":
+                (gates / name).write_text("go", encoding="utf-8")
+            await asyncio.gather(*busy)
+            return past
+
+    past = asyncio.run(body())
+    assert past.status_code == 409
+    assert past.json()["refusal"]["message"] == _spare.FULL.format(count=_spare.SLOTS)
+
+
+def _confirmed(client, draft):
+    said = client.post("/api/confirm", json={"route": STAMP, "body": {"draft": draft}})
+    assert said.status_code == 200
+    return said.json()["expect"]
+
+
+def test_a_slow_authored_write_checks_and_writes_in_one_child_call(slow_app, tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text("before\n", encoding="utf-8")
+    with TestClient(slow_app, base_url=BASE, headers=HEADERS) as client:
+        expect = _confirmed(client, str(draft))
+        answer = client.post(STAMP, json={"draft": str(draft), "expect": expect})
+    payload = answer.json()["payload"]
+    assert answer.status_code == 200
+    assert payload["pid"] == payload["checked_in"] != os.getpid()
+    assert draft.read_text(encoding="utf-8") == "stamped\n"
+
+
+def test_a_slow_authored_write_whose_files_changed_is_refused_by_the_child(slow_app, tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text("before\n", encoding="utf-8")
+    with TestClient(slow_app, base_url=BASE, headers=HEADERS) as client:
+        expect = _confirmed(client, str(draft))
+        draft.write_text("changed\n", encoding="utf-8")
+        answer = client.post(STAMP, json={"draft": str(draft), "expect": expect})
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"] == _authored.CHANGED
+    assert int(Path(f"{draft}.pid").read_text(encoding="utf-8")) != os.getpid()
+    assert draft.read_text(encoding="utf-8") == "changed\n"
+
+
+def test_performed_finds_its_route_by_name_in_its_module(tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text("x\n", encoding="utf-8")
+    expect = _authored.fingerprint([draft])
+    found = _authored.performed(builders.__name__, STAMP, {"draft": str(draft)}, expect)
+    assert found["payload"] == {"pid": os.getpid(), "checked_in": os.getpid()}
+
+
+def test_a_client_that_disconnects_drops_its_queued_call():
+    async def body():
+        messages = iter([{"type": "http.request"}, {"type": "http.disconnect"}])
+
+        async def receive():
+            return next(messages)
+
+        queued = Future()
+        answer = asyncio.wrap_future(queued)
+        with pytest.raises(Conflict, match="left"):
+            await _spare.waited(SimpleNamespace(receive=receive), queued, answer)
+        started = time.monotonic()
+        while not answer.done() and time.monotonic() - started < WAIT:
+            await asyncio.sleep(0.01)
+        return queued.cancelled(), answer.cancelled()
+
+    assert asyncio.run(body()) == (True, True)

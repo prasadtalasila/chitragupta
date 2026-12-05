@@ -1,10 +1,11 @@
 """Tier 4 (#1272): a person's write to what they authored or sign off. A
 route runs only with the `expect` that `POST /api/confirm` gave for the
-same body, checked again on the core executor just before the builder."""
+same body, checked again just before the builder, in the same call: on the
+core executor, or for a slow verb in one process of `_spare.py`'s (#1420)."""
 
-import asyncio
 import functools
 import hashlib
+import importlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,7 @@ from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor
 from chitragupta.webapp._routes._reads import Text
-from chitragupta.webapp._routes._writes import Body, WriteRoute, begun, typed
+from chitragupta.webapp._routes._writes import Body, WriteRoute, typed, written
 
 CHANGED = "This changed after you confirmed it. Look again before you go on."
 ABSENT = b"absent"
@@ -50,6 +51,7 @@ class AuthoredRoute(WriteRoute):
     watch: Callable[[dict[str, Any]], Iterable[Path]]
     snapshot: Drafts = _none
     gate: Drafts = _none
+    mode = "authored"
 
 
 class ConfirmPayload(TypedDict):
@@ -133,6 +135,13 @@ def perform(route: AuthoredRoute, arguments: dict[str, Any], expect: str) -> Aut
     return AuthoredResult(payload=dict(payload), snapshot=label, gate=gate)
 
 
+def performed(home: str, path: str, arguments: dict[str, Any], expect: str) -> AuthoredResult:
+    # A slow verb's, in a child: the route is found by name in its module,
+    # since its callables do not cross the pipe.
+    route = next(route for route in importlib.import_module(home).ROUTES if route.path == path)
+    return perform(route, arguments, expect)
+
+
 def _confirmed(route: AuthoredRoute) -> type[Body]:
     return create_model(  # type: ignore[call-overload]
         f"{route.body.__name__}Confirmed",
@@ -141,14 +150,15 @@ def _confirmed(route: AuthoredRoute) -> type[Body]:
     )
 
 
-def endpoint(route: AuthoredRoute) -> Callable[..., Any]:
+def endpoint(route: AuthoredRoute, home: str) -> Callable[..., Any]:
     async def write(request: Request, body: Body) -> JSONResponse:
         arguments = route.arguments(body)
         expect = body.expect  # type: ignore[attr-defined]
-        future = begun(
-            request, route, arguments, functools.partial(perform, route, arguments, expect)
-        )
-        return JSONResponse(await asyncio.shield(future))
+        if route.slow:
+            asked = {"home": home, "path": route.path, "arguments": arguments, "expect": expect}
+            return JSONResponse(await written(request, route, arguments, performed, **asked))
+        run = functools.partial(perform, route, arguments, expect)
+        return JSONResponse(await written(request, route, arguments, run))
 
     return typed(write, _confirmed(route))
 
@@ -172,10 +182,11 @@ async def confirm(request: Request, body: ConfirmBody) -> JSONResponse:
     return JSONResponse(await _executor.call(request, confirming, route, arguments))
 
 
-def add(app: FastAPI, routes: tuple[AuthoredRoute, ...]) -> None:
+def add(app: FastAPI, routes: tuple[AuthoredRoute, ...], home: str) -> None:
     for route in routes:
         app.state.authored[route.path] = route
-        app.add_api_route(route.path, endpoint(route), methods=["POST"], response_model=None)
+        write = endpoint(route, home)
+        app.add_api_route(route.path, write, methods=["POST"], response_model=None)
 
 
 def add_confirm(app: FastAPI) -> None:

@@ -28,12 +28,16 @@ from chitragupta.webapp._routes import (
 
 
 READS = (draft_reads, review_reads, project_reads)
+WRITES = (draft_writes, review_writes, project_writes)
+AUTHORED = (draft_authored, book_authored, retrieve_authored, project_authored, style_authored)
 
 
 def spare_modules() -> tuple[str, ...]:
-    return _spare.modules_of(
-        route.builder for module in READS for route in module.ROUTES if route.spare
-    )
+    """What a spare imports ahead: each slow builder's module, and each
+    module whose slow tier-4 route a child finds by name."""
+    builders = [r.builder for module in READS + WRITES for r in module.ROUTES if r.slow]
+    homes = {module.__name__ for module in AUTHORED if any(r.slow for r in module.ROUTES)}
+    return tuple(sorted({*_spare.modules_of(builders), *homes}))
 
 
 def add(app: FastAPI) -> None:
@@ -41,17 +45,11 @@ def add(app: FastAPI) -> None:
     for module in READS:
         _reads.add(app, module.ROUTES)
     app.state.writing = set()
-    for module in (draft_writes, review_writes, project_writes):
+    for module in WRITES:
         _writes.add(app, module.ROUTES)
     _authored.add_confirm(app)
-    for module in (
-        draft_authored,
-        book_authored,
-        retrieve_authored,
-        project_authored,
-        style_authored,
-    ):
-        _authored.add(app, module.ROUTES)
+    for module in AUTHORED:
+        _authored.add(app, module.ROUTES, module.__name__)
     picks.add(app)
     draft_text.add(app)
     output_files.add(app)

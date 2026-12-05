@@ -1,6 +1,7 @@
 """The one handler of every write route (#1270): a route is data, its
-builder's own logic stays in the core, and it runs on the core executor as
-a person's click, under no scope but the one the click carries."""
+builder's own logic stays in the core, and it runs on the core executor,
+or a slow verb's in a process of `_spare.py`'s (#1420), as a person's
+click, under no scope but the one the click carries."""
 
 import asyncio
 import inspect
@@ -14,12 +15,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
+from chitragupta.core import results
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import Conflict
-from chitragupta.webapp import _executor
+from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._routes._reads import Text
 
-BUSY = "This output is already being produced; its result will be on disk when it finishes."
+BUSY = (
+    "This output is already being produced, so this request was dropped and did not run; "
+    "the result will be on disk when the first one finishes."
+)
 
 
 class Body(BaseModel):
@@ -37,12 +42,17 @@ class WriteRoute:
     body: type[Body]
     builder: Callable[..., Mapping[str, Any]]
     arguments: Callable[[Any], dict[str, Any]]
+    mode = "write"
 
     @property
     def unprinted(self) -> tuple[str, ...]:
         """The payload's keys `--json` does not print yet, which a route
         returns all the same (the Redline button needs `redline`)."""
         return getattr(sys.modules[self.builder.__module__], "NOT_YET_PRINTED", ())
+
+    @property
+    def slow(self) -> bool:
+        return results.slow(self.builder)
 
 
 def _key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
@@ -61,18 +71,25 @@ def _released(writing: set[str], key: str) -> Callable[[asyncio.Future], None]:
     return release
 
 
-def begun(
+async def written(
     request: Request, route: WriteRoute, arguments: Mapping[str, Any], fn: Callable, /, **kwargs
-) -> asyncio.Future:
-    """`fn` on the core executor, refused while the same write is in flight."""
+) -> Any:
+    """`fn` on the core executor, or in the slow lane for a slow verb,
+    refused while the same write is in flight."""
     key = _key(route, arguments)
     writing = request.app.state.writing
     if key in writing:
         raise Conflict(BUSY)
-    future = _executor.begin(request.app.state.core, fn, **kwargs)
+    queued = _spare.begin(request, route.mode, fn, **kwargs) if route.slow else None
+    if queued is None:
+        future = _executor.begin(request.app.state.core, fn, **kwargs)
+    else:
+        future = asyncio.wrap_future(queued)
     writing.add(key)
     future.add_done_callback(_released(writing, key))
-    return future
+    if queued is None:
+        return await asyncio.shield(future)
+    return await _spare.waited(request, queued, future)
 
 
 def typed(write: Callable[..., Any], body: type[BaseModel]) -> Callable[..., Any]:
@@ -89,10 +106,10 @@ def typed(write: Callable[..., Any], body: type[BaseModel]) -> Callable[..., Any
 def endpoint(route: WriteRoute) -> Callable[..., Any]:
     async def write(request: Request, body: Body) -> JSONResponse:
         arguments = route.arguments(body)
-        future = begun(
+        payload = await written(
             request, route, arguments, route.builder, **arguments, write_scope=UNRESTRICTED
         )
-        return JSONResponse(await asyncio.shield(future))
+        return JSONResponse(payload)
 
     return typed(write, route.body)
 
