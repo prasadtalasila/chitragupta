@@ -1,5 +1,16 @@
 # WA-11: a topic view in the webapp, then retire `--app` and `--html` (#1277)
 
+**Outcome (2026-12-05): S1 to S6 shipped in PR #1422, as 9.0.0.** On
+the way, S6 deleted `_page.py` whole (the join moved into `_graph.py`,
+without the three fields only the app read), kept the tier table's
+numbers and retired rows 8 and 9 (tests look rows up by number),
+rewrote `bench/topic_cluster_eval.py` to score the stored partitions,
+and dropped the demo's topic-map capture instead of re-pointing it at
+`#/topics/graph`. Four docs outside the mkdocs site
+(`docs/SECURITY.md`, `docs/TOPIC-DISCOVERY-GRAPH.md`,
+`docs/CODE-STANDARDS.md`, `docs/TECHNICAL-DEBT.md`) still describe the
+removed exports.
+
 Status: **approved by the owner on 2026-12-05, against `main` at
 `1c5e72160` (8.5.0).** Owner decisions that day: option 4 of the issue;
 **both** `corpus discover --app` and `corpus discover --html` are
