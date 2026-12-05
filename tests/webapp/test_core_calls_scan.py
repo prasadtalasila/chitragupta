@@ -64,6 +64,7 @@ REGISTER = {
     ): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.review.report_path"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.draft.tldr.sidecar_path"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_notes.note_path"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,

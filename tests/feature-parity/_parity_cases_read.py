@@ -509,6 +509,31 @@ PICK_CASES = (
     ),
 )
 
+STYLE_CASES = (
+    Case(
+        row=99,
+        method="GET",
+        path="/api/draft/dossier/style",
+        request={"draft": OUTLINED},
+        argv=("draft", "dossier", "style", OUTLINED, "--check"),
+    ),
+    Case(
+        row=99,
+        method="GET",
+        path="/api/draft/dossier/style",
+        request={"draft": PAPER},
+        argv=("draft", "dossier", "style", PAPER, "--check"),
+        status=404,
+    ),
+    Case(
+        row=102,
+        method="GET",
+        path="/api/draft/style-notes/show",
+        request={"citekey": SYNC},
+        argv=("draft", "style-notes", "show", SYNC),
+    ),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -522,4 +547,5 @@ CASES = (
     *PROJECT_CASES,
     *PAPER_CASES,
     *PICK_CASES,
+    *STYLE_CASES,
 )

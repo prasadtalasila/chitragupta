@@ -1,0 +1,78 @@
+from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.style_notes import build_style_notes_show
+from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
+from tests.webapp.authored import HEADERS, SURVEY, confirm, confirmed
+from tests.webapp.conftest import AUTH
+
+PAPERS = f"{OVERVIEW},{SYNC}"
+NEW = "content/drafts/dt-overview/styled.md"
+
+
+def _styled(client):
+    answer = confirmed(
+        client, "/api/draft/dossier/style/from", {"draft": SURVEY, "from_spec": PAPERS}
+    )
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def test_measuring_the_style_writes_style_md_and_records_its_source(project, client):
+    found = _styled(client)
+    assert found["payload"]["verb"] == "draft dossier style"
+    assert (dossier_dir(project / SURVEY) / "style.md").is_file()
+    assert found["snapshot"] is not None
+
+
+def test_the_style_confirmation_names_the_papers(project, client):
+    said = confirm(client, "/api/draft/dossier/style/from", {"draft": SURVEY, "from_spec": PAPERS})
+    assert said.status_code == 200, said.text
+    assert PAPERS in said.json()["text"]
+
+
+def test_the_style_check_reads_style_md(project, client):
+    _styled(client)
+    answer = client.get("/api/draft/dossier/style", params={"draft": SURVEY}, headers=AUTH)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["verb"] == "draft dossier style"
+
+
+def _hashed(citekey):
+    con = ledger.connect()
+    try:
+        con.execute("UPDATE items SET pdf_hash = 'h1' WHERE citekey = ?", (citekey,))
+        con.commit()
+    finally:
+        con.close()
+
+
+def test_a_style_note_is_written_and_then_shown_fresh(project, client):
+    _hashed(FACTORY)
+    body = {"citekey": FACTORY, "note": "Short declarative sentences; few hedges."}
+    answer = confirmed(client, "/api/draft/style-notes/write", body)
+    assert answer.status_code == 200, answer.text
+    shown = client.get("/api/draft/style-notes/show", params={"citekey": FACTORY}, headers=AUTH)
+    assert shown.status_code == 200, shown.text
+    assert shown.json()["state"] == "fresh"
+    assert shown.json()["note"] == body["note"]
+    assert shown.json() == build_style_notes_show(FACTORY)
+
+
+def test_a_style_note_never_written_is_missing(project, client):
+    shown = client.get("/api/draft/style-notes/show", params={"citekey": SYNC}, headers=AUTH)
+    assert shown.json()["state"] == "missing"
+
+
+def test_a_dossier_created_with_a_learnt_style_holds_style_md(project, client):
+    (project / NEW).write_text("# Styled\n\n## One\n\ntext\n", encoding="utf-8")
+    body = {"draft": NEW, "genre": "survey", "style_from": PAPERS}
+    answer = confirmed(client, "/api/draft/dossier/init/style", body)
+    assert answer.status_code == 200, answer.text
+    assert (dossier_dir(project / NEW) / "style.md").is_file()
+
+
+def test_a_stale_expect_is_409(project, client):
+    body = {"draft": SURVEY, "from_spec": PAPERS}
+    stale = {**body, "expect": "0" * 64}
+    answer = client.post("/api/draft/dossier/style/from", json=stale, headers=HEADERS)
+    assert answer.status_code == 409

@@ -100,6 +100,8 @@ VIEWS = (
     ReadView("/api/draft/registry/excerpt", "draft registry excerpt", _same("book", "unit")),
     ReadView("/api/draft/tldr/show", "draft tldr show", _same("citekey")),
     ReadView("/api/draft/figures", "draft figures", _same("citekey")),
+    ReadView("/api/draft/dossier/style", "draft dossier style", _same("draft")),
+    ReadView("/api/draft/style-notes/show", "draft style-notes show", _same("citekey")),
     ReadView("/api/review/provenance", "review provenance", _same("draft")),
     ReadView(
         "/api/review/verbatim/overlap",

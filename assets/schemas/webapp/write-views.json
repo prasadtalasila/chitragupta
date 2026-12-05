@@ -827,5 +827,38 @@
     "unprinted": [],
     "beside": false,
     "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/style/from",
+    "leaf": "draft dossier style",
+    "label": "Measure the style",
+    "fields": {
+      "draft": "draft",
+      "from_spec": "from_spec"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/init/style",
+    "leaf": "draft dossier init",
+    "label": "Create the dossier with a learnt style",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre",
+      "style_from": "style_from"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
   }
 ]

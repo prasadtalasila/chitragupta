@@ -20,11 +20,11 @@ from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
 SPECS = REPO_ROOT / "assets" / "schemas"
 NO_VIEW = {
     "/api/status": "the server's own state, which no CLI leaf prints",
-    "/api/paper": "the reader's passages of one paper, which no registered builder makes",
+    "/api/paper": "`draft paper`'s passages without the envelope, which the paper pane reads",
     "/api/output": "a file a write route produced, which no CLI leaf prints",
     "/api/jobs/current": "the server's own job state, which no CLI leaf prints",
     "/api/jobs/{job_id}/events": "a running job's stream, the lines its CLI child prints",
-    "/api/draft/dossier/pick-targets": "where a pick can go, which no CLI leaf prints",
+    "/api/draft/dossier/pick-targets": "`draft dossier pick`'s targets, which the Pick popover reads",
     "/api/draft/text": "one draft's text for the editor, which no CLI leaf prints",
 }
 ROUTES = {
@@ -37,6 +37,7 @@ PATHLESS = {
     "/api/review/verbatim/locate",
     "/api/corpus/topics",
     "/api/doctor",
+    "/api/draft/style-notes/show",
 }
 LONG = "x" * 513
 OUTSIDE = "../outside"

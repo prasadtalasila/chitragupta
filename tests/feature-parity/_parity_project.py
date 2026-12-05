@@ -114,6 +114,8 @@ def build(root: Path, monkeypatch) -> Path:
     _figures_beside_the_sample(root)
     done = run_cli(root, "corpus", "sync")
     assert done.returncode == 0, done.stderr
+    done = run_cli(root, "draft", "dossier", "style", OUTLINED, "--from", f"{OVERVIEW},{SYNC}")
+    assert done.returncode == 0, done.stderr
     return root
 
 

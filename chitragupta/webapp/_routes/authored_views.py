@@ -1,0 +1,99 @@
+"""The tier-4 routes the page offers, each posted only through its
+confirmation: the write views of #1272's routes and the learnt style's."""
+
+from chitragupta.webapp._routes._write_view import WriteView, same
+
+
+def _asks(path: str, leaf: str, label: str, *names: str) -> WriteView:
+    return WriteView(path, leaf, label, same(*names), confirm=True)
+
+
+AUTHORED = (
+    _asks("/api/draft/dossier/init", "draft dossier init", "Create the dossier", "draft", "genre"),
+    _asks(
+        "/api/draft/dossier/init/outline",
+        "draft dossier init",
+        "Create the dossier and its outline",
+        "draft",
+        "genre",
+    ),
+    _asks("/api/draft/dossier/skeleton", "draft dossier skeleton", "Write the outline", "draft"),
+    _asks(
+        "/api/draft/dossier/mark-revision",
+        "draft dossier mark-revision",
+        "Mark a revision",
+        "draft",
+        "label",
+    ),
+    _asks("/api/draft/dossier/snapshot", "draft dossier snapshot", "Snapshot", "draft", "label"),
+    _asks("/api/draft/dossier/stamp", "draft dossier stamp", "Stamp", "draft"),
+    _asks("/api/draft/dossier/apply-renames", "draft dossier apply-renames", "Apply", "draft"),
+    WriteView(
+        "/api/draft/dossier/prune/apply",
+        "draft dossier prune",
+        "Prune",
+        {"draft": "draft", "citekeys": "citekey"},
+        confirm=True,
+    ),
+    WriteView(
+        "/api/draft/references",
+        "draft references",
+        "Write the references",
+        {"draft": "input", "heading": "heading"},
+        confirm=True,
+    ),
+    _asks(
+        "/api/draft/dossier/set-language",
+        "draft dossier set-language",
+        "Set the language",
+        "draft",
+        "language",
+    ),
+    _asks(
+        "/api/draft/dossier/acronyms-suggest/apply",
+        "draft dossier acronyms-suggest",
+        "Add the acronyms",
+        "draft",
+    ),
+    _asks("/api/draft/dossier/restore/force", "draft dossier restore", "Restore", "archive"),
+    _asks(
+        "/api/draft/retrieve/search/log",
+        "draft retrieve search",
+        "Search and log",
+        *("query", "log", "k", "chars", "unit", "collection", "y_prev", "origin"),
+    ),
+    _asks(
+        "/api/draft/retrieve/evidence/log",
+        "draft retrieve evidence",
+        "Read evidence and log",
+        *("query", "citekey", "log", "chars", "windows", "origin"),
+    ),
+    _asks("/api/draft/spec/init", "draft spec init", "Start the book", "book", "title", "author"),
+    _asks("/api/draft/spec/seed", "draft spec seed", "Seed the chapters", "book", "genre"),
+    _asks("/api/review/agenda/accept", "review agenda", "Accept findings", "draft", "accept"),
+    _asks("/api/figure/sync/write", "figure sync", "Sync the figures", "paths"),
+    _asks("/api/figure/new", "figure new", "Draw the figure", "figures_dir", "name", "layout"),
+    _asks("/api/draft/spec/sign", "draft spec sign", "Sign the outline", "book", "by"),
+    WriteView(
+        "/api/draft/unit/accept",
+        "draft unit accept",
+        "Accept",
+        {"book": "book", "unit": "unit", "sources": "source"},
+        confirm=True,
+    ),
+    _asks(
+        "/api/draft/dossier/style/from",
+        "draft dossier style",
+        "Measure the style",
+        "draft",
+        "from_spec",
+    ),
+    _asks(
+        "/api/draft/dossier/init/style",
+        "draft dossier init",
+        "Create the dossier with a learnt style",
+        "draft",
+        "genre",
+        "style_from",
+    ),
+)

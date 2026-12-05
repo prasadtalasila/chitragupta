@@ -266,6 +266,26 @@
     "optional": []
   },
   {
+    "path": "/api/draft/dossier/style",
+    "leaf": "draft dossier style",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/style-notes/show",
+    "leaf": "draft style-notes show",
+    "fields": {
+      "citekey": "citekey"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/provenance",
     "leaf": "review provenance",
     "fields": {

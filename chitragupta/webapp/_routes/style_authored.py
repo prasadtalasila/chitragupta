@@ -1,0 +1,87 @@
+"""The learnt style's tier-4 routes (#1181's rows): measuring example
+papers into a dossier's style.md, a dossier created with one, and a note on
+one paper's prose."""
+
+from typing import Annotated, Literal
+
+from pydantic import StringConstraints
+
+from chitragupta.core.draft.dossier import GENRES
+from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.dossier._style import build_dossier_style
+from chitragupta.core.draft.style_notes import build_style_notes_write, note_path
+from chitragupta.webapp._routes._authored import AuthoredRoute
+from chitragupta.webapp._routes._reads import Text
+from chitragupta.webapp._routes._writes import Body
+from chitragupta.webapp._routes.draft_authored import (
+    OnDraft,
+    draft_of,
+    said,
+    the_draft,
+    watched,
+)
+
+MAX_NOTE = 4_000
+
+
+class FromPapers(OnDraft):
+    from_spec: Text
+
+
+class StyledInit(OnDraft):
+    genre: Literal[GENRES]  # type: ignore[valid-type]
+    style_from: Text
+
+
+class Note(Body):
+    citekey: Text
+    note: Annotated[str, StringConstraints(min_length=1, max_length=MAX_NOTE)]
+
+
+ROUTES = (
+    AuthoredRoute(
+        "/api/draft/dossier/style/from",
+        100,
+        FromPapers,
+        build_dossier_style,
+        lambda b: {"draft": draft_of(b), "from_spec": b.from_spec},
+        said(
+            "Measure the style?",
+            "This measures the writing style of {from_spec} into `{draft}`'s style.md, "
+            "replacing what it held, and records the papers in its scope.md.",
+        ),
+        watched,
+        the_draft,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/init/style",
+        103,
+        StyledInit,
+        build_dossier_init,
+        lambda b: {
+            "draft": draft_of(b),
+            "genre": b.genre,
+            "outline": False,
+            "style_from": b.style_from,
+        },
+        said(
+            "Create the dossier with a learnt style?",
+            "This creates `{draft}`'s dossier for a {genre}, measures the writing style of "
+            "{style_from} into its style.md, and fills an unset language from the papers' "
+            "dialect.",
+        ),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/style-notes/write",
+        101,
+        Note,
+        build_style_notes_write,
+        lambda b: {"citekey": b.citekey, "note": b.note},
+        said(
+            "Write the style note?",
+            "This records your note on {citekey}'s prose, replacing any note it had.",
+        ),
+        lambda arguments: [note_path(arguments["citekey"])],
+    ),
+)
