@@ -1,0 +1,174 @@
+from _parity_cases import Case
+from _parity_project import (
+    BOOK,
+    FIGURES,
+    OVERVIEW,
+    PAPER,
+    STALE,
+    SURVEY,
+    SYNC,
+    UNSIGNED,
+)
+
+FRESH = "content/drafts/fresh.md"
+NEW_BOOK = "content/drafts/new-book"
+PAPERS = f"{OVERVIEW},{SYNC}"
+SUMMARY = "Twins are kept in step with the asset by pushed state."
+NOTE = "Short declarative sentences; one claim each."
+
+
+def _post(row, path, request, *argv, **extra):
+    return Case(row=row, method="POST", path=f"/api/{path}", request=request, argv=argv, **extra)
+
+
+def _dossier(row, path, request, verb, *rest, **extra):
+    return _post(row, f"draft/dossier/{path}", request, "draft", "dossier", verb, *rest, **extra)
+
+
+CASES = (
+    _dossier(
+        11,
+        "init",
+        {"draft": FRESH, "genre": "survey"},
+        "init",
+        FRESH,
+        "--genre",
+        "survey",
+        setup="fresh",
+    ),
+    _dossier(
+        12,
+        "init/outline",
+        {"draft": FRESH, "genre": "survey"},
+        *("init", FRESH, "--genre", "survey", "--outline"),
+        setup="fresh",
+    ),
+    _dossier(
+        103,
+        "init/style",
+        {"draft": FRESH, "genre": "survey", "style_from": PAPERS},
+        *("init", FRESH, "--genre", "survey", "--style-from", PAPERS),
+        setup="fresh",
+    ),
+    _dossier(
+        14,
+        "mark-revision",
+        {"draft": SURVEY, "label": "edited"},
+        "mark-revision",
+        SURVEY,
+        "--label",
+        "edited",
+    ),
+    _dossier(
+        16,
+        "snapshot",
+        {"draft": SURVEY, "label": "before"},
+        "snapshot",
+        SURVEY,
+        "--label",
+        "before",
+    ),
+    _dossier(18, "stamp", {"draft": SURVEY}, "stamp", SURVEY),
+    _dossier(98, "skeleton", {"draft": PAPER}, "skeleton", PAPER),
+    _dossier(15, "apply-renames", {"draft": SURVEY}, "apply-renames", SURVEY),
+    _dossier(22, "prune/apply", {"draft": SURVEY}, "prune", SURVEY, "--apply"),
+    _dossier(
+        25, "set-language", {"draft": SURVEY, "language": "en-GB"}, "set-language", SURVEY, "en-GB"
+    ),
+    _dossier(
+        27, "acronyms-suggest/apply", {"draft": SURVEY}, "acronyms-suggest", SURVEY, "--apply"
+    ),
+    _dossier(
+        100, "style/from", {"draft": SURVEY, "from_spec": PAPERS}, "style", SURVEY, "--from", PAPERS
+    ),
+    _dossier(
+        32,
+        "restore/force",
+        {"archive": "{archive}"},
+        "restore",
+        "{archive}",
+        "--force",
+        setup="export",
+    ),
+    _post(37, "draft/references", {"draft": SURVEY}, "draft", "references", SURVEY),
+    _post(
+        41,
+        "draft/spec/init",
+        {"book": NEW_BOOK, "title": "Fresh"},
+        "draft",
+        "spec",
+        "init",
+        NEW_BOOK,
+        "--title",
+        "Fresh",
+    ),
+    _post(
+        43,
+        "draft/spec/sign",
+        {"book": UNSIGNED, "by": "Ada"},
+        "draft",
+        "spec",
+        "sign",
+        UNSIGNED,
+        "--by",
+        "Ada",
+    ),
+    _post(
+        47,
+        "draft/spec/seed",
+        {"book": BOOK, "genre": "textbook-chapter"},
+        *("draft", "spec", "seed", BOOK, "--genre", "textbook-chapter"),
+    ),
+    _post(
+        49,
+        "draft/unit/accept",
+        {"book": BOOK, "unit": "ch-staleness", "sources": [SYNC]},
+        *("draft", "unit", "accept", BOOK, "ch-staleness", "--source", SYNC),
+    ),
+    _post(
+        34,
+        "draft/retrieve/search/log",
+        {"query": "drift", "log": SURVEY},
+        *("draft", "retrieve", "search", "drift", "--log", SURVEY),
+    ),
+    _post(
+        36,
+        "draft/retrieve/evidence/log",
+        {"query": "drift", "citekey": SYNC, "log": SURVEY},
+        *("draft", "retrieve", "evidence", "drift", "--citekey", SYNC, "--log", SURVEY),
+    ),
+    _post(
+        56,
+        "draft/tldr/write",
+        {"citekey": SYNC, "summary": SUMMARY},
+        "draft",
+        "tldr",
+        "write",
+        SYNC,
+        stdin=SUMMARY,
+    ),
+    _post(
+        101,
+        "draft/style-notes/write",
+        {"citekey": SYNC, "note": NOTE},
+        "draft",
+        "style-notes",
+        "write",
+        SYNC,
+        stdin=NOTE,
+    ),
+    _post(
+        83,
+        "review/agenda/accept",
+        {"draft": SURVEY, "accept": ["{finding}"]},
+        *("review", "agenda", SURVEY, "--accept", "{finding}"),
+        setup="agenda",
+    ),
+    _post(91, "figure/sync/write", {"paths": [STALE]}, "figure", "sync", STALE),
+    _post(
+        93,
+        "figure/new",
+        {"figures_dir": FIGURES, "name": "drawn", "layout": "pipeline"},
+        *("figure", "new", FIGURES, "drawn", "--layout", "pipeline"),
+    ),
+)

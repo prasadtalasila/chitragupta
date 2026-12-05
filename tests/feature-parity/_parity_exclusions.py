@@ -1,13 +1,5 @@
 from _parity_cases import JobCase, NoRoute, Only
 
-from chitragupta.webapp._routes import (
-    book_authored,
-    draft_authored,
-    project_authored,
-    retrieve_authored,
-    style_authored,
-)
-
 NOT_IN_A_RUNNING_WEBAPP = "the server refuses to start outside a project, so there is none yet"
 
 NO_ROUTE: dict[int, NoRoute] = {
@@ -67,14 +59,3 @@ JOB_CASES = (
     JobCase(3, "/api/corpus/sync", {"remove_stale": True, "confirmed": ["remove_stale"]}),
     JobCase(86, "/api/enrich", {}),
 )
-
-AUTHORED_MODULES = (
-    draft_authored,
-    book_authored,
-    retrieve_authored,
-    project_authored,
-    style_authored,
-)
-UNCONVERTED: dict[int, tuple[str, str]] = {
-    route.row: ("POST", route.path) for module in AUTHORED_MODULES for route in module.ROUTES
-}

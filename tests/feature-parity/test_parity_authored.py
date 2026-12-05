@@ -1,0 +1,101 @@
+import dataclasses
+import json
+
+import pytest
+from _parity_cases_authored import CASES, FRESH
+from _parity_project import SURVEY, run_cli
+from _parity_run import BASE, cli, compare
+from test_parity_write import _changes, _restore, files
+
+from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.policy import rows, scope
+from chitragupta.core.review.agenda._accept import ACCEPTABLE
+from chitragupta.webapp._routes import write_views
+from tests.webapp.conftest import AUTH
+
+ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
+SNAPSHOT = "webapp-"
+
+
+def _fresh(root):
+    (root / FRESH).write_text("# Fresh\n\n## One\n\nSome text.\n", encoding="utf-8")
+    return {}
+
+
+def _export(root):
+    archive = build_dossier_export(["dt-overview/survey"])["archive"]
+    (root / SURVEY).write_text("# Changed since the export\n", encoding="utf-8")
+    return {"{archive}": archive.rsplit("/", 1)[-1]}
+
+
+def _agenda(root):
+    done = run_cli(root, "review", "agenda", SURVEY, "--json")
+    assert done.returncode in (0, 1), done.stderr
+    items = json.loads(done.stdout)["items"]
+    return {"{finding}": next(item["id"] for item in items if item["class"] in ACCEPTABLE)}
+
+
+SETUPS = {"fresh": _fresh, "export": _export, "agenda": _agenda}
+
+
+def _filled(case, root):
+    found = SETUPS[case.setup](root) if case.setup else {}
+
+    def fill(value):
+        if isinstance(value, list):
+            return [fill(item) for item in value]
+        return found.get(value, value) if isinstance(value, str) else value
+
+    request = {key: fill(value) for key, value in case.request.items()}
+    return dataclasses.replace(case, request=request, argv=tuple(fill(w) for w in case.argv))
+
+
+def _post(client, case):
+    headers = {**AUTH, "Origin": BASE}
+    said = client.post(
+        "/api/confirm", json={"route": case.path, "body": case.request}, headers=headers
+    )
+    assert said.status_code == 200, (case.label, said.text)
+    body = {**case.request, "expect": said.json()["expect"]}
+    return client.post(case.path, json=body, headers=headers)
+
+
+def _its_own(calls, case):
+    verb = rows.ROWS[case.row - 1].verb
+    assert {call.verb for call in calls} <= {verb, "draft gate"}, case.label
+    return [call for call in calls if call.verb == verb]
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case.label for case in CASES])
+def test_each_tier_4_route_writes_what_its_cli_line_writes(
+    client, recorder, project, tmp_path, case
+):
+    filled = _filled(case, project)
+    start = tmp_path / "start"
+    _restore(start, project)
+    before = files(project)
+    cli_side = cli(filled)
+    cli_changes = _changes(before, files(project))
+    _restore(project, start)
+    recorder.taken()
+    response = _post(client, filled)
+    changes = _changes(before, files(project))
+    answer = response.json()
+    payload = answer["payload"] if response.status_code == 200 else answer
+    hidden = ROUTES[filled.path].unprinted
+    shown = {key: value for key, value in payload.items() if key not in hidden}
+    calls = _its_own(recorder.taken(), filled)
+    compare(filled, response.status_code, shown, cli_side, calls, scope.UNRESTRICTED)
+    assert response.status_code == 200, (filled.label, answer)
+    assert {k: v for k, v in changes.items() if SNAPSHOT not in k} == cli_changes, filled.label
+
+
+def test_a_change_after_the_confirmation_is_409_and_writes_nothing(client, project):
+    headers = {**AUTH, "Origin": BASE}
+    route, body = "/api/draft/dossier/stamp", {"draft": SURVEY}
+    said = client.post("/api/confirm", json={"route": route, "body": body}, headers=headers)
+    (project / SURVEY).write_text("# Changed after the dialog opened\n", encoding="utf-8")
+    before = files(project)
+    answer = client.post(route, json={**body, "expect": said.json()["expect"]}, headers=headers)
+    assert answer.status_code == 409
+    assert files(project) == before

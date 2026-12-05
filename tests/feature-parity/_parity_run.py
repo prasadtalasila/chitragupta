@@ -119,11 +119,15 @@ def cli(case: Case) -> tuple[int, dict]:
     out = io.StringIO()
     chosen = CLI_SCOPES[case.scope]
     overridden = scope.override(chosen) if chosen else contextlib.nullcontext()
+    stdin = io.StringIO(case.stdin or "")
     with overridden, contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
         try:
+            sys.stdin, held = stdin, sys.stdin
             code = front.main([*case.argv, "--json"])
         except SystemExit as exc:
             code = exc.code
+        finally:
+            sys.stdin = held
     return code, json.loads(out.getvalue())
 
 

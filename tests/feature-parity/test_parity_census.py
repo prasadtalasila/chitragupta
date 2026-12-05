@@ -1,10 +1,10 @@
 from collections import Counter
 
+import _parity_cases_authored
 import _parity_cases_pick
 import _parity_cases_read
 import _parity_cases_write
 import pytest
-from _parity_cases import Case
 from _parity_census import (
     app_routes,
     bad_exclusions,
@@ -15,14 +15,19 @@ from _parity_census import (
     unaccounted_routes,
     unrowed_leaves,
 )
-from _parity_exclusions import JOB_CASES, NO_ROUTE, UNCONVERTED, WEBAPP_ONLY
+from _parity_exclusions import JOB_CASES, NO_ROUTE, WEBAPP_ONLY
 from _parity_run import app_for
 
 from chitragupta.core.policy import rows
 from tests.cli._census import leaves
 from tests.conftest import REPO_ROOT
 
-CASES = (*_parity_cases_read.CASES, *_parity_cases_write.CASES, *_parity_cases_pick.CASES)
+CASES = (
+    *_parity_cases_read.CASES,
+    *_parity_cases_write.CASES,
+    *_parity_cases_pick.CASES,
+    *_parity_cases_authored.CASES,
+)
 ALWAYS_THERE = {
     ("POST", "/api/agent/prompt"),
     ("POST", "/api/corpus/sync"),
@@ -36,12 +41,12 @@ def app(tmp_path_factory):
 
 
 def _routed() -> set[int]:
-    return {case.row for case in CASES} | set(UNCONVERTED) | {job.row for job in JOB_CASES}
+    return {case.row for case in CASES} | {job.row for job in JOB_CASES}
 
 
 def _served() -> set[tuple[str, str]]:
     cases = {(case.method, case.path) for case in CASES}
-    return cases | set(UNCONVERTED.values()) | {(job.method, job.path) for job in JOB_CASES}
+    return cases | {(job.method, job.path) for job in JOB_CASES}
 
 
 def test_the_app_registers_the_agent_and_job_routes_the_census_reads(app):
@@ -61,11 +66,7 @@ def test_every_exclusion_has_a_kind_its_tier_allows_and_a_reason():
 
 
 def test_every_case_names_a_route_of_the_app_and_a_row(app):
-    unconverted = [
-        Case(row=number, method=method, path=path, request={}, argv=())
-        for number, (method, path) in UNCONVERTED.items()
-    ]
-    assert missing_routes([*CASES, *JOB_CASES, *unconverted], app, rows.ROWS) == []
+    assert missing_routes([*CASES, *JOB_CASES], app, rows.ROWS) == []
 
 
 def test_every_api_route_serves_a_row_or_is_webapp_only_with_a_reason(app):
@@ -93,4 +94,3 @@ def test_the_census_sizes_are_pinned():
         "SUPPORT": 6,
         "EDITOR": 2,
     }
-    assert len(UNCONVERTED) == 25

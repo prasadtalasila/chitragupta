@@ -18,6 +18,7 @@ class Case:
     pandoc: bool = False
     shape: str | None = None
     expect_from: str | None = None
+    stdin: str | None = None
 
     @property
     def label(self) -> str:
