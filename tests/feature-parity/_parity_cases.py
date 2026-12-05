@@ -19,6 +19,7 @@ class Case:
     shape: str | None = None
     expect_from: str | None = None
     stdin: str | None = None
+    vale: bool = False
 
     @property
     def label(self) -> str:

@@ -1,3 +1,7 @@
+import shutil
+
+import pytest
+
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.style_notes import build_style_notes_show
@@ -6,6 +10,7 @@ from tests.webapp.authored import HEADERS, SURVEY, confirm, confirmed
 from tests.webapp.conftest import AUTH
 
 PAPERS = f"{OVERVIEW},{SYNC}"
+vale_only = pytest.mark.skipif(shutil.which("vale") is None, reason="vale not installed")
 NEW = "content/drafts/dt-overview/styled.md"
 
 
@@ -17,6 +22,7 @@ def _styled(client):
     return answer.json()
 
 
+@vale_only
 def test_measuring_the_style_writes_style_md_and_records_its_source(project, client):
     found = _styled(client)
     assert found["payload"]["verb"] == "draft dossier style"
@@ -30,6 +36,7 @@ def test_the_style_confirmation_names_the_papers(project, client):
     assert PAPERS in said.json()["text"]
 
 
+@vale_only
 def test_the_style_check_reads_style_md(project, client):
     _styled(client)
     answer = client.get("/api/draft/dossier/style", params={"draft": SURVEY}, headers=AUTH)
@@ -63,6 +70,7 @@ def test_a_style_note_never_written_is_missing(project, client):
     assert shown.json()["state"] == "missing"
 
 
+@vale_only
 def test_a_dossier_created_with_a_learnt_style_holds_style_md(project, client):
     (project / NEW).write_text("# Styled\n\n## One\n\ntext\n", encoding="utf-8")
     body = {"draft": NEW, "genre": "survey", "style_from": PAPERS}

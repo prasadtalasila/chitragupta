@@ -3,7 +3,7 @@ import json
 
 import pytest
 from _parity_cases_authored import CASES, FRESH
-from _parity_project import SURVEY, run_cli
+from _parity_project import SURVEY, VALE, run_cli
 from _parity_run import BASE, cli, compare
 from test_parity_write import _changes, _restore, files
 
@@ -86,7 +86,7 @@ def test_each_tier_4_route_writes_what_its_cli_line_writes(
     shown = {key: value for key, value in payload.items() if key not in hidden}
     calls = _its_own(recorder.taken(), filled)
     compare(filled, response.status_code, shown, cli_side, calls, scope.UNRESTRICTED)
-    assert response.status_code == 200, (filled.label, answer)
+    assert response.status_code == 200 or (filled.vale and not VALE), (filled.label, answer)
     assert {k: v for k, v in changes.items() if SNAPSHOT not in k} == cli_changes, filled.label
 
 

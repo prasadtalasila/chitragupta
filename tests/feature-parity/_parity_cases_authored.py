@@ -49,6 +49,7 @@ CASES = (
         {"draft": FRESH, "genre": "survey", "style_from": PAPERS},
         *("init", FRESH, "--genre", "survey", "--style-from", PAPERS),
         setup="fresh",
+        vale=True,
     ),
     _dossier(
         14,
@@ -79,7 +80,11 @@ CASES = (
         27, "acronyms-suggest/apply", {"draft": SURVEY}, "acronyms-suggest", SURVEY, "--apply"
     ),
     _dossier(
-        100, "style/from", {"draft": SURVEY, "from_spec": PAPERS}, "style", SURVEY, "--from", PAPERS
+        100,
+        "style/from",
+        {"draft": SURVEY, "from_spec": PAPERS},
+        *("style", SURVEY, "--from", PAPERS),
+        vale=True,
     ),
     _dossier(
         32,
