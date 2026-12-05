@@ -8,6 +8,7 @@ import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import { useTopicsStore } from "@/stores/topics";
 import GraphLegend from "@/topics/GraphLegend.vue";
+import PairRow from "@/topics/PairRow.vue";
 import { parseSettings, sameQuery, toSettingsQuery } from "@/topics/query";
 import TopicDetails from "@/topics/TopicDetails.vue";
 import TopicsTable from "@/topics/TopicsTable.vue";
@@ -43,6 +44,11 @@ watch(
   { deep: true },
 );
 
+// Esc lets go of the latched topic; the type-ahead takes it first, and no pinned chip is touched.
+function release(): void {
+  topics.select(null);
+}
+
 // The sheet opens only by what is chosen, so the one change it reports is a close, which lets go of it.
 function letGo(): void {
   topics.select(null);
@@ -62,14 +68,15 @@ function letGo(): void {
             <p v-else-if="topics.graph.state === 'offline'">{{ OFFLINE }}</p>
           </div>
           <Button v-if="topics.graph.state === 'error' || topics.graph.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="topics.graph.retry()">Try again</Button>
-          <template v-if="topics.graph.value">
-            <TopicsToolbar />
+          <div v-if="topics.graph.value" class="flex min-h-0 flex-1 flex-col" @keydown.esc="release">
+            <TopicsToolbar :graph="graphView" />
+            <PairRow />
             <div v-if="graphView" class="flex min-h-64 flex-1 flex-col">
               <TopicsCanvas class="flex-1" />
               <GraphLegend />
             </div>
             <TopicsTable v-else />
-          </template>
+          </div>
         </div>
       </PaneSection>
     </template>
@@ -81,7 +88,8 @@ function letGo(): void {
         <ViewSwitch class="mb-2 self-start" />
         <p v-if="topics.graph.state === 'loading' && !topics.graph.value" role="status">Loading the topic graph…</p>
         <template v-if="topics.graph.value">
-          <TopicsToolbar />
+          <TopicsToolbar :graph="graphView" />
+          <PairRow />
           <div v-if="graphView" class="flex h-[60dvh] flex-col">
             <TopicsCanvas class="flex-1" />
           </div>

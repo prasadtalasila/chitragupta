@@ -4,11 +4,14 @@ import { RouterLink } from "vue-router";
 
 import { useTopicsStore } from "@/stores/topics";
 
+import TopicCard from "./TopicCard.vue";
+
 const topics = useTopicsStore();
 const group = computed(() => topics.cut.value?.groups.find((one) => one.label === topics.group) ?? null);
 const shown = computed(() => {
   if (topics.settings.answer === "uncovered") return "uncovered";
   if (group.value) return "group";
+  if (topics.settings.sel) return "topic";
   return "hint";
 });
 </script>
@@ -29,6 +32,11 @@ const shown = computed(() => {
         <li v-for="label in group!.members" :key="label"><button type="button" class="hover:underline" @click="topics.select(label)">{{ label }}</button></li>
       </ul>
     </section>
+    <template v-else-if="shown === 'topic'">
+      <TopicCard v-if="topics.topic.value" />
+      <p v-else-if="topics.topic.state === 'loading'" role="status">Reading {{ topics.settings.sel }}…</p>
+      <p v-else role="status">{{ topics.topic.problem ?? "The server is not answering." }}</p>
+    </template>
     <p v-else class="text-muted-foreground">Choose a topic to see its papers and links. The Groups cut is the stored merge tree's, never recomputed here.</p>
   </div>
 </template>

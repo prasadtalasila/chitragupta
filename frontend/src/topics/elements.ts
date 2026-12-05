@@ -17,6 +17,8 @@ export interface Drawn {
   bridges: DiscoverCompare | null;
   path: DiscoverPath | null;
   selected: string | null;
+  // The latched topic, or the one under the pointer: its neighbourhood stays bright and the rest dims.
+  focus?: string | null;
 }
 
 export const topicId = (label: string) => `t:${label}`;
@@ -149,5 +151,21 @@ export function elementsFor(drawn: Drawn): ElementDefinition[] {
     if (element.group === "edges" && path.edges.has(String(element.data.id))) element.classes = `${element.classes} path`;
   }
   const shown = new Set(topics.map((element) => String(element.data.id)));
-  return [...topics, ...papers(drawn, shown)];
+  const all = [...topics, ...papers(drawn, shown)];
+  return drawn.focus && shown.has(topicId(drawn.focus)) ? dimmed(all, topicId(drawn.focus)) : all;
+}
+
+function dimmed(elements: ElementDefinition[], focus: string): ElementDefinition[] {
+  const edges = elements.filter((element) => element.group === "edges");
+  const near = new Set([focus, ...edges.flatMap((edge) => (edge.data.source === focus ? [String(edge.data.target)] : edge.data.target === focus ? [String(edge.data.source)] : []))]);
+  for (const element of elements) {
+    const kept = element.group === "edges" ? element.data.source === focus || element.data.target === focus : near.has(String(element.data.id)) || element.data.kind === "box";
+    if (!kept) element.classes = `${element.classes} dim`;
+  }
+  return elements;
+}
+
+// What a change must lay out afresh: the elements and where they hang, never their marks.
+export function structureOf(elements: readonly ElementDefinition[]): string {
+  return JSON.stringify(elements.map((element) => [element.data.id, element.data.parent, element.data.ring]));
 }

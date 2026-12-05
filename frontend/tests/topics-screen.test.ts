@@ -25,7 +25,7 @@ describe("the topic screen's two views", () => {
     expect(groups()).toEqual(["topic-0", "topic-1", "digital twin", "anomaly detection", "interoperability standards"]);
     expect(rows()).toEqual(["topic-0", "topic-1", TWIN, "anomaly detection", "interoperability standards"]);
     const twin = document.querySelector(`[data-topic-row][data-label="${TWIN}"]`) as HTMLElement;
-    expect([...twin.querySelectorAll("td")].map((cell) => cell.textContent?.trim())).toEqual([TWIN, "5", "seed", "— · theme", "4"]);
+    expect([...twin.querySelectorAll("td")].map((cell) => cell.textContent?.trim())).toEqual(["", TWIN, "5", "seed", "— · theme", "4"]);
     expect(document.querySelector('[data-pane="inspector"]')?.textContent).toContain("Choose a topic");
     expect(document.querySelector('[data-view="table"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector("nav")?.textContent).toContain("Topics");

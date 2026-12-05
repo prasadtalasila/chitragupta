@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 
 import { type Column, useTopicsStore } from "@/stores/topics";
 
+import { ringsOf } from "./elements";
 import { SWATCH } from "./origins";
 import { groupRows } from "./rows";
 
@@ -22,6 +23,15 @@ const groups = computed(() => {
   const cut = topics.cut.value?.groups ?? [{ label: "All topics", members: graph.topics.map((topic) => topic.label) }];
   return groupRows(graph, cut, topics.settings.families, topics.settings.q, topics.sort);
 });
+
+// Each topic's hop from the nearest pin, as the pins' routes put it; shown only while something is pinned.
+const hops = computed(() => (topics.settings.pins.length ? ringsOf(topics.settings.pins, topics.rings.value ?? []) : null));
+const span = computed(() => COLUMNS.length + (hops.value ? 2 : 1));
+
+function hopOf(label: string): string {
+  const hop = hops.value!.get(label);
+  return hop === undefined ? "—" : hop === 0 ? "pinned" : String(hop);
+}
 
 function sortBy(column: Column): void {
   topics.sort = { column, desc: topics.sort.column === column ? !topics.sort.desc : false };
@@ -42,14 +52,16 @@ function fold(label: string): void {
     <caption class="sr-only">Topics, grouped by the Groups cut</caption>
     <thead class="text-muted-foreground text-xs">
       <tr>
+        <th scope="col" class="w-8 text-start">Pin</th>
         <th v-for="col in COLUMNS" :key="col.column" scope="col" :aria-sort="ariaSort(col.column)" :class="col.numeric ? 'text-end' : 'text-start'">
           <button type="button" class="hover:text-foreground py-1" :data-sort="col.column" @click="sortBy(col.column)">{{ col.title }}</button>
         </th>
+        <th v-if="hops" scope="col" class="text-end">Hop</th>
       </tr>
     </thead>
     <tbody v-for="group in groups" :key="group.label" :data-group="group.label">
       <tr class="bg-muted">
-        <th :colspan="COLUMNS.length" scope="rowgroup" class="text-start text-xs font-semibold">
+        <th :colspan="span" scope="rowgroup" class="text-start text-xs font-semibold">
           <button type="button" class="flex items-center gap-1 py-1" :aria-expanded="!folded.includes(group.label)" @click="fold(group.label)">
             <ChevronRight v-if="folded.includes(group.label)" class="size-3" aria-hidden="true" />
             <ChevronDown v-else class="size-3" aria-hidden="true" />
@@ -60,6 +72,9 @@ function fold(label: string): void {
       <template v-if="!folded.includes(group.label)">
         <tr v-for="row in group.rows" :key="row.label" data-topic-row :data-label="row.label" :aria-selected="topics.settings.sel === row.label" :class="topics.settings.sel === row.label ? 'bg-accent' : ''">
           <td>
+            <input type="checkbox" :checked="topics.settings.pins.includes(row.label)" :aria-label="`Pin ${row.label}`" class="size-4" @change="topics.togglePin(row.label)">
+          </td>
+          <td>
             <button type="button" class="flex items-center gap-2 py-1 text-start hover:underline" @click="topics.select(row.label)">
               <span :class="['size-2 shrink-0 rounded-full', SWATCH[row.origin]]" aria-hidden="true" />{{ row.label }}
             </button>
@@ -68,6 +83,7 @@ function fold(label: string): void {
           <td>{{ row.origin }}</td>
           <td>{{ row.role }}</td>
           <td class="text-end tabular-nums">{{ row.links }}</td>
+          <td v-if="hops" class="text-end tabular-nums" :class="hops.has(row.label) ? '' : 'text-muted-foreground'" data-hop>{{ hopOf(row.label) }}</td>
         </tr>
       </template>
     </tbody>

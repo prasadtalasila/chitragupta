@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import cytoscape, { type Core, type EventObject, type LayoutOptions } from "cytoscape";
-import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from "vue";
+import cytoscape, { type Core, type ElementDefinition, type EventObject, type LayoutOptions } from "cytoscape";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import type { DiscoverPath } from "@/api/generated/corpus/discover";
 import { useThemeStore } from "@/stores/theme";
 import { useTopicsStore } from "@/stores/topics";
 
-import { elementsFor } from "./elements";
+import { elementsFor, structureOf } from "./elements";
 import { paletteOf, styleOf } from "./palette";
 
 const emit = defineEmits<{ capped: [] }>();
@@ -15,6 +15,7 @@ const topics = useTopicsStore();
 const theme = useThemeStore();
 const router = useRouter();
 const host = useTemplateRef<HTMLElement>("host");
+const hovered = ref<string | null>(null);
 const FIT_MAX = 1.25;
 let cy: Core | null = null;
 
@@ -32,12 +33,13 @@ const elements = computed(() => {
     bridges: topics.bridges.value,
     path: answer?.view === "path" ? (answer as DiscoverPath) : null,
     selected: topics.settings.sel,
+    focus: hovered.value ?? topics.settings.sel,
   });
 });
 
 function layoutFor(): LayoutOptions {
   if (topics.settings.pins.length) {
-    return { name: "concentric", concentric: (node) => -Number(node.data("ring") ?? 0), levelWidth: () => 1, minNodeSpacing: 24, animate: false };
+    return { name: "concentric", concentric: (node) => -Number(node.data("ring") ?? 0), levelWidth: () => 1, minNodeSpacing: 90, animate: false };
   }
   return { name: "cose", animate: false, randomize: false, nodeDimensionsIncludeLabels: true };
 }
@@ -74,8 +76,23 @@ function opened(event: EventObject): void {
   else if (kind === "paper") void router.push(`/paper/${event.target.data("label")}`);
 }
 
-function hovered(event: EventObject): void {
+function pointed(event: EventObject): void {
   host.value!.title = event.target.data("title") || event.target.data("label");
+  if (event.target.data("kind") === "topic") hovered.value = event.target.data("label");
+}
+
+function left(): void {
+  host.value!.removeAttribute("title");
+  hovered.value = null;
+}
+
+// A change of marks alone restyles in place, so a click or a hover never lays the graph out again.
+function redraw(next: ElementDefinition[], before: ElementDefinition[]): void {
+  if (structureOf(next) === structureOf(before)) {
+    for (const element of next) cy!.getElementById(String(element.data.id)).classes(String(element.classes));
+    return;
+  }
+  draw(true);
 }
 
 function saveViewport(): void {
@@ -91,12 +108,12 @@ onMounted(() => {
     if (event.target === cy) topics.select(null);
   });
   cy.on("dbltap", "node", opened);
-  cy.on("mouseover", "node", hovered);
-  cy.on("mouseout", "node", () => host.value!.removeAttribute("title"));
+  cy.on("mouseover", "node", pointed);
+  cy.on("mouseout", "node", left);
   cy.on("viewport", saveViewport);
 });
 
-watch(elements, () => draw(true));
+watch(elements, redraw);
 watch(
   () => theme.mode,
   () => cy!.style(styleOf(paletteOf(host.value!))),
@@ -112,6 +129,6 @@ onBeforeUnmount(() => {
   <div class="relative h-full min-h-64 w-full">
     <!-- cytoscape adds no <style> while this id exists; base.css holds the one rule it would add. -->
     <span id="__________cytoscape_stylesheet" hidden />
-    <div ref="host" data-topic-canvas role="img" aria-label="The topic graph" class="h-full w-full" />
+    <div ref="host" data-topic-canvas role="img" tabindex="0" aria-label="The topic graph: click a topic to latch it, Esc lets go" class="h-full w-full" />
   </div>
 </template>

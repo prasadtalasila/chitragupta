@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DiscoverCompare, DiscoverGroups, DiscoverHops, DiscoverPath } from "@/api/generated/corpus/discover";
-import { type Drawn, edgeId, elementsFor, ringsOf } from "@/topics/elements";
+import { type Drawn, edgeId, elementsFor, ringsOf, structureOf } from "@/topics/elements";
 
 import { ANOMALY, ANOMALY_PAPER, DATA, FACTORY, GRAPH, STANDARDS, TWIN } from "./topics-fixture";
 
@@ -93,5 +93,28 @@ describe("the canvas's elements", () => {
   it("open the group an opened topic sits in, and draw no papers for a topic the graph does not show", () => {
     expect(ids({ open: [TWIN] })).toContain(`t:${TWIN}`);
     expect(ids({ open: [TWIN], graph: { ...GRAPH, topics: GRAPH.topics.filter((topic) => topic.label !== TWIN) } }).some((id) => id.startsWith("p:"))).toBe(false);
+  });
+});
+
+describe("the latched or hovered topic's neighbourhood", () => {
+  it("stays bright while the rest dims, boxes kept", () => {
+    const drawn = elementsFor({ ...BASE, groups: SINGLES, focus: "topic-0", graph: { ...GRAPH, edges_semantic: GRAPH.edges_semantic.filter((edge) => edge.a === "topic-0" || edge.b === "topic-0").slice(0, 1) } });
+    const dim = drawn.filter((element) => String(element.classes).includes("dim")).map((element) => element.data.id);
+    const near = GRAPH.edges_semantic.filter((edge) => edge.a === "topic-0" || edge.b === "topic-0")[0]!;
+    const other = near.a === "topic-0" ? near.b : near.a;
+    expect(dim).toEqual(GRAPH.topics.map((topic) => `t:${topic.label}`).filter((id) => id !== "t:topic-0" && id !== `t:${other}`));
+    const boxed = elementsFor({ ...BASE, expanded: ["digital twin +2"], focus: TWIN });
+    expect(boxed.find((element) => element.data.id === "g:digital twin +2")?.classes).toBe("box");
+    expect(boxed.find((element) => element.data.id === `t:${TWIN}`)?.classes).toBe("seed");
+  });
+
+  it("dims nothing for a topic the canvas does not draw", () => {
+    expect(elementsFor({ ...BASE, focus: TWIN }).some((element) => String(element.classes).includes("dim"))).toBe(false);
+  });
+
+  it("changes the structure only when an element or where it hangs does", () => {
+    const one = elementsFor({ ...BASE, groups: SINGLES });
+    expect(structureOf(one)).toBe(structureOf(elementsFor({ ...BASE, groups: SINGLES, selected: TWIN, focus: TWIN })));
+    expect(structureOf(one)).not.toBe(structureOf(elementsFor(BASE)));
   });
 });

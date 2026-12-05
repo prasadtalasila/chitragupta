@@ -127,6 +127,15 @@ export class FakeCy {
     this.destroyed = true;
   }
 
+  getElementById(id: string) {
+    return {
+      classes: (classes: string) => {
+        const found = this.added.find((element) => element.data.id === id);
+        if (found) found.classes = classes;
+      },
+    };
+  }
+
   node(id: string): FakeTarget {
     const found = this.added.find((element) => element.data.id === id)!;
     return { data: (key) => found.data[key] };
