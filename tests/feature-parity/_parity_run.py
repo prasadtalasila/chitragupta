@@ -1,6 +1,7 @@
 import contextlib
 import dataclasses
 import functools
+import importlib
 import inspect
 import io
 import json
@@ -18,6 +19,7 @@ from chitragupta.cli import main as front
 from chitragupta.core import results, verdicts
 from chitragupta.core.policy import rows, scope
 from chitragupta.webapp import _executor, _routes, _spare
+from chitragupta.webapp._routes import _authored
 from chitragupta.webapp._app import build_app
 from tests.document_schemas import mismatch
 from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
@@ -26,7 +28,11 @@ BASE = f"http://127.0.0.1:{PORT}"
 
 CORE_THREAD = f"{_executor.THREAD_NAME}_0"
 SPARE_PATHS = frozenset(
-    route.path for module in _routes.READS for route in module.ROUTES if route.spare
+    (method, route.path)
+    for method, kinds in (("GET", _routes.READS), ("POST", _routes.WRITES + _routes.AUTHORED))
+    for module in kinds
+    for route in module.ROUTES
+    if route.slow
 )
 CLI_WORKERS = 8
 WAIT = 30
@@ -94,21 +100,30 @@ def _recording(recorder: Recorder, verb: str, built):
     return recorded
 
 
+def _asked(fn, kwargs):
+    if fn is not _authored.performed:
+        given = {name: value for name, value in kwargs.items() if name != "write_scope"}
+        return fn.parity, kwargs["write_scope"], given
+    routes = importlib.import_module(kwargs["home"]).ROUTES
+    route = next(route for route in routes if route.path == kwargs["path"])
+    return route.builder.parity, scope.UNRESTRICTED, kwargs["arguments"]
+
+
 def _recording_spares(recorder: Recorder, run):
     def recorded(self, fn, kwargs):
-        verb, built = fn.parity
-        write_scope = kwargs["write_scope"]
+        (verb, built), write_scope, given = _asked(fn, kwargs)
         with scope.override(write_scope):
             seen = scope.load()
-        given = {name: value for name, value in kwargs.items() if name != "write_scope"}
         bound = inspect.signature(built).bind(**given)
         bound.apply_defaults()
         thread = threading.current_thread().name
         call = Call(verb, thread, seen, dict(bound.arguments), ((), dict(kwargs)), spare=True)
         with recorder.lock:
             recorder.calls.append(call)
-        call.result = run(self, built, kwargs)
-        return call.result
+        authored = fn is _authored.performed
+        answer = run(self, fn if authored else built, kwargs)
+        call.result = answer["payload"] if authored else answer
+        return answer
 
     return recorded
 
@@ -175,7 +190,7 @@ def _without(document: dict, case: Case) -> dict:
 
 def proven(case: Case, calls: list[Call], route_scope: scope.Scope = scope.READ) -> Call:
     assert calls, f"{case.label}: the route called no registered builder"
-    spared = case.method == "GET" and case.path in SPARE_PATHS
+    spared = (case.method, case.path) in SPARE_PATHS
     for call in calls:
         assert call.lane_ok and call.spare == spared, (case.label, call.thread)
         assert call.scope == route_scope, (case.label, call.scope)
