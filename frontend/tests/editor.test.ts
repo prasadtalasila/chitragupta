@@ -1,0 +1,213 @@
+import { EditorView } from "@codemirror/view";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import * as client from "@/api/client";
+import { createEditor } from "@/editor/codemirror";
+import DraftEditor from "@/editor/DraftEditor.vue";
+import { gateFindings, modeOf, styleFindings } from "@/editor/findings";
+import { useAgentStore } from "@/stores/agent";
+
+import { answer } from "./corpus-data";
+import { mountWithApp, unmountAll } from "./helpers";
+import { settle } from "./landing-dom";
+
+const DRAFT = "content/drafts/dt-overview/survey.md";
+
+const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
+const MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal.";
+const ENVELOPE = { command: "c", version: "1", notes: [] };
+const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 3, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }, { line: 3, citekey: "sample_unparsed_2021", status: "missing_pdf" }], outside: null }] };
+const PASSING = { ...GATE, files: [{ path: DRAFT, ok: true, citations: 3, unknown: [], outside: null }] };
+const STYLE = {
+  ...ENVELOPE,
+  verb: "draft style",
+  notice: "n",
+  warnings: [],
+  drafts: [{ draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], findings: [
+    { rule: "Vale.Spelling", match: "teh", line: 1, message: "Did you mean 'the'?", severity: "error", count: 1 },
+    { rule: "house.Passive", match: "was done", line: 3, message: "Passive voice.", severity: "suggestion", count: 1 },
+    { rule: "house.Long", match: "x", line: 2, message: "Long sentence.", severity: "warning", count: 1 },
+  ] }],
+};
+
+function saved(fields: Record<string, unknown> = {}) {
+  return { draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false, ...fields };
+}
+
+describe("the editor's findings", () => {
+  it("chooses the mode by suffix", () => {
+    expect(modeOf("content/drafts/a/ch.tex")).toBe("latex");
+    expect(modeOf(DRAFT)).toBe("markdown");
+  });
+
+  it("maps the gate's unknown keys and draft style's findings to their lines", () => {
+    expect(gateFindings(saved() as never)).toEqual([
+      { line: 2, message: "sample_absent_2020 is not a parsed citekey in the ledger.", severity: "error", source: "gate" },
+      { line: 3, message: "sample_unparsed_2021 is not a parsed citekey in the ledger (missing_pdf).", severity: "error", source: "gate" },
+    ]);
+    expect(styleFindings(STYLE as never).map((found) => [found.line, found.severity, found.message])).toEqual([
+      [1, "error", "Vale.Spelling: Did you mean 'the'?"],
+      [3, "info", "house.Passive: Passive voice."],
+      [2, "warning", "house.Long: Long sentence."],
+    ]);
+  });
+});
+
+describe("CodeMirror", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("edits the text with the browser's spell checker, the page's nonce, and findings at their lines", () => {
+    const parent = document.body.appendChild(document.createElement("div"));
+    const changed = vi.fn();
+    const editor = createEditor(parent, "# One\ntwo\nthree", "markdown", "n0nce", changed);
+    const content = parent.querySelector(".cm-content") as HTMLElement;
+    expect(content.getAttribute("spellcheck")).toBe("true");
+    expect([...document.querySelectorAll("style")].some((found) => found.nonce === "n0nce" || found.getAttribute("nonce") === "n0nce")).toBe(true);
+    editor.show([{ line: 9, message: "past the end", severity: "warning", source: "gate" }, { line: 0, message: "before", severity: "error", source: "gate" }]);
+    editor.goto(2);
+    expect(editor.text()).toBe("# One\ntwo\nthree");
+    expect(changed).not.toHaveBeenCalled();
+    editor.replace("# Other");
+    expect(editor.text()).toBe("# Other");
+    expect(changed).toHaveBeenCalledOnce();
+    editor.destroy();
+    const tex = createEditor(parent, "\\section{A}", "latex", undefined, changed);
+    expect(tex.text()).toBe("\\section{A}");
+    tex.destroy();
+  });
+});
+
+function server(plan: { save?: () => Promise<unknown>; text?: () => Promise<unknown>; style?: () => Promise<unknown> } = {}) {
+  const fetcher = vi.fn((path: string) => {
+    if (path.startsWith("/api/draft/text?")) return plan.text ? plan.text() : answer({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
+    if (path === "/api/draft/text") return plan.save ? plan.save() : answer(saved());
+    if (path.startsWith("/api/draft/style")) return plan.style ? plan.style() : answer(STYLE);
+    return new Promise(() => undefined);
+  });
+  vi.stubGlobal("fetch", fetcher);
+  return fetcher;
+}
+
+async function opened() {
+  const mounted = await mountWithApp(DraftEditor, { draft: DRAFT });
+  await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+  return mounted;
+}
+
+function click(selector: string): void {
+  (document.querySelector(selector) as HTMLButtonElement).click();
+}
+
+function named(name: string): HTMLButtonElement {
+  return [...document.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name)!;
+}
+
+describe("the draft editor", () => {
+  beforeEach(() => {
+    sessionStorage.setItem("chitragupta.token", "t");
+    client.adoptToken(window);
+  });
+
+  afterEach(unmountAll);
+
+  it("saves the text with the expect it read, and lists the gate's and style's findings", async () => {
+    const fetcher = server();
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate fails: 2 citekeys are not in the ledger."));
+    const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/text")! as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
+    await vi.waitFor(() => expect(document.querySelectorAll('[aria-label="Findings"] li')).toHaveLength(5));
+    named("Line 1 · draft style: Vale.Spelling: Did you mean 'the'?").click();
+    expect(document.body.textContent).toContain("Saved on disk");
+    const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
+    view.dispatch({ changes: { from: 0, insert: "x" } });
+    await settle();
+    expect(document.body.textContent).toContain("Unsaved changes");
+  });
+
+  it("says a passing gate, a snapshot, and offers to tell a bound agent", async () => {
+    server({ save: () => answer(saved({ gate: PASSING, snapshot: "webapp-edit-x", agent_bound: true })), style: () => Promise.reject(new TypeError("network")) });
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate passes: 3 citations."));
+    expect(document.body.textContent).toContain("A snapshot was taken first: webapp-edit-x.");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("draft style could not run"));
+    named("Tell the agent").click();
+    await vi.waitFor(() => expect(useAgentStore().draftText).toContain(`I edited ${DRAFT}`));
+  });
+
+  it("on a moved draft offers Compare, Discard mine and Keep mine, which replaces only after asking", async () => {
+    let calls = 0;
+    const fetcher = server({
+      save: () => (calls++ ? answer(saved()) : answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409)),
+    });
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.querySelector("[data-moved]")).not.toBeNull());
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(MOVED);
+    named("Compare").click();
+    await settle();
+    expect(document.querySelector('[aria-label="On disk"]')?.textContent).toBe("# Twins\nteh\n");
+    named("Keep mine").click();
+    await settle();
+    named("Cancel").click();
+    await settle();
+    named("Keep mine").click();
+    await settle();
+    click("[data-replace]");
+    await vi.waitFor(() => expect(document.querySelector("[data-moved]")).toBeNull());
+    expect(fetcher.mock.calls.filter(([path]) => path === "/api/draft/text")).toHaveLength(2);
+  });
+
+  it("discards mine by loading the version on disk", async () => {
+    server({ save: () => answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409) });
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.querySelector("[data-moved]")).not.toBeNull());
+    named("Discard mine").click();
+    await vi.waitFor(() => expect(document.querySelector("[data-moved]")).toBeNull());
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(document.body.textContent).toContain("Saved on disk");
+  });
+
+  it("says a gate that could not run, and a moved draft it could not read again", async () => {
+    let reads = 0;
+    server({
+      text: () => (reads++ ? Promise.reject(new TypeError("network")) : answer({ draft: DRAFT, text: "# T\n", expect: "e".repeat(64) })),
+      save: () => answer(saved({ gate: { ...GATE, problem: "No ledger." } })),
+    });
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("No ledger. The gate fails: 2 citekeys"));
+    unmountAll();
+    reads = 0;
+    server({
+      text: () => (reads++ ? Promise.reject(new TypeError("network")) : answer({ draft: DRAFT, text: "# T\n", expect: "e".repeat(64) })),
+      save: () => answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409),
+    });
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe(MOVED));
+    expect(document.querySelector("[data-moved]")).toBeNull();
+  });
+
+  it("says another refusal, and a draft that would not load", async () => {
+    server({ save: () => answer({ refusal: { reason: "conflict", message: "The agent is writing this draft. Stop its turn or wait.", exit_code: 1 } }, 409) });
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toContain("The agent is writing this draft"));
+    expect(document.querySelector("[data-moved]")).toBeNull();
+    unmountAll();
+    server({ text: () => Promise.reject(new TypeError("network")) });
+    await mountWithApp(DraftEditor, { draft: DRAFT });
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe("The server is not answering."));
+    unmountAll();
+    server({ save: () => Promise.reject(new TypeError("network")) });
+    await opened();
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe("The server is not answering."));
+  });
+});

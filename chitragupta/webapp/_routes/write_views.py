@@ -189,6 +189,21 @@ AUTHORED = (
     ),
     _asks("/api/draft/dossier/snapshot", "draft dossier snapshot", "Snapshot", "draft", "label"),
     _asks("/api/draft/dossier/stamp", "draft dossier stamp", "Stamp", "draft"),
+    _asks("/api/draft/dossier/apply-renames", "draft dossier apply-renames", "Apply", "draft"),
+    WriteView(
+        "/api/draft/dossier/prune/apply",
+        "draft dossier prune",
+        "Prune",
+        {"draft": "draft", "citekeys": "citekey"},
+        confirm=True,
+    ),
+    WriteView(
+        "/api/draft/references",
+        "draft references",
+        "Write the references",
+        {"draft": "input", "heading": "heading"},
+        confirm=True,
+    ),
     _asks("/api/draft/spec/sign", "draft spec sign", "Sign the outline", "book", "by"),
     WriteView(
         "/api/draft/unit/accept",

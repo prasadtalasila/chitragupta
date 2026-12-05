@@ -10,14 +10,18 @@ from pydantic import AfterValidator, StringConstraints
 from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.dossier._prune import build_dossier_prune
+from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
+from chitragupta.core.draft.references import build_references
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
+from chitragupta.webapp._routes._reads import Many, Text
 from chitragupta.webapp._routes._writes import Body
 
 MAX_LABEL = 200
@@ -46,6 +50,18 @@ class Labelled(OnDraft):
 
 class MaybeLabelled(OnDraft):
     label: Label | None = None
+
+
+class Pruned(OnDraft):
+    citekeys: Many = ()
+
+
+class Referenced(OnDraft):
+    heading: Text | None = None
+
+
+def the_draft(arguments: dict[str, Any]) -> tuple[str, ...]:
+    return (arguments["draft"],)
 
 
 class Init(OnDraft):
@@ -156,5 +172,49 @@ ROUTES = (
         drafted(),
         skeleton_said,
         watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/apply-renames",
+        15,
+        OnDraft,
+        build_dossier_apply_renames,
+        drafted(),
+        said(
+            "Apply the renames?",
+            "This swaps each citekey that sync recorded as renamed, in `{draft}` and its "
+            "dossier, and gates the draft after.",
+        ),
+        watched,
+        the_draft,
+        the_draft,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/prune/apply",
+        22,
+        Pruned,
+        build_dossier_prune,
+        lambda b: {"draft": draft_of(b), "citekeys": list(b.citekeys) or None, "apply": True},
+        said(
+            "Prune the evidence?",
+            "This removes from `{draft}`'s evidence.md each block whose citekey the draft no "
+            "longer cites, or only the ones named.",
+        ),
+        watched,
+        the_draft,
+    ),
+    AuthoredRoute(
+        "/api/draft/references",
+        37,
+        Referenced,
+        build_references,
+        lambda b: {"draft": draft_of(b), "heading": b.heading or "References"},
+        said(
+            "Write the references?",
+            "This rewrites `{draft}`'s {heading} section from the ledger, for the citekeys "
+            "it cites, and gates the draft after.",
+        ),
+        watched,
+        the_draft,
+        the_draft,
     ),
 )

@@ -578,6 +578,55 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/dossier/apply-renames",
+    "leaf": "draft dossier apply-renames",
+    "label": "Apply",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [
+      "draft"
+    ],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/prune/apply",
+    "leaf": "draft dossier prune",
+    "label": "Prune",
+    "fields": {
+      "draft": "draft",
+      "citekeys": "citekey"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/references",
+    "leaf": "draft references",
+    "label": "Write the references",
+    "fields": {
+      "draft": "input",
+      "heading": "heading"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/spec/sign",
     "leaf": "draft spec sign",
     "label": "Sign the outline",

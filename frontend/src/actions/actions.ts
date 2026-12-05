@@ -10,6 +10,8 @@ export type ActionId =
   | "show-outline"
   | "snapshot"
   | "outline-from-draft"
+  | "edit"
+  | "references"
   | "render"
   | "redline"
   | "evidence"
@@ -48,9 +50,11 @@ export const ACTIONS: readonly Action[] = [
   { id: "show-outline", label: "Show outline", kind: "read", where: ["spec", "signoff_1"], ready: true },
   { id: "snapshot", label: "Snapshot", kind: "write", where: STAGES, ready: true },
   { id: "outline-from-draft", label: "Outline from draft", kind: "write", where: ["outline"], ready: true },
+  { id: "edit", label: "Edit", kind: "write", where: ["draft"], ready: true },
   { id: "render", label: "Render", kind: "write", where: ["output"], ready: true },
   { id: "redline", label: "Redline", kind: "write", where: ["output"], ready: true },
   { id: "evidence", label: "Evidence", kind: "write", where: ["output"], ready: true },
+  { id: "references", label: "References", kind: "write", where: ["output"], ready: true },
   { id: "rerun-agenda", label: "Rerun agenda", kind: "write", where: ["check"], ready: true },
   { id: "recheck-agenda", label: "Recheck agenda", kind: "write", where: ["check"], ready: true },
   { id: "accept-finding", label: "Accept finding", kind: "write", where: ["finding"], ready: false },

@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { markRaw } from "vue";
 
-import { askConfirm, type Body, postAuthored } from "@/api/authored";
+import type { Body } from "@/api/authored";
 import type { AuthoredResult } from "@/api/generated/api/authored";
 import type { ConfirmPayload } from "@/api/generated/api/confirm";
 import { loadProblem } from "@/api/problems";
@@ -72,6 +72,8 @@ export const useConfirmStore = defineStore("confirm", {
       const sent = JSON.stringify(this.body);
       this.asking = true;
       try {
+        // Loaded here, not at import: the shell reads this store on every screen, and the validators are large.
+        const { askConfirm } = await import("@/api/authored");
         const found = await askConfirm(this.pending!.route, this.body);
         if (JSON.stringify(this.body) === sent) this.confirmation = found;
       } catch (error) {
@@ -118,6 +120,7 @@ export const useConfirmStore = defineStore("confirm", {
       const { body, confirmation } = this;
       const pending = this.close()!;
       try {
+        const { postAuthored } = await import("@/api/authored");
         pending.settle(await postAuthored(pending.route, body, confirmation.expect));
       } catch (error) {
         pending.fail(error);

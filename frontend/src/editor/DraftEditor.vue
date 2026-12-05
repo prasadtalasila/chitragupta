@@ -1,0 +1,150 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+
+import { Refusal } from "@/api/client";
+import { getDraftText, getStyle, saveDraftText } from "@/api/draftText";
+import type { DraftSaved } from "@/api/generated/api/draft-saved";
+import { loadProblem } from "@/api/problems";
+import { Button } from "@/components/ui/button";
+import { useFillPrompt } from "@/composables/useFillPrompt";
+import { cspNonce } from "@/lib/nonce";
+
+import type { Editor } from "./codemirror";
+import { type Finding, gateFindings, modeOf, styleFindings } from "./findings";
+
+const MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal.";
+const OFFLINE = "The server is not answering.";
+
+const props = defineProps<{ draft: string }>();
+const emit = defineEmits<{ saved: [] }>();
+const host = ref<HTMLElement | null>(null);
+const expect = ref("");
+const problem = ref<string | null>(null);
+const saved = ref<DraftSaved | null>(null);
+const findings = ref<Finding[]>([]);
+const styleProblem = ref<string | null>(null);
+const busy = ref(false);
+const dirty = ref(false);
+// The version on disk after a refused save: what Compare shows and Keep mine replaces.
+const theirs = ref<{ text: string; expect: string } | null>(null);
+const mine = ref("");
+const comparing = ref(false);
+const replacing = ref(false);
+const fill = useFillPrompt();
+let editor: Editor | null = null;
+
+// Read only once a save has answered; the save gates its one draft, so the gate holds one file.
+const gateSaid = computed(() => {
+  const { problem, files } = saved.value!.gate;
+  const file = files[0]!;
+  const verdict = file.ok ? `The gate passes: ${file.citations} citations.` : `The gate fails: ${file.unknown.length} citekeys are not in the ledger.`;
+  return problem ? `${problem} ${verdict}` : verdict;
+});
+
+async function load(): Promise<void> {
+  try {
+    const found = await getDraftText(props.draft);
+    expect.value = found.expect;
+    const { createEditor } = await import("./codemirror");
+    editor = createEditor(host.value!, found.text, modeOf(props.draft), cspNonce(document), () => (dirty.value = true));
+  } catch (error) {
+    problem.value = loadProblem(error, "list") ?? OFFLINE;
+  }
+}
+
+async function check(): Promise<void> {
+  styleProblem.value = null;
+  let style: Finding[] = [];
+  try {
+    style = styleFindings(await getStyle(props.draft));
+  } catch (error) {
+    styleProblem.value = `draft style could not run: ${loadProblem(error, "list") ?? OFFLINE}`;
+  }
+  findings.value = [...gateFindings(saved.value!), ...style];
+  editor!.show(findings.value);
+}
+
+async function save(over?: string): Promise<void> {
+  busy.value = true;
+  problem.value = null;
+  try {
+    saved.value = await saveDraftText(props.draft, editor!.text(), over ?? expect.value);
+    expect.value = saved.value.expect;
+    dirty.value = false;
+    theirs.value = null;
+    emit("saved");
+    await check();
+  } catch (error) {
+    const said = loadProblem(error, "list") ?? OFFLINE;
+    problem.value = said;
+    if (error instanceof Refusal && said === MOVED) {
+      mine.value = editor!.text();
+      theirs.value = await getDraftText(props.draft).catch(() => null);
+    }
+  } finally {
+    busy.value = false;
+    replacing.value = false;
+  }
+}
+
+function discard(): void {
+  expect.value = theirs.value!.expect;
+  editor!.replace(theirs.value!.text);
+  dirty.value = false;
+  theirs.value = null;
+  problem.value = null;
+}
+
+function goto(line: number): void {
+  editor!.goto(line);
+}
+
+function tell(): void {
+  void fill(`I edited ${props.draft} in the webapp's editor and saved it. Read it again before you change it.`, "Told the agent in the prompt box");
+}
+
+onMounted(load);
+onBeforeUnmount(() => editor?.destroy());
+defineExpose({ save });
+</script>
+
+<template>
+  <section class="flex min-h-0 flex-1 flex-col gap-2" aria-label="Draft editor">
+    <div class="flex flex-wrap items-center gap-2">
+      <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
+      <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
+    </div>
+    <div ref="host" data-editor class="min-h-64 flex-1 overflow-auto rounded-md border" />
+    <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
+    <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
+      <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>
+      <Button variant="outline" size="sm" @click="discard">Discard mine</Button>
+      <Button v-if="!replacing" variant="outline" size="sm" @click="replacing = true">Keep mine</Button>
+      <template v-else>
+        <span class="text-sm">This replaces the version on disk.</span>
+        <Button size="sm" data-replace @click="save(theirs.expect)">Replace it</Button>
+        <Button variant="outline" size="sm" @click="replacing = false">Cancel</Button>
+      </template>
+    </div>
+    <div v-if="theirs && comparing" class="grid grid-cols-2 gap-2 text-xs" aria-label="Compare">
+      <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
+      <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs.text }}</pre>
+    </div>
+    <div v-if="saved" role="status" class="flex flex-col gap-1 text-sm">
+      <p>{{ gateSaid }}</p>
+      <p v-if="saved.snapshot">A snapshot was taken first: {{ saved.snapshot }}.</p>
+      <p v-if="saved.agent_bound">
+        The agent bound to this draft has not been told.
+        <Button variant="link" size="sm" @click="tell">Tell the agent</Button>
+      </p>
+    </div>
+    <p v-if="styleProblem" class="text-muted-foreground text-xs">{{ styleProblem }}</p>
+    <ul v-if="findings.length" aria-label="Findings" class="flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
+      <li v-for="(found, index) in findings" :key="index">
+        <Button variant="ghost" size="sm" class="h-auto justify-start py-0.5 text-start" @click="goto(found.line)">
+          Line {{ found.line }} · {{ found.source }}: {{ found.message }}
+        </Button>
+      </li>
+    </ul>
+  </section>
+</template>

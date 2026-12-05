@@ -59,9 +59,11 @@ describe("actions", () => {
     expect(ACTIONS.filter((found) => found.kind === "write").map((found) => found.label)).toEqual([
       "Snapshot",
       "Outline from draft",
+      "Edit",
       "Render",
       "Redline",
       "Evidence",
+      "References",
       "Rerun agenda",
       "Recheck agenda",
       "Accept finding",
@@ -73,12 +75,12 @@ describe("actions", () => {
     expect(ACTIONS.filter(unavailable).every((found) => found.kind === "write")).toBe(true);
     expect(unavailable(action("status"))).toBe(false);
     expect(unavailable({ ...action("snapshot"), ready: true })).toBe(false);
-    expect(ACTIONS.filter((found) => found.kind === "write" && found.ready).map((found) => found.id)).toEqual(["snapshot", "outline-from-draft", "render", "redline", "evidence", "rerun-agenda", "recheck-agenda", "sign-outline", "accept-chapter", "sync"]);
+    expect(ACTIONS.filter((found) => found.kind === "write" && found.ready).map((found) => found.id)).toEqual(["snapshot", "outline-from-draft", "edit", "render", "redline", "evidence", "references", "rerun-agenda", "recheck-agenda", "sign-outline", "accept-chapter", "sync"]);
   });
 
   it("draws each stage's and stop's own actions", () => {
     expect(actionsAt("check").map((found) => found.id)).toEqual(["status", "gate", "show-agenda", "synthesis", "snapshot", "rerun-agenda", "recheck-agenda"]);
-    expect(actionsAt("output").map((found) => found.id)).toEqual(["status", "snapshot", "render", "redline", "evidence"]);
+    expect(actionsAt("output").map((found) => found.id)).toEqual(["status", "snapshot", "render", "redline", "evidence", "references"]);
     expect(actionsAt("signoff_1").map((found) => found.id)).toEqual(["status", "spec-status", "show-outline", "sign-outline"]);
   });
 });

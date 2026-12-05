@@ -206,6 +206,15 @@ describe("Snapshot on the draft's steps", () => {
     expect(calls(fetcher, "/api/draft/dossier/skeleton")).toBe(1);
   });
 
+  it("writes the references through their confirmation and opens the editor from the Draft step", async () => {
+    await stepsAt(observer, 1440, {}, "?step=output");
+    button("References").click();
+    await vi.waitFor(() => expect(dialog()?.querySelector("[data-confirm-go]:not([disabled])")).toBeTruthy());
+    (dialog().querySelector("[data-confirm-go]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Wrote 2 references."));
+    expect(document.body.textContent).toContain("A snapshot was taken first: webapp-37-x.");
+  });
+
   it("sends nothing and opens no sheet when the dialog is cancelled", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=scope");
     button("Snapshot").click();

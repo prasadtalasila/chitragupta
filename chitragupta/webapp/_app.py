@@ -57,6 +57,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
         docs_url=None, redoc_url=None, openapi_url=None, debug=False, lifespan=_executor.lifespan
     )
     app.state.core = _executor.new()
+    app.state.sessions = sessions
     sessions.run = functools.partial(_executor.submit, app.state.core)
     # Not include_router: FastAPI wraps it in one route the census cannot inspect.
     # No response model: FastAPI's would strip an undeclared key, not fail (#1276 Q10).
