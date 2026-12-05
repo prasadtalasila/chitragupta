@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path
 
 from chitragupta.core import config, events
-from chitragupta.core.draft import references
+from chitragupta.core.draft import apparatus, references
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._assets import (
     _MD_IMAGE_RE,
@@ -114,7 +114,9 @@ def _copy_local_assets(input_path: Path, dest_dir: Path, deferred: bool = False)
         _assets._copy_book_bibliography(dest_dir)
 
 
-def _refuse_misdeferred(output_format: str, fragment: bool, defer_citations: bool) -> None:
+def _refuse_misdeferred(
+    output_format: str, fragment: bool, defer_citations: bool, omit_solutions: bool = False
+) -> None:
     """Raises `ValueError` for a deferred render that is not a standalone
     `tex`: pdf/docx would need a bibtex pass pandoc does not run, and a
     fragment is deferred already. A caller's mistake, outside `RENDER_FAILURES`.
@@ -125,6 +127,13 @@ def _refuse_misdeferred(output_format: str, fragment: bool, defer_citations: boo
             f"output_format='tex' and no fragment (got {output_format!r}, "
             f"fragment={fragment})"
         )
+    if omit_solutions and not fragment:
+        raise ValueError("omit_solutions applies to a book's fragment; pass fragment=True")
+
+
+def _draft_text(input_path: Path, omit_solutions: bool) -> str:
+    text = input_path.read_text(encoding="utf-8")
+    return apparatus.without_solutions(text) if omit_solutions else text
 
 
 def render(
@@ -145,6 +154,7 @@ def render(
     # The `math.md` for a copy of a draft rendered from outside
     # `content/drafts/`, where none mirrors: `draft diff`'s sides (#1194).
     math_mapping_path: str | Path | None = None,
+    omit_solutions: bool = False,
 ) -> Path:
     """Renders `input_path` (Pandoc markdown) to `output_format` (pdf/tex/docx/...).
 
@@ -158,13 +168,15 @@ def render(
     no preamble, top heading becomes `\\chapter`. `index_terms` adds a book's
     `\\index{}` entries (#1168). `defer_citations=True` keeps the standalone
     article but leaves citations to bibtex; the gate runs as for any render.
+    `omit_solutions` drops a textbook chapter's Solutions and hints from a
+    fragment, for a book that prints them elsewhere or not at all (#1139).
     """
-    _refuse_misdeferred(output_format, fragment, defer_citations)
+    _refuse_misdeferred(output_format, fragment, defer_citations, omit_solutions)
     input_path = config.require_inside_content(Path(input_path))
     out_dir = _target_dir(input_path, output_dir)
     # Read once and threaded through: after figure substitution, "the draft" and
     # "what is rendered" differ, and separate reads could disagree.
-    draft_text = input_path.read_text(encoding="utf-8")
+    draft_text = _draft_text(input_path, omit_solutions)
     # Before the early return, so an md-to-md render still reports figure problems.
     for prefix, warning in gated_warnings(draft_text, input_path):
         events.note(f"[{prefix}] {warning}")

@@ -113,6 +113,17 @@
       "help": "With --fragment: place the book index's entries, from the term table `registry build --index` wrote (docs/book/BOOK-INDEX.md)"
     },
     {
+      "dest": "omit_solutions",
+      "flag": "--omit-solutions",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "With --fragment: leave out a textbook chapter's Solutions and hints, for a book that prints them in the back matter or not at all (docs/book/SOLUTIONS.md)"
+    },
+    {
       "dest": "collapse_citations",
       "flag": "--no-collapse-citations",
       "kind": "bool",

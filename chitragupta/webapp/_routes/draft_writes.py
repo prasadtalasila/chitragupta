@@ -40,6 +40,7 @@ class Render(Body):
     collapse_citations: bool | None = None
     fragment: bool = False
     index_terms: Text | None = None
+    omit_solutions: bool = False
 
 
 def _render(body: Render) -> dict:
@@ -55,6 +56,7 @@ def _render(body: Render) -> dict:
             csl=_path(body.csl, "csl"),
             collapse_citations=body.collapse_citations,
             index_terms=_path(body.index_terms, "index_terms"),
+            omit_solutions=body.omit_solutions or None,
         ),
     }
 

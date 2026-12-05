@@ -1397,6 +1397,7 @@ has what this does and does not cover.
 | `--fragment` | off | Emit an `\input`-able LaTeX fragment (no preamble) whose top heading is a chapter, for assembling a book; see [below](#-assembling-a-book---fragment-and---output-dir) |
 | `--output-dir DIR` | mirrored | Write here instead of `content/rendered/<mirrored path>`, a `pdf`'s figure looks included; confined to `content/` |
 | `--index-terms PATH` | off | With `--fragment` only: place the book index's entries from the term table `registry build --index` wrote, and write `<unit>.index.json` beside the fragment; see [the index](book/BOOK-INDEX.md) |
+| `--omit-solutions` | off | With `--fragment` only: leave out a textbook chapter's `### Solutions and hints`, for a book whose policy prints them in the back matter or not at all; see [exercises and solutions](book/SOLUTIONS.md) |
 | `--json` | off | Machine-readable output: the file written, its format and the figure looks' notes ([Structured output](#-structured-output---json)). A refusal's line goes to stderr, where text mode prints it on stdout |
 
 ```bash

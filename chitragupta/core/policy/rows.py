@@ -206,7 +206,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft references": "heading",
         "draft registry index": "idx",
         "draft render": "output_format documentclass fontsize papersize margin csl output_dir "
-        "fragment index_terms collapse_citations",
+        "fragment index_terms omit_solutions collapse_citations",
         "draft retrieve evidence": "citekey chars windows origin",
         "draft retrieve search": "k chars unit collection y_prev origin",
         "draft spec init": "title author",

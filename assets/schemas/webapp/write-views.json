@@ -13,7 +13,8 @@
       "csl": "csl",
       "collapse_citations": "collapse_citations",
       "fragment": "fragment",
-      "index_terms": "index_terms"
+      "index_terms": "index_terms",
+      "omit_solutions": "omit_solutions"
     },
     "only": {},
     "single": [],

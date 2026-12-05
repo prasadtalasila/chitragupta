@@ -1,0 +1,39 @@
+import pytest
+
+from chitragupta.core.draft import render_output
+from tests.conftest import pandoc_available
+
+CHAPTER = (
+    "# Twins\n\nA twin.\n\n## Exercises\n\n**Exercise 1.** Name one twin.\n\n"
+    "### Solutions and hints\n\nThe pump twin.\n\n## Summary\n\nAll of it.\n"
+)
+
+
+@pytest.fixture
+def chapter(isolated_config):
+    isolated_config.BIB_FILE_PATH.write_text("")
+    draft = isolated_config.DRAFTS_DIR / "book" / "ch-1.md"
+    draft.parent.mkdir(parents=True)
+    draft.write_text(CHAPTER, encoding="utf-8")
+    return draft
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_fragment_without_solutions_keeps_the_exercises(chapter):
+    out = render_output.render(str(chapter), "tex", fragment=True, omit_solutions=True)
+    text = out.read_text(encoding="utf-8")
+    assert "Name one twin." in text
+    assert "All of it." in text
+    assert "The pump twin." not in text
+    assert "Solutions and hints" not in text
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_fragment_keeps_its_solutions_by_default(chapter):
+    out = render_output.render(str(chapter), "tex", fragment=True)
+    assert "The pump twin." in out.read_text(encoding="utf-8")
+
+
+def test_omitting_solutions_needs_a_fragment(chapter):
+    with pytest.raises(ValueError, match="fragment"):
+        render_output.render(str(chapter), "tex", omit_solutions=True)
