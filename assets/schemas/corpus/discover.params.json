@@ -44,7 +44,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "cut the stored merge tree into as close to N groups as it allows -- the app's resolution slider, as a view"
+      "help": "cut the stored merge tree into as close to N groups as it allows"
     },
     {
       "dest": "compare",
@@ -77,7 +77,7 @@
       "choices": null,
       "default": false,
       "default_from": null,
-      "help": "the stored MCL partitions of both edge families and where they disagree -- the app's disagreement grid, as a view"
+      "help": "the stored MCL partitions of both edge families and where they disagree"
     },
     {
       "dest": "inflation",
@@ -138,17 +138,6 @@
       "help": "results to show when falling back to paper search (default: 5)"
     },
     {
-      "dest": "html",
-      "flag": "--html",
-      "kind": "path",
-      "many": false,
-      "required": false,
-      "choices": null,
-      "default": null,
-      "default_from": null,
-      "help": "write the whole topic graph as one self-contained HTML page and exit"
-    },
-    {
       "dest": "origins",
       "flag": "--origins",
       "kind": "str",
@@ -158,17 +147,6 @@
       "default": null,
       "default_from": null,
       "help": "show only topics of these origins, comma-separated: seed, keyword, corroborated, emergent (a corroborated topic -- named by hand and extracted from the corpus -- is shown by seed and by keyword too)"
-    },
-    {
-      "dest": "app",
-      "flag": "--app",
-      "kind": "path",
-      "many": false,
-      "required": false,
-      "choices": null,
-      "default": null,
-      "default_from": null,
-      "help": "write the topic graph as an interactive app directory (open its index.html from file://) and exit"
     }
   ]
 }

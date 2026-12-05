@@ -15,11 +15,11 @@ def _numbers(predicate):
 
 
 def test_the_table_holds_106_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == list(range(1, 107))
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 107) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 45, 2: 27, 3: 4, 4: 26, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 45, 2: 25, 3: 4, 4: 26, "X": 4}
 
 
 def test_45_rows_are_on_the_read_list_and_75_on_the_draft_list():
@@ -38,9 +38,9 @@ def test_a_read_row_is_tier_1_or_one_of_the_three_always_filing_aids():
 
 def test_the_always_denied_rows_are_tier_3_the_excluded_ones_and_the_outline_generator():
     assert _numbers(lambda row: row.always_denied) == ALWAYS_DENIED
-    assert all(rows.ROWS[n - 1].entry is None for n in ALWAYS_DENIED)
+    assert all(rows.BY_NUMBER[n].entry is None for n in ALWAYS_DENIED)
     assert _numbers(lambda row: row.refused) == {98}
-    assert rows.ROWS[97].tier == 4
+    assert rows.BY_NUMBER[98].tier == 4
 
 
 def test_the_human_only_rows_ask_every_time_and_the_sign_offs_carry_their_mark():
@@ -66,7 +66,7 @@ def test_base_row_returns_the_verbs_row_with_no_predicate():
 
 
 def test_rows_of_returns_every_row_of_a_verb_in_order():
-    assert [row.number for row in rows.rows_of("corpus discover")] == [6, 7, 8, 9]
+    assert [row.number for row in rows.rows_of("corpus discover")] == [6, 7]
 
 
 @pytest.mark.parametrize(
@@ -80,7 +80,7 @@ def test_rows_of_returns_every_row_of_a_verb_in_order():
     ],
 )
 def test_an_entry_is_the_module_form_of_its_verb(number, entry):
-    assert rows.ROWS[number - 1].entry == entry
+    assert rows.BY_NUMBER[number].entry == entry
 
 
 def test_entries_maps_each_entrys_words_to_its_verb():
@@ -113,7 +113,7 @@ def test_only_draft_rows_bind_an_argument_and_only_to_the_draft_or_its_figures()
 
 def test_a_predicate_is_read_only():
     with pytest.raises(TypeError):
-        rows.ROWS[1].when["reparse"] = False
+        rows.BY_NUMBER[2].when["reparse"] = False
 
 
 @pytest.mark.parametrize(

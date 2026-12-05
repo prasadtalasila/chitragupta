@@ -4,7 +4,7 @@ Status: **reference.**
 
 Built in full: the `topic-graph` enrichment stage and the analytics it
 stores, the `corpus discover` reader and its views, the precision tier,
-the gold-set benchmark, the HTML graph page and the interactive app.
+the gold-set benchmark, and the webapp's Topics screen.
 [TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md)
 covers how topics come to exist; this page covers relating them, finding
 them and reading them.
@@ -52,8 +52,6 @@ The five-paper sample corpus commits a full transcript
 ([`discover_digital_twin.txt`](examples/sample-project/content/discover_digital_twin.txt)),
 the graph it read
 ([`topic_graph.json`](examples/sample-project/content/topic_graph.json)),
-the offline page
-([`topic_map.html`](examples/sample-project/content/topic_map.html)),
 and a gold set with per-rung scores
 ([`topic_gold.toml`](examples/sample-project/content/topic_gold.toml),
 [`topic_gold_results.json`](examples/sample-project/content/topic_gold_results.json)),
@@ -129,7 +127,7 @@ $ chitragupta corpus discover "cyber replica of a physical system" --json
 ## 📦 The topic graph file, and when to look inside it
 
 You normally never open `content/topic_graph.json`; `corpus discover`
-and the `--html` page read it for you. `chitragupta enrich --stages
+and the webapp's Topics screen read it for you. `chitragupta enrich --stages
 topic-graph` (the seventh and last stage) writes it from the topics
 earlier stages found; if those inputs are missing, or were built under a
 different embedding model, the stage stops and names the stage to re-run.
@@ -161,7 +159,7 @@ different embedding model, the stage stops and names the stage to re-run.
 ```
 
 Beyond the two edge families and the merge tree, the stage stores four
-analyses, so `--json`, the terminal and the app read the same numbers:
+analyses, so `--json`, the terminal and the webapp read the same numbers:
 
 - `edges_withheld`: each pair sharing a paper that failed the gate,
   with shared citekeys and p-value, for `--why` and the absence panel.
@@ -169,7 +167,7 @@ analyses, so `--json`, the terminal and the app read the same numbers:
   size and constraint, separately for each family.
 - `communities`: Markov clustering of each family at every slider
   inflation (1.2 to 4.0 in steps of 0.1), for `--clusters`.
-- `paths`: next-hop matrices per family, for `--path` and the app.
+- `paths`: next-hop matrices per family, for `--path` and the webapp.
 
 Keys are topic **labels**, never topic ids, which are unstable across
 runs. The derive-once-read-many split follows FlashRAG's convention (Jin
@@ -250,7 +248,6 @@ chitragupta corpus discover --compare "A" "B"    # topics side by side
 chitragupta corpus discover "A" --hops 2         # the neighbourhood as rings
 chitragupta corpus discover "A" --hops 2 --family overlap  # ...over one family
 chitragupta corpus discover --origins seed,corroborated    # only the topics you named
-chitragupta corpus discover --app topicapp/      # the interactive app
 ```
 
 The reader computes no topic and no edge. It resolves, joins ledger
@@ -371,18 +368,18 @@ would hide that.
 
 `[[group]]` records in the same file name **topics that belong
 together** (topic labels only), and `bench/topic_cluster_eval.py` scores
-the app's Markov clustering against them, per edge family across the
-inflation slider's range, so the slider's default is a measurement. The
+the stored Markov clustering against them, per edge family across the
+stored inflations, so the default inflation is a measurement. The
 score is **pairwise over the gold-covered topics only**, because
 grouping gold is partial by design and a metric such as adjusted Rand
-wants a complete partition. The partition scored is
-**`assets/webapp/families.js`'s own**, run through `node`, so it cannot
-disagree with what the browser shows.
+wants a complete partition. The partitions scored are **the stored
+ones**, which every view reads, so the score cannot disagree with what
+a reader is shown.
 
 On the real 131-topic corpus (21 topics in six groupings) the two
 families disagree about the best inflation: paper-sharing peaks well
 above the shipped 2.0, semantic nearness at 2.0 itself. That
-disagreement is why the app never fuses the two.
+disagreement is why no view fuses the two.
 
 The method is legacy AutoRAG's: measure every retrieval configuration
 against a small labelled set, never tune by feel. Its LLM-generated QA
@@ -396,7 +393,7 @@ numbers in the PR that moves the knob.
 ## 🗣 In plain terms: the two families and the inflation dial
 
 The sixty-second version, for the reader who met "MCL inflation" in the
-app's toolbar.
+disagreement grid.
 
 **The two kinds of line**, never mixed:
 
@@ -419,48 +416,19 @@ in advance, and the same input always gives the same answer.
 inflation gives many small, tight clusters; low gives fewer, bigger,
 looser ones: 131 topics in ten broad areas, or forty fine ones.
 
-**Why the app clusters twice, at one dial.** Clustering runs once per
+**Why there are two clusterings at one dial.** Clustering runs once per
 edge family, never on a merged graph, and the two families disagree
 about the best inflation (previous section), so any stored default would
 need one value per family.
 
-## 🖼 The graph page
+## 🖼 Seeing the graph
 
-`chitragupta corpus discover --html topics.html` writes the whole graph
-as **one static file**: inline CSS and JavaScript, the data as a JSON
-island (with `<` escaped, so no label can close the script tag), and no
-network reference. It keeps working from `file://` after the corpus has
-moved on. Topics sit on a circle (no force layout: at tens of topics a
-circle is legible, deterministic and needs no physics code) **in the
-stored merge tree's leaf order**, so neighbours are similar topics and
-chords come out short. A topic the tree does not mention (no vector, or
-fewer than two topics had one) keeps its artefact order after the
-leaves. Overlap edges are solid, semantic dashed; `seed` topics are
-green, the rest blue. Clicking a topic opens its papers and both
-linked-topic lists with evidence, and the hierarchy is a collapsible
-tree. It renders the same artefacts `--json` reads, so it cannot
-disagree with the terminal.
-
-For the same reason `--html FILE --json` reports the write as
-`"view": "written"` and `"written": FILE` rather than refusing, so a
-`--json` caller always gets a document. The page is a flag and not a
-`discover graph` subcommand because the positional argument is a free
-phrase, and a reserved word would shadow a topic labelled "graph".
-
-## 🕸 The interactive app
-
-`chitragupta corpus discover --app topicapp/` writes the graph as a
-self-contained **directory**: `index.html`, the interaction code, a
-vendored and pinned cytoscape.js, and `data.js`, the `--html` page's
-payload as a JavaScript assignment (`fetch()` of local JSON is blocked
-under `file://`). It opens with no server, install or network.
-
-[EXPLORE-WEB.md](EXPLORE-WEB.md) covers each view and its terminal
-equivalent, and [which computations run in the pipeline and which in the
-browser](EXPLORE-WEB.md#-what-the-pipeline-computes-and-what-the-app-computes).
-The app shows the four stored analyses, so it and `--json` cannot
-disagree. For an artefact lacking a stored field, the app computes it
-itself, pinned to the stage by the case files under `tests/topic_app/`.
+The webapp's Topics screen (`chitragupta webapp`, then `#/topics`)
+draws the whole graph, as a table or as a canvas, and asks the same
+views `corpus discover` prints. [EXPLORE-WEB.md](EXPLORE-WEB.md) covers
+each of its views and its terminal twin. It reads the same artefacts
+`--json` reads, through the server's routes, so it cannot disagree with
+the terminal.
 
 ## 🚫 Alternatives considered
 

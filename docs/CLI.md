@@ -298,7 +298,7 @@ status` and `draft tldr show`. Six have more to say:
 
 - **`corpus discover`** opens its own keys with `view`, which names the
   shape: `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`,
-  `clusters`, `path`, `compare`, or `written` for `--html` and `--app`.
+  `clusters`, `path` or `compare`.
 - **`corpus ledger`** opens its own keys with `view` too: `summary`,
   `item`, `items`, `found`, `collections`, or `no_ledger`, which holds
   the instruction text mode prints and exits 0. Each row carries the
@@ -577,7 +577,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-96 of the 106 commands and modes have a route in the webapp; 10 do not,
+97 of the 104 commands and modes have a route in the webapp; 7 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 own buttons and the routes they post are the webapp's actions table
@@ -590,10 +590,8 @@ own buttons and the routes they post are the webapp's actions table
 | `corpus sync --remove-stale` | the corpus, as a job | `POST /api/corpus/sync` |
 | `corpus ledger` | nothing | `GET /api/corpus/ledger` |
 | `corpus topics` | nothing | `GET /api/corpus/topics` |
-| `corpus discover` | nothing | not yet: the topic view is postponed (#1277) |
+| `corpus discover` | nothing | `GET /api/corpus/discover` |
 | `corpus discover --out` | a regenerable output | `POST /api/corpus/discover/out` |
-| `corpus discover --html` | a regenerable output | not yet: the topic view is postponed (#1277) |
-| `corpus discover --app` | a regenerable output | not yet: the topic view is postponed (#1277) |
 | `draft gate` | nothing | `GET /api/draft/gate` |
 | `draft dossier init` | authored content, after a confirmation | `POST /api/draft/dossier/init` |
 | `draft dossier init --outline` | authored content, after a confirmation | `POST /api/draft/dossier/init/outline` |
@@ -1005,8 +1003,6 @@ resolution ladder; [EXPLORE-CLI.md](EXPLORE-CLI.md) walks the views.
 | `--json` | off | Machine-readable output |
 | `--out FILE` | -- | Also write the topic view as a Markdown overview: papers, linked topics, and verbatim member-paper snippets |
 | `--k N` | `5` | Results to show when falling back to paper search. With `[retrieval].spelling_correction` on, that search notes any correction on stderr |
-| `--html FILE` | -- | Write the whole topic graph as one self-contained HTML page and exit. With `--json`, reports the write as `"view": "written"` and `"written": FILE` |
-| `--app DIR` | -- | Write the topic graph as an interactive app directory, openable from `file://` ([EXPLORE-WEB.md](EXPLORE-WEB.md)). Composes with `--json` as `--html` does |
 
 ```bash
 chitragupta corpus discover
@@ -1015,16 +1011,14 @@ chitragupta corpus discover
 # chitragupta corpus discover --paper kritzinger_digital_2018
 # chitragupta corpus discover --compare "digital twin" "physical twin" "application"
 # chitragupta corpus discover --path "digital twin" "devops" --family overlap
-# chitragupta corpus discover --app topicapp/ --origins emergent
+# chitragupta corpus discover --origins emergent
 ```
 
 Exits `1` when the graph artefact is missing (naming the stage to run),
 when `--paper` names a citekey in no topic, when a phrase resolves
 nowhere and even the paper-search fallback finds nothing, and when an
-`--out`, `--html` or `--app` target cannot be written. The write
-failure goes to **stderr**. For `--out` it comes after the view has
-printed, so check the exit status; `--html` and `--app` print nothing
-before the write.
+`--out` target cannot be written. The write failure goes to
+**stderr**, after the view has printed, so check the exit status.
 
 When the resolution degraded (a model that would not load, a reranker
 skipped), the text opens with a `note:` line; under `--json` the topic

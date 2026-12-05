@@ -31,6 +31,27 @@
     "optional": []
   },
   {
+    "path": "/api/corpus/discover",
+    "leaf": "corpus discover",
+    "fields": {
+      "phrase": "phrase",
+      "paper": "paper",
+      "why": "why",
+      "groups": "groups",
+      "compare": "compare",
+      "hops": "hops",
+      "clusters": "clusters",
+      "inflation": "inflation",
+      "path": "path",
+      "family": "family",
+      "k": "k",
+      "origins": "origins"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/gate",
     "leaf": "draft gate",
     "fields": {

@@ -7,9 +7,6 @@ NO_ROUTE: dict[int, NoRoute] = {
     88: NoRoute("CLI_ONLY", f"its dry run shows a scaffold, and {NOT_IN_A_RUNNING_WEBAPP}"),
     90: NoRoute("CLI_ONLY", "it changes the interpreter the server itself runs in"),
     97: NoRoute("CLI_ONLY", "it starts the webapp, which is already running"),
-    6: NoRoute("POSTPONED", "the topic view is postponed", "#1277"),
-    8: NoRoute("POSTPONED", "the topic view is postponed", "#1277"),
-    9: NoRoute("POSTPONED", "the topic view is postponed", "#1277"),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),
     46: NoRoute(
@@ -30,6 +27,9 @@ CONVERSATION = "the agent's conversation: what the agent runs meets the approval
 WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ("GET", "/api/status"): Only("SUPPORT", "the top bar's project name and version"),
     ("GET", "/api/output"): Only("SUPPORT", "downloads a file a write route produced"),
+    ("GET", "/api/corpus/discover/graph"): Only(
+        "SUPPORT", "the whole topic graph the topic view draws, which no CLI leaf prints"
+    ),
     ("GET", "/api/jobs/current"): Only("SUPPORT", "the running job, which a terminal watches"),
     ("GET", "/api/jobs/{job_id}/events"): Only("SUPPORT", "a job's lines, which a terminal prints"),
     ("POST", "/api/jobs/{job_id}/cancel"): Only("SUPPORT", "a job's Ctrl-C"),

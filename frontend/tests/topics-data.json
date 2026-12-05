@@ -1,0 +1,1940 @@
+{
+ "graph": {
+  "n_docs": 5,
+  "topics": [
+   {
+    "label": "topic-0",
+    "provenance": "emergent",
+    "analysis": {
+     "overlap": {
+      "degree": 0,
+      "ego_density": null,
+      "effective_size": 0,
+      "constraint": null
+     },
+     "semantic": {
+      "degree": 4,
+      "ego_density": 1.0,
+      "effective_size": 2.12322,
+      "constraint": 0.87109
+     }
+    },
+    "terms": [
+     "twin",
+     "synthetic",
+     "sample",
+     "state",
+     "digital",
+     "decision",
+     "synthetic sample",
+     "value",
+     "paper",
+     "digital twin"
+    ],
+    "members": [
+     {
+      "citekey": "sample_ml_anomaly_2023",
+      "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+      "score": 0.590058
+     },
+     {
+      "citekey": "sample_dt_sync_2023",
+      "title": "State Synchronisation Strategies for Operational Digital Twins",
+      "score": 0.394773
+     },
+     {
+      "citekey": "sample_dt_factory_2022",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "score": 0.372023
+     }
+    ],
+    "linked": {
+     "overlap": [],
+     "semantic": [
+      {
+       "label": "anomaly detection",
+       "similarity": 0.8169895226779372,
+       "bridge": [
+        "sample_ml_anomaly_2023",
+        "sample_ml_anomaly_2023"
+       ]
+      },
+      {
+       "label": "digital twin",
+       "similarity": 0.7610669056029071,
+       "bridge": [
+        "sample_dt_sync_2023",
+        "sample_dt_sync_2023"
+       ]
+      },
+      {
+       "label": "interoperability standards",
+       "similarity": 0.5052751336332155,
+       "bridge": [
+        "sample_dt_sync_2023",
+        "sample_dt_sync_2023"
+       ]
+      },
+      {
+       "label": "topic-1",
+       "similarity": -0.22184905939208746,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_overview_2024"
+       ]
+      }
+     ]
+    },
+    "origin": "emergent",
+    "roles": {
+     "overlap": "none",
+     "semantic": "theme"
+    }
+   },
+   {
+    "label": "topic-1",
+    "provenance": "emergent",
+    "analysis": {
+     "overlap": {
+      "degree": 0,
+      "ego_density": null,
+      "effective_size": 0,
+      "constraint": null
+     },
+     "semantic": {
+      "degree": 4,
+      "ego_density": 1.0,
+      "effective_size": 1.651367,
+      "constraint": 1.497392
+     }
+    },
+    "terms": [
+     "twin",
+     "model",
+     "asset",
+     "sample",
+     "digital",
+     "synthetic",
+     "data",
+     "synthetic sample",
+     "automatically",
+     "twins"
+    ],
+    "members": [
+     {
+      "citekey": "sample_std_interop_2021",
+      "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+      "score": 0.770421
+     },
+     {
+      "citekey": "sample_dt_overview_2024",
+      "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+      "score": 0.568182
+     }
+    ],
+    "linked": {
+     "overlap": [],
+     "semantic": [
+      {
+       "label": "anomaly detection",
+       "similarity": -0.24085151107021513,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_overview_2024"
+       ]
+      },
+      {
+       "label": "digital twin",
+       "similarity": 0.6252902059603868,
+       "bridge": [
+        "sample_dt_overview_2024",
+        "sample_dt_overview_2024"
+       ]
+      },
+      {
+       "label": "interoperability standards",
+       "similarity": 0.7035318860026117,
+       "bridge": [
+        "sample_dt_overview_2024",
+        "sample_dt_overview_2024"
+       ]
+      },
+      {
+       "label": "topic-0",
+       "similarity": -0.22184905939208746,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_overview_2024"
+       ]
+      }
+     ]
+    },
+    "origin": "emergent",
+    "roles": {
+     "overlap": "none",
+     "semantic": "theme"
+    }
+   },
+   {
+    "label": "digital twin",
+    "provenance": "seed",
+    "analysis": {
+     "overlap": {
+      "degree": 0,
+      "ego_density": null,
+      "effective_size": 0,
+      "constraint": null
+     },
+     "semantic": {
+      "degree": 4,
+      "ego_density": 1.0,
+      "effective_size": 2.825039,
+      "constraint": 0.652109
+     }
+    },
+    "terms": [],
+    "members": [
+     {
+      "citekey": "sample_dt_overview_2024",
+      "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+      "score": 0.552929
+     },
+     {
+      "citekey": "sample_dt_factory_2022",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "score": 0.377993
+     },
+     {
+      "citekey": "sample_dt_sync_2023",
+      "title": "State Synchronisation Strategies for Operational Digital Twins",
+      "score": 0.322219
+     },
+     {
+      "citekey": "sample_ml_anomaly_2023",
+      "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+      "score": 0.215237
+     },
+     {
+      "citekey": "sample_std_interop_2021",
+      "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+      "score": 0.193215
+     }
+    ],
+    "linked": {
+     "overlap": [],
+     "semantic": [
+      {
+       "label": "anomaly detection",
+       "similarity": 0.6426249334373652,
+       "bridge": [
+        "sample_ml_anomaly_2023",
+        "sample_ml_anomaly_2023"
+       ]
+      },
+      {
+       "label": "interoperability standards",
+       "similarity": 0.882364900977749,
+       "bridge": [
+        "sample_dt_sync_2023",
+        "sample_dt_sync_2023"
+       ]
+      },
+      {
+       "label": "topic-0",
+       "similarity": 0.7610669056029071,
+       "bridge": [
+        "sample_dt_sync_2023",
+        "sample_dt_sync_2023"
+       ]
+      },
+      {
+       "label": "topic-1",
+       "similarity": 0.6252902059603868,
+       "bridge": [
+        "sample_dt_overview_2024",
+        "sample_dt_overview_2024"
+       ]
+      }
+     ]
+    },
+    "origin": "seed",
+    "roles": {
+     "overlap": "none",
+     "semantic": "theme"
+    }
+   },
+   {
+    "label": "anomaly detection",
+    "provenance": "seed",
+    "analysis": {
+     "overlap": {
+      "degree": 0,
+      "ego_density": null,
+      "effective_size": 0,
+      "constraint": null
+     },
+     "semantic": {
+      "degree": 4,
+      "ego_density": 1.0,
+      "effective_size": 1.896634,
+      "constraint": 1.039629
+     }
+    },
+    "terms": [],
+    "members": [
+     {
+      "citekey": "sample_ml_anomaly_2023",
+      "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+      "score": 0.486939
+     },
+     {
+      "citekey": "sample_dt_factory_2022",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "score": 0.272542
+     }
+    ],
+    "linked": {
+     "overlap": [],
+     "semantic": [
+      {
+       "label": "digital twin",
+       "similarity": 0.6426249334373652,
+       "bridge": [
+        "sample_ml_anomaly_2023",
+        "sample_ml_anomaly_2023"
+       ]
+      },
+      {
+       "label": "interoperability standards",
+       "similarity": 0.25919341924107897,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_factory_2022"
+       ]
+      },
+      {
+       "label": "topic-0",
+       "similarity": 0.8169895226779372,
+       "bridge": [
+        "sample_ml_anomaly_2023",
+        "sample_ml_anomaly_2023"
+       ]
+      },
+      {
+       "label": "topic-1",
+       "similarity": -0.24085151107021513,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_overview_2024"
+       ]
+      }
+     ]
+    },
+    "origin": "seed",
+    "roles": {
+     "overlap": "none",
+     "semantic": "theme"
+    }
+   },
+   {
+    "label": "interoperability standards",
+    "provenance": "seed",
+    "analysis": {
+     "overlap": {
+      "degree": 0,
+      "ego_density": null,
+      "effective_size": 0,
+      "constraint": null
+     },
+     "semantic": {
+      "degree": 4,
+      "ego_density": 1.0,
+      "effective_size": 2.493275,
+      "constraint": 0.772363
+     }
+    },
+    "terms": [],
+    "members": [
+     {
+      "citekey": "sample_std_interop_2021",
+      "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+      "score": 0.605213
+     },
+     {
+      "citekey": "sample_dt_factory_2022",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "score": 0.260582
+     },
+     {
+      "citekey": "sample_dt_overview_2024",
+      "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+      "score": 0.252977
+     },
+     {
+      "citekey": "sample_dt_sync_2023",
+      "title": "State Synchronisation Strategies for Operational Digital Twins",
+      "score": 0.252536
+     }
+    ],
+    "linked": {
+     "overlap": [],
+     "semantic": [
+      {
+       "label": "anomaly detection",
+       "similarity": 0.25919341924107897,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_factory_2022"
+       ]
+      },
+      {
+       "label": "digital twin",
+       "similarity": 0.882364900977749,
+       "bridge": [
+        "sample_dt_sync_2023",
+        "sample_dt_sync_2023"
+       ]
+      },
+      {
+       "label": "topic-0",
+       "similarity": 0.5052751336332155,
+       "bridge": [
+        "sample_dt_sync_2023",
+        "sample_dt_sync_2023"
+       ]
+      },
+      {
+       "label": "topic-1",
+       "similarity": 0.7035318860026117,
+       "bridge": [
+        "sample_dt_overview_2024",
+        "sample_dt_overview_2024"
+       ]
+      }
+     ]
+    },
+    "origin": "seed",
+    "roles": {
+     "overlap": "none",
+     "semantic": "theme"
+    }
+   }
+  ],
+  "edges_overlap": [],
+  "edges_semantic": [
+   {
+    "a": "anomaly detection",
+    "b": "digital twin",
+    "similarity": 0.6426249334373652,
+    "bridge": [
+     "sample_ml_anomaly_2023",
+     "sample_ml_anomaly_2023"
+    ]
+   },
+   {
+    "a": "anomaly detection",
+    "b": "interoperability standards",
+    "similarity": 0.25919341924107897,
+    "bridge": [
+     "sample_dt_factory_2022",
+     "sample_dt_factory_2022"
+    ]
+   },
+   {
+    "a": "anomaly detection",
+    "b": "topic-0",
+    "similarity": 0.8169895226779372,
+    "bridge": [
+     "sample_ml_anomaly_2023",
+     "sample_ml_anomaly_2023"
+    ]
+   },
+   {
+    "a": "anomaly detection",
+    "b": "topic-1",
+    "similarity": -0.24085151107021513,
+    "bridge": [
+     "sample_dt_factory_2022",
+     "sample_dt_overview_2024"
+    ]
+   },
+   {
+    "a": "digital twin",
+    "b": "interoperability standards",
+    "similarity": 0.882364900977749,
+    "bridge": [
+     "sample_dt_sync_2023",
+     "sample_dt_sync_2023"
+    ]
+   },
+   {
+    "a": "digital twin",
+    "b": "topic-0",
+    "similarity": 0.7610669056029071,
+    "bridge": [
+     "sample_dt_sync_2023",
+     "sample_dt_sync_2023"
+    ]
+   },
+   {
+    "a": "digital twin",
+    "b": "topic-1",
+    "similarity": 0.6252902059603868,
+    "bridge": [
+     "sample_dt_overview_2024",
+     "sample_dt_overview_2024"
+    ]
+   },
+   {
+    "a": "interoperability standards",
+    "b": "topic-0",
+    "similarity": 0.5052751336332155,
+    "bridge": [
+     "sample_dt_sync_2023",
+     "sample_dt_sync_2023"
+    ]
+   },
+   {
+    "a": "interoperability standards",
+    "b": "topic-1",
+    "similarity": 0.7035318860026117,
+    "bridge": [
+     "sample_dt_overview_2024",
+     "sample_dt_overview_2024"
+    ]
+   },
+   {
+    "a": "topic-0",
+    "b": "topic-1",
+    "similarity": -0.22184905939208746,
+    "bridge": [
+     "sample_dt_factory_2022",
+     "sample_dt_overview_2024"
+    ]
+   }
+  ],
+  "hierarchy": [
+   {
+    "id": "node-0",
+    "a": "topic-0",
+    "b": "anomaly detection",
+    "distance": 0.23753374541293404
+   },
+   {
+    "id": "node-1",
+    "a": "topic-1",
+    "b": "interoperability standards",
+    "distance": 0.40994189093552824
+   },
+   {
+    "id": "node-2",
+    "a": "digital twin",
+    "b": "node-1",
+    "distance": 0.9528110266431467
+   },
+   {
+    "id": "node-3",
+    "a": "node-0",
+    "b": "node-2",
+    "distance": 1.5492275738992634
+   }
+  ],
+  "uncovered": [],
+  "origins": [
+   "seed",
+   "keyword",
+   "corroborated",
+   "emergent"
+  ]
+ },
+ "emergent": {
+  "n_docs": 5,
+  "topics": [
+   {
+    "label": "topic-0",
+    "provenance": "emergent",
+    "analysis": {
+     "overlap": {
+      "degree": 0,
+      "ego_density": null,
+      "effective_size": 0,
+      "constraint": null
+     },
+     "semantic": {
+      "degree": 4,
+      "ego_density": 1.0,
+      "effective_size": 2.12322,
+      "constraint": 0.87109
+     }
+    },
+    "terms": [
+     "twin",
+     "synthetic",
+     "sample",
+     "state",
+     "digital",
+     "decision",
+     "synthetic sample",
+     "value",
+     "paper",
+     "digital twin"
+    ],
+    "members": [
+     {
+      "citekey": "sample_ml_anomaly_2023",
+      "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+      "score": 0.590058
+     },
+     {
+      "citekey": "sample_dt_sync_2023",
+      "title": "State Synchronisation Strategies for Operational Digital Twins",
+      "score": 0.394773
+     },
+     {
+      "citekey": "sample_dt_factory_2022",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "score": 0.372023
+     }
+    ],
+    "linked": {
+     "overlap": [],
+     "semantic": [
+      {
+       "label": "topic-1",
+       "similarity": -0.22184905939208746,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_overview_2024"
+       ]
+      }
+     ]
+    },
+    "origin": "emergent",
+    "roles": {
+     "overlap": "none",
+     "semantic": "theme"
+    }
+   },
+   {
+    "label": "topic-1",
+    "provenance": "emergent",
+    "analysis": {
+     "overlap": {
+      "degree": 0,
+      "ego_density": null,
+      "effective_size": 0,
+      "constraint": null
+     },
+     "semantic": {
+      "degree": 4,
+      "ego_density": 1.0,
+      "effective_size": 1.651367,
+      "constraint": 1.497392
+     }
+    },
+    "terms": [
+     "twin",
+     "model",
+     "asset",
+     "sample",
+     "digital",
+     "synthetic",
+     "data",
+     "synthetic sample",
+     "automatically",
+     "twins"
+    ],
+    "members": [
+     {
+      "citekey": "sample_std_interop_2021",
+      "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+      "score": 0.770421
+     },
+     {
+      "citekey": "sample_dt_overview_2024",
+      "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+      "score": 0.568182
+     }
+    ],
+    "linked": {
+     "overlap": [],
+     "semantic": [
+      {
+       "label": "topic-0",
+       "similarity": -0.22184905939208746,
+       "bridge": [
+        "sample_dt_factory_2022",
+        "sample_dt_overview_2024"
+       ]
+      }
+     ]
+    },
+    "origin": "emergent",
+    "roles": {
+     "overlap": "none",
+     "semantic": "theme"
+    }
+   }
+  ],
+  "edges_overlap": [],
+  "edges_semantic": [
+   {
+    "a": "topic-0",
+    "b": "topic-1",
+    "similarity": -0.22184905939208746,
+    "bridge": [
+     "sample_dt_factory_2022",
+     "sample_dt_overview_2024"
+    ]
+   }
+  ],
+  "hierarchy": [
+   {
+    "id": "node-0",
+    "a": "topic-0",
+    "b": "anomaly detection",
+    "distance": 0.23753374541293404
+   },
+   {
+    "id": "node-1",
+    "a": "topic-1",
+    "b": "interoperability standards",
+    "distance": 0.40994189093552824
+   },
+   {
+    "id": "node-2",
+    "a": "digital twin",
+    "b": "node-1",
+    "distance": 0.9528110266431467
+   },
+   {
+    "id": "node-3",
+    "a": "node-0",
+    "b": "node-2",
+    "distance": 1.5492275738992634
+   }
+  ],
+  "uncovered": [],
+  "origins": [
+   "emergent"
+  ]
+ },
+ "groups": {
+  "1": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover --groups 1 --json",
+   "version": "8.7.0",
+   "view": "groups",
+   "target": 1,
+   "reached": 1,
+   "threshold": 1.5492275738992634,
+   "groups": [
+    {
+     "label": "digital twin +4",
+     "members": [
+      "topic-0",
+      "topic-1",
+      "digital twin",
+      "anomaly detection",
+      "interoperability standards"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  "2": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover --groups 2 --json",
+   "version": "8.7.0",
+   "view": "groups",
+   "target": 2,
+   "reached": 2,
+   "threshold": 0.9528110266431467,
+   "groups": [
+    {
+     "label": "topic-0 +1",
+     "members": [
+      "topic-0",
+      "anomaly detection"
+     ]
+    },
+    {
+     "label": "digital twin +2",
+     "members": [
+      "topic-1",
+      "digital twin",
+      "interoperability standards"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  "3": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover --groups 3 --json",
+   "version": "8.7.0",
+   "view": "groups",
+   "target": 3,
+   "reached": 3,
+   "threshold": 0.40994189093552824,
+   "groups": [
+    {
+     "label": "topic-0 +1",
+     "members": [
+      "topic-0",
+      "anomaly detection"
+     ]
+    },
+    {
+     "label": "interoperability standards +1",
+     "members": [
+      "topic-1",
+      "interoperability standards"
+     ]
+    },
+    {
+     "label": "digital twin",
+     "members": [
+      "digital twin"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  "4": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover --groups 4 --json",
+   "version": "8.7.0",
+   "view": "groups",
+   "target": 4,
+   "reached": 4,
+   "threshold": 0.23753374541293404,
+   "groups": [
+    {
+     "label": "topic-0 +1",
+     "members": [
+      "topic-0",
+      "anomaly detection"
+     ]
+    },
+    {
+     "label": "topic-1",
+     "members": [
+      "topic-1"
+     ]
+    },
+    {
+     "label": "digital twin",
+     "members": [
+      "digital twin"
+     ]
+    },
+    {
+     "label": "interoperability standards",
+     "members": [
+      "interoperability standards"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  "5": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover --groups 5 --json",
+   "version": "8.7.0",
+   "view": "groups",
+   "target": 5,
+   "reached": 5,
+   "threshold": 0.0,
+   "groups": [
+    {
+     "label": "topic-0",
+     "members": [
+      "topic-0"
+     ]
+    },
+    {
+     "label": "topic-1",
+     "members": [
+      "topic-1"
+     ]
+    },
+    {
+     "label": "digital twin",
+     "members": [
+      "digital twin"
+     ]
+    },
+    {
+     "label": "anomaly detection",
+     "members": [
+      "anomaly detection"
+     ]
+    },
+    {
+     "label": "interoperability standards",
+     "members": [
+      "interoperability standards"
+     ]
+    }
+   ],
+   "notes": []
+  }
+ },
+ "topic": {
+  "topic-0": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover topic-0 --json",
+   "version": "8.7.0",
+   "view": "topic",
+   "topic": {
+    "label": "topic-0",
+    "provenance": "emergent",
+    "size": 3,
+    "terms": [
+     "twin",
+     "synthetic",
+     "sample",
+     "state",
+     "digital",
+     "decision",
+     "synthetic sample",
+     "value",
+     "paper",
+     "digital twin"
+    ]
+   },
+   "members": [
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "score": 0.590058,
+     "entry": "F. Farah and G. Gupta, \"Lightweight Anomaly Detection over Digital-Twin State Streams,\" *Synthetic Sample Papers*, vol. 1, pp. 18\u201323, 2023.",
+     "topics": [
+      "digital twin",
+      "anomaly detection"
+     ]
+    },
+    {
+     "citekey": "sample_dt_sync_2023",
+     "score": 0.394773,
+     "entry": "C. Chen and D. Devi, \"State Synchronisation Strategies for Operational Digital Twins,\" *Synthetic Sample Papers*, vol. 1, pp. 6\u201311, 2023.",
+     "topics": [
+      "digital twin",
+      "interoperability standards"
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "score": 0.372023,
+     "entry": "E. Eriksen, \"A Digital Twin on the Factory Floor: an Eighteen-Month Case Study,\" *Synthetic Sample Papers*, vol. 1, pp. 12\u201317, 2022.",
+     "topics": [
+      "digital twin",
+      "anomaly detection",
+      "interoperability standards"
+     ]
+    }
+   ],
+   "linked": {
+    "overlap": [],
+    "semantic": [
+     {
+      "label": "anomaly detection",
+      "similarity": 0.8169895226779372,
+      "bridge": [
+       "sample_ml_anomaly_2023",
+       "sample_ml_anomaly_2023"
+      ]
+     },
+     {
+      "label": "digital twin",
+      "similarity": 0.7610669056029071,
+      "bridge": [
+       "sample_dt_sync_2023",
+       "sample_dt_sync_2023"
+      ]
+     },
+     {
+      "label": "interoperability standards",
+      "similarity": 0.5052751336332155,
+      "bridge": [
+       "sample_dt_sync_2023",
+       "sample_dt_sync_2023"
+      ]
+     },
+     {
+      "label": "topic-1",
+      "similarity": -0.22184905939208746,
+      "bridge": [
+       "sample_dt_factory_2022",
+       "sample_dt_overview_2024"
+      ]
+     }
+    ]
+   },
+   "brokerage": {
+    "overlap": {
+     "degree": 0,
+     "ego_density": null,
+     "effective_size": 0,
+     "constraint": null
+    },
+    "semantic": {
+     "degree": 4,
+     "ego_density": 1.0,
+     "effective_size": 2.12322,
+     "constraint": 0.87109
+    }
+   },
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "topic-1": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover topic-1 --json",
+   "version": "8.7.0",
+   "view": "topic",
+   "topic": {
+    "label": "topic-1",
+    "provenance": "emergent",
+    "size": 2,
+    "terms": [
+     "twin",
+     "model",
+     "asset",
+     "sample",
+     "digital",
+     "synthetic",
+     "data",
+     "synthetic sample",
+     "automatically",
+     "twins"
+    ]
+   },
+   "members": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "score": 0.770421,
+     "entry": "H. Havel and I. Ismail, \"Interoperability Standards for Industrial Asset Models: a Field Guide,\" *Synthetic Sample Papers*, vol. 1, pp. 24\u201329, 2021.",
+     "topics": [
+      "digital twin",
+      "interoperability standards"
+     ]
+    },
+    {
+     "citekey": "sample_dt_overview_2024",
+     "score": 0.568182,
+     "entry": "A. Author and B. Builder, \"Digital Twins: Definitions, Distinctions, and a Short Taxonomy,\" *Synthetic Sample Papers*, vol. 1, pp. 1\u20135, 2024.",
+     "topics": [
+      "digital twin",
+      "interoperability standards"
+     ]
+    }
+   ],
+   "linked": {
+    "overlap": [],
+    "semantic": [
+     {
+      "label": "anomaly detection",
+      "similarity": -0.24085151107021513,
+      "bridge": [
+       "sample_dt_factory_2022",
+       "sample_dt_overview_2024"
+      ]
+     },
+     {
+      "label": "digital twin",
+      "similarity": 0.6252902059603868,
+      "bridge": [
+       "sample_dt_overview_2024",
+       "sample_dt_overview_2024"
+      ]
+     },
+     {
+      "label": "interoperability standards",
+      "similarity": 0.7035318860026117,
+      "bridge": [
+       "sample_dt_overview_2024",
+       "sample_dt_overview_2024"
+      ]
+     },
+     {
+      "label": "topic-0",
+      "similarity": -0.22184905939208746,
+      "bridge": [
+       "sample_dt_factory_2022",
+       "sample_dt_overview_2024"
+      ]
+     }
+    ]
+   },
+   "brokerage": {
+    "overlap": {
+     "degree": 0,
+     "ego_density": null,
+     "effective_size": 0,
+     "constraint": null
+    },
+    "semantic": {
+     "degree": 4,
+     "ego_density": 1.0,
+     "effective_size": 1.651367,
+     "constraint": 1.497392
+    }
+   },
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "digital twin": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover 'digital twin' --json",
+   "version": "8.7.0",
+   "view": "topic",
+   "topic": {
+    "label": "digital twin",
+    "provenance": "seed",
+    "size": 5,
+    "terms": []
+   },
+   "members": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "score": 0.552929,
+     "entry": "A. Author and B. Builder, \"Digital Twins: Definitions, Distinctions, and a Short Taxonomy,\" *Synthetic Sample Papers*, vol. 1, pp. 1\u20135, 2024.",
+     "topics": [
+      "topic-1",
+      "interoperability standards"
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "score": 0.377993,
+     "entry": "E. Eriksen, \"A Digital Twin on the Factory Floor: an Eighteen-Month Case Study,\" *Synthetic Sample Papers*, vol. 1, pp. 12\u201317, 2022.",
+     "topics": [
+      "topic-0",
+      "anomaly detection",
+      "interoperability standards"
+     ]
+    },
+    {
+     "citekey": "sample_dt_sync_2023",
+     "score": 0.322219,
+     "entry": "C. Chen and D. Devi, \"State Synchronisation Strategies for Operational Digital Twins,\" *Synthetic Sample Papers*, vol. 1, pp. 6\u201311, 2023.",
+     "topics": [
+      "topic-0",
+      "interoperability standards"
+     ]
+    },
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "score": 0.215237,
+     "entry": "F. Farah and G. Gupta, \"Lightweight Anomaly Detection over Digital-Twin State Streams,\" *Synthetic Sample Papers*, vol. 1, pp. 18\u201323, 2023.",
+     "topics": [
+      "topic-0",
+      "anomaly detection"
+     ]
+    },
+    {
+     "citekey": "sample_std_interop_2021",
+     "score": 0.193215,
+     "entry": "H. Havel and I. Ismail, \"Interoperability Standards for Industrial Asset Models: a Field Guide,\" *Synthetic Sample Papers*, vol. 1, pp. 24\u201329, 2021.",
+     "topics": [
+      "topic-1",
+      "interoperability standards"
+     ]
+    }
+   ],
+   "linked": {
+    "overlap": [],
+    "semantic": [
+     {
+      "label": "anomaly detection",
+      "similarity": 0.6426249334373652,
+      "bridge": [
+       "sample_ml_anomaly_2023",
+       "sample_ml_anomaly_2023"
+      ]
+     },
+     {
+      "label": "interoperability standards",
+      "similarity": 0.882364900977749,
+      "bridge": [
+       "sample_dt_sync_2023",
+       "sample_dt_sync_2023"
+      ]
+     },
+     {
+      "label": "topic-0",
+      "similarity": 0.7610669056029071,
+      "bridge": [
+       "sample_dt_sync_2023",
+       "sample_dt_sync_2023"
+      ]
+     },
+     {
+      "label": "topic-1",
+      "similarity": 0.6252902059603868,
+      "bridge": [
+       "sample_dt_overview_2024",
+       "sample_dt_overview_2024"
+      ]
+     }
+    ]
+   },
+   "brokerage": {
+    "overlap": {
+     "degree": 0,
+     "ego_density": null,
+     "effective_size": 0,
+     "constraint": null
+    },
+    "semantic": {
+     "degree": 4,
+     "ego_density": 1.0,
+     "effective_size": 2.825039,
+     "constraint": 0.652109
+    }
+   },
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "anomaly detection": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover 'anomaly detection' --json",
+   "version": "8.7.0",
+   "view": "topic",
+   "topic": {
+    "label": "anomaly detection",
+    "provenance": "seed",
+    "size": 2,
+    "terms": []
+   },
+   "members": [
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "score": 0.486939,
+     "entry": "F. Farah and G. Gupta, \"Lightweight Anomaly Detection over Digital-Twin State Streams,\" *Synthetic Sample Papers*, vol. 1, pp. 18\u201323, 2023.",
+     "topics": [
+      "topic-0",
+      "digital twin"
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "score": 0.272542,
+     "entry": "E. Eriksen, \"A Digital Twin on the Factory Floor: an Eighteen-Month Case Study,\" *Synthetic Sample Papers*, vol. 1, pp. 12\u201317, 2022.",
+     "topics": [
+      "topic-0",
+      "digital twin",
+      "interoperability standards"
+     ]
+    }
+   ],
+   "linked": {
+    "overlap": [],
+    "semantic": [
+     {
+      "label": "digital twin",
+      "similarity": 0.6426249334373652,
+      "bridge": [
+       "sample_ml_anomaly_2023",
+       "sample_ml_anomaly_2023"
+      ]
+     },
+     {
+      "label": "interoperability standards",
+      "similarity": 0.25919341924107897,
+      "bridge": [
+       "sample_dt_factory_2022",
+       "sample_dt_factory_2022"
+      ]
+     },
+     {
+      "label": "topic-0",
+      "similarity": 0.8169895226779372,
+      "bridge": [
+       "sample_ml_anomaly_2023",
+       "sample_ml_anomaly_2023"
+      ]
+     },
+     {
+      "label": "topic-1",
+      "similarity": -0.24085151107021513,
+      "bridge": [
+       "sample_dt_factory_2022",
+       "sample_dt_overview_2024"
+      ]
+     }
+    ]
+   },
+   "brokerage": {
+    "overlap": {
+     "degree": 0,
+     "ego_density": null,
+     "effective_size": 0,
+     "constraint": null
+    },
+    "semantic": {
+     "degree": 4,
+     "ego_density": 1.0,
+     "effective_size": 1.896634,
+     "constraint": 1.039629
+    }
+   },
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "interoperability standards": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover 'interoperability standards' --json",
+   "version": "8.7.0",
+   "view": "topic",
+   "topic": {
+    "label": "interoperability standards",
+    "provenance": "seed",
+    "size": 4,
+    "terms": []
+   },
+   "members": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "score": 0.605213,
+     "entry": "H. Havel and I. Ismail, \"Interoperability Standards for Industrial Asset Models: a Field Guide,\" *Synthetic Sample Papers*, vol. 1, pp. 24\u201329, 2021.",
+     "topics": [
+      "topic-1",
+      "digital twin"
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "score": 0.260582,
+     "entry": "E. Eriksen, \"A Digital Twin on the Factory Floor: an Eighteen-Month Case Study,\" *Synthetic Sample Papers*, vol. 1, pp. 12\u201317, 2022.",
+     "topics": [
+      "topic-0",
+      "digital twin",
+      "anomaly detection"
+     ]
+    },
+    {
+     "citekey": "sample_dt_overview_2024",
+     "score": 0.252977,
+     "entry": "A. Author and B. Builder, \"Digital Twins: Definitions, Distinctions, and a Short Taxonomy,\" *Synthetic Sample Papers*, vol. 1, pp. 1\u20135, 2024.",
+     "topics": [
+      "topic-1",
+      "digital twin"
+     ]
+    },
+    {
+     "citekey": "sample_dt_sync_2023",
+     "score": 0.252536,
+     "entry": "C. Chen and D. Devi, \"State Synchronisation Strategies for Operational Digital Twins,\" *Synthetic Sample Papers*, vol. 1, pp. 6\u201311, 2023.",
+     "topics": [
+      "topic-0",
+      "digital twin"
+     ]
+    }
+   ],
+   "linked": {
+    "overlap": [],
+    "semantic": [
+     {
+      "label": "anomaly detection",
+      "similarity": 0.25919341924107897,
+      "bridge": [
+       "sample_dt_factory_2022",
+       "sample_dt_factory_2022"
+      ]
+     },
+     {
+      "label": "digital twin",
+      "similarity": 0.882364900977749,
+      "bridge": [
+       "sample_dt_sync_2023",
+       "sample_dt_sync_2023"
+      ]
+     },
+     {
+      "label": "topic-0",
+      "similarity": 0.5052751336332155,
+      "bridge": [
+       "sample_dt_sync_2023",
+       "sample_dt_sync_2023"
+      ]
+     },
+     {
+      "label": "topic-1",
+      "similarity": 0.7035318860026117,
+      "bridge": [
+       "sample_dt_overview_2024",
+       "sample_dt_overview_2024"
+      ]
+     }
+    ]
+   },
+   "brokerage": {
+    "overlap": {
+     "degree": 0,
+     "ego_density": null,
+     "effective_size": 0,
+     "constraint": null
+    },
+    "semantic": {
+     "degree": 4,
+     "ego_density": 1.0,
+     "effective_size": 2.493275,
+     "constraint": 0.772363
+    }
+   },
+   "resolved_via": "exact",
+   "notes": []
+  }
+ },
+ "hops": {
+  "topic-0": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover topic-0 --hops 2 --json",
+   "version": "8.7.0",
+   "view": "hops",
+   "topic": "topic-0",
+   "max_hops": 2,
+   "families": [
+    "overlap",
+    "semantic"
+   ],
+   "rings": [
+    {
+     "hop": 1,
+     "topics": [
+      {
+       "label": "anomaly detection",
+       "via": "semantic"
+      },
+      {
+       "label": "digital twin",
+       "via": "semantic"
+      },
+      {
+       "label": "interoperability standards",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-1",
+       "via": "semantic"
+      }
+     ]
+    }
+   ],
+   "unreached": 0,
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "topic-1": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover topic-1 --hops 2 --json",
+   "version": "8.7.0",
+   "view": "hops",
+   "topic": "topic-1",
+   "max_hops": 2,
+   "families": [
+    "overlap",
+    "semantic"
+   ],
+   "rings": [
+    {
+     "hop": 1,
+     "topics": [
+      {
+       "label": "anomaly detection",
+       "via": "semantic"
+      },
+      {
+       "label": "digital twin",
+       "via": "semantic"
+      },
+      {
+       "label": "interoperability standards",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-0",
+       "via": "semantic"
+      }
+     ]
+    }
+   ],
+   "unreached": 0,
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "digital twin": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover 'digital twin' --hops 2 --json",
+   "version": "8.7.0",
+   "view": "hops",
+   "topic": "digital twin",
+   "max_hops": 2,
+   "families": [
+    "overlap",
+    "semantic"
+   ],
+   "rings": [
+    {
+     "hop": 1,
+     "topics": [
+      {
+       "label": "anomaly detection",
+       "via": "semantic"
+      },
+      {
+       "label": "interoperability standards",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-0",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-1",
+       "via": "semantic"
+      }
+     ]
+    }
+   ],
+   "unreached": 0,
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "anomaly detection": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover 'anomaly detection' --hops 2 --json",
+   "version": "8.7.0",
+   "view": "hops",
+   "topic": "anomaly detection",
+   "max_hops": 2,
+   "families": [
+    "overlap",
+    "semantic"
+   ],
+   "rings": [
+    {
+     "hop": 1,
+     "topics": [
+      {
+       "label": "digital twin",
+       "via": "semantic"
+      },
+      {
+       "label": "interoperability standards",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-0",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-1",
+       "via": "semantic"
+      }
+     ]
+    }
+   ],
+   "unreached": 0,
+   "resolved_via": "exact",
+   "notes": []
+  },
+  "interoperability standards": {
+   "verb": "corpus discover",
+   "command": "python -m chitragupta.corpus discover 'interoperability standards' --hops 2 --json",
+   "version": "8.7.0",
+   "view": "hops",
+   "topic": "interoperability standards",
+   "max_hops": 2,
+   "families": [
+    "overlap",
+    "semantic"
+   ],
+   "rings": [
+    {
+     "hop": 1,
+     "topics": [
+      {
+       "label": "anomaly detection",
+       "via": "semantic"
+      },
+      {
+       "label": "digital twin",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-0",
+       "via": "semantic"
+      },
+      {
+       "label": "topic-1",
+       "via": "semantic"
+      }
+     ]
+    }
+   ],
+   "unreached": 0,
+   "resolved_via": "exact",
+   "notes": []
+  }
+ },
+ "hopsSemantic": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover 'digital twin' --hops 2 --family semantic --json",
+  "version": "8.7.0",
+  "view": "hops",
+  "topic": "digital twin",
+  "max_hops": 2,
+  "families": [
+   "semantic"
+  ],
+  "rings": [
+   {
+    "hop": 1,
+    "topics": [
+     {
+      "label": "anomaly detection",
+      "via": "semantic"
+     },
+     {
+      "label": "interoperability standards",
+      "via": "semantic"
+     },
+     {
+      "label": "topic-0",
+      "via": "semantic"
+     },
+     {
+      "label": "topic-1",
+      "via": "semantic"
+     }
+    ]
+   }
+  ],
+  "unreached": 0,
+  "resolved_via": "exact",
+  "notes": []
+ },
+ "why": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --why 'digital twin' 'anomaly detection' --json",
+  "version": "8.7.0",
+  "view": "why",
+  "a": "digital twin",
+  "b": "anomaly detection",
+  "shared": [
+   "sample_dt_factory_2022",
+   "sample_ml_anomaly_2023"
+  ],
+  "p": 1.0,
+  "sizes": {
+   "a": 5,
+   "b": 2
+  },
+  "docs": 5,
+  "drawn": false,
+  "threshold": 0.01,
+  "verdict": "withheld-chance",
+  "says": "These share sample_dt_factory_2022, sample_ml_anomaly_2023, but sharing 2 papers between topics of size 5 and 2 in a 5-paper corpus is what chance predicts (p = 1.00, against a threshold of 0.01), so no edge was drawn.",
+  "resolved_via": {
+   "a": "exact",
+   "b": "exact"
+  },
+  "notes": []
+ },
+ "clusters": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --clusters --json",
+  "version": "8.7.0",
+  "view": "clusters",
+  "inflation": 2.0,
+  "overlap": {
+   "mcl-0": [
+    "topic-0"
+   ],
+   "mcl-1": [
+    "topic-1"
+   ],
+   "mcl-2": [
+    "digital twin"
+   ],
+   "mcl-3": [
+    "anomaly detection"
+   ],
+   "mcl-4": [
+    "interoperability standards"
+   ]
+  },
+  "semantic": {
+   "mcl-0": [
+    "topic-0",
+    "topic-1",
+    "digital twin",
+    "anomaly detection",
+    "interoperability standards"
+   ]
+  },
+  "semantic_only": [
+   {
+    "a": "topic-0",
+    "b": "topic-1",
+    "shared": 0
+   },
+   {
+    "a": "topic-1",
+    "b": "anomaly detection",
+    "shared": 0
+   },
+   {
+    "a": "anomaly detection",
+    "b": "interoperability standards",
+    "shared": 1
+   },
+   {
+    "a": "topic-0",
+    "b": "anomaly detection",
+    "shared": 2
+   },
+   {
+    "a": "topic-0",
+    "b": "interoperability standards",
+    "shared": 2
+   },
+   {
+    "a": "topic-1",
+    "b": "digital twin",
+    "shared": 2
+   },
+   {
+    "a": "topic-1",
+    "b": "interoperability standards",
+    "shared": 2
+   },
+   {
+    "a": "digital twin",
+    "b": "anomaly detection",
+    "shared": 2
+   },
+   {
+    "a": "topic-0",
+    "b": "digital twin",
+    "shared": 3
+   },
+   {
+    "a": "digital twin",
+    "b": "interoperability standards",
+    "shared": 4
+   }
+  ],
+  "overlap_only": [],
+  "dropped": 0,
+  "notes": []
+ },
+ "clusters15": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --clusters --inflation 1.5 --json",
+  "version": "8.7.0",
+  "view": "clusters",
+  "inflation": 1.5,
+  "overlap": {
+   "mcl-0": [
+    "topic-0"
+   ],
+   "mcl-1": [
+    "topic-1"
+   ],
+   "mcl-2": [
+    "digital twin"
+   ],
+   "mcl-3": [
+    "anomaly detection"
+   ],
+   "mcl-4": [
+    "interoperability standards"
+   ]
+  },
+  "semantic": {
+   "mcl-0": [
+    "topic-0"
+   ],
+   "mcl-1": [
+    "topic-1"
+   ],
+   "mcl-2": [
+    "digital twin"
+   ],
+   "mcl-3": [
+    "anomaly detection"
+   ],
+   "mcl-4": [
+    "interoperability standards"
+   ]
+  },
+  "semantic_only": [],
+  "overlap_only": [],
+  "dropped": 0,
+  "notes": []
+ },
+ "pathSemantic": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --path 'digital twin' 'interoperability standards' --family semantic --json",
+  "version": "8.7.0",
+  "view": "path",
+  "labels": [
+   "digital twin",
+   "interoperability standards"
+  ],
+  "hops": [
+   {
+    "a": "digital twin",
+    "b": "interoperability standards",
+    "family": "semantic",
+    "strength": 0.882364900977749,
+    "index": 4,
+    "evidence": [
+     "sample_dt_sync_2023",
+     "sample_dt_sync_2023"
+    ]
+   }
+  ],
+  "family": "semantic",
+  "resolved_via": {
+   "a": "exact",
+   "b": "exact"
+  },
+  "notes": []
+ },
+ "pathOverlap": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --path 'digital twin' 'anomaly detection' --family overlap --json",
+  "version": "8.7.0",
+  "view": "path",
+  "labels": null,
+  "hops": [],
+  "family": "overlap",
+  "resolved_via": {
+   "a": "exact",
+   "b": "exact"
+  },
+  "notes": []
+ },
+ "compare": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --compare 'digital twin' 'anomaly detection' --json",
+  "version": "8.7.0",
+  "view": "compare",
+  "topics": [
+   "digital twin",
+   "anomaly detection"
+  ],
+  "pairs": [
+   {
+    "a": "digital twin",
+    "b": "anomaly detection",
+    "shared": [
+     "sample_dt_factory_2022",
+     "sample_ml_anomaly_2023"
+    ]
+   }
+  ],
+  "intersection": [
+   "sample_dt_factory_2022",
+   "sample_ml_anomaly_2023"
+  ],
+  "union": 5,
+  "bridges": [
+   {
+    "citekey": "sample_dt_factory_2022",
+    "topics": [
+     "digital twin",
+     "anomaly detection"
+    ],
+    "entry": "E. Eriksen, \"A Digital Twin on the Factory Floor: an Eighteen-Month Case Study,\" *Synthetic Sample Papers*, vol. 1, pp. 12\u201317, 2022."
+   },
+   {
+    "citekey": "sample_ml_anomaly_2023",
+    "topics": [
+     "digital twin",
+     "anomaly detection"
+    ],
+    "entry": "F. Farah and G. Gupta, \"Lightweight Anomaly Detection over Digital-Twin State Streams,\" *Synthetic Sample Papers*, vol. 1, pp. 18\u201323, 2023."
+   }
+  ],
+  "edges": {
+   "overlap": [],
+   "semantic": [
+    {
+     "a": "anomaly detection",
+     "b": "digital twin",
+     "similarity": 0.6426249334373652,
+     "bridge": [
+      "sample_ml_anomaly_2023",
+      "sample_ml_anomaly_2023"
+     ]
+    }
+   ]
+  },
+  "resolved_via": {
+   "digital twin": "exact",
+   "anomaly detection": "exact"
+  },
+  "notes": []
+ },
+ "paper": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --paper sample_dt_factory_2022 --json",
+  "version": "8.7.0",
+  "view": "paper",
+  "citekey": "sample_dt_factory_2022",
+  "entry": "E. Eriksen, \"A Digital Twin on the Factory Floor: an Eighteen-Month Case Study,\" *Synthetic Sample Papers*, vol. 1, pp. 12\u201317, 2022.",
+  "topics": [
+   {
+    "label": "topic-0",
+    "score": 0.372023
+   },
+   {
+    "label": "digital twin",
+    "score": 0.377993
+   },
+   {
+    "label": "anomaly detection",
+    "score": 0.272542
+   },
+   {
+    "label": "interoperability standards",
+    "score": 0.260582
+   }
+  ],
+  "notes": []
+ },
+ "whySemantic": {
+  "verb": "corpus discover",
+  "command": "python -m chitragupta.corpus discover --why 'digital twin' topic-0 --json",
+  "version": "8.7.0",
+  "view": "why",
+  "a": "digital twin",
+  "b": "topic-0",
+  "shared": [
+   "sample_dt_factory_2022",
+   "sample_dt_sync_2023",
+   "sample_ml_anomaly_2023"
+  ],
+  "p": 1.0,
+  "sizes": {
+   "a": 5,
+   "b": 3
+  },
+  "docs": 5,
+  "drawn": false,
+  "threshold": 0.01,
+  "verdict": "withheld-chance",
+  "says": "These share sample_dt_factory_2022, sample_dt_sync_2023, sample_ml_anomaly_2023, but sharing 3 papers between topics of size 5 and 3 in a 5-paper corpus is what chance predicts (p = 1.00, against a threshold of 0.01), so no edge was drawn.",
+  "resolved_via": {
+   "a": "exact",
+   "b": "exact"
+  },
+  "notes": []
+ }
+}

@@ -33,6 +33,11 @@
   --color-ring: var(--ring);
   --color-mark: var(--mark);
   --color-mark-current: var(--mark-current);
+  --color-topic-seed: var(--topic-seed);
+  --color-topic-keyword: var(--topic-keyword);
+  --color-topic-corroborated: var(--topic-corroborated);
+  --color-topic-emergent: var(--topic-emergent);
+  --color-topic-path: var(--topic-path);
 }
 
 @layer base {
@@ -48,6 +53,12 @@
 :focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
+}
+
+/* cytoscape injects this one rule as a <style> unless an element with the id __________cytoscape_stylesheet exists,
+   which TopicsCanvas.vue places; style-src 'self' would refuse the injected one. */
+.__________cytoscape_container {
+  position: relative;
 }
 
 /* 44px touch targets below 900px (WCAG asks for 24px). */

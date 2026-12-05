@@ -22,6 +22,8 @@ const books = useBookStore();
 const SCREEN_CRUMBS: Readonly<Record<string, readonly Crumb[]>> = {
   landing: [{ label: "Home" }],
   explorer: [{ label: "Home", to: "/" }, { label: "Corpus" }],
+  topics: [{ label: "Home", to: "/" }, { label: "Topics" }],
+  "topics-graph": [{ label: "Home", to: "/" }, { label: "Topics" }],
 };
 
 // R1's: "Home ▸ Corpus ▸ “query” ▸ title", Corpus and the query linking to the explorer URL its query names.

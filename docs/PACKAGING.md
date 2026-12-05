@@ -96,7 +96,7 @@ door and redesigns nothing.
 | `chitragupta corpus sync` | `--reparse`, `--remove-stale`, `--json` |
 | `chitragupta corpus ledger` | `--list`, `--status`, `--citekey`, `--collection`, `--collections`, `--json` |
 | `chitragupta corpus topics` | `--topic`, `--json` |
-| `chitragupta corpus discover` | `[PHRASE ...]`, `--paper CITEKEY`, `--json`, `--out FILE`, `--k`, `--html FILE`, `--app DIR`, `--why`, `--groups`, `--compare`, `--hops`, `--clusters`, `--inflation`, `--path`, `--family`, `--origins` |
+| `chitragupta corpus discover` | `[PHRASE ...]`, `--paper CITEKEY`, `--json`, `--out FILE`, `--k`, `--why`, `--groups`, `--compare`, `--hops`, `--clusters`, `--inflation`, `--path`, `--family`, `--origins` |
 
 ### ✍ `draft` -- work on one draft
 

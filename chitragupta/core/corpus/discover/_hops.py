@@ -1,7 +1,7 @@
 """`discover TOPIC --hops N [--family F]`: the ego view's rings, as text.
 
-A port of `assets/webapp/ego.js`'s hopsFrom and reachedVia, pinned to it
-by `tests/topic_app/hop_cases.json`. Only ring one is typed by family;
+Pinned by `tests/core/corpus/cases/hop_cases.json`, and behind the
+webapp's rings. Only ring one is typed by family;
 deeper rings are reached by a path, which no one family describes.
 Unreachable topics have no entry and are counted, not drawn far away.
 `families=None` means both.
@@ -39,8 +39,7 @@ def _adjacency(graph: dict, families: "list | None" = None) -> dict:
 
 
 def hops_from(graph: dict, roots: list, families: "list | None" = None) -> dict:
-    """BFS depth from the roots over the enabled families, exactly
-    ego.js's hopsFrom."""
+    """BFS depth from the roots over the enabled families."""
     near = _adjacency(graph, families)
     depth = {label: 0 for label in roots}
     frontier = list(roots)
@@ -56,9 +55,9 @@ def hops_from(graph: dict, roots: list, families: "list | None" = None) -> dict:
 
 
 def reached_via(graph: dict, roots: list, families: "list | None" = None) -> dict:
-    """Which family reaches each direct neighbour (ego.js's reachedVia).
-    A neighbour both reach types as the one walked, not "both", which
-    would claim more than the view sees."""
+    """Which family reaches each direct neighbour. A neighbour both reach
+    types as the one walked, not "both", which would claim more than the
+    view sees."""
     pinned = set(roots)
     via: dict = {}
 

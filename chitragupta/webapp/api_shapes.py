@@ -5,6 +5,7 @@ one per entry, and the page validates each answer against it."""
 from typing import Any
 
 from chitragupta.core import results
+from chitragupta.core.corpus.discover._graph import TopicGraph
 from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.webapp._jobs_events import CurrentJob
 from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
@@ -29,6 +30,7 @@ SHAPES: dict[str, Any] = {
     "api/picked": Picked,
     "api/draft-text": DraftText,
     "api/draft-saved": DraftSaved,
+    "api/topic-graph": TopicGraph,
 }
 
 # A tier-4 answer holds its builder's payload, which its leaf's own schema checks.

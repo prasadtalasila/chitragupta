@@ -10,7 +10,7 @@ README = REPO_ROOT / "README.md"
 COLUMN_PX = 830
 SMALLEST_SCALE = 0.75
 
-PIXEL_DENSITY = {"docs/images/demo-webapp.png": 2}
+PIXEL_DENSITY = {"docs/images/discovery/phone.png": 1.5}
 
 NOT_FIGURES = {"docs/logo.svg"}
 

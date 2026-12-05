@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/topic-graph",
+  "title": "TopicGraph",
+  "type": "object",
+  "properties": {
+    "n_docs": {
+      "type": "integer"
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GraphTopic"
+      }
+    },
+    "edges_overlap": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OverlapEdge"
+      }
+    },
+    "edges_semantic": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SemanticEdge"
+      }
+    },
+    "hierarchy": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Merge"
+      }
+    },
+    "uncovered": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "origins": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "seed",
+          "keyword",
+          "corroborated",
+          "emergent"
+        ],
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "n_docs",
+    "topics",
+    "edges_overlap",
+    "edges_semantic",
+    "hierarchy",
+    "uncovered",
+    "origins"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Brokerage": {
+      "title": "Brokerage",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "$ref": "#/$defs/FamilyBrokerage"
+        },
+        "semantic": {
+          "$ref": "#/$defs/FamilyBrokerage"
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "FamilyBrokerage": {
+      "title": "FamilyBrokerage",
+      "type": "object",
+      "properties": {
+        "degree": {
+          "type": "integer"
+        },
+        "ego_density": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_size": {
+          "type": "number"
+        },
+        "constraint": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "degree",
+        "ego_density",
+        "effective_size",
+        "constraint"
+      ],
+      "additionalProperties": false
+    },
+    "GraphMember": {
+      "title": "GraphMember",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "GraphTopic": {
+      "title": "GraphTopic",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "seed",
+            "emergent"
+          ],
+          "type": "string"
+        },
+        "analysis": {
+          "$ref": "#/$defs/Brokerage"
+        },
+        "roles": {
+          "$ref": "#/$defs/Roles"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphMember"
+          }
+        },
+        "linked": {
+          "$ref": "#/$defs/LinkedTopics"
+        },
+        "origin": {
+          "enum": [
+            "seed",
+            "keyword",
+            "corroborated",
+            "emergent"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "provenance",
+        "terms",
+        "members",
+        "linked",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "LinkedTopics": {
+      "title": "LinkedTopics",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OverlapLink"
+          }
+        },
+        "semantic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SemanticLink"
+          }
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "Merge": {
+      "title": "Merge",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "distance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "a",
+        "b",
+        "distance"
+      ],
+      "additionalProperties": false
+    },
+    "OverlapEdge": {
+      "title": "OverlapEdge",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "jaccard": {
+          "type": "number"
+        },
+        "overlap_coeff": {
+          "type": "number"
+        },
+        "p_value": {
+          "type": "number"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "jaccard",
+        "overlap_coeff",
+        "p_value",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "OverlapLink": {
+      "title": "OverlapLink",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "jaccard": {
+          "type": "number"
+        },
+        "overlap_coeff": {
+          "type": "number"
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "jaccard",
+        "overlap_coeff",
+        "shared"
+      ],
+      "additionalProperties": false
+    },
+    "Roles": {
+      "title": "Roles",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "enum": [
+            "none",
+            "single",
+            "theme",
+            "bridge"
+          ],
+          "type": "string"
+        },
+        "semantic": {
+          "enum": [
+            "none",
+            "single",
+            "theme",
+            "bridge"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "SemanticEdge": {
+      "title": "SemanticEdge",
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "number"
+        },
+        "bridge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "similarity",
+        "bridge"
+      ],
+      "additionalProperties": false
+    },
+    "SemanticLink": {
+      "title": "SemanticLink",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "number"
+        },
+        "bridge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "similarity",
+        "bridge"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

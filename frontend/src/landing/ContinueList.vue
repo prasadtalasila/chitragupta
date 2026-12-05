@@ -63,7 +63,10 @@ onMounted(() => void landing.load());
         <p>{{ UNAVAILABLE }}</p>
       </TabsContent>
     </Tabs>
-    <RouterLink to="/commands" data-all-commands class="text-sm underline underline-offset-4 self-start">All commands</RouterLink>
+    <div class="flex gap-4 self-start text-sm">
+      <RouterLink to="/commands" data-all-commands class="underline underline-offset-4">All commands</RouterLink>
+      <RouterLink to="/topics" data-topics-link class="underline underline-offset-4">Topics</RouterLink>
+    </div>
     <ConfirmBind v-if="chosen.draft" v-model:open="confirming" :draft="chosen.draft" :title="chosen.title" />
   </section>
 </template>

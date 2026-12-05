@@ -3,10 +3,10 @@ import json
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.corpus.discover import _origin
+from chitragupta.core.corpus.discover import _graph, _origin
 
 from tests.core.corpus.test_discover import GRAPH, TOPIC_SET, prepare
-from tests.core.corpus.test_discover_app import write_phrase_files
+from tests.core.corpus.test_discover_graph import write_phrase_files
 
 
 class TestParse:
@@ -48,9 +48,7 @@ class TestClassify:
     def test_the_graph_nodes_take_the_same_annotation_as_the_app(self, isolated_config):
         prepare(isolated_config)
         write_phrase_files(hand=("digital twin",))
-        from chitragupta.core.corpus.discover import _app
-
-        payload = _app.build_app_payload(GRAPH, TOPIC_SET, {})
+        payload = _graph.build_topic_graph(GRAPH, TOPIC_SET, {})
         nodes = json.loads(json.dumps(GRAPH))["topics"]
         _origin.annotate(nodes)
         assert {t["label"]: t["origin"] for t in payload["topics"]} == {

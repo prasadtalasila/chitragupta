@@ -1,9 +1,8 @@
 """`discover --why A B`: why there is *no* overlap edge here.
 
-The terminal twin of `assets/webapp/absence.js`, plus the gate's own
-threshold. The tail must match `enrich/topic_graph.py`'s
-`hypergeom.sf(k - 1, n_docs, |A|, |B|)` and the browser:
-`tests/topic_app/hypergeometric_cases.js` is the three-way contract.
+The hypergeometric tail, plus the gate's own threshold. The tail must
+match `enrich/topic_graph.py`'s `hypergeom.sf(k - 1, n_docs, |A|, |B|)`:
+`tests/core/corpus/cases/hypergeometric_cases.json` holds both to it.
 stdlib `math.lgamma`, not scipy, so it answers on a base install.
 """
 
@@ -74,7 +73,7 @@ def explain(graph: dict, topic_set: dict, a: str, b: str) -> dict:
         withheld = _stored_withheld(graph, a, b)
         p = withheld["p_value"] if withheld else survival(len(shared), docs, sizes["a"], sizes["b"])
         verdict = "withheld-chance" if p >= threshold else "withheld-unexplained"
-    return {
+    data = {
         "a": a,
         "b": b,
         "shared": shared,
@@ -85,35 +84,41 @@ def explain(graph: dict, topic_set: dict, a: str, b: str) -> dict:
         "threshold": threshold,
         "verdict": verdict,
     }
+    # The verdict in words, in the payload so every view says the same sentence.
+    data["says"] = _says(data)
+    return data
 
 
 def render(data: dict) -> str:
+    return f"{data['a']} — {data['b']}\n{data['says']}"
+
+
+def _says(data: dict) -> str:
     """The panel's three sentences (panel.js absenceHtml), plus the
     drawn case, kept separate so the readings are not run together."""
-    heading = f"{data['a']} — {data['b']}\n"
     count = f"{len(data['shared'])} paper{'s' if len(data['shared']) != 1 else ''}"
     citekeys = ", ".join(data["shared"])
     if data["verdict"] == "drawn":
-        return heading + (
+        return (
             f"The graph carries an overlap edge between these: {count} shared"
             f" ({citekeys}), p = {data['p']:.2e} against the gate's"
             f" threshold of {data['threshold']}."
         )
     if data["verdict"] == "nothing-shared":
-        return heading + (
+        return (
             "These topics share no papers at all, so the overlap test had"
             " nothing to weigh. Any relation between them would have to"
             " come from the semantic family."
         )
     if data["verdict"] == "withheld-chance":
-        return heading + (
+        return (
             f"These share {citekeys}, but sharing {count} between topics of"
             f" size {data['sizes']['a']} and {data['sizes']['b']} in a"
             f" {data['docs']}-paper corpus is what chance predicts"
             f" (p = {data['p']:.2f}, against a threshold of"
             f" {data['threshold']}), so no edge was drawn."
         )
-    return heading + (
+    return (
         f"These share {citekeys} — {count} between topics of size"
         f" {data['sizes']['a']} and {data['sizes']['b']} in a"
         f" {data['docs']}-paper corpus, which chance does not readily"

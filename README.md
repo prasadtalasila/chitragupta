@@ -38,15 +38,17 @@ project." width="840">
 </p>
 
 <p align="center">
-<a href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/DEMO.md"
-><img src="docs/images/demo-webapp.png"
-alt="The offline topic-graph viewer, showing a selected topic's papers
-and neighbours" width="1040"></a>
+<a href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/EXPLORE-WEB.md"
+><img src="docs/images/discovery/phone.png"
+alt="The webapp's Topics screen on a phone: the Table and Graph switch
+above the table, the Nodes, Edges and Groups controls, and topics
+grouped under a cut of two" width="390"></a>
 <br>
-<sub>The recording above is the terminal half only; <a
+<sub>The webapp's Topics screen on a phone; <a
+href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/EXPLORE-WEB.md"
+>docs/EXPLORE-WEB.md</a> walks through its views. <a
 href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/DEMO.md"
->docs/DEMO.md</a> has the full recording, including
-the browser segment pictured here, as video and GIF.</sub>
+>docs/DEMO.md</a> has the recording above as video and GIF.</sub>
 </p>
 
 ---
@@ -287,7 +289,7 @@ optional pass over the same corpus that buys four things: layout-aware
 parsing that yields quotable passages, semantic search that finds a
 paper arguing your point in different words, topic modelling over the
 whole corpus, and the topic graph that `corpus discover` and the
-offline topic map read.
+webapp's Topics screen read.
 
 ```bash
 chitragupta enrich --stages docling,embed      # or: python -m chitragupta.enrich --stages docling,embed

@@ -18,6 +18,7 @@ const NAMES: Readonly<Record<SidePane, string>> = {
   rail: "Resize draft steps",
   subway: "Resize book pipeline",
   commands: "Resize commands list",
+  inspector: "Resize the topic details",
   agent: "Resize Agent pane",
 };
 

@@ -1,7 +1,7 @@
 """Walking the stored path matrices (#714): the reader half.
 
 Turns `enrich/topic_paths.py`'s `next[i][j]` (an index into one
-family's edge list) into the app's hop shape with each edge's evidence.
+family's edge list) into hops, each with its edge's evidence.
 `labels: None` means no path in *this* family, which is an answer.
 """
 

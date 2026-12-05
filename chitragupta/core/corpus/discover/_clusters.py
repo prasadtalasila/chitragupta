@@ -1,14 +1,14 @@
 """`discover --clusters [--inflation X]`: the disagreement grid's
 terminal twin (#712).
 
-Derives families.js's two disagreement lists from the stored
+Derives the two disagreement lists from the stored
 `communities` partitions. Clusters nothing: an older artefact without
 partitions is refused, naming the stage to re-run.
 """
 
 import itertools
 
-# families.js's cap: lists grow with the square of a cluster, and a silent
+# Lists grow with the square of a cluster, and a silent
 # cut would read as "that is all".
 MAX_PAIRS = 200
 

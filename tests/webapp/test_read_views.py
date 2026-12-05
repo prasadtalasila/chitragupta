@@ -12,7 +12,7 @@ from chitragupta.core.policy.rows import ROWS
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import draft_reads, project_reads, review_reads
+from chitragupta.webapp._routes import draft_reads, project_reads, review_reads, topic_reads
 from chitragupta.webapp._routes.read_views import VIEWS, ReadView
 from tests.conftest import REPO_ROOT
 from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
@@ -26,16 +26,18 @@ NO_VIEW = {
     "/api/jobs/{job_id}/events": "a running job's stream, the lines its CLI child prints",
     "/api/draft/dossier/pick-targets": "`draft dossier pick`'s targets, which the Pick popover reads",
     "/api/draft/text": "one draft's text for the editor, which no CLI leaf prints",
+    "/api/corpus/discover/graph": "the whole topic graph, which no CLI leaf prints",
 }
 ROUTES = {
     route.path: route
-    for module in (draft_reads, review_reads, project_reads)
+    for module in (draft_reads, review_reads, project_reads, topic_reads)
     for route in module.ROUTES
 }
 PATHLESS = {
     "/api/draft/retrieve/evidence",
     "/api/review/verbatim/locate",
     "/api/corpus/topics",
+    "/api/corpus/discover",
     "/api/doctor",
     "/api/draft/style-notes/show",
 }

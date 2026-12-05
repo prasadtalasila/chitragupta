@@ -1,11 +1,10 @@
 """Stored MCL communities for the topic graph (#712).
 
-A numpy port of `assets/webapp/families.js`'s Markov clustering, run per
-edge family at every inflation the app's slider can take, so both
-surfaces read the same partitions. MCL is not in networkx; the pinned
-port won over scipy or driving JS through node (§14), and
-`tests/topic_app/mcl_cases.json` holds both implementations to the same
-assignments. Stored as one cluster index per topic, in topic order.
+Markov clustering in numpy, run per edge family at every inflation the
+disagreement grid offers, so every view reads the same partitions. MCL
+is not in networkx; a pinned port won over scipy (§14), and
+`tests/core/corpus/cases/mcl_cases.json` holds it to its assignments.
+Stored as one cluster index per topic, in topic order.
 """
 
 from typing import TYPE_CHECKING
@@ -15,7 +14,7 @@ if TYPE_CHECKING:  # the runtime import stays lazy, inside cluster()
 
 MAX_ITERATIONS = 40
 EPSILON = 1e-6
-# The slider's steps: `#inflation` min=12 max=40 step=1, read as value/10.
+# The disagreement grid's inflations: 1.2 to 4.0 by 0.1.
 INFLATIONS = [round(step / 10, 1) for step in range(12, 41)]
 
 _WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
@@ -23,7 +22,7 @@ _WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
 
 def cluster(labels: list, edges: list, weight_key: str, inflation: float) -> dict:
     """One family at one inflation: `{"clusters": [...], "cluster_of":
-    {...}}`, exactly families.js's cluster()."""
+    {...}}`."""
     import numpy as np
 
     n = len(labels)

@@ -6,7 +6,7 @@ from tests.conftest import REPO_ROOT
 
 NOTICES = REPO_ROOT / "THIRD-PARTY-NOTICES.md"
 
-VENDORED = ("assets/webapp/vendor/", "assets/csl/", "assets/vale/styles/")
+VENDORED = ("assets/csl/", "assets/vale/styles/")
 
 FIRST_PARTY = ("assets/vale/styles/profile/",)
 

@@ -13,20 +13,16 @@ pytestmark = pytest.mark.skipif(
     BASH is None or sys.platform == "win32", reason="a bash script for Ubuntu"
 )
 
-TOOLS = ("asciinema", "ffmpeg", "agg", "svg-term", "node", "npm")
+TOOLS = ("asciinema", "ffmpeg", "agg", "svg-term")
 
 
 def everything(tmp_path, asciinema="asciinema 2.4.0"):
-    bin_dir, npm_root, home = tmp_path / "bin", tmp_path / "npm", tmp_path / "home"
-    for d in (bin_dir, npm_root / "puppeteer-core", home):
+    bin_dir, home = tmp_path / "bin", tmp_path / "home"
+    for d in (bin_dir, home):
         d.mkdir(parents=True)
-    for name in ("ffmpeg", "agg", "svg-term", "node"):
+    for name in ("ffmpeg", "agg", "svg-term", "node", "npm"):
         fake(bin_dir, name, "exit 0")
     fake(bin_dir, "asciinema", f'echo "{asciinema}"')
-    fake(bin_dir, "npm", f'[ "$1 $2" = "root -g" ] && echo "{npm_root}"')
-    chrome_dir = home / ".cache/puppeteer/chrome/linux-1/chrome-linux64"
-    chrome_dir.mkdir(parents=True)
-    fake(chrome_dir, "chrome", "exit 0")
     return bin_dir, home
 
 
@@ -40,12 +36,13 @@ def check(path, home, **env):
     )
 
 
-def test_everything_present_passes_and_names_the_chrome(tmp_path):
+def test_everything_present_passes_and_names_each_tool(tmp_path):
     bin_dir, home = everything(tmp_path)
     result = check(bin_dir, home)
     assert result.returncode == 0, result.stdout + result.stderr
-    chrome = home / ".cache/puppeteer/chrome/linux-1/chrome-linux64/chrome"
-    assert result.stdout.splitlines()[-1] == f"CHROME_PATH={chrome}"
+    for name in (*TOOLS, "node/npm"):
+        assert f"{name}: " in result.stdout, name
+    assert "missing" not in result.stdout
 
 
 def test_nothing_present_names_every_tool_and_installs_nothing(tmp_path):
@@ -53,7 +50,7 @@ def test_nothing_present_names_every_tool_and_installs_nothing(tmp_path):
     (tmp_path / "home").mkdir()
     result = check(tmp_path / "bin", tmp_path / "home")
     assert result.returncode == 1
-    for name in (*TOOLS[:4], "node/npm", "puppeteer-core", "chrome"):
+    for name in (*TOOLS, "node/npm"):
         assert f"{name}: missing" in result.stdout, name
     assert list((tmp_path / "home").iterdir()) == []
 
@@ -63,18 +60,3 @@ def test_asciinema_3_is_not_enough(tmp_path):
     result = check(bin_dir, home)
     assert result.returncode == 1
     assert "asciinema: missing, or not 2.x (asciinema 3.0.0)" in result.stdout
-
-
-def test_chrome_path_wins_over_the_cache(tmp_path):
-    bin_dir, home = everything(tmp_path)
-    mine = fake(tmp_path, "my-chrome", "exit 0")
-    result = check(bin_dir, home, CHROME_PATH=str(mine))
-    assert result.stdout.splitlines()[-1] == f"CHROME_PATH={mine}"
-
-
-def test_a_chrome_missing_a_library_does_not_count(tmp_path):
-    bin_dir, home = everything(tmp_path)
-    fake(bin_dir, "ldd", 'echo "\tlibcups.so.2 => not found"')
-    result = check(bin_dir, home)
-    assert result.returncode == 1
-    assert "chrome: missing" in result.stdout

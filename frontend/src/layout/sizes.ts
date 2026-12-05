@@ -1,7 +1,7 @@
-export type SidePane = "corpus" | "list" | "detail" | "rail" | "subway" | "commands" | "agent";
+export type SidePane = "corpus" | "list" | "detail" | "rail" | "subway" | "commands" | "inspector" | "agent";
 
-export const DEFAULTS: Readonly<Record<SidePane, number>> = { corpus: 260, list: 260, detail: 320, rail: 280, subway: 260, commands: 260, agent: 380 };
-export const MINIMUMS: Readonly<Record<SidePane, number>> = { corpus: 200, list: 200, detail: 240, rail: 200, subway: 200, commands: 200, agent: 280 };
+export const DEFAULTS: Readonly<Record<SidePane, number>> = { corpus: 260, list: 260, detail: 320, rail: 280, subway: 260, commands: 260, inspector: 320, agent: 380 };
+export const MINIMUMS: Readonly<Record<SidePane, number>> = { corpus: 200, list: 200, detail: 240, rail: 200, subway: 200, commands: 200, inspector: 240, agent: 280 };
 export const STRIP = 40;
 // The rail's and the subway's collapsed form is their 56px icon form, not the plain strip.
 export const ICON = 56;

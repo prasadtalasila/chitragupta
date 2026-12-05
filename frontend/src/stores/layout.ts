@@ -15,6 +15,7 @@ const HOME: Readonly<Record<Exclude<SidePane, "agent">, Screen>> = {
   rail: "draft",
   subway: "book",
   commands: "commands",
+  inspector: "topics",
 };
 const SIDES = Object.keys(DEFAULTS) as SidePane[];
 

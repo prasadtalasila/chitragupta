@@ -98,7 +98,7 @@ def build_topic(label: str, graph: dict, topic_set: dict, terms: dict) -> dict:
             for m in members
         ],
         "linked": _linked(graph, label),
-        # Stored brokerage (#713), as the app panel shows; absent for an
+        # Stored brokerage (#713); absent for an
         # older artefact, since this view recomputes nothing.
         **({"brokerage": node["analysis"]} if "analysis" in node else {}),
     }
@@ -144,18 +144,28 @@ def render_topic(data: dict) -> str:
     return "\n".join(lines)
 
 
+READINGS = {
+    "single": "one neighbour",
+    "theme": "reads as a theme: its neighbours mostly connect",
+    "bridge": "reads as a bridge: its neighbours mostly do not connect",
+}
+
+
+def role(stats: dict) -> str:
+    """One family's reading of the stored brokerage: the terminal and the
+    webapp's topic table both read it from here."""
+    if not stats["degree"]:
+        return "none"
+    if stats["ego_density"] is None:
+        return "single"
+    return "theme" if stats["ego_density"] >= 0.5 else "bridge"
+
+
 def _brokerage_line(stats: dict) -> str:
-    """One family's four numbers with the panel's own reading, so the
-    terminal and app teach the same interpretation (panel.js statsColumn)."""
+    """One family's four numbers with the panel's own reading."""
     if not stats["degree"]:
         return "no neighbours in this family"
-    reading = (
-        "one neighbour"
-        if stats["ego_density"] is None
-        else "reads as a theme: its neighbours mostly connect"
-        if stats["ego_density"] >= 0.5
-        else "reads as a bridge: its neighbours mostly do not connect"
-    )
+    reading = READINGS[role(stats)]
     density = "—" if stats["ego_density"] is None else f"{stats['ego_density']:.2f}"
     return (
         f"{stats['degree']} neighbours, density {density}, "

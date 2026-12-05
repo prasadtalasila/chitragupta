@@ -196,8 +196,8 @@ def proven(case: Case, calls: list[Call], route_scope: scope.Scope = scope.READ)
         assert call.scope == route_scope, (case.label, call.scope)
     (call,) = calls
     selected = [row.number for row in rows.matching(call.verb, call.arguments)]
-    modes = [number for number in selected if not rows.ROWS[number - 1].base]
-    expected = [case.row] if not rows.ROWS[case.row - 1].base else []
+    modes = [number for number in selected if not rows.BY_NUMBER[number].base]
+    expected = [case.row] if not rows.BY_NUMBER[case.row].base else []
     assert case.row in selected and modes == expected, (
         f"{case.label}: the route's call selects rows {selected}, not row {case.row}"
     )

@@ -67,8 +67,6 @@ ROWS = (
     Row(5, "corpus topics", 1, **_RD),
     Row(6, "corpus discover", 1, **_RD),
     Row(7, "corpus discover", 2, _when(out=True), flags=("--out",)),
-    Row(8, "corpus discover", 2, _when(html=True), flags=("--html",)),
-    Row(9, "corpus discover", 2, _when(app=True), flags=("--app",)),
     Row(10, "draft gate", 1, **_RD),
     Row(11, "draft dossier init", 4, **_DD),
     Row(12, "draft dossier init", 4, _when(outline=True), flags=("--outline",), **_DD),
@@ -238,6 +236,10 @@ DISPLAY: dict[str, frozenset[str]] = {
         "review verbatim scan": "min_run gap limit formats",
     }.items()
 }
+
+# Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with
+# their flags, and the numbers are not reused.
+BY_NUMBER: Mapping[int, Row] = MappingProxyType({row.number: row for row in ROWS})
 
 ENTRIES: dict[tuple[str, ...], str] = {
     tuple(row.entry.split()): row.verb for row in ROWS if row.base and row.entry

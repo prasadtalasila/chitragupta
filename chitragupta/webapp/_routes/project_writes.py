@@ -1,5 +1,5 @@
 """The project's tier-2 routes: a figure's look, and a topic's overview
-written by `corpus discover --out`. `--html` and `--app` wait for #1277."""
+written by `corpus discover --out`."""
 
 from pathlib import Path
 from typing import Annotated, Literal

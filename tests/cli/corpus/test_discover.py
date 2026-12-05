@@ -447,7 +447,6 @@ def a_view(view, cfg, monkeypatch, tmp_path):
         "why": lambda: build_discover(why=["digital twin", "machine learning"]),
         "hops": lambda: build_discover(["machine learning"], hops="all"),
         "compare": lambda: build_discover(compare=["digital twin", "machine learning"]),
-        "written": lambda: build_discover(html=str(tmp_path / "topics.html")),
     }[view]()
 
 
@@ -462,7 +461,6 @@ VIEWS = (
     "clusters",
     "path",
     "compare",
-    "written",
 )
 
 
@@ -483,9 +481,6 @@ class TestRenderText:
         monkeypatch.setattr(discover, "build_discover", lambda *_a, **_k: show(payload))
         assert discover.main([]) == 0
         assert capsys.readouterr().out == discover.render_text(payload)
-
-    def test_a_written_export_is_one_line(self):
-        assert discover.render_text({"view": "written", "written": "x"}) == "written: x\n"
 
 
 class TestTheJsonFields:
@@ -532,7 +527,7 @@ class TestTheSink:
     ):
         def build(*_args, **_options):
             events.report("from below")
-            return {"view": "written", "written": "x"}
+            return {"view": "list", "topics": []}
 
         monkeypatch.setattr(discover, "build_discover", build)
         found = []

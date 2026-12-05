@@ -195,7 +195,7 @@ def test_another_program_asks_with_the_exact_line_as_its_grant(layout, line):
 @pytest.mark.parametrize("scope", SCOPES)
 @pytest.mark.parametrize("number", sorted(n.number for n in rows.ROWS if n.sign_off))
 def test_a_sign_off_asks_with_no_grant_under_every_scope(layout, scope, number):
-    row = rows.ROWS[number - 1]
+    row = rows.BY_NUMBER[number]
     decision = _line(f"{row.entry} dt --by Ann", layout, scope)
     assert _shape(decision) == ("ask", "sign_off")
     assert decision.grant is None and decision.row == number
@@ -244,7 +244,6 @@ def test_a_human_only_row_asks_every_time_with_no_grant_under_every_scope(
         (f"{PY}.review agenda d.md --basel=b.json", "--baseline", 82),
         (f"{PY}.review digest d.md --baseline b.json", "--baseline", 85),
         (f"{PY}.corpus discover x --ou o.md", "--out", 7),
-        (f"{PY}.corpus discover x --html=o.html", "--html", 8),
         (f"{PY}.draft dossier sections d.md --citekeys --write", "--write", 20),
         (f"{PY}.draft retrieve search q --log d.md", "--log", 34),
         (f"{PY}.draft retrieve evidence q --log=d.md", "--log", 36),
@@ -255,7 +254,7 @@ def test_under_read_a_write_flag_on_an_allowed_entry_asks_with_its_option_as_gra
     layout, line, option, number
 ):
     decision = _line(line, layout)
-    entry = tuple(rows.ROWS[number - 1].entry.split())
+    entry = tuple(rows.BY_NUMBER[number].entry.split())
     assert _shape(decision) == ("ask", "write_flag")
     assert decision.grant == ("command", *entry, option)
     assert decision.row == number and decision.card
@@ -351,7 +350,7 @@ def test_a_figure_row_allows_under_its_draft_scope_inside_the_drafts_figures(lay
 def test_a_draft_row_asks_outside_its_bound_draft(layout, number, line):
     decision = _line(line, layout, Scope(DRAFT.as_posix()))
     assert _shape(decision) == ("ask", "outside_scope")
-    assert decision.grant == ("command", *rows.ROWS[number - 1].entry.split())
+    assert decision.grant == ("command", *rows.BY_NUMBER[number].entry.split())
 
 
 def test_a_draft_row_naming_no_draft_asks_under_read_with_its_entry_as_grant(layout):

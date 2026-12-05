@@ -19,7 +19,6 @@ from chitragupta.core.corpus.discover import (
     _render,
     build_discover,
 )
-from chitragupta.core.corpus.discover._export import ExportFailed
 from chitragupta.core.corpus.discover._views import NOTED, SHOWN
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, UsageRefused, WriteScopeRefused
@@ -28,7 +27,7 @@ BUILD = build_discover  # pylint: disable=invalid-name
 
 # The refusals discover raises itself; any other leaves as it did before
 # the split (a malformed seed-topics file, a missing ledger in paper search).
-REFUSALS = (NotFound, UsageRefused, ExportFailed)
+REFUSALS = (NotFound, UsageRefused)
 
 _PROSE = {
     "list": _render.render_list,
@@ -77,10 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--groups",
         type=int,
         metavar="N",
-        help=(
-            "cut the stored merge tree into as close to N groups as it "
-            "allows -- the app's resolution slider, as a view"
-        ),
+        help="cut the stored merge tree into as close to N groups as it allows",
     )
     parser.add_argument(
         "--compare",
@@ -104,10 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--clusters",
         action="store_true",
-        help=(
-            "the stored MCL partitions of both edge families and where "
-            "they disagree -- the app's disagreement grid, as a view"
-        ),
+        help=("the stored MCL partitions of both edge families and where they disagree"),
     )
     parser.add_argument(
         "--inflation",
@@ -142,25 +135,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="results to show when falling back to paper search (default: 5)",
     )
     parser.add_argument(
-        "--html",
-        metavar="FILE",
-        help="write the whole topic graph as one self-contained HTML page and exit",
-    )
-    parser.add_argument(
         "--origins",
         metavar="LIST",
         help=(
             "show only topics of these origins, comma-separated: "
             f"{', '.join(_origin.CLASSES)} (a corroborated topic -- named by hand "
             "and extracted from the corpus -- is shown by seed and by keyword too)"
-        ),
-    )
-    parser.add_argument(
-        "--app",
-        metavar="DIR",
-        help=(
-            "write the topic graph as an interactive app directory "
-            "(open its index.html from file://) and exit"
         ),
     )
     return parser
@@ -211,13 +191,9 @@ def _build(args: argparse.Namespace) -> DiscoverPayload:
         family=args.family,
         out=args.out,
         k=args.k,
-        html=args.html,
         origins=args.origins,
-        app=args.app,
     )
 
 
 def render_text(payload: DiscoverPayload) -> str:
-    if payload["view"] == "written":
-        return f"written: {payload['written']}\n"
     return _PROSE[payload["view"]](payload) + "\n"

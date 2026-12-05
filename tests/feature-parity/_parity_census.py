@@ -165,7 +165,7 @@ def job_problems(cases: Iterable[JobCase]) -> list[str]:
     for case in cases:
         selected = _selected(case)
         if case.row not in selected or any(
-            rows.ROWS[n - 1].flags for n in selected if n != case.row
+            rows.BY_NUMBER[n].flags for n in selected if n != case.row
         ):
             problems.append(
                 f"{case.row}: {case.method} {case.path}'s command selects rows "

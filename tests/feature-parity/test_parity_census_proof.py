@@ -53,21 +53,21 @@ def test_a_new_mode_on_a_routed_verb_is_named_by_its_flag():
 
 
 def test_a_mode_with_no_flag_is_labelled_by_its_argument():
-    assert label(ROWS[87]) == "init --dry-run"
-    assert label(ROWS[0]) == "corpus sync"
+    assert label(rows.BY_NUMBER[88]) == "init --dry-run"
+    assert label(rows.BY_NUMBER[1]) == "corpus sync"
 
 
 def test_an_exclusion_for_a_routed_row_is_stale():
-    (found,) = unaccounted_rows(ROWS, ROUTED | {8}, NO_ROUTE)
-    assert found == "row 8 has a route now: remove it from NO_ROUTE"
+    (found,) = unaccounted_rows(ROWS, ROUTED | {21}, NO_ROUTE)
+    assert found == "row 21 has a route now: remove it from NO_ROUTE"
 
 
 @pytest.mark.parametrize(
     "planted, expected",
     [
         ({10: NoRoute("CLI_ONLY", "x")}, "row 10 is CLI_ONLY but is tier 1, not X"),
-        ({**NO_ROUTE, 6: NoRoute("POSTPONED", "x", "soon")}, "row 6 is POSTPONED with no issue"),
-        ({**NO_ROUTE, 6: NoRoute("POSTPONED", " ", "#1277")}, "row 6 gives no reason"),
+        ({**NO_ROUTE, 7: NoRoute("POSTPONED", "x", "soon")}, "row 7 is POSTPONED with no issue"),
+        ({**NO_ROUTE, 7: NoRoute("POSTPONED", " ", "#1277")}, "row 7 gives no reason"),
         ({**NO_ROUTE, 21: NoRoute("PREVIEW", "x", shows=20)}, "row 21 shows row 20"),
         ({**NO_ROUTE, 21: NoRoute("FROB", "x")}, "row 21 has the unknown kind FROB"),
         ({**NO_ROUTE, 999: NoRoute("POSTPONED", "x", "#1")}, "row 999 is not in rows.py"),

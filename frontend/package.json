@@ -29,6 +29,7 @@
     "@vueuse/core": "14.4.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "cytoscape": "3.34.2",
     "lucide-vue-next": "1.0.0",
     "pinia": "4.1.0",
     "reka-ui": "2.12.0",

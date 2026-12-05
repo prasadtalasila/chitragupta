@@ -28,18 +28,11 @@ code ships.
 
 ## cytoscape.js
 
-- **Where:** `assets/webapp/vendor/cytoscape.min.js`
-- **Upstream:** <https://js.cytoscape.org/>, fetched from
-  <https://unpkg.com/cytoscape@3.34.2/dist/cytoscape.min.js>
-- **Version:** 3.34.2
-- **Licence:** MIT
-- **Copyright:** Copyright (c) 2016-2026, The Cytoscape Consortium. The
-  file also carries the MIT notices of three pieces of code it bundles:
-  Ralf S. Engelschall's Promises/A+ Thenable, Gaetan Renaudeau's Bezier
-  curve generator, and a spring generator adapted from Koen Bok's
-  Framer.js.
-- **Licence text:** the comment at the top of the file, which is
-  shipped unchanged.
+The webapp's topic view bundles the npm package `cytoscape@3.34.2`,
+pinned in `frontend/package.json` (MIT; Copyright (c) 2016-2026, The
+Cytoscape Consortium). The build lists it, with its licence text, in
+`assets/webapp/app/THIRD-PARTY-LICENSES.txt` like every other bundled
+package.
 
 ## IEEE citation style
 

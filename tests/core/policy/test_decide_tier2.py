@@ -12,15 +12,13 @@ SCOPES = [READ, Scope(BOUND)]
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
 UNFILED = {61, 81, 84}
 EVERY_TIME = {30, 51, 52, 53, 80}
-DISCOVER = {7, 8, 9}
+DISCOVER = {7}
 FIGURES = {94, 95}
 DRAFT_ROWS = TIER_2 - UNFILED - EVERY_TIME - DISCOVER - FIGURES
 SERVER = "http://127.0.0.1:8123/api/draft/render"
 
 LINES = {
     7: f"{PY}.corpus discover twin --out content/rendered/x.json",
-    8: f"{PY}.corpus discover --html content/rendered/x.html",
-    9: f"{PY}.corpus discover --app content/rendered/app",
     20: f"{PY}.draft dossier sections {{d}} --citekeys --write",
     30: f"{PY}.draft dossier export rag",
     38: f"{PY}.draft evidence {{d}}",
@@ -61,7 +59,7 @@ def _shape(decision):
 
 def test_every_tier_2_row_has_a_sample_line_and_its_line_selects_it():
     assert set(LINES) == TIER_2
-    assert len(TIER_2) == 27
+    assert len(TIER_2) == 25
     assert len(DRAFT_ROWS | FIGURES | UNFILED) == 19
 
 
@@ -106,9 +104,8 @@ def test_the_human_rows_ask_every_time_with_no_grant(layout, scope, number):
 
 
 @pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
-@pytest.mark.parametrize("number", sorted(DISCOVER))
-def test_discovers_writing_modes_ask_under_every_scope(layout, scope, number):
-    assert _shape(_decided(layout, number, BOUND, scope)) == ("ask", "write_flag")
+def test_discovers_writing_mode_asks_under_every_scope(layout, scope):
+    assert _shape(_decided(layout, 7, BOUND, scope)) == ("ask", "write_flag")
 
 
 @pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])

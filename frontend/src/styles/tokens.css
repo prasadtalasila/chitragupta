@@ -20,6 +20,13 @@
   /* A search match, and the current one; text on both is --foreground. */
   --mark: light-dark(oklch(0.93 0.11 95), oklch(0.42 0.08 95));
   --mark-current: light-dark(oklch(0.82 0.15 60), oklch(0.5 0.13 50));
+  /* The topic graph's origin classes and the path drawn between two pins; the canvas reads them through
+     getComputedStyle, so a theme change repaints it with no colour of its own. */
+  --topic-seed: light-dark(oklch(0.52 0.13 150), oklch(0.74 0.14 150));
+  --topic-keyword: light-dark(oklch(0.52 0.17 260), oklch(0.74 0.13 260));
+  --topic-corroborated: light-dark(oklch(0.5 0.2 305), oklch(0.74 0.15 305));
+  --topic-emergent: light-dark(oklch(0.56 0 0), oklch(0.7 0 0));
+  --topic-path: light-dark(oklch(0.55 0.2 265), oklch(0.75 0.15 265));
   /* The Paper pane's longest line, a cap rather than a width: a narrower pane wraps sooner. frontend/e2e/paper.test.ts
      measures it in the shipped fonts. */
   --reader-measure: 160ch;

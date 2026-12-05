@@ -106,15 +106,6 @@ Read it before a non-trivial change. In brief:
   function, at most **250 code lines** per module. Both are **ratchets**:
   today's offenders are frozen in a register that may only shrink, so a
   new offender fails and a fixed one must be delisted.
-- **The same two rules bind `assets/webapp/`**, checked separately by
-  `tests/topic_app/code_standards.test.js` under `node --test` rather than
-  `pytest` (JS has no `ast`). Offenders live in the same
-  `code-standards-register.toml`, in its `c1js`/`c2js` tables, and it is
-  the same ratchet: a new offender fails, a fixed one must be delisted.
-  See
-  [docs/CODE-STANDARDS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CODE-STANDARDS.md#-the-binary-rules)
-  for the two ways the JS scan's counting deliberately differs from the
-  Python one.
 - **Statements, not physical lines**, because a physical-line limit
   would push the comments that must stay onto the same line as code.
 - **Cognitive complexity is capped at 25, not SonarQube's default 15**,
@@ -624,15 +615,15 @@ Before saying so, run, in this repo:
   It runs every step of `ci.yml`'s `lint` job in CI's order and stops
   at the first failure: the version-bump check (off `main` only, as in
   CI), pylint, `ruff check`, `ruff format --check`, shellcheck,
-  actionlint, markdownlint, `npm ci` and the webapp and OpenCode node
-  tests, and the Vale exemptions check. It then runs every step of the
+  actionlint, markdownlint, the OpenCode plugins' node tests, and the
+  Vale exemptions check. It then runs every step of the
   `frontend` job: `npm ci` in `frontend/`, `vue-tsc`, ESLint, vitest at
   100% coverage, the Vite build and the initial-JS budget (at most
   150,000 bytes gzipped, `npm run size`). CI's install steps become
   checks that the tool is installed, with a warning when a pip or npm
   tool's version is not CI's pin (actionlint and Vale are pinned inside
   `install_full_pipeline.sh` instead). `npm ci` is the exception and
-  runs as in CI: it writes only this checkout's `node_modules/`.
+  runs as in CI: it writes only `frontend/node_modules/`.
   `tests/test_check_local.py` reads both files and fails
   when they part, so a step added to either job reaches the script in the
   same change. None of it is optional or CI's job alone:
@@ -640,68 +631,15 @@ Before saying so, run, in this repo:
   a green suite says nothing about it. "The linters, which are
   enforced" below explains the four linters' roots.
 
-- **The webapp's own tests**, which the script above already runs; to
-  run them alone after touching `assets/webapp/`:
-
-  ```bash
-  npm ci --ignore-scripts   # once per checkout: acorn, behind the C1/C2 scan below
-  node --test tests/topic_app/*.test.js
-  ```
-
-  Without `npm ci` the C1/C2 scan's tests skip, with that command as
-  the reason, rather than fail, so a missing install cannot be
-  mistaken for a ratchet breach. On CI they fail, since the install
-  step ran there.
-
-  `pytest` reaches none of that directory, which is JavaScript, so it
-  holds its own coverage bar, at the same 100% of lines. CI's form of
-  the command, which `check_local.sh` runs too and which needs node
-  22.8 or later:
-
-  ```bash
-  node --test --experimental-test-coverage --test-coverage-include="assets/webapp/*.js" --test-coverage-lines=100 tests/topic_app/*.test.js
-  ```
-
-  Node's report lists only files a test loaded, so
-  `tests/topic_app/browser_load.test.js` loads every script `index.html`
-  names except the DOM wiring, the way the page does; a new module is
-  in the report, and held to the bar, from the commit that adds it to
-  the page. `tests/core/corpus/test_discover_app.py` can only pin source-level
-  tripwires over the shipped text.
-  Every module in that directory except `search.js`, `pickers.js`,
-  `canvas.js`, `sidepanel.js` and `app.js` is written to run without a
-  DOM and without cytoscape so that this command can exercise the real
-  functions; those five are the DOM wiring left over, split out of
-  `app.js` so each piece stays under the C2 limit, and the only five
-  outside the coverage bar, because node never loads them.
-  `tests/topic_app/browser_smoke.test.js` is what tests them, and
-  is their whole bar: it exports `fixture.js` through the real exporter
-  (`python3` from the repository root, so it needs `config.toml` like
-  the rest of the suite), opens it from `file://` in headless Chrome
-  over the DevTools protocol, clicks through it, and fails on any
-  console error, CSP refusal or element cytoscape dropped. With no
-  Chrome or Chromium on `PATH` and `CHROME_PATH` unset, it skips with
-  that instruction. **It does not run in GitHub Actions**: it skips
-  there whenever `GITHUB_ACTIONS` is set, because the runner's Chrome
-  timing out at startup failed the `lint` job on PRs that touched no
-  webapp code. So the wiring's bar is a local run, by
-  `bash scripts/check_local.sh` with a browser installed; a change to
-  those five files needs one, named in the PR's test plan. The command
-  rides in the `lint` job, where node is already installed for
-  `markdownlint`. Node's runner takes files rather than a directory, so
-  the glob is not decoration. `tests/topic_app/code_standards.test.js` rides
-  the same command: it is `assets/webapp/`'s C1/C2 ratchet (see "Code
-  standards" above), not a behavioural test, but there is no separate
-  webapp check suite for it to live in instead.
-
-  The webapp that `chitragupta webapp` serves, built from `frontend/`,
-  has its own end-to-end test in `frontend/e2e/`: `app.test.ts`,
-  `shell.test.ts`, `agent.test.ts`, `card.test.ts`, `help.test.ts`,
+- **The webapp's end-to-end tests.** The webapp that `chitragupta
+  webapp` serves, built from `frontend/`, has its own end-to-end test
+  in `frontend/e2e/`: `app.test.ts`, `shell.test.ts`, `agent.test.ts`,
+  `card.test.ts`, `help.test.ts`,
   `paper.test.ts`, `corpus.test.ts`, `search.test.ts`, `marks.test.ts`,
   `draft.test.ts`, `screens.test.ts`, `landing.test.ts`,
   `explorer.test.ts`, `reader.test.ts`, `steps.test.ts`, `book.test.ts`,
   `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`, `authored.test.ts`,
-  `codex.test.ts` and `opencode.test.ts`, each starting
+  `topics.test.ts`, `codex.test.ts` and `opencode.test.ts`, each starting
   its own server
   and browser through `harness.ts`, with
   `tests/webapp/agent/fake_claude.py` standing in for `claude` on the
@@ -711,13 +649,14 @@ Before saying so, run, in this repo:
   `corpus.test.ts`, `search.test.ts`, `marks.test.ts`, `draft.test.ts`,
   `landing.test.ts`, `explorer.test.ts`, `reader.test.ts`,
   `steps.test.ts`, `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`,
-  `authored.test.ts` and `app.test.ts`'s Commands screen
+  `authored.test.ts`, `topics.test.ts` and `app.test.ts`'s Commands screen
   also seed the sample project's
   papers with `tests/webapp/seed_reader_project.py` and put a stand-in
   `pdftotext` there, and `draft.test.ts`, `book.test.ts`,
-  `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`, `authored.test.ts`
-  and that Commands screen run on a copy of the sample project. `pdf-facts.test.ts`
-  skips unless run by hand, as `frontend/e2e/README.md` says.
+  `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`, `authored.test.ts`,
+  `topics.test.ts` and that Commands screen run on a copy of the sample
+  project. `pdf-facts.test.ts` skips unless run by hand, as
+  `frontend/e2e/README.md` says.
   `opencode.test.ts` needs a real `rg` on `PATH`
   (`bash scripts/install_full_pipeline.sh ripgrep`), since the
   webapp chooses OpenCode only with one. CI's `e2e` job runs
