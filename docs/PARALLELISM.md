@@ -25,10 +25,12 @@ control is always on and exists purely for safety. Elsewhere,
 ## 📍 Where parallelism lives
 
 In the pipeline, only the PDF parse is parallel. The webapp runs its
-core calls on one thread, except `review verbatim scan` and `review
-support`, which each run in a fresh process of their own
-(`chitragupta/webapp/_spare.py`, #1403); that is concurrency between
-reads, not a parallel stage, and nothing below applies to it.
+core calls on one thread, except a slow verb's (`review verbatim scan`,
+`review agenda`, `review support`, `draft render`), whose every route
+runs in a fresh process of its own, at most two at once
+(`chitragupta/webapp/_spare.py`, #1403, #1420), and `corpus sync` and
+`enrich`, which run as the job runner's child; that is concurrency
+between requests, not a parallel stage, and nothing below applies to it.
 
 ```text
   bib file ──► ledger ──► PARSE ──► retrieval ──► drafting ──► render
