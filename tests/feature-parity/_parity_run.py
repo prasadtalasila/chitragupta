@@ -106,7 +106,7 @@ def _asked(fn, kwargs):
         return fn.parity, kwargs["write_scope"], given
     routes = importlib.import_module(kwargs["home"]).ROUTES
     route = next(route for route in routes if route.path == kwargs["path"])
-    return route.builder.parity, scope.UNRESTRICTED, kwargs["arguments"]
+    return route.builder.parity, scope.UNRESTRICTED, kwargs["values"]
 
 
 def _recording_spares(recorder: Recorder, run):

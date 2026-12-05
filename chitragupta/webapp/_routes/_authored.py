@@ -135,11 +135,11 @@ def perform(route: AuthoredRoute, arguments: dict[str, Any], expect: str) -> Aut
     return AuthoredResult(payload=dict(payload), snapshot=label, gate=gate)
 
 
-def performed(home: str, path: str, arguments: dict[str, Any], expect: str) -> AuthoredResult:
+def performed(home: str, path: str, values: dict[str, Any], expect: str) -> AuthoredResult:
     # A slow verb's, in a child: the route is found by name in its module,
     # since its callables do not cross the pipe.
     route = next(route for route in importlib.import_module(home).ROUTES if route.path == path)
-    return perform(route, arguments, expect)
+    return perform(route, values, expect)
 
 
 def _confirmed(route: AuthoredRoute) -> type[Body]:
@@ -155,7 +155,7 @@ def endpoint(route: AuthoredRoute, home: str) -> Callable[..., Any]:
         arguments = route.arguments(body)
         expect = body.expect  # type: ignore[attr-defined]
         if route.slow:
-            asked = {"home": home, "path": route.path, "arguments": arguments, "expect": expect}
+            asked = {"home": home, "path": route.path, "values": arguments, "expect": expect}
             return JSONResponse(await written(request, route, arguments, performed, **asked))
         run = functools.partial(perform, route, arguments, expect)
         return JSONResponse(await written(request, route, arguments, run))

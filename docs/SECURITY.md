@@ -501,8 +501,9 @@ printed for them:
   most two such children run and eight wait; a request past that, or
   one identical (same verb, arguments and mode) to one running or
   waiting, is refused with `409` and never runs, and a waiting one
-  whose client has left is dropped before it starts. A test fails when a route accepts a field that
-  selects one of the command's write rows in the tier table. The three
+  whose client has left is dropped before it starts. A test fails
+  when a route accepts a field that selects one of the command's write
+  rows in the tier table. The three
   review aids that always file (`provenance`, `agenda`, `digest`) run
   with filing off under that scope, and `figure sync` runs only as
   `--check`. A test snapshots `content/` and `papers/` around every
@@ -575,9 +576,9 @@ printed for them:
   fingerprint again just before the builder runs, in the same call: on
   the core thread, or for a slow verb (accepting an agenda finding) in
   the one child that then writes, so nothing can change between the
-  check and the write. It answers `409` when anything moved, so a file the agent or a
-  terminal changed while the dialog was open is never overwritten
-  unseen. A body without `expect` is `422`; no body takes a selector
+  check and the write. It answers `409` when anything moved, so a
+  file the agent or a terminal changed while the dialog was open is
+  never overwritten unseen. A body without `expect` is `422`; no body takes a selector
   of another row (`apply`, `force`, `check`, `outline`, `write`). A
   write that rewrites a draft or its evidence (`apply-renames`, `prune
   --apply`, `references`, `restore --force`) first takes a snapshot of
