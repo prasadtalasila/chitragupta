@@ -53,7 +53,3 @@ def main(argv: Sequence[str]) -> None:
     sys.stdout = sys.stderr
     with channel:
         serve(argv, sys.stdin.buffer, channel)
-
-
-if __name__ == "__main__":
-    main(sys.argv[1:])

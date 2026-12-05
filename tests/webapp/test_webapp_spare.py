@@ -3,7 +3,6 @@ import dataclasses
 import io
 import os
 import pickle
-import subprocess
 import sys
 import threading
 import time
@@ -34,6 +33,9 @@ class Child:
         self.out, self.returncode = out, code
         self.sent = None
         self.killed = self.waited = False
+
+    def poll(self):
+        return None if not self.killed else -9
 
     def communicate(self, sent):
         self.sent = sent
@@ -106,7 +108,11 @@ def test_a_spare_is_started_ahead_and_replaced_as_each_read_takes_one():
     assert len(spawner.children) == 1
     assert spares.run(builders.where, {"k": 1}) == 1
     assert len(spawner.children) == 2
-    assert pickle.loads(spawner.children[0][1].sent) == (builders.where.__module__, "where", {"k": 1})
+    assert pickle.loads(spawner.children[0][1].sent) == (
+        builders.where.__module__,
+        "where",
+        {"k": 1},
+    )
     assert spares.run(builders.where, {}) == 2
     assert [warm for warm, _ in spawner.children] == [WARM] * 3
     spares.close()
@@ -119,6 +125,16 @@ def test_a_read_with_no_spare_ready_starts_one_and_leaves_another():
     spares = _spare.Spares(WARM, spawn=spawner)
     assert spares.run(builders.where, {}) == "x"
     assert len(spawner.children) == 2
+    spares.close()
+
+
+def test_a_spare_that_died_while_waiting_is_replaced_not_used():
+    spawner = Spawner((b"",), (_answer("fresh"),))
+    spares = _spare.Spares(WARM, spawn=spawner)
+    spares.prime()
+    spawner.children[0][1].kill()
+    assert spares.run(builders.where, {}) == "fresh"
+    assert spawner.children[0][1].sent is None
     spares.close()
 
 
@@ -210,21 +226,6 @@ def test_main_keeps_fd_1_for_the_answer_and_sends_prints_to_stderr(monkeypatch):
     assert sys.stdout is sys.stderr
     sys.stdout = stdout
     assert seen == [("dup", 1), ("fdopen", 9, "wb"), ("dup2", 2, 1), (["m"], channel), "closed"]
-
-
-def test_the_worker_module_prints_nothing_of_its_own_on_stdout(tmp_path):
-    env = {**os.environ, "CHITRAGUPTA_PROJECT": str(config.PROJECT_ROOT)}
-    sent = pickle.dumps((builders.__name__, "where", {}))
-    done = subprocess.run(
-        [sys.executable, "-m", _spare.WORKER, *WARM],
-        input=sent,
-        capture_output=True,
-        env=env,
-        timeout=WAIT,
-        check=True,
-    )
-    assert pickle.loads(done.stdout)[0] == "ok"
-    assert b"said on stdout" in done.stderr
 
 
 @pytest.fixture

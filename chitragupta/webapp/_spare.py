@@ -20,7 +20,8 @@ from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _jobs
 
 THREAD_NAME = "chitragupta-spare"
-WORKER = "chitragupta.webapp._spare_worker"
+# By -c, not -m: no submodule carries a __main__ block (docs/ARCHITECTURE.md).
+WORKER = "import sys; from chitragupta.webapp._spare_worker import main; main(sys.argv[1:])"
 # At most this many slow reads run at once; a third waits for a slot.
 SLOTS = 2
 STOPPED = "The webapp is stopping; ask again once it is back."
@@ -46,7 +47,7 @@ def rebuilt(module: str, name: str, args: tuple, state: dict[str, Any]) -> BaseE
 def start(warm: tuple[str, ...]) -> subprocess.Popen:
     # -P: the working directory never shadows the package the server runs.
     return subprocess.Popen(
-        [sys.executable, "-P", "-m", WORKER, *warm],
+        [sys.executable, "-P", "-c", WORKER, *warm],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         env=_jobs.environment(),
@@ -78,7 +79,8 @@ class Spares:
         with self._lock:
             if self._closed:
                 raise Conflict(STOPPED)
-            taken = self._ready or self._spawn(self._warm)
+            ready = self._ready
+            taken = ready if ready is not None and ready.poll() is None else self._spawn(self._warm)
             self._ready = self._spawn(self._warm)
             self._running.add(taken)
             return taken

@@ -381,7 +381,7 @@ should not get one.
 | --- | --- |
 | Keep configurable data at high levels | Already here: `config.toml` is the single source, every key overridable by an env var |
 | Prefer polymorphism to if/else | **N/A as stated**: `chitragupta/` has no class hierarchies; its classes are dataclasses, exceptions and a few small wrappers. Its functional equivalent *is* used: `review.AIDS` is a dispatch table, and a new aid is added by registering it rather than by editing a branch |
-| Separate multi-threading code | Already here: the process pool lives in `chitragupta/core/corpus/pdf_text/` and `chitragupta/core/corpus/sync_pool.py`, and nothing else in the codebase knows about it |
+| Separate multi-threading code | Already here: the parse's process pool lives in `chitragupta/core/corpus/pdf_text/` and `chitragupta/core/corpus/sync_pool.py`, and the webapp's processes in `chitragupta/webapp/_spare.py` (slow reads) and `chitragupta/webapp/_jobs.py` (sync and enrich); nothing else in the codebase knows about them |
 | Prevent over-configurability | Review. A `config.toml` key with one caller and no user asking for it is a maintenance cost, not flexibility |
 | Use dependency injection | Already here as **the probe pattern**: a stage depends on "is pandoc on PATH?", answered at run time, never on a `--target` flag naming its environment |
 | Follow Law of Demeter | Already here as module boundaries: `references.py` reads the ledger's `bib_fields` column and must not reach through to `bibliography.bib` |
