@@ -146,6 +146,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
   "/api/draft/dossier/skeleton": SKELETONED,
+  "/api/review/agenda/accept": { payload: FILED, snapshot: null, gate: null },
   "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["k1", "k2"] }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
   "/api/review/agenda": FILED,
   "/api/review/agenda/baseline": FILED,
@@ -171,6 +172,9 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/gate")) return pick(plan.gate, GATE);
     if (path.startsWith("/api/review/synthesis")) return pick(plan.synthesis, SYNTHESIS);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
+    if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) });
+    if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
+    if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", warnings: [], drafts: [] });
     if (path in WRITTEN) {
       const refused = plan.writes?.[path];
       return refused ? answer(refused.body, refused.status) : answer(WRITTEN[path]);

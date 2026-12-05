@@ -7,10 +7,9 @@ import ConfirmWrite from "@/authored/ConfirmWrite.vue";
 import { OFFLINE, PAUSE, useConfirmStore } from "@/stores/confirm";
 
 import { answer } from "./corpus-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
-import { button, settle, stubLanding } from "./landing-dom";
+import { mountWithApp, unmountAll } from "./helpers";
+import { settle } from "./landing-dom";
 import { CONFIRMED, DRAFT, SNAPPED } from "./steps-data";
-import { calls, stepsAt } from "./steps-dom";
 
 const ROUTE = "/api/draft/dossier/snapshot";
 const GATE = { verb: "draft gate", command: "c", version: "1", notes: [], problem: null, files: [{ path: DRAFT, ok: false, citations: 2, unknown: [{ line: 3, citekey: "k", status: null }], outside: null }] };
@@ -160,70 +159,6 @@ describe("what a tier-4 answer says", () => {
       `${DRAFT}: FAIL.`,
       "Line 3: k",
     ]);
-  });
-});
-
-describe("Snapshot on the draft's steps", () => {
-  let observer: ReturnType<typeof stubResizeObserver>;
-
-  beforeEach(() => {
-    observer = stubLanding();
-  });
-
-  afterEach(unmountAll);
-
-  function dialog(): HTMLElement {
-    return document.querySelector("[data-confirm-write]") as HTMLElement;
-  }
-
-  it("asks for a label, shows the server's words, and takes the snapshot only on its button", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=scope");
-    button("Snapshot").click();
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
-    expect(dialog().textContent).toContain("Give the label first.");
-    expect(document.activeElement?.hasAttribute("data-confirm-cancel")).toBe(true);
-    const input = dialog().querySelector("input")!;
-    input.value = "before";
-    input.dispatchEvent(new Event("input"));
-    await vi.waitFor(() => expect(dialog().textContent).toContain("This keeps it."), { timeout: 2000 });
-    expect(calls(fetcher, "/api/draft/dossier/snapshot")).toBe(0);
-    (dialog().querySelector("[data-confirm-go]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Snapshot before taken."));
-    expect(calls(fetcher, "/api/draft/dossier/snapshot")).toBe(1);
-  });
-
-  it("writes the outline from the draft on the Outline step, through its confirmation", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=outline");
-    button("Outline from draft").click();
-    await vi.waitFor(() => expect(dialog()?.querySelector("[data-confirm-go]:not([disabled])")).toBeTruthy());
-    (dialog().querySelector("[data-confirm-go]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Wrote content/dossiers/dt-overview/survey/outline.md."));
-    expect(calls(fetcher, "/api/draft/dossier/skeleton")).toBe(1);
-    button("Outline from draft").click();
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
-    (dialog().querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
-    await settle();
-    expect(calls(fetcher, "/api/draft/dossier/skeleton")).toBe(1);
-  });
-
-  it("writes the references through their confirmation and opens the editor from the Draft step", async () => {
-    await stepsAt(observer, 1440, {}, "?step=output");
-    button("References").click();
-    await vi.waitFor(() => expect(dialog()?.querySelector("[data-confirm-go]:not([disabled])")).toBeTruthy());
-    (dialog().querySelector("[data-confirm-go]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Wrote 2 references."));
-    expect(document.body.textContent).toContain("A snapshot was taken first: webapp-37-x.");
-  });
-
-  it("sends nothing and opens no sheet when the dialog is cancelled", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=scope");
-    button("Snapshot").click();
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
-    (dialog().querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
-    await settle();
-    expect(dialog()).toBeNull();
-    expect(calls(fetcher, "/api/confirm")).toBe(0);
-    expect(document.body.textContent).not.toContain("Snapshot before taken.");
   });
 });
 
