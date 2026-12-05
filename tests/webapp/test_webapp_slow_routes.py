@@ -7,7 +7,6 @@ from concurrent.futures import Future
 from pathlib import Path
 from types import SimpleNamespace
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -20,7 +19,7 @@ from chitragupta.webapp import _executor, _routes, _spare
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _authored, _writes, review_reads, review_writes
 from tests.webapp import _spare_builders as builders
-from tests.webapp.conftest import AUTH, PORT, TOKEN
+from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
 BASE = f"http://127.0.0.1:{PORT}"
 HEADERS = {**AUTH, "Origin": BASE}
@@ -86,11 +85,6 @@ def slow_app(app_dir, sessions, monkeypatch, gates):
     built.app.state.core.shutdown(wait=True)
 
 
-def _client(app):
-    transport = httpx.ASGITransport(app=app)
-    return httpx.AsyncClient(transport=transport, base_url=BASE, headers=HEADERS)
-
-
 async def _started(spares, count):
     while len(spares._running) < count:
         await asyncio.sleep(0.02)
@@ -98,7 +92,7 @@ async def _started(spares, count):
 
 def test_a_slow_write_runs_in_a_child_keeps_its_409_and_frees_the_core(slow_app, gates):
     async def body():
-        async with _client(slow_app) as client:
+        async with posting_client(slow_app) as client:
             first = asyncio.create_task(client.post(SCAN_WRITE, json={"draft": "a"}))
             await _started(slow_app.app.state.spares, 1)
             again = await client.post(SCAN_WRITE, json={"draft": "a"})
@@ -117,7 +111,7 @@ def test_a_slow_write_runs_in_a_child_keeps_its_409_and_frees_the_core(slow_app,
 
 def test_a_second_identical_read_is_dropped_and_says_so(slow_app, gates):
     async def body():
-        async with _client(slow_app) as client:
+        async with posting_client(slow_app) as client:
             first = asyncio.create_task(client.get(SCAN, params={"draft": "a"}))
             await _started(slow_app.app.state.spares, 1)
             again = await client.get(SCAN, params={"draft": "a"})
@@ -142,7 +136,7 @@ def test_a_queued_read_whose_client_left_never_starts(slow_app, gates):
     spares.run = recorded
 
     async def body():
-        async with _client(slow_app) as client:
+        async with posting_client(slow_app) as client:
             busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
             await _started(spares, 2)
             left = asyncio.create_task(client.get(SCAN, params={"draft": "c"}))
@@ -164,7 +158,7 @@ def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gat
     monkeypatch.setattr(_spare, "QUEUED", 0)
 
     async def body():
-        async with _client(slow_app) as client:
+        async with posting_client(slow_app) as client:
             busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
             await _started(slow_app.app.state.spares, 2)
             past = await client.get(SCAN, params={"draft": "c"})
