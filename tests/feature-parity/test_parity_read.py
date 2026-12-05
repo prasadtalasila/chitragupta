@@ -10,7 +10,6 @@ from _parity_cases_read import CASES, DOSSIER_CASES, DRAFTING_CASES, SEARCH_DT
 from _parity_project import change_the_corpus, lock_held_elsewhere
 from _parity_run import (
     BASE,
-    CORE_THREAD,
     WAIT,
     agree,
     app_for,
@@ -87,7 +86,8 @@ def test_a_server_started_in_another_directory_resolves_every_path_against_the_r
 def _held_to_the_end(recorder, count):
     calls = recorder.taken()
     assert len(calls) == count
-    assert {(call.thread, call.scope) for call in calls} == {(CORE_THREAD, scope.READ)}
+    assert all(call.lane_ok for call in calls)
+    assert {call.scope for call in calls} == {scope.READ}
     return calls
 
 

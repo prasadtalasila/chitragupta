@@ -24,7 +24,11 @@ control is always on and exists purely for safety. Elsewhere,
 
 ## 📍 Where parallelism lives
 
-Only the PDF parse is parallel.
+In the pipeline, only the PDF parse is parallel. The webapp runs its
+core calls on one thread, except `review verbatim scan` and `review
+support`, which each run in a fresh process of their own
+(`chitragupta/webapp/_spare.py`, #1403); that is concurrency between
+reads, not a parallel stage, and nothing below applies to it.
 
 ```text
   bib file ──► ledger ──► PARSE ──► retrieval ──► drafting ──► render

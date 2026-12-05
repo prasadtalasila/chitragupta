@@ -4,6 +4,7 @@ import { h } from "vue";
 import * as client from "@/api/client";
 import { findRows } from "@/api/explorer";
 import { parseQuery } from "@/explorer/query";
+import { SEARCH_BOX } from "@/search/focus";
 import { DELAY } from "@/search/schedule";
 import { useDetailStore } from "@/stores/detail";
 import { KEPT, useExplorerStore } from "@/stores/explorer";
@@ -130,6 +131,9 @@ describe("the detail store", () => {
 describe("the quick-find store", () => {
   it("asks for the groups on its own lane, and lists every choice in one order", async () => {
     const fetcher = explorerServer();
+    const box = document.body.appendChild(document.createElement("input"));
+    box.setAttribute(SEARCH_BOX, "");
+    box.focus();
     const quick = useQuickStore();
     quick.type("fac");
     quick.type("factory");
@@ -139,6 +143,7 @@ describe("the quick-find store", () => {
     expect(quick.choices.map((choice) => choice.kind)).toEqual(["citekey", "author", "title"]);
     expect(quick.choices[1]!.label).toBe("C. Chen (1)");
     expect(quick.choices[2]!.label).toBe(ROWS[1]!.title);
+    box.remove();
   });
 
   it("names a title-less row by its citekey", async () => {

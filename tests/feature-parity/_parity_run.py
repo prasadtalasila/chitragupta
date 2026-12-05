@@ -17,7 +17,7 @@ from _parity_project import run_cli
 from chitragupta.cli import main as front
 from chitragupta.core import results, verdicts
 from chitragupta.core.policy import rows, scope
-from chitragupta.webapp import _executor
+from chitragupta.webapp import _executor, _routes, _spare
 from chitragupta.webapp._app import build_app
 from tests.document_schemas import mismatch
 from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
@@ -25,6 +25,9 @@ from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
 BASE = f"http://127.0.0.1:{PORT}"
 
 CORE_THREAD = f"{_executor.THREAD_NAME}_0"
+SPARE_PATHS = frozenset(
+    route.path for module in _routes.READS for route in module.ROUTES if route.spare
+)
 CLI_WORKERS = 8
 WAIT = 30
 CLI_SCOPES = {"unrestricted": None, "read": scope.READ}
@@ -37,7 +40,14 @@ class Call:
     scope: scope.Scope
     arguments: dict[str, Any]
     raw: tuple
+    spare: bool = False
     result: Any = None
+
+    @property
+    def lane_ok(self) -> bool:
+        if self.spare:
+            return self.thread.startswith(f"{_spare.THREAD_NAME}_")
+        return self.thread == CORE_THREAD
 
 
 @dataclass
@@ -80,6 +90,26 @@ def _recording(recorder: Recorder, verb: str, built):
                 recorder.active -= 1
         return call.result
 
+    recorded.parity = (verb, built)
+    return recorded
+
+
+def _recording_spares(recorder: Recorder, run):
+    def recorded(self, fn, kwargs):
+        verb, built = fn.parity
+        write_scope = kwargs["write_scope"]
+        with scope.override(write_scope):
+            seen = scope.load()
+        given = {name: value for name, value in kwargs.items() if name != "write_scope"}
+        bound = inspect.signature(built).bind(**given)
+        bound.apply_defaults()
+        thread = threading.current_thread().name
+        call = Call(verb, thread, seen, dict(bound.arguments), ((), dict(kwargs)), spare=True)
+        with recorder.lock:
+            recorder.calls.append(call)
+        call.result = run(self, built, kwargs)
+        return call.result
+
     return recorded
 
 
@@ -112,6 +142,7 @@ def record(monkeypatch) -> Recorder:
                     swapped = _routes_with(value, built, wrapped)
                     if value is built or swapped is not None:
                         monkeypatch.setattr(module, name, wrapped if value is built else swapped)
+    monkeypatch.setattr(_spare.Spares, "run", _recording_spares(recorder, _spare.Spares.run))
     return recorder
 
 
@@ -144,8 +175,9 @@ def _without(document: dict, case: Case) -> dict:
 
 def proven(case: Case, calls: list[Call], route_scope: scope.Scope = scope.READ) -> Call:
     assert calls, f"{case.label}: the route called no registered builder"
+    spared = case.method == "GET" and case.path in SPARE_PATHS
     for call in calls:
-        assert call.thread == CORE_THREAD, (case.label, call.thread)
+        assert call.lane_ok and call.spare == spared, (case.label, call.thread)
         assert call.scope == route_scope, (case.label, call.scope)
     (call,) = calls
     selected = [row.number for row in rows.matching(call.verb, call.arguments)]

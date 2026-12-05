@@ -18,7 +18,7 @@ from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
 from chitragupta.core.version import installed_version
-from chitragupta.webapp import _executor, _routes, book, corpus, drafts, paper, review
+from chitragupta.webapp import _executor, _routes, _spare, book, corpus, drafts, paper, review
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import routes
@@ -57,6 +57,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
         docs_url=None, redoc_url=None, openapi_url=None, debug=False, lifespan=_executor.lifespan
     )
     app.state.core = _executor.new()
+    app.state.spares = _spare.Spares(_routes.spare_modules())
     app.state.sessions = sessions
     sessions.run = functools.partial(_executor.submit, app.state.core)
     # Not include_router: FastAPI wraps it in one route the census cannot inspect.

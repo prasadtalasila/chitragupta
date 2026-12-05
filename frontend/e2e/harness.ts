@@ -17,8 +17,11 @@ export const BUILT_INDEX = join(ROOT, "assets", "webapp", "app", "index.html");
 const AXE = join(FRONTEND, "node_modules", "axe-core", "axe.min.js");
 
 interface AxeResult {
-  violations: { id: string; impact?: string | null }[];
+  violations: { id: string; impact?: string | null; nodes: { target: unknown[] }[] }[];
 }
+
+// A colour caught mid-transition (a button's `transition-all`) fails color-contrast on a loaded runner (#1413).
+const STILL = "*, *::before, *::after { transition: none !important; animation: none !important; }";
 
 export const FIREFOX = process.env.E2E_BROWSER === "firefox";
 
@@ -219,12 +222,20 @@ export async function paneFocused(page: Page, pane: string): Promise<void> {
 // Through page.evaluate, never addScriptTag, which script-src 'self' would refuse.
 export async function seriousViolations(page: Page): Promise<string[]> {
   await page.evaluate(readFileSync(AXE, "utf8"));
-  const result = await page.evaluate(
-    () => (window as unknown as { axe: { run(): Promise<AxeResult> } }).axe.run(),
-  );
+  const result = await page.evaluate(async (still) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(still);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    try {
+      return await (window as unknown as { axe: { run(): Promise<AxeResult> } }).axe.run();
+    } finally {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((kept) => kept !== sheet);
+    }
+  }, STILL);
   return result.violations
     .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
-    .map((violation) => `${violation.id} (${violation.impact})`);
+    .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
 }
 
 export async function stop(server: ChildProcess | undefined): Promise<void> {

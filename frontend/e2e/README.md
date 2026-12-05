@@ -65,6 +65,13 @@ files three of them in two collections, `twins` and
 A test that asks for an error status on purpose adds it to
 `app.expected`, and the harness does not report it.
 
+`seriousViolations()` stops every transition and animation while
+`axe-core` runs, through a constructed stylesheet the page's CSP allows,
+and names each violation's nodes: a colour caught mid-transition failed
+`color-contrast` on a loaded runner (#1413). The tests in a file share
+one page, so `search.test.ts` clears the box before each test, and one
+failure stays in its own test.
+
 `draft.test.ts` passes `launch()` `sample: true`, which copies
 `docs/examples/sample-project` into the scratch project, its
 `config.toml` included, and seeds three of its papers, so

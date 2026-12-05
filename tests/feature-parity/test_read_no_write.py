@@ -1,8 +1,8 @@
 import importlib.util
+import os
 import sys
-import types
+from pathlib import Path
 
-import numpy
 import pytest
 from _parity_cases_read import CASES, VERBATIM_CASES
 from _parity_run import BASE, app_for, cli, fresh_clis, request
@@ -54,19 +54,19 @@ def test_no_command_the_views_answer_for_changes_a_file_but_the_named_caches(pro
     assert 0 in codes
 
 
-class _Model:
-    def __init__(self, name):
-        self.name = name
-
-    def encode(self, texts, **_options):
-        return numpy.array([[float(len(text)), float(sum(map(ord, text[:8])))] for text in texts])
+STAND_IN = Path(__file__).parent / "stand_in"
 
 
 @pytest.fixture
 def embedded(project, monkeypatch):
-    stand_in = types.ModuleType("sentence_transformers")
-    stand_in.SentenceTransformer = _Model
+    spec = importlib.util.spec_from_file_location(
+        "sentence_transformers", STAND_IN / "sentence_transformers.py"
+    )
+    stand_in = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stand_in)
     monkeypatch.setitem(sys.modules, "sentence_transformers", stand_in)
+    paths = (str(STAND_IN), os.environ.get("PYTHONPATH"))
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, paths)))
     from chromadb.api.client import SharedSystemClient
 
     assert embed_index.build_index(build_corpus())

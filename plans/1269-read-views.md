@@ -702,7 +702,9 @@ slice that first relies on it and recorded in its PR.
 - **T1:** on the owner's corpus, a cold `review verbatim scan`
   delays a queued `GET /api/doctor` by about 331 s at the 95th
   percentile, against 5 s. The remedy, a process pool, is #1403
-  (filed 2026-12-04).
+  (filed 2026-12-04). Built as a fresh process per slow read
+  ([1403-slow-reads.md](1403-slow-reads.md)): the same doctor now
+  waits 2.68 s at the 95th percentile.
 - **T2:** a long-running process did not see embeddings an `enrich`
   subprocess added; S4 added the reopen, with a test.
 - **T3:** the Commands screen's chunk is 7,664 B gzipped; the chunk it

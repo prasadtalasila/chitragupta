@@ -78,8 +78,8 @@ class Uncited(Draft):
     genre: Genre | None = None
 
 
-def _drafted(path: str, builder) -> ReadRoute:
-    return ReadRoute(path, Draft, builder, lambda q: {"draft": aid_draft(q)})
+def _drafted(path: str, builder, *, spare: bool = False) -> ReadRoute:
+    return ReadRoute(path, Draft, builder, lambda q: {"draft": aid_draft(q)}, spare=spare)
 
 
 ROUTES = (
@@ -96,6 +96,7 @@ ROUTES = (
         build_verbatim_scan,
         lambda q: {"draft": aid_draft(q), **given(min_run=q.min_run, gap=q.gap, limit=q.limit)},
         SCAN_HIDDEN,
+        spare=True,
     ),
     ReadRoute(
         "/api/review/verbatim/recheck",
@@ -129,7 +130,7 @@ ROUTES = (
         lambda q: {"draft": aid_draft(q), "genre": q.genre},
     ),
     _drafted("/api/review/quotation", build_quotation),
-    _drafted("/api/review/support", build_support),
+    _drafted("/api/review/support", build_support, spare=True),
     _drafted("/api/review/union", build_union),
     _drafted("/api/review/agenda", build_agenda),
     _drafted("/api/review/digest", build_digest),
