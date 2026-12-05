@@ -129,3 +129,19 @@ Q2 B: Pick ▾ asks for the draft, then the section, in one popover, with the co
 ![Q2 C: a target strip and picks tray](wireframes/proposals/pick-target-strip-1272.png)
 
 Q2 C: a "Picking for: draft ▸ section" strip pinned in the Paper pane, set once, with a tray of this session's picks; Pick is disabled until a target is set.
+
+## Proposals for #1277
+
+Not yet selected: drawn 2026-12-05 for the webapp's Topics screen (`#/topics`), which replaces the standalone topic-graph app (`corpus discover --app`) and the `--html` page. Each design covers the nine views of `docs/EXPLORE-WEB.md`, and the boards between them show the grouped view, the slider, ego rings, path, why-no-edge, the disagreement grid and the filters. Every number on screen comes from a route; the browser only lays out and draws. Numbered orange markers point at what changes; they are not part of the design. Rendered from `wireframes/src/proposals-1277.html#<board>` (boards `T1`, `T2`, `T3`) with headless Chrome at device scale factor 2.
+
+![Design 1: controls rail, canvas, details](wireframes/proposals/topics-app-rail-1277.png)
+
+Design 1: today's app inside the webapp. A controls rail on the left, the canvas in the middle, and Details on the right, where the Agent becomes a tab next to Details on this screen only.
+
+![Design 2: toolbar over the canvas, inspector beside the Agent](wireframes/proposals/topics-toolbar-inspector-1277.png)
+
+Design 2, recommended: one toolbar over the canvas (search, pinned chips, Nodes, Edges, Groups), plus a second row of pair actions once two topics are pinned. Results open in an inspector column, and the Agent keeps its column as on every other screen.
+
+![Design 3: the topic table first](wireframes/proposals/topics-table-first-1277.png)
+
+Design 3: like the corpus explorer. A sortable topic table grouped by the slider's cut, with a smaller graph for the selected topic beside it, and Pairs and Clusters tabs for path, why-no-edge and the grid.

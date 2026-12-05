@@ -1,0 +1,194 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#eef1f5;--pane:#fff;--bd:#d5dae1;--tx:#1f2933;--mu:#8a94a3;--ln:#e3e7ec;--ac:#4f6bed;--acl:#e6ebfd;--ok:#2f9e66;--okl:#e2f4ea;--wa:#d9822b;--wal:#fbeedd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","Segoe UI",Helvetica,Arial,sans-serif;color:var(--tx);background:#fafbfc;padding:28px 32px;width:1640px}
+h1{font-size:26px;font-weight:700}
+.sub{color:#52606d;font-size:15px;margin:4px 0 18px}
+.row{display:flex;gap:28px;align-items:flex-start}
+.cap{font-size:13px;color:#52606d;font-weight:600;margin-bottom:6px}
+.wrap{overflow:hidden;border-radius:10px;box-shadow:0 1px 0 #c9cfd8,0 6px 18px rgba(30,40,60,.10);border:1px solid #c9cfd8}
+.dev{transform-origin:0 0;background:var(--bg);display:flex;flex-direction:column;font-size:14px}
+.notes{display:flex;gap:28px;margin-top:16px}
+.notes div{flex:1;font-size:14px;line-height:1.45;color:#323f4b;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.notes b{display:block;margin-bottom:2px}
+/* app pieces */
+.top{white-space:nowrap;height:52px;flex:none;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 16px}
+.logo{font-weight:700}.mu{color:var(--mu)}
+.crumb{margin-left:14px;padding:4px 10px;border-radius:6px;background:var(--bg);font-size:13px}
+.sp{flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+.ico{width:30px;height:30px;border:1px solid var(--bd);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#52606d}
+.body{flex:1;display:flex;min-height:0;gap:8px;padding:8px}
+.pane{background:var(--pane);border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+.ph{height:40px;flex:none;border-bottom:1px solid var(--ln);display:flex;align-items:center;padding:0 12px;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#52606d}
+.pb{padding:12px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.ln{height:8px;border-radius:4px;background:var(--ln)}
+.ln.d{background:#cdd3db}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:#fff;color:#323f4b;white-space:nowrap}
+.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.in{height:32px;border:1px solid var(--bd);border-radius:6px;display:flex;align-items:center;padding:0 10px;color:var(--mu);font-size:13px;flex:none}
+.chip{display:inline-flex;height:22px;align-items:center;padding:0 8px;border-radius:11px;font-size:11px;background:var(--bg);color:#52606d}
+.chip.ok{background:var(--okl);color:var(--ok)}.chip.wa{background:var(--wal);color:var(--wa)}.chip.ac{background:var(--acl);color:var(--ac)}
+.rowi{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px}
+.rowi.sel{background:var(--acl)}
+.psg{border:1px solid var(--ln);border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.psg.sel{border:2px solid var(--ac);background:#f7f9ff}
+.msg{border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.msg.u{background:var(--acl);align-self:flex-end;width:78%}
+.msg.t{background:var(--bg);font-size:11px;color:#52606d;padding:6px 8px}
+.prompt{border-top:1px solid var(--ln);padding:10px;display:flex;gap:6px;align-items:center;flex:none}
+.prompt .in{flex:1}
+/* steps */
+.num{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--bd);color:var(--mu);background:#fff}
+.num.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.num.cur{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs{height:58px;flex:none;background:#fff;border-top:1px solid var(--bd);display:flex}
+.tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#52606d}
+.tabs div i{width:18px;height:18px;border-radius:5px;background:var(--ln);display:block}
+.tabs div.on{color:var(--ac);font-weight:700}.tabs div.on i{background:var(--ac)}
+.scrim{position:absolute;inset:0;background:rgba(20,30,45,.35)}
+.sheet{position:absolute;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.node{border:1.5px solid var(--bd);background:#fff;border-radius:8px;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.node.done{border-color:var(--ok)}.node.cur{border-color:var(--ac);border-width:2.5px;background:#f7f9ff}
+.badge{font-size:10px;color:var(--mu)}
+.btn.off{border-style:dashed;color:#a3abb6;background:#f4f6f8}
+</style>
+<style>
+.sl{display:flex;align-items:center;gap:8px;font-size:12px;color:#52606d;white-space:nowrap}
+.track{position:relative;height:4px;border-radius:2px;background:var(--ln);width:110px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.knob{position:absolute;top:-6px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--ac)}
+.tb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--ln);font-size:12px}
+.tab{padding:0 10px;height:40px;display:flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--mu);border-bottom:2px solid transparent}
+.tab.on{color:var(--ac);border-bottom-color:var(--ac)}
+.kv{display:flex;gap:6px;font-size:12px;align-items:center;flex-wrap:wrap}
+.hop{border:1px solid var(--ln);border-radius:6px;padding:7px 8px;display:flex;flex-direction:column;gap:5px;font-size:12px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+.tbl th{color:var(--mu);font-weight:600;font-size:11px}
+.tbl tr.sel td{background:var(--acl)}
+.tbl tr.gh td{background:#f4f6f8;font-weight:700;color:#52606d;font-size:11px}
+.od{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.canvas{flex:1;min-height:0;position:relative;background:#fcfdfe}
+.canvas svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{position:absolute;left:10px;bottom:8px;font-size:11px;color:#52606d;background:rgba(255,255,255,.9);border:1px solid var(--ln);border-radius:6px;padding:4px 8px;display:flex;gap:10px;align-items:center}
+.fl{position:absolute;z-index:3;display:flex;gap:6px;align-items:center}
+</style></head><body><div id="out"></div>
+<script>
+const W=[[1440,900,.5],[1024,768,.5],[375,760,.62]];
+const CAPS=["Desktop ≥1200px (1440)","Tablet 900–1199px (1024)","Phone <900px (375)"];
+const L=(w,d)=>`<div class="ln${d?' d':''}" style="width:${w}%"></div>`;
+const lines=(ws)=>ws.map(w=>L(w)).join('');
+const NEW='#e8590c';
+const mk=n=>`<span style="display:inline-flex;width:18px;height:18px;border-radius:50%;background:${NEW};color:#fff;font:700 11px system-ui;align-items:center;justify-content:center;flex:none">${n}</span>`;
+const mkA=(n,css)=>`<span style="position:absolute;z-index:9;${css}">${mk(n)}</span>`;
+const crumbs=(xs)=>`<span class="crumb" style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap">${xs.map((x,i)=>i<xs.length-1?`<span style="color:#52606d">${x}</span><span class="mu">▸</span>`:`<span style="font-weight:600">${x}</span>`).join('')}</span>`;
+const selBtn=t=>`<span class="btn" style="max-width:250px"><span style="overflow:hidden;text-overflow:ellipsis">${t}</span> ▾</span>`;
+function topbar(crumb,right){return `<div class="top"><span class="logo">chitragupta</span><span class="mu">· ~/thesis</span>${crumbs(crumb)}<span class="sp"></span>${right??selBtn('No draft: reading only')}<div class="in" style="width:170px">Search  Ctrl K</div><span class="dot"></span><span style="font-size:12px">Connected</span><div class="ico">◐</div><div class="ico">?</div></div>`}
+function phoneTop(title,extra){return `<div class="top" style="height:56px"><div class="ico" style="width:44px;height:44px">←</div><b>${title}</b><span class="sp"></span>${extra||''}<div class="ico" style="width:44px;height:44px">☰</div></div>`}
+const phoneTabs=(on,labels=["Home","Corpus","Topics","Agent"])=>`<div class="tabs">${labels.map(l=>`<div class="${l==on?'on':''}"><i></i>${l}</div>`).join('')}</div>`;
+function agent(w){return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">AGENT <span class="mu" style="font-weight:400">session 7b01…</span><span class="sp"></span><span class="btn">New</span></div>
+<div class="pb"><div class="msg u">${L(90,1)}${L(60,1)}</div><div class="msg t">▸ ran corpus discover …</div><div class="msg">${lines([95,88,92,70])}</div><div class="msg u">${L(70,1)}</div><div class="msg">${lines([90,60])}</div></div>
+<div class="prompt"><div class="in">Type a prompt…</div><span class="btn p">Send</span></div></div>`}
+function frame(i,html){const [w,h,s]=W[i];return `<div><div class="cap">${CAPS[i]}</div><div class="wrap" style="width:${w*s}px;height:${h*s}px"><div class="dev" style="width:${w}px;height:${h}px;transform:scale(${s})">${html}</div></div></div>`}
+const tag=(t,rec)=>`<span style="display:inline-block;background:${rec?'#1d5a34':'#323f4b'};color:#fff;border-radius:6px;padding:2px 10px;font-size:15px;margin-right:10px;vertical-align:4px">${t}</span>`;
+function board(t,title,sub,frames,notes,rec){return `<h1>${tag(t,rec)}${title}</h1><div class="sub">${sub}</div><div class="row">${frames.map((f,i)=>frame(i,f)).join('')}</div><div class="notes">${notes.map(n=>`<div><b>${n[0]}</b>${n[1]}</div>`).join('')}</div>`}
+function bottomSheet(inner,h){return `<div class="scrim"></div><div class="sheet" style="left:0;right:0;bottom:0;${h?`height:${h}px;`:''}border-radius:14px 14px 0 0;padding:14px;gap:6px;z-index:7"><div style="width:40px;height:4px;border-radius:2px;background:var(--bd);align-self:center;margin-bottom:6px"></div>${inner}</div>`}
+const wrapS=(inner)=>`<div style="position:relative;display:flex;flex-direction:column;height:100%">${inner}</div>`;
+
+// ---------- the graph, drawn in a 600x400 box
+const OC={seed:'#2f9e66',keyword:'#4f6bed',corroborated:'#7b4fd6',emergent:'#9aa3af'};
+const ORG=['seed','keyword','corroborated','emergent'];
+function svg(parts,vb='0 0 600 400'){return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${parts.join('')}</svg>`}
+const edge=(a,b,o={})=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${o.hl?'#4f6bed':o.dim?'#e3e7ec':'#aab3bf'}" stroke-width="${o.hl?4:o.w||1.4}" ${o.dash?'stroke-dasharray="6 4"':''}/>`;
+const node=(p,o={})=>`<circle cx="${p[0]}" cy="${p[1]}" r="${o.r||8}" fill="${o.dim?'#e3e7ec':OC[o.org||'emergent']}" ${o.pin?'stroke="#1f2933" stroke-width="3"':o.hl?'stroke="#4f6bed" stroke-width="3"':'stroke="#fff" stroke-width="1.5"'}/>${o.label?`<text x="${p[0]+(o.lx??12)}" y="${p[1]+(o.ly??4)}" font-size="${o.fs||12}" fill="${o.dim?'#b8c0ca':'#1f2933'}" font-weight="${o.pin?700:400}" font-family="Inter,Segoe UI,Arial">${o.label}</text>`:''}`;
+const ring=(c,r)=>`<circle cx="${c[0]}" cy="${c[1]}" r="${r}" fill="none" stroke="#d5dae1" stroke-dasharray="3 5"/>`;
+const box=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#eef1f5" stroke="#c4cbd4"/><text x="${x+10}" y="${y+18}" font-size="12" fill="#52606d" font-family="Inter,Segoe UI,Arial" font-weight="600">${t}</text>`;
+const dia=(p,o={})=>`<rect x="${p[0]-6}" y="${p[1]-6}" width="12" height="12" transform="rotate(45 ${p[0]} ${p[1]})" fill="${o.br?'#e8590c':'#fff'}" stroke="${o.br?'#e8590c':'#52606d'}" stroke-width="1.5"/>${o.label?`<text x="${p[0]+10}" y="${p[1]+4}" font-size="10" fill="#52606d" font-family="monospace">${o.label}</text>`:''}`;
+const pt=(c,r,a)=>[c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)];
+
+function sceneGroups(){const B=[[30,30,150,90,'Group 1 · 21'],[220,20,140,80,'Group 2 · 17'],[400,40,170,95,'Group 3 · 24'],[40,170,130,85,'Group 4 · 12'],[230,150,150,110,'Group 5 · 19'],[420,180,150,80,'Group 6 · 14'],[90,295,160,80,'Group 7 · 13'],[330,300,180,80,'Group 8 · 9']];
+ const c=b=>[b[0]+b[2]/2,b[1]+b[3]/2];const P=[[0,1,0],[1,2,1],[0,3,0],[3,4,1],[1,4,0],[4,5,0],[2,5,1],[4,7,0],[6,7,1],[3,6,0],[4,6,1]];
+ const dots=B.map((b,i)=>Array.from({length:5},(_,k)=>node([b[0]+20+k*((b[2]-35)/4),b[1]+b[3]-22],{r:5,org:ORG[(i+k)%4]})).join(''));
+ return svg([...P.map(p=>edge(c(B[p[0]]),c(B[p[1]]),{dash:p[2],w:3})),...B.map(b=>box(...b)),...dots])}
+function sceneEgo(o={}){const C=[300,200];const r1=[['co-simulation','seed',1],['sensor data','keyword',0],['FMI','corroborated',1],['physical twin','seed',0],['maintenance','emergent',0],['application','keyword',1]];
+ const p1=r1.map((n,i)=>pt(C,95,i*Math.PI/3+.3));const p2=Array.from({length:10},(_,i)=>pt(C,170,i*Math.PI/5+.1));
+ const bg=Array.from({length:14},(_,i)=>[20+((i*83)%560),15+((i*137)%370)]).filter(p=>Math.hypot(p[0]-300,p[1]-200)>190);
+ return svg([ring(C,95),ring(C,170),...bg.map(p=>node(p,{r:4,dim:1})),...p2.map((p,i)=>edge(p1[i%6],p,{dash:i%3==0})),...p1.map((p,i)=>edge(C,p,{dash:r1[i][2]})),...p2.map((p,i)=>node(p,{r:6,org:ORG[i%4],label:o.l2?`topic-${i+3}`:'',fs:10})),...p1.map((p,i)=>node(p,{r:9,org:r1[i][1],label:r1[i][0]})),node(C,{r:13,org:'seed',pin:1,label:'digital twin',lx:16,fs:14})])}
+function scenePath(){const A=[70,210],Bp=[530,190];const H=[[200,120],[330,250],[440,130]];const chain=[A,...H,Bp];
+ const others=Array.from({length:22},(_,i)=>[30+((i*97)%540),20+((i*61)%360)]).filter(p=>Math.min(...chain.map(c=>Math.hypot(p[0]-c[0],p[1]-c[1])))>45);
+ const ev=['3 shared','2 shared','4 shared','2 shared'];
+ return svg([...others.map((p,i)=>edge(p,others[(i+3)%others.length],{dim:1})),...others.map(p=>node(p,{r:5,dim:1})),...chain.slice(1).map((p,i)=>edge(chain[i],p,{hl:1})),
+ ...chain.slice(1).map((p,i)=>`<text x="${(chain[i][0]+p[0])/2-18}" y="${(chain[i][1]+p[1])/2-8}" font-size="11" fill="#4f6bed" font-family="Inter,Arial" font-weight="700">${ev[i]}</text>`),
+ node(H[0],{r:9,org:'keyword',hl:1,label:'co-simulation'}),node(H[1],{r:9,org:'corroborated',hl:1,label:'FMI',lx:-10,ly:26}),node(H[2],{r:9,org:'emergent',hl:1,label:'topic-20',lx:-24,ly:-16}),
+ node(A,{r:13,org:'seed',pin:1,label:'digital twin',lx:-34,ly:32,fs:13}),node(Bp,{r:13,org:'keyword',pin:1,label:'application',lx:-36,ly:32,fs:13})])}
+function scenePapers(){const A=[170,200],B=[430,200];const pa=Array.from({length:6},(_,i)=>pt(A,85,i*Math.PI/3+Math.PI/2+.4));const pb=Array.from({length:5},(_,i)=>pt(B,85,i*Math.PI*2/5+.2));const br=[300,200];
+ return svg([...pa.map(p=>edge(A,p,{w:1})),...pb.map(p=>edge(B,p,{w:1})),edge(A,br,{w:1.5}),edge(B,br,{w:1.5}),...pa.map(p=>dia(p,{label:'citekey'})),...pb.map(p=>dia(p,{label:'citekey'})),dia(br,{br:1,label:'citekey'}),node(A,{r:13,org:'seed',pin:1,label:'digital twin',lx:-34,ly:-20}),node(B,{r:13,org:'keyword',label:'sensor data',lx:16})])}
+const legend=`<div class="leg"><span>── shares papers</span><span>‐ ‐ semantically near</span>${ORG.map(o=>`<span><span class="od" style="background:${OC[o]}"></span>${o}</span>`).join('')}</div>`;
+const canvas=(sc,extra='',leg=1,css='')=>`<div class="canvas" style="${css}">${sc}${leg?legend:''}${extra}</div>`;
+
+// ---------- controls
+const search=(w=200,t='⌕ Find a topic…')=>`<div class="in" style="width:${w}px">${t}</div>`;
+const chip=t=>`<span class="chip ac" style="font-weight:600">${t} ×</span>`;
+const nodesP=`<span class="btn">Nodes: all 4 origins ▾</span>`;
+const edgesP=`<span class="btn">Edges: both ▾</span>`;
+const slider=(n=8,pct=45)=>`<div class="sl">Groups<div class="track"><i style="width:${pct}%"></i><div class="knob" style="left:calc(${pct}% - 8px)"></div></div><b style="color:var(--tx)">${n}</b></div>`;
+const act=(on)=>`<span class="btn${on=='po'?' p':''}">Path · shares papers</span><span class="btn${on=='ps'?' p':''}">Path · semantic</span><span class="btn${on=='why'?' p':''}">Why no edge?</span>`;
+const offAct=`<span class="btn off">Path</span><span class="btn off">Why no edge?</span>`;
+const grid=(on)=>`<span class="btn${on?' p':''}">Disagreement grid</span>`;
+const unc=`<span class="btn">Uncovered · 3</span>`;
+
+// ---------- inspector contents
+const paperRow=()=>`<div class="rowi" style="flex-direction:column;align-items:flex-start;gap:4px;padding:6px 4px;border-bottom:1px solid var(--ln)"><span style="font-family:monospace;font-size:11px;color:#52606d">citekey</span>${L(85,1)}</div>`;
+const topicPanel=(o={})=>`<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:16px;font-weight:700">digital twin</div><div class="kv"><span class="chip ok">seed</span><span class="chip">14 papers</span><span class="chip">6 neighbours</span></div>
+<div class="psg" style="font-size:12px;gap:4px"><b>Theme or bridge?</b><span>A <b>theme</b>: effective size 3.2 · constraint 0.41 · ego density 0.62</span><span class="mu" style="font-size:11px">stored by enrich (topic-graph)</span></div>
+<div class="kv"><b style="font-size:12px">Papers</b><span class="sp"></span><span class="btn" style="height:24px">Open papers as nodes</span></div>${Array.from({length:o.n||4},paperRow).join('')}</div>`;
+const groupPanel=`<div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:16px;font-weight:700">Group 5 · 19 topics</div><span class="mu" style="font-size:12px">A cut of the stored merge tree at 8 groups</span>${['digital twin','co-simulation','FMI','sensor data','physical twin','maintenance','application','topic-20'].map((t,i)=>`<div class="rowi" style="height:28px;font-size:13px"><span class="od" style="background:${OC[ORG[i%4]]}"></span>${t}<span class="sp"></span><span class="mu" style="font-size:11px">${14-i} papers</span></div>`).join('')}<span class="btn" style="align-self:flex-start">Open the group on the canvas</span></div>`;
+const hop=(a,b,n)=>`<div class="hop"><div class="kv"><b>${a}</b><span class="mu">→</span><b>${b}</b><span class="sp"></span><span class="chip ac">${n} shared</span></div><div class="kv">${Array.from({length:n},()=>`<code style="font-size:10px;background:var(--bg);padding:1px 4px;border-radius:3px">citekey</code>`).join('')}</div></div>`;
+const pathPanel=`<div style="display:flex;flex-direction:column;gap:7px"><div style="font-size:15px;font-weight:700">Path over shared papers</div><span class="mu" style="font-size:12px">digital twin → application · 4 hops · every hop is real papers</span>${hop('digital twin','co-simulation',3)}${hop('co-simulation','FMI',2)}${hop('FMI','topic-20',4)}${hop('topic-20','application',2)}<span class="mu" style="font-size:11px">Path over semantic nearness: none. That is an answer.</span></div>`;
+const whyPanel=`<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:15px;font-weight:700">Why no edge?</div><span class="mu" style="font-size:12px">physical twin · topic-20</span><div class="psg" style="font-size:13px;gap:6px;line-height:1.4"><span>They share <b>9 papers</b>. Sizes 66 and 51 in a corpus of 497: that much overlap is what chance predicts (p = 0.22).</span><span>The hypergeometric gate refused the edge.</span></div><span class="mu" style="font-size:11px">Read from the stored refusal (edges_withheld)</span></div>`;
+const gridPanel=`<div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:15px;font-weight:700">Where the families disagree</div><div class="sl">Inflation<div class="track"><i style="width:30%"></i><div class="knob" style="left:calc(30% - 8px)"></div></div><b style="color:var(--tx)">2.0</b></div>
+<table class="tbl"><tr class="gh"><td colspan="2">Same semantic cluster, no shared papers</td></tr>${[['sensor data','maintenance'],['FMI','topic-14'],['co-simulation','topic-9']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="gh"><td colspan="2">Share papers, split semantically</td></tr>${[['digital twin','topic-20'],['application','physical twin']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div>`;
+const insp=(w,inner,head='DETAILS',css='')=>`<div class="pane" style="width:${w}px;flex:none;${css}"><div class="ph">${head}<span class="sp"></span><span class="mu" style="font-weight:400">Esc closes</span></div><div class="pb" style="overflow:hidden">${inner}</div></div>`;
+const CR=['Home','Topics'];
+
+// ========== T1: like today's app
+const rail=(w)=>`<div class="pane" style="width:${w}px;flex:none"><div class="ph">TOPICS<span class="sp"></span><span class="chip">129</span></div><div class="pb">${search(w-26)}<span class="mu" style="font-size:11px">Enter pins a topic</span>
+<span class="mu" style="font-size:11px;margin-top:6px">SHOW</span>${nodesP}${edgesP}<span class="mu" style="font-size:11px;margin-top:6px">RESOLUTION</span>${slider()}
+<span class="mu" style="font-size:11px;margin-top:6px">PINNED · 0</span><span class="mu" style="font-size:12px">Pin two topics for a path or a why.</span>${offAct}${grid()}<div style="margin-top:auto">${unc}</div></div></div>`;
+const tabsHead=(on)=>`<div class="ph" style="padding:0;gap:0">${['Details','Agent'].map(t=>`<div class="tab${t==on?' on':''}">${t.toUpperCase()}</div>`).join('')}<span class="sp"></span></div>`;
+const T1=[
+ wrapS(`${topbar(CR)}<div class="body">${rail(250)}<div class="pane" style="flex:1">${canvas(sceneGroups())}</div><div class="pane" style="width:320px;flex:none">${tabsHead('Details')}<div class="pb">${groupPanel}</div></div></div>${mkA(1,'left:240px;top:120px')}${mkA(2,'right:170px;top:58px')}`),
+ wrapS(`${topbar(CR)}<div class="body"><div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0"><div style="display:flex;gap:6px;align-items:center"><span class="btn">☰ Controls</span>${chip('digital twin')}<span class="sp"></span><span class="btn">Agent</span></div><div class="pane" style="flex:1">${canvas(sceneEgo(),`<div class="sheet" style="right:0;top:0;bottom:0;width:330px;padding:12px;border-left:1px solid var(--bd)">${topicPanel()}</div>`)}</div></div></div>${mkA(3,'right:340px;top:110px')}`),
+ wrapS(`${phoneTop('Topics',`<div class="ico" style="width:44px;height:44px">⚙</div>`)}<div class="body" style="flex-direction:column"><div class="pane" style="flex:1">${canvas(sceneEgo(),`<div class="fl" style="left:8px;top:8px;right:8px">${search(200,'⌕ digital twin')}</div>`,0)}</div></div>${phoneTabs('Topics')}${bottomSheet(topicPanel({n:2}),380)}${mkA(4,'left:150px;top:390px')}`)];
+
+// ========== T2: toolbar over the canvas, inspector beside the agent
+const toolbar=(o={})=>`<div class="tb">${search(o.sw||190)}${(o.chips||[]).map(chip).join('')}<span class="sp"></span>${nodesP}${edgesP}${slider(o.n,o.pct)}</div>${o.acts!==undefined?`<div class="tb" style="background:#f7f9ff">${o.acts}<span class="sp"></span>${grid(o.grid)}${unc}</div>`:''}`;
+const T2=[
+ wrapS(`${topbar(CR)}<div class="body"><div class="pane" style="flex:1">${toolbar({chips:['digital twin','application'],acts:`<span class="mu" style="font-size:12px">Two pinned:</span>${act('po')}`})}${canvas(scenePath())}</div>${insp(300,pathPanel,'PATH')}${agent(300)}</div>${mkA(1,'left:130px;top:72px')}${mkA(2,'left:4px;top:160px')}${mkA(3,'right:610px;top:62px')}`),
+ wrapS(`${topbar(CR)}<div class="body"><div class="pane" style="flex:1;position:relative">${toolbar({sw:150,acts:`<span class="mu" style="font-size:12px">Pin two topics for a path</span>`,grid:1,n:'14',pct:62})}${canvas(sceneGroups(),`<div class="sheet" style="right:0;top:0;bottom:0;width:320px;padding:12px;border-left:1px solid var(--bd)">${gridPanel}</div>`,0)}</div>${agent(260)}</div>${mkA(4,'right:600px;top:150px')}`),
+ wrapS(`${phoneTop('Topics')}<div class="body" style="flex-direction:column"><div class="pane" style="flex:1"><div class="tb">${search(150,'⌕ Find…')}<span class="btn">Filters · 2</span></div><div class="tb" style="flex-wrap:nowrap;overflow:hidden">${chip('physical twin')}${chip('topic-20')}</div>${canvas(sceneEgo({}),'',0)}</div></div>${phoneTabs('Topics')}${bottomSheet(whyPanel+`<div style="display:flex;gap:8px;margin-top:6px"><span class="btn" style="height:40px;flex:1;justify-content:center">Path</span><span class="btn p" style="height:40px;flex:1;justify-content:center">Why no edge?</span></div>`,330)}${mkA(5,'left:300px;top:118px')}`)];
+
+// ========== T3: table first, graph as a companion
+const trow=(t,n,o,role,l,sel)=>`<tr class="${sel?'sel':''}"><td><span class="od" style="background:${OC[o]}"></span>${t}</td><td>${n}</td><td>${o}</td><td>${role}</td><td>${l}</td></tr>`;
+const table=(rows)=>`<table class="tbl"><tr><th>Topic ▾</th><th>Papers</th><th>Origin</th><th>Role</th><th>Links</th></tr>${rows}</table>`;
+const G1=[['digital twin',14,'seed','theme',6,1],['co-simulation',11,'keyword','bridge',5],['FMI',9,'corroborated','theme',4],['sensor data',8,'keyword','bridge',3]];
+const G2=[['maintenance',7,'emergent','theme',2],['application',12,'keyword','bridge',5],['topic-20',51,'emergent','theme',3]];
+const T3tabs=(on)=>`<div class="ph" style="padding:0;gap:0">${['Topics · 129','Pairs','Clusters'].map(t=>`<div class="tab${t.startsWith(on)?' on':''}">${t.toUpperCase()}</div>`).join('')}<span class="sp"></span></div>`;
+const companion=(w,sc,inner)=>`<div class="pane" style="width:${w}px;flex:none"><div class="ph">GRAPH<span class="sp"></span><span class="btn" style="height:24px">⤢ Full canvas</span></div><div style="height:230px;flex:none;display:flex">${canvas(sc,'',0)}</div><div class="pb" style="border-top:1px solid var(--ln);overflow:hidden">${inner}</div></div>`;
+const T3=[
+ wrapS(`${topbar(CR)}<div class="body"><div class="pane" style="flex:1">${T3tabs('Topics')}<div class="tb">${search(180,'⌕ Filter topics…')}<span class="sp"></span>${nodesP}${edgesP}${slider()}</div><div class="pb" style="padding:0 8px;gap:0">${table(`<tr class="gh"><td colspan="5">Group 5 · 19 topics ▾</td></tr>${G1.map(r=>trow(...r)).join('')}<tr class="gh"><td colspan="5">Group 6 · 14 topics ▾</td></tr>${G2.map(r=>trow(...r)).join('')}<tr class="gh"><td colspan="5">Group 7 · 13 topics ▸</td></tr><tr class="gh"><td colspan="5">Group 8 · 9 topics ▸</td></tr>`)}</div></div>${companion(330,sceneEgo(),topicPanel({n:2}))}${agent(290)}</div>${mkA(1,'left:30px;top:150px')}${mkA(2,'right:620px;top:110px')}`),
+ wrapS(`${topbar(CR)}<div class="body"><div class="pane" style="flex:1">${T3tabs('Pairs')}<div class="tb"><b>From</b><span class="btn">digital twin ▾</span><b>to</b><span class="btn">application ▾</span><span class="sp"></span>${edgesP}</div><div class="pb">${pathPanel}</div></div>${companion(300,scenePath(),`<span class="mu" style="font-size:12px">The path drawn over its neighbourhood</span>${L(80)}${L(60)}`)}</div>${mkA(3,'left:20px;top:62px')}`),
+ wrapS(`${phoneTop('Topics',`<div class="ico" style="width:44px;height:44px">⚙</div>`)}<div class="body" style="flex-direction:column"><div class="pane" style="flex:1">${T3tabs('Topics')}<div class="tb">${search(300,'⌕ Filter topics…')}</div><div class="pb" style="gap:0;padding:0 8px">${table(`<tr class="gh"><td colspan="5">Group 5 · 19 topics ▾</td></tr>${[...G1,...G2].map(r=>`<tr><td><span class="od" style="background:${OC[r[2]]}"></span>${r[0]}</td><td>${r[1]}</td><td></td><td>${r[3]}</td><td>›</td></tr>`).join('')}`)}</div></div></div>${phoneTabs('Topics')}${mkA(4,'right:20px;top:170px')}`)];
+
+const BX={
+ T1:board("Design 1","Like today's app: a controls rail, the canvas, and Details","The standalone app's layout moved into the webapp: controls on the left, the canvas in the middle, details on the right. On this screen the Agent becomes a tab next to Details. Orange markers are annotations, not design.",T1,
+ [["≥1200px · the grouped opening view","① Search, the Nodes and Edges pickers, the Groups slider, the pin list and Uncovered all sit in one rail. ② The right column has a Details tab and an Agent tab. Details is showing the members of the group that was clicked."],["900–1199px · one topic pinned","The rail moves behind ☰ Controls. The ego rings fill the canvas. ③ Details slides over the canvas with the topic's papers and its brokerage numbers."],["<900px · topic sheet","The canvas fills the screen with search floating on top. ④ The topic's details come up as a bottom sheet."],["Trade-off","Closest to what readers of --app know, so EXPLORE-WEB.md barely changes. But it is the only screen where the Agent is hidden behind a tab, and the rail takes 250px of width from the canvas."]]),
+ T2:board("Design 2","Recommended: a toolbar over the canvas, and an inspector beside the Agent","The controls move into one toolbar on top of the canvas. The pair actions (path, why) appear in a second row once two topics are pinned. Results open in an inspector column, and the Agent stays on the right as on every other screen.",T2,
+ [["≥1200px · path between two pins","① Search, pinned chips, Nodes, Edges and Groups are in one row. ② With two topics pinned, the second row offers the two path buttons and Why no edge. ③ The inspector lists each hop and the papers it shares."],["900–1199px · disagreement grid","The canvas is showing 14 groups. ④ The inspector slides over the canvas with the grid and its own inflation slider. The Agent keeps its column."],["<900px · why no edge","⑤ The toolbar folds into Find and Filters · 2, with the pinned chips below. The verdict comes up as a bottom sheet with the pair's actions."],["Trade-off","The canvas gets the full width beneath one control row, and the layout matches the rest of the webapp. But at 1440px the inspector and the Agent together leave the canvas about 760px wide."]],1),
+ T3:board("Design 3","The topic table first, with the graph alongside","Like the corpus explorer: a sortable topic table grouped by the slider's cut, a smaller graph for the selected topic beside it, and separate tabs for Pairs (path, why) and Clusters (the grid).",T3,
+ [["≥1200px · topics grouped by the cut","① The table rows are grouped under the cut's groups and can be sorted by papers, origin, role or links. ② The graph shows the selected topic's ego rings, and ⤢ opens a full canvas."],["900–1199px · the Pairs tab","③ From and to are chosen from lists instead of pins. The path is listed hop by hop and drawn in the graph."],["<900px · table only","④ The phone gets the table, and tapping a row opens the topic's page. The graph appears only on that page."],["Trade-off","Easiest to read, sort and navigate by keyboard, and best on a phone; it reuses the explorer's table. But the canvas is no longer the main view: the grouped boxes and papers-as-nodes only appear in the small graph or the full-canvas view."]])};
+document.getElementById('out').innerHTML=BX[location.hash.slice(1)];
+</script></body></html>
