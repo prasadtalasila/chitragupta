@@ -148,7 +148,7 @@ Design 3: like the corpus explorer. A sortable topic table grouped by the slider
 
 ### Table first, with a way into the graph (#1277, second round)
 
-Drawn 2026-12-05 after the owner asked for Design 3's table combined with the graph-centric Design 2: the Topics page opens on the table, and a button takes you to the graph view. Each board shows the table view, the graph view after the button, and the phone. Boards `H1`, `H2`, `H3` in the same source file.
+**Selected (owner, 2026-12-05): Design A**, with every setting (pins, selected topic, Nodes, Edges, the Groups cut and the rest) kept across the switch in both directions. Drawn 2026-12-05 after the owner asked for Design 3's table combined with the graph-centric Design 2: the Topics page opens on the table, and a button takes you to the graph view. Each board shows the table view, the graph view after the button, and the phone. Boards `H1`, `H2`, `H3` in the same source file.
 
 ![Design A: a Table | Graph switch](wireframes/proposals/topics-switch-1277.png)
 
