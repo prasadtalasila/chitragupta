@@ -65,7 +65,6 @@ forever is fine; saying it is on a register it left is not.
 statements) and **0 modules** over C2 (250 code lines), each with its
 current size recorded beside it, which
 `test_every_registered_offender_records_its_current_count` keeps honest.
-Its `c1js`/`c2js` tables hold the same ratchet for `assets/webapp/`.
 `tests/test_code_standards_scan.py` reads that file and is what fails a
 build.
 

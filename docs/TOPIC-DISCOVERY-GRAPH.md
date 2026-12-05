@@ -2,12 +2,13 @@
 
 Status: **reasoning document.**
 
-**Written for** someone changing `chitragupta corpus discover --app`, the
-static `--html` page, or the `topic-graph` stage that feeds them.
+**Written for** someone changing the webapp's Topics screen
+(`#/topics`, `frontend/src/topics/`), the routes behind it, or the
+`topic-graph` stage that feeds them.
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the reference for how each
 number is computed, and [EXPLORE-WEB.md](EXPLORE-WEB.md) is the tour of
-what the app shows. This page records the rules any change has to keep,
-and the ideas that were weighed and not built.
+what the screen shows. This page records the rules any change has to
+keep, and the ideas that were weighed and not built.
 
 ---
 
@@ -15,34 +16,35 @@ and the ideas that were weighed and not built.
 
 Four constraints govern every change to the graph views.
 
-1. **Offline forever.** No network reference anywhere. The exported app
-   directory opens from `file://` after the corpus that produced it has
-   moved on. Every vendored file is justified in
-   `assets/webapp/vendor/README.md`, which today holds core cytoscape.js
-   only.
-2. **The surfaces agree.** Any number the app or the terminal shows must
-   be derivable by the other from the same artefact, and a shared case
-   file under `tests/topic_app/` pins every runtime that computes it to the
-   same answers.
+1. **The browser computes nothing from the domain.** Every cut, ring,
+   path, partition, verdict and bridge comes from a route that calls the
+   same core function as the terminal view (`build_discover()`, and
+   `build_topic_graph()` for the whole graph). The screen lays out,
+   draws, highlights and remembers what the reader chose.
+2. **The surfaces agree.** The terminal and the webapp print from the
+   same payload, so they cannot disagree. A shared case file under
+   `tests/core/corpus/cases/` pins each stored computation to the same
+   answers.
 3. **The two edge families are never merged.** Overlap edges (shared
    papers) and semantic edges (cosine nearness) answer different
    questions, and their disagreement is itself a discovery cue. No view
    fuses them into one weight, one ring, one partition or one path length.
-4. **Reproducible pictures.** The same artefact gives the same picture.
-   The static page places topics on a circle in the stored merge tree's
-   leaf order (`_page.dendrogram_order`), and the app's layouts are
-   deterministic: `preset` positions for the grouped and ego views, and a
-   circle refined by `cose` with `randomize: false` for the ungrouped one.
+4. **Reproducible pictures.** The same artefact and the same settings
+   give the same picture: a `circle` placement refined by `cose` with
+   `randomize: false`, and a `concentric` layout by hop once a topic is
+   pinned. Every setting is in the route's query, so a link reopens the
+   same view.
 
 ---
 
-## 2. What is stored, and what the browser computes
+## 2. What is stored, what is served, what the browser does
 
 **The rule.** A number a reader could screenshot and quote in a paper is
 a claim about the corpus, so the `topic-graph` stage computes it once and
-stores it in `content/topic_graph.json`. A number that changes when the
-reader clicks something else belongs to the view, so the browser
-computes it.
+stores it in `content/topic_graph.json`. A number that depends on the
+reader's settings (the Groups cut, a hop count, a family, an origin
+filter) is computed by the core when the screen asks for it, never by
+the browser.
 
 **Stored by the stage** (`chitragupta/core/corpus/enrich/topic_graph.py`):
 
@@ -53,22 +55,18 @@ computes it.
 | `communities` (per family) | MCL partitions at every slider inflation, 1.2 to 4.0 | `topic_mcl.py` (numpy) |
 | `paths` (per family) | next-hop matrices, one Dijkstra per topic | `topic_paths.py` (networkx) |
 
-Each terminal view reads the same field the app reads: `--why`,
-the topic view's brokerage block, `--clusters` and `--path`.
+**Served on request.** The graph route returns topics, members, both
+edge families, the merge tree, `uncovered` and each topic's brokerage.
+It leaves out the three larger stored fields: `--why`, `--clusters` and
+`--path` read them in the core, and the screen asks those views for
+their answers. The Groups cut, the hop rings and the bridges between
+opened topics are the core's `--groups`, `--hops` and `--compare`.
 
-**Computed in the browser:** rendering, pan and zoom, hover and
-click-latched highlighting, type-ahead and chips, the resolution
-slider's cut of the stored merge tree, the ego view's hop rings,
-papers-as-nodes expansion, the origin and edge-family filters, and the
-layouts.
-
-**The fallback.** An app exported from an artefact that lacks a stored
-field computes that field in the browser: `absence.js` recomputes the
-hypergeometric tail, `ego.js` the brokerage numbers, `families.js` the
-MCL partitions and the paths. The case files
-(`hypergeometric_cases.js`, `brokerage_cases.json`, `mcl_cases.json`,
-`path_cases.json`, `cut_cases.json`, `hop_cases.json`) keep the fallback
-and the stage in agreement.
+**In the browser:** rendering, pan and zoom, hover and click-latched
+highlighting, type-ahead and pins, the layouts, the table's sort, and
+marking which hops of a path leave the current origin filter (the
+stored next-hop matrices span the whole graph, so the core's `--path`
+does not take `--origins`).
 
 **When a new field may be stored.** All three must hold:
 
@@ -76,11 +74,11 @@ and the stage in agreement.
    (edges, members, hierarchy), with no new corpus read and no model;
 2. the parameters that produced it are recorded beside it, so the number
    is reproducible from the artefact alone;
-3. a shared case file pins every runtime that computes or consumes it.
+3. a case file pins it.
 
-The precompute lives in `chitragupta/core/corpus/enrich/`. The discover layer
-computes nothing about topics: `chitragupta/core/corpus/discover/_data.py` only
-reads.
+The precompute lives in `chitragupta/core/corpus/enrich/`. The discover
+layer recomputes nothing the stage stored:
+`chitragupta/core/corpus/discover/_data.py` only reads.
 
 ---
 
@@ -91,17 +89,16 @@ proposal can start from the recorded reasoning.
 
 - **Stored seed coordinates (`xy`, `layout_params`).** Classical MDS over
   the centred topic centroids would give a layout whose distances mean
-  centroid similarity. The app payload (`_page.build_payload`) does not
-  forward `centroid`, and the app keeps the ungrouped layout as
-  presentation, not as a corpus claim.
+  centroid similarity. The graph route does not forward `centroid`, and
+  the screen keeps the ungrouped layout as presentation, not as a corpus
+  claim.
 - **A parameter footer.** The gate's `p_value` and the semantic
-  `neighbors` are in the artefact but not in the app payload, so the
-  page cannot print them. `discover --why` prints the gate threshold.
+  `neighbors` are in the artefact but not in the graph route, so the
+  screen cannot print them. `discover --why` prints the gate threshold.
 - **PageRank and betweenness in `analysis`.** The stored brokerage
   covers degree, ego density, effective size and constraint only.
 - **A cluster-aware layout (`cytoscape-cise`) and a relax layout
-  (`cytoscape-fcose`).** Both need vendored extensions. Group collapse is
-  hand-rolled in `graph.js` instead of using `cytoscape-expand-collapse`.
+  (`cytoscape-fcose`).** Both are extra npm packages in the canvas chunk.
 - **Origin as border style.** Origin is node colour today. Border style
   would free the fill for cluster membership and survives colour-vision
   differences better.
@@ -109,14 +106,6 @@ proposal can start from the recorded reasoning.
   cluster labels that replace them.
 - **A faint layer of withheld edges** drawn behind everything,
   toggleable.
-- **A set-comparison panel for several pinned chips.** The terminal has
-  `discover --compare`; the app has no twin.
-- **View state in `location.hash`.** Bookmarkable and shareable views.
-  No `location` reference exists in `assets/webapp/`.
-- **Accessibility gaps.** `/` as a search shortcut, keyboard-removable
-  chips, and a list view that hides the canvas. `Esc` deliberately does
-  not clear chips; it closes the type-ahead, then an open picker, then
-  releases a latched node.
 - **Scoring the hierarchy cut against gold.**
   `bench/topic_cluster_eval.py` scores the MCL inflation against the
   `[[group]]` records in `content/topic_gold.toml`. The default cut of
@@ -129,12 +118,11 @@ proposal can start from the recorded reasoning.
 For computation, it already has where it matters. The stage uses
 networkx for brokerage and paths, numpy for MCL and scipy for the
 hypergeometric gate and the merge tree. MCL is not in networkx, which is
-why `topic_mcl.py` ports `families.js`'s own loop and `mcl_cases.json`
-pins the two.
+why `topic_mcl.py` has its own loop, pinned by `mcl_cases.json`.
 
 For rendering, no. networkx draws static matplotlib figures. The
-offline, interactive canvas (compound nodes, collapse, hover, chips) is
-what cytoscape.js is for. The app uses two cytoscape algorithms: the
-`cose` layout for the ungrouped view and `closedNeighborhood()` for the
-hover highlight, which runs over the drawn elements and so belongs to
-rendering. The static `--html` page uses no cytoscape at all.
+interactive canvas (compound nodes, collapse, hover, pins) is what
+cytoscape.js is for, bundled from npm into the graph view's own chunk.
+The screen uses cytoscape's `circle`, `cose` and `concentric` layouts,
+and highlights the latched or hovered topic's neighbourhood over the
+drawn elements, which belongs to rendering.

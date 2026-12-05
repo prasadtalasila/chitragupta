@@ -246,22 +246,6 @@ so that nobody reads its long functions as silently left uncounted; see
 `bench/README.md` for the current self-check count and the reasoning
 behind each of the four things `bench/` sits outside.
 
-**`assets/webapp/` holds both rules too, scanned separately.** This
-table's scope is Python-only (`ast` has no notion of a `.js` file), so
-`scripts/webapp_code_standards.js` re-derives C1 and C2 over
-`assets/webapp/` (excluding `vendor/`, the one third-party file there)
-with its own small parser, ratcheted against
-`code-standards-register.toml`'s `c1js`/`c2js` tables and enforced by
-`tests/topic_app/code_standards.test.js` under `node --test` rather than
-`pytest`. Two things do not carry over from the columns above, and that
-script's own docstring has why: a function is a C1 candidate only when it
-has a real, derivable name (every file here is a UMD module whose
-top-level anonymous wrapper holds the *entire* file as its own
-statements, which is the JS analogue of Python module-level code, and C1
-never counted that either); and C2's line count excludes real comment
-spans the same way the Python side does, not `wc -l`'s raw count, which
-would count every line of the rationale banners these files open with.
-
 ### 📊 Cognitive complexity: the bar is 25, not SonarQube's default 15
 
 SonarQube's Python analysis ships S3776 ("Cognitive Complexity of
@@ -488,8 +472,7 @@ The detectors that extend the enforced half, each at a binary bar.
 
 **Enforced today:**
 
-1. **C1 and C2**, by `tests/test_code_standards_scan.py` for Python and
-   `tests/topic_app/code_standards.test.js` for `assets/webapp/`, against
+1. **C1 and C2**, by `tests/test_code_standards_scan.py`, against
    `code-standards-register.toml`.
 2. **A linter and a formatter.** `ci.yml`'s `lint` job runs
    `pylint --rcfile=.pylintrc chitragupta scripts .claude/hooks`,
