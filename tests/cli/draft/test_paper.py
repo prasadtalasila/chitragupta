@@ -3,6 +3,7 @@ import json
 import re
 
 from chitragupta.cli.draft import paper
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
@@ -79,3 +80,14 @@ def test_an_unsafe_citekey_is_a_usage_refusal(isolated_config, capsys):
     _papered()
     assert paper.main(["../config"]) == 2
     assert "not a usable citekey" in capsys.readouterr().err
+
+
+def test_a_paper_with_no_passages_prints_the_reason(isolated_config, capsys):
+    add_item(OVERVIEW, parsed_text="page one\fpage two")
+    con = ledger.connect()
+    try:
+        ledger.mark_parse_failed(con, OVERVIEW, "boom")
+    finally:
+        con.close()
+    assert paper.main([OVERVIEW]) == 0
+    assert "no current parsed text" in capsys.readouterr().out
