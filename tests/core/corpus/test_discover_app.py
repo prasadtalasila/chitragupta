@@ -4,7 +4,7 @@ import re
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.corpus.discover import _app, _data
+from chitragupta.core.corpus.discover import _app, _data, _graph
 
 from tests.core.corpus.test_discover import GRAPH, TOPIC_SET, prepare
 
@@ -30,7 +30,7 @@ class TestOrigins:
     def origin(self, isolated_config, hand=(), extracted=()) -> dict:
         prepare(isolated_config)
         write_phrase_files(hand, extracted)
-        payload = _app.build_app_payload(GRAPH, TOPIC_SET, {})
+        payload = _graph.build_topic_graph(GRAPH, TOPIC_SET, {})
         return {t["label"]: t["origin"] for t in payload["topics"]}
 
     def test_a_hand_written_phrase_is_a_seed(self, isolated_config):
@@ -58,7 +58,7 @@ class TestOrigins:
         topic_set = json.loads(json.dumps(TOPIC_SET))
         topic_set["topics"] = [t for t in topic_set["topics"] if t["label"] != "digital twin"]
         with pytest.raises(_data.MissingArtefact, match="drifted"):
-            _app.build_app_payload(GRAPH, topic_set, {})
+            _graph.build_topic_graph(GRAPH, topic_set, {})
 
 
 class TestWriteApp:
@@ -151,12 +151,12 @@ class TestPayloadContract:
 
     def test_the_app_requires_exactly_what_the_exporter_cannot_do_without(self, isolated_config):
         prepare(isolated_config)
-        exported = _app.build_app_payload(GRAPH, TOPIC_SET, {})
+        exported = _graph.build_topic_graph(GRAPH, TOPIC_SET, {})
         required = set()
         for key in GRAPH:
             partial = {name: value for name, value in GRAPH.items() if name != key}
             try:
-                _app.build_app_payload(partial, TOPIC_SET, {})
+                _graph.build_topic_graph(partial, TOPIC_SET, {})
             except KeyError:
                 required.add(key)
         assert len(required) >= 4, required

@@ -9,6 +9,62 @@ deprecation notice (owner: "do #1277 and WA-13 at one go", "don't
 bother with the deprecation notice"). WA-13 is not filed: its scope is
 section C of this plan, done in the same PR.
 
+## Outcome so far (2026-12-05)
+
+**S1 has landed on `wa-1277`; S2 to S5 wait for the owner**, who asked
+on 2026-12-05, after S1 had started, for three wireframe designs of the
+`#/topics` screen to choose from before any screen code is written.
+
+What changed on the way, against the plan as written:
+
+- **Main moved under it.** #1418 (the parity census) and #1419 (slow
+  reads in a process of their own) landed after `1c5e72160`. The
+  census already listed rows 6, 8 and 9 as `POSTPONED` to #1277, so S1
+  routes row 6 and moves the pinned counts (97 of 106 routed, 9 not).
+  Row 6 runs on the core executor, not #1419's spare lane: B3 item 2
+  below found no slow request.
+- **`build_topic_graph()` lives in `core/corpus/discover/_graph.py`**,
+  not `_app.py`, so S6 can delete `_app.py` whole. `_app.write_app`
+  calls it through `topic_graph_of()`. The graph route's builder is
+  `read_topic_graph(origins)`, which parses `origins` as `--origins`
+  does and leaves out `edges_withheld`, `communities` and `paths`: only
+  the standalone app reads them, and every view built on them is a
+  row-6 request. Its shape is `TopicGraph`, schema `api/topic-graph`.
+- **The graph route is its own module** (`_routes/topic_graph.py`), not
+  a `ReadRoute`: a `ReadRoute` must be a read view of a CLI leaf, and
+  this route has none (`WEBAPP_ONLY`, `SUPPORT`).
+- **List-valued fields repeat the key** (`why=A&why=B`), as every read
+  route does, rather than `why=A,B`, since a label may hold a comma.
+- **Row 6 has seventeen cases, not eight**: one per view, the two
+  `--family` forms of `hops` and `path`, `--origins` on its own and on
+  `--groups`, and the three refusals (`--origins` unknown, `--path`
+  with `--origins`, a bad `--hops`). **The free-phrase search view has
+  no case**: any phrase that is not a label or a near-miss loads the
+  semantic resolver's model, which the suite forbids. The topic view
+  only sends labels it was given by the graph route, so it never takes
+  that rung; a free phrase sent to the route would load the model on
+  the core executor.
+
+The three B3 measurements:
+
+1. **CSP: not yet measured in a browser** (it needs the screen, S2).
+   Read from the shipped `cytoscape.min.js`: the renderer never sets a
+   `style` attribute, and injects one `<style>` (`position: relative`
+   on its container class) only when no element with the id
+   `__________cytoscape_stylesheet` exists. A placeholder element with
+   that id and the same rule in the webapp's own CSS should keep it
+   from injecting anything; S2 measures it with a
+   `securitypolicyviolation` listener before any other work.
+2. **Latency**, server side, on the largest corpus at hand (137 topics,
+   638 papers, a 5 MB `topic_graph.json`), median of five in-process
+   calls: graph route 206 ms (1.8 MB of JSON before compression),
+   `groups=8` 217 ms, `groups=60` 216 ms, `hops=2` 194 ms, `hops=2`
+   over one family 196 ms. Reading the artefact is most of each, so no
+   request needs the spare lane.
+3. **Chunk size: not yet measured** (no screen imports cytoscape until
+   S2). S1 adds the package to `frontend/package.json` only; the
+   initial bundle is unchanged.
+
 **Written for** whoever builds the webapp's topic view and then removes
 the two exports, and for the owner approving both.
 

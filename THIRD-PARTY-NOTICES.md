@@ -40,6 +40,11 @@ code ships.
   Framer.js.
 - **Licence text:** the comment at the top of the file, which is
   shipped unchanged.
+- **Also:** the npm package `cytoscape@3.34.2`, pinned in
+  `frontend/package.json`, is the copy the webapp's topic view bundles;
+  the build lists it in `assets/webapp/app/THIRD-PARTY-LICENSES.txt`
+  like every other bundled package. The vendored file above stays until
+  the standalone app it serves is removed.
 
 ## IEEE citation style
 

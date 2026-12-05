@@ -3,8 +3,8 @@
 A directory because the interaction layer ships verbatim from
 `assets/webapp/` and only `data.js` is derived. It opens from file://
 with no server: the payload is a JS assignment, since fetch() of local
-JSON is blocked there. `_page.build_payload` does the join, so it cannot
-disagree with `--json`; `origin` (from `_origin`) is added on top.
+JSON is blocked there. `_graph.build_topic_graph` does the join, so it cannot
+disagree with `--json`; `_graph` adds `origin` on top.
 """
 
 import json
@@ -12,7 +12,7 @@ import shutil
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core.corpus.discover import _data, _origin, _page
+from chitragupta.core.corpus.discover import _graph, _origin
 
 # A copy list, not load order (index.html decides). Split into several
 # files so all but the wiring is testable without a browser (node
@@ -39,29 +39,12 @@ APP_FILES = (
 DATA_PREFIX = "window.CHITRAGUPTA_TOPICS = "
 
 
-def build_app_payload(graph: dict, topic_set: dict, terms: dict) -> dict:
-    """`_page.build_payload` (the join, and its drift refusal) with each
-    topic annotated by `origin` from `_origin` (#742)."""
-    payload = _page.build_payload(graph, topic_set, terms)
-    _origin.annotate(payload["topics"])
-    return payload
-
-
 def write_app(path: str, origins: "set | None" = None) -> str:
     """Build the payload from the artefacts on disk and write the app
     directory: assets/webapp/ copied verbatim, plus data.js. Raises
     `_data.MissingArtefact` like the terminal views; OSError is the
-    caller's to translate.
-
-    `origins` filters what ships, not what is drawn. The payload records
-    the classes that *can* appear, so the app can disable a picker row
-    and say why."""
-    origins = origins or set(_origin.CLASSES)
-    graph, topic_set = _origin.keep(_data.load_graph(), _data.load_topic_set(), origins)
-    terms = _data.top_terms(topic_set)
-    payload = build_app_payload(graph, topic_set, terms)
-    payload["origins"] = [name for name in _origin.CLASSES if name in _origin.selected(origins)]
-    return write_app_dir(path, payload)
+    caller's to translate. `origins` filters what ships, not what is drawn."""
+    return write_app_dir(path, _graph.topic_graph_of(origins or set(_origin.CLASSES)))
 
 
 def write_app_dir(path: str, payload: dict) -> str:

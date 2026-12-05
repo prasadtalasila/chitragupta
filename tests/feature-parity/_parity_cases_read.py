@@ -534,6 +534,70 @@ STYLE_CASES = (
     ),
 )
 
+DISCOVER = "/api/corpus/discover"
+TWIN = "digital twin"
+ANOMALY = "anomaly detection"
+STANDARDS = "interoperability standards"
+
+
+def _discover(request, *argv, status=200):
+    return Case(
+        row=6,
+        method="GET",
+        path=DISCOVER,
+        request=request,
+        argv=("corpus", "discover", *argv),
+        status=status,
+    )
+
+
+TOPIC_CASES = (
+    _discover({}),
+    _discover({"phrase": TWIN}, TWIN),
+    _discover({"paper": FACTORY}, "--paper", FACTORY),
+    _discover({"why": [TWIN, ANOMALY]}, "--why", TWIN, ANOMALY),
+    _discover({"groups": "2"}, "--groups", "2"),
+    _discover({"phrase": TWIN, "hops": "2"}, TWIN, "--hops", "2"),
+    _discover(
+        {"phrase": TWIN, "hops": "all", "family": "semantic"},
+        *(TWIN, "--hops", "all", "--family", "semantic"),
+    ),
+    _discover({"clusters": "true"}, "--clusters"),
+    _discover({"clusters": "true", "inflation": "1.5"}, "--clusters", "--inflation", "1.5"),
+    _discover(
+        {"path": [TWIN, STANDARDS], "family": "semantic"},
+        "--path",
+        TWIN,
+        STANDARDS,
+        "--family",
+        "semantic",
+    ),
+    _discover(
+        {"path": [TWIN, ANOMALY], "family": "overlap"},
+        "--path",
+        TWIN,
+        ANOMALY,
+        "--family",
+        "overlap",
+    ),
+    _discover({"compare": [TWIN, ANOMALY, STANDARDS]}, "--compare", TWIN, ANOMALY, STANDARDS),
+    _discover({"origins": "seed"}, "--origins", "seed"),
+    _discover({"groups": "2", "origins": "emergent"}, "--groups", "2", "--origins", "emergent"),
+    _discover({"origins": "nowhere"}, "--origins", "nowhere", status=400),
+    _discover(
+        {"path": [TWIN, ANOMALY], "family": "overlap", "origins": "seed"},
+        "--path",
+        TWIN,
+        ANOMALY,
+        "--family",
+        "overlap",
+        "--origins",
+        "seed",
+        status=400,
+    ),
+    _discover({"phrase": TWIN, "hops": "none"}, TWIN, "--hops", "none", status=400),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -548,4 +612,5 @@ CASES = (
     *PAPER_CASES,
     *PICK_CASES,
     *STYLE_CASES,
+    *TOPIC_CASES,
 )

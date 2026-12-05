@@ -121,7 +121,7 @@ def build_html(payload: dict) -> str:
 
     Topics are embedded in dendrogram order (the template lays them round
     the circle as received), ordered here and non-destructively, because
-    `_app.build_app_payload` shares the join and draws its own layouts
+    `_graph.build_topic_graph` shares the join and draws its own layouts
     (#688).
     """
     ordered = dendrogram_order(payload["hierarchy"], [t["label"] for t in payload["topics"]])

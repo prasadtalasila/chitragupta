@@ -577,7 +577,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-96 of the 106 commands and modes have a route in the webapp; 10 do not,
+97 of the 106 commands and modes have a route in the webapp; 9 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 own buttons and the routes they post are the webapp's actions table
@@ -590,7 +590,7 @@ own buttons and the routes they post are the webapp's actions table
 | `corpus sync --remove-stale` | the corpus, as a job | `POST /api/corpus/sync` |
 | `corpus ledger` | nothing | `GET /api/corpus/ledger` |
 | `corpus topics` | nothing | `GET /api/corpus/topics` |
-| `corpus discover` | nothing | not yet: the topic view is postponed (#1277) |
+| `corpus discover` | nothing | `GET /api/corpus/discover` |
 | `corpus discover --out` | a regenerable output | `POST /api/corpus/discover/out` |
 | `corpus discover --html` | a regenerable output | not yet: the topic view is postponed (#1277) |
 | `corpus discover --app` | a regenerable output | not yet: the topic view is postponed (#1277) |

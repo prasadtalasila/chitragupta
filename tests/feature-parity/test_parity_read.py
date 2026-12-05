@@ -32,6 +32,7 @@ REVIEW_ROWS = {61, 62, 63, 65, 66, 67, 71, 73, 75, 77, 79, 81, 84}
 PROJECT_ROWS = {5, 89, 92, 96}
 PAPER_ROWS = {104, 105}
 STYLE_ROWS = {99, 102}
+TOPIC_ROWS = {6}
 UNVIEWED = {"/api/paper", "/api/draft/dossier/pick-targets"}
 PATH_FIELDS = {"draft", "drafts", "book", "baseline", "figure", "paths"}
 ELSEWHERE = "content/drafts"
@@ -43,9 +44,11 @@ def test_each_read_route_answers_what_the_cli_prints(client, recorder, case):
 
 
 def test_every_read_row_and_every_view_has_a_case():
-    rows = WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS
+    rows = (
+        WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS | TOPIC_ROWS
+    )
     assert {case.row for case in CASES} == rows
-    assert len({case.path for case in CASES}) == 44
+    assert len({case.path for case in CASES}) == 45
     assert {case.path for case in CASES} - UNVIEWED == {view.path for view in VIEWS}
 
 
