@@ -167,9 +167,21 @@ measured or decided while refreshing, each with its reason.
       changed paper is the same `Conflict` the webapp gets. A prefix
       that matches the passage's digest is the only one accepted;
       an index whose text changed fails exactly as in the webapp.
-    - Row 106 is tier 4. Whether a terminal agent may run it after an
-      approval, or never (`refused=True`, a person's command only, as
-      row 98), is Q3.
+    - Row 106 is an ordinary tier-4 write, `draft=True` (Q3, owner):
+      a terminal agent may run it after the person approves the call,
+      and `binding.ROLES` gains row 106 so the guard places the bound
+      draft's `outline.md`. **But never on a draft with no outline:**
+      when `outline_of(draft)` does not exist, the builder calls
+      `guard.refuse_always("draft dossier skeleton")` before
+      `add_pick` writes anything, so under any scope but
+      `UNRESTRICTED` the agent gets row 98's refusal, with a message
+      that names the person's two ways to start an outline (`draft
+      dossier skeleton` in their own terminal, or a pick in the
+      webapp). A person at their own terminal, and the webapp's click,
+      run unrestricted and keep today's behaviour: the first pick
+      writes the skeleton. The tier-4 card's text says the call is
+      refused when the draft has no outline yet, so the person is not
+      asked to approve a call that will be refused without being told.
 12. **What each verb also touches**, as every new leaf does:
     `cli/command_help.py`'s `HELP` (two lines), the leaf's parser,
     `assets/schemas/` (the `params.json` and the payload schema the
@@ -913,3 +925,8 @@ at all: no CLI verb exists.
 **Recommended: (a).** It keeps what a pick means, and matches row 98's
 reason; an agent that wants a passage cited already has the dossier's
 evidence and the draft itself.
+
+**Decided (owner, 2026-12-05): (b), for drafts that already have an
+outline.** The convention that an agent never creates `outline.md`
+still holds: an agent's pick on a draft with no outline is refused,
+as row 98 is (item 11). Row 106 is not `refused`.
