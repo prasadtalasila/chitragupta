@@ -13,6 +13,8 @@ from tests.lock_holder import hold
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 CLI_TIMEOUT = 120
+# Windows' CI leg has no Vale: there a style measurement refuses on both sides alike.
+VALE = shutil.which("vale") is not None
 HOLDER_TIMEOUT = 30
 
 OVERVIEW = "sample_dt_overview_2024"
@@ -114,6 +116,9 @@ def build(root: Path, monkeypatch) -> Path:
     _figures_beside_the_sample(root)
     done = run_cli(root, "corpus", "sync")
     assert done.returncode == 0, done.stderr
+    if VALE:
+        done = run_cli(root, "draft", "dossier", "style", OUTLINED, "--from", f"{OVERVIEW},{SYNC}")
+        assert done.returncode == 0, done.stderr
     return root
 
 

@@ -1094,6 +1094,20 @@ def versioned_draft(name="survey.md", text=VERSIONED_DRAFT):
     return path
 
 
+SAMPLE_SURVEY = REPO_ROOT / "docs" / "examples" / "sample-project" / "content" / "drafts"
+
+
+@pytest.fixture
+def drafted(isolated_config):
+    from chitragupta.core.draft import dossier
+    from tests.webapp._papers import FACTORY, OVERVIEW, SYNC, write
+
+    write((OVERVIEW, SYNC, FACTORY))
+    draft = versioned_draft(text=(SAMPLE_SURVEY / "dt-overview" / "survey.md").read_text("utf-8"))
+    dossier.init(draft, "survey")
+    return draft
+
+
 def seed_ledger_citekeys(citekeys):
     con = ledger.connect()
     try:

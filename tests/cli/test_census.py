@@ -22,7 +22,7 @@ def found():
 
 
 def test_the_census_walks_the_parsers_down_to_every_mode(found):
-    assert len(found) == len(set(found)) == 72
+    assert len(found) == len(set(found)) == 74
     assert {"draft gate", "draft dossier set-language", "review verbatim locate"} <= set(found)
     assert {"draft dossier", "review verbatim", "draft"} & set(found) == set()
 

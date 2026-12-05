@@ -11,7 +11,7 @@ OTHER = "content/drafts/agents/chapter.md"
 BOOK = "content/drafts/twin-basics"
 SCOPES = [READ, Scope(BOUND)]
 TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
-THEIRS = {100, 101, 103}
+THEIRS = {100, 101, 103, 106}
 OURS = TIER_4 - THEIRS
 LINES = {
     11: f"{PY}.draft dossier init {{d}} --genre survey",

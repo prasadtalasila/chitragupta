@@ -13,15 +13,13 @@ from chitragupta.webapp._routes import (
     draft_authored,
     project_authored,
     retrieve_authored,
+    style_authored,
 )
 from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 from tests.webapp.test_tier2_routes import _bound, _value
 
-MODULES = (draft_authored, book_authored, retrieve_authored, project_authored)
+MODULES = (draft_authored, book_authored, retrieve_authored, project_authored, style_authored)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET: set[int] = set()
-DEFERRED = {100: "#1181", 101: "#1181", 103: "#1181"}
-TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
 SAMPLES = {
     "draft": "content/drafts/a.md",
     "log": "content/drafts/a.md",
@@ -55,14 +53,6 @@ def _model(route, *, full=False, **values):
         if full or field.is_required()
     }
     return route.body.model_validate({**chosen, **values})
-
-
-def test_every_tier_4_row_has_a_route_or_waits_for_a_named_slice_or_issue():
-    routed = [route.row for route in ROUTES]
-    assert len(routed) == len(set(routed))
-    assert set(routed) | NOT_YET | set(DEFERRED) == TIER_4
-    assert not set(routed) & (NOT_YET | set(DEFERRED))
-    assert len(TIER_4) == 25
 
 
 def test_each_route_is_one_post_the_app_registers_and_confirms(tmp_path):

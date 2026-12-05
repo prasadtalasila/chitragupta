@@ -466,6 +466,74 @@ PROJECT_CASES = (
 )
 
 
+PAPER_CASES = (
+    Case(
+        row=104,
+        method="GET",
+        path="/api/paper",
+        request={"citekey": OVERVIEW},
+        argv=("draft", "paper", OVERVIEW),
+        differs="envelope",
+        shape="api/paper",
+    ),
+    Case(
+        row=104,
+        method="GET",
+        path="/api/paper",
+        request={"citekey": ".."},
+        argv=("draft", "paper", ".."),
+        status=400,
+    ),
+)
+
+PICK_TARGETS = "/api/draft/dossier/pick-targets"
+
+PICK_CASES = (
+    Case(
+        row=105,
+        method="GET",
+        path=PICK_TARGETS,
+        request={"draft": OUTLINED},
+        argv=("draft", "dossier", "pick", OUTLINED),
+        differs="pick",
+        shape="api/pick-targets",
+    ),
+    Case(
+        row=105,
+        method="GET",
+        path=PICK_TARGETS,
+        request={},
+        argv=("draft", "dossier", "pick"),
+        differs="pick",
+        shape="api/pick-targets",
+    ),
+)
+
+STYLE_CASES = (
+    Case(
+        row=99,
+        method="GET",
+        path="/api/draft/dossier/style",
+        request={"draft": OUTLINED},
+        argv=("draft", "dossier", "style", OUTLINED, "--check"),
+    ),
+    Case(
+        row=99,
+        method="GET",
+        path="/api/draft/dossier/style",
+        request={"draft": PAPER},
+        argv=("draft", "dossier", "style", PAPER, "--check"),
+        status=404,
+    ),
+    Case(
+        row=102,
+        method="GET",
+        path="/api/draft/style-notes/show",
+        request={"citekey": SYNC},
+        argv=("draft", "style-notes", "show", SYNC),
+    ),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -477,4 +545,7 @@ CASES = (
     *VERBATIM_CASES,
     *AID_CASES,
     *PROJECT_CASES,
+    *PAPER_CASES,
+    *PICK_CASES,
+    *STYLE_CASES,
 )

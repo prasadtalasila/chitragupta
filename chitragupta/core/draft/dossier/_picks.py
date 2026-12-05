@@ -6,7 +6,6 @@ Adding never rewrites: the outline after a pick is the outline before it
 with lines inserted, and an absent outline is first written as the
 draft's skeleton."""
 
-import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,13 +18,15 @@ from chitragupta.core.draft.dossier._outline import Outline, Pick, parse
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.dossier._skeleton import outline_of, skeleton_text
 from chitragupta.core.draft.dossier._status_entries import OrphanEntry, PicksEntry
-from chitragupta.core.draft.paper_passages import paper_passages
+from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES, draft_problem
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
 CHANGED = "The paper's text changed since it was shown; open it again."
 WHOLE_PAGE = "A whole page is not quotable."
 NO_OUTLINE = "There is no outline and no draft to build one from."
+PREFIX = re.compile(r"^[0-9a-f]{8,64}$")
+NOT_A_DIGEST = "The digest is 8 to 64 lowercase hex digits, as `draft paper` prints them."
 _HEADING = re.compile(r"^(#{2,6})\s+(.*?)\s*$")
 
 
@@ -44,11 +45,21 @@ def chosen(citekey: str, passage: int, digest: str) -> Pick:
     if not 0 <= passage < len(found):
         raise NotFound(f"{citekey} has no passage {passage}.")
     shown = found[passage]
-    if hashlib.sha256(shown["text"].encode("utf-8")).hexdigest() != digest:
+    if passage_digest(shown["text"]) != digest:
         raise Conflict(CHANGED)
     if not shown["quotable"]:
         raise UsageRefused(WHOLE_PAGE)
     return Pick(citekey, shown["page"], " ".join(shown["text"].split()))
+
+
+def chosen_by_prefix(citekey: str, passage: int, digest: str) -> Pick:
+    """`chosen`, naming the text by a prefix of its digest: one that the
+    passage's own digest does not start with is the changed-paper conflict."""
+    if not PREFIX.match(digest):
+        raise UsageRefused(NOT_A_DIGEST)
+    found = paper_passages(citekey)["passages"]
+    full = passage_digest(found[passage]["text"]) if 0 <= passage < len(found) else digest
+    return chosen(citekey, passage, full if full.startswith(digest) else digest)
 
 
 def _headings(lines: list[str]) -> list[tuple[int, str]]:

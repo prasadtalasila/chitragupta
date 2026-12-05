@@ -336,6 +336,14 @@ placed in a draft except beside its words in a verbatim digest
 figures from one the docling stage has not reached
 ([CLI.md](CLI.md#-chitragupta-draft-figures)).
 
+### 📄 One paper's passages
+
+`draft paper <citekey>` prints one synced paper's passages in reading
+order, as the webapp's paper pane shows them: each with its page, its
+label, and, for a quotable passage, the first eight digits of its
+digest. The index and the digest are what `draft dossier pick` names a
+passage by ([CLI.md](CLI.md#-chitragupta-draft-paper)).
+
 ## 🔍 Review layer: eleven advisory aids
 
 Run by hand on a finished draft. **None of them gates anything, and none

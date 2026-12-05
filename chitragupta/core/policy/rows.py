@@ -176,6 +176,10 @@ ROWS = (
     Row(102, "draft style-notes show", 1, **_RD),
     # `--style-from` can fill `scope.md`'s `language:`, which set-language asks for every time.
     Row(103, "draft dossier init", 4, _when(style_from=True), flags=("--style-from",), **_HUMAN),
+    Row(104, "draft paper", 1, **_RD),
+    # A person approves each pick, and an agent's pick where no outline exists is refused.
+    Row(105, "draft dossier pick", 1, **_RD),
+    Row(106, "draft dossier pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -194,6 +198,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier init": "genre",
         "draft dossier mark-revision": "label",
         "draft dossier outline": "check",
+        "draft dossier pick": "heading citekey passage digest",
         "draft dossier prune": "citekeys",
         "draft dossier sections": "citekeys",
         "draft dossier snapshot": "label",

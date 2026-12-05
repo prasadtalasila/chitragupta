@@ -29,6 +29,7 @@ ORDER = {
         "tldr",
         "style-notes",
         "figures",
+        "paper",
         "diff",
     ],
     "review": [

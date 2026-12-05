@@ -21,6 +21,7 @@ DRAFT_SUBCOMMANDS = {
         "apply-renames",
         "snapshot",
         "skeleton",
+        "pick",
         "versions",
         "stamp",
         "sections",
@@ -41,7 +42,7 @@ DRAFT_SUBCOMMANDS = {
     "tldr": {"write", "show"},
     "style-notes": {"write", "show"},
 }
-DRAFT_FLAT_VERBS = {"gate", "references", "evidence", "render", "style", "figures", "diff"}
+DRAFT_FLAT_VERBS = {"gate", "references", "evidence", "render", "style", "figures", "paper", "diff"}
 
 REVIEW_SUBCOMMANDS = {"verbatim": {"overlap", "scan", "recheck", "locate"}}
 REVIEW_FLAT_AIDS = {

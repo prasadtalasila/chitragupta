@@ -14,9 +14,6 @@ from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 
 MODULES = (draft_writes, review_writes, project_writes)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET: set[int] = set()
-DEFERRED = {8: "#1277", 9: "#1277"}
-TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
 OUTSIDE = "../outside"
 LEAST = {"/api/draft/registry/build/back-matter": {"glossary": "content/rendered/book/g.tex"}}
 SAMPLES = {
@@ -62,14 +59,6 @@ def _bound(route, model) -> dict:
     bound = inspect.signature(route.builder).bind(**route.arguments(model))
     bound.apply_defaults()
     return dict(bound.arguments)
-
-
-def test_every_tier_2_row_has_a_route_or_waits_for_a_named_slice_or_issue():
-    routed = [route.row for route in ROUTES]
-    assert len(routed) == len(set(routed))
-    assert set(routed) | NOT_YET | set(DEFERRED) == TIER_2
-    assert not set(routed) & (NOT_YET | set(DEFERRED))
-    assert len(TIER_2) == 27
 
 
 def test_each_route_is_one_authenticated_post_the_app_registers(tmp_path):

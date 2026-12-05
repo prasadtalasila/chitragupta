@@ -10,16 +10,12 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
-from chitragupta.core.draft.dossier._picks import (
-    PickAdded,
-    PickTargets,
-    add_pick,
-    chosen,
-    pick_targets,
-    undossiered,
-)
+from chitragupta.core.draft.dossier._pick_command import build_dossier_pick
+from chitragupta.core.draft.dossier._picks import PickAdded, PickTargets
 from chitragupta.core.draft.dossier._skeleton import outline_of
+from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
+from chitragupta.core.results import ENVELOPE_KEYS, printed
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import CHANGED, Expect, fingerprint
@@ -55,11 +51,11 @@ def _watched(draft: Path) -> list[Path]:
 
 
 def _targets(draft: str | None) -> PickTargetsAnswer:
-    if draft is None:
-        return PickTargetsAnswer(targets=None, expect=None, undossiered=undossiered())
-    path = Path(draft)
+    found = build_dossier_pick(draft, write_scope=READ)
     return PickTargetsAnswer(
-        targets=pick_targets(path), expect=fingerprint(_watched(path)), undossiered=undossiered()
+        targets=found["targets"],
+        expect=None if draft is None else fingerprint(_watched(Path(draft))),
+        undossiered=found["undossiered"],
     )
 
 
@@ -67,8 +63,16 @@ def _pick(body: PickBody, draft: str) -> Picked:
     path = Path(draft)
     if fingerprint(_watched(path)) != body.expect:
         raise Conflict(CHANGED)
-    added = add_pick(path, body.heading, chosen(body.citekey, body.passage, body.digest))
-    return Picked(**added, expect=fingerprint(_watched(path)))
+    added = build_dossier_pick(
+        draft,
+        body.heading,
+        body.citekey,
+        body.passage,
+        body.digest,
+        apply=True,
+        write_scope=UNRESTRICTED,
+    )
+    return Picked(**printed(added, (*ENVELOPE_KEYS, "view")), expect=fingerprint(_watched(path)))
 
 
 async def targets(

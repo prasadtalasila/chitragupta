@@ -21,6 +21,7 @@ BACKING_MODULES = {
     "tldr": "tldr",
     "style-notes": "style_notes",
     "figures": "figures",
+    "paper": "paper",
     "diff": "diff",
 }
 

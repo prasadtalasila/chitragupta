@@ -16,7 +16,7 @@ from _parity_project import run_cli
 
 from chitragupta.cli import main as front
 from chitragupta.core import results, verdicts
-from chitragupta.core.policy import scope
+from chitragupta.core.policy import rows, scope
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from tests.document_schemas import mismatch
@@ -119,11 +119,15 @@ def cli(case: Case) -> tuple[int, dict]:
     out = io.StringIO()
     chosen = CLI_SCOPES[case.scope]
     overridden = scope.override(chosen) if chosen else contextlib.nullcontext()
+    stdin = io.StringIO(case.stdin or "")
     with overridden, contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
         try:
+            sys.stdin, held = stdin, sys.stdin
             code = front.main([*case.argv, "--json"])
         except SystemExit as exc:
             code = exc.code
+        finally:
+            sys.stdin = held
     return code, json.loads(out.getvalue())
 
 
@@ -144,6 +148,12 @@ def proven(case: Case, calls: list[Call], route_scope: scope.Scope = scope.READ)
         assert call.thread == CORE_THREAD, (case.label, call.thread)
         assert call.scope == route_scope, (case.label, call.scope)
     (call,) = calls
+    selected = [row.number for row in rows.matching(call.verb, call.arguments)]
+    modes = [number for number in selected if not rows.ROWS[number - 1].base]
+    expected = [case.row] if not rows.ROWS[case.row - 1].base else []
+    assert case.row in selected and modes == expected, (
+        f"{case.label}: the route's call selects rows {selected}, not row {case.row}"
+    )
     return call
 
 
@@ -170,7 +180,7 @@ def compare(
     call = proven(case, calls, route_scope)
     if status == 200:
         assert cli_side[0] == verdicts.exit_code(call.verb, call.result), case.label
-        assert mismatch(body, call.verb) is None, case.label
+        assert mismatch(body, case.shape or call.verb) is None, case.label
     return document
 
 

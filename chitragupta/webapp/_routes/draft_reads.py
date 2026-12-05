@@ -10,6 +10,7 @@ from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_sugg
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
+from chitragupta.core.draft.dossier._style import build_dossier_style
 from chitragupta.core.draft.dossier._versions_commands import (
     NOT_YET_PRINTED,
     build_dossier_versions,
@@ -18,6 +19,7 @@ from chitragupta.core.draft.registry._commands import build_registry_check, buil
 from chitragupta.core.draft.retrieve import build_retrieve_evidence
 from chitragupta.core.draft.spec._align import build_spec_align
 from chitragupta.core.draft.style_check import build_style
+from chitragupta.core.draft.style_notes import build_style_notes_show
 from chitragupta.core.draft.unit._commands import build_unit_contract
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import (
@@ -61,6 +63,10 @@ class Passages(Query):
 class Style(Query):
     drafts: Some
     language: Text | None = None
+
+
+class Citekey(Query):
+    citekey: Text
 
 
 class Unit(Book):
@@ -123,6 +129,18 @@ ROUTES = (
         Style,
         build_style,
         lambda q: {"drafts": [confined(d, "drafts") for d in q.drafts], "language": q.language},
+    ),
+    ReadRoute(
+        "/api/draft/dossier/style",
+        Draft,
+        build_dossier_style,
+        lambda q: {"draft": draft(q), "check": True},
+    ),
+    ReadRoute(
+        "/api/draft/style-notes/show",
+        Citekey,
+        build_style_notes_show,
+        lambda q: {"citekey": q.citekey},
     ),
     ReadRoute("/api/draft/spec/align", Book, build_spec_align, lambda q: {"book": book(q)}),
     ReadRoute(

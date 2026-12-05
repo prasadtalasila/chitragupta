@@ -35,6 +35,7 @@ REGISTER = {
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
     ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
+    ("_routes/picks.py", "chitragupta.core.results.printed"): PURE,
     ("_routes/_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.draft.citation_gate.build_gate"): AUTHORED,
     (
@@ -63,6 +64,7 @@ REGISTER = {
     ): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.review.report_path"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.draft.tldr.sidecar_path"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_notes.note_path"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,
@@ -74,10 +76,10 @@ REGISTER = {
         "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
     ): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
-    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.undossiered"): PICKS,
-    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.pick_targets"): PICKS,
-    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.add_pick"): PICKS,
-    ("_routes/picks.py", "chitragupta.core.draft.dossier._picks.chosen"): PICKS,
+    (
+        "_routes/picks.py",
+        "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",
+    ): PICKS,
     ("_routes/picks.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): PICKS,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
