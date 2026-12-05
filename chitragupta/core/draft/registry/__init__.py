@@ -142,6 +142,11 @@ def build(book) -> dict:
         "glossary_maths": [],
         "unnumbered": [],
         "apparatus": [],
+        "titles": {},
+        "solutions_title": next(
+            (entry["title"] for entry in outline if entry["id"] == spec.SOLUTIONS_PAGE),
+            "Solutions",
+        ),
         "solutions_policy": unit.solutions_policy(book),
     }
     # Every outline id, so "see Chapter 1" resolves, less the generated
@@ -154,6 +159,7 @@ def build(book) -> dict:
         # the glossary's `\Cref` to its defining unit depends on.
         if spec.matter(entry) in (spec.FRONT, spec.BACK):
             built["unnumbered"].append(entry["id"])
+        built["titles"][entry["id"]] = entry["title"]
         state = unit.state(book, entry["id"])
         built["accepted" if state == "accepted" else "skipped"].append(entry["id"])
     for unit_id in built["accepted"]:

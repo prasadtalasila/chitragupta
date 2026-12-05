@@ -1,6 +1,8 @@
 import pytest
 
 from chitragupta.core.draft import dossier, registry
+from chitragupta.core.draft.registry import RegistryProblems, _pages
+from chitragupta.core.draft.registry._commands import build_registry_build
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.conftest import accept_unit as accept
 from tests.conftest import write_book_spec
@@ -120,3 +122,63 @@ def test_the_solutions_rows_carry_their_citekeys(make_book):
     rows = {row["unit"]: row for row in registry.build(book)["apparatus"]}
     assert rows["ch-2"]["solutions_citekeys"] == ["smith_example_2024"]
     assert registry.build(book)["solutions_policy"] == "back-matter"
+
+
+def identity(texts):
+    return list(texts)
+
+
+def test_the_page_collects_each_chapters_solutions_in_outline_order(make_book):
+    book = make_book()
+    textbook(book, "ch-3", COMPLETE.replace("Done.", "Third."))
+    textbook(book, "ch-2", COMPLETE.replace("Done.", "Second."))
+    page = _pages.solutions_page(registry.build(book), identity)
+    assert page.index("\\section*{\\Cref{ch-2}: What a twin is}") < page.index(
+        "\\section*{\\Cref{ch-3}: What a twin costs}"
+    )
+    assert page.index("Second.") < page.index("Third.")
+    assert "\\chapter*{Solutions to selected exercises}" in page
+    assert "### Solutions and hints" not in page
+
+
+def test_no_solutions_means_no_page(make_book):
+    book = make_book()
+    textbook(book, "ch-2", NO_SOLUTIONS)
+    assert _pages.solutions_page(registry.build(book), identity) is None
+
+
+def test_build_writes_the_page_with_pandoc(make_book, tmp_path):
+    book = make_book()
+    textbook(book, "ch-2", COMPLETE.replace("Done.", "Done with `x = 1`."))
+    target = tmp_path / "solutions.tex"
+    payload = build_registry_build(str(book), solutions=str(target))
+    assert payload["pages"] == [{"target": str(target), "what": "solutions", "written": True}]
+    assert "\\section*{\\Cref{ch-2}: What a twin is}" in target.read_text(encoding="utf-8")
+
+
+def test_build_writes_nothing_when_no_chapter_has_solutions(make_book, tmp_path):
+    book = make_book()
+    textbook(book, "ch-2", NO_SOLUTIONS)
+    target = tmp_path / "solutions.tex"
+    payload = build_registry_build(str(book), solutions=str(target))
+    assert payload["pages"] == [{"target": str(target), "what": "solutions", "written": False}]
+    assert not target.exists()
+
+
+def test_a_citing_solution_refuses_the_page(make_book, tmp_path):
+    book = make_book()
+    textbook(book, "ch-2", COMPLETE.replace("Done.", "Done [@smith_example_2024]."))
+    target = tmp_path / "solutions.tex"
+    with pytest.raises(RegistryProblems) as refused:
+        build_registry_build(str(book), solutions=str(target))
+    assert refused.value.problems[0][0] == "solutions"
+    assert "smith_example_2024" in refused.value.problems[0][1]
+    assert not target.exists()
+
+
+def test_another_policy_refuses_the_page(make_book, tmp_path):
+    book = make_book("chapter-end")
+    textbook(book, "ch-2", COMPLETE)
+    with pytest.raises(RegistryProblems) as refused:
+        build_registry_build(str(book), solutions=str(tmp_path / "solutions.tex"))
+    assert "chapter-end" in refused.value.problems[0][1]

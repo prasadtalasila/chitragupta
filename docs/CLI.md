@@ -634,7 +634,7 @@ own buttons and the routes they post are the webapp's actions table
 | `draft unit accept` | authored content, after a confirmation | `POST /api/draft/unit/accept` |
 | `draft unit status` | nothing | `GET /api/draft/unit/status` |
 | `draft registry build` | a regenerable output | `POST /api/draft/registry/build` |
-| `draft registry build --glossary --notation --index` | a regenerable output | `POST /api/draft/registry/build/back-matter` |
+| `draft registry build --glossary --notation --index --solutions` | a regenerable output | `POST /api/draft/registry/build/back-matter` |
 | `draft registry index` | a regenerable output | `POST /api/draft/registry/index` |
 | `draft registry check` | nothing | `GET /api/draft/registry/check` |
 | `draft registry excerpt` | nothing | `GET /api/draft/registry/excerpt` |
@@ -1637,7 +1637,7 @@ units ([WRITE-A-BOOK.md](WRITE-A-BOOK.md)), written under
 `content/specs/<book>/registries/`.
 
 ```bash
-chitragupta draft registry build   content/drafts/<book> [--glossary PATH] [--notation PATH] [--index PATH]
+chitragupta draft registry build   content/drafts/<book> [--glossary PATH] [--notation PATH] [--index PATH] [--solutions PATH]
 chitragupta draft registry check   content/drafts/<book> [--json]
 chitragupta draft registry excerpt content/drafts/<book> <unit-id> [--json]
 chitragupta draft registry index   content/drafts/<book> --idx content/rendered/<book>/book.idx

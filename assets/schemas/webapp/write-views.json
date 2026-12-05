@@ -137,7 +137,8 @@
       "book": "book",
       "glossary": "glossary",
       "notation": "notation",
-      "index": "index"
+      "index": "index",
+      "solutions": "solutions"
     },
     "only": {},
     "single": [],

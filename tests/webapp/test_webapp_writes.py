@@ -313,7 +313,7 @@ def test_back_matter_with_none_of_the_three_is_422(client):
         "/api/draft/registry/build/back-matter", json={"book": "b"}, headers=HEADERS
     )
     assert response.status_code == 422
-    assert "Name at least one of glossary, notation and index." in response.text
+    assert "Name at least one of glossary, notation, index and solutions." in response.text
 
 
 @pytest.mark.parametrize(

@@ -45,6 +45,17 @@
       "default": null,
       "default_from": null,
       "help": "Also write the index's term table (index-terms.json) to PATH"
+    },
+    {
+      "dest": "solutions",
+      "flag": "--solutions",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also write the book's Solutions page as LaTeX to PATH (back-matter policy)"
     }
   ]
 }

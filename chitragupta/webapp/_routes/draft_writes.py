@@ -117,11 +117,12 @@ class BackMatter(Book):
     glossary: Text | None = None
     notation: Text | None = None
     index: Text | None = None
+    solutions: Text | None = None
 
     @model_validator(mode="after")
     def one_at_least(self) -> "BackMatter":
-        if not (self.glossary or self.notation or self.index):
-            raise ValueError("Name at least one of glossary, notation and index.")
+        if not (self.glossary or self.notation or self.index or self.solutions):
+            raise ValueError("Name at least one of glossary, notation, index and solutions.")
         return self
 
 
@@ -144,6 +145,7 @@ def _back_matter(body: BackMatter) -> dict:
             glossary=_rendered(body.glossary, "glossary"),
             notation=_rendered(body.notation, "notation"),
             index=_rendered(body.index, "index"),
+            solutions=_rendered(body.solutions, "solutions"),
         ),
     }
 
