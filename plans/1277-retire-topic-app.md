@@ -171,9 +171,41 @@ its schema is regenerated; the browser never derives it.
 
 ### B2. The screen
 
-- A new screen `#/topics` (`TopicsScreen.vue`), loaded on first visit
-  like every other (`router.ts`), with a link from the landing page and
-  the explorer.
+**Layout: Design A, chosen by the owner on 2026-12-05.** The wireframes
+are on `issue-assets/webapp-layout`, `wireframes/proposals/topics-switch-1277.png`
+(board `H1` of `wireframes/src/proposals-1277.html`). The rejected
+options were three single-view designs (`T1` to `T3`) and two other
+table-first designs (`H2`, a preview graph beside the table; `H3`, the
+table narrowing to a list beside the canvas).
+
+- **Two views of one screen**, loaded on first visit like every other
+  screen (`router.ts`), linked from the landing page and the explorer:
+  - **Table view**, `#/topics`, which the page opens on: a sortable topic
+    table grouped under the Groups cut (columns Pin, Topic, Papers,
+    Origin, Role, Links), the search filter, the Nodes and Edges pickers
+    and the Groups slider. A pair row offers the two paths, Why no edge,
+    the disagreement grid and Uncovered once two topics are pinned. A
+    Details column on the right shows the selected topic or the pair's
+    answer, and the Agent keeps its column.
+  - **Graph view**, `#/topics/graph`: board `T2`'s layout. One toolbar
+    over the canvas (search, pinned chips, Nodes, Edges, Groups), the
+    pair row under it, an inspector column, and the Agent column.
+  - A **Table | Graph switch** in the screen's header, in the same place
+    in both views. On a phone the switch sits above the table, and the
+    graph view fills the screen with details in a bottom sheet.
+- **Every setting survives the switch, both ways (owner, 2026-12-05).**
+  One Pinia store holds the screen's state, and both views read and
+  write only that store: the pinned topics, the selected topic, the
+  Nodes (origins) and Edges (families) choices, the Groups cut, the
+  disagreement grid's inflation, the open answer (path and its family,
+  why, grid, uncovered) and the search text. Switching changes the
+  route, never the store. The table's sort and the canvas's zoom and
+  pan are kept as well, per view, so going back lands where you left.
+  The store's state is also in the route's query, so a reload or a
+  shared link opens the same state in either view. Tests: for every
+  setting, set it in one view, switch, check it in the other, change it
+  there, switch back and check again; and one test that loads a URL with
+  every setting in its query.
 - `cytoscape@3.34.2` from npm (the version `assets/webapp/vendor/`
   holds today), pinned in `frontend/package.json`, in the screen's own
   chunk so the 150 KB initial budget is untouched (#1274 already
@@ -205,8 +237,11 @@ Each a commit; the full suite and vitest pass after each.
 
 1. **S1** this plan; the two `GET` routes, their cases, the renamed
    builder; `cytoscape` added to `frontend/package.json`.
-2. **S2** the screen, the canvas, P1 and P2.
-3. **S3** P3: search, chips, rings, the panel.
+2. **S2** both views and the switch, with the shared store and its
+   round-trip tests; the table, the canvas, P1 and P2. First thing:
+   prove in a browser that cytoscape adds no `<style>` under the CSP.
+3. **S3** P3 in both views: search, pins (ticks in the table, chips on
+   the canvas), rings, the Details column and inspector.
 4. **S4** P4, P5, P6.
 5. **S5** P7, P8, P9; `docs/EXPLORE-WEB.md` rewritten for the webapp.
 6. **S6** section C: the removal, its docs (D), the MAJOR bump.
