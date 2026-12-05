@@ -119,9 +119,9 @@ measured or decided while refreshing, each with its reason.
    nobody holds; see Q2. Both files' census tests are deleted in S4,
    once the census holds the same claims; their per-route tests stay.
 9. **"Parity done", restated with today's numbers:** 106 rows; `NO_ROUTE`
-   holds 4 `CLI_ONLY` (87, 88, 90, 97), 3 `POSTPONED` (6, 8, 9 naming
-   #1277), 3 `PREVIEW` (21, 31, 46), plus rows 99 to 103 as Q2
-   decides; every other row routed by a case or a job case;
+   holds exactly 4 `CLI_ONLY` (87, 88, 90, 97), 3 `POSTPONED` (6, 8, 9
+   naming #1277) and 3 `PREVIEW` (21, 31, 46); rows 99 to 103 are
+   routed (Q2 (a)); every other row routed by a case or a job case;
    `WEBAPP_ONLY` holds the 15 entries of item 7 and nothing else. B's
    table (98 rows, 88 routed) is superseded by these numbers, and S4
    pins what the real data gives.
@@ -891,6 +891,9 @@ census needs each to be routed or in `NO_ROUTE` with a live reason.
 **Recommended: (a).** The five are the same shape as the 22 routes
 already built, and the owner's ask for this PR is that parity holds
 both ways; (b) leaves a hole in it for a reason that has expired.
+
+**Decided (owner, 2026-12-05): (a).** The five routes are built in this
+PR, each with its case; `NO_ROUTE` holds no row from #1411.
 
 ### Q3. May a terminal agent run `draft dossier pick --apply`?
 
