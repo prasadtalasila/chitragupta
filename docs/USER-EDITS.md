@@ -48,10 +48,10 @@ pipeline anything yet.
 
 ## 🗂 Step 2: leave the dossier alone
 
-Do not hand-edit anything under `content/dossiers/<slug>/`:
-`evidence.md`, `rejected.md`, `sections.md`, `scope.md`,
-`steering.md`, `retrieval.md`, `revisions.md`, and `math.md` or
-`outline.md` where the draft has them:
+Do not hand-edit anything under `content/dossiers/<slug>/` but
+`outline.md`, which is yours ([DOSSIER.md](DOSSIER.md)): not
+`evidence.md`, `rejected.md`, `sections.md`, `scope.md`, `steering.md`,
+`retrieval.md`, `revisions.md`, or `math.md` where the draft has one:
 
 - **A fabricated `evidence.md` block is the same failure class as a
   fabricated citekey.** A `claim:`/`quote:` pair for a source you have

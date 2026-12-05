@@ -520,9 +520,9 @@ Every grant ends with the conversation. A new conversation starts at
 approved an outline or accepted a chapter. There are two ways to record
 one:
 
-- **Your own click**, on the sign-off button in the book and draft
-  screens. #1272 builds that route with its confirmation. Until it
-  exists, the button is shown disabled.
+- **Your own click**, on **Sign the outline** or **Accept chapter** in
+  the book screen. Its confirmation shows the card's own words, made by
+  the same function, and records nothing until you press its button.
 - **The agent, after a card in the Agent pane.** The card always asks,
   with its own text: "This records that YOU approved outline `<slug>` at
   digest `<d>`, signed as `<name>`. Approve only if you have read it."

@@ -302,6 +302,37 @@ Outline: 2 declared queries run (1 with no evidence), 1 not, 0 extended, 0 regro
 This is advisory and **binary**; a query that returned results on any
 attempt counts as answered.
 
+**Picks: passages you chose, filed under their section.** A `picks:`
+field holds the passages you picked in the webapp's Paper pane (**Pick
+▾**, a draft then a section), one line each: a backticked citekey, its
+page or `?`, and the passage verbatim, its line breaks folded to spaces.
+
+```markdown
+## Keeping the twin true
+
+picks:
+- `sample_dt_overview_2024`, p. 2: A digital twin is more than a simulation of an asset ...
+```
+
+The citekey is the ledger's and the span the parsed paper's own text,
+never text the browser sends. A pick adds lines and never rewrites one:
+under the section's `picks:`, or as a new `picks:` at the section's end,
+or as a new `##` heading at the file's end when the outline lacks it; the
+same pick again adds nothing. A genre skill records each pick in
+`evidence.md` as a block whose `quote:` is the span verbatim, and writes
+its `claim:` itself. A section with only picks counts as declared.
+`dossier status` reports the picks, each one under a heading the draft no
+longer has, and each picked citekey the ledger no longer holds; it drops
+none.
+
+**The skeleton.** With no `outline.md`, the first pick on a draft writes
+one first: the draft's title as the level-1 line and one heading per
+section, the References heading left out, with no `brief:`, `claim:` or
+`queries:`. `python -m chitragupta.draft dossier skeleton <draft>` writes
+the same file, and the draft's Outline step offers it as **Outline from
+draft**. It refuses when `outline.md` exists: an outline is never
+regenerated. It is a person's command, always denied to the agent.
+
 ### `math.md`: how the draft's mathematics is set, and what each symbol means
 
 **Optional.** A draft with no mathematics, or only §12's inline `$…$`
