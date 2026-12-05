@@ -28,3 +28,32 @@ DIFFERENCES: dict[str, frozenset[str]] = {
     "envelope": frozenset({"verb", "command", "version", "notes"}),
     "pick": frozenset({"verb", "command", "version", "notes", "expect", "would_add", "view"}),
 }
+
+
+NoRouteKind = Literal["CLI_ONLY", "POSTPONED", "PREVIEW"]
+OnlyKind = Literal["SESSION", "SUPPORT", "EDITOR"]
+NO_ROUTE_KINDS: tuple[str, ...] = ("CLI_ONLY", "POSTPONED", "PREVIEW")
+ONLY_KINDS: tuple[str, ...] = ("SESSION", "SUPPORT", "EDITOR")
+
+
+@dataclass(frozen=True)
+class NoRoute:
+    kind: NoRouteKind
+    reason: str
+    issue: str | None = None
+    shows: int | None = None
+
+
+@dataclass(frozen=True)
+class Only:
+    kind: OnlyKind
+    reason: str
+    proof: str | None = None
+
+
+@dataclass(frozen=True)
+class JobCase:
+    row: int
+    path: str
+    body: Mapping[str, object]
+    method: Literal["POST"] = "POST"
