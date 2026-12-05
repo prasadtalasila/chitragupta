@@ -1,17 +1,19 @@
-"""The slow reads' lane (#1403): each runs in a fresh process that serves
-one call and exits, so a quick read on the core executor never waits behind
-it and no memo outlives a call. One process is always started ahead, ready
-for the next slow read. The lane's threads only wait on children: never
-run a core call on them."""
+"""The slow verbs' lane (#1403, #1420): each call runs in a fresh process
+that serves it and exits, so a quick call on the core executor never waits
+behind it and no memo outlives a call. One process is always started ahead,
+ready for the next slow call. The lane's threads only wait on children:
+never run a core call on them."""
 
 import asyncio
+import functools
 import importlib
+import json
 import pickle
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Hashable, Iterable
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, TypeVar
 
 from fastapi import Request
@@ -22,16 +24,34 @@ from chitragupta.webapp import _executor, _jobs
 THREAD_NAME = "chitragupta-spare"
 # By -c, not -m: no submodule carries a __main__ block (docs/ARCHITECTURE.md).
 WORKER = "import sys; from chitragupta.webapp._spare_worker import main; main(sys.argv[1:])"
-# At most this many slow reads run at once; a third waits for a slot.
+# At most this many slow calls run at once; the rest wait for a slot.
 SLOTS = 2
+# At most this many wait: room for every slow route of one draft at once.
+QUEUED = 8
 STOPPED = "The webapp is stopping; ask again once it is back."
-ENDED = "The process running this read ended without an answer (exit code {code})."
+ENDED = "The process running this call ended without an answer (exit code {code})."
+DROPPED = (
+    "The same command, with the same arguments, is already running or waiting, "
+    "so this request was dropped and did not run. Ask again once the first has answered."
+)
+FULL = (
+    "The queue of slow commands is full ({count} running or waiting), so this request "
+    "did not run. Ask again once one of them has answered."
+)
+LEFT = "The page that asked left before the answer was ready."
 
 T = TypeVar("T")
+Spawn = Callable[[tuple[str, ...], dict[str, str]], subprocess.Popen]
 
 
 class Ended(RuntimeError):
     pass
+
+
+class Dropped(Conflict):
+    # The owner's choice (#1420): a dropped duplicate is 503, a full queue 409.
+    # The reason stays `conflict`, so the closed reason set is unchanged.
+    http_status = 503
 
 
 def rebuilt(module: str, name: str, args: tuple, state: dict[str, Any]) -> BaseException:
@@ -44,13 +64,13 @@ def rebuilt(module: str, name: str, args: tuple, state: dict[str, Any]) -> BaseE
     return exc
 
 
-def start(warm: tuple[str, ...]) -> subprocess.Popen:
+def start(warm: tuple[str, ...], env: dict[str, str]) -> subprocess.Popen:
     # -P: the working directory never shadows the package the server runs.
     return subprocess.Popen(
         [sys.executable, "-P", "-c", WORKER, *warm],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        env=_jobs.environment(),
+        env=env,
     )
 
 
@@ -58,32 +78,48 @@ def modules_of(builders: Iterable[Callable[..., Any]]) -> tuple[str, ...]:
     return tuple(sorted({builder.__module__ for builder in builders}))
 
 
+def key(mode: str, fn: Callable[..., Any], kwargs: dict[str, Any]) -> tuple[str, str, str]:
+    """What makes two calls identical: the mode, the builder (its verb) and the arguments."""
+    named = f"{fn.__module__}.{fn.__qualname__}"
+    return mode, named, json.dumps(kwargs, sort_keys=True, default=str)
+
+
 class Spares:
-    def __init__(
-        self, warm: tuple[str, ...], spawn: Callable[[tuple[str, ...]], subprocess.Popen] = start
-    ) -> None:
+    def __init__(self, warm: tuple[str, ...], spawn: Spawn = start) -> None:
         self.lanes = ThreadPoolExecutor(max_workers=SLOTS, thread_name_prefix=THREAD_NAME)
         self._warm = warm
         self._spawn = spawn
         self._lock = threading.Lock()
         self._ready: subprocess.Popen | None = None
+        self._ready_env: dict[str, str] | None = None
         self._running: set[subprocess.Popen] = set()
+        self._keys: set[Hashable] = set()
         self._closed = False
 
     def prime(self) -> None:
+        env = _jobs.environment()
         with self._lock:
             if not self._closed and self._ready is None:
-                self._ready = self._spawn(self._warm)
+                self._ready, self._ready_env = self._spawn(self._warm, env), env
 
+    # A spare started under another environment (PATH, the project) would
+    # not answer as a call started now would: it is ended, not used.
     def _take(self) -> subprocess.Popen:
+        env = _jobs.environment()
         with self._lock:
             if self._closed:
                 raise Conflict(STOPPED)
-            ready = self._ready
-            taken = ready if ready is not None and ready.poll() is None else self._spawn(self._warm)
-            self._ready = self._spawn(self._warm)
+            ready, stale = self._ready, None
+            if ready is not None and ready.poll() is None and self._ready_env == env:
+                taken = ready
+            else:
+                taken, stale = self._spawn(self._warm, env), ready
+            self._ready, self._ready_env = self._spawn(self._warm, env), env
             self._running.add(taken)
-            return taken
+        if stale is not None:
+            stale.kill()
+            stale.wait()
+        return taken
 
     def run(self, fn: Callable[..., T], kwargs: dict[str, Any]) -> T:
         child = self._take()
@@ -100,6 +136,34 @@ class Spares:
             raise rebuilt(*value)
         return value
 
+    def submit(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> Future:
+        """`fn` queued for a slot, refused while an identical call (`called`)
+        runs or waits, and refused past the bound. Cancelling the future
+        before its slot frees drops it unrun."""
+        with self._lock:
+            if self._closed:
+                raise Conflict(STOPPED)
+            if called in self._keys:
+                raise Dropped(DROPPED)
+            if len(self._keys) >= SLOTS + QUEUED:
+                raise Conflict(FULL.format(count=len(self._keys)))
+            self._keys.add(called)
+        queued = self.lanes.submit(self._serve, called, fn, kwargs)
+        queued.add_done_callback(functools.partial(self._forget, called))
+        return queued
+
+    # The key is freed before the answer is set, so a caller that has its
+    # answer may ask again at once; the done callback frees a cancelled one.
+    def _serve(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> T:
+        try:
+            return self.run(fn, kwargs)
+        finally:
+            self._forget(called)
+
+    def _forget(self, called: Hashable, _future: Future | None = None) -> None:
+        with self._lock:
+            self._keys.discard(called)
+
     def close(self) -> None:
         with self._lock:
             self._closed = True
@@ -111,12 +175,40 @@ class Spares:
         self.lanes.shutdown(wait=False, cancel_futures=True)
 
 
-def begin(request: Request, fn: Callable[..., T], /, **kwargs: Any) -> "asyncio.Future[T]":
+def begin(request: Request, mode: str, fn: Callable[..., T], /, **kwargs: Any) -> Future:
     _executor.refuse_if_moved(request.app.state.core)
     spares: Spares = request.app.state.spares
-    return asyncio.wrap_future(spares.lanes.submit(spares.run, fn, kwargs))
+    return spares.submit(key(mode, fn, kwargs), fn, kwargs)
 
 
-async def call(request: Request, fn: Callable[..., T], /, **kwargs: Any) -> T:
-    # Shielded, as the core's: a caller that leaves gets the call finished and dropped.
-    return await asyncio.shield(begin(request, fn, **kwargs))
+def _retrieved(future: asyncio.Future) -> None:
+    if not future.cancelled():
+        future.exception()
+
+
+async def _left(request: Request) -> None:
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
+
+
+async def waited(request: Request, queued: Future, answer: "asyncio.Future[T]") -> T:
+    """`answer`, the wrapped `queued`, once its call ends. A client that
+    leaves first drops the call if it has not started; a started call
+    finishes and its answer is dropped. Never cancel `answer` itself: a
+    write's bookkeeping must last until the call does."""
+    answer.add_done_callback(_retrieved)
+    left = asyncio.ensure_future(_left(request))
+    try:
+        done, _ = await asyncio.wait((answer, left), return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        left.cancel()
+        queued.cancel()
+    # Not `answer.done()`: from Python 3.14 the cancel above reaches `answer` at once.
+    if answer not in done:
+        raise Conflict(LEFT)
+    return answer.result()
+
+
+async def call(request: Request, mode: str, fn: Callable[..., T], /, **kwargs: Any) -> T:
+    queued = begin(request, mode, fn, **kwargs)
+    return await waited(request, queued, asyncio.wrap_future(queued))

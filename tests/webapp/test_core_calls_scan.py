@@ -22,11 +22,15 @@ WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run
 CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
 CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
-AUTHORED = "inside confirming or perform, which a tier-4 route runs only on the executor"
+AUTHORED = "inside confirming or perform, run only on the executor or, if slow, in a spare child"
 PICKS = "inside _targets or _pick, which the pick routes run only on the executor"
 SAVED = "inside _save, which the draft save runs only on the executor"
+VERBS = "reads which verb a builder is registered under, in memory, and no project file"
 
 REGISTER = {
+    ("_executor.py", "chitragupta.core.results.slow"): VERBS,
+    ("_routes/_reads.py", "chitragupta.core.results.slow"): VERBS,
+    ("_routes/_writes.py", "chitragupta.core.results.slow"): VERBS,
     ("_app.py", "chitragupta.core.version.installed_version"): PURE,
     ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
     ("_launch.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,

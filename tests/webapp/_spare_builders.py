@@ -6,6 +6,8 @@ from pathlib import Path
 
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.refusals import NotFound
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
+from chitragupta.webapp._routes._writes import DraftBody
 
 
 def where(**kwargs):
@@ -38,3 +40,30 @@ def held(*, gate, **_kwargs):
     while not Path(gate).exists():
         time.sleep(0.02)
     return {"pid": os.getpid()}
+
+
+def _seen_by(draft):
+    return Path(f"{draft}.pid")
+
+
+def _watch(arguments):
+    _seen_by(arguments["draft"]).write_text(str(os.getpid()), encoding="utf-8")
+    return [Path(arguments["draft"])]
+
+
+def stamped(*, draft, write_scope=None):
+    Path(draft).write_text("stamped\n", encoding="utf-8")
+    return {"pid": os.getpid(), "checked_in": int(_seen_by(draft).read_text(encoding="utf-8"))}
+
+
+ROUTES = (
+    AuthoredRoute(
+        "/api/test/stamp",
+        1,
+        DraftBody,
+        stamped,
+        lambda body: {"draft": body.draft},
+        confirm=lambda _arguments: Confirmation("Stamp", "Stamp it."),
+        watch=_watch,
+    ),
+)

@@ -11,7 +11,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound
@@ -52,10 +52,12 @@ class Spawner:
     def __init__(self, *answers):
         self.answers = list(answers)
         self.children = []
+        self.envs = []
 
-    def __call__(self, warm):
+    def __call__(self, warm, env):
         child = Child(*self.answers.pop(0)) if self.answers else Child()
         self.children.append((warm, child))
+        self.envs.append(env)
         return child
 
 
@@ -138,6 +140,18 @@ def test_a_spare_that_died_while_waiting_is_replaced_not_used():
     spares.close()
 
 
+def test_a_spare_started_under_another_environment_is_ended_not_used(monkeypatch):
+    spawner = Spawner((b"",), (_answer("fresh"),))
+    spares = _spare.Spares(WARM, spawn=spawner)
+    spares.prime()
+    monkeypatch.setenv("PATH", "/nowhere")
+    assert spares.run(builders.where, {}) == "fresh"
+    stale = spawner.children[0][1]
+    assert stale.sent is None and stale.killed and stale.waited
+    assert spawner.envs[1]["PATH"] == "/nowhere" != spawner.envs[0]["PATH"]
+    spares.close()
+
+
 def test_a_closed_lane_starts_nothing_and_refuses_a_read():
     spawner = Spawner()
     spares = _spare.Spares(WARM, spawn=spawner)
@@ -181,11 +195,12 @@ def test_the_warmed_modules_are_the_slow_routes_builders_modules():
         "tests.webapp._spare_builders",
     )
     assert _routes.spare_modules() == (
+        "chitragupta.core.draft.render",
+        "chitragupta.core.review.agenda",
         "chitragupta.core.review.claim_support",
         "chitragupta.core.review.verbatim_check._scan_cmd",
+        "chitragupta.webapp._routes.project_authored",
     )
-    spared = {route.path for route in review_reads.ROUTES if route.spare}
-    assert spared == {"/api/review/verbatim/scan", "/api/review/support"}
 
 
 def test_serve_imports_the_warm_modules_then_answers_one_call(monkeypatch):
@@ -231,8 +246,9 @@ def test_main_keeps_fd_1_for_the_answer_and_sends_prints_to_stderr(monkeypatch):
 @pytest.fixture
 def held_app(app_dir, sessions, monkeypatch, tmp_path):
     gate = tmp_path / "gate"
+    monkeypatch.setitem(results.REGISTRY, "review support", [builders.held])
     slow = dataclasses.replace(
-        next(route for route in review_reads.ROUTES if route.spare),
+        next(route for route in review_reads.ROUTES if route.path == "/api/review/support"),
         builder=builders.held,
         arguments=lambda _query: {"gate": str(gate)},
     )
@@ -321,4 +337,4 @@ def test_a_client_that_leaves_has_its_slow_read_finished_and_dropped(held_app):
 def test_an_answer_that_cannot_be_pickled_is_encoded_as_a_runtime_error():
     kind, (module, name, args, _) = pickle.loads(_spare_worker.encoded(("ok", threading.Lock())))
     assert (kind, module, name) == ("raised", "builtins", "RuntimeError")
-    assert args[0].startswith("The read's answer could not be sent back to the webapp:")
+    assert args[0].startswith("The call's answer could not be sent back to the webapp:")

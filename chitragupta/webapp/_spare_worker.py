@@ -1,5 +1,5 @@
-"""One slow read in a fresh process (#1403). The server starts it before a
-read needs it; it imports the slow builders, runs the one call it is sent
+"""One slow call in a fresh process (#1403, #1420). The server starts it before a
+call needs it; it imports the slow builders, runs the one call it is sent
 and exits, so no memo outlives the call. Nothing here may import
 `chitragupta.core` at module level: the root is fixed by the first import.
 Pickle crosses only the pipes between the server and a child it started."""
@@ -11,7 +11,7 @@ import sys
 from collections.abc import Sequence
 from typing import IO, Any
 
-UNPICKLABLE = "The read's answer could not be sent back to the webapp: {error}"
+UNPICKLABLE = "The call's answer could not be sent back to the webapp: {error}"
 
 
 def raised(exc: BaseException) -> tuple[str, Any]:

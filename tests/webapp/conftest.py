@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import httpx
 import shutil
 
 import pytest
@@ -25,6 +26,12 @@ INDEX = (
     '<!doctype html>\n<meta charset="utf-8">\n'
     '<meta name="csp-nonce" content="__CSP_NONCE__">\n<title>t</title>\n<div id="app"></div>\n'
 )
+
+
+def posting_client(app):
+    base = f"http://127.0.0.1:{PORT}"
+    transport = httpx.ASGITransport(app=app)
+    return httpx.AsyncClient(transport=transport, base_url=base, headers={**AUTH, "Origin": base})
 
 
 def make_app_dir(directory):
