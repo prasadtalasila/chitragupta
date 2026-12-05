@@ -1,16 +1,11 @@
 {
   "comment": [
-    "The contract between two runtimes cutting one stored merge tree.",
-    "assets/webapp/graph.js (cutTree, groupLabel, thresholdForGroups)",
-    "computes the app's grouped view; chitragupta/core/corpus/discover/_groups.py is",
-    "the terminal twin behind `discover --groups` (#709). Both suites",
-    "assert every row here -- tests/topic_app/groups.test.js from node,",
-    "tests/core/corpus/test_discover_groups.py from pytest -- so neither",
-    "implementation can drift without one of them going red.",
-    "`sizes` stands in for each topic's member count: the node side",
-    "synthesizes a members array of that length, because groupLabel",
-    "reads t.members.length in the app payload while the graph artefact",
-    "stores the count as `size`."
+    "Cuts of one stored merge tree.",
+    "chitragupta/core/corpus/discover/_groups.py is behind `discover --groups`",
+    "(#709) and the webapp's Groups slider;",
+    "tests/core/corpus/test_discover_groups.py asserts every row.",
+    "`sizes` stands in for each topic's member count, which the graph",
+    "artefact stores as `size`."
   ],
   "cases": [
     {

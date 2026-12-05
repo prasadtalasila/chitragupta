@@ -12,14 +12,13 @@ def _get(client, **params):
     return client.get(PATH, params=params, headers=AUTH)
 
 
-def test_the_graph_is_the_apps_payload_without_what_only_the_app_reads(client, isolated_config):
+def test_the_graph_is_the_joined_graph_of_every_origin(client, isolated_config):
     prepare(isolated_config)
     response = _get(client)
     assert response.status_code == 200
     body = response.json()
-    whole = _graph.topic_graph_of(set(_origin.CLASSES))
-    assert body == {key: value for key, value in whole.items() if key not in _graph.APP_ONLY}
-    assert set(_graph.APP_ONLY) & set(body) == set()
+    assert body == _graph.topic_graph_of(set(_origin.CLASSES))
+    assert {"edges_withheld", "communities", "paths"} & set(body) == set()
     assert body["origins"] == list(_origin.CLASSES)
     assert mismatch(body, "api/topic-graph") is None
 

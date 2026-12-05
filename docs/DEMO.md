@@ -6,8 +6,11 @@ Status: **reference.**
 the rest of the documentation. The recording makes one pass through the
 spine (corpus sync, topic discovery, an already-drafted unit and its
 dossier, the citation gate, the review agenda, one more review aid), then
-opens the offline topic-graph viewer in a browser. It was recorded
-against the committed sample project ([docs/examples/](examples/README.md)),
+opens the offline topic-graph viewer in a browser. That viewer was
+removed in 9.0.0; the webapp's Topics screen replaces it
+([EXPLORE-WEB.md](EXPLORE-WEB.md)), and the demo-recorder skill now
+records the terminal tour alone, so the next recording ends there. It
+was recorded against the committed sample project ([docs/examples/](examples/README.md)),
 so every command and every citekey in it is real. The terminal segment
 alone is embedded in [README.md](../README.md) as `docs/images/demo.svg`.
 
@@ -59,8 +62,8 @@ rendered to SVG (`svg-term-cli --window`, a CSS `@keyframes` animation,
 no `<script>`) and to video (`agg`, then `ffmpeg` at 704x648, the
 recording's own size).
 
-The browser segment drove the committed
-`docs/examples/sample-project/content/topic_map.html` over CDP with
+The browser segment drove the sample project's offline topic map, the
+page `corpus discover --html` wrote before 9.0.0, over CDP with
 Puppeteer and headless Chrome, screenshotting each interaction. The
 capture script fails the run if the number of rendered topic circles
 differs from the topic count the page embeds, so a moved selector cannot
@@ -77,9 +80,9 @@ came out at 12 MB. It was then put through `gifsicle -O3`, which is
 lossless: the frames it merges were identical, and their durations add
 up to the same 53.4 seconds. To re-record one segment, cut `demo.mp4` on the
 keyframe where the browser segment starts and stream-copy the other half.
-`demo-webapp.png` is a separate still of the topic map with topic-1
-selected, captured at 1040x600 and twice the pixel density so the README
-can show it near its own size.
+`demo-webapp.png`, the video's poster, is a separate still of the topic
+map with topic-1 selected, captured at 1040x600 and twice the pixel
+density.
 
 Nothing touched a real project. The commands that write tracked files
 (`draft evidence`, `draft render`, `review agenda`) were run against the

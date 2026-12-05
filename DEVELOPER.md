@@ -178,8 +178,8 @@ docs/                     reference docs that ship in the release zip -- everyth
                               --sync (house theme + .mmd copy), then re-render, which writes both
     svg/sources.json          which .mmd fingerprint each svg/pdf pair was rendered from; pinned by a
                               test, as is every export's width (at most 920px, to read on the site)
-  images/                   demo recording (svg, mp4, webm, gif), the README's topic-map still, and
-                            the topic-graph screenshots under discovery/ (captured at 2x density)
+  images/                   demo recording (svg, mp4, webm, gif) and its poster still, and the
+                            Topics screen screenshots under discovery/ (captured at 1.5x density)
   figure-checks/            one page per `figure check` rule family, with faulty/fixed examples
   writing-standards/        the element and genre files the drafting skills read as rules
   book/                     the step-by-step pages of the book tutorial
@@ -319,7 +319,7 @@ chitragupta/              the package: the public entry points at the top level,
       dedup.py                  advisory near-duplicate citekey detection (shared DOI/title), called from sync
       reranker.py               the cross-encoder loader, cached per model id; shared by enrich's search rerank
                           and discover's ladder, so neither imports the other's privates
-      discover/                 `corpus discover`: the topic-graph walks, the HTML page and the offline app
+      discover/                 `corpus discover`: the topic-graph walks, and the joined graph the webapp draws
       enrich/                   the enrichment layer (pyproject.toml's "enrich" extra), optional; its
                           entry point is cli/enrich.py
         corpus.py                 the enrichment layer's view of the ledger -- one CorpusDoc per bib item,
@@ -386,8 +386,7 @@ scripts/                   dev tooling only -- no layer entry point lives here
                           when the committed files differ from a fresh run
 tests/                    pytest suite -- unit tests per module + end-to-end feature tests (see "Running tests"),
                           mirroring the package: tests/core/<layer>/, tests/cli/<layer>/ and tests/webapp/;
-                          tests of scripts/, hooks, skills and docs sit in tests/ itself, and tests/topic_app/
-                          holds the topic app's node --test files
+                          tests of scripts/, hooks, skills and docs sit in tests/ itself
 content/                  generated, gitignored (regenerate with sync)
   ledger.sqlite, parsed/<citekey>.txt, drafts/, dossiers/, rendered/, review/,
   retrieval_index.json, overlap/,

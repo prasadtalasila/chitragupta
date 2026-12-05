@@ -170,7 +170,8 @@ named by its real citekey.
 | `corpus discover` | every topic, with how many papers each holds |
 | `corpus discover "digital twin"` (any phrasing) | the nearest topic's papers, their other topics, and the linked topics with the shared papers that link them |
 | `... --groups`, `--clusters`, `--hops`, `--path`, `--compare`, `--why` | broad areas, disagreements between relations, neighbourhoods, chains, side-by-side views, and why two topics have no edge |
-| `... --out`, `--html`, `--app` | a topic overview to seed a draft, an offline topic map, or an interactive app you can hand to anyone |
+| `... --out` | a topic overview to seed a draft |
+| `chitragupta webapp`, then the Topics screen | the whole graph as a table or a canvas, with every view above one click away |
 
 Nothing is generated: relations are computed from shared papers and
 closeness in meaning, and every link names the papers behind it. You

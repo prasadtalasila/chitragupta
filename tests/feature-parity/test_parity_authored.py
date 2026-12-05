@@ -61,7 +61,7 @@ def _post(client, case):
 
 
 def _its_own(calls, case):
-    verb = rows.ROWS[case.row - 1].verb
+    verb = rows.BY_NUMBER[case.row].verb
     assert {call.verb for call in calls} <= {verb, "draft gate"}, case.label
     return [call for call in calls if call.verb == verb]
 

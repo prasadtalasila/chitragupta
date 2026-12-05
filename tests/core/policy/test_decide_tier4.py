@@ -123,7 +123,7 @@ def test_the_outline_generator_is_denied_in_every_spelling_and_scope(layout, sco
 
 
 def test_row_98_is_tier_4_and_always_denied_and_runs_no_entry():
-    row = rows.ROWS[97]
+    row = rows.BY_NUMBER[98]
     assert (row.number, row.verb, row.tier) == (98, "draft dossier skeleton", 4)
     assert row.always_denied and row.entry is None
     assert GRANTS[0][3:] not in rows.ENTRIES

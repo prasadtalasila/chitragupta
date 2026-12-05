@@ -74,7 +74,7 @@ hop 1:
   ...
 ```
 
-This is the terminal's half of the app's **Edges** picker. The topic
+This is the terminal's half of the Topics screen's **Edges** picker. The topic
 view closes with the stored brokerage numbers:
 
 ```console
@@ -98,7 +98,7 @@ topic-23 +23
 ```
 
 *Real corpus, trimmed.* The stored merge tree cut into as close to
-eight groups as it allows: the app's resolution slider, with the same
+eight groups as it allows: the Topics screen's **Groups** slider, with the same
 labels (biggest member leads, the rest counted).
 
 ## 🤝 Where the families disagree
@@ -147,8 +147,7 @@ edge was drawn.
 ```
 
 *Real corpus, citekey list trimmed.* The hypergeometric tail the gate
-weighed and its verdict, including the stored threshold, which the app
-cannot show.
+weighed and its verdict, including the stored threshold.
 
 ## ⚖ Several topics side by side
 
@@ -168,17 +167,13 @@ pairwise shared papers:
 topics and the edges among them. It takes two to six topics; past six it
 refuses and names the count instead of truncating silently.
 
-## 💠 One paper, and the exports
+## 💠 One paper
 
 ```console
 chitragupta corpus discover --paper kritzinger_digital_2018
-chitragupta corpus discover --html topics.html
-chitragupta corpus discover --app topicapp/
 ```
 
-`--paper` lists every topic one paper belongs to, with scores. `--html`
-writes the one-file static page and `--app` the interactive app
-([EXPLORE-WEB.md](EXPLORE-WEB.md)).
+`--paper` lists every topic one paper belongs to, with scores.
 
 ## 🗒 The command map
 
@@ -195,10 +190,9 @@ writes the one-file static page and `--app` the interactive app
 | a topic's neighbourhood as rings | `chitragupta corpus discover "PHRASE" --hops 2` |
 | a Markdown overview to seed a draft | `chitragupta corpus discover "PHRASE" --out overview.md` |
 | only the topics you named, or only the emergent ones | `chitragupta corpus discover --origins seed,corroborated` |
-| the static one-file page | `chitragupta corpus discover --html topics.html` |
-| the interactive app | `chitragupta corpus discover --app topicapp/` |
+| the whole graph, drawn | the webapp's Topics screen ([EXPLORE-WEB.md](EXPLORE-WEB.md)) |
 | any of the above, machine-readable | add `--json` |
 
-Every one of the app's analytical views has a terminal twin here,
-pinned to the app's arithmetic by a shared case file under
-`tests/topic_app/`.
+Every one of the Topics screen's analytical views has a terminal twin
+here, and the screen asks the same builders through the webapp's routes,
+so the two cannot disagree.

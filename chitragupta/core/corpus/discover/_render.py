@@ -98,7 +98,7 @@ def build_topic(label: str, graph: dict, topic_set: dict, terms: dict) -> dict:
             for m in members
         ],
         "linked": _linked(graph, label),
-        # Stored brokerage (#713), as the app panel shows; absent for an
+        # Stored brokerage (#713); absent for an
         # older artefact, since this view recomputes nothing.
         **({"brokerage": node["analysis"]} if "analysis" in node else {}),
     }
@@ -152,8 +152,8 @@ READINGS = {
 
 
 def role(stats: dict) -> str:
-    """One family's reading of the stored brokerage: the terminal, the app
-    and the webapp's topic table all read it from here (panel.js statsColumn)."""
+    """One family's reading of the stored brokerage: the terminal and the
+    webapp's topic table both read it from here."""
     if not stats["degree"]:
         return "none"
     if stats["ego_density"] is None:

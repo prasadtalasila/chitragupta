@@ -1,11 +1,9 @@
 import json
 
 from chitragupta.cli.corpus import discover
-from chitragupta.core.corpus.discover import _origin
 
 from tests.cli._refusal import refusal_in
 from tests.core.corpus.test_discover import place_nowhere, prepare
-from tests.core.corpus.test_discover_app import payload_of
 
 
 class TestCli:
@@ -43,33 +41,6 @@ class TestCli:
         document = refusal_in(captured.out, "corpus discover", "usage", 1)
         assert document["refusal"]["message"] + "\n" == captured.err
         assert "bogus" in captured.err
-
-    def test_the_page_carries_only_the_selected_classes(self, isolated_config, tmp_path):
-        prepare(isolated_config)
-        page = tmp_path / "graph.html"
-        assert discover.main(["--html", str(page), "--origins", "emergent"]) == 0
-        text = page.read_text(encoding="utf-8")
-        assert "machine learning" in text
-        assert '"digital twin"' not in text
-
-    def test_the_app_carries_only_the_selected_classes(self, isolated_config, tmp_path):
-        prepare(isolated_config)
-        app_dir = tmp_path / "app"
-        assert discover.main(["--app", str(app_dir), "--origins", "emergent"]) == 0
-        payload = payload_of(app_dir)
-        assert [t["label"] for t in payload["topics"]] == ["machine learning"]
-
-    def test_the_app_payload_records_what_shipped(self, isolated_config, tmp_path):
-        prepare(isolated_config)
-        app_dir = tmp_path / "app"
-        assert discover.main(["--app", str(app_dir), "--origins", "keyword"]) == 0
-        assert payload_of(app_dir)["origins"] == ["keyword", "corroborated"]
-
-    def test_an_unfiltered_app_records_every_class(self, isolated_config, tmp_path):
-        prepare(isolated_config)
-        app_dir = tmp_path / "app"
-        assert discover.main(["--app", str(app_dir)]) == 0
-        assert payload_of(app_dir)["origins"] == list(_origin.CLASSES)
 
     def test_a_paper_view_reads_the_filtered_artefacts(self, isolated_config, capsys):
         prepare(isolated_config)

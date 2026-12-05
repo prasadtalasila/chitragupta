@@ -3,7 +3,7 @@ import json
 from chitragupta.core.corpus.enrich import topic_mcl
 from tests.conftest import REPO_ROOT
 
-CASES_PATH = REPO_ROOT / "tests" / "topic_app" / "mcl_cases.json"
+CASES_PATH = REPO_ROOT / "tests" / "core" / "corpus" / "cases" / "mcl_cases.json"
 
 
 def cases() -> list:

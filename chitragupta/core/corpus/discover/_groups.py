@@ -1,10 +1,7 @@
 """`discover --groups N`: the merge-tree cut's terminal twin (#709).
 
-The same three functions as `assets/webapp/graph.js` (cutTree,
-groupLabel, thresholdForGroups) on the *stored* tree, so it derives no
-partition. `tests/topic_app/cut_cases.json` pins both implementations.
-Reads `size` where the app reads `members.length`; the case file
-carries `size` for both.
+Cuts the *stored* tree, so it derives no partition.
+`tests/core/corpus/cases/cut_cases.json` pins it.
 """
 
 from collections.abc import Callable
@@ -49,9 +46,9 @@ def _join_below(hierarchy: list, labels: list, threshold: float) -> Callable[[st
 
 
 def cut_tree(hierarchy: list, topics: list, threshold: float) -> dict:
-    """The cut: which group each topic lands in, with the app's group ids
-    and labels. The app lengthens the `cluster-` prefix past colliding
-    labels (#859); these ids stay internal, so the fixed prefix stays."""
+    """The cut: which group each topic lands in, with group ids and
+    labels. The ids stay internal, so a fixed `cluster-` prefix is enough
+    (#859)."""
     find = _join_below(hierarchy, [t["label"] for t in topics], threshold)
     by_root: dict = {}
     group_of: dict = {}
@@ -84,7 +81,7 @@ def threshold_for_groups(hierarchy: list, topics: list, target: int) -> float:
 
 def build_groups(graph: dict, target: int) -> dict:
     """The cut nearest `target` groups: target, count actually reached,
-    distance cut at, and the groups with the app's labels."""
+    distance cut at, and the groups with their labels."""
     topics = graph["topics"]
     threshold = threshold_for_groups(graph["hierarchy"], topics, target)
     cut = cut_tree(graph["hierarchy"], topics, threshold)

@@ -1,6 +1,6 @@
 ---
 name: demo-recorder
-description: Records chitragupta's feature demo for this repository's developers -- a numbered CLI tour against a throwaway copy of docs/examples/sample-project, captured with asciinema, retimed, rendered to GIF and SVG, plus a headless-Chrome capture of the offline topic map, joined into MP4 and WebM with ffmpeg. Triggers when a developer asks to record, re-record or refresh the demo, screencast or feature tour, or to add a command to it. Writes no draft and cites nothing. Developer-only -- no wheel, release zip or `chitragupta init` project carries it.
+description: Records chitragupta's feature demo for this repository's developers -- a numbered CLI tour against a throwaway copy of docs/examples/sample-project, captured with asciinema, retimed, rendered to GIF and SVG, and encoded to MP4 and WebM with ffmpeg. Triggers when a developer asks to record, re-record or refresh the demo, screencast or feature tour, or to add a command to it. Writes no draft and cites nothing. Developer-only -- no wheel, release zip or `chitragupta init` project carries it.
 tags: [developer, demo, recording]
 metadata:
   audience: developer
@@ -23,18 +23,16 @@ is left out with them.
 | a venv with the enrich extra | running the tour; pass its interpreter as `PY` (`.venv-full/bin/python`) |
 | asciinema 2.x | recording the terminal. 3.x changed its flags and its default `.cast` format; the scripts read 2.x's |
 | agg, svg-term-cli | `.cast` to GIF and to SVG |
-| node, puppeteer-core, Chrome | the topic-map capture |
-| ffmpeg | frames to video, joining, WebM |
+| node, npm | installing svg-term-cli |
+| ffmpeg | GIF to MP4 and WebM |
 
 `bash .claude/skills/demo-recorder/scripts/install_tools.sh --check`
 lists each one and exits 1 if any is missing. Without `--check` it
 installs what is missing, system-wide and with sudo: apt packages, agg
-into `/usr/local/bin`, `npm install -g`, and, when no Chrome on the host
-can start, `chrome-headless-shell` with its libraries. It needs apt, so
-on another system install the table by hand. Either way, its last line
-is the `CHROME_PATH` for step 6. None of these is a dependency of this
-repository. Pick an output folder `OUT` outside the checkout. Recordings
-are binaries and never go into git.
+into `/usr/local/bin`, and svg-term-cli with `npm install -g`. It needs
+apt, so on another system install the table by hand. None of these is a
+dependency of this repository. Pick an output folder `OUT` outside the
+checkout. Recordings are binaries and never go into git.
 
 ## Steps
 
@@ -76,35 +74,16 @@ are binaries and never go into git.
 5. **Render the terminal.**
    `agg --font-size 14 "$OUT/tour.final.cast" "$OUT/tour.gif"` and
    `svg-term --in "$OUT/tour.final.cast" --out "$OUT/tour.svg" --window`.
-6. **Capture the topic map.**
-
-   ```bash
-   NODE_PATH="$(npm root -g)" CHROME_PATH=<chrome> CAPTURE_VIEWPORT=1040x957 \
-     node .claude/skills/demo-recorder/scripts/capture_topic_map.js \
-     docs/examples/sample-project/content/topic_map.html "$OUT/frames" \
-     "$OUT/demo-webapp.png"
-   ffmpeg -y -framerate 10 -i "$OUT/frames/f%04d.png" -vf scale=704:648 \
-     -c:v libx264 -crf 28 -pix_fmt yuv420p "$OUT/topic-map.mp4"
-   ```
-
-   It clicks the first five topic dots and opens the hierarchy tree,
-   150 frames in all. Fewer means a selector (`#dot-N`, `#treebox`)
-   moved in the viewer: fix the script. The third argument also writes
-   the README's still, topic-1 selected at 1040x600 and twice the pixel
-   density, which becomes `docs/images/demo-webapp.png`.
-7. **Join.** Pad the GIF (80 columns, about 691x647) to the same
-   704x648 and rate, so the terminal text stays at full size, then
-   concatenate and make the WebM:
+6. **Encode.** Pad the GIF (80 columns, about 691x647) to 704x648, so
+   the terminal text stays at full size, and make the WebM:
 
    ```bash
    ffmpeg -y -i "$OUT/tour.gif" -vf "fps=10,pad=704:648:(ow-iw)/2:(oh-ih)/2" \
-     -c:v libx264 -crf 28 -pix_fmt yuv420p "$OUT/tour.mp4"
-   printf "file '%s'\n" "$OUT/tour.mp4" "$OUT/topic-map.mp4" > "$OUT/concat.txt"
-   ffmpeg -y -f concat -safe 0 -i "$OUT/concat.txt" -c copy "$OUT/demo.mp4"
+     -c:v libx264 -crf 28 -pix_fmt yuv420p "$OUT/demo.mp4"
    ffmpeg -y -i "$OUT/demo.mp4" -c:v libvpx-vp9 -b:v 0 -crf 40 "$OUT/demo.webm"
    ```
 
-8. **Check and hand over.** `grep -c "$HOME" "$OUT/tour.final.cast"`
+7. **Check and hand over.** `grep -c "$HOME" "$OUT/tour.final.cast"`
    must print 0. Look at a few frames of `demo.mp4`
    (`ffmpeg -ss 30 -i "$OUT/demo.mp4" -frames:v 1 "$OUT/at30.png"`).
    Report each output's path, length and size. *Done when* `demo.mp4`,

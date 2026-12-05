@@ -1,23 +1,13 @@
 import json
-import re
 
 import pytest
 from tests.conftest import REPO_ROOT
 
-CASES_PATH = REPO_ROOT / "tests" / "topic_app" / "hypergeometric_cases.js"
+CASES_PATH = REPO_ROOT / "tests" / "core" / "corpus" / "cases" / "hypergeometric_cases.json"
 
 
 def cases() -> list:
-    text = CASES_PATH.read_text(encoding="utf-8")
-    rows = re.findall(
-        r"\{\s*k:\s*([\d.]+),\s*docs:\s*([\d.]+),\s*a:\s*([\d.]+),"
-        r"\s*b:\s*([\d.]+),\s*p:\s*([\d.eE+-]+)\s*\}",
-        text,
-    )
-    return [
-        {"k": int(k), "docs": int(docs), "a": int(a), "b": int(b), "p": float(p)}
-        for k, docs, a, b, p in rows
-    ]
+    return json.loads(CASES_PATH.read_text(encoding="utf-8"))["cases"]
 
 
 def test_the_table_is_read_at_all():

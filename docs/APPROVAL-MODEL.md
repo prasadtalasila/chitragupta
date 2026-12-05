@@ -138,8 +138,8 @@ ever asks more: it never turns anything into *allow*. The guard stays
 the last line, after argparse, and refuses any write the scope and the
 one-shot entries do not cover.
 
-The tier table (`plans/1269-tier-table.md`) puts 106 rows (74 commands
-and 32 flag-selected modes) in five classes: 45 read, 27 regenerable
+The tier table (`plans/1269-tier-table.md`) puts 104 rows (74 commands
+and 30 flag-selected modes) in five classes: 45 read, 25 regenerable
 output, 4 pipeline writers, 26 authored content, 4 excluded. A write
 whose only effect is a rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`) counts as a read,

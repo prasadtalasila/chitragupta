@@ -4,7 +4,7 @@ from tests.core.corpus.test_discover import (
     GRAPH,
     TOPIC_SET,
 )
-from tests.core.corpus.test_webapp_hypergeometric import cases
+from tests.core.corpus.test_topic_hypergeometric import cases
 
 from chitragupta.core.corpus.discover import _absence
 

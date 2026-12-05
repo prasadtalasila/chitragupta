@@ -103,7 +103,7 @@ def groups_view(args, graph) -> dict:
     if args.groups < 1:
         raise UsageRefused("--groups needs a target of at least one group.")
     if not graph["hierarchy"]:
-        # As the app hides the slider: no stored hierarchy, nothing to cut.
+        # No stored hierarchy, nothing to cut.
         raise NotFound(
             "The artefact stores no merge hierarchy, so there is no tree to "
             "cut -- re-run `chitragupta enrich --stages topic-graph`."

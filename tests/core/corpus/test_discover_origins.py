@@ -6,7 +6,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus.discover import _graph, _origin
 
 from tests.core.corpus.test_discover import GRAPH, TOPIC_SET, prepare
-from tests.core.corpus.test_discover_app import write_phrase_files
+from tests.core.corpus.test_discover_graph import write_phrase_files
 
 
 class TestParse:

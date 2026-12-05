@@ -17,8 +17,6 @@ STUBS = {
 
 COPIED = ["pyproject.toml", ".gitignore", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"]
 
-TOPIC_APP = ["assets/webapp/index.html", "assets/webapp/app.js", "assets/webapp/vendor/"]
-
 LICENCE_FILES = [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -88,13 +86,6 @@ def test_the_built_webapp_is_inside(built, kind):
 def test_the_frontend_source_and_node_modules_are_not_inside(built, kind):
     names = built[kind]
     assert not [n for n in names if n.startswith("frontend/") or "node_modules" in n]
-
-
-@pytest.mark.parametrize("kind", ["wheel", "sdist"])
-def test_the_topic_app_is_still_inside(built, kind):
-    names = built[kind]
-    for path in TOPIC_APP:
-        assert any(n.startswith(path) for n in names), path
 
 
 def test_the_wheel_carries_the_licence_and_the_notices_as_licence_files(built):

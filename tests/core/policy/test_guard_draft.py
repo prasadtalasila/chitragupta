@@ -19,7 +19,7 @@ A = "content/drafts/dt-overview/survey.md"
 B = "content/drafts/twin-basics/ch-staleness.md"
 BOUND = Scope(A)
 NONCE = "7f3c9a2e41d0b6e8"
-WRITE_ROWS = [rows.ROWS[number - 1] for number in sorted(binding.ROLES)]
+WRITE_ROWS = [rows.BY_NUMBER[number] for number in sorted(binding.ROLES)]
 FILING_ROWS = [row for row in WRITE_ROWS if not row.unfiled_under_read]
 
 
@@ -137,7 +137,7 @@ def test_figure_sync_with_no_path_says_to_name_one(project):
 
 
 def test_figure_new_into_another_drafts_directory_writes_nothing(registry, project):
-    build, _ = _call(registry, rows.ROWS[92])
+    build, _ = _call(registry, rows.BY_NUMBER[93])
     before = _snapshot(project)
     with pytest.raises(WriteScopeRefused):
         build(_figures(B), "loop", "pipeline", write_scope=BOUND)
@@ -167,7 +167,7 @@ def test_a_symlinked_topic_directory_binds_where_it_lands(project):
 
 
 def test_a_snapshot_of_the_bound_draft_runs_through_its_builder(registry, project):
-    build, _ = _call(registry, rows.ROWS[15])
+    build, _ = _call(registry, rows.BY_NUMBER[16])
     payload = build(A, "bind", write_scope=BOUND)
     assert payload["verb"] == "draft dossier snapshot"
     versions = project / "content" / "dossiers" / "dt-overview" / "survey" / "versions"

@@ -17,7 +17,7 @@ import copy
 from chitragupta.core import config
 from chitragupta.core.corpus import seed_topics
 
-# Most human first; `--help`, the docs table and the app picker follow it.
+# Most human first; `--help`, the docs table and the Nodes picker follow it.
 CLASSES = ("seed", "keyword", "corroborated", "emergent")
 
 # Which selected classes show each origin; the corroborated row is the
@@ -75,7 +75,7 @@ def annotate(topics: list) -> list:
 
 
 def selected(origins: set) -> set:
-    """Which origins a selection shows; exposed for the app payload."""
+    """Which origins a selection shows; exposed for the graph route."""
     return {origin for origin in CLASSES if SHOWN_BY[origin] & origins}
 
 
@@ -86,7 +86,7 @@ def keep(graph: dict, topic_set: dict, origins: set) -> tuple:
     Both filtered in step, since views refuse on drift between them.
     `uncovered`, `edges_withheld` and the hierarchy are left as written:
     rescaling or recutting would publish numbers no stage produced.
-    Copies, because `--app` writes twice from one load.
+    Copies, so the loaded artefacts are left as read.
     """
     shown = selected(origins)
     graph = copy.deepcopy(graph)
@@ -113,8 +113,7 @@ def _refile_positional(graph: dict, kept: list) -> None:
     `communities` is filtered to the kept positions, or every topic would
     silently take another's cluster id. `paths` (next-hop indices whose
     routes may cross removed topics) cannot be repaired without
-    recomputing, so it is dropped; the terminal refuses and the app walks
-    the graph itself.
+    recomputing, so it is dropped, and `--path` refuses `--origins`.
     """
     for family in graph.get("communities", {}).values():
         for inflation, assignments in family.get("partitions", {}).items():

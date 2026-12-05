@@ -1,9 +1,9 @@
-"""What the app's MCL inflation default is worth, scored against
-hand-written groupings (#689).
+"""What the MCL inflation default is worth, scored against hand-written
+groupings (#689).
 
-`assets/webapp/families.js` clusters each edge family separately at an
-inflation the reader can drag, and the slider opens at 2.0. Nothing said
-why 2.0. MCL is famously sensitive to exactly that parameter --
+`enrich` stores an MCL partition of each edge family at every inflation
+the disagreement grid offers, and `corpus discover --clusters` and the
+webapp's grid open at 2.0. Nothing said why 2.0. MCL is famously sensitive to exactly that parameter --
 `docs/TOPIC-DISCOVERY-GRAPH.md` says so -- so a default nobody has
 measured is a default nobody can move safely: raise it and the reader
 gets more, smaller clusters; lower it and the corpus melts into one, and
@@ -22,11 +22,10 @@ trustworthy than generating them.
     topics = ["fmi", "co-simulation", "model exchange"]
 
 **The partition scored is the one the reader is shown.** This script does
-not implement MCL: it drives `assets/webapp/families.js` through `node`,
-the same module `node --test tests/topic_app/families.test.js` exercises. A
-Python re-implementation would be a second version of the numbers in the
-browser, free to disagree with it -- the exact hazard that module's own
-docstring cites when it declines cytoscape's `markovClustering`.
+not cluster: it reads the partitions stored in `content/topic_graph.json`
+(`communities`, #712), the same ones every view reads. A second
+clustering here would be a second version of those numbers, free to
+disagree with them.
 
 Scoring is **pairwise, over the gold-covered topics only**. Grouping gold
 is deliberately partial: a handful of groupings over a corpus of 131
@@ -47,76 +46,33 @@ Read-only: it reads `content/topic_graph.json` and the gold file, and
 writes only where `--out` names a file.
 
 What `self_check()` cannot see: a gold file whose groupings are
-themselves wrong, and whether `families.js` clusters *well* -- this
+themselves wrong, and whether MCL clusters *well* -- this
 scores the partition it produces, not the algorithm's fitness for the
 job.
 """
 
 import argparse
 import json
-import re
-import shutil
-import subprocess
 import sys
 import tomllib
 from itertools import combinations
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-FAMILIES_JS = REPO / "assets" / "webapp" / "families.js"
-INDEX_HTML = REPO / "assets" / "webapp" / "index.html"
 FAMILIES = ("overlap", "semantic")
 
-# The slider's own range, in tenths, so the sweep spans exactly what a
-# reader can select and nothing they cannot. Every other position, not
-# every one: MCL over 131 topics is O(n^3) per iteration and the reader's
-# step of 0.1 doubles the run for a resolution the score does not have.
-# `report()` prints the step rather than leaving the gaps to be noticed,
-# because a swept range that quietly skipped half of itself would read
-# as an exhaustive answer.
-STEP_TENTHS = 2
-SLIDER_RE = re.compile(r'<input id="inflation"[^>]*\bmin="(\d+)"[^>]*\bmax="(\d+)"')
-DEFAULT_RE = re.compile(r'<input id="inflation"[^>]*\bvalue="(\d+)"')
-
-# One clustering per family per inflation, in one node process: the
-# module is loaded once and the payload crosses the boundary once.
-DRIVER = """
-const fam = require(process.argv[1]);
-let raw = "";
-process.stdin.setEncoding("utf8");
-process.stdin.on("data", (chunk) => { raw += chunk; });
-process.stdin.on("end", () => {
-  const req = JSON.parse(raw);
-  const out = req.inflations.map((inflation) => {
-    const row = { inflation: inflation };
-    req.families.forEach((family) => {
-      row[family] = fam.cluster(req.data, family, inflation).clusterOf;
-    });
-    return row;
-  });
-  process.stdout.write(JSON.stringify(out));
-});
-"""
+# Every other stored inflation, not every one: the step of 0.1 doubles
+# the table for a resolution the score does not have. `report()` prints
+# the step rather than leaving the gaps to be noticed, because a swept
+# range that quietly skipped half of itself would read as an exhaustive
+# answer.
+STEP = 2
 
 
-def slider_sweep(html: str) -> tuple:
-    """(the inflations the slider offers, the one it opens at), read off
-    the shipped control rather than restated here -- a sweep that no
-    longer covers the reader's range would measure the wrong thing, and
-    silently."""
-    span = SLIDER_RE.search(html)
-    opens = DEFAULT_RE.search(html)
-    if not span or not opens:
-        raise ValueError(
-            "assets/webapp/index.html no longer states the inflation slider "
-            "in the shape this script reads (min/max/value on #inflation)"
-        )
-    low, high = int(span.group(1)), int(span.group(2))
-    sweep = [tenths / 10 for tenths in range(low, high + 1, STEP_TENTHS)]
-    # The default may not fall on the sampled grid -- it must be scored
-    # whether or not it does, since it is the row the reader came for.
-    opens_at = int(opens.group(1)) / 10
-    return sorted(set(sweep) | {opens_at}), opens_at
+def stored_sweep(stored: list, opens_at: float) -> list:
+    """The inflations scored: every `STEP`th stored one, plus the default,
+    which must be scored whether or not it falls on the sampled grid,
+    since it is the row the reader came for."""
+    return sorted(set(stored[::STEP]) | {opens_at})
 
 
 def gold_universe(groups: list) -> dict:
@@ -188,19 +144,21 @@ def _f1(precision, recall):
     return 2 * precision * recall / (precision + recall)
 
 
-def cluster_sweep(data: dict, inflations: list) -> list:
-    """`families.js`'s own clustering, once per family per inflation."""
-    request = json.dumps({"data": data, "inflations": inflations, "families": list(FAMILIES)})
-    done = subprocess.run(
-        ["node", "-e", DRIVER, str(FAMILIES_JS)],
-        input=request,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if done.returncode:
-        raise RuntimeError(f"node failed clustering: {done.stderr.strip()[:400]}")
-    return json.loads(done.stdout)
+def cluster_sweep(graph: dict, inflations: list, stored_partition) -> list:
+    """The stored partition of each family at each inflation."""
+    rows = []
+    for inflation in inflations:
+        row = {"inflation": inflation}
+        for family in FAMILIES:
+            held = stored_partition(graph, family, inflation)
+            if held is None:
+                raise ValueError(
+                    f"content/topic_graph.json stores no {family} partition at inflation "
+                    f"{inflation:.1f}; re-run `python -m chitragupta.enrich --stages topic-graph`."
+                )
+            row[family] = held["cluster_of"]
+        rows.append(row)
+    return rows
 
 
 def rows_for(universe: dict, sweep: list) -> dict:
@@ -218,26 +176,25 @@ def best(rows: list) -> dict:
     return min(scored, key=lambda row: (-row["f1"], row["inflation"])) if scored else {}
 
 
-def evaluate(gold_path: Path, graph: dict, html: str) -> tuple:
-    """(the sweep per family, the shipped default). Every way the two
-    input files can fail to say what this script reads raises
-    `ValueError` with the reason, so `main()` has one thing to report
-    rather than a traceback per shape."""
+def evaluate(gold_path: Path, graph: dict, stored: list, shipped: float, stored_partition) -> dict:
+    """The sweep per family. Every way the two input files can fail to
+    say what this script reads raises `ValueError` with the reason, so
+    `main()` has one thing to report rather than a traceback per shape."""
     groups = tomllib.loads(gold_path.read_text(encoding="utf-8")).get("group", [])
     if not groups:
         raise ValueError(
             f"{gold_path} holds no [[group]] records; "
             "see assets/style/topic_gold.toml.example for the shape."
         )
-    inflations, shipped = slider_sweep(html)
-    return rows_for(gold_universe(groups), cluster_sweep(graph, inflations)), shipped
+    sweep = cluster_sweep(graph, stored_sweep(stored, shipped), stored_partition)
+    return rows_for(gold_universe(groups), sweep)
 
 
 def report(by_family: dict, shipped: float) -> str:
     sampled = sorted({row["inflation"] for rows in by_family.values() for row in rows})
     lines = [
-        f"inflation swept {sampled[0]:.1f}-{sampled[-1]:.1f} (the slider's own range) "
-        f"in steps of {STEP_TENTHS / 10:.1f}, {len(sampled)} settings scored per family"
+        f"inflation swept {sampled[0]:.1f}-{sampled[-1]:.1f} (the stored range) "
+        f"in steps of {STEP / 10:.1f}, {len(sampled)} settings scored per family"
     ]
     for family, rows in by_family.items():
         topics = rows[0]["scored_topics"]
@@ -305,13 +262,13 @@ def self_check() -> None:
     assert drifted["missing"] == ["d"], drifted
     # Ties go to the lower inflation, so a tie is never an argument to move.
     assert best([{"inflation": 3.0, "f1": 0.5}, {"inflation": 1.5, "f1": 0.5}])["inflation"] == 1.5
+    # The default is scored even off the sampled grid.
+    assert stored_sweep([1.2, 1.3, 1.4, 1.5], 1.3) == [1.2, 1.3, 1.4]
 
 
 def _missing(gold_path: Path) -> str:
     """What is absent, named. A script here reports a missing input
     rather than a zero that looks like a measurement (bench/README.md)."""
-    if not shutil.which("node"):
-        return "node is not on PATH, and the partition scored is families.js's own."
     if not gold_path.exists():
         return f"No gold set at {gold_path}. Start from assets/style/topic_gold.toml.example."
     return ""
@@ -328,7 +285,10 @@ def main(argv=None) -> int:
     # Imported after self_check() and inside main(), like every bench
     # script: config resolves PROJECT_ROOT from the cwd at import time.
     from chitragupta.core import config
-    from chitragupta.core.corpus.discover import _data
+    from chitragupta.core.corpus.discover import INVOCATION, _clusters, _data
+    from chitragupta.core.corpus.enrich import topic_mcl
+
+    shipped = next(arg.default for arg in INVOCATION.arguments if arg.name == "inflation")
 
     gold_path = Path(args.gold) if args.gold else config.CONTENT_DIR / "topic_gold.toml"
     absent = _missing(gold_path)
@@ -336,8 +296,12 @@ def main(argv=None) -> int:
         print(absent)
         return 1
     try:
-        by_family, shipped = evaluate(
-            gold_path, _data.load_graph(), INDEX_HTML.read_text(encoding="utf-8")
+        by_family = evaluate(
+            gold_path,
+            _data.load_graph(),
+            topic_mcl.INFLATIONS,
+            shipped,
+            _clusters.stored_partition,
         )
     except ValueError as exc:
         print(exc)

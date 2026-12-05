@@ -1,5 +1,4 @@
 import json
-import shlex
 
 import pytest
 
@@ -11,7 +10,6 @@ from chitragupta.core.corpus.discover import (
     build_discover,
     discover_verdict,
 )
-from chitragupta.core.corpus.discover._export import ExportFailed
 from chitragupta.core.envelope import version
 from chitragupta.core.refusals import NotFound, UsageRefused
 
@@ -393,19 +391,6 @@ class TestBuild:
         assert discover_verdict(written) == 0
         assert discover_verdict(build_discover()) == 0
 
-    def test_an_export_reports_what_it_wrote(self, isolated_config, emitted, tmp_path):
-        prepare(isolated_config)
-        target = tmp_path / "topics.html"
-        payload = build_discover(html=str(target))
-        assert payload["command"] == shlex.join(
-            ["python", "-m", "chitragupta.corpus", "discover", "--html", str(target), "--json"]
-        )
-        assert {key: payload[key] for key in ("view", "written", "notes")} == {
-            "view": "written",
-            "written": str(target),
-            "notes": [],
-        }
-
     @pytest.mark.parametrize(
         "options, refusal, code",
         [
@@ -431,12 +416,3 @@ class TestBuild:
     def test_a_missing_artefact_is_not_found(self, isolated_config, emitted):
         with pytest.raises(NotFound, match="topic-graph"):
             build_discover()
-
-    def test_an_unwritable_export_is_export_failed(self, isolated_config, emitted, tmp_path):
-        prepare(isolated_config)
-        blocked = tmp_path / "file"
-        blocked.write_text("x", encoding="utf-8")
-        with pytest.raises(ExportFailed) as raised:
-            build_discover(app=str(blocked / "app"))
-        assert raised.value.exit_code == 1
-        assert str(raised.value).startswith(f"Could not write the app to {blocked / 'app'}: ")

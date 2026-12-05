@@ -78,5 +78,5 @@ def test_write_views_json_lists_each_view_with_its_routes_unprinted_keys():
 
 def test_a_view_asks_first_exactly_when_its_route_is_tier_4():
     assert {view.path for view in VIEWS if view.confirm} == {
-        path for path, route in ROUTES.items() if rows.ROWS[route.row - 1].tier == 4
+        path for path, route in ROUTES.items() if rows.BY_NUMBER[route.row].tier == 4
     } - write_views.NO_FORM

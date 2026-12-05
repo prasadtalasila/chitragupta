@@ -72,11 +72,6 @@ def hops_over_one_family(cfg, monkeypatch, tmp_path):
     return build_discover(["digital twin"], hops="1", family="overlap")
 
 
-def an_app(cfg, monkeypatch, tmp_path):
-    prepare(cfg)
-    return build_discover(app=str(tmp_path / "app"))
-
-
 VARIANTS = {
     "topic with brokerage": ("topic", with_brokerage),
     "topic with a neighbourhood": ("topic", with_neighbourhood),
@@ -86,7 +81,6 @@ VARIANTS = {
     "why with nothing shared": ("why", nothing_shared),
     "path with no path": ("path", no_path),
     "hops over one family": ("hops", hops_over_one_family),
-    "written app": ("written", an_app),
 }
 
 

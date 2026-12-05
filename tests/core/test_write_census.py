@@ -40,8 +40,6 @@ CATEGORIES = frozenset({"cache", "gate-seen", "temp", "lock", "guard", "read", "
 REGISTER = {
     "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95),
     "corpus/discover/__init__.py::_topic_view": (7,),
-    "corpus/discover/_app.py::write_app_dir": (9,),
-    "corpus/discover/_page.py::write_page": (8,),
     "corpus/enrich/_docling_cache.py::_save_cache": (86,),
     "corpus/enrich/_docling_crops.py::_clear_artifacts_dir": (86,),
     "corpus/enrich/_docling_crops.py::write_picture_crops": (86,),

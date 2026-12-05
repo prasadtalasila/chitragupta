@@ -14,7 +14,7 @@ def test_the_table_holds_b4s_32_write_rows():
 
 @pytest.mark.parametrize("number", sorted(B4_WRITES))
 def test_every_path_argument_of_a_row_has_a_role_and_every_role_an_argument(registry, number):
-    invocation = results.INVOCATIONS[rows.ROWS[number - 1].verb]
+    invocation = results.INVOCATIONS[rows.BY_NUMBER[number].verb]
     names = {argument.name for argument in invocation.arguments}
     paths = {
         argument.name

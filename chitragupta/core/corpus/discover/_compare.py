@@ -1,7 +1,7 @@
 """`discover --compare A B [C ...]`: set comparison across topics (#715).
 
 Pairwise shared citekeys, papers in every topic, bridge papers (with
-ledger entries the app cannot carry), and mutual edges of both
+their ledger entries), and mutual edges of both
 families. Pure reading; nothing derives a relation.
 """
 
@@ -9,8 +9,7 @@ import itertools
 
 from chitragupta.core.corpus.discover import _data
 
-# As the app's cap of three: too many topics is refused with the limit
-# named, not quietly truncated.
+# Too many topics is refused with the limit named, not quietly truncated.
 CAP = 6
 
 

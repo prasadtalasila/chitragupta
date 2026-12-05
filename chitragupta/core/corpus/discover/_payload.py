@@ -220,8 +220,3 @@ class DiscoverCompare(Envelope, results.Noted):
     bridges: list[BridgePaper]
     edges: MutualEdges
     resolved_via: dict[str, str]
-
-
-class DiscoverWritten(Envelope, results.Noted):
-    view: Literal["written"]
-    written: str

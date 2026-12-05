@@ -32,9 +32,6 @@
     },
     {
       "$ref": "#/$defs/DiscoverCompare"
-    },
-    {
-      "$ref": "#/$defs/DiscoverWritten"
     }
   ],
   "$defs": {
@@ -753,44 +750,6 @@
         "verdict",
         "says",
         "resolved_via",
-        "notes"
-      ],
-      "additionalProperties": false
-    },
-    "DiscoverWritten": {
-      "title": "DiscoverWritten",
-      "type": "object",
-      "properties": {
-        "verb": {
-          "const": "corpus discover",
-          "type": "string"
-        },
-        "command": {
-          "type": "string"
-        },
-        "version": {
-          "type": "string"
-        },
-        "view": {
-          "const": "written",
-          "type": "string"
-        },
-        "written": {
-          "type": "string"
-        },
-        "notes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "verb",
-        "command",
-        "version",
-        "view",
-        "written",
         "notes"
       ],
       "additionalProperties": false

@@ -1,9 +1,8 @@
 """`discover --why A B`: why there is *no* overlap edge here.
 
-The terminal twin of `assets/webapp/absence.js`, plus the gate's own
-threshold. The tail must match `enrich/topic_graph.py`'s
-`hypergeom.sf(k - 1, n_docs, |A|, |B|)` and the browser:
-`tests/topic_app/hypergeometric_cases.js` is the three-way contract.
+The hypergeometric tail, plus the gate's own threshold. The tail must
+match `enrich/topic_graph.py`'s `hypergeom.sf(k - 1, n_docs, |A|, |B|)`:
+`tests/core/corpus/cases/hypergeometric_cases.json` holds both to it.
 stdlib `math.lgamma`, not scipy, so it answers on a base install.
 """
 

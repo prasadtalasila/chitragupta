@@ -1,10 +1,11 @@
-"""The whole topic graph as one payload: the webapp's topic view draws it,
-and `--app` ships it as `data.js`. `_page.build_payload` does the join,
-so it cannot disagree with `--json`."""
+"""The whole topic graph as one payload, which the webapp's topic view
+draws. One join of the artefacts the terminal views read, so it cannot
+disagree with `--json`."""
 
 from typing import Literal, NotRequired, TypedDict
 
-from chitragupta.core.corpus.discover import _data, _origin, _page, _render
+from chitragupta.core.corpus import ledger
+from chitragupta.core.corpus.discover import _data, _origin, _render
 from chitragupta.core.corpus.discover._payload import (
     Brokerage,
     LinkedTopics,
@@ -56,16 +57,60 @@ class TopicGraph(TypedDict):
     origins: list[Origin]
 
 
-# The stored fields only the standalone app reads: the webapp asks a route instead.
-APP_ONLY = ("edges_withheld", "communities", "paths")
-
-
 def build_topic_graph(graph: dict, topic_set: dict, terms: dict) -> dict:
-    """`_page.build_payload` (the join, and its drift refusal) with each
-    topic annotated by `origin` from `_origin` (#742)."""
-    payload = _page.build_payload(graph, topic_set, terms)
-    _origin.annotate(payload["topics"])
-    return payload
+    """Each graph node with its members (citekey, ledger title, score),
+    its terms, its linked topics and its `origin` (#742), plus both edge
+    lists, the stored hierarchy and the uncovered papers."""
+    titles = _titles(topic_set)
+    members_by_label = _data.members_of(topic_set)
+    # A node the topic set does not know is artefact drift: refuse, as the
+    # terminal views do, rather than draw a plausible empty graph.
+    strays = [n["label"] for n in graph["topics"] if n["label"] not in members_by_label]
+    if strays:
+        raise _data.MissingArtefact(
+            f"topic_set.json does not know the topics {', '.join(sorted(strays))} -- "
+            "the artefacts have drifted; re-run `python -m chitragupta.enrich "
+            "--stages converge,topic-graph`."
+        )
+    topics = [
+        {
+            "label": node["label"],
+            "provenance": node["provenance"],
+            **({"analysis": node["analysis"]} if "analysis" in node else {}),
+            "terms": terms.get(node["label"], []),
+            "members": [
+                {
+                    "citekey": m["citekey"],
+                    "title": titles.get(m["citekey"], ""),
+                    "score": m["score"],
+                }
+                for m in members_by_label[node["label"]]
+            ],
+            "linked": _render._linked(graph, node["label"]),
+        }
+        for node in graph["topics"]
+    ]
+    _origin.annotate(topics)
+    return {
+        "n_docs": graph["n_docs"],
+        "topics": topics,
+        "edges_overlap": graph["edges_overlap"],
+        "edges_semantic": graph["edges_semantic"],
+        "hierarchy": graph["hierarchy"],
+        # Papers no topic holds (#717). .get for older artefacts.
+        "uncovered": topic_set.get("uncovered", []),
+    }
+
+
+def _titles(topic_set: dict) -> dict:
+    citekeys = sorted({m["citekey"] for topic in topic_set["topics"] for m in topic["members"]})
+    if not citekeys:
+        return {}
+    con = _data.read_only_connection()
+    try:
+        return dict(ledger.rows_for_citekeys(con, "citekey, title", citekeys))
+    finally:
+        con.close()
 
 
 def topic_graph_of(origins: set) -> dict:
@@ -85,8 +130,7 @@ def read_topic_graph(origins: str | None = None) -> TopicGraph:
         chosen = _origin.parse(origins)
     except ValueError as bad:
         raise UsageRefused(str(bad), exit_code=1) from bad
-    payload = topic_graph_of(chosen)
-    served = {key: value for key, value in payload.items() if key not in APP_ONLY}
+    served = topic_graph_of(chosen)
     for topic in served["topics"]:
         if "analysis" in topic:
             analysis = topic["analysis"]

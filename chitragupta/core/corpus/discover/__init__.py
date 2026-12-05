@@ -14,7 +14,6 @@ from chitragupta.core.draft import retrieval, retrieval_added
 from chitragupta.core.draft.retrieval_added import SPELLING
 from chitragupta.core.corpus.discover import (
     _data,
-    _export,
     _origin,
     _overview,
     _render,
@@ -32,7 +31,6 @@ from chitragupta.core.corpus.discover._payload import (
     DiscoverSearch,
     DiscoverTopic,
     DiscoverWhy,
-    DiscoverWritten,
 )
 from chitragupta.core.corpus.discover._views import hops_view, note, own_view, show
 from chitragupta.core import results
@@ -53,7 +51,6 @@ DiscoverPayload = (
     | DiscoverClusters
     | DiscoverPath
     | DiscoverCompare
-    | DiscoverWritten
 )
 
 
@@ -71,9 +68,7 @@ INVOCATION = Invocation(
     Option("family", "--family"),
     Option("out", "--out", kind="path"),
     Option("k", "--k", kind="int", default=5),
-    Option("html", "--html", kind="path"),
     Option("origins", "--origins"),
-    Option("app", "--app", kind="path"),
 )
 
 
@@ -92,14 +87,12 @@ def build_discover(
     family: str | None = None,
     out: str | None = None,
     k: int = 5,
-    html: str | None = None,
     origins: str | None = None,
-    app: str | None = None,
 ) -> DiscoverPayload:
     """`phrase` is the words as given. Emits each `note:` line and then
     the view as events, where they printed before the split. Raises
-    `NotFound` (an artefact missing, nothing matched), `UsageRefused` and
-    `ExportFailed`; a failed `--out` write is `out_error`, a verdict."""
+    `NotFound` (an artefact missing, nothing matched) and `UsageRefused`;
+    a failed `--out` write is `out_error`, a verdict."""
     args = SimpleNamespace(
         phrase=list(phrase),
         paper=paper,
@@ -113,9 +106,7 @@ def build_discover(
         family=family,
         out=out,
         k=k,
-        html=html,
         origins=origins,
-        app=app,
     )
     try:
         chosen = _origin.parse(origins)
@@ -197,12 +188,6 @@ def _paper_view(args, topic_set) -> DiscoverPaper:
 
 
 def _run(args, origins: set) -> DiscoverPayload:
-    if args.app:
-        return _export.app_view(args, origins)
-
-    if args.html:
-        return _export.html_view(args, origins)
-
     # Filters the artefacts, not one view, so every view agrees and a
     # filtered-out topic resolves like an unknown phrase.
     graph, topic_set = _origin.keep(_data.load_graph(), _data.load_topic_set(), origins)

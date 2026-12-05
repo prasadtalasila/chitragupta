@@ -1,17 +1,13 @@
 {
   "comment": [
-    "The contract between two runtimes walking one family.",
-    "assets/webapp/families.js (computePath) is the browser's Dijkstra",
-    "over 1 - strength; chitragupta/core/corpus/enrich/topic_paths.py stores the",
-    "same trees as next-hop edge-index matrices and",
-    "chitragupta/core/corpus/discover/_paths.py walks them (#714). Node asserts the",
-    "browser reproduces every row (tests/topic_app/families.test.js),",
-    "pytest asserts the stored walk does (tests/test_enrich_topic_paths",
-    ".py), so neither can drift alone. Expected values are the path's",
-    "label sequence, null where the family holds no path -- an answer,",
-    "not an absence. Rows avoid equal-cost ties on purpose: tie-breaks",
-    "are implementation order, and the stored matrix is what both",
-    "surfaces read when they must agree to the hop."
+    "Strongest paths over one edge family.",
+    "chitragupta/core/corpus/enrich/topic_paths.py stores Dijkstra trees over",
+    "1 - strength as next-hop edge-index matrices and",
+    "chitragupta/core/corpus/discover/_paths.py walks them (#714);",
+    "tests/core/corpus/test_enrich_topic_paths.py asserts every row.",
+    "Expected values are the path's label sequence, null where the family",
+    "holds no path: an answer, not an absence. Rows avoid equal-cost ties",
+    "on purpose, since a tie-break is implementation order."
   ],
   "cases": [
     {

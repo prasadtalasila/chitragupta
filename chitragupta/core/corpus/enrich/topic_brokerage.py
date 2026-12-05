@@ -1,8 +1,7 @@
 """Stored brokerage for the topic graph (#713).
 
-The four per-edge-family numbers the app's topic panel shows
-(`assets/webapp/ego.js` egoStats), computed here so `--json` can confirm
-them. `tests/topic_app/brokerage_cases.json` keeps both sides equal. Per
+The four per-edge-family numbers a topic's Role reads, computed and
+stored here. `tests/core/corpus/cases/brokerage_cases.json` pins them. Per
 family, never pooled: brokering over papers and over vocabulary differ.
 """
 

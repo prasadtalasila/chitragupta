@@ -4,7 +4,7 @@ from chitragupta.core.corpus.discover import _paths
 from chitragupta.core.corpus.enrich import topic_paths
 from tests.conftest import REPO_ROOT
 
-CASES_PATH = REPO_ROOT / "tests" / "topic_app" / "path_cases.json"
+CASES_PATH = REPO_ROOT / "tests" / "core" / "corpus" / "cases" / "path_cases.json"
 
 
 def cases() -> list:

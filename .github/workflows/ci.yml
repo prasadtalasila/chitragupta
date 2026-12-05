@@ -234,16 +234,6 @@ jobs:
       - name: markdownlint
         run: markdownlint-cli2 "*.md" "docs/**/*.md" ".claude/**/*.md" ".agents/**/*.md" ".opencode/**/*.md" "plans/**/*.md" "!docs/examples/sample-project" "!docs/examples/*/content" "!.claude/worktrees"
 
-      - name: Install webapp dev dependencies (acorn)
-        run: npm ci --ignore-scripts
-
-      - name: Test the webapp modules
-        run: >-
-          node --test --experimental-test-coverage
-          --test-coverage-include="assets/webapp/*.js"
-          --test-coverage-lines=100
-          tests/topic_app/*.test.js
-
       - name: Test the OpenCode plugins
         run: >-
           node --test --experimental-test-coverage
