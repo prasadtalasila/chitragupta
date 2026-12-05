@@ -228,3 +228,20 @@ def test_a_client_that_disconnects_drops_its_queued_call():
         return queued.cancelled(), answer.cancelled()
 
     assert asyncio.run(body()) == (True, True)
+
+
+def test_a_client_that_disconnects_is_told_so_when_the_cancel_reaches_the_answer_at_once():
+    async def body():
+        messages = iter([{"type": "http.request"}, {"type": "http.disconnect"}])
+
+        async def receive():
+            return next(messages)
+
+        queued = Future()
+        answer = asyncio.get_running_loop().create_future()
+        queued.add_done_callback(lambda done: done.cancelled() and answer.cancel())
+        with pytest.raises(Conflict, match="left"):
+            await _spare.waited(SimpleNamespace(receive=receive), queued, answer)
+        return queued.cancelled(), answer.cancelled()
+
+    assert asyncio.run(body()) == (True, True)

@@ -199,11 +199,12 @@ async def waited(request: Request, queued: Future, answer: "asyncio.Future[T]") 
     answer.add_done_callback(_retrieved)
     left = asyncio.ensure_future(_left(request))
     try:
-        await asyncio.wait((answer, left), return_when=asyncio.FIRST_COMPLETED)
+        done, _ = await asyncio.wait((answer, left), return_when=asyncio.FIRST_COMPLETED)
     finally:
         left.cancel()
         queued.cancel()
-    if not answer.done():
+    # Not `answer.done()`: from Python 3.14 the cancel above reaches `answer` at once.
+    if answer not in done:
         raise Conflict(LEFT)
     return answer.result()
 
