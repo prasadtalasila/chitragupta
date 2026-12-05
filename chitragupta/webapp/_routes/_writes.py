@@ -17,7 +17,6 @@ from pydantic import BaseModel, ConfigDict
 
 from chitragupta.core import results
 from chitragupta.core.policy.scope import UNRESTRICTED
-from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._routes._reads import Text
 
@@ -79,7 +78,7 @@ async def written(
     key = _key(route, arguments)
     writing = request.app.state.writing
     if key in writing:
-        raise Conflict(BUSY)
+        raise _spare.Dropped(BUSY)
     queued = _spare.begin(request, route.mode, fn, **kwargs) if route.slow else None
     if queued is None:
         future = _executor.begin(request.app.state.core, fn, **kwargs)

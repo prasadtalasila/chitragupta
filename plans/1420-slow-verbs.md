@@ -44,9 +44,10 @@ accidents.
    `_spare.key(mode, fn, kwargs)` is the mode (`read`, `write`,
    `authored`), the builder's module and name, and the arguments as
    sorted JSON. `Spares.submit` keeps the keys running or waiting and
-   refuses a second with `Conflict(DROPPED)`, a `409` that says it was
-   dropped and did not run. A write's own `409` (`BUSY`, now worded
-   "dropped") is checked first, so an identical write meets that.
+   refuses a second with `Dropped(DROPPED)`, a `503` that says it was
+   dropped and did not run. A write's own refusal (`BUSY`, now worded
+   "dropped", and a `503` too) is checked first, so an identical write
+   meets that.
 7. **A waiting call whose client left never starts.** `_spare.waited`
    waits on the call and on the request's `http.disconnect` at once
    (uvicorn does not cancel a handler when its client goes; a test
@@ -54,7 +55,7 @@ accidents.
    the call's `concurrent.futures.Future`, which succeeds only while the
    call waits for a slot. A started call finishes and its answer is
    dropped. The asyncio wrapper is never cancelled itself, so a write's
-   `409` lasts until its child ends.
+   `503` lasts until its child ends.
 8. **The bound is eight waiting**, beside the two running (`QUEUED`,
    `SLOTS`). One draft has nine slow routes in all (three reads, five
    writes, one tier-4); two running and eight waiting lets every one of
@@ -63,9 +64,12 @@ accidents.
    one draft's worth of minutes-long work is stacked, and the answer is
    `Conflict(FULL)`, saying the queue is full, how many are in it, and
    to ask again later. Not measured: the owner ruled out measuring.
-9. **Dropped and full are `409 conflict`.** A new refusal reason would
-   change the closed `reason` set every document schema and the page
-   validate; the page already shows a refusal's own message.
+9. **A dropped duplicate is `503`, a full queue `409`**, the owner's
+   choice on 2026-12-05, so a client can tell them apart. Both keep the
+   reason `conflict` (`Dropped` is a `Conflict` with another status):
+   a new reason would change the closed `reason` set every document
+   schema and the page validate, and the page already shows a refusal's
+   own message.
 10. **A spare started under another environment is ended, not used.**
     The spare is started ahead, so a change to the server's environment
     since (a `PATH` without pandoc, in the parity case that compares a

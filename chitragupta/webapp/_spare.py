@@ -48,6 +48,12 @@ class Ended(RuntimeError):
     pass
 
 
+class Dropped(Conflict):
+    # The owner's choice (#1420): a dropped duplicate is 503, a full queue 409.
+    # The reason stays `conflict`, so the closed reason set is unchanged.
+    http_status = 503
+
+
 def rebuilt(module: str, name: str, args: tuple, state: dict[str, Any]) -> BaseException:
     kind = importlib.import_module(module)
     for part in name.split("."):
@@ -138,7 +144,7 @@ class Spares:
             if self._closed:
                 raise Conflict(STOPPED)
             if called in self._keys:
-                raise Conflict(DROPPED)
+                raise Dropped(DROPPED)
             if len(self._keys) >= SLOTS + QUEUED:
                 raise Conflict(FULL.format(count=len(self._keys)))
             self._keys.add(called)

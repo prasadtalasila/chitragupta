@@ -90,7 +90,7 @@ async def _started(spares, count):
         await asyncio.sleep(0.02)
 
 
-def test_a_slow_write_runs_in_a_child_keeps_its_409_and_frees_the_core(slow_app, gates):
+def test_a_slow_write_runs_in_a_child_drops_a_duplicate_and_frees_the_core(slow_app, gates):
     async def body():
         async with posting_client(slow_app) as client:
             first = asyncio.create_task(client.post(SCAN_WRITE, json={"draft": "a"}))
@@ -102,7 +102,7 @@ def test_a_slow_write_runs_in_a_child_keeps_its_409_and_frees_the_core(slow_app,
 
     first, again, quick = asyncio.run(body())
     assert first.status_code == 200 and first.json()["pid"] != os.getpid()
-    assert again.status_code == 409
+    assert again.status_code == 503
     assert again.json()["refusal"]["message"] == _writes.BUSY
     assert "dropped and did not run" in _writes.BUSY
     assert quick.name == f"{_executor.THREAD_NAME}_0"
@@ -120,7 +120,7 @@ def test_a_second_identical_read_is_dropped_and_says_so(slow_app, gates):
 
     first, again = asyncio.run(body())
     assert first.status_code == 200
-    assert again.status_code == 409
+    assert again.status_code == 503
     assert again.json()["refusal"]["message"] == _spare.DROPPED
 
 

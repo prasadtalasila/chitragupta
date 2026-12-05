@@ -42,9 +42,10 @@ def test_an_identical_call_running_is_dropped_and_never_runs(gated):
     spares, run = gated
     first = spares.submit(("read", "k"), builders.where, {"a": 1})
     _running(run, 1)
-    with pytest.raises(Conflict, match="dropped") as dropped:
+    with pytest.raises(_spare.Dropped, match="dropped") as dropped:
         spares.submit(("read", "k"), builders.where, {"a": 1})
     assert str(dropped.value) == _spare.DROPPED
+    assert (dropped.value.http_status, dropped.value.REASON) == (503, "conflict")
     run.release.set()
     assert first.result(WAIT) == {"a": 1}
     assert spares.submit(("read", "k"), builders.where, {"a": 2}).result(WAIT) == {"a": 2}

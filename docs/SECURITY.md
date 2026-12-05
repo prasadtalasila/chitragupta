@@ -498,9 +498,10 @@ printed for them:
   same scope; it serves that one call and exits, the call and its
   answer cross only the pipes between the server and that child, and
   the server ends every such child when it stops (#1403, #1420). At
-  most two such children run and eight wait; a request past that, or
-  one identical (same verb, arguments and mode) to one running or
-  waiting, is refused with `409` and never runs, and a waiting one
+  most two such children run and eight wait; a request past that is
+  refused with `409`, saying the queue is full, and one identical
+  (same verb, arguments and mode) to one running or waiting is
+  dropped with `503`; neither runs, and a waiting one
   whose client has left is dropped before it starts. A test fails
   when a route accepts a field that selects one of the command's write
   rows in the tier table. The three
@@ -537,8 +538,8 @@ printed for them:
   one core thread as a person's click, unrestricted, or, for a slow
   verb (a render, the scan, support and agenda reports), in one of the
   same children under the same scope and the same bounds, and a second
-  request for the same output while the first runs is refused with
-  `409` until that call ends, even after its client has gone. No module
+  request for the same output while the first runs is dropped with
+  `503` until that call ends, even after its client has gone. No module
   under `chitragupta/webapp/` imports `argparse` or the CLI, which the
   import-direction test enforces. The agent reaches the same commands
   only in its own shell, through `decide`.
