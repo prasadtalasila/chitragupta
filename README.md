@@ -145,3 +145,19 @@ Design 2, recommended: one toolbar over the canvas (search, pinned chips, Nodes,
 ![Design 3: the topic table first](wireframes/proposals/topics-table-first-1277.png)
 
 Design 3: like the corpus explorer. A sortable topic table grouped by the slider's cut, with a smaller graph for the selected topic beside it, and Pairs and Clusters tabs for path, why-no-edge and the grid.
+
+### Table first, with a way into the graph (#1277, second round)
+
+Drawn 2026-12-05 after the owner asked for Design 3's table combined with the graph-centric Design 2: the Topics page opens on the table, and a button takes you to the graph view. Each board shows the table view, the graph view after the button, and the phone. Boards `H1`, `H2`, `H3` in the same source file.
+
+![Design A: a Table | Graph switch](wireframes/proposals/topics-switch-1277.png)
+
+Design A, recommended: a Table | Graph switch in the header changes the whole view and keeps pins, filters, the Groups cut and the selected topic. Each view has its own URL. Ticking two pins in the table offers the paths, why-no-edge and the grid; in the graph view the same pins arrive as chips.
+
+![Design B: a preview graph and Open graph view](wireframes/proposals/topics-preview-1277.png)
+
+Design B: the table page has a small preview of the selected topic's rings, and ⤢ Open graph view opens the full canvas as its own page. ← Table or Esc returns to the same row and scroll.
+
+![Design C: the table narrows to a list beside the graph](wireframes/proposals/topics-list-beside-graph-1277.png)
+
+Design C: ◉ Show graph shrinks the table to a list column beside the canvas, like opening a paper in the explorer. ↑↓ moves through topics while the canvas follows.
