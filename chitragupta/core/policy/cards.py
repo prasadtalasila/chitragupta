@@ -83,6 +83,12 @@ MESSAGES: dict[str, str] = {
 }
 
 
+# A sentence a row adds to its card, after the reason's.
+ROW_NOTES: dict[int, str] = {
+    106: "It is refused if the draft has no outline yet: only a person starts one.",
+}
+
+
 def why(reason: str, bind: str | None = None, draft: str | None = None) -> str:
     """A card's text: `bind` is the draft *for this draft* would bind, and
     `draft` the one the scope binds now."""

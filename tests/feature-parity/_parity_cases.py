@@ -17,6 +17,7 @@ class Case:
     status: int = 200
     pandoc: bool = False
     shape: str | None = None
+    expect_from: str | None = None
 
     @property
     def label(self) -> str:
@@ -25,4 +26,5 @@ class Case:
 
 DIFFERENCES: dict[str, frozenset[str]] = {
     "envelope": frozenset({"verb", "command", "version", "notes"}),
+    "pick": frozenset({"verb", "command", "version", "notes", "expect", "would_add", "view"}),
 }

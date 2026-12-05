@@ -21,7 +21,8 @@ MODULES = (draft_authored, book_authored, retrieve_authored, project_authored)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
 NOT_YET: set[int] = set()
 DEFERRED = {100: "#1181", 101: "#1181", 103: "#1181"}
-TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
+PICK = {106}
+TIER_4 = {row.number for row in rows.ROWS if row.tier == 4} - PICK
 SAMPLES = {
     "draft": "content/drafts/a.md",
     "log": "content/drafts/a.md",

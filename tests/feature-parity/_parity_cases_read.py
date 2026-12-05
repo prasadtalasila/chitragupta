@@ -486,6 +486,29 @@ PAPER_CASES = (
     ),
 )
 
+PICK_TARGETS = "/api/draft/dossier/pick-targets"
+
+PICK_CASES = (
+    Case(
+        row=105,
+        method="GET",
+        path=PICK_TARGETS,
+        request={"draft": OUTLINED},
+        argv=("draft", "dossier", "pick", OUTLINED),
+        differs="pick",
+        shape="api/pick-targets",
+    ),
+    Case(
+        row=105,
+        method="GET",
+        path=PICK_TARGETS,
+        request={},
+        argv=("draft", "dossier", "pick"),
+        differs="pick",
+        shape="api/pick-targets",
+    ),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -498,4 +521,5 @@ CASES = (
     *AID_CASES,
     *PROJECT_CASES,
     *PAPER_CASES,
+    *PICK_CASES,
 )

@@ -14,6 +14,7 @@ from chitragupta.core.policy import draft_paths, guard, scope
 from chitragupta.core.refusals import Refusal
 
 NOTES = "notes"
+ENVELOPE_KEYS = ("verb", "command", "version", NOTES)
 
 # Passed to a builder that declares them, never typed arguments: `envelope`
 # to one that places the fields itself, `notes` to one that files a copy.

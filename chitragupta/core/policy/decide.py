@@ -61,7 +61,8 @@ def _deny(reason: cards.Reason) -> Decision:
 
 
 def _ask(reason: cards.Reason, grant: tuple[str, ...] | None = None, row=None) -> Decision:
-    return Decision("ask", reason, card=cards.why(reason), grant=grant, row=row)
+    card = " ".join(filter(None, (cards.why(reason), cards.ROW_NOTES.get(row))))
+    return Decision("ask", reason, card=card, grant=grant, row=row)
 
 
 def _rebind(scope: Scope, bind: str, grant: tuple[str, ...] | None, row=None) -> Decision:

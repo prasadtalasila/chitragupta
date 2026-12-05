@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/pick",
+  "title": "DossierPickPayload",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/PickTargetsDocument"
+    },
+    {
+      "$ref": "#/$defs/PickAddedDocument"
+    }
+  ],
+  "$defs": {
+    "PickAddedDocument": {
+      "title": "PickAddedDocument",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "draft dossier pick",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "section": {
+          "type": "integer"
+        },
+        "added": {
+          "type": "boolean"
+        },
+        "skeleton": {
+          "type": "boolean"
+        },
+        "entry": {
+          "type": "string"
+        },
+        "view": {
+          "const": "picked",
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "draft",
+        "outline",
+        "heading",
+        "section",
+        "added",
+        "skeleton",
+        "entry",
+        "view",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "PickSection": {
+      "title": "PickSection",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "picks": {
+          "type": "integer"
+        },
+        "in_outline": {
+          "type": "boolean"
+        },
+        "in_draft": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "number",
+        "heading",
+        "picks",
+        "in_outline",
+        "in_draft"
+      ],
+      "additionalProperties": false
+    },
+    "PickTargets": {
+      "title": "PickTargets",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "dossier": {
+          "type": "boolean"
+        },
+        "outline": {
+          "type": "string"
+        },
+        "outline_exists": {
+          "type": "boolean"
+        },
+        "draft_exists": {
+          "type": "boolean"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PickSection"
+          }
+        }
+      },
+      "required": [
+        "draft",
+        "dossier",
+        "outline",
+        "outline_exists",
+        "draft_exists",
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "PickTargetsDocument": {
+      "title": "PickTargetsDocument",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "draft dossier pick",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "targets",
+          "type": "string"
+        },
+        "targets": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PickTargets"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "undossiered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "would_add": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "targets",
+        "undossiered",
+        "would_add",
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

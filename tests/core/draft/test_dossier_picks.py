@@ -10,7 +10,7 @@ from chitragupta.core.draft.dossier import _outline, _picks, _skeleton, _status,
 from chitragupta.core.draft.dossier._outline import Pick
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.conftest import REPO_ROOT, run_python, versioned_draft
-from tests.webapp._papers import FACTORY, OVERVIEW, SYNC, write
+from tests.webapp._papers import FACTORY, OVERVIEW
 
 SAMPLE_SURVEY = REPO_ROOT / "docs" / "examples" / "sample-project" / "content" / "drafts"
 SURVEY = (SAMPLE_SURVEY / "dt-overview" / "survey.md").read_text(encoding="utf-8")
@@ -28,14 +28,6 @@ OUTLINE = "# Mine\n\n## Failure modes\n\nbrief: why twins drift\n\nqueries:\n- d
 
 def _digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-@pytest.fixture
-def drafted(isolated_config):
-    write((OVERVIEW, SYNC, FACTORY))
-    draft = versioned_draft(text=SURVEY)
-    dossier.init(draft, "survey")
-    return draft
 
 
 def _outline_path(draft):

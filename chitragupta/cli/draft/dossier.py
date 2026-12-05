@@ -16,6 +16,7 @@ from chitragupta.cli.draft._dossier_outline_parsers import (
     add_outline_parser,
     add_skeleton_parser,
 )
+from chitragupta.cli.draft._dossier_pick import add_pick_parser
 from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
@@ -263,6 +264,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_outline_parser(sub)
     add_brief_parser(sub)
     add_skeleton_parser(sub)
+    add_pick_parser(sub)
     _add_set_language_parser(sub)
     _add_acronyms_suggest_parser(sub)
     _add_check_evidence_parser(sub)
