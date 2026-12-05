@@ -1,6 +1,221 @@
 # WA-7: the parity census that keeps the CLI and the webapp in step (#1273)
 
-Status: **design; written 2026-12-01, not yet approved**
+Status: **design; written 2026-12-01, refreshed against `main` at
+`1c5e72160` (8.5.0) on 2026-12-05; not yet approved**
+
+## Refresh of 2026-12-05: both directions, two new verbs, what shipped
+
+\#1269 to #1272 have all landed. The owner asked on 2026-12-05 for the
+census to run **both ways**, CLI to webapp and webapp to CLI, and for
+the CLI to gain the two webapp features a terminal user would want.
+Where this section differs from the sections below, it holds, and they
+are read through it. Items 1 to 4 are the owner's; the rest were
+measured or decided while refreshing, each with its reason.
+
+### Owner's decisions (2026-12-05)
+
+1. **The census runs both ways (option A).** CLI to webapp is the
+   plan as written: every row of `rows.py` is routed by a case or sits
+   in `NO_ROUTE` with a reason. Webapp to CLI is check 5, tightened:
+   every `/api/` route serves a row, or is in `WEBAPP_ONLY` under one
+   of three closed kinds, and **no other kind exists**:
+   - `SESSION`: the agent's conversation, scope and rollback;
+   - `SUPPORT`: plumbing a terminal has no use for (status, output
+     download, jobs' bookkeeping, `/api/confirm`);
+   - `EDITOR`: what a terminal does in a text editor (reading and
+     saving a draft's text).
+
+   The plan's `HAND_EDIT` kind is dropped: its one remaining member,
+   the pick, now has a CLI verb. A new webapp feature that a terminal
+   user could want therefore cannot pass the census with a reason; it
+   needs a CLI verb and a row. Rejected: (B) also censusing the page's
+   actions and command forms, which would give #1343's actions table a
+   second owner; (C) running each case in reverse order, which doubles
+   the suite and proves nothing the file comparison does not.
+2. **Two new CLI verbs land in this issue's PR**, so the two webapp
+   features that had no CLI counterpart get one (C below, revised):
+   - `chitragupta draft paper <citekey>`: a parsed paper's passages,
+     the core's `paper_passages`, the document `GET /api/paper`
+     already returns;
+   - `chitragupta draft dossier pick <draft>`: where a pick can go,
+     and, with `--apply`, the pick itself, through the core's
+     `pick_targets`, `chosen` and `add_pick`, which
+     `GET /api/draft/dossier/pick-targets` and
+     `POST /api/draft/dossier/pick` already call.
+3. **No terminal UI** (Textual or any other). The two verbs are plain
+   commands; a person who wants to choose interactively pipes
+   `draft paper` into a tool of their own. A third interface would need
+   its own parity, and the base install keeps its one dependency.
+4. **Draft text save and the bind rollback stay webapp-only**
+   (`EDITOR` and `SESSION`). A terminal saves a draft in an editor and
+   runs `draft gate` itself; the rollback undoes the webapp's own bind.
+
+### What shipped differently from the sections below
+
+5. **One PR for the whole issue** (owner, 2026-12-02). S1 to S4 below
+   become commits on one branch, `1273-parity-census`, with the full
+   suite passing after each. The PR carries the issue's one MINOR, the
+   next above `main` when it opens (8.6.0 while `main` is 8.5.0). The
+   tag follows the merge (owner, 2026-12-04).
+6. **The tier table has 103 rows today, 106 after this issue.**
+   Measured with `rows.ROWS` at `1c5e72160`: tier 1 43, tier 2 27,
+   tier 3 4, tier 4 25, tier X 4. #1411 added rows 99 to 103. The new
+   verbs add:
+
+   | Row | Verb | Tier | Served by |
+   | --- | --- | --- | --- |
+   | 104 | `draft paper` | 1, `read` | `GET /api/paper` |
+   | 105 | `draft dossier pick` | 1, `read` | `GET /api/draft/dossier/pick-targets` |
+   | 106 | `draft dossier pick`, `when={"apply": True}`, flag `--apply` | 4, `draft` | `POST /api/draft/dossier/pick` |
+
+   Row 105 is a read, not a `PREVIEW`: without `--apply` the verb
+   prints what `GET /api/draft/dossier/pick-targets` returns, so it has
+   a route and a case. Row 106's `refused` flag is Q3's.
+
+   Rows 99 (`draft dossier style`, the read) and 102 (`draft
+   style-notes show`) are tier 1 with **no route and no register**:
+   #1411 added them after #1269's census, and no tier-1 `DEFERRED`
+   exists to have caught it, which is the gap this census closes. Q2
+   decides them with rows 100, 101 and 103.
+7. **The app registers 107 `/api/` routes today** (measured with
+   `build_app` and the `APIRoute`s it lists). 65 are named by a case in
+   `_parity_cases_read.py` or `_parity_cases_write.py`. The other 42:
+   - **22 tier-4 routes** (`webapp/_routes/*_authored.py`'s `ROUTES`,
+     rows 11, 12, 14, 15, 16, 18, 22, 25, 27, 32, 34, 36, 37, 41, 43,
+     47, 49, 56, 83, 91, 93, 98). #1272 proved them against the core's
+     payload in `tests/webapp/test_webapp_tier4_rest.py`,
+     `test_webapp_signoff.py` and `test_webapp_confirm.py`, never
+     against the CLI, because `tests/webapp/` may not import `cli/`.
+     S3 writes one case each, through `/api/confirm` as the plan says;
+     this is the largest piece of work left.
+   - **2 job routes**, `POST /api/corpus/sync` (rows 1 to 3 by body)
+     and `POST /api/enrich` (row 86). `tests/feature-parity/
+     test_parity_jobs.py` already checks statically that each body's
+     `_jobs.command_for` argument list parses with the CLI's own parser.
+     The census accepts a `JobCase(row, path, body)` that runs that
+     same static check; the job itself stays out of the census (D's
+     job paragraph, as planned).
+   - **18 routes with no row**, which become `WEBAPP_ONLY`, minus the
+     two the new verbs route (`/api/paper`, `/api/draft/dossier/pick`)
+     and the one row 105 routes (`pick-targets`): **15 entries**.
+
+     | Route | Kind |
+     | --- | --- |
+     | `GET /api/status`, `GET /api/output` | `SUPPORT` |
+     | `GET /api/jobs/current`, `GET /api/jobs/{job_id}/events`, `POST /api/jobs/{job_id}/cancel` | `SUPPORT` |
+     | `POST /api/confirm` | `SUPPORT` |
+     | `POST /api/agent/session`, `prompt`, `approval`, `interrupt`, `new` | `SESSION` |
+     | `POST /api/agent/scope`, `POST /api/agent/rollback` | `SESSION`, each with its `proof` |
+     | `GET /api/draft/text` | `EDITOR` |
+     | `POST /api/draft/text` | `EDITOR`, with its `proof` (#1272's save tests) |
+
+8. **Registers the census replaces, as they stand.**
+   `tests/webapp/test_tier2_routes.py` holds `DEFERRED = {8: "#1277",
+   9: "#1277"}`; `tests/webapp/test_tier4_routes.py` holds
+   `DEFERRED = {100: "#1181", 101: "#1181", 103: "#1181"}`. Both
+   `NOT_YET` sets are empty. The tier-2 entries become `POSTPONED`
+   naming #1277, as planned. The tier-4 entries name **#1181, which is
+   closed**, so a `POSTPONED` entry naming it would point at a decision
+   nobody holds; see Q2. Both files' census tests are deleted in S4,
+   once the census holds the same claims; their per-route tests stay.
+9. **"Parity done", restated with today's numbers:** 106 rows; `NO_ROUTE`
+   holds 4 `CLI_ONLY` (87, 88, 90, 97), 3 `POSTPONED` (6, 8, 9 naming
+   #1277), 3 `PREVIEW` (21, 31, 46), plus rows 99 to 103 as Q2
+   decides; every other row routed by a case or a job case;
+   `WEBAPP_ONLY` holds the 15 entries of item 7 and nothing else. B's
+   table (98 rows, 88 routed) is superseded by these numbers, and S4
+   pins what the real data gives.
+
+### The two verbs
+
+10. **`draft paper <citekey> [--page N] [--grep WORD] [--json]`.**
+    - Builder: a `@results.command` over `paper_passages`, read-only,
+      registered in `results.REGISTRY`; its `--json` document is
+      `PaperPayload`, the type `/api/paper` already returns, so the
+      case compares whole payloads with no `DIFFERENCES` entry.
+    - The table prints one line per passage: its index, page, label,
+      the first 8 hex digits of the SHA-256 of its text (the digest
+      `chosen` checks), and the text's opening, with "not quotable"
+      for a whole page. `--page` and `--grep` narrow the printed lines
+      only; they are display options, added to `DISPLAY`, outside the
+      census (A).
+    - Refusals are the core's: a bad citekey, one not in the ledger.
+11. **`draft dossier pick [<draft>] [--heading H --citekey K --passage N
+    --digest D] [--apply] [--json]`.**
+    - Without `--apply` it prints what the targets route answers,
+      `{targets, undossiered}` (row 105), less `expect`; the draft
+      argument is optional, as the route's is, and without it
+      `targets` is null and `undossiered` lists the draft files with
+      no dossier. When the four pick options are also given, it adds
+      the line the pick would insert (`pick_line(chosen(...))`) and
+      writes nothing.
+      My call: one leaf, following the dossier's dry-run-then-`--apply`
+      verbs (`prune`, `acronyms-suggest`), rather than a separate
+      `pick-targets` leaf.
+    - With `--apply` the draft and the four options are required, and
+      it calls `add_pick` and prints `PickAdded` (row 106); the route
+      answers the same plus `expect`.
+    - `expect` is the webapp's fingerprint of the page the person saw;
+      the CLI's stale check is `--digest`, so both pick cases carry
+      `differs="pick-expect"`, a `DIFFERENCES` entry dropping `expect`.
+      My call: the CLI document mirrors the route's rather than the
+      bare core type, so the only difference is that one key.
+    - `--digest` takes the full digest or a prefix of at least 8 hex
+      digits, as `draft paper` prints. My call: a new core function,
+      `chosen_by_prefix`, resolves a prefix to the full digest of the
+      passage it names and then calls `chosen`, so the refusal for a
+      changed paper is the same `Conflict` the webapp gets. A prefix
+      that matches the passage's digest is the only one accepted;
+      an index whose text changed fails exactly as in the webapp.
+    - Row 106 is tier 4. Whether a terminal agent may run it after an
+      approval, or never (`refused=True`, a person's command only, as
+      row 98), is Q3.
+12. **What each verb also touches**, as every new leaf does:
+    `cli/command_help.py`'s `HELP` (two lines), the leaf's parser,
+    `assets/schemas/` (the `params.json` and the payload schema the
+    generated types read, #1276), `docs/CLI.md`'s command sections,
+    `tests/cli/_census.py`'s pinned leaf count, the `--json` census,
+    and `CHANGELOG.md`. No skill text changes, so no skill bench
+    (CLAUDE.md routing: skills are drafting guidance; a later issue
+    may teach a skill to use `draft paper`).
+
+### Two corrections to the sections below
+
+13. **Two webapp routes change to call the new builders.** D's recorder
+    sees only builders registered in `results.REGISTRY`. `/api/paper`
+    calls `scope.run(READ, paper_passages, ...)`, and the pick routes
+    call `webapp/_routes/picks.py`'s private `_targets` and `_pick`. S0
+    makes them call the registered builders of rows 104 to 106, with
+    the fingerprint and `undossiered` added around them in the route.
+    The risks section's "nothing under `chitragupta/` changes for the
+    census itself" still holds for the census; these are the verbs'.
+14. **How a tier-4 case compares** (D, made concrete). An authored
+    route answers `{payload, snapshot, gate}`, takes a webapp snapshot
+    before its write, and calls `build_gate` after it. So a tier-4
+    case: compares the route's `payload` with the CLI's document;
+    leaves the webapp's own snapshot folder (`take_webapp_snapshot`'s,
+    under `content/.chitragupta/`) out of the `tree_state` comparison,
+    since the rollback point is the webapp's and no CLI command takes
+    it; and lets `proven` see the snapshot and the gate's
+    `build_gate` as calls of other verbs, requiring exactly one call
+    of the case's verb, as D says. My call; the alternative, the CLI
+    side snapshotting too, would test a write the CLI never makes.
+
+### Slices, revised
+
+15. All on one branch, test-first, full suite after each.
+    - **S0. The two verbs.** Rows 104 to 106, the builders, the CLI
+      leaves, `chosen_by_prefix`, their CLI tests, and three cases in
+      `_parity_cases_read.py` and `_parity_cases_write.py`.
+    - **S1. The census**, as planned, with `WEBAPP_ONLY`'s three kinds
+      and the job case. `UNCONVERTED` starts as the 22 tier-4 rows.
+    - **S2. Tiers 1 and 2** are already cases (#1269, #1270); S2
+      shrinks to checking the recorder (D) against them and moving
+      `DEFERRED`'s rows 8 and 9 into `NO_ROUTE`.
+    - **S3. The 22 tier-4 cases**, through `/api/confirm`;
+      `UNCONVERTED` empties.
+    - **S4. The doc table, the pins, the registers deleted**, the
+      MINOR and the CHANGELOG, as planned.
 
 Written on branch `1335-harness-approval-facts` (`d12191811`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2). It is the last of
@@ -653,3 +868,45 @@ table. The one inconsistency inside the tier table, its main table
 naming #1269 for rows 21, 31 and 46 while its section E says they need
 no page, is fixed there: the main table now says "no page" (owner,
 2026-12-01, #1269 read-views Q1).
+
+### Q2. What happens to rows 99 to 103, #1411's rows with no route?
+
+Rows 99 (`draft dossier style`, the read) and 102 (`draft style-notes
+show`) are tier 1 with no route and no register. Rows 100 (`draft dossier style --from`), 101 (`draft style-notes
+write`) and 103 (`draft dossier init --style-from`) are tier 4 with no
+route. #1272 deferred them to #1181, whose plan had no webapp view;
+\#1181 is now closed (v8.3.0), so nobody holds the decision. The
+census needs each to be routed or in `NO_ROUTE` with a live reason.
+
+- **(a) Build the five routes in this PR.** Rows 99 and 102 are each
+  one `ReadRoute` and `ReadView`, as #1269's are; rows 100, 101 and 103
+  are each one `AuthoredRoute` in `webapp/_routes/draft_authored.py`
+  with its `Confirmation`, as #1272's 22 are; each gets a case. Parity is
+  then complete except for the topic view. Cost: about a day, and the
+  PR grows.
+- **(b) Open a new issue for them** and list them as `POSTPONED`
+  naming it, as rows 6, 8 and 9 name #1277. #1273 stays the census
+  only. Cost: a known gap, checked and pinned like #1277's.
+
+**Recommended: (a).** The five are the same shape as the 22 routes
+already built, and the owner's ask for this PR is that parity holds
+both ways; (b) leaves a hole in it for a reason that has expired.
+
+### Q3. May a terminal agent run `draft dossier pick --apply`?
+
+A pick is "a passage a person chose" (`_picks.py`'s docstring), and
+when no outline exists `add_pick` first writes the draft's skeleton,
+which is row 98's write, refused to the agent because the outline holds
+the person's picks (#1272, refresh item 5). Today an agent cannot pick
+at all: no CLI verb exists.
+
+- **(a) Row 106 is `refused=True`.** A person runs it in a terminal;
+  `decide` denies it to every agent, as row 98, whatever the scope.
+  The webapp's pick is unchanged (a person's click).
+- **(b) Row 106 is an ordinary tier-4 write.** An agent may run it
+  after the person approves the call, and may then fill the outline
+  with picks it chose.
+
+**Recommended: (a).** It keeps what a pick means, and matches row 98's
+reason; an agent that wants a passage cited already has the dossier's
+evidence and the draft itself.
