@@ -167,6 +167,16 @@ def envelope_of(built: Callable[..., Any], *args: Any, **kwargs: Any) -> envelop
     return _envelope(INVOCATIONS[verb], inspect.signature(built).bind(*args, **kwargs))
 
 
+def slow(fn: Callable[..., Any]) -> bool:
+    """Whether `fn`, or a builder it wraps, belongs to a verb marked slow."""
+    while fn is not None:
+        verb = next((verb for verb, found in REGISTRY.items() if fn in found), None)
+        if verb is not None:
+            return INVOCATIONS[verb].slow
+        fn = getattr(fn, "__wrapped__", None)
+    return False
+
+
 def refused(exc: Refusal, built: Callable[..., Any], *args: Any, **kwargs: Any) -> Refusal:
     """`exc`, raised before `built` ran, with the envelope `built` gives
     these arguments."""

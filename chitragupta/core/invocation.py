@@ -89,9 +89,11 @@ def _words(argument: Argument, value: object) -> list[str]:
 
 
 class Invocation:
-    def __init__(self, verb: str, *arguments: Argument) -> None:
+    # `slow` (#1420): every webapp route of the verb runs off the core thread.
+    def __init__(self, verb: str, *arguments: Argument, slow: bool = False) -> None:
         self.verb = verb
         self.arguments = arguments
+        self.slow = slow
 
     def command(self, arguments: Mapping[str, object]) -> str:
         """C1's rule: the layer's module, the verb, the positionals and the

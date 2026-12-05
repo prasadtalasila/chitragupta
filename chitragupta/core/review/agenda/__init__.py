@@ -179,6 +179,7 @@ INVOCATION = Invocation(
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
     Option("accept", "--accept", kind="append", recorded=False),
     Option("baseline", "--baseline", kind="path"),
+    slow=True,
 )
 
 

@@ -126,7 +126,10 @@ class _Tally:
 
 
 INVOCATION = Invocation(
-    "corpus sync", Flag("reparse", "--reparse"), Flag("remove_stale", "--remove-stale")
+    "corpus sync",
+    Flag("reparse", "--reparse"),
+    Flag("remove_stale", "--remove-stale"),
+    slow=True,
 )
 
 
