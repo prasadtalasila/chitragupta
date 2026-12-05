@@ -28,6 +28,7 @@ NO_OUTLINE_FOR_AGENT = (
     "from the webapp, before an agent picks into it."
 )
 APPLY_NEEDS = "--apply needs the draft and all of --heading, --citekey, --passage and --digest."
+BAD_HEADING = "A heading is one line of printable text, not starting with `#`."
 PARTIAL = "Give all of --heading, --citekey, --passage and --digest, or none of them."
 
 INVOCATION = Invocation(
@@ -50,6 +51,11 @@ class PickTargetsDocument(Envelope, results.Noted):
 
 class PickAddedDocument(PickAdded, Envelope, results.Noted):
     view: Literal["picked"]
+
+
+# The heading is written into outline.md as `## {heading}`: one more line must not ride in with it.
+def _heading_problem(heading: str) -> bool:
+    return not heading.strip() or heading.lstrip().startswith("#") or not heading.isprintable()
 
 
 def _given(*values: object) -> bool:
@@ -79,6 +85,8 @@ def build_dossier_pick(
     apply: bool = False,
 ) -> PickTargetsDocument | PickAddedDocument:
     named = _given(heading, citekey, passage, digest)
+    if named and _heading_problem(heading):  # type: ignore[arg-type]
+        raise UsageRefused(BAD_HEADING)
     if apply and (draft is None or not named):
         raise UsageRefused(APPLY_NEEDS)
     pick = chosen_by_prefix(citekey, passage, digest) if named else None  # type: ignore[arg-type]

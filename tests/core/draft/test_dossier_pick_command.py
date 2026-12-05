@@ -157,3 +157,13 @@ def test_apply_without_the_draft_or_any_pick_option_is_a_usage_refusal(outlined,
 def test_some_but_not_all_pick_options_is_a_usage_refusal(outlined):
     with pytest.raises(UsageRefused, match="or none of them"):
         _pick_command.build_dossier_pick(str(outlined), "Failure modes")
+
+
+@pytest.mark.parametrize(
+    "heading", ["Gaps\n## Injected", "Gaps\r", "Tab\there", "", "   ", "#Gaps", "\x00"]
+)
+def test_a_heading_that_is_not_one_line_of_printable_text_is_refused(outlined, heading):
+    before = tree_state(outlined.parent.parent)
+    with pytest.raises(UsageRefused, match="one line"):
+        _pick_command.build_dossier_pick(str(outlined), heading, OVERVIEW, 1, _digest(), apply=True)
+    assert tree_state(outlined.parent.parent) == before
