@@ -7,6 +7,7 @@ const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
 const DraftStepsScreen = () => import("@/screens/DraftStepsScreen.vue");
 const BookScreen = () => import("@/screens/BookScreen.vue");
 const CommandsScreen = () => import("@/screens/CommandsScreen.vue");
+const TopicsScreen = () => import("@/screens/TopicsScreen.vue");
 
 export function createAppRouter(): Router {
   return createRouter({
@@ -23,6 +24,9 @@ export function createAppRouter(): Router {
       { path: "/book/:book(.*)", name: "book", component: BookScreen, meta: { screen: "book" } },
       // The leaf's words joined by "/", as `review/coverage`; one no view names draws the list alone.
       { path: "/commands/:leaf(.*)?", name: "commands", component: CommandsScreen, meta: { screen: "commands" } },
+      // One screen, two views of the same store: the switch changes the route, never the state.
+      { path: "/topics", name: "topics", component: TopicsScreen, meta: { screen: "topics", view: "table" } },
+      { path: "/topics/graph", name: "topics-graph", component: TopicsScreen, meta: { screen: "topics", view: "graph" } },
       { path: "/:unknown(.*)*", redirect: "/" },
     ],
   });

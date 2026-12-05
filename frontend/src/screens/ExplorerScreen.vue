@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from "vue";
-import { useRoute } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
@@ -41,6 +41,7 @@ function askAboutAuthor(): void {
   <ScreenLayout screen="explorer" side-title="Details">
     <template #flex>
       <PaneSection pane="table" title="Corpus" lead>
+        <template #end><RouterLink to="/topics" data-topics-link class="ms-auto text-sm underline underline-offset-4">Topics</RouterLink></template>
         <div class="flex h-full min-h-0 flex-col">
           <ExplorerSearch />
           <div v-if="author" class="flex shrink-0 flex-wrap items-center gap-2 pb-2">

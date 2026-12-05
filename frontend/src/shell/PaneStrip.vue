@@ -14,6 +14,7 @@ const NAMES: Readonly<Record<SidePane, string>> = {
   rail: "draft steps",
   subway: "book pipeline",
   commands: "commands list",
+  inspector: "topic details",
   agent: "Agent pane",
 };
 

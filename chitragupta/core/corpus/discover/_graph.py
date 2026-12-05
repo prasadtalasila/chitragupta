@@ -4,7 +4,7 @@ so it cannot disagree with `--json`."""
 
 from typing import Literal, NotRequired, TypedDict
 
-from chitragupta.core.corpus.discover import _data, _origin, _page
+from chitragupta.core.corpus.discover import _data, _origin, _page, _render
 from chitragupta.core.corpus.discover._payload import (
     Brokerage,
     LinkedTopics,
@@ -14,6 +14,12 @@ from chitragupta.core.corpus.discover._payload import (
 from chitragupta.core.refusals import UsageRefused
 
 Origin = Literal["seed", "keyword", "corroborated", "emergent"]
+Role = Literal["none", "single", "theme", "bridge"]
+
+
+class Roles(TypedDict):
+    overlap: Role
+    semantic: Role
 
 
 class GraphMember(TypedDict):
@@ -26,6 +32,7 @@ class GraphTopic(TypedDict):
     label: str
     provenance: Literal["seed", "emergent"]
     analysis: NotRequired[Brokerage]
+    roles: NotRequired[Roles]
     terms: list[str]
     members: list[GraphMember]
     linked: LinkedTopics
@@ -80,4 +87,8 @@ def read_topic_graph(origins: str | None = None) -> TopicGraph:
         raise UsageRefused(str(bad), exit_code=1) from bad
     payload = topic_graph_of(chosen)
     served = {key: value for key, value in payload.items() if key not in APP_ONLY}
+    for topic in served["topics"]:
+        if "analysis" in topic:
+            analysis = topic["analysis"]
+            topic["roles"] = {name: _render.role(stats) for name, stats in analysis.items()}
     return TopicGraph(**served)

@@ -1,0 +1,81 @@
+import { flushPromises } from "@vue/test-utils";
+import { vi } from "vitest";
+import { nextTick } from "vue";
+
+import * as client from "@/api/client";
+import AppShell from "@/shell/AppShell.vue";
+import { useTopicsStore } from "@/stores/topics";
+
+import { mountWithApp, stubResizeObserver } from "./helpers";
+import { FakeCy, topicsServer } from "./topics-fixture";
+
+let observer: ReturnType<typeof stubResizeObserver>;
+
+export function prepare(): void {
+  localStorage.clear();
+  sessionStorage.setItem("chitragupta.token", "t");
+  client.adoptToken(window);
+  observer = stubResizeObserver();
+  FakeCy.made = [];
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "8.7.0", min_passage_chars: 0 });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1200, height: 600, top: 0, bottom: 600 } as DOMRect);
+}
+
+export async function settled() {
+  for (let round = 0; round < 3; round += 1) {
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    await nextTick();
+  }
+}
+
+export function resize(width: number): void {
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+}
+
+export async function topicsAt(at = "/topics", width = 1440, server = topicsServer) {
+  const fetched = server();
+  const mounted = await mountWithApp(AppShell, {}, at);
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+  await settled();
+  return { ...mounted, fetched, topics: useTopicsStore() };
+}
+
+export function heading(): string {
+  return document.querySelector("[data-screen-heading]")?.textContent ?? "";
+}
+
+export function groups(): string[] {
+  return [...document.querySelectorAll("[data-topic-table] tbody")].map((body) => body.getAttribute("data-group") as string);
+}
+
+export function rows(): string[] {
+  return [...document.querySelectorAll("[data-topic-row]")].map((row) => row.getAttribute("data-label") as string);
+}
+
+export function button(name: string, root: ParentNode = document): HTMLButtonElement {
+  return [...root.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name) as HTMLButtonElement;
+}
+
+export async function click(target: HTMLElement) {
+  target.click();
+  await settled();
+}
+
+export async function switchTo(view: "table" | "graph") {
+  await click(document.querySelector(`[data-view-switch] [data-view="${view}"]`) as HTMLElement);
+}
+
+export async function slide(to: number, release = true) {
+  const slider = document.querySelector("#topic-groups") as HTMLInputElement;
+  slider.value = String(to);
+  slider.dispatchEvent(new Event("input"));
+  if (release) slider.dispatchEvent(new Event("change"));
+  await settled();
+}
+
+export function readout(): string {
+  return document.querySelector("#topic-groups-reached")?.textContent ?? "";
+}
+

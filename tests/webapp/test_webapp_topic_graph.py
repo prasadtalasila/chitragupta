@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.corpus.discover import _graph, _origin
+from chitragupta.core.corpus.discover import _data, _graph, _origin, _render
 from tests.core.corpus.test_discover import prepare
 from tests.document_schemas import mismatch
 from tests.webapp.conftest import AUTH
@@ -53,3 +53,34 @@ def test_missing_artefacts_are_refused_naming_the_stage(client):
     response = _get(client)
     assert response.status_code == 404
     assert "topic-graph" in response.json()["refusal"]["message"]
+
+
+def test_each_family_carries_the_cores_reading_of_its_stored_brokerage(
+    client, isolated_config, monkeypatch
+):
+    prepare(isolated_config)
+    stored = {
+        "overlap": {"degree": 2, "ego_density": 1.0, "effective_size": 1.0, "constraint": 0.9},
+        "semantic": {"degree": 1, "ego_density": None, "effective_size": 1.0, "constraint": None},
+    }
+    loaded = _data.load_graph()
+    loaded["topics"][0]["analysis"] = stored
+    monkeypatch.setattr(_data, "load_graph", lambda: loaded)
+    body = _get(client).json()
+    first, *rest = body["topics"]
+    assert first["roles"] == {"overlap": "theme", "semantic": "single"}
+    assert all("roles" not in topic for topic in rest)
+    assert mismatch(body, "api/topic-graph") is None
+
+
+@pytest.mark.parametrize(
+    "stats, role",
+    [
+        ({"degree": 0, "ego_density": None}, "none"),
+        ({"degree": 1, "ego_density": None}, "single"),
+        ({"degree": 3, "ego_density": 0.5}, "theme"),
+        ({"degree": 3, "ego_density": 0.2}, "bridge"),
+    ],
+)
+def test_the_reading_follows_the_ego_density(stats, role):
+    assert _render.role(stats) == role

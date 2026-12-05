@@ -155,6 +155,9 @@
         "analysis": {
           "$ref": "#/$defs/Brokerage"
         },
+        "roles": {
+          "$ref": "#/$defs/Roles"
+        },
         "terms": {
           "type": "array",
           "items": {
@@ -299,6 +302,35 @@
         "jaccard",
         "overlap_coeff",
         "shared"
+      ],
+      "additionalProperties": false
+    },
+    "Roles": {
+      "title": "Roles",
+      "type": "object",
+      "properties": {
+        "overlap": {
+          "enum": [
+            "none",
+            "single",
+            "theme",
+            "bridge"
+          ],
+          "type": "string"
+        },
+        "semantic": {
+          "enum": [
+            "none",
+            "single",
+            "theme",
+            "bridge"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "overlap",
+        "semantic"
       ],
       "additionalProperties": false
     },

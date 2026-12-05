@@ -78,8 +78,8 @@ describe("layout", () => {
 
   it("starts from the defaults, the window's width and the landing", () => {
     const layout = useLayoutStore();
-    expect(layout.widths).toEqual({ corpus: 260, list: 260, detail: 320, rail: 280, subway: 260, commands: 260, agent: 380 });
-    expect(layout.collapsed).toEqual({ corpus: false, list: false, detail: false, rail: false, subway: false, commands: false, agent: false });
+    expect(layout.widths).toEqual({ corpus: 260, list: 260, detail: 320, rail: 280, subway: 260, commands: 260, inspector: 320, agent: 380 });
+    expect(layout.collapsed).toEqual({ corpus: false, list: false, detail: false, rail: false, subway: false, commands: false, inspector: false, agent: false });
     expect(layout.width).toBe(window.innerWidth);
     expect(layout.screen).toBe("landing");
   });

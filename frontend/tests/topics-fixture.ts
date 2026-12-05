@@ -1,0 +1,150 @@
+import { vi } from "vitest";
+
+import type { TopicGraph } from "@/api/generated/api/topic-graph";
+import type { DiscoverPayload } from "@/api/generated/corpus/discover";
+import * as topicsApi from "@/api/topics";
+import type { Ask } from "@/api/topics";
+
+import data from "./topics-data.json";
+
+export const GRAPH = data.graph as unknown as TopicGraph;
+export const EMERGENT = data.emergent as unknown as TopicGraph;
+export const DATA = data as unknown as {
+  groups: Record<string, DiscoverPayload>;
+  topic: Record<string, DiscoverPayload>;
+  hops: Record<string, DiscoverPayload>;
+  hopsSemantic: DiscoverPayload;
+  why: DiscoverPayload;
+  clusters: DiscoverPayload;
+  clusters15: DiscoverPayload;
+  pathSemantic: DiscoverPayload;
+  pathOverlap: DiscoverPayload;
+  compare: DiscoverPayload;
+  paper: DiscoverPayload;
+};
+
+export const TWIN = "digital twin";
+export const ANOMALY = "anomaly detection";
+export const STANDARDS = "interoperability standards";
+export const FACTORY = "sample_dt_factory_2022";
+export const ANOMALY_PAPER = "sample_ml_anomaly_2023";
+
+function one(value: Ask[string]): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+// Answers as the route would for the sample project; anything it does not hold is refused.
+export function answerFor(ask: Ask): DiscoverPayload {
+  if (ask.groups) return DATA.groups[String(Math.min(5, Number(ask.groups)))]!;
+  if (ask.clusters) return ask.inflation === "1.5" ? DATA.clusters15 : DATA.clusters;
+  if (ask.why) return DATA.why;
+  if (ask.path) return ask.family === "overlap" ? DATA.pathOverlap : DATA.pathSemantic;
+  if (ask.compare) return DATA.compare;
+  if (ask.paper) return DATA.paper;
+  const phrase = one(ask.phrase)!;
+  if (ask.hops) return ask.family === "semantic" ? DATA.hopsSemantic : DATA.hops[phrase]!;
+  return DATA.topic[phrase]!;
+}
+
+export function topicsServer(graph: (origins?: string) => Promise<TopicGraph> = (origins) => Promise.resolve(origins === "emergent" ? EMERGENT : GRAPH)) {
+  const asks: Ask[] = [];
+  const loaded = vi.spyOn(topicsApi, "getTopicGraph").mockImplementation(graph);
+  const asked = vi.spyOn(topicsApi, "discover").mockImplementation((ask) => {
+    asks.push(ask);
+    return Promise.resolve(answerFor(ask));
+  });
+  return { asks, loaded, asked };
+}
+
+export interface FakeTarget {
+  data(key: string): unknown;
+}
+
+type Handler = (event: { target: unknown }) => void;
+
+export class FakeCy {
+  static made: FakeCy[] = [];
+  added: { data: Record<string, unknown>; classes?: string }[] = [];
+  handlers: { event: string; selector: string | null; fn: Handler }[] = [];
+  layouts: string[] = [];
+  styles: unknown[] = [];
+  fitted = 0;
+  destroyed = false;
+  private at = { zoom: 1, pan: { x: 0, y: 0 } };
+
+  constructor(readonly options: { style: unknown }) {
+    this.styles.push(options.style);
+    FakeCy.made.push(this);
+  }
+
+  on(event: string, selector: string | Handler, fn?: Handler): void {
+    this.handlers.push(typeof selector === "string" ? { event, selector, fn: fn! } : { event, selector: null, fn: selector });
+  }
+
+  elements() {
+    return { remove: () => (this.added = []) };
+  }
+
+  add(elements: { data: Record<string, unknown>; classes?: string }[]): void {
+    this.added = elements;
+  }
+
+  layout(options: { name: string; concentric?: (node: FakeTarget) => number; levelWidth?: () => number }) {
+    this.layouts.push(options.name);
+    return {
+      run: () => {
+        options.concentric?.({ data: () => 2 });
+        options.concentric?.({ data: () => undefined });
+        options.levelWidth?.();
+      },
+    };
+  }
+
+  fit(): void {
+    this.fitted += 1;
+  }
+
+  zoom(level?: number): number {
+    if (level !== undefined) this.at.zoom = level;
+    return this.at.zoom;
+  }
+
+  pan(): { x: number; y: number } {
+    return this.at.pan;
+  }
+
+  center(): void {}
+
+  viewport(at: { zoom: number; pan: { x: number; y: number } }): void {
+    this.at = { zoom: at.zoom, pan: { ...at.pan } };
+  }
+
+  style(style: unknown): void {
+    this.styles.push(style);
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+  }
+
+  node(id: string): FakeTarget {
+    const found = this.added.find((element) => element.data.id === id)!;
+    return { data: (key) => found.data[key] };
+  }
+
+  emit(event: string, target: unknown, selector: string | null = "node"): void {
+    for (const handler of this.handlers.filter((one) => one.event === event && one.selector === selector)) handler.fn({ target });
+  }
+
+  ids(): string[] {
+    return this.added.map((element) => String(element.data.id));
+  }
+
+  classesOf(id: string): string {
+    return this.added.find((element) => element.data.id === id)?.classes ?? "";
+  }
+}
+
+export function last(): FakeCy {
+  return FakeCy.made.at(-1)!;
+}

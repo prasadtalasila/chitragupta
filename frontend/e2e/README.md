@@ -1,7 +1,7 @@
 # The webapp's end-to-end test
 
-Twenty-two files, each starting its own `chitragupta webapp` and its own
-headless browser through `harness.ts`, and a twenty-third, `pdf-facts.test.ts`,
+Twenty-three files, each starting its own `chitragupta webapp` and its own
+headless browser through `harness.ts`, and a twenty-fourth, `pdf-facts.test.ts`,
 that skips unless run by hand (below):
 
 | File | What it drives |
@@ -28,6 +28,7 @@ that skips unless run by hand (below):
 | `jobs.test.ts` | Sync on a copy of the sample project with all five papers seeded and a slow stand-in `pdftotext`: the re-parse confirmation at 375 and 1440px with focus on Cancel, Cancel and `Esc` sending nothing, Confirm and start sending the confirmed option (read back from the server's job), a real re-parse's progress in the status bar on the landing and the explorer at 1440 and 375px, the same job after a reload, the ledger read again when it ends, its result in the sheet, `axe-core` on the dialog and on the sheet while the job runs |
 | `home.test.ts` | the way home on a copy of the sample project, with a draft bound and a reply streamed: from the explorer, the reader, the draft and the book by the top bar's name, the breadcrumb's Home and `Ctrl+Shift+0`, the same Agent pane, conversation and bound draft after each; every breadcrumb starting with Home; the name a 44px target at 375px; `axe-core` on the reader in both themes at 1440 and 375px |
 | `authored.test.ts` | a person's own writes on a copy of the sample project with all five papers seeded: a passage picked from the Paper pane into the survey, draft then section, the skeleton outline written first and the outline read back through its route; the same pick at 375px from the last draft with `Enter`, saying it added nothing; Snapshot asking first with focus on Cancel and taking one only on its button, `axe-core` on the dialog; the draft editor (CodeMirror) with its runtime styles under the page's style nonce and no CSP refusal (E1), the browser's spell checker on (E4), and a save whose failing gate's citekey shows at its line |
+| `topics.test.ts` | the topic screen on a copy of the sample project with all five papers seeded: cytoscape's canvas drawn under `style-src 'self'` with no `<style>` of its own and no CSP refusal (#1277's B3), the Groups cut kept across the Table and Graph switch both ways and in the URL, `axe-core` on both views in both themes and at 375px, and no horizontal scroll there |
 
 The first page goes to `#/draft/content/drafts/notes.md?step=outline`,
 the Outline step whose Corpus, Paper and Agent panes the earlier files

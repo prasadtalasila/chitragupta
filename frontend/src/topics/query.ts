@@ -1,0 +1,124 @@
+import type { LocationQuery, LocationQueryRaw } from "vue-router";
+
+export const ORIGINS = ["seed", "keyword", "corroborated", "emergent"] as const;
+export const FAMILIES = ["overlap", "semantic"] as const;
+export const ANSWERS = ["path-overlap", "path-semantic", "why", "grid", "uncovered"] as const;
+export const HOPS = ["1", "2", "all"] as const;
+
+export type Origin = (typeof ORIGINS)[number];
+export type Family = (typeof FAMILIES)[number];
+export type Answer = (typeof ANSWERS)[number];
+export type Hops = (typeof HOPS)[number];
+
+export const GROUPS = 8;
+export const INFLATION = 2;
+// The inflations `enrich` stores partitions at: 1.2 to 4.0 by 0.1.
+export const INFLATIONS = { min: 1.2, max: 4, step: 0.1 } as const;
+export const OPEN_CAP = 3;
+
+export interface TopicsSettings {
+  pins: string[];
+  sel: string | null;
+  paper: string | null;
+  origins: Origin[];
+  families: Family[];
+  groups: number;
+  inflation: number;
+  answer: Answer | null;
+  q: string;
+  hops: Hops;
+  open: string[];
+}
+
+export function defaults(): TopicsSettings {
+  return {
+    pins: [],
+    sel: null,
+    paper: null,
+    origins: [...ORIGINS],
+    families: [...FAMILIES],
+    groups: GROUPS,
+    inflation: INFLATION,
+    answer: null,
+    q: "",
+    hops: "2",
+    open: [],
+  };
+}
+
+function texts(value: LocationQuery[string] | undefined): string[] {
+  return (Array.isArray(value) ? value : [value]).filter((one): one is string => typeof one === "string" && one !== "");
+}
+
+function text(value: LocationQuery[string] | undefined): string | null {
+  return texts(value)[0] ?? null;
+}
+
+function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T | null {
+  return allowed.find((item) => item === value) ?? null;
+}
+
+// In the vocabulary's own order; an empty choice is refused as the pickers refuse it, by falling back to all.
+function subset<T extends string>(value: string | null, allowed: readonly T[]): T[] {
+  const named = new Set((value ?? "").split(","));
+  const found = allowed.filter((item) => named.has(item));
+  return found.length ? found : [...allowed];
+}
+
+function whole(value: string | null, fallback: number): number {
+  const found = Number(value);
+  return Number.isInteger(found) && found >= 1 ? found : fallback;
+}
+
+export function inflationOf(value: number): number {
+  const clamped = Math.min(INFLATIONS.max, Math.max(INFLATIONS.min, value));
+  return Math.round(clamped * 10) / 10;
+}
+
+function inflation(value: string | null): number {
+  const found = Number(value);
+  return value !== null && Number.isFinite(found) ? inflationOf(found) : INFLATION;
+}
+
+// Unknown keys and bad values fall back to the defaults, so any URL reads as some state.
+export function parseSettings(query: LocationQuery): TopicsSettings {
+  return {
+    pins: [...new Set(texts(query.pin))],
+    sel: text(query.sel),
+    paper: text(query.paper),
+    origins: subset(text(query.origins), ORIGINS),
+    families: subset(text(query.edges), FAMILIES),
+    groups: whole(text(query.groups), GROUPS),
+    inflation: inflation(text(query.inflation)),
+    answer: oneOf(text(query.ask), ANSWERS),
+    q: text(query.q) ?? "",
+    hops: oneOf(text(query.hops), HOPS) ?? "2",
+    open: [...new Set(texts(query.open))].slice(0, OPEN_CAP),
+  };
+}
+
+function every<T>(chosen: readonly T[], allowed: readonly T[]): boolean {
+  return chosen.length === allowed.length;
+}
+
+// A fixed order with the defaults left out, so one state has one URL.
+export function toSettingsQuery(state: TopicsSettings): LocationQueryRaw {
+  const entries: [string, string | string[] | null][] = [
+    ["pin", state.pins.length ? state.pins : null],
+    ["sel", state.sel],
+    ["paper", state.paper],
+    ["origins", every(state.origins, ORIGINS) ? null : state.origins.join(",")],
+    ["edges", every(state.families, FAMILIES) ? null : state.families.join(",")],
+    ["groups", state.groups === GROUPS ? null : String(state.groups)],
+    ["inflation", state.inflation === INFLATION ? null : state.inflation.toFixed(1)],
+    ["ask", state.answer],
+    ["q", state.q || null],
+    ["hops", state.hops === "2" ? null : state.hops],
+    ["open", state.open.length ? state.open : null],
+  ];
+  return Object.fromEntries(entries.filter((entry): entry is [string, string | string[]] => entry[1] !== null));
+}
+
+export function sameQuery(a: LocationQueryRaw, b: LocationQuery): boolean {
+  return JSON.stringify(toSettingsQuery(parseSettings(a as LocationQuery))) === JSON.stringify(toSettingsQuery(parseSettings(b)));
+}

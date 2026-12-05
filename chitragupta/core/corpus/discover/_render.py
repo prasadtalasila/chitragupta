@@ -144,18 +144,28 @@ def render_topic(data: dict) -> str:
     return "\n".join(lines)
 
 
+READINGS = {
+    "single": "one neighbour",
+    "theme": "reads as a theme: its neighbours mostly connect",
+    "bridge": "reads as a bridge: its neighbours mostly do not connect",
+}
+
+
+def role(stats: dict) -> str:
+    """One family's reading of the stored brokerage: the terminal, the app
+    and the webapp's topic table all read it from here (panel.js statsColumn)."""
+    if not stats["degree"]:
+        return "none"
+    if stats["ego_density"] is None:
+        return "single"
+    return "theme" if stats["ego_density"] >= 0.5 else "bridge"
+
+
 def _brokerage_line(stats: dict) -> str:
-    """One family's four numbers with the panel's own reading, so the
-    terminal and app teach the same interpretation (panel.js statsColumn)."""
+    """One family's four numbers with the panel's own reading."""
     if not stats["degree"]:
         return "no neighbours in this family"
-    reading = (
-        "one neighbour"
-        if stats["ego_density"] is None
-        else "reads as a theme: its neighbours mostly connect"
-        if stats["ego_density"] >= 0.5
-        else "reads as a bridge: its neighbours mostly do not connect"
-    )
+    reading = READINGS[role(stats)]
     density = "—" if stats["ego_density"] is None else f"{stats['ego_density']:.2f}"
     return (
         f"{stats['degree']} neighbours, density {density}, "
