@@ -2,7 +2,16 @@
 
 Status: **approved by the owner on 2026-12-04, after a refresh against
 `main` at `02bd155d0` (8.4.0). One PR and one MINOR release for the
-whole of #1272.**
+whole of #1272: 8.5.0, once `main` reached 8.4.1 (#1415) while the
+branch was built (item 20).**
+
+**Outcome: built by the PR for #1272.** Every tier-4 row of the issue
+has a route behind its confirmation; Pick files a passage under its
+section of `outline.md`, writing the skeleton first; a draft is edited
+in CodeMirror and every save gated; both sign-offs are recorded only by
+a person's click or a person's answer to the card. What changed on the
+way is items 20 to 36; the facts measured are under "Facts measured,
+2026-12-05".
 
 ## Refresh of 2026-12-04: what shipped differently
 
@@ -136,9 +145,90 @@ refreshing, each with its reason.
 19. **Browser facts are measured with Puppeteer**, as #1270 and #1271
     did: Playwright is not installed here.
 
+20. **The MINOR is 8.5.0.** `main` reached 8.4.1 (#1415) while this was
+    built, so the branch merged it and takes the next MINOR.
+21. **Slices are commits, S8's docs with the end-to-end test.** S1 to
+    S7 are one commit each, and the full suite and vitest pass after
+    each; S8 is the agent test and the documentation.
+22. **The skeleton's confirmation refuses an existing outline first.**
+    `/api/confirm` for row 98 raises the core's own `Conflict` when
+    `outline.md` exists, so the dialog says why and offers no button,
+    instead of a write the core would refuse.
+23. **`figure sync`'s write is `POST /api/figure/sync/write`.** The
+    Commands screen keys a write view by its route and a read view by
+    its leaf; `/api/figure/sync` would have met the `--check` view's key
+    `figure/sync`, as the review aids' `/write` routes avoid already.
+24. **`tldr write` has no form on the Commands screen.** Its summary is
+    read from stdin, so its leaf's parameter spec has no field for it;
+    `write_views.NO_FORM` names it, with that reason, and the page's
+    confirmation names its leaf itself to validate the payload. The
+    Paper pane's **Write summary** sends it, from a text area.
+25. **The pick's popover reuses the landing's tree.** Step 1 draws
+    `DraftTree` in its choose mode, the default draft as one button
+    above it ("last picked into …"), and the files with no dossier
+    after it; Enter on the default goes to step 2, whose section list
+    is a listbox with the arrows and Enter. A toast with **Open
+    outline** is new in the shell (`ToastNote.vue`), hidden after 8 s.
+26. **Sources are offered by the accept's confirmation** (item 12), and
+    the dialog asks again on each tick; the name for **Sign the
+    outline** is remembered under `chitragupta.signoff.by`, a
+    convenience only.
+27. **What each new watch covers.** Beyond item 8: `acronyms-suggest
+    --apply` watches the project's acronyms file too; `restore --force`
+    the archive and every file its dry run would write, and it
+    snapshots and gates each draft it overwrites; `review agenda
+    --accept` the draft, its dossier, its acceptance record and its
+    filed agenda; `spec seed` the spec files and each chapter's
+    `outline.md`.
+28. **`Sessions.bound_to(draft)`** replaces item 13's `writing`: the
+    save refuses while any session it returns has a turn running, and
+    otherwise reports `agent_bound`, which draws **Tell the agent**.
+    `app.state.sessions` carries the sessions to the route.
+29. **The bound draft's watch is not told what the save gated.** D's
+    note is dropped: the watch may gate the same bytes once more, which
+    costs one gate and changes no answer.
+30. **The editor reads `draft style` after each save.** Its findings
+    and the save's gate's unknown citekeys are the lint diagnostics,
+    each also a line in a list that moves the cursor to it; a style
+    run that fails is said under the editor, and the gate still shows.
+31. **Splits the change forced.** `scripts/gen_schemas.py` was at 250
+    code lines, so the answers no `--json` prints moved into a table,
+    `chitragupta/webapp/api_shapes.py`, one line each;
+    `chitragupta/cli/draft/dossier.py` was at 250, so `outline`, `brief`
+    and the new `skeleton` parsers moved to `_dossier_outline_parsers.py`.
+32. **The empty-section problem's words changed**: "nothing declared:
+    no brief:, claim: or picks:", since a section of picks declares
+    something. The tests that pinned the old words follow it.
+33. **The confirmation store loads its API on first use**, so the shell,
+    which reads the store on every screen, keeps the validators out of
+    the initial JS: 135,004 bytes gzipped against the 150,000 budget.
+34. **draft-reviser's cap rises 500 bytes** for the step that reads
+    `picks:`, with the reason in `tests/test_skill_size.py`; the bench
+    is waived (item 3).
+35. **The webapp tests' sample fixture isolates the acronyms file.**
+    `config.ACRONYMS_PATH` pointed into the checkout's own `content/`,
+    which a write test would otherwise touch.
+36. **A known flake, not this branch's.** `test_jobs_runner.py`'s
+    `test_cancel_interrupts_the_whole_group_which_ends_interrupted_with_130`
+    ended `stopped` twice under a 48-worker run on this host and passes
+    alone; it is #1271's runner, which this branch does not touch.
+
 The line numbers in sections A to G were checked on 2026-12-01. Of
 them, only the ones the items above name were checked again on
 2026-12-04.
+
+## Facts measured, 2026-12-05
+
+On this host (Linux, Python 3.13.5), chrome-headless-shell 158.0.8127.88
+and Firefox 161.0.1, with the sample project's papers seeded.
+
+| # | Fact | Measured |
+| --- | --- | --- |
+| P1 | the longest quotable passage | not measured on the owner's corpus, which is not on this host; on the papers the tests seed, 437 characters folded to one line |
+| E1 | CodeMirror's runtime styles under the CSP | no `securitypolicyviolation` in Chrome or Firefox (`e2e/authored.test.ts`), with the page's style nonce passed through `EditorView.cspNonce`; a `<style>` carrying the nonce holds the editor's rules |
+| E2 | the editor chunk, gzipped | 185,145 bytes, loaded only when Edit opens; `@codemirror/lang-markdown` imports the HTML, CSS and JavaScript modes for code inside Markdown. Initial JS 135,004 bytes |
+| E3 | the largest draft as JSON against the 1 MiB cap | not measured: the owner's project is not on this host; the sample's largest draft is a few KiB. A larger save meets the middleware's `413` |
+| E4 | the browser's spell checker in the editor | the content element carries `spellcheck="true"` in both browsers; the underline is the browser's own, checked by eye, Safari by hand |
 
 Written on branch `1335-harness-approval-facts` (`97af189e0`, whose
 code matches `origin/main` at `0a9139079`, 7.5.2). It is the twelfth
