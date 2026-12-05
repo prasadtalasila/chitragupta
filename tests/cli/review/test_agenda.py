@@ -595,7 +595,7 @@ class TestAcceptedAgendaEndToEnd:
         assert agenda_cli.main([str(draft), "--accept", item_id, "--json"]) == 0
         captured = capsys.readouterr()
         accepted_now = json.loads(captured.out)["accepted_now"]
-        assert accepted_now == [f"accepted `{item_id}` [uncited-claim]: {self.SENTENCE}"]
+        assert accepted_now == [f"accepted `{item_id}` [uncited-claim]: `{self.SENTENCE}`"]
         assert captured.err.startswith(f"{accepted_now[0]}\n")
 
     def test_the_agenda_still_recomputes_from_the_aids(self, isolated_config, monkeypatch, capsys):
@@ -641,7 +641,7 @@ class TestAcceptedAgendaEndToEnd:
                 "class": "uncited-claim",
                 "section": "Survey",
                 "citekey": None,
-                "summary": self.SENTENCE,
+                "summary": f"`{self.SENTENCE}`",
                 "suppressed": True,
             }
         ]
@@ -793,7 +793,7 @@ class TestAcceptedAgendaEndToEnd:
                 "class": "uncited-claim",
                 "section": "Survey",
                 "citekey": None,
-                "summary": self.SENTENCE,
+                "summary": f"`{self.SENTENCE}`",
                 "suppressed": False,
             }
         ]

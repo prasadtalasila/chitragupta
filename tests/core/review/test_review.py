@@ -193,6 +193,42 @@ class TestWrite:
         assert set(written) == {"md"}
         assert "WARNING: skipped tex" in _noted(emitted)
 
+    def test_a_skipped_format_removes_its_earlier_render(
+        self, isolated_config, monkeypatch, emitted
+    ):
+        def refuse_pdf(path, fmt, **kwargs):
+            if fmt == "pdf":
+                raise subprocess.CalledProcessError(
+                    1, ["pandoc"], stderr="Undefined control sequence"
+                )
+            out = kwargs["output_dir"] / f"survey.agenda.{fmt}"
+            out.write_text("fresh", encoding="utf-8")
+            return out
+
+        monkeypatch.setattr(render_output, "render", refuse_pdf)
+        draft = config.DRAFTS_DIR / "survey.md"
+        stale = review.report_path(draft, "agenda").with_suffix(".pdf")
+        stale.parent.mkdir(parents=True, exist_ok=True)
+        stale.write_text("old", encoding="utf-8")
+
+        written = review.write(draft, "agenda", "# body\n", ["md", "tex", "pdf"])
+
+        assert set(written) == {"md", "tex"}
+        assert not stale.exists()
+        assert written["tex"].read_text(encoding="utf-8") == "fresh"
+        assert "removed the earlier pdf" in _noted(emitted)
+
+    def test_a_skipped_format_with_no_earlier_render_says_nothing_of_removal(
+        self, isolated_config, monkeypatch, emitted
+    ):
+        def raise_missing(*a, **k):
+            raise render_output.MissingBinary("pandoc not found")
+
+        monkeypatch.setattr(render_output, "render", raise_missing)
+        review.write(config.DRAFTS_DIR / "survey.md", "agenda", "# body\n", ["md", "pdf"])
+
+        assert "removed" not in _noted(emitted)
+
     def test_a_report_quoting_an_unknown_key_still_writes_its_md(
         self, isolated_config, ledger_con, emitted
     ):
