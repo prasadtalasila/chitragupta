@@ -161,3 +161,42 @@ Design B: the table page has a small preview of the selected topic's rings, and 
 ![Design C: the table narrows to a list beside the graph](wireframes/proposals/topics-list-beside-graph-1277.png)
 
 Design C: ◉ Show graph shrinks the table to a list column beside the canvas, like opening a paper in the explorer. ↑↓ moves through topics while the canvas follows.
+
+## Proposals for the draft screen: steps, actions, Read and Edit
+
+Not yet selected: drawn 2026-12-05. When a draft opens, the steps sit on the left and the draft opens in Read in the middle pane. Edit opens in that pane too, so the editor overlay goes away. The boards differ in where the step actions (Status, Render, Stamp and the rest) go now that the step's own body no longer fills the middle. Numbered orange markers point at what changes; they are not part of the design. Rendered from `wireframes/src/proposals-draft-panel.html#<board>` (boards `U1`, `U2`, `U3`, `RE`) with headless Chrome at device scale factor 2.
+
+![Design 1: each action on the task it does](wireframes/proposals/step-actions-on-tasks.png)
+
+Design 1 (recommended): a pending task carries its action as the main button, and a done task keeps a quiet ↻ to run it again. Actions that belong to no single task (Status, Snapshot, Redline; Gate and Show agenda on Check) sit at the foot of the selected step. This makes the link between a step and its command plain. It needs a rail about 330px wide.
+
+![Design 2: a step strip over the draft](wireframes/proposals/step-actions-strip.png)
+
+Design 2: the rail is a plain checklist. The selected step's actions sit in one strip between the draft's header and its text, with the next action first and ⋯ for the overflow. It is closest to today's layout.
+
+![Design 3: a next-action card and a Draft menu](wireframes/proposals/step-next-action-menu.png)
+
+Design 3: the rail leads with a card naming the next pending task and its one button. Every other action is in a Draft ▾ menu, grouped This draft, Output and Dossier. It is the calmest screen, but anything other than the next action takes two clicks.
+
+![Read and Edit](wireframes/proposals/draft-read-edit.png)
+
+Moving between Read and Edit: all four ways asked for are shown together.
+- A Read | Edit switch in the draft's header (also Ctrl+E). It keeps the scroll position and any unsaved text.
+- Double-clicking a paragraph in Read opens Edit at that line.
+- From 1200px, Side by side shows both panes, scrolling together.
+- On a phone, a Draft tab joins Steps and Agent.
+
+### What Read shows: is there a CodeMirror preview?
+
+Checked 2026-12-05.
+- **CodeMirror 6 has no official preview or live-preview mode.** `@codemirror/lang-markdown` only parses and highlights. Its maintainer has said a WYSIWYG mode would mean "fighting against the library" (discuss.codemirror.net threads 2403 and 2997).
+- **Community live-preview extensions exist but do not fit.** `codemirror-live-markdown` (0.5.1-alpha, MIT) and `codemirror-markdown-hybrid` (1.2.2, MIT) are maintained and render KaTeX and tables. `@retronav/ixora` and `codemirror-rich-markdoc` are abandoned, and HyperMD is CodeMirror 5 only. None of them understands pandoc citations (`[@citekey]`), figures or pandoc tables, and none previews LaTeX, which thesis chapters use.
+- **Recommended: Read is the server's pandoc render as HTML.** `draft render` already passes its output format straight to pandoc, with the ledger's bibliography, `math.md` and figures. A Read route can therefore return HTML through the same gate as the PDF: citations, math and `.tex` drafts look as they will in print, and the browser only shows the result. Read shows saved text; unsaved edits appear after Save, or live beside the editor in Side by side.
+- **Not recommended:** a browser renderer such as markdown-it with KaTeX. It is instant, but it is not pandoc, so citations would need custom handling, and it puts work in the browser that the webapp keeps on the server. Showing the last PDF is also out: it is stale until Render runs, and it cannot keep your place when you switch to Edit.
+
+### Settled with these proposals
+
+- The draft screen's banner reads **Hand to agent**; the bind dialog's buttons read **Agent**, **Read** and **Edit**.
+- Menus, dialogs and the Agent pane name a draft by its title, with the path as a tooltip.
+- A step or task marked ✓ no longer also says "done"; the word stays for screen readers.
+- The task command lines and their Copy buttons are gone from the draft screen; its buttons run the same commands through the API.
