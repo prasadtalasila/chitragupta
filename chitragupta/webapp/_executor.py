@@ -1,6 +1,6 @@
 """The one core executor: every in-process core call runs on its single
 thread, in arrival order. Never add a second, and never raise
-`max_workers`: core reads assume one caller at a time. A slow read runs in
+`max_workers`: core reads assume one caller at a time. A slow verb runs in
 a process of its own instead (`_spare.py`)."""
 
 import asyncio
@@ -14,7 +14,7 @@ from typing import Any, TypeVar
 
 from fastapi import FastAPI, Request
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core.refusals import Conflict
 
 THREAD_NAME = "chitragupta-core"
@@ -23,6 +23,8 @@ CONFIG_CHANGED = (
     "config.toml changed after the webapp started. "
     "Restart `chitragupta webapp` to use the new settings."
 )
+
+SLOW = "`{name}` is a slow verb's builder: it runs in `_spare.py`'s lane, never here."
 
 T = TypeVar("T")
 
@@ -97,7 +99,10 @@ def refuse_if_moved(core: Core) -> None:
 
 def begin(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> "asyncio.Future[T]":
     """The call's own future, unshielded: it ends when the call does,
-    whether or not its caller is still waiting."""
+    whether or not its caller is still waiting. A slow verb's builder never
+    runs here (#1420): it would hold every other call behind it."""
+    if results.slow(fn):
+        raise ValueError(SLOW.format(name=fn.__qualname__))
     refuse_if_moved(core)
     return asyncio.wrap_future(core.submit(fn, *args, **kwargs))
 

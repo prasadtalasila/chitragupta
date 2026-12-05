@@ -75,6 +75,7 @@ INVOCATION = Invocation(
     Option("target", "--target", default="host"),
     Option("stages", "--stages"),
     Option("for_draft", "--for-draft", kind="path"),
+    slow=True,
 )
 
 

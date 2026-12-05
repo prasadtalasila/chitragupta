@@ -2,7 +2,6 @@ import asyncio
 import dataclasses
 import threading
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -13,7 +12,7 @@ from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _writes, draft_writes, project_writes, review_writes
-from tests.webapp.conftest import AUTH, PORT, TOKEN
+from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
 BASE = f"http://127.0.0.1:{PORT}"
 HEADERS = {**AUTH, "Origin": BASE}
@@ -64,11 +63,6 @@ def app(held, app_dir, sessions):
     built.app.state.core.shutdown(wait=True)
 
 
-def _client(app):
-    transport = httpx.ASGITransport(app=app)
-    return httpx.AsyncClient(transport=transport, base_url=BASE, headers=HEADERS)
-
-
 async def _started(held):
     assert await asyncio.to_thread(held.started.wait, WAIT)
 
@@ -78,9 +72,9 @@ async def _released(app):
         await asyncio.sleep(0.01)
 
 
-def test_a_second_request_for_an_output_in_flight_is_409_and_the_first_answers(app, held):
+def test_a_second_request_for_an_output_in_flight_is_503_and_the_first_answers(app, held):
     async def body():
-        async with _client(app) as client:
+        async with posting_client(app) as client:
             first = asyncio.create_task(client.post(RENDER, json={"input_path": DRAFT}))
             await _started(held)
             second = await client.post(RENDER, json={"input_path": f"./{DRAFT}"})
@@ -89,7 +83,7 @@ def test_a_second_request_for_an_output_in_flight_is_409_and_the_first_answers(a
 
     first, second = asyncio.run(body())
     assert first.status_code == 200 and first.json() == {"output": DRAFT}
-    assert second.status_code == 409
+    assert second.status_code == 503
     assert second.json() == {
         "refusal": {"reason": "conflict", "message": _writes.BUSY, "exit_code": 1}
     }
@@ -106,7 +100,7 @@ def test_the_output_is_free_again_once_its_call_returns(app, held):
 
 def test_a_client_that_leaves_holds_the_output_until_its_call_ends(app, held):
     async def body():
-        async with _client(app) as client:
+        async with posting_client(app) as client:
             left = asyncio.create_task(client.post(RENDER, json={"input_path": DRAFT}))
             await _started(held)
             left.cancel()
@@ -118,14 +112,14 @@ def test_a_client_that_leaves_holds_the_output_until_its_call_ends(app, held):
             return again, after
 
     again, after = asyncio.run(body())
-    assert again.status_code == 409
+    assert again.status_code == 503
     assert after.status_code == 200
     assert len(held.calls) == 2
 
 
 def test_another_output_queues_behind_the_first_on_the_one_core_thread(app, held):
     async def body():
-        async with _client(app) as client:
+        async with posting_client(app) as client:
             first = asyncio.create_task(client.post(RENDER, json={"input_path": DRAFT}))
             await _started(held)
             other = asyncio.create_task(

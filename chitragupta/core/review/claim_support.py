@@ -178,6 +178,7 @@ INVOCATION = Invocation(
     Positional("draft", kind="path"),
     Flag("write", "--write"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    slow=True,
 )
 
 

@@ -1,3 +1,4 @@
+import functools
 import inspect
 
 import pytest
@@ -276,6 +277,24 @@ class TestARefusal:
             "python -m chitragupta.corpus ledger smith_2024 --view all --json"
         )
         assert results.refusal_document(exc)["notes"] == []
+
+
+def test_a_builder_is_slow_when_its_verbs_invocation_is_even_behind_a_wrapper(registry):
+    @results.command(Invocation("draft render", slow=True))
+    def build_render():
+        return {}
+
+    @results.command(LOOK)
+    def build_look():
+        return {}
+
+    @functools.wraps(build_render)
+    def wrapped():
+        return build_render()
+
+    assert results.slow(build_render) and results.slow(wrapped)
+    assert not results.slow(build_look)
+    assert not results.slow(lambda: None)
 
 
 def test_printed_drops_the_keys_not_yet_printed():

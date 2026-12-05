@@ -163,6 +163,7 @@ RENDER = Invocation(
     Flag("fragment", "--fragment"),
     Option("index_terms", "--index-terms", kind="path"),
     Flag("collapse_citations", "--no-collapse-citations", negated=True),
+    slow=True,
 )
 
 

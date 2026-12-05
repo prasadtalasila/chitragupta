@@ -490,14 +490,21 @@ printed for them:
   that would write. It bounds every value (a string 1 to 512
   characters, a list at most 64 items, a number within a ceiling) and
   calls the command's builder on the one core thread, under the
-  read-only scope. `review verbatim scan` and `review support`, measured
-  to take minutes, run instead in a fresh child that runs
+  read-only scope. A read of a verb marked slow on its `Invocation`
+  (`review verbatim scan`, `review agenda`, `review support`) runs
+  instead in a fresh child that runs
   `chitragupta/webapp/_spare_worker.py`'s `main` with the server's
-  interpreter, package and project, under the same scope; it serves that one call
-  and exits, the call and its answer cross only the pipes between the
-  server and that child, and the server ends every such child when it
-  stops (#1403). A test fails when a route accepts a field that
-  selects one of the command's write rows in the tier table. The three
+  interpreter, package, project and current environment, under the
+  same scope; it serves that one call and exits, the call and its
+  answer cross only the pipes between the server and that child, and
+  the server ends every such child when it stops (#1403, #1420). At
+  most two such children run and eight wait; a request past that is
+  refused with `409`, saying the queue is full, and one identical
+  (same verb, arguments and mode) to one running or waiting is
+  dropped with `503`; neither runs, and a waiting one
+  whose client has left is dropped before it starts. A test fails
+  when a route accepts a field that selects one of the command's write
+  rows in the tier table. The three
   review aids that always file (`provenance`, `agenda`, `digest`) run
   with filing off under that scope, and `figure sync` runs only as
   `--check`. A test snapshots `content/` and `papers/` around every
@@ -528,9 +535,11 @@ printed for them:
   in a body is confined as above; an output path is confined to
   `content/rendered/` or `content/review/` (`OUTPUTS`, `RENDERED`), so
   a typed draft path can never be overwritten. The builder runs on the
-  one core thread as a person's click, unrestricted, and a second
-  request for the same output while the first runs is refused with
-  `409` until that call ends, even after its client has gone. No module
+  one core thread as a person's click, unrestricted, or, for a slow
+  verb (a render, the scan, support and agenda reports), in one of the
+  same children under the same scope and the same bounds, and a second
+  request for the same output while the first runs is dropped with
+  `503` until that call ends, even after its client has gone. No module
   under `chitragupta/webapp/` imports `argparse` or the CLI, which the
   import-direction test enforces. The agent reaches the same commands
   only in its own shell, through `decide`.
@@ -565,10 +574,12 @@ printed for them:
   absence. The page gets it only from `POST /api/confirm`, which
   validates the route's own body, writes nothing, and answers with the
   dialog's title and words, written by the server. The route takes the
-  fingerprint again on the core thread, just before the builder runs,
-  and answers `409` when anything moved, so a file the agent or a
-  terminal changed while the dialog was open is never overwritten
-  unseen. A body without `expect` is `422`; no body takes a selector
+  fingerprint again just before the builder runs, in the same call: on
+  the core thread, or for a slow verb (accepting an agenda finding) in
+  the one child that then writes, so nothing can change between the
+  check and the write. It answers `409` when anything moved, so a
+  file the agent or a terminal changed while the dialog was open is
+  never overwritten unseen. A body without `expect` is `422`; no body takes a selector
   of another row (`apply`, `force`, `check`, `outline`, `write`). A
   write that rewrites a draft or its evidence (`apply-renames`, `prune
   --apply`, `references`, `restore --force`) first takes a snapshot of

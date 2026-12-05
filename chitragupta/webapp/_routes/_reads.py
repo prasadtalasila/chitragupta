@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from chitragupta.core.policy.scope import READ
+from chitragupta.core import results
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
@@ -51,8 +52,10 @@ class ReadRoute:
     builder: Callable[..., Mapping[str, Any]]
     arguments: Callable[[Any], dict[str, Any]]
     hidden: tuple[str, ...] = ()
-    # Measured slow (#1403, fact T1): runs in a process of its own, off the core executor.
-    spare: bool = False
+
+    @property
+    def slow(self) -> bool:
+        return results.slow(self.builder)
 
 
 def given(**values: Any) -> dict[str, Any]:
@@ -104,8 +107,11 @@ def endpoint(route: ReadRoute) -> Callable[[Request], Any]:
         if refusal:
             return refusal
         arguments = route.arguments(validated(request, route.query))
-        lane = _spare.call if route.spare else _executor.call
-        payload = await lane(request, route.builder, **arguments, write_scope=READ)
+        kwargs = {**arguments, "write_scope": READ}
+        if route.slow:
+            payload = await _spare.call(request, "read", route.builder, **kwargs)
+        else:
+            payload = await _executor.call(request, route.builder, **kwargs)
         return JSONResponse(printed(payload, route.hidden))
 
     return read

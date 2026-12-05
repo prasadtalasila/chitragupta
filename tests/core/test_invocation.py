@@ -1,11 +1,31 @@
 import shlex
 from pathlib import Path
 
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap_index, results
+from chitragupta.core.corpus import sync
+from chitragupta.core.corpus.enrich import run as enrich
 from chitragupta.core.draft.render import RENDER
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.review import citation_coverage
+from chitragupta.core.review import agenda, citation_coverage, claim_support
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
+
+SLOW = {
+    "corpus sync",
+    "enrich",
+    "review verbatim scan",
+    "review agenda",
+    "review support",
+    "draft render",
+}
+
+
+def test_exactly_the_six_slow_verbs_are_marked_slow_on_their_invocation():
+    six = (sync.INVOCATION, enrich.INVOCATION, SCAN, agenda.INVOCATION)
+    assert all(invocation.slow for invocation in (*six, claim_support.INVOCATION, RENDER))
+    marked = {verb for verb, invocation in results.INVOCATIONS.items() if invocation.slow}
+    assert marked == SLOW
+    assert not Invocation("draft gate").slow
+    assert Invocation("draft render", slow=True).slow
 
 
 def test_an_invocation_keeps_its_arguments_in_declaration_order():

@@ -92,6 +92,7 @@ INVOCATION = Invocation(
     Option("limit", "--limit", kind="int"),
     Flag("write", "--write"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    slow=True,
 )
 
 
