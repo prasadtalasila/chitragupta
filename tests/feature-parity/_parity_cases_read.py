@@ -466,6 +466,26 @@ PROJECT_CASES = (
 )
 
 
+PAPER_CASES = (
+    Case(
+        row=104,
+        method="GET",
+        path="/api/paper",
+        request={"citekey": OVERVIEW},
+        argv=("draft", "paper", OVERVIEW),
+        differs="envelope",
+        shape="api/paper",
+    ),
+    Case(
+        row=104,
+        method="GET",
+        path="/api/paper",
+        request={"citekey": ".."},
+        argv=("draft", "paper", ".."),
+        status=400,
+    ),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -477,4 +497,5 @@ CASES = (
     *VERBATIM_CASES,
     *AID_CASES,
     *PROJECT_CASES,
+    *PAPER_CASES,
 )

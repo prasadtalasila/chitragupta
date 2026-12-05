@@ -45,7 +45,7 @@ def test_the_empty_paper_carries_the_ladders_reason(client):
 @pytest.mark.usefixtures("papers")
 def test_a_key_with_url_meaningful_characters_reaches_the_core_unchanged(client, monkeypatch):
     seen = []
-    monkeypatch.setattr(paper, "paper_passages", lambda key: seen.append(key) or {})
+    monkeypatch.setattr(paper, "build_paper", lambda key: seen.append(key) or {})
     _get(client, ":+.%2F/ x")
     assert seen == [":+.%2F/ x"]
 
@@ -58,13 +58,14 @@ def test_the_paper_is_read_on_the_core_thread_under_the_read_scope(client, monke
         return {}
 
     monkeypatch.delenv(scope.VARIABLE, raising=False)
-    monkeypatch.setattr(paper, "paper_passages", recorded)
+    monkeypatch.setattr(paper, "build_paper", recorded)
     assert _get(client, OVERVIEW).json() == {}
     assert seen == [(OVERVIEW, "chitragupta-core_0", scope.READ)]
 
 
 def _refusal(response):
-    assert mismatch(response.json(), "api/refusal") is None
+    assert mismatch(response.json(), "refusal") is None
+    assert response.json()["verb"] == "draft paper"
     return response.status_code, response.json()["refusal"]
 
 
@@ -113,7 +114,7 @@ def test_a_refusal_raised_with_an_envelope_is_its_whole_document(client, monkeyp
         exc.notes = ("a note",)
         raise exc
 
-    monkeypatch.setattr(paper, "paper_passages", refuse)
+    monkeypatch.setattr(paper, "build_paper", refuse)
     response = _get(client, OVERVIEW)
     assert response.status_code == 409
     assert response.json() == {
@@ -130,7 +131,7 @@ def test_a_refusal_raised_with_an_envelope_is_its_whole_document(client, monkeyp
     [{}, {"citekey": ""}, {"citekey": "k" * (paper.MAX_CITEKEY + 1)}],
 )
 def test_a_missing_empty_or_over_long_key_is_422(client, params, monkeypatch):
-    monkeypatch.setattr(paper, "paper_passages", lambda key: pytest.fail(key))
+    monkeypatch.setattr(paper, "build_paper", lambda key: pytest.fail(key))
     assert client.get("/api/paper", params=params, headers=AUTH).status_code == 422
 
 

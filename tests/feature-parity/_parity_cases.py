@@ -16,10 +16,13 @@ class Case:
     slow: bool = False
     status: int = 200
     pandoc: bool = False
+    shape: str | None = None
 
     @property
     def label(self) -> str:
         return f"{self.row}: {' '.join(self.argv)}"
 
 
-DIFFERENCES: dict[str, frozenset[str]] = {}
+DIFFERENCES: dict[str, frozenset[str]] = {
+    "envelope": frozenset({"verb", "command", "version", "notes"}),
+}

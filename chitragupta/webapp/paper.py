@@ -11,11 +11,11 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
 from chitragupta.core.draft.draft_figures import build_figures
-from chitragupta.core.draft.paper_passages import paper_passages
+from chitragupta.core.draft.paper_passages import build_paper
 from chitragupta.core.draft.tldr import NOT_YET_PRINTED, build_tldr_show
 from chitragupta.core.policy import scope
 from chitragupta.core.policy.scope import READ
-from chitragupta.core.results import printed
+from chitragupta.core.results import NOTES, printed
 from chitragupta.webapp import _executor
 
 MAX_CITEKEY = 512
@@ -23,8 +23,13 @@ MAX_CITEKEY = 512
 Citekey = Annotated[str, Query(min_length=1, max_length=MAX_CITEKEY)]
 
 
+# The reader's answer predates `draft paper`, and keeps its shape: the payload without the envelope.
+ENVELOPE = ("verb", "command", "version", NOTES)
+
+
 async def read_paper(request: Request, citekey: Citekey) -> JSONResponse:
-    return JSONResponse(await _executor.call(request, scope.run, READ, paper_passages, citekey))
+    payload = await _executor.call(request, scope.run, READ, build_paper, citekey)
+    return JSONResponse(printed(payload, ENVELOPE))
 
 
 async def tldr_show(request: Request, citekey: Citekey) -> JSONResponse:

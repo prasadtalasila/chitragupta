@@ -59,7 +59,7 @@ def test_the_core_executor_is_one_named_thread(app):
 
 def test_two_requests_run_on_one_core_thread_in_arrival_order(app, monkeypatch):
     recorder = Recorder()
-    monkeypatch.setattr(paper, "paper_passages", recorder)
+    monkeypatch.setattr(paper, "build_paper", recorder)
 
     async def body():
         transport = httpx.ASGITransport(app=app)
@@ -87,7 +87,7 @@ def test_two_requests_run_on_one_core_thread_in_arrival_order(app, monkeypatch):
 
 def test_a_client_that_leaves_mid_call_has_its_call_finished_and_dropped(app, monkeypatch):
     recorder = Recorder()
-    monkeypatch.setattr(paper, "paper_passages", recorder)
+    monkeypatch.setattr(paper, "build_paper", recorder)
 
     async def body():
         transport = httpx.ASGITransport(app=app)
@@ -133,7 +133,7 @@ def _later(path):
 
 
 def test_a_changed_config_file_answers_409_and_runs_nothing(config_file, app, monkeypatch):
-    monkeypatch.setattr(paper, "paper_passages", lambda key: pytest.fail(key))
+    monkeypatch.setattr(paper, "build_paper", lambda key: pytest.fail(key))
     config_file.write_text("[bib]\npath = 'elsewhere.bib'\n", encoding="utf-8")
     _later(config_file)
     with TestClient(app, base_url=BASE, headers=AUTH) as client:

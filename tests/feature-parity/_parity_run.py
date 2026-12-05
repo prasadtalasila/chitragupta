@@ -170,7 +170,7 @@ def compare(
     call = proven(case, calls, route_scope)
     if status == 200:
         assert cli_side[0] == verdicts.exit_code(call.verb, call.result), case.label
-        assert mismatch(body, call.verb) is None, case.label
+        assert mismatch(body, case.shape or call.verb) is None, case.label
     return document
 
 

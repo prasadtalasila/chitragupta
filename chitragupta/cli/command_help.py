@@ -53,6 +53,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
                 "beside a fingerprint of its parsed text"
             ),
             "figures": "one paper's figures to look at while drafting -- never to reproduce",
+            "paper": "one paper's parsed passages, each with the index and digest a pick names",
             "diff": "what changed in a draft since a snapshot: report and redline",
         },
     ),

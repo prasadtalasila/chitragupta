@@ -64,6 +64,7 @@ ARGV = {
     "draft unit accept": [BOOK, "u"],
     "draft tldr show": ["k"],
     "draft figures": ["k"],
+    "draft paper": ["k"],
     "draft tldr write": ["k"],
     "draft style-notes show": ["k"],
     "draft style-notes write": ["k"],

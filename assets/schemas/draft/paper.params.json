@@ -1,0 +1,17 @@
+{
+  "leaf": "draft paper",
+  "help": "One synced paper's passages, in reading order: each line's index and the first 8 digits of its digest are what `draft dossier pick` names a passage by.",
+  "parameters": [
+    {
+      "dest": "citekey",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}
