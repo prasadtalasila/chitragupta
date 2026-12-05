@@ -37,8 +37,9 @@ def _key_in(leaf: str, key: str) -> bool:
     return any(tail in defs[ref.rsplit("/", 1)[1]]["properties"] for ref in refs)
 
 
-def test_every_write_route_has_one_view_and_every_view_a_route():
-    assert sorted(view.path for view in VIEWS) == sorted(ROUTES)
+def test_every_write_route_has_one_view_or_says_why_not_and_every_view_a_route():
+    assert sorted(view.path for view in VIEWS) == sorted(set(ROUTES) - write_views.NO_FORM)
+    assert write_views.NO_FORM <= set(ROUTES)
 
 
 @pytest.mark.parametrize("view", VIEWS, ids=lambda view: view.path)
@@ -78,4 +79,4 @@ def test_write_views_json_lists_each_view_with_its_routes_unprinted_keys():
 def test_a_view_asks_first_exactly_when_its_route_is_tier_4():
     assert {view.path for view in VIEWS if view.confirm} == {
         path for path, route in ROUTES.items() if rows.ROWS[route.row - 1].tier == 4
-    }
+    } - write_views.NO_FORM

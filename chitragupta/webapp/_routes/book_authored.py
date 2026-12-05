@@ -2,14 +2,19 @@
 words are the agent's sign-off card's, made by the same function, so a
 person reads the same sentence whichever way the record is asked for."""
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, Field, StringConstraints
 
 from chitragupta.core import config
 from chitragupta.core.draft import citation_gate, spec, unit
-from chitragupta.core.draft.spec._commands import build_spec_sign
+from chitragupta.core.draft.dossier import GENRES, OUTLINE_MD, dossier_dir
+from chitragupta.core.draft.spec._align import chapter_draft, chapters
+from chitragupta.core.draft.spec._commands import build_spec_init, build_spec_sign
+from chitragupta.core.draft.spec._read import read_parsed
+from chitragupta.core.draft.spec._seed import build_spec_seed
 from chitragupta.core.draft.unit._commands import build_unit_accept
 from chitragupta.core.policy.cards import SignOff
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, book_problem, confined
@@ -36,6 +41,17 @@ BookPath = Annotated[
 class Sign(Body):
     book: BookPath
     by: Annotated[str, StringConstraints(min_length=1, max_length=MAX_NAME)] | None = None
+
+
+class Init(Body):
+    book: BookPath
+    title: Text | None = None
+    author: Text | None = None
+
+
+class Seed(Body):
+    book: BookPath
+    genre: Literal[GENRES]  # type: ignore[valid-type]
 
 
 class Accept(Body):
@@ -83,7 +99,40 @@ def _accept_said(arguments: dict[str, Any]) -> Confirmation:
     return Confirmation("Accept this unit?", text, (named,), _cited(arguments))
 
 
+def _seeded_files(arguments: dict[str, Any]) -> list[Path]:
+    book = Path(arguments["book"])
+    _text, parsed = read_parsed(arguments["book"])
+    drafts = [chapter_draft(book, chapter["id"]) for chapter, _ in chapters(parsed)]
+    return [*_spec_files(arguments), *(dossier_dir(draft) / OUTLINE_MD for draft in drafts)]
+
+
+def _said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
+    return lambda arguments: Confirmation(title, text.format(**arguments))
+
+
 ROUTES = (
+    AuthoredRoute(
+        "/api/draft/spec/init",
+        41,
+        Init,
+        build_spec_init,
+        lambda b: {"book": _book(b), "title": b.title, "author": b.author},
+        _said("Start the book?", "This writes `{book}`'s spec.md, an outline to fill in."),
+        _spec_files,
+    ),
+    AuthoredRoute(
+        "/api/draft/spec/seed",
+        47,
+        Seed,
+        build_spec_seed,
+        lambda b: {"book": _book(b), "genre": b.genre, "dry_run": False},
+        _said(
+            "Seed the chapters?",
+            "This adds each section the signed outline names to its chapter's outline.md, "
+            "creating a {genre} dossier where there is none. It never removes a heading.",
+        ),
+        _seeded_files,
+    ),
     AuthoredRoute(
         "/api/draft/spec/sign",
         43,

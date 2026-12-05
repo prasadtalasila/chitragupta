@@ -18,6 +18,10 @@ export interface ConfirmField {
   remember?: string;
   // Drawn as a list to choose from instead of a text box.
   choices?: readonly string[];
+  // Drawn as a text area, for a paragraph.
+  multiline?: boolean;
+  // Offered when nothing was typed or remembered, as the person's own start.
+  start?: string;
 }
 
 export interface ConfirmOptions {
@@ -34,9 +38,10 @@ interface Pending extends ConfirmOptions {
 }
 
 function filled(body: Body, field: ConfirmField | undefined): Body {
-  if (!field?.remember || field.name in body) return body;
-  const kept = readItem(storageOf(window, "localStorage"), field.remember);
-  return kept ? { ...body, [field.name]: kept } : body;
+  if (!field || field.name in body) return body;
+  const kept = field.remember ? readItem(storageOf(window, "localStorage"), field.remember) : null;
+  const value = kept || field.start;
+  return value ? { ...body, [field.name]: value } : body;
 }
 
 // One confirmation at a time: what the dialog shows is the server's answer for exactly the body it holds.

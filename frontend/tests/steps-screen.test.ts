@@ -135,9 +135,7 @@ describe("the draft steps at 1440px", () => {
     expect(dialog.textContent).toContain("A missing citekey");
     expect(dialog.textContent).toContain(`missing-citekey · 1. One · ${KEY}`);
     const accept = button("Accept finding: A prose finding");
-    expect(accept.getAttribute("aria-disabled")).toBe("true");
-    expect(accept.getAttribute("aria-describedby")).toBe("unavailable-why");
-    expect(document.getElementById("unavailable-why")?.textContent).toBe("Not yet available in the webapp");
+    expect(accept.getAttribute("aria-disabled")).toBeNull();
   });
 
   it("checks the outline from the Outline step, and says a refusal", async () => {

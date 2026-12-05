@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 
 import { answer } from "./corpus-data";
-import { GATE, stepsAnswer, stepsEntry } from "./steps-data";
+import { FILED, GATE, stepsAnswer, stepsEntry } from "./steps-data";
 
 export const BOOK = "content/drafts/twin-basics";
 export const UNIT_DRAFT = "content/drafts/twin-basics/ch-staleness.md";
@@ -71,6 +71,7 @@ export function bookServer(plan: BookPlan = {}) {
     if (path === "/api/confirm") return answer(plan.confirm ?? CONFIRM);
     if (path === "/api/draft/spec/sign") return answer(SIGNED);
     if (path === "/api/draft/unit/accept") return answer(ACCEPTED);
+    if (path === "/api/review/agenda/accept") return answer({ payload: FILED, snapshot: null, gate: null });
     return new Promise(() => undefined);
   });
   vi.stubGlobal("fetch", fetcher);

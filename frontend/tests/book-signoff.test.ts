@@ -61,6 +61,23 @@ describe("the sign-offs", () => {
     expect(bodies(fetcher, "/api/draft/unit/accept")).toEqual([{ book: BOOK, unit: "ch-staleness", sources: ["sample_dt_sync_2023"], expect: "e".repeat(64) }]);
   });
 
+  it("keeps Assemble unavailable, with why", async () => {
+    await bookAt("?stop=assemble");
+    (document.querySelector('[data-action="assemble"]') as HTMLButtonElement).focus();
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Not yet available in the webapp"));
+  });
+
+  it("accepts a chapter's finding from its agenda and reads the chapter's steps again", async () => {
+    const fetcher = await bookAt("?stop=chapters&unit=ch-staleness");
+    const before = fetcher.mock.calls.filter(([path]) => String(path).includes("steps=true")).length;
+    button("Show agenda").click();
+    await vi.waitFor(() => expect(document.querySelector('[aria-label^="Accept finding: "]')).not.toBeNull());
+    (document.querySelector('[aria-label^="Accept finding: "]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect((dialog()?.querySelector("[data-confirm-go]") as HTMLButtonElement)?.disabled).toBe(false));
+    (dialog().querySelector("[data-confirm-go]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(fetcher.mock.calls.filter(([path]) => String(path).includes("steps=true")).length).toBe(before + 1));
+  });
+
   it("sends nothing when either dialog is cancelled", async () => {
     const fetcher = await bookAt("?stop=signoff_1");
     button("Sign the outline").click();

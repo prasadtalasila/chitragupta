@@ -5,7 +5,10 @@ import type { PaperPayload } from "@/api/generated/api/paper";
 import { Button } from "@/components/ui/button";
 import { useAskAgent } from "@/composables/useAskAgent";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
+import { writeProblem } from "@/api/problems";
+import { confirmThen } from "@/authored/confirm";
 import { useConnectionStore } from "@/stores/connection";
+import { useShellStore } from "@/stores/shell";
 import { isStale, readerView, usePaperStore } from "@/stores/paper";
 
 import { countOf, plural } from "./labels";
@@ -13,6 +16,7 @@ import PassageFeed from "./PassageFeed.vue";
 import { shortCount, shownIndexes } from "./short";
 
 const props = defineProps<{ citekey: string }>();
+const shell = useShellStore();
 const emit = defineEmits<{ loaded: [payload: PaperPayload] }>();
 const paper = usePaperStore();
 const connection = useConnectionStore();
@@ -48,6 +52,17 @@ watch(
   },
 );
 
+// The person's own words about the paper, sent as typed; the summary is theirs, never a passage's text.
+async function writeSummary(): Promise<void> {
+  const summary = { name: "summary", label: "Summary", required: true, multiline: true };
+  try {
+    const result = await confirmThen("/api/draft/tldr/write", { citekey: props.citekey }, { action: "Write the summary", field: summary });
+    if (result !== null) shell.said = `Summary of ${props.citekey} written.`;
+  } catch (error) {
+    shell.said = writeProblem(error);
+  }
+}
+
 defineExpose({
   focusPassage: (index: number) => feed.value?.focusPassage(index),
   scrollToPassage: (index: number) => feed.value?.scrollToPassage(index),
@@ -67,6 +82,7 @@ defineExpose({
       <template v-if="view === 'ready'">
         <Button v-if="selected !== null" variant="outline" size="sm" @click="ask(payload!, selected)">Ask agent</Button>
         <UnavailableButton v-else why="Select a passage first">Ask agent</UnavailableButton>
+        <Button variant="outline" size="sm" data-write-summary @click="writeSummary">Write summary</Button>
       </template>
       <slot name="end" />
     </header>

@@ -627,6 +627,175 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/dossier/set-language",
+    "leaf": "draft dossier set-language",
+    "label": "Set the language",
+    "fields": {
+      "draft": "draft",
+      "language": "language"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/acronyms-suggest/apply",
+    "leaf": "draft dossier acronyms-suggest",
+    "label": "Add the acronyms",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/restore/force",
+    "leaf": "draft dossier restore",
+    "label": "Restore",
+    "fields": {
+      "archive": "archive"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/retrieve/search/log",
+    "leaf": "draft retrieve search",
+    "label": "Search and log",
+    "fields": {
+      "query": "query",
+      "log": "log",
+      "k": "k",
+      "chars": "chars",
+      "unit": "unit",
+      "collection": "collection",
+      "y_prev": "y_prev",
+      "origin": "origin"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/retrieve/evidence/log",
+    "leaf": "draft retrieve evidence",
+    "label": "Read evidence and log",
+    "fields": {
+      "query": "query",
+      "citekey": "citekey",
+      "log": "log",
+      "chars": "chars",
+      "windows": "windows",
+      "origin": "origin"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/spec/init",
+    "leaf": "draft spec init",
+    "label": "Start the book",
+    "fields": {
+      "book": "book",
+      "title": "title",
+      "author": "author"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/spec/seed",
+    "leaf": "draft spec seed",
+    "label": "Seed the chapters",
+    "fields": {
+      "book": "book",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/review/agenda/accept",
+    "leaf": "review agenda",
+    "label": "Accept findings",
+    "fields": {
+      "draft": "draft",
+      "accept": "accept"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/figure/sync/write",
+    "leaf": "figure sync",
+    "label": "Sync the figures",
+    "fields": {
+      "paths": "paths"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/figure/new",
+    "leaf": "figure new",
+    "label": "Draw the figure",
+    "fields": {
+      "figures_dir": "figures_dir",
+      "name": "name",
+      "layout": "layout"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/spec/sign",
     "leaf": "draft spec sign",
     "label": "Sign the outline",

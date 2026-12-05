@@ -84,12 +84,12 @@ describe("the landing, on a copy of the sample project", () => {
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
   });
 
-  it("keeps Book disabled with its words, and Sync enabled", async () => {
-    const book = await page.$('[data-genre="book"]');
-    expect(await book?.evaluate((button) => [button.textContent?.trim(), button.getAttribute("aria-disabled")])).toEqual(["Book", "true"]);
-    await book?.focus();
-    expect(await textOf(page, '[role="tooltip"]', "Not yet available")).toBe("Not yet available in the webapp");
-    await page.keyboard.press("Escape");
+  it("offers Book behind its confirmation, sending nothing on Cancel, and Sync enabled", async () => {
+    await page.click('[data-genre="book"]');
+    await page.waitForSelector("[data-confirm-write]");
+    expect(await page.$eval('[data-confirm-write] input[name="book"]', (input) => (input as HTMLInputElement).value)).toBe("content/drafts/");
+    await page.click("[data-confirm-cancel]");
+    await page.waitForFunction(() => !document.querySelector("[data-confirm-write]"));
     expect(await page.$eval(`${BAR} [data-action="sync"]`, (button) => button.getAttribute("aria-disabled"))).toBeNull();
   });
 

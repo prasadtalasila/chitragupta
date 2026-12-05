@@ -46,7 +46,7 @@ watch(() => unit.value.draft, (draft) => void steps.refresh(draft), { immediate:
     <ConfirmBind v-model:open="confirming" :draft="unit.draft" :title="chapter.title" />
     <ActionsBar where="chapter" :busy="busy" @run="run" />
     <ResultSheet v-model:open="agendaOpen" :result="{ title: 'Agenda', lines: [], problem: null }">
-      <AgendaList :agenda="entry?.agenda ?? null" />
+      <AgendaList :agenda="entry?.agenda ?? null" :draft="unit.draft" @accepted="steps.refresh(unit.draft)" />
     </ResultSheet>
   </div>
 </template>

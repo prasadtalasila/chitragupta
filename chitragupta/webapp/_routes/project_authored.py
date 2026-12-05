@@ -1,0 +1,197 @@
+"""The other tier-4 routes: a restore over existing drafts, a paper's
+summary, an agenda finding accepted, and the figure writes. Every path
+from the browser is confined; a figure path must sit in a `figures/`."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, Field, StringConstraints
+
+from chitragupta.core import config, review
+from chitragupta.core.draft.dossier._archive import build_dossier_restore, restore
+from chitragupta.core.draft.tldr import build_tldr_write, sidecar_path
+from chitragupta.core.figure._commands import build_figure_new, build_figure_sync
+from chitragupta.core.figure._layout import layout_names
+from chitragupta.core.policy.scope import DRAFT_SUFFIXES
+from chitragupta.core.refusals import OutsideProject
+from chitragupta.core.review.agenda import build_agenda
+from chitragupta.core.review.agenda._accept import accepted_path
+from chitragupta.webapp._paths import DRAFTS, confined
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
+from chitragupta.webapp._routes._reads import MAX_ITEMS, Some, Text
+from chitragupta.webapp._routes._writes import Body
+from chitragupta.webapp._routes.draft_authored import DraftPath
+from chitragupta.webapp._routes.output_files import root_archive
+
+MAX_SUMMARY = 4_000
+FIGURES = "figures"
+
+Layout = Literal[tuple(layout_names())]  # type: ignore[valid-type]
+Name = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")]
+
+
+def _in_figures(value: str) -> str:
+    if Path(value).parent.name != FIGURES:
+        raise ValueError(f"`{value}` is not a file in a `figures/` directory.")
+    return value
+
+
+FigurePath = Annotated[Text, AfterValidator(_in_figures)]
+
+
+class Restore(Body):
+    archive: Text
+
+
+class Summary(Body):
+    citekey: Text
+    summary: Annotated[str, StringConstraints(min_length=1, max_length=MAX_SUMMARY)]
+
+
+class AgendaAccept(Body):
+    draft: DraftPath
+    accept: Some
+
+
+class FigureSync(Body):
+    paths: Annotated[tuple[FigurePath, ...], Field(min_length=1, max_length=MAX_ITEMS)]
+
+
+class FigureNew(Body):
+    figures_dir: Text
+    name: Name
+    layout: Layout
+
+
+def _archive(body: Restore) -> str:
+    found = root_archive(body.archive)
+    if found is None:
+        raise OutsideProject("`archive` is not a drafts-*.tar.gz in the project root.")
+    return found
+
+
+def _planned(arguments: dict[str, Any]) -> list[Path]:
+    plan = restore(Path(arguments["archive"]))
+    return [Path(arguments["archive"]), *plan.new, *plan.overwrite]
+
+
+def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
+    plan = restore(Path(arguments["archive"]))
+    drafts_dir = config.DRAFTS_DIR.resolve()
+    return tuple(
+        str(target)
+        for target in plan.overwrite
+        if target.suffix in DRAFT_SUFFIXES and target.resolve().is_relative_to(drafts_dir)
+    )
+
+
+def _restore_said(arguments: dict[str, Any]) -> Confirmation:
+    plan = restore(Path(arguments["archive"]))
+    lines = [f"It overwrites {target}." for target in plan.overwrite]
+    return Confirmation(
+        "Restore over the drafts?",
+        f"This unpacks `{arguments['archive']}` under content/: {len(plan.new)} new files and "
+        f"{len(plan.overwrite)} overwritten.",
+        tuple(lines),
+    )
+
+
+def _figures_dir(value: str) -> str:
+    found = confined(value, "figures_dir", DRAFTS)
+    if Path(found).name != FIGURES:
+        raise OutsideProject("`figures_dir` is not a `figures/` directory under content/drafts/.")
+    return found
+
+
+def _said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
+    return lambda arguments: Confirmation(title, text.format(**arguments))
+
+
+def _agenda(body: AgendaAccept) -> dict[str, Any]:
+    draft = Path(confined(body.draft, "draft", DRAFTS))
+    return {"draft": draft, "accept": list(body.accept), "formats": list(review.FORMATS)}
+
+
+def _agenda_watch(arguments: dict[str, Any]) -> list[Path]:
+    draft = arguments["draft"]
+    return [
+        *dossier_files(str(draft)),
+        accepted_path(draft),
+        review.report_path(draft, "agenda", "json"),
+    ]
+
+
+ROUTES = (
+    AuthoredRoute(
+        "/api/draft/dossier/restore/force",
+        32,
+        Restore,
+        build_dossier_restore,
+        lambda b: {"archive": _archive(b), "force": True},
+        _restore_said,
+        _planned,
+        _overwritten_drafts,
+        _overwritten_drafts,
+    ),
+    AuthoredRoute(
+        "/api/draft/tldr/write",
+        56,
+        Summary,
+        build_tldr_write,
+        lambda b: {"citekey": b.citekey, "summary": b.summary},
+        _said(
+            "Write the summary?",
+            "This records your summary of {citekey}, replacing any summary it had.",
+        ),
+        lambda arguments: [sidecar_path(arguments["citekey"])],
+    ),
+    AuthoredRoute(
+        "/api/review/agenda/accept",
+        83,
+        AgendaAccept,
+        build_agenda,
+        _agenda,
+        lambda arguments: Confirmation(
+            "Accept these findings?",
+            f"This records that you accepted {', '.join(arguments['accept'])} on "
+            f"`{arguments['draft']}`, so the agenda stops raising them, and files it again.",
+        ),
+        _agenda_watch,
+    ),
+    AuthoredRoute(
+        "/api/figure/sync/write",
+        91,
+        FigureSync,
+        build_figure_sync,
+        lambda b: {
+            "paths": [Path(confined(path, "paths", DRAFTS)) for path in b.paths],
+            "check": False,
+        },
+        lambda arguments: Confirmation(
+            "Sync the figures?",
+            "This rewrites the house block in "
+            + ", ".join(f"`{path}`" for path in arguments["paths"])
+            + " from the house style.",
+        ),
+        lambda arguments: list(arguments["paths"]),
+    ),
+    AuthoredRoute(
+        "/api/figure/new",
+        93,
+        FigureNew,
+        build_figure_new,
+        lambda b: {
+            "figures_dir": Path(_figures_dir(b.figures_dir)),
+            "name": b.name,
+            "layout": b.layout,
+        },
+        _said(
+            "Draw a new figure?",
+            "This writes `{name}` from the {layout} scaffold in `{figures_dir}`.",
+        ),
+        lambda arguments: [
+            arguments["figures_dir"] / f"{arguments['name']}{suffix}" for suffix in (".tex", ".txt")
+        ],
+    ),
+)

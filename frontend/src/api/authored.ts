@@ -13,10 +13,13 @@ export async function askConfirm(route: string, body: Body): Promise<ConfirmPayl
   return (await postJson("/api/confirm", { route, body }, validateConfirm))!;
 }
 
+// A route with no form on the Commands screen, by the leaf whose schema its payload follows.
+const UNLISTED: Record<string, string> = { "/api/draft/tldr/write": "draft tldr write" };
+
 // The wrapper is checked by its own schema, the payload inside it by its leaf's.
 export async function postAuthored(route: string, body: Body, expect: string): Promise<AuthoredResult> {
   const answer = (await postJson(route, { ...body, expect }, validateAuthored))!;
-  const view = writeView(route);
+  const view = UNLISTED[route] ? { leaf: UNLISTED[route], unprinted: [] } : writeView(route);
   const validate = without(await validatorFor(view.leaf), view.unprinted);
   if (!validate(answer.payload)) throw new Refusal("shape", validate.errors?.[0]?.instancePath || "/");
   return answer;

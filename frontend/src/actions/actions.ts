@@ -57,7 +57,7 @@ export const ACTIONS: readonly Action[] = [
   { id: "references", label: "References", kind: "write", where: ["output"], ready: true },
   { id: "rerun-agenda", label: "Rerun agenda", kind: "write", where: ["check"], ready: true },
   { id: "recheck-agenda", label: "Recheck agenda", kind: "write", where: ["check"], ready: true },
-  { id: "accept-finding", label: "Accept finding", kind: "write", where: ["finding"], ready: false },
+  { id: "accept-finding", label: "Accept finding", kind: "write", where: ["finding"], ready: true },
   { id: "sign-outline", label: "Sign the outline", kind: "write", where: ["signoff_1"], ready: true },
   { id: "accept-chapter", label: "Accept chapter", kind: "write", where: ["chapter"], ready: true },
   { id: "assemble", label: "Assemble", kind: "write", where: ["assemble"], ready: false },

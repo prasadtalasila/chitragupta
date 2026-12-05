@@ -106,6 +106,7 @@ def client(app_dir, sessions):
 def project(isolated_config, monkeypatch, tmp_path):
     shutil.copyfile(REPO_ROOT / "config.toml", tmp_path / "config.toml")
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path.resolve())
+    monkeypatch.setattr(config, "ACRONYMS_PATH", config.CONTENT_DIR / "acronyms.toml")
     monkeypatch.chdir(tmp_path)
     for name in ("drafts", "dossiers", "review", "rendered", "specs"):
         shutil.copytree(SAMPLE / "content" / name, config.CONTENT_DIR / name)

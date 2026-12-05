@@ -1,0 +1,159 @@
+import pytest
+
+from chitragupta.core import config
+from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.spec import spec_path
+from chitragupta.core.draft.tldr import sidecar_path
+from chitragupta.core.figure._layout import layout_names
+from tests.webapp._papers import OVERVIEW
+from tests.webapp.authored import BOOK, HEADERS, SURVEY, confirm, confirmed
+
+FIGURES = "content/drafts/dt-overview/figures"
+
+
+def _scope(project):
+    return (dossier_dir(project / SURVEY) / "scope.md").read_text("utf-8")
+
+
+def test_set_language_records_it_in_scope_md(project, client):
+    answer = confirmed(
+        client, "/api/draft/dossier/set-language", {"draft": SURVEY, "language": "en-GB"}
+    )
+    assert answer.status_code == 200, answer.text
+    assert "en-GB" in _scope(project)
+
+
+def test_a_language_that_is_no_tag_is_422(project, client):
+    body = {"draft": SURVEY, "language": "not a tag"}
+    assert confirm(client, "/api/draft/dossier/set-language", body).status_code == 422
+
+
+def test_acronyms_apply_answers_with_the_cores_payload(project, client):
+    answer = confirmed(client, "/api/draft/dossier/acronyms-suggest/apply", {"draft": SURVEY})
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["payload"]["apply"] is True
+
+
+def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(project, client):
+    archive = build_dossier_export(["dt-overview/survey"])["archive"]
+    name = archive.rsplit("/", 1)[-1]
+    (project / SURVEY).write_text("# Changed since the export\n", encoding="utf-8")
+    said = confirm(client, "/api/draft/dossier/restore/force", {"archive": name}).json()
+    assert said["snapshot"] is True
+    assert any(SURVEY in detail for detail in said["details"])
+    answer = confirmed(client, "/api/draft/dossier/restore/force", {"archive": name})
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert found["payload"]["performed"] is True
+    assert found["snapshot"].startswith("webapp-32-")
+    assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
+    assert (project / SURVEY).read_text("utf-8") != "# Changed since the export\n"
+    assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
+
+
+@pytest.mark.parametrize(
+    "archive", ["content/drafts-a.tar.gz", "notes.tar.gz", "../drafts-a.tar.gz"]
+)
+def test_an_archive_that_is_not_a_root_export_is_403(project, client, archive):
+    assert (
+        confirm(client, "/api/draft/dossier/restore/force", {"archive": archive}).status_code == 403
+    )
+
+
+@pytest.mark.parametrize(
+    "route, body",
+    [
+        ("/api/draft/retrieve/search/log", {"query": "drift", "log": SURVEY, "k": 2}),
+        ("/api/draft/retrieve/evidence/log", {"query": "twin", "citekey": OVERVIEW, "log": SURVEY}),
+    ],
+)
+def test_a_logged_retrieval_is_logged_in_the_drafts_dossier(project, client, route, body):
+    retrieval = dossier_dir(project / SURVEY) / "retrieval.md"
+    before = retrieval.read_text("utf-8") if retrieval.is_file() else ""
+    answer = confirmed(client, route, body)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["payload"]["logged"]
+    assert len(retrieval.read_text("utf-8")) > len(before)
+
+
+def test_spec_init_starts_a_book_and_refuses_an_existing_spec(project, client):
+    fresh = "content/drafts/fresh-book"
+    answer = confirmed(client, "/api/draft/spec/init", {"book": fresh, "title": "Fresh"})
+    assert answer.status_code == 200, answer.text
+    assert spec_path(project / fresh).is_file()
+    assert confirmed(client, "/api/draft/spec/init", {"book": BOOK}).status_code == 409
+
+
+def test_spec_seed_answers_as_the_core_does(project, client):
+    answer = confirmed(client, "/api/draft/spec/seed", {"book": BOOK, "genre": "textbook-chapter"})
+    assert answer.status_code in (200, 409), answer.text
+    if answer.status_code == 200:
+        assert answer.json()["payload"]["dry_run"] is False
+
+
+def test_a_summary_is_written_for_its_paper(project, client):
+    answer = confirmed(
+        client, "/api/draft/tldr/write", {"citekey": OVERVIEW, "summary": "Twins close the loop."}
+    )
+    assert answer.status_code == 200, answer.text
+    assert "Twins close the loop." in sidecar_path(OVERVIEW).read_text("utf-8")
+    assert (
+        confirm(client, "/api/draft/tldr/write", {"citekey": OVERVIEW, "summary": ""}).status_code
+        == 422
+    )
+
+
+def test_an_unknown_finding_is_the_agendas_own_refusal(project, client):
+    answer = confirmed(
+        client, "/api/review/agenda/accept", {"draft": SURVEY, "accept": ["no-such-id"]}
+    )
+    assert answer.status_code >= 400
+    assert answer.json()["refusal"]["message"]
+
+
+def test_a_new_figure_is_drawn_once_and_synced(project, client):
+    body = {"figures_dir": FIGURES, "name": "flow", "layout": layout_names()[0]}
+    drawn = confirmed(client, "/api/figure/new", body)
+    assert drawn.status_code == 200, drawn.text
+    assert (project / FIGURES / "flow.tex").is_file()
+    assert confirmed(client, "/api/figure/new", body).status_code >= 400
+    synced = confirmed(client, "/api/figure/sync/write", {"paths": [f"{FIGURES}/flow.tex"]})
+    assert synced.status_code == 200, synced.text
+    assert synced.json()["payload"]["check"] is False
+
+
+@pytest.mark.parametrize(
+    "route, body, status",
+    [
+        ("/api/figure/sync/write", {"paths": []}, 422),
+        ("/api/figure/sync/write", {"paths": [SURVEY]}, 422),
+        (
+            "/api/figure/new",
+            {"figures_dir": "content/drafts/dt-overview", "name": "a", "layout": layout_names()[0]},
+            403,
+        ),
+        (
+            "/api/figure/new",
+            {"figures_dir": FIGURES, "name": "../a", "layout": layout_names()[0]},
+            422,
+        ),
+    ],
+)
+def test_a_figure_path_outside_a_figures_folder_is_refused(project, client, route, body, status):
+    assert confirm(client, route, body).status_code == status
+
+
+def test_the_acronyms_file_is_watched(project, client):
+    expect = confirm(client, "/api/draft/dossier/acronyms-suggest/apply", {"draft": SURVEY}).json()[
+        "expect"
+    ]
+    config.ACRONYMS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.ACRONYMS_PATH.write_text('[acronyms]\nDT = "digital twin"\n', encoding="utf-8")
+    body = {"draft": SURVEY, "expect": expect}
+    assert (
+        client.post(
+            "/api/draft/dossier/acronyms-suggest/apply", json=body, headers=HEADERS
+        ).status_code
+        == 409
+    )

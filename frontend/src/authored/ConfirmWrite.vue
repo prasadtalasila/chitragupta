@@ -42,6 +42,14 @@ primary button, named for the write, posts anything. -->
           <option value="" disabled>Choose…</option>
           <option v-for="choice in field.choices" :key="choice" :value="choice">{{ choice }}</option>
         </select>
+        <textarea
+          v-else-if="field.multiline"
+          :value="String(store.body[field.name] ?? '')"
+          :name="field.name"
+          rows="6"
+          class="border-input rounded-md border px-2 py-1"
+          @input="store.type(($event.target as HTMLTextAreaElement).value)"
+        />
         <input
           v-else
           :value="store.body[field.name] ?? ''"

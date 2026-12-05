@@ -7,16 +7,32 @@ from chitragupta.core import config, results
 from chitragupta.core.policy import rows
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import _authored, book_authored, draft_authored
+from chitragupta.webapp._routes import (
+    _authored,
+    book_authored,
+    draft_authored,
+    project_authored,
+    retrieve_authored,
+)
 from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 from tests.webapp.test_tier2_routes import _bound, _value
 
-MODULES = (draft_authored, book_authored)
+MODULES = (draft_authored, book_authored, retrieve_authored, project_authored)
 ROUTES = [route for module in MODULES for route in module.ROUTES]
-NOT_YET = {25, 27, 32, 34, 36, 41, 47, 56, 83, 91, 93}
+NOT_YET: set[int] = set()
 DEFERRED = {100: "#1181", 101: "#1181", 103: "#1181"}
 TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
-SAMPLES = {"draft": "content/drafts/a.md", "label": "a label", "book": "content/drafts/b"}
+SAMPLES = {
+    "draft": "content/drafts/a.md",
+    "log": "content/drafts/a.md",
+    "label": "a label",
+    "book": "content/drafts/b",
+    "language": "en-GB",
+    "archive": "drafts-a.tar.gz",
+    "paths": ("content/drafts/f/figures/flow.tex",),
+    "figures_dir": "content/drafts/f/figures",
+    "name": "flow",
+}
 
 
 @pytest.fixture

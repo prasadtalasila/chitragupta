@@ -16,9 +16,11 @@ from chitragupta.webapp._routes import (
     jobs,
     output_files,
     picks,
+    project_authored,
     project_reads,
     project_writes,
     review_reads,
+    retrieve_authored,
     review_writes,
 )
 
@@ -31,7 +33,7 @@ def add(app: FastAPI) -> None:
     for module in (draft_writes, review_writes, project_writes):
         _writes.add(app, module.ROUTES)
     _authored.add_confirm(app)
-    for module in (draft_authored, book_authored):
+    for module in (draft_authored, book_authored, retrieve_authored, project_authored):
         _authored.add(app, module.ROUTES)
     picks.add(app)
     draft_text.add(app)

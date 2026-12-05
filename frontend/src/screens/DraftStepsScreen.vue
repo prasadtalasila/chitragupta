@@ -200,6 +200,6 @@ function run(id: ActionId): void {
     </SheetContent>
   </Sheet>
   <ResultSheet v-model:open="agendaOpen" :result="{ title: 'Agenda', lines: [], problem: null }">
-    <AgendaList :agenda="entry?.agenda ?? null" />
+    <AgendaList :agenda="entry?.agenda ?? null" :draft="draft" @accepted="steps.refresh(draft)" />
   </ResultSheet>
 </template>

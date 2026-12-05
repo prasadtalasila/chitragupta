@@ -7,9 +7,12 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, StringConstraints
 
+from chitragupta.core import config
 from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
+from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.dossier._language import build_dossier_set_language
 from chitragupta.core.draft.dossier._prune import build_dossier_prune
 from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
@@ -50,6 +53,10 @@ class Labelled(OnDraft):
 
 class MaybeLabelled(OnDraft):
     label: Label | None = None
+
+
+class Language(OnDraft):
+    language: Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$")]
 
 
 class Pruned(OnDraft):
@@ -216,5 +223,31 @@ ROUTES = (
         watched,
         the_draft,
         the_draft,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/set-language",
+        25,
+        Language,
+        build_dossier_set_language,
+        lambda b: {"draft": draft_of(b), "language": b.language},
+        said(
+            "Set the language?",
+            "This records {language} as `{draft}`'s language in its scope.md, which draft "
+            "style and the skills then write to.",
+        ),
+        watched,
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/acronyms-suggest/apply",
+        27,
+        OnDraft,
+        build_dossier_acronyms_suggest,
+        drafted(apply=True),
+        said(
+            "Add the suggested acronyms?",
+            "This adds each acronym `{draft}` uses and the project's acronyms file lacks "
+            "to that file.",
+        ),
+        lambda arguments: [*dossier_files(arguments["draft"]), config.ACRONYMS_PATH],
     ),
 )
