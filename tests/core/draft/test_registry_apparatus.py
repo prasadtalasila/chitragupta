@@ -5,7 +5,7 @@ from chitragupta.core.draft.registry import RegistryProblems, _pages
 from chitragupta.core.draft.registry._commands import build_registry_build
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.conftest import accept_unit as accept
-from tests.conftest import write_book_spec
+from tests.conftest import pandoc_available, write_book_spec
 
 OUTLINE = """# Composable Twins
 
@@ -147,6 +147,7 @@ def test_no_solutions_means_no_page(make_book):
     assert _pages.solutions_page(registry.build(book), identity) is None
 
 
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_a_page_with_nothing_to_show_removes_last_runs_file(make_book, tmp_path):
     book = make_book()
     textbook(book, "ch-2", COMPLETE)
@@ -158,6 +159,7 @@ def test_a_page_with_nothing_to_show_removes_last_runs_file(make_book, tmp_path)
     assert not target.exists()
 
 
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_build_writes_the_page_with_pandoc(make_book, tmp_path):
     book = make_book()
     textbook(book, "ch-2", COMPLETE.replace("Done.", "Done with `x = 1`."))
@@ -195,6 +197,7 @@ def test_another_policy_refuses_the_page(make_book, tmp_path):
     assert "chapter-end" in refused.value.problems[0][1]
 
 
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_a_numbered_chapter_title_stays_a_heading(book_dir, example_ledger, tmp_path):
     outline = OUTLINE.format(policy="", page=PAGE).replace("What a twin is", "1. Basics")
     write_book_spec(book_dir, outline)
