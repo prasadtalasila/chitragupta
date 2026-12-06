@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DraftName from "@/drafts/DraftName.vue";
 import { computed } from "vue";
 
 import type { ApprovalEvent } from "@/api/generated/webapp/agent-event";
@@ -54,7 +55,7 @@ function cycle(event: KeyboardEvent): void {
     <pre id="approval-subject" class="bg-muted rounded-md p-2 font-mono text-xs whitespace-pre-wrap break-all">{{ card.subject }}</pre>
     <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
       <dt class="font-medium">Draft</dt>
-      <dd class="break-all">{{ card.draft ?? "none: reading only" }}</dd>
+      <dd><DraftName v-if="card.draft" :draft="card.draft" /><template v-else>none: reading only</template></dd>
       <dt class="font-medium">Why</dt>
       <dd id="approval-why">{{ card.why }}</dd>
     </dl>

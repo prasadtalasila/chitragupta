@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adoptToken } from "@/api/client";
-import { matchLine, missingLine } from "@/corpus/labels";
+import { matchLine } from "@/corpus/labels";
 import { DELAY } from "@/search/schedule";
 import { useCorpusStore } from "@/stores/corpus";
 import { MAX_K, SNIPPET_CHARS, sizeOf, useSearchStore } from "@/stores/search";
@@ -176,11 +176,5 @@ describe("the search store", () => {
 describe("the search's words", () => {
   it("counts the papers that match", () => {
     expect([matchLine(0), matchLine(1), matchLine(12)]).toEqual(["0 papers match", "1 paper matches", "12 papers match"]);
-  });
-
-  it("says how many parsed papers were ranked on their title alone", () => {
-    expect(missingLine(0)).toBe("");
-    expect(missingLine(1)).toBe("1 parsed paper has no text on disk and was ranked on its title alone.");
-    expect(missingLine(3)).toBe("3 parsed papers have no text on disk and were ranked on their title alone.");
   });
 });

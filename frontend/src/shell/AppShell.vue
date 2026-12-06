@@ -61,13 +61,11 @@ watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
 // The drawer leaves with its tier, and the menu belongs to the narrow one.
 watch(
   () => layout.tier,
-  () => shell.$patch({ corpusDrawerOpen: false, outlineCorpusOpen: false, menuOpen: false }),
+  () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
 
 function paneFor(action: Action): string | null | undefined {
-  const screenSpec = SCREENS[screen.value];
-  // Below 900px the shortcuts choose the screen's own tab, as on every other step.
-  const spec = layout.inner && layout.tier !== "narrow" ? screenSpec.inner! : screenSpec;
+  const spec = SCREENS[screen.value];
   if (action === "focus-corpus") return spec.first;
   if (action === "focus-paper") return spec.middle;
   return action === "focus-agent" ? "agent" : undefined;

@@ -5,6 +5,7 @@ import { getSpecStatus } from "@/api/book";
 import { listDrafts } from "@/api/drafts";
 import type { SpecBooksPayload } from "@/api/generated/draft/spec/status";
 import { Button } from "@/components/ui/button";
+import { useDraftTitlesStore } from "@/stores/draftTitles";
 
 import FieldControl from "./FieldControl.vue";
 import type { Field, Values } from "./fields";
@@ -14,6 +15,7 @@ const props = withDefaults(defineProps<{ fields: Field[]; problems: Record<strin
 const emit = defineEmits<{ submit: [] }>();
 
 const suggestions = ref<Record<string, string[]>>({});
+const titles = useDraftTitlesStore();
 
 function idOf(field: Field, part = ""): string {
   return `command-field-${field.name}${part}`;
@@ -49,7 +51,11 @@ async function suggest(name: string, load: () => Promise<string[]>): Promise<voi
 }
 
 onMounted(() => {
-  void suggest("draft", async () => (await listDrafts()).dossiers.flatMap((entry) => (entry.draft ? [entry.draft] : [])));
+  void suggest("draft", async () => {
+    const listed = (await listDrafts()).dossiers;
+    titles.remember(listed);
+    return listed.flatMap((entry) => (entry.draft ? [entry.draft] : []));
+  });
   void suggest("book", async () => ((await getSpecStatus({ all: "true" })) as SpecBooksPayload).books.map((entry) => entry.book));
 });
 </script>
@@ -110,7 +116,7 @@ onMounted(() => {
         />
       </template>
       <datalist v-if="suggestOf(field)" :id="suggestOf(field)">
-        <option v-for="path in suggestions[field.name]" :key="path" :value="path" />
+        <option v-for="path in suggestions[field.name]" :key="path" :value="path" :label="field.name === 'draft' ? titles.titleOf(path) : undefined" />
       </datalist>
       <p v-if="field.help" :id="idOf(field, '-help')" class="text-muted-foreground text-xs">{{ field.help }}</p>
       <p v-if="field.hint" :id="idOf(field, '-hint')" class="text-muted-foreground text-xs">{{ field.hint }}</p>

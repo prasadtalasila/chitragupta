@@ -20,7 +20,7 @@ async function bind(): Promise<void> {
 <template>
   <div v-if="!bound" role="region" aria-label="Draft scope" class="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-sm">
     <p>The agent may not write this draft.</p>
-    <Button variant="outline" size="sm" class="h-auto min-h-8 text-left break-all whitespace-normal" @click="bind">Let the agent write {{ title }}</Button>
+    <Button variant="outline" size="sm" @click="bind">Hand to agent</Button>
     <p v-if="problem" role="alert" class="text-destructive w-full">{{ problem }}</p>
   </div>
 </template>

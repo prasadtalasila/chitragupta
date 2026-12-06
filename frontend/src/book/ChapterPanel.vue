@@ -34,7 +34,6 @@ watch(() => unit.value.draft, (draft) => void steps.refresh(draft), { immediate:
 <template>
   <div class="flex flex-col gap-3 text-sm">
     <h3 class="font-semibold">{{ chapter.title }} <span class="text-muted-foreground text-xs">({{ CHAPTER_MARKS[chapter.state].words }})</span></h3>
-    <p class="text-muted-foreground text-xs">{{ unit.draft }}</p>
     <ul class="flex flex-wrap gap-2" aria-label="Chapter checks">
       <li v-if="entry?.gate" class="rounded-md border px-2 py-1">Gate: {{ entry.gate.ok ? "OK" : "FAIL" }}</li>
       <li v-else-if="entry?.gate_problem" class="rounded-md border px-2 py-1">Gate: unknown</li>

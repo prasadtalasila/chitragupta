@@ -55,7 +55,7 @@ describe("the rollback dialog", () => {
     expect(useShellStore().rollbackOpen).toBe(true);
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.textContent).toContain("Roll back the draft?");
-    expect(dialog.querySelector("code")?.textContent).toBe(PASSING);
+    expect(dialog.querySelector(`[title="${PASSING}"]`)).not.toBeNull();
     expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
   });
 

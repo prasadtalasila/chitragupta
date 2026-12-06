@@ -12,7 +12,6 @@ const layout = useLayoutStore();
 const root = useTemplateRef<ComponentPublicInstance>("root");
 
 const NAMES: Readonly<Record<SidePane, string>> = {
-  corpus: "Resize Corpus pane",
   list: "Resize results list",
   detail: "Resize details",
   rail: "Resize draft steps",

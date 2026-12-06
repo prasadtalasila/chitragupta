@@ -51,16 +51,15 @@ function move(event: KeyboardEvent): void {
         >
           <span aria-hidden="true" class="w-4 text-center">{{ STAGE_MARKS[stage.state].icon }}</span>
           <span>{{ index + 1 }}. {{ stage.label }}<span class="sr-only">, </span></span>
-          <span class="ms-auto text-xs">{{ STAGE_MARKS[stage.state].words }}</span>
+          <span class="ms-auto text-xs" :class="STAGE_MARKS[stage.state].quiet && 'sr-only'">{{ STAGE_MARKS[stage.state].words }}</span>
         </button>
         <template v-if="expanded.has(stage.id)">
           <ul class="ms-6 flex flex-col gap-1 py-1">
             <li v-for="task in stage.tasks" :key="task.id" class="flex items-start gap-2">
               <span aria-hidden="true" class="w-4 text-center">{{ TASK_MARKS[task.state].icon }}</span>
-              <span>{{ task.label }} <span class="text-muted-foreground text-xs">({{ TASK_MARKS[task.state].words }})</span></span>
+              <span>{{ task.label }} <span class="text-muted-foreground text-xs" :class="TASK_MARKS[task.state].quiet && 'sr-only'">({{ TASK_MARKS[task.state].words }})</span></span>
             </li>
           </ul>
-          <p v-if="stage.commands.length" class="text-muted-foreground ms-6 text-xs">Runs: {{ stage.commands.join(" · ") }}</p>
         </template>
       </li>
     </ol>

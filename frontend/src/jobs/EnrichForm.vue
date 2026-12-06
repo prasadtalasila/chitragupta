@@ -4,16 +4,20 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { listDrafts } from "@/api/drafts";
 import { Button } from "@/components/ui/button";
 import { enrichBody, enrichCommand, STAGES } from "@/jobs/options";
+import { useDraftTitlesStore } from "@/stores/draftTitles";
 import { useJobsStore } from "@/stores/jobs";
 
 const jobs = useJobsStore();
+const titles = useDraftTitlesStore();
 const form = reactive({ stages: [] as string[], forDraft: "", target: "host" as "host" | "docker" });
 const drafts = ref<string[]>([]);
 const command = computed(() => enrichCommand(form));
 
 onMounted(async () => {
   try {
-    drafts.value = (await listDrafts()).dossiers.flatMap((entry) => (entry.draft === null ? [] : [entry.draft]));
+    const listed = (await listDrafts()).dossiers;
+    titles.remember(listed);
+    drafts.value = listed.flatMap((entry) => (entry.draft === null ? [] : [entry.draft]));
   } catch {
     drafts.value = [];
   }
@@ -31,7 +35,7 @@ onMounted(async () => {
       Only the papers this draft cites
       <select v-model="form.forDraft" name="for_draft" class="rounded border px-2 py-1">
         <option value="">Every paper</option>
-        <option v-for="draft in drafts" :key="draft" :value="draft">{{ draft }}</option>
+        <option v-for="draft in drafts" :key="draft" :value="draft">{{ titles.titleOf(draft) }}</option>
       </select>
     </label>
     <label class="flex flex-col gap-1">

@@ -9,7 +9,6 @@ export const AGENT_KEY = "chitragupta.layout.agent";
 
 // Each side pane but the Agent belongs to one screen.
 const HOME: Readonly<Record<Exclude<SidePane, "agent">, Screen>> = {
-  corpus: "draft",
   list: "reader",
   detail: "explorer",
   rail: "draft",
@@ -56,8 +55,6 @@ export const useLayoutStore = defineStore("layout", {
     // The yield a pointer drag began with, kept until it ends: a change of it lays the group out afresh, which drops
     // the drag before the panes beyond its handle can be put back.
     heldYield: null as boolean | null,
-    // A second side pane inside the first, as the Outline step's Corpus list beside the rail.
-    inner: null as SidePane | null,
   }),
   getters: {
     collapsed(state): Record<SidePane, boolean> {
@@ -71,15 +68,14 @@ export const useLayoutStore = defineStore("layout", {
     tier(state): Tier {
       const spec = SCREENS[state.screen];
       const side = spec.side === null ? 0 : spec.yields ? ICON : MINIMUMS[spec.side];
-      const inner = state.inner === null ? 0 : MINIMUMS[state.inner] + HANDLE;
-      return fit(state.width, side + inner, MINIMUMS.agent);
+      return fit(state.width, side, MINIMUMS.agent);
     },
     // The side panes in this tier's group, each with its handle.
     beside(state): SidePane[] {
       const side = SCREENS[state.screen].side;
       if (this.tier === "narrow") return [];
       if (this.tier !== "wide" || side === null) return ["agent"];
-      return state.inner === null ? [side, "agent"] : [side, state.inner, "agent"];
+      return [side, "agent"];
     },
     yielded(state): boolean {
       if (state.heldYield !== null) return state.heldYield;
@@ -110,9 +106,6 @@ export const useLayoutStore = defineStore("layout", {
     },
     setScreen(screen: Screen): void {
       this.screen = screen;
-    },
-    setInner(pane: SidePane | null): void {
-      this.inner = pane;
     },
     // Reka snaps a pane below its minimum to the strip; halfway is its own rule, and it leaves
     // room for the float error its px conversion adds (40.00000000032 for a 40px strip).

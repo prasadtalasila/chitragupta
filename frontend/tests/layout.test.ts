@@ -13,7 +13,7 @@ describe("tierFor", () => {
     [899, "narrow"],
     [375, "narrow"],
   ])("puts the default panes at %ipx in the %s tier", (width, tier) => {
-    expect(tierFor(width, DEFAULTS.corpus, DEFAULTS.agent)).toBe(tier);
+    expect(tierFor(width, DEFAULTS.list, DEFAULTS.agent)).toBe(tier);
   });
 
   it("drops to two panes when a wide Agent would squeeze the Paper below its minimum", () => {
@@ -31,10 +31,10 @@ describe("tierFor", () => {
 
 describe("sizes", () => {
   it("holds the defaults, the minimums and a collapsed strip narrower than both", () => {
-    expect(DEFAULTS).toEqual({ corpus: 260, list: 260, detail: 320, rail: 280, subway: 260, commands: 260, inspector: 320, agent: 380 });
-    expect(MINIMUMS).toEqual({ corpus: 200, list: 200, detail: 240, rail: 200, subway: 200, commands: 200, inspector: 240, agent: 280 });
+    expect(DEFAULTS).toEqual({ list: 260, detail: 320, rail: 280, subway: 260, commands: 260, inspector: 320, agent: 380 });
+    expect(MINIMUMS).toEqual({ list: 200, detail: 240, rail: 200, subway: 200, commands: 200, inspector: 240, agent: 280 });
     expect(PAPER_MIN).toBe(380);
-    expect(STRIP).toBeLessThan(MINIMUMS.corpus);
+    expect(STRIP).toBeLessThan(MINIMUMS.list);
   });
 
   it("turns px into a percentage of the group, clamped to 0..100", () => {

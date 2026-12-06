@@ -81,14 +81,14 @@ describe("the book at 1440px", () => {
 
   it("shows a chapter's checks from its draft's steps, and opens it through the bind dialog", async () => {
     const { fetcher, router } = await bookAt(1440, {}, "?stop=chapters&unit=ch-staleness");
-    expect(text()).toContain(UNIT_DRAFT);
+    expect(text()).not.toContain(UNIT_DRAFT);
     expect(text()).toContain("Gate: FAIL");
     expect(text()).toContain("Agenda: 2 open");
     expect(text()).toContain("Draft: current");
     expect(button("Accept chapter").getAttribute("aria-disabled")).toBeNull();
     button("Open chapter ▸").click();
     await settle();
-    button("Open read-only").click();
+    button("Read").click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${UNIT_DRAFT}`));
     expect(fetcher.mock.calls.filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });

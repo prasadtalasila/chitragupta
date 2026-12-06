@@ -32,7 +32,7 @@ function dialog(): HTMLElement | null {
 
 function textBox(): HTMLTextAreaElement {
   const box = document.createElement("textarea");
-  document.querySelector('[data-pane="paper"]')?.append(box);
+  document.querySelector('[data-pane="step"]')?.append(box);
   box.focus();
   return box;
 }

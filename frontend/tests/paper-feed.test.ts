@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as client from "@/api/client";
-import OutlineBody from "@/steps/OutlineBody.vue";
-import AppShell from "@/shell/AppShell.vue";
 import { useConnectionStore } from "@/stores/connection";
 import { usePaperStore } from "@/stores/paper";
 
-import { mountWithApp, OUTLINE, unmountAll } from "./helpers";
+import { unmountAll } from "./helpers";
 import {
   articles,
   FACTORY,
@@ -246,31 +243,5 @@ describe("the page names no issue or pull request", () => {
     for (const found of [text(), named]) {
       expect(found).not.toMatch(/#\d|\bissue\b|\bPR\b|pull request/i);
     }
-  });
-});
-
-describe("the Outline step's Paper pane", () => {
-  it("hands any text in ?paper= to the core, which refuses what is not a citekey", async () => {
-    await mountWithApp(OutlineBody, {}, `${OUTLINE}&paper=a/b`);
-    await vi.dynamicImportSettled();
-    await settle();
-    expect(fetch).toHaveBeenCalledWith("/api/paper?citekey=a%2Fb", expect.anything());
-    expect(text()).toContain("a/b is not in the corpus");
-  });
-
-  it("asks for a paper when none is open", async () => {
-    await mountWithApp(OutlineBody);
-    expect(text()).toContain("Choose a paper in the Corpus list.");
-  });
-
-  it("opens the paper its route names, in the same shell as the root", async () => {
-    vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
-    const { router } = await mountWithApp(AppShell);
-    const shell = document.querySelector("body [data-tier]");
-    await router.push(`${OUTLINE}&paper=${OVERVIEW}`);
-    await vi.dynamicImportSettled();
-    await settle();
-    expect(document.querySelector("body [data-tier]")).toBe(shell);
-    expect(document.querySelector('[data-pane="paper"]')?.textContent).toContain(`${OVERVIEW} · docling · 3 passages`);
   });
 });

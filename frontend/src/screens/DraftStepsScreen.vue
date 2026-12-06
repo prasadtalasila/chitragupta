@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ArrowLeft } from "lucide-vue-next";
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import ActionsBar from "@/actions/ActionsBar.vue";
 import type { ActionId } from "@/actions/actions";
 import { UNAVAILABLE, WHY_ID } from "@/actions/actions";
 import { gateLines, outlineLines, synthesisLines } from "@/actions/lines";
@@ -17,20 +18,16 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
-import CorpusPane from "@/panes/CorpusPane.vue";
 import AgendaList from "@/steps/AgendaList.vue";
 import BindBanner from "@/steps/BindBanner.vue";
 import StepBody from "@/steps/StepBody.vue";
 import StepsIcons from "@/steps/StepsIcons.vue";
 import StepsRail from "@/steps/StepsRail.vue";
-import { useOutlinePaper } from "@/steps/useOutlinePaper";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
 
-// Loaded with the Outline step, with the reader it opens.
-const OutlineBody = defineAsyncComponent(() => import("@/steps/OutlineBody.vue"));
 // Loaded only when Edit opens it: CodeMirror stays out of the initial JS.
 const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
 
@@ -44,7 +41,7 @@ const shell = useShellStore();
 const agent = useAgentStore();
 const reads = useReads();
 const agendaOpen = ref(false);
-const editOpen = ref(false);
+const editOpen = ref(route.query.edit === "1");
 const bodyOpen = ref(false);
 
 const draft = computed(() => String(route.params.draft));
@@ -52,23 +49,25 @@ const load = computed(() => steps.drafts[draft.value]);
 const entry = computed(() => load.value?.entry ?? null);
 // The core's title once the steps load; the path until then, and for a draft no longer on disk.
 const title = computed(() => entry.value?.title ?? draft.value);
-// A link may name a step before the steps load: the Outline step's Corpus and Paper need no steps to work.
+// A link may name a step before the steps load.
 const selected = computed(() => {
   const asked = route.query.step;
   if (typeof asked === "string" && STAGES.includes(asked)) return asked;
   return entry.value?.current ?? "scope";
 });
-const outline = computed(() => selected.value === "outline");
-const { paper, openPaper } = useOutlinePaper();
 const stage = computed(() => entry.value?.stages.find((found) => found.id === selected.value) ?? null);
 // Continue names the stage's first task not done, or its first when every one is; read only with stages drawn.
 const nextTask = computed(() => {
   const tasks = stage.value!.tasks;
   return tasks.find((task) => task.state !== "done") ?? tasks[0];
 });
+// On a narrow screen the rail stands in for the step's body until Continue opens it, and the actions wait with the body.
+const bodyShown = computed(() => !(layout.tier === "narrow" && entry.value?.stages.length && !bodyOpen.value));
 const gates = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
 
 watch(draft, (found) => void steps.refresh(found), { immediate: true });
+// The bind dialog's Edit opens the editor once; a reload of the page does not reopen it.
+if (editOpen.value) void router.replace({ path: route.path, query: { ...route.query, edit: undefined } });
 // A document with no dossier is not a draft: it never keeps the draft screen.
 watch(entry, (found) => {
   if (!found?.dossier_missing) return;
@@ -77,8 +76,6 @@ watch(entry, (found) => {
 });
 // A bound draft's rail follows the agent's edits: each gate the agent runs on it is a refresh.
 watch(gates, () => void steps.refresh(draft.value));
-watch(outline, (shown) => layout.setInner(shown ? "corpus" : null), { immediate: true });
-onBeforeUnmount(() => layout.setInner(null));
 
 function select(id: string): void {
   shell.corpusDrawerOpen = false;
@@ -162,11 +159,9 @@ function run(id: ActionId): void {
     <template #strip>
       <StepsIcons :entry="entry" @open="openRail" />
     </template>
-    <template #inner>
-      <CorpusPane :open-paper="openPaper" :open-key="paper" />
-    </template>
     <template #flex>
       <PaneSection pane="step" :title="title" lead>
+        <ActionsBar v-if="entry && stage && bodyShown" top :where="stage.id" :busy="reads.busy" :hidden="entry.agenda ? [] : ['recheck-agenda']" @run="run" />
         <BindBanner :draft="draft" :title="title" />
         <div role="status" :aria-busy="load?.state === 'loading' || undefined" class="text-sm">
           <p v-if="load?.state === 'loading' && !entry">Loading the draft's steps…</p>
@@ -174,7 +169,7 @@ function run(id: ActionId): void {
           <p v-else-if="load?.state === 'offline'">The server is not answering; these steps were loaded earlier.</p>
         </div>
         <p v-if="entry && !entry.known" class="py-2">{{ entry.reason }}</p>
-        <template v-if="layout.tier === 'narrow' && entry?.stages.length && !bodyOpen">
+        <template v-if="!bodyShown && entry">
           <StepsRail :entry="entry" :selected="selected" @select="select" />
           <Button v-if="nextTask" class="mt-3 min-h-11" @click="bodyOpen = true">Continue: {{ nextTask.label }}</Button>
         </template>
@@ -182,10 +177,7 @@ function run(id: ActionId): void {
           <Button v-if="layout.tier === 'narrow' && entry?.stages.length" variant="outline" size="sm" class="mb-2 min-h-11" @click="bodyOpen = false">
             <ArrowLeft aria-hidden="true" />Steps
           </Button>
-          <StepBody v-if="entry && stage" :entry="entry" :stage="stage" :busy="reads.busy" @run="run">
-            <OutlineBody v-if="outline" />
-          </StepBody>
-          <OutlineBody v-else-if="outline" />
+          <StepBody v-if="entry && stage" :entry="entry" :stage="stage" />
         </template>
         <p :id="WHY_ID" hidden>{{ UNAVAILABLE }}</p>
       </PaneSection>

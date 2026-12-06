@@ -6,12 +6,11 @@ import { DELAY } from "@/search/schedule";
 import AppShell from "@/shell/AppShell.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useConnectionStore } from "@/stores/connection";
-import { useCorpusStore } from "@/stores/corpus";
 import { useSearchStore } from "@/stores/search";
 
 import { SESSION } from "./agent-dom";
 import { answer, HITS, ledgerAnswer } from "./corpus-data";
-import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { articles, OVERVIEW, scroll, served, settle, stubPage } from "./paper-dom";
 
 const ITEMS = [
@@ -73,7 +72,7 @@ async function shellAt(width: number, min = 0) {
   useAgentStore().$patch({ session: { ...SESSION }, items: ITEMS });
   useConnectionStore().link = "connected";
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
-  await mounted.router.push(`${OUTLINE}&paper=${OVERVIEW}`);
+  await mounted.router.push(`/paper/${OVERVIEW}`);
   await frame();
   await vi.dynamicImportSettled();
   await frame();
@@ -112,10 +111,8 @@ describe("marks and counts", () => {
     await searchFor("asset");
     expect(marks("paper").map((mark) => mark.textContent)).toEqual(["asset", "asset"]);
     expect(marks("agent").map((mark) => mark.textContent)).toEqual(["asset", "asset", "asset"]);
-    expect(marks("corpus").length).toBeGreaterThan(0);
     expect(pane("paper").querySelector("[data-match-count]")?.textContent).toBe("2 matches");
     expect(pane("agent").querySelector("[data-match-count]")?.textContent).toBe("3 matches");
-    expect(pane("corpus").querySelector("[data-corpus-count]")?.textContent).toBe("2 papers match");
     expect(said()).toBe("2 papers match. 2 matches in the paper. 3 matches in the conversation.");
     await press({ key: "Escape" });
     expect(document.querySelectorAll("mark, [data-match-count], [data-count-badge]")).toHaveLength(0);
@@ -128,16 +125,8 @@ describe("marks and counts", () => {
     await vi.advanceTimersByTimeAsync(DELAY);
     await frame();
     const tabs = [...document.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((tab) => tab.querySelector("[data-count-badge]")?.textContent)).toEqual([undefined, "3"]);
-    expect(tabs.map(nameOf)).toEqual(["Steps", "Agent, 3 matches"]);
-  });
-
-  it("puts the Corpus count on the drawer's button on a medium screen", async () => {
-    await shellAt(1024);
-    const drawer = [...pane("paper").querySelectorAll("button")].find((button) => button.textContent?.includes("Corpus")) as HTMLElement;
-    expect(nameOf(drawer)).toBe("Corpus");
-    await searchFor("asset");
-    expect(nameOf(drawer)).toBe("Corpus, 2 papers match");
+    expect(tabs.map((tab) => tab.querySelector("[data-count-badge]")?.textContent)).toEqual([undefined, undefined, "3"]);
+    expect(tabs.map(nameOf)).toEqual(["Home", "Corpus", "Agent, 3 matches"]);
   });
 });
 
@@ -227,17 +216,6 @@ describe("stepping", () => {
     expect(details.open).toBe(true);
     expect(currentMark("agent")?.closest("pre")).not.toBeNull();
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
-  });
-
-  it("moves the Corpus's active row to the next hit without opening it", async () => {
-    const { router } = await shellAt(1440);
-    await searchFor("asset");
-    (pane("corpus").querySelector('[role="listbox"]') as HTMLElement).focus();
-    await press({ key: "F3" });
-    expect(useCorpusStore().active).toBe(1);
-    expect(pane("corpus").querySelector('[role="listbox"]')?.getAttribute("aria-activedescendant")).toBe("corpus-row-1");
-    expect(router.currentRoute.value.query.paper).toBe(OVERVIEW);
-    expect(said()).toBe("Match 2 of 2 in the list");
   });
 
   it("says when the step pane has no match", async () => {

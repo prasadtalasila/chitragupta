@@ -36,7 +36,7 @@ describe("the yield rule", () => {
   });
 
   it("folds the rail and the subway to their icon form, every other pane to the strip", () => {
-    expect([foldedWidth("rail"), foldedWidth("subway"), foldedWidth("corpus")]).toEqual([ICON, ICON, STRIP]);
+    expect([foldedWidth("rail"), foldedWidth("subway"), foldedWidth("list")]).toEqual([ICON, ICON, STRIP]);
   });
 });
 

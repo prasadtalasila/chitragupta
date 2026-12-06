@@ -5,16 +5,13 @@ import { h } from "vue";
 import ActionButton from "@/actions/ActionButton.vue";
 import { ACTIONS } from "@/actions/actions";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useCorpusStore } from "@/stores/corpus";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { answer, OVERVIEW, ROWS, summary } from "./corpus-data";
 import ConfirmBind from "@/steps/ConfirmBind.vue";
 
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { button, settle, stubLanding, tab, text } from "./landing-dom";
-import { key, stubPage } from "./paper-dom";
 import { DRAFT, stepsAnswer, stepsEntry, stepsServer } from "./steps-data";
 import { stages, stepsAt } from "./steps-dom";
 
@@ -57,17 +54,6 @@ describe("the draft steps at 1024px", () => {
     expect(useShellStore().corpusDrawerOpen).toBe(true);
   });
 
-  it("shows the Outline step's Corpus list in its own drawer, and opens a paper from it", async () => {
-    stepsServer();
-    const { router } = await stepsAt(observer, 1024, {}, "?step=outline");
-    button("Corpus").click();
-    await settle();
-    expect(document.querySelector('[role="dialog"] [data-pane="corpus"]')).not.toBeNull();
-    useCorpusStore().$patch({ rows: [...ROWS] });
-    await router.replace({ query: { step: "outline", paper: ROWS[0]!.citekey } });
-    await settle();
-    expect(text()).not.toContain("Choose a paper in the Corpus list.");
-  });
 });
 
 describe("the draft steps at 375px", () => {
@@ -96,19 +82,6 @@ describe("the draft steps at 375px", () => {
     expect(button("Continue: Task open")).toBeDefined();
   });
 
-  it("opens a paper from the Outline step's list full screen, and goes back to the list", async () => {
-    const fetcher = stepsServer();
-    fetcher.mockImplementation((path: string) => (path.startsWith("/api/corpus/ledger") ? answer({ ...summary(), view: "items", rows: [...ROWS] }) : new Promise(() => undefined)));
-    const { router } = await stepsAt(observer, 375, {}, "?step=outline");
-    button("Continue: Task queries").click();
-    await settle();
-    expect(document.querySelector('[data-pane="corpus"]')).not.toBeNull();
-    await router.replace({ query: { step: "outline", paper: ROWS[0]!.citekey } });
-    await settle();
-    button("Back to the corpus").click();
-    await settle();
-    expect(router.currentRoute.value.query.paper).toBeUndefined();
-  });
 });
 
 describe("an action button", () => {
@@ -129,38 +102,10 @@ describe("an action button", () => {
   });
 });
 
-describe("the Outline step's Corpus list", () => {
-  function listbox(): HTMLElement {
-    return [...document.querySelectorAll<HTMLElement>('[data-pane="corpus"] [role="listbox"]')].at(-1)!;
-  }
-
-  it("opens a paper beside the list at 1440px, and marks it in the list", async () => {
-    stubPage();
-    observer = stubResizeObserver();
-    const { router } = await stepsAt(observer, 1440, {}, "?step=outline");
-    listbox().focus();
-    key(listbox(), { key: "Enter" });
-    await settle();
-    expect(router.currentRoute.value.query.paper).toBe(OVERVIEW);
-    expect(router.currentRoute.value.path).toBe(`/draft/${DRAFT}`);
-    expect(listbox().querySelector('[aria-current="true"]')).not.toBeNull();
-  });
-
-  it("closes its drawer on opening a paper at 1024px", async () => {
-    stubPage();
-    observer = stubResizeObserver();
-    const { router } = await stepsAt(observer, 1024, {}, "?step=outline");
-    button("Corpus").click();
-    await settle();
-    listbox().focus();
-    key(listbox(), { key: "Enter" });
-    await settle();
-    expect(router.currentRoute.value.query.paper).toBe(OVERVIEW);
-    expect(useShellStore().outlineCorpusOpen).toBe(false);
-  });
-
-  it("draws the rail in its icon form when the step's list leaves no room at 1280px", async () => {
-    await stepsAt(observer, 1280, {}, "?step=outline");
+describe("the draft steps at 1280px", () => {
+  it("draws the rail in its icon form when a wide Agent leaves the step too little room", async () => {
+    localStorage.setItem("chitragupta.layout.agent", "700");
+    await stepsAt(observer, 1280);
     expect([useLayoutStore().tier, useLayoutStore().yielded]).toEqual(["wide", true]);
     expect(document.querySelector('nav[aria-label="Draft steps, icons"]')).not.toBeNull();
   });
@@ -188,16 +133,6 @@ function escape(): void {
 }
 
 describe("closing the drawers and the dialog", () => {
-  it("closes the Outline step's Corpus drawer on Esc", async () => {
-    await stepsAt(observer, 1024, {}, "?step=outline");
-    button("Corpus").click();
-    await settle();
-    expect(useShellStore().outlineCorpusOpen).toBe(true);
-    escape();
-    await settle();
-    expect(useShellStore().outlineCorpusOpen).toBe(false);
-  });
-
   it("closes the bind dialog on Esc, binding nothing", async () => {
     const fetcher = stepsServer();
     await mountWithApp(ConfirmBind, { open: true, draft: DRAFT, title: "Twins at a glance" }, "/");

@@ -1,4 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
@@ -27,6 +28,7 @@ async function form(fields: Field[] = FIELDS, problems: Record<string, string> =
 }
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   vi.mocked(drafts.listDrafts).mockResolvedValue(dossierList(["one", "two"]) as never);
   vi.mocked(book.getSpecStatus).mockResolvedValue({ verb: "draft spec status", command: "", version: "1", view: "books", books: [{ book: "content/drafts/book", title: null, state: "signed" }], notes: [] });
 });

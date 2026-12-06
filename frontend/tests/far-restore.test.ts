@@ -49,21 +49,20 @@ function widen(wrapper: VueWrapper, pane: string, px: number): void {
 }
 
 describe("a pointer drag that Reka let take a far pane's width", () => {
-  it("gives the Outline step's Corpus its width back from the Agent, holding the rail's form until the drag ends", async () => {
+  it("gives the draft's rail its width back from the Agent, holding the rail's form until the drag ends", async () => {
     const wrapper = await shellAt(OUTLINE);
     const layout = useLayoutStore();
-    expect(layout.inner).toBe("corpus");
     const yielded = layout.yielded;
     dragging(wrapper, "agent", true);
     layout.handle(true);
-    widen(wrapper, "agent", 1000);
+    widen(wrapper, "agent", 1100);
     await settle();
-    expect(layout.collapsed.corpus).toBe(true);
+    expect(layout.collapsed.rail).toBe(true);
     expect(layout.heldYield).toBe(yielded);
     dragging(wrapper, "agent", false);
     await settle();
-    expect(layout.collapsed.corpus).toBe(false);
-    expect(layout.widths.corpus).toBe(260);
+    expect(layout.collapsed.rail).toBe(false);
+    expect(layout.widths.rail).toBe(280);
     expect(layout.handling).toBe(false);
     expect(layout.heldYield).toBeNull();
   });

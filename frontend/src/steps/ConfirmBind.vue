@@ -16,9 +16,9 @@ const binding = ref(false);
 
 watch(open, () => (problem.value = ""));
 
-function go(): void {
+function go(edit = false): void {
   open.value = false;
-  void router.push(`/draft/${props.draft}`);
+  void router.push({ path: `/draft/${props.draft}`, query: edit ? { edit: "1" } : {} });
 }
 
 // A refused bind keeps the dialog open with the server's own words.
@@ -36,12 +36,13 @@ async function bind(): Promise<void> {
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Open {{ title }}</DialogTitle>
-        <DialogDescription><span class="break-all">{{ draft }}</span>. Let the agent write this draft, or open it to read.</DialogDescription>
+        <DialogDescription>Let the agent write it, read it, or edit it yourself.</DialogDescription>
       </DialogHeader>
       <p role="alert" class="text-destructive text-sm">{{ problem }}</p>
       <DialogFooter>
-        <Button variant="outline" @click="go">Open read-only</Button>
-        <Button class="h-auto min-h-9 text-left break-all whitespace-normal" :aria-busy="binding || undefined" @click="bind">Let the agent write {{ title }}</Button>
+        <Button :aria-busy="binding || undefined" @click="bind">Agent</Button>
+        <Button variant="outline" @click="go()">Read</Button>
+        <Button variant="outline" @click="go(true)">Edit</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

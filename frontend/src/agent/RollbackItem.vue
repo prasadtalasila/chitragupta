@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DraftName from "@/drafts/DraftName.vue";
 import type { RollbackEvent } from "@/api/generated/webapp/agent-event";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
@@ -13,7 +14,7 @@ const fill = useFillPrompt();
 <template>
   <div class="flex flex-col items-start gap-2 rounded-md border p-2">
     <p>
-      You rolled <code class="break-all">{{ rollback.draft }}</code> back to
+      You rolled <DraftName :draft="rollback.draft" /> back to
       <code class="break-all">{{ rollback.restored_from }}</code>. What it replaced is saved as
       <code class="break-all">{{ rollback.saved_as }}</code>.
     </p>

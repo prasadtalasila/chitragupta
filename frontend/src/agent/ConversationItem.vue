@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DraftName from "@/drafts/DraftName.vue";
 import MarkedText from "@/search/MarkedText.vue";
 import { useSearchStore } from "@/stores/search";
 
@@ -40,7 +41,7 @@ function marks(field: number) {
     <p v-else-if="item.kind === 'error'" class="whitespace-pre-wrap"><MarkedText :text="item.message" v-bind="marks(0)" /></p>
     <p v-else-if="item.kind === 'answered'" class="text-muted-foreground text-xs">{{ item.text }}</p>
     <p v-else-if="item.kind === 'scope'" class="text-muted-foreground text-xs">
-      <template v-if="item.draft">You let the agent write <code class="break-all">{{ item.draft }}</code>.</template>
+      <template v-if="item.draft">You let the agent write <DraftName :draft="item.draft" />.</template>
       <template v-else>No draft: the agent reads only.</template>
     </p>
     <GateItem v-else-if="item.kind === 'gate'" :gate="item.gate" />

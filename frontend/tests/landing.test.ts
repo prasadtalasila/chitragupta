@@ -75,7 +75,7 @@ describe("the landing at 1440px", () => {
     treeItem(PASSING_TITLE).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(`Open ${PASSING_TITLE}`);
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(PASSING);
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain(PASSING);
   });
 
   it("routes the paper search's Enter to the explorer with its text, or with none", async () => {
@@ -95,7 +95,7 @@ describe("the landing at 1440px", () => {
     const { fetcher, router } = await landing();
     treeItem(FAILING_TITLE).click();
     await settle();
-    button(`Let the agent write ${FAILING_TITLE}`).click();
+    button("Agent").click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${FAILING}`));
     const posted = (fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope");
     expect(posted).toHaveLength(1);
@@ -106,13 +106,23 @@ describe("the landing at 1440px", () => {
     const { fetcher, router } = await landing(1440, { scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
     treeItem(PASSING_TITLE).click();
     await settle();
-    button(`Let the agent write ${PASSING_TITLE}`).click();
+    button("Agent").click();
     await settle();
     expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain("another tab");
     expect(router.currentRoute.value.path).toBe("/");
-    button("Open read-only").click();
+    button("Read").click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${PASSING}`));
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(1);
+  });
+
+  it("opens a draft from Continue in its editor, binding nothing", async () => {
+    const { fetcher, router } = await landing();
+    treeItem(PASSING_TITLE).click();
+    await settle();
+    button("Edit").click();
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}`));
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Edit "));
+    expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
 
   it("lists each dossier's drift, a missing draft and an unreadable corpus", async () => {

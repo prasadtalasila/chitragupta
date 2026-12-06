@@ -43,12 +43,12 @@ describe("the steps store", () => {
 });
 
 describe("the layout's extra room", () => {
-  it("yields the rail on the draft screen when the Outline step holds the Corpus list", () => {
+  it("yields the rail on the draft screen when the Agent leaves the step too little room", () => {
     const layout = useLayoutStore();
     layout.setScreen("draft");
     layout.setWidth(1280);
     expect(layout.yielded).toBe(false);
-    layout.setInner("corpus");
+    layout.resize("agent", 700);
     expect([layout.tier, layout.yielded]).toEqual(["wide", true]);
   });
 

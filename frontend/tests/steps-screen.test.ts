@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import { useAgentStore } from "@/stores/agent";
-import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
 import { SESSION } from "./agent-dom";
@@ -54,7 +53,7 @@ describe("the draft steps at 1440px", () => {
     stage("Check").click();
     await settle();
     expect(router.currentRoute.value.query.step).toBe("check");
-    expect(rail().textContent).toContain("Runs: draft gate · review agenda");
+    expect(rail().textContent).not.toContain("Runs:");
     expect(rail().textContent).toContain("Task gate (unknown)");
     stage("Check").click();
     await settle();
@@ -91,31 +90,19 @@ describe("the draft steps at 1440px", () => {
     expect(text()).not.toContain("The draft changed after");
   });
 
-  it("opens each read command a task names in its view, with the draft filled in", async () => {
-    const { router } = await stepsAt(observer, 1440, {}, "?step=check");
-    const open = (command: string) => document.querySelector<HTMLAnchorElement>(`a[aria-label="Open ${command}"]`);
-    expect(open("draft gate")!.getAttribute("href")).toBe(`#/commands/draft/gate?draft=${DRAFT}`);
-    expect(open("review agenda")!.getAttribute("href")).toBe(`#/commands/review/agenda?draft=${DRAFT}`);
-    open("draft gate")!.click();
-    await vi.dynamicImportSettled();
-    await settle();
-    expect(router.currentRoute.value.fullPath).toBe(`/commands/draft/gate?draft=${DRAFT}`);
-  });
-
-  it("offers no view for a command that writes", async () => {
+  it("puts the step's actions above the bind banner and the step's tasks", async () => {
     await stepsAt(observer, 1440, {}, "?step=output");
-    expect(button("Copy draft dossier stamp")).toBeDefined();
-    expect(document.querySelector('a[aria-label="Open draft dossier stamp"]')).toBeNull();
+    const actions = document.querySelector('[role="group"][aria-label="Actions"]')!;
+    const tasks = document.querySelector("[data-task]")!;
+    const banner = button("Hand to agent");
+    expect(actions.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(actions.compareDocumentPosition(tasks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("copies a task's command", async () => {
-    const writeText = vi.fn(() => Promise.resolve());
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    await stepsAt(observer, 1440, {}, "?step=scope");
-    button("Copy draft dossier init").click();
-    await settle();
-    expect(writeText).toHaveBeenCalledWith("python -m chitragupta.draft dossier init");
-    expect(useShellStore().said).toBe("Copied draft dossier init");
+  it("lists no command line for a task", async () => {
+    await stepsAt(observer, 1440, {}, "?step=output");
+    expect(document.querySelector('[data-task] code')).toBeNull();
+    expect(text()).not.toContain("draft dossier stamp");
   });
 
   it("runs each read and shows what the core answered", async () => {
@@ -140,8 +127,7 @@ describe("the draft steps at 1440px", () => {
 
   it("checks the outline from the Outline step, and says a refusal", async () => {
     await stepsAt(observer, 1440, { outline: 404 }, "?step=outline");
-    expect(useLayoutStore().inner).toBe("corpus");
-    expect(text()).toContain("Choose a paper in the Corpus list.");
+    expect(document.querySelector('[data-pane="corpus"]')).toBeNull();
     button("Check outline").click();
     await settle();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("could not load (404: boom)");
@@ -161,7 +147,7 @@ describe("the draft steps at 1440px", () => {
 
   it("binds the draft from the banner, says a refusal, and hides once bound", async () => {
     const { fetcher } = await stepsAt(observer, 1440, { scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
-    button("Let the agent write Twins at a glance").click();
+    button("Hand to agent").click();
     await settle();
     expect(calls(fetcher, "/api/agent/scope")).toBe(1);
     expect(text()).toContain("another tab");
@@ -172,7 +158,7 @@ describe("the draft steps at 1440px", () => {
 
   it("clears a refusal once a bind from the banner succeeds", async () => {
     await stepsAt(observer);
-    button("Let the agent write Twins at a glance").click();
+    button("Hand to agent").click();
     await settle();
     expect(document.querySelector('[aria-label="Draft scope"] [role="alert"]')).toBeNull();
   });
@@ -221,7 +207,7 @@ describe("the draft steps' states", () => {
     const entry = stepsEntry({ draft: null, title: null });
     await stepsAt(observer, 1440, { steps: stepsAnswer(entry) });
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`Home▸Survey▸${DRAFT}`);
-    expect(button(`Let the agent write ${DRAFT}`)).toBeDefined();
+    expect(button("Hand to agent")).toBeDefined();
   });
 
   it("names the draft by its path until its steps load", async () => {

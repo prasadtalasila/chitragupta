@@ -20,7 +20,6 @@ const spec = computed(() => SCREENS[props.screen]);
 // The results list, the rail and the subway sit left of their flexible pane; the details sit right of the table.
 const before = computed(() => Boolean(spec.value.before));
 const side = ref<InstanceType<typeof SidePanel> | null>(null);
-const inner = ref<InstanceType<typeof SidePanel> | null>(null);
 const agent = ref<InstanceType<typeof SidePanel> | null>(null);
 const flex = ref<{ resize(percent: number): void } | null>(null);
 const threePanes = computed(() => layout.tier === "wide" && spec.value.side !== null);
@@ -29,7 +28,7 @@ const far = useFarRestore(
   () => spec.value.flex,
   (id, px, group) => {
     if (id === spec.value.flex) flex.value!.resize((px / group) * 100);
-    else (id === layout.inner ? inner : side).value!.resize(px);
+    else side.value!.resize(px);
   },
 );
 
@@ -50,17 +49,13 @@ function restore(event: Event): void {
 </script>
 
 <template>
-  <ResizablePanelGroup v-if="layout.tier !== 'narrow'" :key="`${layout.tier}-${layout.yielded}-${layout.inner}`" direction="horizontal" :keyboard-resize-by="2" @layout="far.layout">
+  <ResizablePanelGroup v-if="layout.tier !== 'narrow'" :key="`${layout.tier}-${layout.yielded}`" direction="horizontal" :keyboard-resize-by="2" @layout="far.layout">
     <template v-if="threePanes && before">
       <SidePanel ref="side" :pane="spec.side!" :order="1" :yielded="layout.yielded">
         <slot name="side" />
         <template v-if="$slots.strip" #strip><slot name="strip" /></template>
       </SidePanel>
       <PaneHandle :pane="spec.side!" @reset="side!.reset()" @drag="far.drag" />
-      <template v-if="layout.inner">
-        <SidePanel ref="inner" :pane="layout.inner" :order="2"><slot name="inner" /></SidePanel>
-        <PaneHandle :pane="layout.inner" @reset="inner!.reset()" @drag="far.drag" />
-      </template>
     </template>
     <ResizablePanel :id="spec.flex" ref="flex" :order="3" :min-size="layout.flexMin(spec.flex)">
       <div v-if="layout.tier === 'medium' && $slots.strip" class="flex h-full">
