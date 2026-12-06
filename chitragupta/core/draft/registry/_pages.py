@@ -182,7 +182,7 @@ def solutions_page(built: dict, convert) -> "str | None":
     --omit-solutions` writes beside the chapter, where every figure, table
     and equation reference is already resolved. `None` when no chapter has
     solutions. The page's title is the outline's `{#solutions}` heading."""
-    rows = [row for row in built["apparatus"] if row["solutions_markdown"] is not None]
+    rows = [row for row in built["apparatus"] if row["has_solutions"]]
     if not rows:
         return None
     titles = [_LIST_MARKER.sub(r"\1\\\2", built["titles"][row["unit"]]) for row in rows]

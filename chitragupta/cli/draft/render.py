@@ -142,8 +142,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.index_terms and not args.fragment:
         parser.error("--index-terms needs --fragment: only a book's chapters carry index entries")
-    if args.omit_solutions and not args.fragment:
-        parser.error("--omit-solutions needs --fragment: only a book moves or hides solutions")
+    if args.omit_solutions and not (args.fragment and args.output_format == "tex"):
+        parser.error(
+            "--omit-solutions needs --fragment --format tex: only a book's chapters "
+            "move or hide their solutions"
+        )
     from chitragupta.cli._run import run
 
     return run(

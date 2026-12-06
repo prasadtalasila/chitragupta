@@ -27,7 +27,7 @@ SAMPLES = {
     "solutions": "content/rendered/book/solutions.tex",
     "idx": "content/rendered/book/book.idx",
     "baseline": "content/review/a.agenda.json",
-    "output_format": "md",
+    "output_format": "tex",
     "csl": "styles/a.csl",
     "index_terms": "terms.md",
 }

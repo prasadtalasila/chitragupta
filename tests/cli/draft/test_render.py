@@ -183,4 +183,10 @@ class TestJson:
 def test_omit_solutions_needs_a_fragment(capsys):
     with pytest.raises(SystemExit):
         render.main(["d.md", "--omit-solutions"])
-    assert "--omit-solutions needs --fragment" in capsys.readouterr().err
+    assert "--omit-solutions needs --fragment --format tex" in capsys.readouterr().err
+
+
+def test_omit_solutions_needs_tex(capsys):
+    with pytest.raises(SystemExit):
+        render.main(["d.md", "--fragment", "--omit-solutions"])
+    assert "--omit-solutions needs --fragment --format tex" in capsys.readouterr().err

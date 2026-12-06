@@ -6,7 +6,6 @@ from pathlib import Path
 
 from chitragupta.core.draft import apparatus, spec
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
-from chitragupta.core.draft.render_output import _math
 
 # Self-checks join this when their block has a fixed shape.
 REQUIRED = (apparatus.OBJECTIVES, apparatus.SUMMARY, apparatus.EXERCISES)
@@ -21,9 +20,7 @@ def read_unit(unit_id: str, draft: Path, built: dict) -> None:
         {
             "unit": unit_id,
             "pieces": sorted(apparatus.pieces(text)),
-            "solutions_markdown": None
-            if body is None
-            else _math.substitute(body, _math.load_mapping(draft)),
+            "has_solutions": body is not None,
             "solutions_citekeys": [
                 key
                 for line in (body or "").splitlines()
@@ -67,7 +64,7 @@ def findings(built: dict) -> list[tuple[str, str]]:
                     (
                         "apparatus",
                         f"{row['unit']} has no {piece} heading; every textbook chapter "
-                        "in this book needs one",
+                        "in this book has one",
                     )
                 )
         wants_solutions = policy in (spec.CHAPTER_END, spec.BACK_MATTER)

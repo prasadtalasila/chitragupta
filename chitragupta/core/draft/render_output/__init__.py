@@ -127,29 +127,56 @@ def _refuse_misdeferred(
             f"output_format='tex' and no fragment (got {output_format!r}, "
             f"fragment={fragment})"
         )
-    if omit_solutions and not fragment:
-        raise ValueError("omit_solutions applies to a book's fragment; pass fragment=True")
+    if omit_solutions and not (fragment and output_format == "tex"):
+        raise ValueError(
+            "omit_solutions applies to a book's tex fragment; pass fragment=True and "
+            f"output_format='tex' (got {output_format!r}, fragment={fragment})"
+        )
 
 
-def _outputs(
+_SOLUTIONS_BEGIN = "%chitragupta-solutions-begin"
+_SOLUTIONS_END = "%chitragupta-solutions-end"
+
+
+def _side_path(out_path: Path) -> Path:
+    return out_path.with_name(f"{out_path.stem}.solutions{out_path.suffix}")
+
+
+def _with_solution_marks(
     substituted: str, input_path: Path, out_path: Path, omit_solutions: bool
-) -> "list[tuple[str, Path]]":
-    """What pandoc writes: the chapter, and, when its solutions are omitted,
-    those solutions alone beside it as `<stem>.solutions.<ext>` (#1139).
+) -> str:
+    """The chapter with its solutions fenced by two raw-LaTeX comment lines,
+    for `_split_solutions` to cut out after one conversion (#1139).
 
-    Split after substitution, so a solution's reference to a figure, table
-    or equation anywhere in the chapter resolves to the same `\\ref` the
-    chapter's own text gets. A chapter with no solutions loses last run's
-    file, so the book never inputs a stale one.
+    One conversion, not two: footnotes, reference links, derived labels and
+    index entries are resolved across the whole chapter. A chapter with no
+    solutions loses last run's `<stem>.solutions.tex`.
     """
     if not (omit_solutions and apparatus.is_textbook(input_path)):
-        return [(substituted, out_path)]
-    side = out_path.with_name(f"{out_path.stem}.solutions{out_path.suffix}")
-    body = apparatus.solutions_body(substituted)
-    if body is None:
-        side.unlink(missing_ok=True)
-        return [(substituted, out_path)]
-    return [(apparatus.without_solutions(substituted), out_path), (body, side)]
+        return substituted
+    marked = apparatus.marked(
+        substituted,
+        f"```{{=latex}}\n{_SOLUTIONS_BEGIN}\n```",
+        f"```{{=latex}}\n{_SOLUTIONS_END}\n```",
+    )
+    if marked is None:
+        _side_path(out_path).unlink(missing_ok=True)
+        return substituted
+    return marked
+
+
+def _split_solutions(out_path: Path) -> None:
+    """Moves what lies between the two marks into `<stem>.solutions.tex`;
+    only a tex fragment carries them."""
+    if out_path.suffix != ".tex":
+        return
+    text = out_path.read_text(encoding="utf-8")
+    if _SOLUTIONS_BEGIN not in text:
+        return
+    before, rest = text.split(_SOLUTIONS_BEGIN + "\n", 1)
+    body, after = rest.split(_SOLUTIONS_END + "\n", 1)
+    out_path.write_text(before + after, encoding="utf-8")
+    _side_path(out_path).write_text(body.strip("\n") + "\n", encoding="utf-8")
 
 
 def render(
@@ -217,39 +244,41 @@ def render(
 
     out_dir.mkdir(parents=True, exist_ok=True)  # pragma: no cover-windows
     _copy_local_assets(input_path, out_dir, fragment or defer_citations)  # pragma: no cover-windows
-    outputs = _outputs(  # pragma: no cover-windows
-        _substituted(
-            draft_text, input_path, output_format, math_mapping, fragment, defer_citations
-        ),
-        input_path,
-        out_dir / f"{input_path.stem}.{output_format}",
-        omit_solutions,
-    )
+    out_path = out_dir / f"{input_path.stem}.{output_format}"  # pragma: no cover-windows
 
     with tempfile.TemporaryDirectory() as tmp:  # pragma: no cover-windows
-        preamble = _unicode.preamble_files(draft_text, output_format, fragment, Path(tmp), out_dir)
-        for text, out_path in outputs:
-            safe_md, safe_bib = _safe_render_inputs(
-                input_path, config.BIB_FILE_PATH, Path(tmp), text
-            )
-            cmd, env = _pandoc_command(
-                safe_md,
-                safe_bib,
-                _render_csl(csl, collapse_citations, Path(tmp)),
-                out_path,
+        safe_md, safe_bib = _safe_render_inputs(
+            input_path,
+            config.BIB_FILE_PATH,
+            Path(tmp),
+            _with_solution_marks(
+                _substituted(
+                    draft_text, input_path, output_format, math_mapping, fragment, defer_citations
+                ),
                 input_path,
-                output_format,
-                documentclass,
-                fontsize,
-                papersize,
-                margin,
-                figure_refs,
-                fragment,
-                _has_code_block(draft_text),
-                preamble,
-                index_terms,
-                defer_citations,
-            )
-            _run_pandoc(cmd, env)
+                out_path,
+                omit_solutions,
+            ),
+        )
+        cmd, env = _pandoc_command(
+            safe_md,
+            safe_bib,
+            _render_csl(csl, collapse_citations, Path(tmp)),
+            out_path,
+            input_path,
+            output_format,
+            documentclass,
+            fontsize,
+            papersize,
+            margin,
+            figure_refs,
+            fragment,
+            _has_code_block(draft_text),
+            _unicode.preamble_files(draft_text, output_format, fragment, Path(tmp), out_dir),
+            index_terms,
+            defer_citations,
+        )
+        _run_pandoc(cmd, env)
+    _split_solutions(out_path)  # pragma: no cover-windows
 
-    return outputs[0][1]  # pragma: no cover-windows
+    return out_path  # pragma: no cover-windows

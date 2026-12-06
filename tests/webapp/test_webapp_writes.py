@@ -167,6 +167,14 @@ def test_a_body_the_cli_would_refuse_is_422_naming_its_field_before_the_core(
     assert held.calls == []
 
 
+def test_omitting_solutions_outside_a_tex_fragment_is_422_before_the_core(app, held):
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        response = client.post(RENDER, json={"input_path": DRAFT, "omit_solutions": True})
+    assert response.status_code == 422
+    assert "omit_solutions needs fragment" in response.text
+    assert held.calls == []
+
+
 def test_a_body_that_is_not_json_is_422_before_the_core(app, held):
     with TestClient(app, base_url=BASE, headers=HEADERS) as client:
         response = client.post(RENDER, content=b"{", headers={"Content-Type": "application/json"})

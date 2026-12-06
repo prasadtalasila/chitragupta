@@ -113,3 +113,63 @@ def test_a_chapter_that_lost_its_solutions_loses_its_solutions_file(textbook_cha
     )
     render_output.render(str(textbook_chapter), "tex", fragment=True, omit_solutions=True)
     assert not side.exists()
+
+
+def _split(chapter, text, **options):
+    chapter.write_text(text, encoding="utf-8")
+    out = render_output.render(str(chapter), "tex", fragment=True, omit_solutions=True, **options)
+    side = out.with_name("ch-1.solutions.tex")
+    return out.read_text(encoding="utf-8"), side.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_footnote_defined_inside_the_solutions_still_serves_the_chapter(textbook_chapter):
+    text = (
+        "# Twins\n\nA twin.[^a]\n\n## Exercises\n\n**Exercise 1.** Name one.\n\n"
+        "### Solutions and hints\n\nThe pump.\n\n[^a]: Footnote text.\n"
+    )
+    chapter, solutions = _split(textbook_chapter, text)
+    assert "\\footnote{Footnote text.}" in chapter
+    assert "[^a]" not in solutions and "\\^{}a" not in chapter
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_solution_reaches_a_footnote_and_a_heading_defined_in_the_chapter(textbook_chapter):
+    text = (
+        "# Twins\n\nA twin.\n\n## Exercises\n\n**Exercise 1.** Name one.\n\n"
+        "### Solutions and hints\n\nThe pump,[^b] as [the summary](#summary) says.\n\n"
+        "## Summary\n\nAll of it.\n\n[^b]: Solution note.\n"
+    )
+    chapter, solutions = _split(textbook_chapter, text)
+    assert "\\footnote{Solution note.}" in solutions
+    assert "ch-1-summary" in solutions
+    assert "\\label{ch-1-summary}" in chapter
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_the_index_is_placed_once_over_the_whole_chapter(textbook_chapter, tmp_path):
+    import json
+
+    terms = tmp_path / "index-terms.json"
+    table = {"t1": {"spellings": ["digital twin"], "defined_in": [], "always": []}}
+    data = {"min_mentions": 2, "skip_sections": ["Exercises"], "terms": table}
+    terms.write_text(json.dumps(data), encoding="utf-8")
+    text = (
+        "# Twins\n\nA digital twin. Another digital twin.\n\n## Exercises\n\n"
+        "**Exercise 1.** Name one.\n\n### Solutions and hints\n\n"
+        "A digital twin, and a digital twin again.\n\n## Summary\n\nAll.\n"
+    )
+    chapter, solutions = _split(textbook_chapter, text, index_terms=str(terms))
+    assert "\\index{" in chapter
+    assert "\\index{" not in solutions
+    sidecar = json.loads(
+        (
+            textbook_chapter.parent.parent.parent / "rendered" / "book" / "ch-1.index.json"
+        ).read_text()
+    )
+    assert "t1" in json.dumps(sidecar)
+
+
+def test_omitting_solutions_needs_tex(chapter):
+    with pytest.raises(ValueError, match="tex"):
+        render_output.render(str(chapter), "md", fragment=True, omit_solutions=True)

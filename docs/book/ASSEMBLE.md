@@ -47,7 +47,7 @@ converted with
 chitragupta draft render <unit>.md --format tex --fragment
 ```
 
-(plus `--omit-solutions` for a textbook chapter unless the outline says
+(plus `--omit-solutions` for each chapter and appendix unless the outline says
 `- solutions: chapter-end`, [exercises and solutions](SOLUTIONS.md)),
 and `--fragment` changes the output: no preamble, the unit's own `#`
 heading becomes a `\chapter`, and code blocks are left unhighlighted

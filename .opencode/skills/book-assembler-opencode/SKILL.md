@@ -109,7 +109,8 @@ author, in the book's `preamble.tex` or in the unit through
 
    With `{#index}`, add `--index-terms content/rendered/<book>/index-terms.json`
    for every chapter and appendix (never front or back matter). Add
-   `--omit-solutions` unless `spec show` says `chapter-end`. A unit
+   `--omit-solutions` to the same units unless `spec show` says
+   `chapter-end`. A unit
    already drafted as `.tex` by `thesis-chapter-writer-opencode` needs no
    conversion. Never move or rename a unit's `.md`: its dossier and its
    `math.md` are found by path alone. Keep every `[tikz-libraries]`,

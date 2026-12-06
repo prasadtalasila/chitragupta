@@ -111,12 +111,14 @@ equation anywhere in its chapter prints the same "Figure 3.2",
 LaTeX against the one label in the book. `solutions.tex` itself holds
 only the headings and an `\input` of each chapter's file.
 
-Nothing goes stale. If no chapter has solutions, `registry build`
+No page the book inputs goes stale. If no chapter has solutions, `registry build`
 writes no page and removes last run's `solutions.tex`, and the
 assembler leaves the page out; a chapter that no longer has solutions
 loses its `<unit>.solutions.tex` the next time it is rendered. The
 Glossary and the List of Symbols are removed the same way when they
-have nothing to show. **A citekey inside a solutions subsection stops the
+have nothing to show. A policy change away from `back-matter` leaves
+the old files on disk, unread: the outline no longer has the page that
+inputs them. **A citekey inside a solutions subsection stops the
 build** (exit 1, no page written), as one in a glossary definition
 does: the citation gate reads `book.tex`, not the pages it inputs, so
 moved text must not cite. Move the citation into the exercise, or out

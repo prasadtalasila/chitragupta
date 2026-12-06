@@ -52,9 +52,17 @@ def _span(lines: list[str]) -> tuple[int, int] | None:
             exercises_level = level
             continue
         if exercises_level == level - 1 and text.startswith(_SOLUTION_STARTS):
-            later = [other for other, depth, _ in headings[position + 1 :] if depth <= level]
-            return index, later[0] if later else len(lines)
+            return index, _span_end(headings[position + 1 :], level, len(lines))
     return None
+
+
+def _span_end(rest: "list[tuple[int, int, str]]", level: int, total: int) -> int:
+    """Where the span ends: the next heading as high, unless it is a sibling
+    Solutions or Hints heading, which joins the span."""
+    for index, depth, text in rest:
+        if depth < level or (depth == level and not text.startswith(_SOLUTION_STARTS)):
+            return index
+    return total
 
 
 def is_textbook(draft: Path) -> bool:
@@ -89,6 +97,18 @@ def pieces(text: str) -> set[str]:
     if _span(lines) is not None:
         found.add(SOLUTIONS)
     return found
+
+
+def marked(text: str, begin: str, end: str) -> str | None:
+    """`text` with the solutions heading dropped and its body between the
+    `begin` and `end` lines, or None when there is no span. The body stays
+    in place, so a converter still sees one document."""
+    lines = text.splitlines()
+    span = _span(lines)
+    if span is None:
+        return None
+    kept = lines[: span[0]] + ["", begin, ""] + lines[span[0] + 1 : span[1]] + ["", end, ""]
+    return "\n".join(kept + lines[span[1] :]) + "\n"
 
 
 def without_solutions(text: str) -> str:

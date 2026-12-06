@@ -65,7 +65,7 @@ def test_a_missing_summary_is_reported(make_book):
     textbook(book, "ch-2", COMPLETE)
     textbook(book, "ch-3", COMPLETE.replace("## Summary\n\nAll of it.\n", ""))
     assert apparatus(book) == [
-        "ch-3 has no summary heading; every textbook chapter in this book needs one"
+        "ch-3 has no summary heading; every textbook chapter in this book has one"
     ]
 
 
@@ -73,8 +73,8 @@ def test_missing_objectives_and_exercises_are_reported(make_book):
     book = make_book("none")
     textbook(book, "ch-2", "## Summary\n\nAll.\n")
     found = apparatus(book)
-    assert "ch-2 has no objectives heading; every textbook chapter in this book needs one" in found
-    assert "ch-2 has no exercises heading; every textbook chapter in this book needs one" in found
+    assert "ch-2 has no objectives heading; every textbook chapter in this book has one" in found
+    assert "ch-2 has no exercises heading; every textbook chapter in this book has one" in found
 
 
 def test_none_allows_solutions_and_their_absence(make_book):

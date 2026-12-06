@@ -42,6 +42,12 @@ class Render(Body):
     index_terms: Text | None = None
     omit_solutions: bool = False
 
+    @model_validator(mode="after")
+    def solutions_need_a_tex_fragment(self) -> "Render":
+        if self.omit_solutions and not (self.fragment and self.output_format == "tex"):
+            raise ValueError("omit_solutions needs fragment and output_format tex.")
+        return self
+
 
 def _render(body: Render) -> dict:
     return {

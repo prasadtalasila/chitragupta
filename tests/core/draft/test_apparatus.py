@@ -85,3 +85,8 @@ def test_is_textbook_reads_the_dossier_genre(isolated_config):
     scope.parent.mkdir(parents=True)
     scope.write_text("- genre: textbook-chapter\n", encoding="utf-8")
     assert is_textbook(draft)
+
+
+def test_sibling_solutions_and_hints_headings_are_one_span():
+    text = "## Exercises\n\nE\n\n### Hints\n\nh\n\n### Solutions\n\ns\n\n## Summary\n"
+    assert solutions_span(text) == (4, 12)
