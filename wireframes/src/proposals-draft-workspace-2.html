@@ -1,0 +1,191 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#eef1f5;--pane:#fff;--bd:#d5dae1;--tx:#1f2933;--mu:#8a94a3;--ln:#e3e7ec;--ac:#4f6bed;--acl:#e6ebfd;--ok:#2f9e66;--okl:#e2f4ea;--wa:#d9822b;--wal:#fbeedd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","Segoe UI",Helvetica,Arial,sans-serif;color:var(--tx);background:#fafbfc;padding:28px 32px;width:1640px}
+h1{font-size:26px;font-weight:700}
+.sub{color:#52606d;font-size:15px;margin:4px 0 18px}
+.row{display:flex;gap:28px;align-items:flex-start}
+.cap{font-size:13px;color:#52606d;font-weight:600;margin-bottom:6px}
+.wrap{overflow:hidden;border-radius:10px;box-shadow:0 1px 0 #c9cfd8,0 6px 18px rgba(30,40,60,.10);border:1px solid #c9cfd8}
+.dev{transform-origin:0 0;background:var(--bg);display:flex;flex-direction:column;font-size:14px}
+.notes{display:flex;gap:28px;margin-top:16px}
+.notes div{flex:1;font-size:14px;line-height:1.45;color:#323f4b;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.notes b{display:block;margin-bottom:2px}
+/* app pieces */
+.top{white-space:nowrap;height:52px;flex:none;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 16px}
+.logo{font-weight:700}.mu{color:var(--mu)}
+.crumb{margin-left:14px;padding:4px 10px;border-radius:6px;background:var(--bg);font-size:13px}
+.sp{flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+.ico{width:30px;height:30px;border:1px solid var(--bd);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#52606d}
+.body{flex:1;display:flex;min-height:0;gap:8px;padding:8px}
+.pane{background:var(--pane);border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+.ph{height:40px;flex:none;border-bottom:1px solid var(--ln);display:flex;align-items:center;padding:0 12px;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#52606d}
+.pb{padding:12px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.ln{height:8px;border-radius:4px;background:var(--ln)}
+.ln.d{background:#cdd3db}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:#fff;color:#323f4b;white-space:nowrap}
+.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.in{height:32px;border:1px solid var(--bd);border-radius:6px;display:flex;align-items:center;padding:0 10px;color:var(--mu);font-size:13px;flex:none}
+.chip{display:inline-flex;height:22px;align-items:center;padding:0 8px;border-radius:11px;font-size:11px;background:var(--bg);color:#52606d}
+.chip.ok{background:var(--okl);color:var(--ok)}.chip.wa{background:var(--wal);color:var(--wa)}.chip.ac{background:var(--acl);color:var(--ac)}
+.rowi{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px}
+.rowi.sel{background:var(--acl)}
+.psg{border:1px solid var(--ln);border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.psg.sel{border:2px solid var(--ac);background:#f7f9ff}
+.msg{border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.msg.u{background:var(--acl);align-self:flex-end;width:78%}
+.msg.t{background:var(--bg);font-size:11px;color:#52606d;padding:6px 8px}
+.prompt{border-top:1px solid var(--ln);padding:10px;display:flex;gap:6px;align-items:center;flex:none}
+.prompt .in{flex:1}
+/* steps */
+.num{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--bd);color:var(--mu);background:#fff}
+.num.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.num.cur{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs{height:58px;flex:none;background:#fff;border-top:1px solid var(--bd);display:flex}
+.tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#52606d}
+.tabs div i{width:18px;height:18px;border-radius:5px;background:var(--ln);display:block}
+.tabs div.on{color:var(--ac);font-weight:700}.tabs div.on i{background:var(--ac)}
+.scrim{position:absolute;inset:0;background:rgba(20,30,45,.35)}
+.sheet{position:absolute;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.node{border:1.5px solid var(--bd);background:#fff;border-radius:8px;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.node.done{border-color:var(--ok)}.node.cur{border-color:var(--ac);border-width:2.5px;background:#f7f9ff}
+.badge{font-size:10px;color:var(--mu)}
+.btn.off{border-style:dashed;color:#a3abb6;background:#f4f6f8}
+</style>
+<style>
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:7px;overflow:hidden;height:28px}
+.seg span{display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:600;background:#fff;color:#52606d;letter-spacing:0}
+.seg span.on{background:var(--ac);color:#fff}
+.doc{padding:22px 34px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:hidden}
+.doc h2{font-size:22px;font-weight:700}
+.doc h3{font-size:15px;font-weight:700;margin-top:6px}
+.eq{align-self:center;font:italic 16px Georgia,serif;padding:6px 0}
+.cite{display:inline-flex;font-size:11px;color:var(--ac);font-weight:700}
+.code{font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#323f4b;padding:14px 18px;flex:1;min-height:0;overflow:hidden;white-space:pre}
+.code .g{color:#9aa3af}.code .h{color:#7b4fd6;font-weight:700}.code .c{color:var(--ac)}
+.code .cur{border-left:2px solid var(--tx)}
+.task{display:flex;align-items:center;gap:8px;padding:5px 4px 5px 30px;font-size:13px}
+.task .ic{width:14px;text-align:center;color:#52606d}
+.stage{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px;font-size:13px}
+.stage.sel{background:var(--acl)}
+.strip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ln);background:#f7f9ff;font-size:12px;flex-wrap:wrap}
+.card{border:2px solid var(--ac);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;background:#f7f9ff;font-size:13px}
+.menu{position:absolute;z-index:8;background:#fff;border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;display:flex;flex-direction:column;gap:2px;width:220px;font-size:13px}
+.menu div{padding:6px 8px;border-radius:5px;display:flex;gap:8px}
+.menu div.h{color:var(--mu);font-size:11px;font-weight:700;letter-spacing:.05em}
+.menu div.sel{background:var(--acl)}
+.icons{width:56px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+.hint{font-size:11px;color:var(--mu)}
+.tab{padding:0 10px;height:40px;display:flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--mu);border-bottom:2px solid transparent}
+.tab.on{color:var(--ac);border-bottom-color:var(--ac)}
+.kv{display:flex;gap:6px;font-size:12px;align-items:center;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+.tbl th{color:var(--mu);font-weight:600;font-size:11px}
+.tbl tr.sel td{background:var(--acl)}
+.cb{width:14px;height:14px;border:1.5px solid #9aa3af;border-radius:3px;display:inline-block;background:#fff;flex:none;vertical-align:-2px}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+.od{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.tb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--ln);font-size:12px}
+</style></head><body><div id="out"></div>
+<script>
+const W=[[1440,900,.5],[1024,768,.5],[375,760,.62],[1440,900,.4],[1440,900,.36]];
+const CAPS=["Desktop ≥1200px (1440)","Tablet 900–1199px (1024)","Phone <900px (375)"];
+const L=(w,d)=>`<div class="ln${d?' d':''}" style="width:${w}%"></div>`;
+const lines=(ws)=>ws.map(w=>L(w)).join('');
+const NEW='#e8590c';
+const mk=n=>`<span style="display:inline-flex;width:18px;height:18px;border-radius:50%;background:${NEW};color:#fff;font:700 11px system-ui;align-items:center;justify-content:center;flex:none">${n}</span>`;
+const mkA=(n,css)=>`<span style="position:absolute;z-index:9;${css}">${mk(n)}</span>`;
+const crumbs=(xs)=>`<span class="crumb" style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap">${xs.map((x,i)=>i<xs.length-1?`<span style="color:#52606d">${x}</span><span class="mu">▸</span>`:`<span style="font-weight:600">${x}</span>`).join('')}</span>`;
+const selBtn=t=>`<span class="btn" style="max-width:250px"><span style="overflow:hidden;text-overflow:ellipsis">${t}</span> ▾</span>`;
+const CR=['Home','Textbook chapter','Chapter 6: Models'];
+function topbar(cr=CR){return `<div class="top"><span class="logo">chitragupta</span><span class="mu">· 9.0.0</span>${crumbs(cr)}<span class="sp"></span>${selBtn('No draft: reading only')}<div class="in" style="width:170px">Search  Ctrl K</div><span class="dot"></span><span style="font-size:12px">Connected</span><div class="ico">◐</div><div class="ico">?</div></div>`}
+function phoneTop(title){return `<div class="top" style="height:56px"><div class="ico" style="width:44px;height:44px">←</div><b style="overflow:hidden;text-overflow:ellipsis">${title}</b><span class="sp"></span><div class="ico" style="width:44px;height:44px">☰</div></div>`}
+const phoneTabs=(on)=>`<div class="tabs">${["Steps","Draft","Agent"].map(l=>`<div class="${l==on?'on':''}"><i></i>${l}</div>`).join('')}</div>`;
+function agent(w){return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">AGENT <span class="mu" style="font-weight:400">session 7b01…</span><span class="sp"></span><span class="btn">New</span></div>
+<div class="pb"><div class="msg u">${L(90,1)}${L(60,1)}</div><div class="msg t">▸ ran draft gate …</div><div class="msg">${lines([95,88,92,70])}</div><div class="msg u">${L(70,1)}</div><div class="msg">${lines([90,60])}</div></div>
+<div class="prompt"><div class="in">Type a prompt…</div><span class="btn p">Send</span></div></div>`}
+function frame(i,cap,html){const [w,h,s]=W[i];return `<div><div class="cap">${cap||CAPS[i]}</div><div class="wrap" style="width:${w*s}px;height:${h*s}px"><div class="dev" style="width:${w}px;height:${h}px;transform:scale(${s})">${html}</div></div></div>`}
+const tag=(t,rec)=>`<span style="display:inline-block;background:${rec?'#1d5a34':'#323f4b'};color:#fff;border-radius:6px;padding:2px 10px;font-size:15px;margin-right:10px;vertical-align:4px">${t}</span>`;
+function board(t,title,sub,frames,notes,rec){return `<h1>${tag(t,rec)}${title}</h1><div class="sub">${sub}</div><div class="row">${frames.map(f=>frame(...f)).join('')}</div><div class="notes">${notes.map(n=>`<div><b>${n[0]}</b>${n[1]}</div>`).join('')}</div>`}
+const wrapS=(inner)=>`<div style="position:relative;display:flex;flex-direction:column;height:100%">${inner}</div>`;
+
+// ---------- the draft
+const seg=(on)=>`<span class="seg">${['Read','Edit'].map(l=>`<span class="${l==on?'on':''}">${l}</span>`).join('')}</span>`;
+const readDoc=`<div class="doc"><h2>Models</h2>${lines([96,92,98,60])}<h3>6.1 What a model is for</h3>${lines([94,97,90])}<div style="font-size:13px;color:#52606d">… as one survey puts it <span class="cite">[3]</span>, a model is judged by the question it answers <span class="cite">[7]</span>.</div><div class="eq">x(t+1) = f(x(t), u(t))</div>${lines([92,96,70])}<h3>6.2 Model types</h3>${lines([97,93,88,95,52])}</div>`;
+const editDoc=`<div class="code"><span class="h"># Models</span>
+<span class="g">Text of the introduction, one line per sentence …</span>
+<span class="g">… a model is judged by the question it answers</span> <span class="c">[@citekey]</span>.
+
+<span class="h">## What a model is for</span>
+<span class="g">…</span> as one survey puts it <span class="c">[@citekey]</span>,
+<span class="cur"></span><span class="g">the state equation is</span>
+
+$$x(t+1) = f(x(t), u(t))$$
+
+<span class="h">## Model types</span>
+<span class="g">…</span></div>`;
+const docHead=(mode,extra='')=>`<div class="ph" style="letter-spacing:0;font-size:13px;color:var(--tx)"><b>Chapter 6: Models</b><span class="sp"></span>${extra}${seg(mode)}<span class="btn">Hand to agent</span></div>`;
+const docPane=(mode,o={})=>`<div class="pane" style="flex:1;${o.css||''}">${docHead(mode,o.head||'')}${o.strip||''}${mode=='Edit'?editDoc:readDoc}${o.foot||''}</div>`;
+
+// ---------- shared pieces for the workspace boards
+const seg3=(on,items)=>`<span class="seg">${items.map(l=>`<span class="${l==on?'on':''}">${l}</span>`).join('')}</span>`;
+const bar=(mode)=>`${seg3(mode,['⫼','Read','Edit'])}<span class="btn">Gate</span><span class="btn">Stamp</span><span class="btn">Hand to agent</span>`;
+const head=(title,right)=>`<div class="ph" style="letter-spacing:0;font-size:13px;color:var(--tx)"><b>${title}</b><span class="sp"></span>${right||''}</div>`;
+const draftPane=(mode,o={})=>`<div class="pane" style="flex:1;${o.css||''}">${head('Chapter 6: Models',bar(mode))}${o.strip||''}${mode=='Edit'?editDoc:readDoc}${o.foot||''}</div>`;
+const GUIDED=[['Prepare',['Scope','Outline']],['Draft',['Content','References','Render']],['Review',['Style','Text overlap','Report']],['Backup',['Snapshot','Versions','Restore','Reviewer copy']]];
+const MORE={Prepare:['Sections','Retrieval','Skeleton','Language'],Draft:['Evidence sidecar','Figures','Redline'],Dossier:['Status','Brief','Check evidence','Acronyms','Renames','Prune','Style sample'],Review:['Figure','Verbatim','Coverage','Provenance','Quotation','Support','Synthesis','Uncited','Union','Digest'],Backup:['Mark revision','Export']};
+const ST2={Scope:'done',Outline:'done',Content:'cur',References:'done',Render:'pend'};
+const item=(t,o={})=>`<div class="stage${o.sel?' sel':''}" style="padding:4px 6px 4px 26px;font-size:13px"><span class="ic" style="width:14px;color:#52606d">${ST2[t]=='done'?'✓':ST2[t]=='cur'?'▸':'○'}</span>${t}${o.star!==undefined?`<span class="sp"></span><span style="color:${o.star?'#d9822b':'#b8c0ca'}">${o.star?'★':'☆'}</span>`:''}${o.added?'<span class="sp"></span><span class="chip">added</span>':''}</div>`;
+const cat=(name,right='')=>`<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:700;letter-spacing:.05em;color:#52606d">${name.toUpperCase()}<span class="sp"></span>${right}</div>`;
+const plus=`<span class="ico" style="width:22px;height:22px;font-size:13px">+</span>`;
+const railHead=(mode)=>`<div class="ph">STEPS<span class="sp"></span>${seg3(mode,['Guided','Advanced'])}</div>`;
+const railG=(o={})=>`<div class="pane" style="width:${o.w||270}px;flex:none">${railHead(o.mode||'Guided')}<div class="pb" style="gap:1px;overflow:hidden">${(o.cats||GUIDED).map(([c,xs])=>cat(c,o.plus?plus:'')+(o.open==c?o.openHtml:'')+xs.map(x=>item(x,{sel:x==(o.sel||'Content'),added:(o.added||[]).includes(x)})).join('')).join('')}${o.foot||''}</div></div>`;
+const consoleBox=(h,rows,title='OUTPUT')=>`<div style="height:${h}px;flex:none;border-top:2px solid var(--bd);background:#1f2933;color:#e3e7ec;font:12px/1.6 ui-monospace,Menlo,monospace;display:flex;flex-direction:column"><div style="display:flex;gap:10px;align-items:center;padding:4px 10px;background:#323f4b;font-family:Inter,Arial;font-size:11px;font-weight:700;letter-spacing:.05em">${title}<span class="sp"></span><span style="font-weight:400;color:#9aa3af">Clear · Copy · ▾</span></div><div style="padding:6px 10px;white-space:pre;overflow:hidden">${rows}</div></div>`;
+const OUT=`<span style="color:#9aa3af">$ review verbatim locate "a model is judged by"</span>
+<span style="color:#8fd3a8">found</span>  citekey  page 4  passage 37
+<span style="color:#9aa3af">$ draft gate</span>
+<span style="color:#8fd3a8">OK</span>  42 citations, 0 unknown`;
+const passage=(t,o={})=>`<div class="psg${o.sel?' sel':''}"><div style="display:flex;gap:6px;font-size:11px;color:var(--mu)">Page ${o.p||3}${o.k?` · <b style="color:#52606d">citekey</b>`:''}<span class="sp"></span>${o.pick===false?'':`<span class="btn${o.sel?' p':''}" style="height:24px">Pick → 6.2</span>`}</div>${lines(t)}</div>`;
+const outlinePane=(o={})=>`<div class="pane" style="flex:1">${head('Outline · Chapter 6: Models',`<span class="btn" style="height:26px">Draft ▾</span>`)}<div class="pb" style="gap:6px">${[['6.1 What a model is for',2],['6.2 Model types',1,1],['6.3 Choosing a model',0]].map(([s,n,cur])=>`<div style="border:${cur?'2px solid var(--ac)':'1px solid var(--ln)'};border-radius:6px;padding:8px;${cur?'background:#f7f9ff':''}"><div style="display:flex;gap:6px;font-size:13px;font-weight:700">${s}<span class="sp"></span><span class="chip">${n+(cur&&o.landed?1:0)} picks</span></div><div style="font-size:11px;color:var(--mu);margin:3px 0">brief · claim · queries</div>${cur?`${lines([90,70])}${o.landed?`<div class="psg sel" style="margin-top:6px"><span style="font-size:11px;color:var(--ac);font-weight:700">just picked · citekey p.3</span>${lines([80])}</div>`:''}<div style="font-size:11px;color:var(--ac);margin-top:4px">▏cursor here: picks land in this section</div>`:''}</div>`).join('')}</div></div>`;
+
+const paperPane=(o={})=>`<div class="pane" style="flex:1">${head(o.title||'Paper · citekey',o.right||'')}<div class="pb">${(o.items||[[[95,88,60],{}],[[92,96,90,40],{sel:1}],[[90,70],{}],[[94,85,92],{}]]).map(([t,op])=>passage(t,op)).join('')}</div></div>`;
+const ledgerTable=`<table class="tbl"><tr><th>Citekey</th><th>Title</th><th>Year</th><th>Status</th></tr>${[1,2,3,4,5,6,7,8,9].map(i=>`<tr class="${i==3?'sel':''}"><td>citekey</td><td>${L(70+i*3)}</td><td>20${10+i}</td><td><span class="chip ${i%4?'ok':'wa'}">${i%4?'Parsed':'No PDF'}</span></td></tr>`).join('')}</table>`;
+// ---------- round 3 pieces
+const CMD=(c)=>`<span style="color:#9aa3af">$</span> <span style="color:#e3e7ec">${c}</span>`;
+const OUT3=[CMD('chitragupta draft retrieve search "model types" --k 24 --collection twins'),'24 passages · best first','',CMD('chitragupta draft dossier pick content/drafts/textbook/ch6-models.md --heading "6.2 Model types" --citekey &lt;citekey&gt; --passage 37 --apply'),'<span style="color:#8fd3a8">filed</span>  outline.md · 6.2 Model types · 2 picks','',CMD('chitragupta draft gate content/drafts/textbook/ch6-models.md'),'<span style="color:#8fd3a8">OK</span>  42 citations, 0 unknown'].join('\n');
+const G3=[['Prepare',['Scope','Outline','Retrieval']],['Draft',['Content','References','Render']],['Review',['Style','Text overlap','Report']],['Backup',['Snapshot','Versions','Restore','Reviewer copy']],['Dossier',['Status','Prune']]];
+// left + paper on top, console beneath both; Agent full height
+const shell3=(left,paper,con,o={})=>wrapS(`${topbar(o.cr)}<div class="body"><div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div style="flex:1;display:flex;gap:8px;min-height:0">${left}${paper}</div><div class="pane" style="flex:none">${con}</div></div>${agent(o.aw||320)}</div>${o.extra||''}`);
+const outline3=(o={})=>outlinePane(o).replace(`<span class="btn" style="height:26px">Draft ▾</span>`,'');
+const toast=(t,css)=>`<div style="position:absolute;z-index:8;${css};background:#1f2933;color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)">${t}</div>`;
+const palette3=`<div class="scrim"></div><div class="sheet" style="left:300px;top:110px;width:560px;border-radius:10px;padding:12px;gap:6px;z-index:8"><div style="display:flex;gap:8px;align-items:center"><b>Steps shown in this draft</b><span class="sp"></span><span class="mu" style="font-size:12px">Tick to show · untick to hide</span></div><div class="in">⌕ Find a step or command…</div>${[['Prepare',[['Scope',1,1],['Outline',1,1],['Sections',0],['Retrieval',1],['Skeleton',0],['Language',0]]],['Draft',[['Content',1,1],['References',1,1],['Render',1,1],['Evidence sidecar',0],['Figures',0],['Redline',0]]],['Review',[['Style',1,1],['Text overlap',1,1],['Report',1,1],['Figure',0],['Verbatim',0],['Coverage',0]]],['Dossier',[['Status',1],['Brief',0],['Check evidence',0],['Prune',1],['Acronyms',0],['Renames',0]]]].map(([c,xs])=>`<div style="font-size:11px;font-weight:700;color:var(--mu);margin-top:4px">${c.toUpperCase()}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px">${xs.map(([x,on,g])=>`<label style="display:flex;gap:6px;align-items:center">${`<span class="cb${on?' on':''}"></span>`}${x}${g?'<span class="mu" style="font-size:10px">guided</span>':''}</label>`).join('')}</div>`).join('')}<div style="display:flex;gap:8px;margin-top:6px"><span class="sp"></span><span class="btn">Reset to guided</span><span class="btn p">Done</span></div></div>`;
+const R=[
+ [4,"Console under the left menu and the paper panel; Dossier group last",shell3(railG({cats:G3,sel:'Content',mode:'Guided'}),draftPane('Read'),consoleBox(170,OUT3,'CONSOLE'),{extra:`${mkA(1,'left:20px;top:720px')}${mkA(2,'left:20px;top:560px')}${mkA(3,'right:60px;top:860px')}`})],
+ [4,"Advanced › + Add a step: tick to show, untick to hide",shell3(railG({cats:G3,mode:'Advanced',foot:`<span class="btn p" style="margin-top:10px;align-self:flex-start">+ Add a step</span>`}),draftPane('Read'),consoleBox(130,OUT3,'CONSOLE'),{extra:`${palette3}${mkA(4,'left:320px;top:120px')}`})],
+ [4,"Outline without a Draft button; each Pick is saved at once",shell3(railG({cats:G3,sel:'Retrieval'}),`<div style="flex:1;display:flex;gap:8px;min-width:0">${paperPane({title:'Retrieved for 6.2 · 24 passages',right:`<span class="btn" style="height:26px">Query ▾</span>`,items:[[[95,60],{k:1}],[[92,96,40],{k:1,sel:1}],[[90,70],{k:1}],[[94,85],{k:1}]]})}${outline3({landed:1})}</div>`,consoleBox(130,OUT3,'CONSOLE'),{extra:`${toast('Filed under 6.2 Model types · saved to outline.md','left:520px;top:520px')}${mkA(5,'left:880px;top:62px')}${mkA(6,'left:500px;top:520px')}`})]];
+
+// ---------- Topics inside the Corpus screen
+const corpRail3=(sel,groups)=>`<div class="pane" style="width:220px;flex:none"><div class="ph">CORPUS</div><div class="pb" style="gap:1px">${groups.map(([c,xs])=>cat(c)+xs.map(x=>`<div class="stage${x==sel?' sel':''}" style="padding:5px 8px 5px 16px">${x}</div>`).join('')).join('')}</div></div>`;
+const GR1=[['Papers',['Ledger','Search','Topics']],['Maintain',['Sync','Enrich','Discover']],['Health',['Doctor','Registry']]];
+const GR2=[['Papers',['Ledger','Search']],['Topics',['Table','Graph','Path','Disagreements']],['Maintain',['Sync','Enrich','Discover']],['Health',['Doctor','Registry']]];
+const topicRows=`<table class="tbl"><tr><th>Pin</th><th>Topic</th><th>Papers</th><th>Origin</th><th>Links</th></tr>${[['digital twin',41,'seed',1],['co-simulation',18,'keyword',0],['FMI',12,'corroborated',0],['sensor data',22,'keyword',1],['maintenance',9,'emergent',0],['application',27,'keyword',0]].map((r,i)=>`<tr class="${i==0?'sel':''}"><td>${`<span class="cb${r[3]?' on':''}"></span>`}</td><td><span class="od" style="background:${({seed:'#2f9e66',keyword:'#4f6bed',corroborated:'#7b4fd6',emergent:'#9aa3af'})[r[2]]}"></span>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${6-i}</td></tr>`).join('')}</table>`;
+const graphBox=(h)=>`<div style="flex:1;min-height:${h||0}px;position:relative;background:#fcfdfe"><svg viewBox="0 0 600 400" style="position:absolute;inset:0;width:100%;height:100%">${[[300,200,13,'#2f9e66','digital twin'],[200,120,9,'#4f6bed','co-simulation'],[420,130,9,'#7b4fd6','FMI'],[180,290,9,'#4f6bed','sensor data'],[430,290,8,'#9aa3af','maintenance'],[520,210,9,'#4f6bed','application']].map(([x,y,r,c,l],i)=>`${i?`<line x1="300" y1="200" x2="${x}" y2="${y}" stroke="#aab3bf" stroke-width="1.5"/>`:''}<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><text x="${x+12}" y="${y+4}" font-size="12" font-family="Inter,Arial">${l}</text>`).join('')}</svg></div>`;
+const inspector=`<div class="pane" style="width:280px;flex:none"><div class="ph">DETAILS</div><div class="pb"><b>digital twin</b><div class="kv"><span class="chip ok">seed</span><span class="chip">41 papers</span><span class="chip">6 links</span></div>${lines([90,80,60])}<b style="font-size:12px">Papers</b>${[1,2,3,4].map(()=>`<div class="rowi" style="font-size:12px">citekey<span class="sp"></span><span class="btn" style="height:22px">Open</span></div>`).join('')}</div></div>`;
+const conT=consoleBox(110,[CMD('chitragupta corpus topics --topic "digital twin"'),'41 papers · 6 links · seed'].join('\n'),'CONSOLE');
+const corpShell=(left,mid,con)=>wrapS(`${topbar(['Home','Corpus','Topics'])}<div class="body"><div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div style="flex:1;display:flex;gap:8px;min-height:0">${left}${mid}</div><div class="pane" style="flex:none">${con}</div></div>${agent(300)}</div>`);
+const T=[
+ [4,"T1 · Topics is one menu item; the Topics screen moves in whole",corpShell(corpRail3('Topics',GR1),`<div class="pane" style="flex:1">${head('Topics · 129',seg3('Table',['☰ Table','◉ Graph']))}<div class="tb">${`<div class="in" style="width:180px">⌕ Filter topics…</div>`}<span class="sp"></span><span class="btn">Nodes ▾</span><span class="btn">Edges ▾</span></div><div class="pb" style="padding:0 8px">${topicRows}</div></div>${inspector}`,conT)],
+ [4,"T2 · a Topics group: each view is a menu item",corpShell(corpRail3('Graph',GR2),`<div class="pane" style="flex:1">${head('Topic graph',`<span class="chip ac">digital twin ×</span><span class="btn">Nodes ▾</span><span class="btn">Edges ▾</span>`)}${graphBox()}</div>${inspector}`,conT)],
+ [4,"T3 · topics beside their papers, split like the outline",corpShell(corpRail3('Topics',GR1),`<div class="pane" style="flex:1;flex-direction:row;gap:8px;padding:0;border:0;background:transparent"><div class="pane" style="flex:1">${head('Topics',seg3('Table',['☰','◉']))}<div class="pb" style="padding:0 8px">${topicRows}</div></div><div class="pane" style="flex:1">${head('Papers on digital twin · 41',`<span class="btn" style="height:26px">Open in reader</span>`)}<div class="pb" style="padding:0 8px">${ledgerTable}</div></div></div>`,conT)]];
+
+const BX={
+ R:board("Round 3","Console, Dossier group, adding steps and Pick","The owner's round-3 choices drawn together. The console runs under the left menu and the paper panel; the Agent pane keeps the full height. Orange markers are annotations.",R,
+ [["Console","① It spans the left menu and the paper panel, never the Agent. Each entry is the command the webapp ran, as you would type it: chitragupta, the verb, the positionals and the flags."],["Dossier group","② Below Backup, at the level of Prepare. It holds only the dossier steps ticked in + Add a step, and disappears when none is ticked."],["+ Add a step (Q1-B)","④ The palette shows every step ticked or not. Ticking shows a step in its group; unticking hides it, including one Guided shows. Reset to guided restores the four groups."],["Pick and the outline","⑤ No Draft button: the outline is always the draft open on the left. ⑥ Each Pick saves at once (draft dossier pick --apply) and says so; there is no Save button to forget."]],1),
+ T:board("Topics","Three ways to bring the Topics screen into the Corpus screen","The Corpus screen (Q4-A) has a left menu, the view in the middle and the console below. These designs place the present Topics screen (#1277's Table | Graph design) in it.",T,
+ [["T1: one item","Papers › Topics opens today's Topics screen unchanged, inspector and all. The least work, and every link to #/topics keeps working."],["T2: a Topics group","Table, Graph, Path and Disagreements become menu items, so the Table | Graph switch goes. Each view gets the full middle; the details stay on the right."],["T3: topics beside papers","The middle splits, as Q3 does for the outline: topics on the left, the selected topic's papers on the right, with Open in reader. The graph is one switch away."],["Recommendation","T1 now, since it reuses #1277 as built. T3 is the most useful for finding papers, and could follow."]],1)};
+document.getElementById('out').innerHTML=BX[location.hash.slice(1)];
+</script></body></html>

@@ -252,3 +252,21 @@ The owner accepts a JavaScript preview for now, with no HTML or PDF rendering.
 
 - The guided list has four groups, while the command mapping also names Dossier. Advanced shows Dossier as a fifth group; Guided keeps four.
 - The corpus search already runs `draft retrieve search` (passage retrieval). What Q3 adds is per-section queries from `outline.md`, and Pick into that section.
+
+## Draft workspace, round 3: console, Dossier group, adding steps, Pick and Topics
+
+Drawn 2026-12-06 from the owner's round-3 choices: Q1-B, Q4-A, and Q3 and Q5 as drawn. Rendered from `wireframes/src/proposals-draft-workspace-2.html#<board>` (boards `R`, `T`) with headless Chrome at device scale factor 2.
+
+![Round 3: console, Dossier group, + Add a step, Pick](wireframes/proposals/draft-console-dossier-pick.png)
+
+- **Console:** it runs under the left menu and the paper panel, and the Agent pane keeps the full height. Each entry is the command the webapp ran, as a terminal command: `chitragupta`, the verb, the positionals and the flags. The server already returns this in every payload's `command` field, built from the arguments the route bound. That field reads `python -m chitragupta.<group> …`, so the console shows it as `chitragupta <group> …`.
+- **Dossier group:** last, below Backup. It lists only the dossier steps ticked in + Add a step, and disappears when none is ticked.
+- **+ Add a step (Q1-B):** one palette with every step ticked or unticked, including those Guided shows, so a person can hide one as well as add one. Reset to guided restores the four groups.
+- **Pick:** the outline has no Draft button, because it is always the draft open on the left. Each Pick saves at once (`draft dossier pick --apply`) and says where it went. There is no Save button.
+
+![Topics in the Corpus screen](wireframes/proposals/corpus-topics-integration.png)
+
+Topics in the Corpus screen (Q4-A):
+- **T1:** Papers › Topics, with today's Topics screen unchanged. Recommended first.
+- **T2:** a Topics group with one menu item per view.
+- **T3:** topics beside the selected topic's papers, split as the outline is.
