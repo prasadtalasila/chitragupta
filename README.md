@@ -270,3 +270,29 @@ Topics in the Corpus screen (Q4-A):
 - **T1:** Papers › Topics, with today's Topics screen unchanged. Recommended first.
 - **T2:** a Topics group with one menu item per view.
 - **T3:** topics beside the selected topic's papers, split as the outline is.
+
+## Selected: the draft workspace (2026-12-06)
+
+These are the pages the draft-workspace PR builds or rebuilds, at 1440px. They follow the owner's choices of 2026-12-05 and 2026-12-06:
+- Read is the default, with Edit, Side by side and the toolbar ⫼ · Read · Edit · Gate · Stamp · Hand to agent;
+- Guided | Advanced steps, with Q1-B's tick-and-untick palette and a Dossier group shown only when one of its steps is ticked;
+- the console under the menu and the paper panel, showing the command as typed and the terminal's plain text;
+- the paper beside the outline, with Pick saved at once;
+- the Corpus screen (Q4-A), with Topics as a group (T2);
+- CodeMirror 6 kept, with a markdown-it + KaTeX preview.
+
+Rendered from `wireframes/src/selected-draft-workspace.html#<board>` (boards `S1` to `S5`, `X`) with headless Chrome at device scale factor 2.
+
+![Draft: Read and side by side](wireframes/selected/draft-workspace/01-draft-read-and-side-by-side.png)
+
+![Steps: + Add a step and Verbatim](wireframes/selected/draft-workspace/02-steps-add-and-verbatim.png)
+
+![Outline: Pick and retrieval](wireframes/selected/draft-workspace/03-outline-pick-and-retrieval.png)
+
+![Corpus: Ledger and Topics](wireframes/selected/draft-workspace/04-corpus-ledger-and-topics.png)
+
+![Home: bind dialog; Corpus: Sync](wireframes/selected/draft-workspace/05-home-bind-and-sync.png)
+
+Still open: where a Pick goes when no draft is on screen, and whether the top-bar draft selector stays.
+
+![Question: Pick target and the selector](wireframes/selected/draft-workspace/06-question-pick-target-and-selector.png)
