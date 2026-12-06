@@ -94,8 +94,7 @@ def _write_pages(built: dict, glossary: str | None, notation: str | None) -> lis
     for target, text, what in zip((glossary, notation), pages, ("glossary", "symbol")):
         if target is None:
             continue
-        if text is not None:
-            _pages.write(Path(target), text)
+        _pages.write_or_remove(Path(target), text)
         entry = PageEntry(target=target, what=what, written=text is not None)
         events.emit({"kind": PAGE, "page": entry})
         entries.append(entry)
@@ -111,8 +110,7 @@ def _write_solutions(built: dict, target: str) -> PageEntry:
         text = _pages.solutions_page(built, markdown_to_latex)
     except (OSError, subprocess.CalledProcessError) as exc:
         raise ConversionError(str(exc)) from exc
-    if text is not None:
-        _pages.write(Path(target), text)
+    _pages.write_or_remove(Path(target), text)
     entry = PageEntry(target=target, what="solutions", written=text is not None)
     events.emit({"kind": PAGE, "page": entry})
     return entry

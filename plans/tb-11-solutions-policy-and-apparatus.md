@@ -334,3 +334,18 @@ The digital-twins book's outline in `chitragupta-drafts` stops parsing
 `### Solutions to selected exercises {#solutions}` directly before
 `{#index}`, re-sign, then run `registry check`: that one commit is the
 issue's Example, checked on real chapters.
+
+## Amendments from review
+
+Decided with the user on 2026-12-06, after the whole-branch review:
+
+- **Resolved references on the Solutions page.** `render --fragment
+  --omit-solutions` splits the chapter after substitution and writes the
+  solutions alone as `<unit>.solutions.tex`; `solutions.tex` holds only
+  headings and an `\input` of each, so figure, table and equation
+  references resolve to the book's one label.
+- **No stale pages.** Each generator rewrites its file or, with nothing
+  to show, removes last run's copy: `glossary.tex`, `notation.tex`,
+  `solutions.tex` and each `<unit>.solutions.tex`. Wiping
+  `content/rendered/<book>/` was rejected: it also holds chapter
+  previews the pipeline status reads, and the last good `book.pdf`.

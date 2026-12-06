@@ -180,7 +180,7 @@ said nothing of:
 | `### List of Symbols {#symbols}` | `\input{notation}` | step 3 wrote `notation.tex` |
 | `### List of Figures {#figures}` | `\cleardoublepage\phantomsection\addcontentsline{toc}{chapter}{\listfigurename}\listoffigures` | a fragment holds `\begin{figure}` with a `\caption` |
 | `### List of Tables {#tables}` | the same with `\listtablename` and `\listoftables` | a fragment holds a `longtable` with a `\caption` |
-| `### Solutions to selected exercises {#solutions}` | `\input{solutions}` | step 3 wrote `solutions.tex` |
+| `### Solutions to selected exercises {#solutions}` | `\input{solutions}`, which inputs each `<unit>.solutions.tex` step 4 wrote | step 3 wrote `solutions.tex` |
 | `### Index {#index}` | `\printindex`, after the bibliography wherever the outline lists it | step 3 wrote `index-terms.json`; see §9 |
 
 `\cleardoublepage` before `\phantomsection` puts the contents entry on

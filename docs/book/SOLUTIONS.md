@@ -93,15 +93,30 @@ file, no unit and no sections. It prints one section per chapter that
 has solutions, in outline order, each headed by that chapter's number
 and title, and each chapter's own copy is left out of its pages.
 
-`registry build --solutions` writes it:
+Two commands make it, both run on every assembly:
 
 ```bash
 chitragupta draft registry build content/drafts/<book> \
     --solutions content/rendered/<book>/solutions.tex
+chitragupta draft render content/drafts/<book>/<unit>.md \
+    --format tex --fragment --omit-solutions
 ```
 
-If no chapter has solutions, no page is written and the assembler
-leaves it out. **A citekey inside a solutions subsection stops the
+`render` converts the whole chapter once, then writes it twice: the
+chapter without its solutions as `<unit>.tex`, and the solutions alone
+as `<unit>.solutions.tex` beside it. Because the split comes after every
+marker is resolved, a solution that points at a figure, a table or an
+equation anywhere in its chapter prints the same "Figure 3.2",
+"Table 3.1" or "Equation 3.4" the chapter's own text does, numbered by
+LaTeX against the one label in the book. `solutions.tex` itself holds
+only the headings and an `\input` of each chapter's file.
+
+Nothing goes stale. If no chapter has solutions, `registry build`
+writes no page and removes last run's `solutions.tex`, and the
+assembler leaves the page out; a chapter that no longer has solutions
+loses its `<unit>.solutions.tex` the next time it is rendered. The
+Glossary and the List of Symbols are removed the same way when they
+have nothing to show. **A citekey inside a solutions subsection stops the
 build** (exit 1, no page written), as one in a glossary definition
 does: the citation gate reads `book.tex`, not the pages it inputs, so
 moved text must not cite. Move the citation into the exercise, or out

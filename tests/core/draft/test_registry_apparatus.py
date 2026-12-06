@@ -136,15 +136,26 @@ def test_the_page_collects_each_chapters_solutions_in_outline_order(make_book):
     assert page.index("\\section*{\\Cref{ch-2}: What a twin is}") < page.index(
         "\\section*{\\Cref{ch-3}: What a twin costs}"
     )
-    assert page.index("Second.") < page.index("Third.")
+    assert page.index("\\input{ch-2.solutions.tex}") < page.index("\\input{ch-3.solutions.tex}")
+    assert "Second." not in page
     assert "\\chapter*{Solutions to selected exercises}" in page
-    assert "### Solutions and hints" not in page
 
 
 def test_no_solutions_means_no_page(make_book):
     book = make_book()
     textbook(book, "ch-2", NO_SOLUTIONS)
     assert _pages.solutions_page(registry.build(book), identity) is None
+
+
+def test_a_page_with_nothing_to_show_removes_last_runs_file(make_book, tmp_path):
+    book = make_book()
+    textbook(book, "ch-2", COMPLETE)
+    target = tmp_path / "solutions.tex"
+    build_registry_build(str(book), solutions=str(target))
+    assert target.is_file()
+    textbook(book, "ch-2", NO_SOLUTIONS)
+    build_registry_build(str(book), solutions=str(target))
+    assert not target.exists()
 
 
 def test_build_writes_the_page_with_pandoc(make_book, tmp_path):
@@ -194,3 +205,22 @@ def test_a_numbered_chapter_title_stays_a_heading(book_dir, example_ledger, tmp_
     page = target.read_text(encoding="utf-8")
     assert "\\section*{\\Cref{ch-2}: 1. Basics}" in page
     assert "enumerate" not in page
+
+
+def test_an_empty_glossary_or_symbol_list_removes_last_runs_file(make_book, tmp_path):
+    book = make_book()
+    textbook(book, "ch-2", COMPLETE)
+    glossary, notation = tmp_path / "glossary.tex", tmp_path / "notation.tex"
+    glossary.write_text("stale", encoding="utf-8")
+    notation.write_text("stale", encoding="utf-8")
+    build_registry_build(str(book), glossary=str(glossary), notation=str(notation))
+    assert not glossary.exists()
+    assert not notation.exists()
+
+
+def test_the_cli_says_an_earlier_copy_was_removed():
+    from chitragupta.cli.draft._registry_lines import page_lines
+
+    event = {"page": {"target": "s.tex", "what": "solutions", "written": False}}
+    (line,) = list(page_lines(event))
+    assert "s.tex not written, and any earlier copy removed" in str(line)

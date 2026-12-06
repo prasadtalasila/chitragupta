@@ -131,11 +131,25 @@ def _refuse_misdeferred(
         raise ValueError("omit_solutions applies to a book's fragment; pass fragment=True")
 
 
-def _draft_text(input_path: Path, omit_solutions: bool) -> str:
-    text = input_path.read_text(encoding="utf-8")
-    if omit_solutions and apparatus.is_textbook(input_path):
-        return apparatus.without_solutions(text)
-    return text
+def _outputs(
+    substituted: str, input_path: Path, out_path: Path, omit_solutions: bool
+) -> "list[tuple[str, Path]]":
+    """What pandoc writes: the chapter, and, when its solutions are omitted,
+    those solutions alone beside it as `<stem>.solutions.<ext>` (#1139).
+
+    Split after substitution, so a solution's reference to a figure, table
+    or equation anywhere in the chapter resolves to the same `\\ref` the
+    chapter's own text gets. A chapter with no solutions loses last run's
+    file, so the book never inputs a stale one.
+    """
+    if not (omit_solutions and apparatus.is_textbook(input_path)):
+        return [(substituted, out_path)]
+    side = out_path.with_name(f"{out_path.stem}.solutions{out_path.suffix}")
+    body = apparatus.solutions_body(substituted)
+    if body is None:
+        side.unlink(missing_ok=True)
+        return [(substituted, out_path)]
+    return [(apparatus.without_solutions(substituted), out_path), (body, side)]
 
 
 def render(
@@ -178,7 +192,7 @@ def render(
     out_dir = _target_dir(input_path, output_dir)
     # Read once and threaded through: after figure substitution, "the draft" and
     # "what is rendered" differ, and separate reads could disagree.
-    draft_text = _draft_text(input_path, omit_solutions)
+    draft_text = input_path.read_text(encoding="utf-8")
     # Before the early return, so an md-to-md render still reports figure problems.
     for prefix, warning in gated_warnings(draft_text, input_path):
         events.note(f"[{prefix}] {warning}")
@@ -203,35 +217,39 @@ def render(
 
     out_dir.mkdir(parents=True, exist_ok=True)  # pragma: no cover-windows
     _copy_local_assets(input_path, out_dir, fragment or defer_citations)  # pragma: no cover-windows
-    out_path = out_dir / f"{input_path.stem}.{output_format}"  # pragma: no cover-windows
+    outputs = _outputs(  # pragma: no cover-windows
+        _substituted(
+            draft_text, input_path, output_format, math_mapping, fragment, defer_citations
+        ),
+        input_path,
+        out_dir / f"{input_path.stem}.{output_format}",
+        omit_solutions,
+    )
 
     with tempfile.TemporaryDirectory() as tmp:  # pragma: no cover-windows
-        safe_md, safe_bib = _safe_render_inputs(
-            input_path,
-            config.BIB_FILE_PATH,
-            Path(tmp),
-            _substituted(
-                draft_text, input_path, output_format, math_mapping, fragment, defer_citations
-            ),
-        )
-        cmd, env = _pandoc_command(
-            safe_md,
-            safe_bib,
-            _render_csl(csl, collapse_citations, Path(tmp)),
-            out_path,
-            input_path,
-            output_format,
-            documentclass,
-            fontsize,
-            papersize,
-            margin,
-            figure_refs,
-            fragment,
-            _has_code_block(draft_text),
-            _unicode.preamble_files(draft_text, output_format, fragment, Path(tmp), out_dir),
-            index_terms,
-            defer_citations,
-        )
-        _run_pandoc(cmd, env)
+        preamble = _unicode.preamble_files(draft_text, output_format, fragment, Path(tmp), out_dir)
+        for text, out_path in outputs:
+            safe_md, safe_bib = _safe_render_inputs(
+                input_path, config.BIB_FILE_PATH, Path(tmp), text
+            )
+            cmd, env = _pandoc_command(
+                safe_md,
+                safe_bib,
+                _render_csl(csl, collapse_citations, Path(tmp)),
+                out_path,
+                input_path,
+                output_format,
+                documentclass,
+                fontsize,
+                papersize,
+                margin,
+                figure_refs,
+                fragment,
+                _has_code_block(draft_text),
+                preamble,
+                index_terms,
+                defer_citations,
+            )
+            _run_pandoc(cmd, env)
 
-    return out_path  # pragma: no cover-windows
+    return outputs[0][1]  # pragma: no cover-windows
